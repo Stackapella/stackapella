@@ -488,6 +488,7 @@
         '/js/library-filter.js',
         '/js/be-the-voice.js',
         '/js/fly-song.js',
+        '/js/components/fly-card.js',
         '/js/components/plus-moment.js',
         '/js/components/paused-note.js',
         '/js/components/private-plus.js',

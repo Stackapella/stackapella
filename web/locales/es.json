@@ -3078,6 +3078,7 @@
             "written": "Escrita por ti",
             "sheet": "Desde partitura",
             "draftTag": "Borrador",
+            "earlier": "Versión anterior",
             "nothingToPlay": "Nada que reproducir aún: añade primero una melodía",
             "playNamed": "Reproducir {title}",
             "moreNamed": "Opciones de {title}",
@@ -3255,7 +3256,8 @@
         },
         "seeAllCount": "Ver todo ({count})",
         "fly": {
-            "line": "Canta para volar un avión de papel."
+            "line": "Canta para volar un avión de papel.",
+            "go": "Vuela una canción"
         },
         "explore": {
             "title": "Explorar",

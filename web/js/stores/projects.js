@@ -26,13 +26,22 @@ export const projects = reactive({ list: [], all: [], loaded: false });
 watch(() => account.me?.id, () => projects.loaded && loadProjects().catch((error) => console.warn('The projects were not listed again', error)));
 
 
+/**
+ * Whether all that was ever sung on a copy is flights of Fly the Song (group-songs.js, earlierVersion). A flight is marked only on the device it was
+ * flown on, and an earlier take kept under one isn't marked at all: with any take that can't be told, no.
+ */
+export function onlyFlights(parts) {
+    const sung = parts.filter((p) => p.frames > 0 || p.keptTakes?.length);
+    return sung.length > 0 && sung.every((p) => p.frames > 0 && !!p.takeId && p.flight?.takeId === p.takeId && !p.keptTakes?.length);
+}
+
 /** A project as the list shows it, with its parts' sizes and waveform peaks for the thumbnail. */
 async function summarise(project) {
     const parts = (await db.allBy('parts', 'projectId', project.id)).sort((a, b) => a.order - b.order);
     const length = parts.reduce((max, p) => Math.max(max, p.offsetSeconds + Math.max(p.frames / p.sampleRate, p.guideSeconds ?? 0)), 0);
     // A template part with no take yet shows its guide.
     // deviceBytes: the takes as 16-bit, as they're kept here and sent up (Storage shows it until the account counts it).
-    return { ...project, partCount: parts.length, recordedCount: parts.filter((p) => p.frames > 0).length, yourParts: parts.filter((p) => p.frames > 0 && p.templatePartKey).map((p) => p.templatePartKey), sungAt: Math.max(0, ...parts.map((p) => (p.frames > 0 && p.recordedAt) || 0)), length, recorded: parts.some((p) => p.frames > 0), everyPart: parts.length > 0 && parts.every((p) => p.frames > 0), deviceBytes: parts.reduce((sum, p) => sum + ((p.frames || 0) + (p.keptTakes ?? []).reduce((k, t) => k + (t.frames || 0), 0)) * 2, 0), thumbnail: markRaw(parts.map((p) => ({ peaks: p.peaks ?? p.guidePeaks, color: p.color }))) };
+    return { ...project, partCount: parts.length, recordedCount: parts.filter((p) => p.frames > 0).length, yourParts: parts.filter((p) => p.frames > 0 && p.templatePartKey).map((p) => p.templatePartKey), sungAt: Math.max(0, ...parts.map((p) => (p.frames > 0 && p.recordedAt) || 0)), length, recorded: parts.some((p) => p.frames > 0), onlyFlights: onlyFlights(parts), everyPart: parts.length > 0 && parts.every((p) => p.frames > 0), deviceBytes: parts.reduce((sum, p) => sum + ((p.frames || 0) + (p.keptTakes ?? []).reduce((k, t) => k + (t.frames || 0), 0)) * 2, 0), thumbnail: markRaw(parts.map((p) => ({ peaks: p.peaks ?? p.guidePeaks, color: p.color }))) };
 }
 
 export async function loadProjects() {

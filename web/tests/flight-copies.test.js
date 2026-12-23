@@ -4,8 +4,8 @@ import { api } from '/js/api.js';
 import { meetFlight } from '/js/flight-friend.js';
 import { openSong } from '/js/flight-songs.js';
 import { recordedVoices } from '/js/flight-take.js';
-import { copySinging, singsAs } from '/js/group-songs.js';
-import { projects } from '/js/stores/projects.js';
+import { copySinging, earlierVersion, singsAs } from '/js/group-songs.js';
+import { onlyFlights, projects } from '/js/stores/projects.js';
 import { loadTemplate } from '/js/templates.js';
 import { assert, test } from './harness.js';
 
@@ -85,4 +85,27 @@ test('flight copies: a friend sings with a shared flight in the notes it was flo
     } finally {
         api.harmonies.flight = real;
     }
+});
+
+test('flight copies: an older copy with nothing but flights is an earlier version beside the new one, and in any doubt nothing is said', async () => {
+    const now = await loadTemplate(ID);
+    const old = (more = {}) => mine('old', { ...before(now), version: now.version - 1 }, { title: now.title, onlyFlights: true, updatedAt: 9, ...more });
+    const newer = (template = now, more = {}) => mine('new', template, { title: now.title, onlyFlights: true, updatedAt: 5, ...more });
+    const said = (...copies) => withCopies(copies, () => copies.filter(earlierVersion).map((p) => p.id).join());
+    assert((await said(newer(), old())) === 'old', 'the older one, and not the new one');
+    assert((await said(old())) === '', 'alone, it is simply the song');
+    assert((await said(newer(), old({ onlyFlights: false }))) === '', 'with something sung in the studio');
+    assert((await said(newer(), old({ title: 'For Grandma' }))) === '', 'with a name of its own');
+    assert((await said(newer(), old({ shared: { owner: { name: 'Dana' } } }))) === '' && (await said(newer(), old({ course: { id: 'x' } }))) === '', 'a friend\'s, or a course\'s');
+    assert((await said(newer({ ...copy(before(now)), version: now.version }), old())) === '', 'when only its words are new');
+});
+
+test('flight copies: only flights means every take there is one, and none that can\'t be told', () => {
+    const flown = { frames: 9, takeId: 'a', flight: { takeId: 'a' } };
+    const empty = { frames: 0, takeId: null };
+    assert(onlyFlights([flown, empty]), 'a flight and parts not sung');
+    assert(!onlyFlights([empty]) && !onlyFlights([]), 'nothing sung');
+    assert(!onlyFlights([flown, { frames: 9, takeId: 'b' }]), 'a take from the studio, or a flight from another device');
+    assert(!onlyFlights([{ ...flown, takeId: 'c' }]), 'sung again in the studio');
+    assert(!onlyFlights([{ ...flown, keptTakes: [{ takeId: 'd', frames: 9 }] }]), 'an earlier take under it');
 });

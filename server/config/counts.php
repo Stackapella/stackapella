@@ -290,6 +290,10 @@ return [
         // Evening Kite (web/js/views/kite.js; docs/kite-game-plan.md), now Fly the Song: a flight started, one flown to
         // the end, and the song page opened from its end. Staff's plays only until the fly_song switch is on, never users'.
         'kite_start', 'kite_end', 'kite_song',
+        // The game from its door (Hillel, 2026-12-23: "so we know how much the game is used/shared/etc"): its page opened, the mic
+        // allowed there (once an opening), a flight watched again by a tap, one flown to the end with a friend's flight, and a
+        // shared flight's page played (js/public/flight-page.js, once a load; so:song counts every shared song's page opened).
+        'flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_watched',
         // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, and the song sheet's.
         'home_fly_shown', 'home_fly_tap', 'sheet_fly_tap',
         // Its card on the public pages (App\Support\Site\FlyPitch), shown and tapped by the page's family, and its film watched.
@@ -383,6 +387,10 @@ return [
         'bv_stop' => 'bv_stops',
         // The library's filters in the app (Browse all): library_filter:<all|search|part:<part>|a /songs group>, a tap each.
         'library_filter' => 'library_filters',
+        // Fly the Song, song by song: fly_s:<song> a flight started and fly_d:<song> one flown to the end, beside kite_start and
+        // kite_end. Only our own library's songs by name (config templates.folders), never one somebody brought.
+        'fly_s' => 'songs',
+        'fly_d' => 'songs',
     ],
 
     // Fixed id lists for detailed kinds (counts.detailed's sources not read from the courses or the tools).
@@ -418,6 +426,8 @@ return [
         'class_license_card', 'class_license_invoice_requested', 'class_license_invoice_paid',
         // The singing test: the device's score wasn't the server's (docs/singing-test-v1.md; the server's is kept).
         'st_mismatch',
+        // Fly the Song: an account made on the way back to the game (FlySong::signedUp), beside its sign_up.
+        'flight_sign_up',
         // Learning tracks: a first song's practice tracks taken free with an account (tracks.claim).
         'tracks_claimed',
         // Mix downloads (mixes.claim): the free plan's last free song taken, and each refusal past it.
@@ -671,6 +681,13 @@ return [
             // needs Plus; library songs, lessons and choir songs never. Its read is before and after; part1's arms both get it.
             ['kinds' => ['f_take', 'f_week1', 'w1_take', 'w1_min', 'f_harmony', 'take_recorded', 'song_created', 'part_limit_reached', 'own_part_new:*', 'plus_sheet_shown:part_limit', 'plus_sheet_tap:part_limit', 'plus_page_shown:part_limit', 'checkout_started:*'],
                 'note' => 'the parts limit goes on: a free account\'s third part on a song of its own needs Plus (library songs, lessons and choir songs never), and part_limit_reached, own_part_new and the part_limit sheet begin; 22 December is the first whole day'],
+        ],
+        // Fly the Song's whole way (Hillel, 2026-12-23), as the game opens to everyone.
+        '2026-12-23' => [
+            ['kinds' => ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video'],
+                'note' => 'Fly the Song opens to everyone, so its counts are people\'s plays from here; before, staff\'s plays of the prototype only'],
+            ['kinds' => ['flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_watched', 'flight_sign_up', 'fly_s:*', 'fly_d:*'],
+                'note' => 'the game opened, its mic allowed, a flight watched again, one flown with a friend\'s, a shared one watched, an account made from the game, and flights by song begin; 24 December is the first whole day'],
         ],
     ],
 

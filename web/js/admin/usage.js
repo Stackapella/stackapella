@@ -10,6 +10,7 @@
 import { api } from '../api.js';
 import { formatDate, formatNumber, locale, localized, t, timeAgo, tk } from '../i18n.js';
 import { EmptyState } from '../components/form.js';
+import { songTitle } from '../song-titles.js';
 import { LoadFailed, loadInto, remembers, zoneName } from './common.js';
 
 // 1 is Today: today so far, UTC.
@@ -19,6 +20,7 @@ const TICK_MS = 1000; // how long ago it was updated, counting up
 // The moments counted (js/usage.js; sign-ups the server counts itself), by area, each in the order a person meets them.
 const AREAS = [
     { key: 'everyday', title: tk('admin.usage.area.everyday'), kinds: ['app_open', 'app_day', 'app_week', 'app_month', 'sign_up', 'lesson_start', 'lesson_done', 'unit_done', 'song_created', 'take_recorded', 'harmonise_used', 'export_done', 'share_created', 'result_shared', 'part_play'] },
+    { key: 'fly', title: tk('admin.usage.area.fly'), kinds: ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_keep_shown', 'flight_keep_tap', 'kite_share', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video', 'flight_video_free_used', 'flight_watched', 'flight_with', 'flight_sign_up', 'plus_sheet_shown:video_flight', 'plus_sheet_shown:flight_friends', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'], songs: true },
     { key: 'skins', title: tk('admin.usage.area.skins'), kinds: ['open_game', 'open_serious', 'game_on', 'game_off', 'daily_viewed', 'daily_sung'] },
     { key: 'plus', title: tk('admin.usage.area.plus'), kinds: ['sharpen_up', 'then_now', 'keep_song', 'fact_source', 'grp_plus_seen', 'grp_paused_seen', 'grp_link_shown', 'grp_link_sent'], courses: true },
     { key: 'free', title: tk('admin.usage.area.free'), kinds: [], lessons: true },
@@ -83,7 +85,37 @@ export const KINDS = {
     sug_melody: tk('admin.usage.kind.sug_melody'),
     sug_part: tk('admin.usage.kind.sug_part'),
     sug_switch: tk('admin.usage.kind.sug_switch'),
+    // Fly the Song (views/kite.js; kite_ its legacy names), from its card on Home to Plus.
+    home_fly_shown: tk('admin.usage.kind.home_fly_shown'),
+    home_fly_tap: tk('admin.usage.kind.home_fly_tap'),
+    flight_open: tk('admin.usage.kind.flight_open'),
+    flight_mic: tk('admin.usage.kind.flight_mic'),
+    kite_start: tk('admin.usage.kind.kite_start'),
+    kite_end: tk('admin.usage.kind.kite_end'),
+    flight_again: tk('admin.usage.kind.flight_again'),
+    flight_keep_shown: tk('admin.usage.kind.flight_keep_shown'),
+    flight_keep_tap: tk('admin.usage.kind.flight_keep_tap'),
+    kite_share: tk('admin.usage.kind.kite_share'),
+    flight_film_offered: tk('admin.usage.kind.flight_film_offered'),
+    flight_film_unable: tk('admin.usage.kind.flight_film_unable'),
+    flight_link: tk('admin.usage.kind.flight_link'),
+    flight_video: tk('admin.usage.kind.flight_video'),
+    flight_video_free_used: tk('admin.usage.kind.flight_video_free_used'),
+    flight_watched: tk('admin.usage.kind.flight_watched'),
+    flight_with: tk('admin.usage.kind.flight_with'),
+    flight_sign_up: tk('admin.usage.kind.flight_sign_up'),
+    'plus_sheet_shown:video_flight': tk('admin.usage.kind.plus_sheet_shown_video_flight'),
+    'plus_sheet_shown:flight_friends': tk('admin.usage.kind.plus_sheet_shown_flight_friends'),
+    'plus_bought:video_flight': tk('admin.usage.kind.plus_bought_video_flight'),
+    'plus_bought:flight_friends': tk('admin.usage.kind.plus_bought_flight_friends'),
+    'plus_resumed:video_flight': tk('admin.usage.kind.plus_resumed_video_flight'),
+    'plus_resumed:flight_friends': tk('admin.usage.kind.plus_resumed_flight_friends'),
 };
+// A moment that's always one of another's, so it's a share of it: Home's card is tapped where it's shown, the mic allowed is counted once an opening, and a flight ends
+// once or not at all. Share, a link or a video isn't one of the flights just flown (a kept flight is shared later, or twice).
+const SHARE_OF = { home_fly_tap: { of: 'home_fly_shown', words: tk('admin.usage.shareOf.shown') }, flight_mic: { of: 'flight_open', words: tk('admin.usage.shareOf.opened') }, kite_end: { of: 'kite_start', words: tk('admin.usage.shareOf.started') } };
+// Counted only once the game's next changes are live: each shows from its first count, so a 0 never stands for "not counted yet".
+const FROM_FIRST = new Set(['flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video_free_used', 'plus_sheet_shown:flight_friends', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends']);
 const TOP_COUNTRIES = 10;
 const WEEK = 7;
 
@@ -121,7 +153,7 @@ export const UsageSection = {
     mixins: [remembers('usage', { days: WINDOWS })],
     components: { EmptyState, LoadFailed },
     props: { me: { type: Object, required: true } },
-    data: () => ({ days: 1, kind: 'app_open', counts: null, failed: false, loadingMore: false, cursor: null, course: null, catalogue: [], updatedAt: null, now: Date.now(), refreshing: false, staleSince: null }),
+    data: () => ({ days: 1, kind: 'app_open', counts: null, failed: false, loadingMore: false, cursor: null, course: null, catalogue: [], songs: [], updatedAt: null, now: Date.now(), refreshing: false, staleSince: null }),
     setup: () => ({ WINDOWS, AREAS, KINDS, formatNumber, countryOf, percent, zoneName }),
     template: `
         <section class="space-y-8" aria-labelledby="usage-h">
@@ -129,6 +161,7 @@ export const UsageSection = {
                 <div>
                     <h1 id="usage-h" class="t-title text-cream">{{ t('admin.usage.title') }}</h1>
                     <p class="mt-1 max-w-prose text-muted">{{ t('admin.usage.intro') }}</p>
+                    <p class="mt-1 max-w-prose text-muted" data-usage-staff>{{ t('admin.usage.staff') }}</p>
                 </div>
                 <div class="flex flex-col items-start gap-2 sm:items-end">
                     <div class="seg flex" role="radiogroup" :aria-label="t('admin.usage.range')">
@@ -153,24 +186,27 @@ export const UsageSection = {
                     <section v-for="area in AREAS" :key="area.key" class="min-w-0 space-y-3" :aria-labelledby="'area-' + area.key" :data-usage-area="area.key">
                         <h3 :id="'area-' + area.key" class="font-bold text-cream">{{ t(area.title) }}</h3>
                         <ul v-if="area.kinds.length" class="divide-y divide-line rounded-2xl border border-line">
-                            <li v-for="k in area.kinds" :key="k" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]" :data-kind="k">
-                                <button type="button" class="min-h-11 truncate text-start text-cream hover:underline" :aria-pressed="kind === k" @click="choose(k)">{{ t(KINDS[k]) }}</button>
+                            <li v-for="k in shownKinds(area)" :key="k" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-1 text-sm sm:grid-cols-[minmax(0,12rem)_1fr_auto]" :data-kind="k">
+                                <span class="min-w-0">
+                                    <button type="button" class="min-h-11 max-w-full truncate text-start text-cream hover:underline" :aria-pressed="kind === k" @click="choose(k)">{{ t(KINDS[k]) }}</button>
+                                    <span v-if="shareOf(k)" class="-mt-2 block pb-2 text-xs text-muted" data-share-of>{{ shareOf(k) }}</span>
+                                </span>
                                 <span class="hidden h-2.5 overflow-hidden rounded-full bg-raised sm:flex" aria-hidden="true"><i class="bg-accent" :style="{ width: percent(sum(k).account, most(area)) + '%' }"></i><i class="bg-cream/40" :style="{ width: percent(sum(k).guest, most(area)) + '%' }"></i></span>
                                 <span class="whitespace-nowrap text-end tabular-nums" :class="total(k) ? 'text-cream' : 'text-muted'">{{ formatNumber(total(k)) }} <span v-if="total(k)" class="hidden text-muted md:inline">{{ t('admin.usage.split', { accounts: formatNumber(sum(k).account), guests: formatNumber(sum(k).guest) }) }}</span></span>
                             </li>
                         </ul>
-                        <div v-if="area.courses || area.lessons" class="rounded-2xl border border-line" :data-usage-detail="area.key">
+                        <div v-if="area.courses || area.lessons || area.songs" class="rounded-2xl border border-line" :data-usage-detail="area.key">
                             <div class="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] gap-4 border-b border-line px-4 py-2 text-xs font-semibold text-muted">
-                                <span>{{ area.courses ? t('admin.usage.course') : t('admin.usage.lesson') }}</span><span class="text-end">{{ t('admin.usage.started') }}</span><span class="text-end">{{ t('admin.usage.finished') }}</span>
+                                <span>{{ area.courses ? t('admin.usage.course') : area.songs ? t('admin.usage.song') : t('admin.usage.lesson') }}</span><span class="text-end">{{ t('admin.usage.started') }}</span><span class="text-end">{{ t('admin.usage.finished') }}</span>
                             </div>
-                            <ul v-if="(area.courses ? byCourse : byLesson).length" class="divide-y divide-line">
-                                <li v-for="row in area.courses ? byCourse : byLesson" :key="row.id" class="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center gap-4 px-4 py-2.5 text-sm tabular-nums" :data-detail-id="row.id">
+                            <ul v-if="detailOf(area).length" class="divide-y divide-line">
+                                <li v-for="row in detailOf(area)" :key="row.id" class="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center gap-4 px-4 py-2.5 text-sm tabular-nums" :data-detail-id="row.id">
                                     <span class="min-w-0 break-words text-cream" translate="no"><span v-if="row.place" class="me-2 text-muted">{{ row.place }}</span>{{ row.label }}</span>
                                     <span class="text-end" :class="row.started ? 'text-cream' : 'text-muted'">{{ formatNumber(row.started) }}</span>
                                     <span class="text-end" :class="row.finished ? 'text-cream' : 'text-muted'">{{ formatNumber(row.finished) }}</span>
                                 </li>
                             </ul>
-                            <p v-else class="px-4 py-3 text-sm text-muted">{{ t('admin.usage.noLessons') }}</p>
+                            <p v-else class="px-4 py-3 text-sm text-muted">{{ area.songs ? t('admin.usage.noSongs') : t('admin.usage.noLessons') }}</p>
                         </div>
                     </section>
                 </div>
@@ -180,7 +216,7 @@ export const UsageSection = {
                         <h2 id="daily-h" class="text-lg font-bold text-cream">{{ t('admin.usage.dayByDay', { kind: t(KINDS[kind]) }) }}</h2>
                         <label class="text-sm text-muted">{{ t('admin.usage.which') }}
                             <select v-model="kind" class="input mt-1">
-                                <optgroup v-for="area in AREAS.filter((a) => a.kinds.length)" :key="area.key" :label="t(area.title)"><option v-for="k in area.kinds" :key="k" :value="k">{{ t(KINDS[k]) }}</option></optgroup>
+                                <optgroup v-for="area in AREAS.filter((a) => a.kinds.length)" :key="area.key" :label="t(area.title)"><option v-for="k in shownKinds(area)" :key="k" :value="k">{{ t(KINDS[k]) }}</option></optgroup>
                             </select>
                         </label>
                     </div>
@@ -237,6 +273,12 @@ export const UsageSection = {
                 .flatMap((unit, u) => unit.lessons.map((lesson, l) => ({ id: lesson.id, place: `${u + 1}.${l + 1}`, label: localized(lesson.title), ...this.startedFinished('fl', lesson.id) })))
                 .filter((row) => row.started || row.finished);
         },
+        /** Each song flown (Fly the Song), the most flown first; a flight of a song somebody brought is only in the totals above. */
+        bySong() {
+            const titles = new Map(this.songs.map((song) => [song.id, songTitle(song)]));
+            const flown = new Set([...this.totals.keys()].filter((kind) => /^fly_[sd]:/.test(kind)).map((kind) => kind.slice('fly_s:'.length)));
+            return [...flown].map((id) => ({ id, label: titles.get(id) || id, ...this.startedFinished('fly', id) })).sort((a, b) => b.started - a.started || a.label.localeCompare(b.label));
+        },
         /** The chosen moment, each day of the range (a day with none is a zero). */
         daily() {
             const byDate = new Map((this.counts?.days ?? []).filter((d) => d.kind === this.kind).map((d) => [d.date, d]));
@@ -267,6 +309,8 @@ export const UsageSection = {
     },
     created() {
         this.load();
+        // The songs' names for theirs; without them a row says the song's id.
+        api.templates.catalogue().then(({ data }) => (this.songs = data)).catch((error) => console.info('No song names here', error?.message ?? error));
         // The courses' names for their rows, from the files the app itself reads.
         getJson('/course/course.json').then((course) => (this.course = course));
         getJson('/course/plus/courses.json').then((plus) => (this.catalogue = plus?.courses ?? []));
@@ -294,6 +338,18 @@ export const UsageSection = {
         total(kind) {
             const { guest, account } = this.sum(kind);
             return guest + account;
+        },
+        shownKinds(area) {
+            return area.kinds.filter((k) => !FROM_FIRST.has(k) || this.total(k));
+        },
+        /** "62% of flights started", for a moment that's one of another's (SHARE_OF); null for any other, or with none to be a share of. */
+        shareOf(kind) {
+            const share = SHARE_OF[kind];
+            const whole = share && this.total(share.of);
+            return whole ? t(share.words, { percent: formatNumber(Math.min(1, this.total(kind) / whole), { style: 'percent' }) }) : null;
+        },
+        detailOf(area) {
+            return area.courses ? this.byCourse : area.songs ? this.bySong : this.byLesson;
         },
         /** An area's longest bar: its busiest moment. */
         most(area) {

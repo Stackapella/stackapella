@@ -7,7 +7,10 @@ namespace Tests\Feature\Ops;
 use App\Actions\Counts\RecordCounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as ProviderUser;
 use Tests\TestCase;
 
 /**
@@ -63,6 +66,21 @@ final class UsageCountsTest extends TestCase
 
         // A free lesson's step reached counts only for a real lesson and a step it has.
         $this->assertSame(['fl_s:1-comfortable', 'fs_r:1-comfortable.1', 'open_game', 'pl_d:vibrato', 'sug_melody', 'take_undo'], DB::table('usage_counts')->orderBy('kind')->pluck('kind')->all());
+    }
+
+    public function test_fly_the_songs_whole_way_counts_and_a_song_only_by_our_own_librarys_name(): void
+    {
+        $kinds = ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_with', 'flight_watched',
+            'fly_s:twinkle-twinkle-little-star', 'fly_d:twinkle-twinkle-little-star', 'fly_s:amazing-grace'];
+        // Somebody's own song, the folder's list, and what only the server counts are dropped.
+        $dropped = ['fly_s:my-secret-song', 'fly_s:index', 'fly_d', 'flight_sign_up'];
+        $this->postJson('/api/counts', ['events' => array_map(static fn (string $kind): array => ['kind' => $kind], [...$kinds, ...$dropped])])->assertNoContent();
+
+        sort($kinds);
+        $this->assertSame($kinds, DB::table('usage_counts')->orderBy('kind')->pluck('kind')->sort()->values()->all());
+        // An admin's browser counts nothing of the game (StaffDevice).
+        $this->withCredentials()->withUnencryptedCookie('sa_staff', '1')->postJson('/api/counts', ['events' => [['kind' => 'flight_open']]])->assertNoContent();
+        $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'flight_open')->sum('count'));
     }
 
     public function test_the_improvement_loops_kinds_count_and_a_share_counts_only_by_a_real_surface_and_method(): void
@@ -253,6 +271,26 @@ final class UsageCountsTest extends TestCase
         $this->postJson('/api/auth/register', ['name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'a-fine-long-passphrase-42', 'birthMonth' => 5, 'birthYear' => 1990])->assertStatus(202);
 
         $this->assertSame(1, (int) DB::table('usage_counts')->where('kind', 'sign_up')->where('audience', 'account')->value('count'));
+    }
+
+    public function test_an_account_made_on_the_way_back_to_the_game_is_counted_as_the_games(): void
+    {
+        config(['counts.enabled' => true]);
+        Mail::fake();
+        $made = static fn (string $kind): int => (int) DB::table('usage_counts')->where('kind', $kind)->sum('count');
+        $form = ['password' => 'a-fine-long-passphrase-42', 'birthMonth' => 5, 'birthYear' => 1990];
+        $this->postJson('/api/auth/register', [...$form, 'name' => 'Ana', 'email' => 'ana@example.com', 'intended' => '/fly-the-song?flown=6f1c&share=1'])->assertStatus(202);
+        $this->postJson('/api/auth/register', [...$form, 'name' => 'Ben', 'email' => 'ben@example.com', 'intended' => '/songs'])->assertStatus(202);
+        $this->assertSame([2, 1], [$made('sign_up'), $made('flight_sign_up')]);
+
+        // Google's too, and only as the account is made: the same person signing in again isn't another.
+        Socialite::fake('google', (new ProviderUser)->map(['id' => 'g-1', 'name' => 'Cleo', 'email' => 'cleo@example.com'])->setRaw(['email_verified' => true]));
+        foreach ([1, 2] as $time) {
+            $this->post('/auth/google', ['intended' => '/fly-the-song'])->assertRedirect();
+            $this->get('/auth/google/callback?code=x&state=y')->assertRedirect('/fly-the-song?signedIn=google');
+            $this->app['auth']->forgetGuards();
+        }
+        $this->assertSame([3, 2], [$made('sign_up'), $made('flight_sign_up')]);
     }
 
     public function test_the_apps_health_counts_where_sentry_cant_see(): void

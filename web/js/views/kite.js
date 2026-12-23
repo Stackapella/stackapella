@@ -74,7 +74,7 @@ import { sharedFrom } from '../stores/sharing.js';
 import { startingVersion } from '../song-versions.js';
 import { flight as firstFlight } from '../sw-update.js';
 import { templatePartName } from '../templates.js';
-import { count } from '../usage.js';
+import { count, countFor } from '../usage.js';
 
 const PAD_LEVEL = 0.035; // the chord pad, well under a voice: heard, but never the tune at full volume
 const CLICK_LEVEL = 0.1;
@@ -84,6 +84,7 @@ const NOTE_SECONDS = 0.8; // a held note this steady this long sets the key
 const HUM_AFTER = 4; // no clear note this long: the hint that humming close to the phone works
 const START_ANYWAY = 8; // still none: fly in the saved range's key, or the song's own
 const LOST_SECONDS = 1.5; // a picture the phone took away and hasn't given back in this long is begun again on a new canvas
+const BY_ITSELF = 'by itself'; // a flight with a friend plays at its end with no tap: not one watched again, for the counts
 const PAGE = globalThis.stackapellaPaper?.color ?? '#fcf8ee'; // the page it opens with (js/fly-boot.js)
 const CARD_AFTER = 600; // a first picture, light or live, has the page to itself this long (ms), then the card comes
 const CARD_BY = 1500; // and with nothing painted yet, the card comes this long after it could work
@@ -177,6 +178,7 @@ export const KiteView = {
         let ear = flightLine(); // what the rules hear, kept so the flight can be watched again
         let flown = null; // the flight just sung: { course, octave, line, country, part, rings, forks, slot, chords, take }
         let friend = null; // the shared flight being sung with (flight-friend.js)
+        let micAllowed = false; // since the page opened, so it's counted once an opening
         let mine = null; // the part flown with it by its rings (flight-parts.js): { part, octave, fits, leans, course, lift }
         let sungNote = null; // and the comfortable note it was found by
         let beside = null; // and its plane, in the flight now in the air or watched
@@ -661,6 +663,7 @@ export const KiteView = {
         }
 
         async function prepare() {
+            count('flight_open');
             const ask = flightAsk(location.search);
             screenFrame().then((each) => (screen = each));
             knowMics().catch((error) => console.info('The mics are not known yet', error?.message ?? error));
@@ -832,10 +835,13 @@ export const KiteView = {
             const opened = await opening;
             if (left || ui.phase !== 'starting') return;
             if (!opened) return refuse();
+            if (!micAllowed) count('flight_mic');
+            micAllowed = true;
             speaker = onSpeaker();
             const ready = await painted();
             if (!ready || left || ui.phase !== 'starting') return; // it couldn't be drawn, which is said; or left meanwhile
             count('kite_start');
+            countFor('fly_s', song.id);
             flights += 1;
             ui.result = ui.line = null;
             ui.newBest = false;
@@ -1202,6 +1208,8 @@ export const KiteView = {
             if (rings) Object.assign(flown, { rings: ringLetters(state.rings), open: openOf(state, course) });
             Object.assign(ui, { result: { ...done, learn: null, together: true, waits: true }, note: null, phase: 'done' });
             count('kite_end');
+            count('flight_with');
+            countFor('fly_d', song.id);
             const nth = flights;
             const again = flown;
             const project = ui.project;
@@ -1222,7 +1230,7 @@ export const KiteView = {
                     if (kept?.kind !== (rings ? 'slot' : 'new')) return onlyStars();
                     ui.take = { project, percent: null };
                     keepToWatch(again, kept.part);
-                    watchFlight();
+                    watchFlight(BY_ITSELF);
                     ui.result.waits = false;
                     if (rings) return keepScored(again, kept.part, { nth, project });
                 })
@@ -1249,6 +1257,7 @@ export const KiteView = {
             cardSoon(true);
             endedAt = performance.now();
             count('kite_end');
+            countFor('fly_d', song.id);
             if (done.harmony) count('kite_harmony');
             // The take, kept as Sing keeps one (scored by report.js, synced, counted).
             const nth = flights;
@@ -1432,8 +1441,9 @@ export const KiteView = {
          * The flight just sung, watched: the same country, the plane flown by the pitch it was flown by, the singer's own recording and the
          * music, to its fireworks and back to the end card. A tap's work, from the end card or to start over; the mic is closed for it.
          */
-        async function watchFlight() {
+        async function watchFlight(how) {
             if (!flown?.take || !['done', 'watching'].includes(ui.phase)) return;
+            if (how !== BY_ITSELF) count('flight_again');
             stopAll();
             closeMic(); // nothing listens
             soundFor('playback');

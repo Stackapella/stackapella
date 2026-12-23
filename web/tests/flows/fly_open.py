@@ -1,7 +1,6 @@
 """The way into Fly the Song, the fly_song switch (js/fly-song.js; docs/kite-game-plan.md, "The way in"). On: a guest goes from
-Home's one card, under their lesson and songs, into the game's start; a song page's link opens on that song, or on one they can
-fly now when the song needs a free account, whose link comes back to that song; the song sheet's More ways has one row for it. Someone who
-hasn't finished a first lesson sees no card. Off: no card and no row, for staff either, and a member is still sent Home.
+Home's one card, straight under their first lesson, into the game's start; a song page's link opens on that song, or on one they can
+fly now when the song needs a free account, whose link comes back to that song; the song sheet's More ways has one row for it. Off: no card and no row, for staff either, and a member is still sent Home.
 """
 import sys
 from pathlib import Path
@@ -48,13 +47,18 @@ def journey(f):
     f.expected_errors += ["/api/counts"]  # the mock's server keeps no counts
     home(f, GUEST)
 
-    # On, in someone's first minutes: only their lesson.
+    # On, in someone's first minutes: one card, under the lesson that leads and over the rest, its picture loaded.
     switch(f, True)
     home(f, GUEST)
+    f.wait(CARD, what="the card")
+    f.wait("document.querySelector('#home-songs [data-song-card]')", what="Home's songs")
     f.js(SETTLED)
-    assert not f.js(f"!!{CARD}"), "a card in the way of a first lesson"
+    f.shot("home-first-visit")
+    f.run(f"{CARD}.scrollIntoView({{ block: 'center' }})")
+    f.wait("document.querySelector('[data-fly-picture]')?.naturalWidth > 0", what="its picture")
+    f.shot("home-first-visit-card")
 
-    # A first lesson finished: one card, under everything of theirs, its picture loaded, one tap into the game.
+    # A first lesson finished: the same card, the same place.
     f.run("await (await import('/js/stores/learning.js')).finishLesson('lesson-1', { percent: 90, stars: 3 })")
     home(f, GUEST)
     f.wait(CARD, what="the card")
@@ -62,9 +66,10 @@ def journey(f):
     f.run(f"{CARD}.scrollIntoView({{ block: 'center' }})")
     f.wait("document.querySelector('[data-fly-picture]')?.naturalWidth > 0", what="its picture")
     assert f.js("document.querySelectorAll('[data-fly-card]').length") == 1
-    above = f.js(f"""(() => {{ const top = {TOP}; const card = top({CARD});
-        return [...document.querySelectorAll('#home-songs, section[aria-labelledby=band-course], [data-home-lead], [data-up-next]')].every((e) => top(e) < card); }})()""")
-    assert above, "the card pushed the singer's own things down"
+    above = f.js(f"""(() => {{ const top = {TOP}; const card = top({CARD}); const under = [...document.querySelectorAll('#home-songs, #home-yours')];
+        return [...document.querySelectorAll('section[aria-labelledby=band-course], [data-home-lead], [data-up-next]')].every((e) => top(e) < card) && under.length && under.every((e) => top(e) > card); }})()""")
+    assert above, "the card is under the lesson and over the songs"
+    assert f.js("(() => { const r = document.querySelector('[data-fly-go]').getBoundingClientRect(); return r.height >= 40 && r.width < innerWidth * 0.8; })()"), "its button"
     f.no_sideways("Home with the card")
     words = f.js("(() => { const r = document.querySelector('#fly-card-line').getBoundingClientRect(); return [r.width, r.height]; })()")
     assert words[0] > 260 and words[1] < 30, f"its words are one line, with room beside the picture: {words}"

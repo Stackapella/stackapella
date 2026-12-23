@@ -385,6 +385,7 @@
     "/js/flight-wash.js",
     "/js/public/flight-follow.js",
     "/js/public/flight-waits.js",
+    "/js/public/count.js",
     "/js/flight-ears.js",
     "/js/flight-lyrics.js",
     "/js/flight-paper.js",
@@ -395,6 +396,7 @@
     "/js/staff-layout.js",
     "/js/theory.js",
     "/js/public/flight-files.js",
+    "/js/automated.js",
     "/js/pitchtrack.js"
   ],
   "/js/public/fly-page.js": [

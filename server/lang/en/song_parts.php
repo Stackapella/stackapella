@@ -880,8 +880,8 @@ return [
     ],
     'twinkle-twinkle-little-star' => [
         'soprano' => 'Carries the tune everyone knows, from low C up to A on "little", in pairs of repeated notes, with a full beat to breathe between the lines.',
-        'alto' => 'Starts in unison with the tune, then sings the words mostly a third below it, most often on C, up to G on the second "twinkle" and down to A on "How I" and the first "are", and ends a third above it on the last "are".',
+        'alto' => 'Starts in unison with the tune, then sings the words mostly a third below it, most often on C, up to G on the second "twinkle" and down to A on "How I", and steps up to a third above it on "are", both times.',
         'tenor' => 'Sings "oo" for the first two lines, then the words from "Up above the world", mostly on G and F, up to C on "Up a-", "Like a" and the last "star".',
-        'bass' => 'Holds long notes on "oo", mostly C and G, with one B-flat under "diamond", and joins the words for the last line, "How I wonder what you are".',
+        'bass' => 'Holds long notes on "oo", mostly C and G, going F, C, G under both "Up above the world so high" and "Like a diamond in the sky", and joins the words for the last line, "How I wonder what you are".',
     ],
 ];

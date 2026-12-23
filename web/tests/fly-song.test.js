@@ -42,15 +42,7 @@ test('fly song: offline it is as it was last, and a switch turned off is forgott
     });
 });
 
-test('fly song: Home\'s card waits for a finished lesson or a song of their own', () => {
-    assert(!flyCardShown({ on: true }), 'someone brand new');
-    assert(!flyCardShown({ on: true, lessons: { 'lesson-1': { stars: 0 } } }), 'in the middle of their first lesson');
-    assert(flyCardShown({ on: true, lessons: { 'lesson-1': { stars: 1 } } }), 'a lesson finished');
-    assert(flyCardShown({ on: true, songs: 1 }), 'a song of their own');
-    assert(!flyCardShown({ on: false, lessons: { 'lesson-1': { stars: 3 } }, songs: 4 }), 'never with the switch off');
-});
-
-test('fly song: Home places its card under the lesson, what they came for and their songs', async () => {
+test('fly song: Home has one card for it, straight under what leads and above everything else, for anyone the game is open to', async () => {
     const home = await (await fetch('/js/views/projects.js')).text();
     const at = (mark) => {
         const index = home.indexOf(mark);
@@ -58,8 +50,28 @@ test('fly song: Home places its card under the lesson, what they came for and th
         return index;
     };
     const card = at('<FlyCard ');
-    assert(at('<template v-for="band in bands"') < card, 'the lesson, their songs and the library come first');
-    assert(card < at('<HomeExplore '), 'before Explore');
+    assert(at('<HomeLead ') < card, 'the lesson leads');
+    assert(card < at('<FirstWeek ') && card < at('<template v-for="band in bands"') && card < at('<HomeExplore '), 'the rest of Home comes after');
+    assert(/flyCard\(\) \{\s*return learning\.loaded && flyCardShown\(\) && this\.cameFor !== 'work';/.test(home), 'everyone while the switch is on, but a singer asked to record something');
+});
+
+test('fly song: Home\'s card is there from a first visit\'s first picture, and gone once the server says the game is closed', () => {
+    const was = account.config;
+    const before = local.get('stackapella.flySong');
+    try {
+        account.config = null;
+        local.remove('stackapella.flySong');
+        assert(flyCardShown() && !flySongOn(), 'nobody has said yet');
+        account.config = { flySong: false };
+        assert(!flyCardShown(), 'closed');
+        flySongOn();
+        account.config = { flySong: true };
+        assert(flyCardShown(), 'open');
+    } finally {
+        account.config = was;
+        if (before === null) local.remove('stackapella.flySong');
+        else local.set('stackapella.flySong', before);
+    }
 });
 
 test('fly song: a song\'s sheet offers it for an open song whose notes are here, with a part long enough', () => {

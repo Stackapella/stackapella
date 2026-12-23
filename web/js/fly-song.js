@@ -21,6 +21,12 @@ export function flySongOn() {
     return on;
 }
 
+/**
+ * Home's card (components/fly-card.js): there while the switch is on, and on a device's first visit until the server has said, so the
+ * card is part of Home's first picture and never pushes the songs down as it arrives. Should the switch be off, it goes again.
+ */
+export const flyCardShown = () => flySongOn() || (!account.config && local.get(KEPT) === null);
+
 /** The game may be opened: by staff always, by anyone while the switch is on, once it's known who's here. */
 export const mayFly = () => !!account.me?.staff || ((account.loaded || !!account.me) && flySongOn());
 
@@ -49,9 +55,3 @@ export const flies = (part) => part.kind !== 'instrument' && (part.guide?.notes 
 
 /** The song sheet's way in: an open library song whose notes are here, with a part to fly. */
 export const songFlies = (template) => !!template.reviewed && !template.summary && partsFor(template).some(flies);
-
-/**
- * Home's card: once a first lesson is finished or a song of their own is kept, so nothing stands in the way of a first lesson
- * (docs/decisions.md, 2026-12-22). `lessons`: the progress kept, by lesson; `songs`: how many songs of their own.
- */
-export const flyCardShown = ({ on, lessons = {}, songs = 0 }) => on && (songs > 0 || Object.values(lessons).some((lesson) => lesson?.stars > 0));

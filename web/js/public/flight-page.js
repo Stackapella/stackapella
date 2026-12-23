@@ -13,6 +13,7 @@ import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
 import { lifted, washed } from '../flight-wash.js';
 import { asKept, follow } from './flight-follow.js';
 import { flightWaits } from './flight-waits.js';
+import { countAnon } from './count.js';
 
 const END_SECONDS = 18; // the fireworks, and the sun up with all that may come with it (moments.js, 'dawn'), before the drawing stops
 const PATIENCE = 11000; // ms the voice waits for its picture, from the tap; then it begins without
@@ -359,6 +360,7 @@ function setUp(root) {
         clock.forget();
         draw();
     });
+    audio.addEventListener('playing', () => countAnon('flight_watched'), { once: true }); // a number for the day: never whose flight, or who watched
     audio.addEventListener('timeupdate', unstick);
     audio.addEventListener('pause', () => {
         if (!audio.paused) return; // begun again before this was told

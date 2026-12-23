@@ -31,6 +31,9 @@ for (const kind of ['bv_sung', 'bv_shown', 'bv_later', 'bv_share_tap:guest', 'bv
 // song or part page opened, its rings shared, and a flight that flew a harmony ring. Its AI choir
 // (components/flight-choir.js): offered at a flight's end, asked for, and heard behind it.
 for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video', 'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on']) KINDS.add(kind);
+// The game's page opened, the mic allowed there (once an opening), a flight watched again by a tap, and one flown to the end with
+// a friend's. (A shared flight's page counts itself, js/public/flight-page.js.)
+for (const kind of ['flight_open', 'flight_mic', 'flight_again', 'flight_with']) KINDS.add(kind);
 // AI voices (docs/ai-voices-build-plan.md, phase 1): a playback start in which at least one AI part sings (js/ai-voices.js).
 KINDS.add('ai_heard');
 // Practise the set (docs/practice-playlist-plan.md): a set started, and Repeat my part used.
@@ -197,11 +200,12 @@ for (const kind of [
 // fs_r: a free lesson's step reached, `fs_r:<lessonId>.<step>` (step from 0), once per step each time it's run.
 // cl_s, cl_d and cs_r: the same for a lesson in any other course, by the lesson's own id (ids are unique across courses;
 // pl_s and pl_d stay, by course, so earlier weeks still read).
-const DETAILED = new Set(['pl_s', 'pl_d', 'fl_s', 'fl_d', 'fs_r', 'cl_s', 'cl_d', 'cs_r']);
+// fly_s and fly_d: Fly the Song's flights started and flown to the end, by our library's song (one somebody brought is dropped by the server).
+const DETAILED = new Set(['pl_s', 'pl_d', 'fl_s', 'fl_d', 'fs_r', 'cl_s', 'cl_d', 'cs_r', 'fly_s', 'fly_d']);
 const MOST_EACH = 20; // the server takes 1 to 20 of a kind, and 20 kinds, in one batch
 const IDLE_WAIT_MS = 30000; // a batch goes within this, when the browser is idle (never for audio)
 
-const detailed = (kind) => DETAILED.has(kind.split(':')[0]) && /^[a-z]+_[a-z]:[a-z0-9-]{1,24}(\.\d{1,2})?$/.test(kind);
+const detailed = (kind) => DETAILED.has(kind.split(':')[0]) && /^[a-z]+_[a-z]:[a-z0-9-]{1,58}(\.\d{1,2})?$/.test(kind);
 
 /** Counts a kind for one course or lesson: countFor('pl_d', 'vibrato'), countFor('fl_s', '1-match'). */
 export function countFor(prefix, id) {

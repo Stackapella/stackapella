@@ -64,6 +64,17 @@ export function singsAs(a, b, partKey = null) {
 export const copySinging = (template) => ownCopies(template.id).find((p) => p.template && !p.taste && (p.template.version === template.version || singsAs(p.template, template))) ?? null;
 
 /**
+ * Whether a copy is only an older flight of a song they now also have with its new notes, which its card says in a small word. Only when that's sure:
+ * nothing but flights on it, no name of its own, and a copy of a newer version that sings it differently. In any doubt nothing is said.
+ */
+export function earlierVersion(project) {
+    const song = project.template;
+    if (!song?.version || !project.onlyFlights || project.taste || project.choir || project.title?.trim() !== song.title) return false;
+    const copies = ownCopies(song.id);
+    return copies.some((p) => p.id === project.id) && copies.some((p) => p.template.version > song.version && !p.taste && !singsAs(p.template, song));
+}
+
+/**
  * Opens a group's song (on your part, when you have one) and returns the project's id: your own copy
  * when there is one, else a new copy (no song limit since 2026-11-07: the free plan's limit is storage).
  */

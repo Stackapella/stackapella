@@ -3747,6 +3747,7 @@
         "usage": {
             "title": "Usage",
             "intro": "Anonymous daily counts from the app, guests included: how often each moment happens, never who or in what order.",
+            "staff": "A browser that has opened Admin isn't counted.",
             "range": "When",
             "days": "{count} days",
             "none": "Nothing counted in this time yet",
@@ -3770,6 +3771,8 @@
             "started": "Started",
             "finished": "Finished",
             "noLessons": "None started or finished in this time",
+            "song": "Song",
+            "noSongs": "None flown in this time",
             "area": {
                 "everyday": "Everyday",
                 "skins": "Game mode",
@@ -3778,9 +3781,39 @@
                 "hum": "Hum a tune",
                 "studio": "Studio",
                 "onboarding": "Getting started",
+                "fly": "Fly the Song",
                 "melody": "Melody first"
             },
+            "shareOf": {
+                "shown": "{percent} of times shown",
+                "opened": "{percent} of openings",
+                "started": "{percent} of flights started"
+            },
             "kind": {
+                "home_fly_shown": "Card shown on Home",
+                "home_fly_tap": "Card tapped",
+                "flight_open": "The game opened",
+                "flight_mic": "Mic allowed",
+                "kite_start": "Flight started",
+                "kite_end": "Flown to the end",
+                "flight_again": "Flight watched again",
+                "flight_keep_shown": "Guest asked to keep it",
+                "flight_keep_tap": "Guest chose to keep it",
+                "kite_share": "Share opened",
+                "flight_film_offered": "Share offered a video",
+                "flight_film_unable": "Browser can't make one",
+                "flight_link": "Link made",
+                "flight_video": "Video made",
+                "flight_video_free_used": "Free video used",
+                "flight_watched": "Shared flight watched",
+                "flight_with": "Flown with a friend",
+                "flight_sign_up": "Signed up from the game",
+                "plus_sheet_shown_video_flight": "Plus offered, for a video",
+                "plus_sheet_shown_flight_friends": "Plus offered, for friends",
+                "plus_bought_video_flight": "Plus bought, for a video",
+                "plus_bought_flight_friends": "Plus bought, for friends",
+                "plus_resumed_video_flight": "Back on Plus, for a video",
+                "plus_resumed_flight_friends": "Back on Plus, for friends",
                 "note_friend_found": "That friend found their own note",
                 "note_friend_seen": "A friend's note card opened lesson 1",
                 "grp_link_sent": "A new group's link sent",
@@ -6951,6 +6984,7 @@
             "written": "Written by you",
             "sheet": "From sheet music",
             "draftTag": "Draft",
+            "earlier": "Earlier version",
             "nothingToPlay": "Nothing to play yet: add a tune first",
             "partsYou": "{mine, plural, one {# of {count} parts is you} other {# of {count} parts are you}}",
             "playNamed": "Play {title}",
@@ -7129,7 +7163,8 @@
         },
         "seeAllCount": "See all {count}",
         "fly": {
-            "line": "Sing to fly a paper airplane."
+            "line": "Sing to fly a paper airplane.",
+            "go": "Fly a song"
         },
         "explore": {
             "title": "Explore",

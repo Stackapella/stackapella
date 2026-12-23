@@ -19,6 +19,7 @@ use App\Support\Accounts\EarlyAccess;
 use App\Support\Accounts\EmailTokens;
 use App\Support\Flags;
 use App\Support\Sharing\ShareSignUps;
+use App\Support\Templates\FlySong;
 use App\Support\Trust\AuthEmails;
 use App\Support\Trust\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -99,6 +100,7 @@ final class RegisterWithPassword
         $this->securityLog->record(SecurityEventType::SignUp, $user, $ip, ['method' => 'password', 'ref' => RecordCounts::accountRef($ref)]);
         // The anonymous daily count: the server counts every new account, whichever way it came.
         app(RecordCounts::class)->handle([['kind' => 'sign_up']], true, $country);
+        FlySong::signedUp($intended, $country);
 
         if ($this->limits->allows('verification-email', $email) && ! EmailSuppression::isSuppressed($email)) {
             // Bound to the browser or app that signed up (SignUpBrowser).

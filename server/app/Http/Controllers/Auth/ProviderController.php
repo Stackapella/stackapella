@@ -261,7 +261,7 @@ final class ProviderController extends Controller
             }
 
             $invite = $pending['invite'] ?? null;
-            $user = $this->signIn->handle($provider, $id, $name, $email, app()->getLocale(), $pending['ref'], $ip, AcceptInvite::opens($invite), $pending['early'] ?? null, Country::of($request));
+            $user = $this->signIn->handle($provider, $id, $name, $email, app()->getLocale(), $pending['ref'], $ip, AcceptInvite::opens($invite), $pending['early'] ?? null, Country::of($request), $intended);
             self::keepAppleToken($user, $appleRefresh);
             $this->signInSession->start($request, $user, $provider);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Templates;
 
+use App\Actions\Counts\RecordCounts;
 use App\Enums\TemplateAccess;
 use App\Models\Template;
 use App\Support\Flags;
@@ -26,6 +27,9 @@ final class FlySong
     public const PART = 'part-fly';
 
     public const PART_END = 'part-fly-end';
+
+    /** The game's own address in the app. */
+    private const PATH = '/fly-the-song';
 
     /** A part with fewer notes is no flight: fly-song.js's MIN_NOTES. */
     public const MIN_NOTES = 12;
@@ -63,6 +67,17 @@ final class FlySong
         }
 
         return $flown;
+    }
+
+    /**
+     * A new account's anonymous count when it was made on the way back to the game (`$intended`, the path it goes on to), beside
+     * its sign_up: a number for the day, and nothing kept on the account.
+     */
+    public static function signedUp(?string $intended, ?string $country): void
+    {
+        if ($intended !== null && parse_url($intended, PHP_URL_PATH) === self::PATH) {
+            app(RecordCounts::class)->server('flight_sign_up', true, $country);
+        }
     }
 
     /**

@@ -71,7 +71,7 @@ const onePath = () => import('../components/one-path.js');
 const OnePathHome = defineAsyncComponent(lazyView(() => onePath().then((m) => m.OnePathHome)));
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
-import { learnGroupSong, myGroupParts, ownCopy } from '../group-songs.js';
+import { earlierVersion, learnGroupSong, myGroupParts, ownCopy } from '../group-songs.js';
 import { daysUntil, rehearsalDates } from '../rehearsal.js';
 import { confirmAction, deleteSong, UNDO_SECONDS } from '../components/confirm.js';
 import { CardMenu } from '../components/card-menu.js';
@@ -82,7 +82,8 @@ import { notHereLine } from '../withheld.js';
 import { teams } from '../teams.js';
 import { countVoice, voicelessParts } from '../be-the-voice.js';
 import { sungYet } from '../first-song.js';
-import { flyCardShown, flySongOn } from '../fly-song.js';
+import { flyCardShown } from '../fly-song.js';
+import { FlyCard } from '../components/fly-card.js'; // on Home's first screen, so it comes with the view
 
 const DIFFICULTY = { beginner: tk('templates.difficulty.beginner'), intermediate: tk('templates.difficulty.intermediate'), advanced: tk('templates.difficulty.advanced') };
 // The bands' marks are the accent: nothing on the home that isn't a part wears a part's colour (Hillel's call).
@@ -123,7 +124,6 @@ const wrapPart = (name) => defineAsyncComponent(lazyView(() => import('../compon
 const FirstWeek = wrapPart('FirstWeek');
 const RemindAsk = wrapPart('RemindAsk');
 const JoinedChoirs = defineAsyncComponent(lazyView(() => import('../components/joined-choirs.js').then((m) => m.JoinedChoirs)));
-const FlyCard = defineAsyncComponent(lazyView(() => import('../components/fly-card.js').then((m) => m.FlyCard))); // Fly the Song's, while fly_song is on
 const TemplateDialog = defineAsyncComponent(dialogLoader);
 // Ready by rehearsal's line (components/rehearsal-plans.js): loaded only for someone with a plan, so a first visit carries none of it.
 const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsal-plans.js').then((m) => m.RehearsalPlans));
@@ -207,6 +207,8 @@ export const ProjectsView = {
                 <RehearsalPlans v-if="rehearsalSoon() && cameFor !== 'rehearsal'" />
                 <!-- Your voice on a phone (the Home redesign): one row under the card; a wide screen has it in the side column. -->
                 <VoiceStrip v-if="learning.progress.home !== null && learning.progress.home !== undefined" row class="-mt-2" />
+                <!-- Fly the Song (js/fly-song.js): one card for everyone, straight under what leads (Hillel, 2026-12-23: "let's now show the CTA to the game in the app"). -->
+                <FlyCard v-if="flyCard" />
                 <!-- The AI choir under the plan where the side slot isn't shown (a phone): part of the plan, never the one card. -->
                 <ChoirPanel v-if="!choirInLead && !choirLate" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
@@ -406,9 +408,6 @@ export const ProjectsView = {
                         <ChoirPanel v-if="band === 'projects' && choirLate" />
                     </template>
 
-                    <!-- Fly the Song (js/fly-song.js): one card, under the lesson, what they came for and their songs. -->
-                    <FlyCard v-if="flyCard" />
-
                     <!-- Hillel: the Plus courses at the bottom of Home, below the song library; not in a new singer's first week. -->
                     <!-- Explore (the Home redesign, 2026-12-02): after week one, what there is to try, above More courses. -->
                     <HomeExplore v-if="!firstWeek" :groups="groups ?? []" @gift="openCarols" />
@@ -606,7 +605,7 @@ export const ProjectsView = {
         },
         /** Fly the Song's card: while the switch is on, once a first lesson is done or a song is theirs (never in a first lesson's way). */
         flyCard() {
-            return learning.loaded && flyCardShown({ on: flySongOn(), lessons: learning.progress.lessons, songs: this.used });
+            return learning.loaded && flyCardShown() && this.cameFor !== 'work'; // a hired singer's Home is what they were asked to record
         },
         /**
          * What this singer came for, shown first on Home (the whole-app UX review's ★1): `work` (a hired singer asked to
@@ -670,7 +669,7 @@ export const ProjectsView = {
             return this.yourSongs.map((item) => {
                 if (item.kind === 'project') {
                     const p = item.p;
-                    const tag = p.notSaved && account.me ? [t('cloud.notSaved'), true] : p.readOnly === 'plus_ended' && p.shared && teams.on ? [t('together.paused.tag'), true] : p.readOnly === 'plus_needed' && teams.private ? [t('together.private.tag'), true] : p.readOnly ? [t('cloud.readOnly'), true] : p.shared ? [p.shared.removed ? t('together.cardGone') : t('together.cardWith', { owner: p.shared.owner?.name ?? '' }), false] : p.course ? [t('home.projects.fromCourse'), false] : [null, false];
+                    const tag = p.notSaved && account.me ? [t('cloud.notSaved'), true] : p.readOnly === 'plus_ended' && p.shared && teams.on ? [t('together.paused.tag'), true] : p.readOnly === 'plus_needed' && teams.private ? [t('together.private.tag'), true] : p.readOnly ? [t('cloud.readOnly'), true] : p.shared ? [p.shared.removed ? t('together.cardGone') : t('together.cardWith', { owner: p.shared.owner?.name ?? '' }), false] : p.course ? [t('home.projects.fromCourse'), false] : earlierVersion(p) ? [t('home.yours.earlier'), false] : [null, false];
                     // A unit's song (retention row 8) with a take kept says how much of it is you: "1 of 4 parts is you"; in game
                     // mode its cover's rows for your parts are lit, the others hollow.
                     const yours = p.course?.unitSong && p.recordedCount > 0 && p.template;
