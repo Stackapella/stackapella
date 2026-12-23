@@ -17,19 +17,6 @@ final class ShowreelUpload
 {
     public const PREFIX = 'showreel';
 
-    /** What a render may hold, and the type each is served as. */
-    public const TYPES = [
-        'webm' => 'video/webm',
-        'mp4' => 'video/mp4',
-        'm4a' => 'audio/mp4',
-        'opus' => 'audio/ogg',
-        'webp' => 'image/webp',
-        'jpg' => 'image/jpeg',
-        'vtt' => 'text/vtt; charset=utf-8',
-    ];
-
-    private const IMMUTABLE = 'public, max-age=31536000, immutable';
-
     /**
      * The render's files in `$folder`, checked: the folder's manifest is the one in git (so the
      * pages ask for this render), and every file it lists is there, at its size and sha256, of a
@@ -51,38 +38,7 @@ final class ShowreelUpload
             throw new RuntimeException('There is no manifest.json in server/public/videos/showreel'.($language === 'en' ? '' : '/'.$language).': render the film first.');
         }
 
-        if (! is_file($root.'/manifest.json') || ! hash_equals((string) hash_file('sha256', $committed), (string) hash_file('sha256', $root.'/manifest.json'))) {
-            throw new RuntimeException("The folder's manifest.json isn't the one in git: commit the render's manifest first, so the pages ask for this render.");
-        }
-
-        $manifest = json_decode((string) file_get_contents($committed), true);
-
-        if (! is_array($manifest) || ! is_array($manifest['files'] ?? null) || $manifest['files'] === []) {
-            throw new RuntimeException('The manifest needs its files: [{ "name", "bytes", "sha256" }].');
-        }
-
-        $names = [];
-
-        foreach ($manifest['files'] as $i => $entry) {
-            $name = is_array($entry) && is_string($entry['name'] ?? null) ? $entry['name'] : null;
-
-            if ($name === null || preg_match('/^[a-z0-9][a-z0-9.-]*$/', $name) !== 1 || ! isset(self::TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))])) {
-                throw new RuntimeException('The manifest lists '.($name ?? "file {$i}").': not a video, sound, picture or captions file, or an odd name.');
-            }
-
-            $path = $root.'/'.$name;
-
-            if (! is_file($path) || is_link($path)) {
-                throw new RuntimeException("{$name} isn't in the folder.");
-            }
-
-            if (($entry['bytes'] ?? null) !== filesize($path) || ! is_string($entry['sha256'] ?? null) || ! hash_equals(strtolower($entry['sha256']), (string) hash_file('sha256', $path))) {
-                throw new RuntimeException("{$name} doesn't match the manifest's bytes and sha256.");
-            }
-
-            $names[] = $name;
-        }
-
+        $names = RenderFiles::check($root, $committed);
         $wanted = array_map(static fn (string $url): string => basename((string) parse_url($url, PHP_URL_PATH)), self::pageFiles($language));
 
         if (($missing = array_values(array_diff($wanted, $names))) !== []) {
@@ -104,23 +60,7 @@ final class ShowreelUpload
     {
         $names = self::files($folder, $language);
         $root = (string) realpath($folder);
-        $disk = Storage::disk('media');
-        $prefix = self::PREFIX.'/'.Showreel::version($language);
-        $uploaded = 0;
-
-        foreach ($names as $name) {
-            if ($disk->exists($prefix.'/'.$name) && $disk->size($prefix.'/'.$name) === filesize($root.'/'.$name)) {
-                continue;
-            }
-
-            $stream = fopen($root.'/'.$name, 'rb');
-            $disk->writeStream($prefix.'/'.$name, $stream === false ? throw new RuntimeException("Couldn't open {$name}.") : $stream, [
-                'visibility' => 'public',
-                'ContentType' => self::TYPES[strtolower(pathinfo($name, PATHINFO_EXTENSION))],
-                'CacheControl' => self::IMMUTABLE,
-            ]);
-            $uploaded++;
-        }
+        $uploaded = RenderFiles::send($root, $names, self::PREFIX.'/'.Showreel::version($language));
 
         return ['uploaded' => $uploaded, 'skipped' => count($names) - $uploaded, 'url' => self::baseUrl()];
     }

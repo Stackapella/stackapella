@@ -44,13 +44,24 @@
                     @endforeach
                 </ol>
             </div>
-            {{-- The clip's start is its own row over the stage, never on the picture; without the script the link opens the clip. --}}
-            <figure class="fp-clip" data-fly-clip data-wide="{{ \App\Support\Pages\FlyPage::file('clip-wide.mp4') }}" data-tall="{{ \App\Support\Pages\FlyPage::file('clip-tall.mp4') }}" data-label="{{ __('games.fly.clip.label') }}">
-                <p class="fp-clip-row"><a href="{{ \App\Support\Pages\FlyPage::file('clip-wide.mp4') }}" class="btn-secondary" data-fly-watch data-again="{{ __('games.fly.clip.again') }}"><x-site.icon name="play" size="16" /> <span>{{ __('games.fly.clip.watch') }}</span></a></p>
+            {{-- Its start is its own row over the stage, never on the picture; without the script the link opens the file. The whole
+                 film, with its sound and its title as the poster, once it's on the site (App\Support\Site\FlyFilm); until then the
+                 silent clip. --}}
+            @php($film = \App\Support\Site\FlyFilm::film())
+            @php($clip = $film ?? ['wide' => \App\Support\Pages\FlyPage::file('clip-wide.mp4'), 'tall' => \App\Support\Pages\FlyPage::file('clip-tall.mp4')])
+            <figure class="fp-clip" data-fly-clip data-wide="{{ $clip['wide'] }}" data-tall="{{ $clip['tall'] }}" data-label="{{ $film === null ? __('games.fly.clip.label') : __('site.fly_pitch.film_label') }}" @if ($film !== null) data-sound @endif>
+                <p class="fp-clip-row"><a href="{{ $clip['wide'] }}" class="btn-secondary" data-fly-watch data-again="{{ __('games.fly.clip.again') }}"><x-site.icon name="play" size="16" /> <span>{{ $film === null ? __('games.fly.clip.watch') : __('site.fly_pitch.film') }}</span></a></p>
                 <div class="fp-stage" data-fly-stage>
-                    @include('site._fly-picture', ['name' => 'clip', 'wide' => [1280, 720], 'tall' => [720, 1280], 'alt' => __('games.fly.clip.alt')])
+                    @if ($film === null)
+                        @include('site._fly-picture', ['name' => 'clip', 'wide' => [1280, 720], 'tall' => [720, 1280], 'alt' => __('games.fly.clip.alt')])
+                    @else
+                        <picture>
+                            <source media="(max-width: 767px)" srcset="/icons/fly/film-tall.webp" width="540" height="960">
+                            <img src="/icons/fly/film-wide.webp" alt="{{ __('games.fly.clip.film_alt') }}" width="960" height="540" loading="lazy" decoding="async">
+                        </picture>
+                    @endif
                 </div>
-                <figcaption>{{ __('games.fly.clip.caption', ['seconds' => \App\Support\Pages\FlyPage::CLIP_SECONDS]) }}</figcaption>
+                <figcaption>{{ $film === null ? __('games.fly.clip.caption', ['seconds' => \App\Support\Pages\FlyPage::CLIP_SECONDS]) : __('games.fly.clip.film_caption') }}</figcaption>
             </figure>
         </section>
 

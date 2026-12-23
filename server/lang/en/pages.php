@@ -87,10 +87,6 @@ return [
         'tag' => ['melody' => 'Melody', 'lowest' => 'Lowest part', 'smallest' => 'Smallest range', 'widest' => 'Widest range', 'harmony' => 'Harmony', 'tune' => 'The tune'],
         'practise' => 'Practice the :part part',
         'unsure' => 'Not sure which part?',
-        // Fly the Song's way in (App\Support\Templates\FlySong; docs/marketing/fly-the-song-kit.md). A song the app doesn't carry needs an account.
-        'fly' => 'Fly this song',
-        'fly_line' => 'Sing the tune to fly a paper airplane, free',
-        'fly_line_account' => 'Sing the tune to fly a paper airplane, free with an account',
         'words_heading' => 'The words',
         'meaning_show' => 'Show the meaning',
         // A long song's words fold after three stanzas (public._song-words).

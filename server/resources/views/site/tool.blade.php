@@ -67,6 +67,9 @@
             @endif
         </section>
 
+        {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('tool', $page['slug'])])
+
         {{-- A whole reference table rendered in the page (the note chart's C0 to B8 at A4 = 440), for search and for a
              reader without the script: its words are the page's `chart`, its rows the server's. --}}
         @if ($chart !== null && is_array($page['chart'] ?? null))

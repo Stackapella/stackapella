@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Pages;
 
 use App\Support\Http\Hosts;
+use App\Support\Site\FlyPitch;
 use Closure;
 use Illuminate\Support\Facades\Lang;
 
@@ -48,21 +49,19 @@ final class SongPartPage
     }
 
     /**
-     * The words of a part page's way into Fly the Song (site.song_part.fly), its part named: the melody's page says the
-     * melody, and a song a guest needs an account for says so.
+     * Fly the Song's card on a part page (App\Support\Site\FlyPitch), its part named in the line and on the button: the
+     * melody's page says the melody, and a song a guest needs an account for says so. Null once the game isn't open.
      *
      * @param  array<string, mixed>  $page  SongParts::page(), with its `fly` (FlySong::part)
-     * @return array{title: string, line: string, go: string}
+     * @return array{family: string, title: string, line: string, go: string, url: string, loop: ?string, film: array{wide: string, tall: string}|null}|null
      */
-    public static function flyWords(array $page): array
+    public static function flyCard(array $page): ?array
     {
         $say = self::flySays($page);
+        $fly = (array) $page['fly'];
+        $card = FlyPitch::card('part', 'tool', [], (string) $fly['card'], (bool) $fly['account']);
 
-        return [
-            'title' => $say('title'),
-            'line' => (string) __('site.song_part.fly.'.(((array) $page['fly'])['account'] ? 'line_account' : 'line')),
-            'go' => $say('go'),
-        ];
+        return $card === null ? null : [...$card, 'title' => $say('title'), 'go' => $say('go')];
     }
 
     /**

@@ -148,6 +148,8 @@
         @endif
 
         {{-- Every song by letter, each a plain link; the chips and the search narrow it in place (js/public/songbook.js). --}}
+        {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('songs')])
         <section id="every-song" class="s-wrap s-sec s-sh-index" aria-labelledby="every-song-h" data-songbook-index>
             <div class="s-sh-index-head">
                 <div>

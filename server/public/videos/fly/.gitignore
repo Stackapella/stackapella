@@ -1,0 +1,2 @@
+# The film and its loop are served from the CDN, never committed (web/tool/fly_loop.py).
+*.mp4

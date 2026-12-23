@@ -80,7 +80,7 @@ final class SiteCssPagesTest extends TestCase
         }
 
         foreach ([
-            '/songs/silent-night/tenor' => ['songs', ['s-spart-take', 's-spart-set-way', 's-spart-bv', 's-spart-fly']],
+            '/songs/silent-night/tenor' => ['songs', ['s-spart-take', 's-spart-set-way', 's-spart-bv']],
             '/songs/silent-night' => ['songs', ['s-sg-voices-note']],
             '/pricing' => ['info', ['s-seat-price']],
         ] as $path => [$family, $classes]) {

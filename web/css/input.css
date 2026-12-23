@@ -16400,27 +16400,6 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 .sp-part .s-spart-foot > p { font-size: 15px; line-height: 1.5; color: var(--sx-lede); }
 .sp-part [data-part-start] { min-height: 52px; padding-inline: 26px; font-size: 15.5px; font-weight: 700; }
 .sp-part .s-spart-cost { font-size: 13.5px; color: var(--sx-label); }
-/* Fly the Song with this part (site/_part-fly.blade.php), a quiet card under the player's panel: its painting's torn paper is
-   the picture's own (icons/fly/), so it sits on any theme. The whole card is its button's link. */
-.s-spart-fly { position: relative; display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 16px; margin-top: 16px; padding: 14px; border: 1px solid var(--sx-card-edge); border-radius: 24px; background: var(--sx-card); }
-.s-spart-fly picture { grid-row: 1 / 3; align-self: center; }
-.s-spart-fly img { display: block; width: 124px; height: auto; }
-.s-spart-fly > div { align-self: end; }
-.s-spart-fly h2 { font-size: 17px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; text-wrap: balance; color: var(--sx-ink); }
-.s-spart-fly p { margin-top: 5px; font-size: 14.5px; line-height: 1.4; color: var(--sx-lede); }
-.s-spart-fly .btn-secondary { align-self: start; margin-top: 12px; white-space: normal; text-align: center; }
-.s-spart-fly .btn-secondary::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.s-spart-fly:hover { border-color: var(--sx-card-edge-hover); }
-@media (max-width: 359px) { .s-spart-fly { grid-template-columns: 92px minmax(0, 1fr); gap: 0 14px; } .s-spart-fly img { width: 92px; } }
-@media (min-width: 640px) {
-    .s-spart-fly { grid-template-columns: 300px minmax(0, 1fr) auto; align-items: center; gap: 28px; padding-inline-end: 24px; }
-    .s-spart-fly picture { grid-row: auto; }
-    .s-spart-fly img { width: 300px; }
-    .s-spart-fly > div, .s-spart-fly .btn-secondary { align-self: center; }
-    .s-spart-fly h2 { font-size: 22px; }
-    .s-spart-fly p { font-size: 16px; line-height: 1.5; }
-    .s-spart-fly .btn-secondary { min-height: 48px; margin-top: 0; }
-}
 /* Once the part has played through (js/public/part-fly.js), the game's painting in the notes' place: the player's box keeps
    its size, whatever its view. The words lie on the game's own cream paper, the same in every theme. */
 .s-spart-end { position: absolute; inset: 0; z-index: 20; overflow: hidden; border-radius: inherit; container-type: size; }
@@ -16446,13 +16425,6 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 @media (min-width: 640px) { .s-spart-end-card { inset: auto auto 20px 20px; width: 350px; max-width: calc(100% - 40px); max-height: calc(100% - 40px); padding: 18px 20px 14px; } }
 @media (prefers-reduced-motion: no-preference) { .s-spart-end { animation: s-spart-end .5s ease-out; } }
 @keyframes s-spart-end { from { opacity: 0; } }
-@media (min-width: 640px) and (max-width: 899px) {
-    .s-spart-fly { grid-template-columns: 240px minmax(0, 1fr); gap: 0 24px; }
-    .s-spart-fly picture { grid-row: 1 / 3; }
-    .s-spart-fly img { width: 240px; }
-    .s-spart-fly > div { align-self: end; }
-    .s-spart-fly .btn-secondary { place-self: start; margin-top: 14px; }
-}
 /* One dark button a screen (Hillel, 2026-12-13: "Play as outline"): in the calm themes the player's Play is an outline pill,
    so Learn this part is the page's one primary; game keeps its arcade buttons. */
 :root:not([data-skin='game']) .sp-part [data-ui='part-play'] { border: 1.5px solid var(--sx-ink); background: var(--sx-card); color: var(--sx-ink); box-shadow: none; }
@@ -18499,7 +18471,6 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-chip:is(.s-v1, .s-v2, .s-v3, .s-v4)[aria-current] :is(span, .s-spart-tag) { color: var(--ct); }
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-panel { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 /* Be the voice's card at the top (2026-11-29): the panel's frame, a square dot and arrow. */
-:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-fly { border-radius: var(--arc-radius); border: var(--arc-edge-w) solid var(--arc-line); background: var(--arc-panel); box-shadow: var(--arc-shadow); }
 /* The game's own paper card keeps its look on the arcade screen (its rule: one look in both skins); its type is the page's. */
 :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) :is(.s-spart-end, .s-spart-end-card) { border-radius: var(--arc-radius); }
 @container (max-height: 300px) { :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) .s-spart-end-card .btn-secondary { padding-inline: 10px; font-size: 10px; } }

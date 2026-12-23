@@ -152,6 +152,8 @@
             @endif
         </nav>
 
+        {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('course')])
         @include('site.tools._about', ['tie' => $ix['tie'], 'tryLink' => $ix['try_link']])
 
         @if (\App\Support\Site\SitePages::hubLive())

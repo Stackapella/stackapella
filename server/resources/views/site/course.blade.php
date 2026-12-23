@@ -173,6 +173,8 @@
         </section>
     </main>
     @endif
+    {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+    @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('course', ($page['slug'] ?? '') === 'perfect-your-pitch' ? 'pitch' : null)])
     {{-- Every lesson's own page (docs/seo-lesson-pages-plan.md), under either look; a designed page that links every lesson
          itself says so with @section('lesson-pages-inline', '1') and the list isn't repeated (the course redesigns, 2026-11-18). --}}
     @unless ($__env->hasSection('lesson-pages-inline'))

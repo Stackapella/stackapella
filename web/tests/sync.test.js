@@ -301,6 +301,18 @@ test('sync: the device keeps its own fields out of what it sends, and back on th
     assert(back.offsetSeconds === 0.5 && Math.abs(back.nudgeSeconds - 0.01) < 1e-9 && back.useGuide === true && back.takeId === 't1', JSON.stringify(back));
 });
 
+test('sync: how a flight was flown stays on the device, and a pull never takes it away or brings one in', () => {
+    const flight = { v: 2, line: 'A'.repeat(20_000), rings: 'ccm', takeId: 't1' };
+    const flown = part('a1', 'p1', { takeId: 't1', flight, flownTakes: ['t1'] });
+    const body = partBody(flown, 'c', 't1');
+    assert(!('flight' in body.settings) && JSON.stringify(body).length < 2000, 'the pitch they sang is not sent');
+    const server = { ...body, id: 'a1', version: 2, createdAt: new Date(1).toISOString() };
+    const take = { id: 't1', sampleRate: 48000, frames: 9600, offsetFrames: 0 };
+    assert(partFromServer(server, take, flown).flight === flight, 'kept here');
+    const sentBefore = { ...server, settings: { ...server.settings, flight: { v: 2, line: 'old' } } };
+    assert(partFromServer(sentBefore, take, flown).flight === flight && !('flight' in partFromServer(sentBefore, take)), 'one sent before this rule is left where it is');
+});
+
 // ---- From the M4 review --------------------------------------------------------------------------
 
 /** A project with one recorded part, saved to the account from `device`. */

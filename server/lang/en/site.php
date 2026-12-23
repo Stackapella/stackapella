@@ -2745,6 +2745,42 @@ return [
         ],
     ],
 
+    // Fly the Song's card on the public pages (App\Support\Site\FlyPitch): the same words about the game everywhere, under a line
+    // of the page's own. Shown only while the game is open to everyone.
+    'fly_pitch' => [
+        'what' => 'Fly the Song is a free game: your voice steers the plane through a ring on every note. It opens in your browser and needs a mic.',
+        'what_account' => 'Fly the Song: your voice steers the plane through a ring on every note. A game in your browser, free with an account.',
+        'go' => 'Fly a song',
+        'go_song' => 'Fly this song',
+        'film' => 'Watch the film',
+        'film_label' => 'Fly the Song, the film: a flight over Amazing Grace, with sound',
+        'pause' => 'Pause the moving picture',
+        'alt' => 'The game: a paper airplane rises toward a violet ring over a river, the words of Amazing Grace on a paper card below it, the one being sung marked in violet.',
+        'lines' => [
+            'home' => 'Your voice flies the plane.',
+            'song' => 'Sing :song, fly a paper airplane',
+            'range' => 'That same voice can fly a paper airplane',
+            'key' => 'The game finds your key, too. Then you fly.',
+            'match' => 'Match a note and the plane flies through its ring',
+            'voice' => 'See your pitch as a paper airplane',
+            'strings' => 'Strings in tune? Now fly a song with your voice.',
+            'note' => 'Got your note? It can lift a paper airplane.',
+            'mic' => 'Mic working? Fly a paper airplane with your voice.',
+            'time' => 'There\'s a ring on every note. Sing it in time and fly through.',
+            'ear' => 'Trained your ear? Let your voice fly a song.',
+            'tool' => 'Sing higher and the paper airplane climbs',
+            'pitch' => 'See your pitch as a paper airplane',
+            'hold' => 'Hold your note and the plane holds its height',
+            'read' => 'Higher notes fly higher: follow a tune by flying it',
+            'guide' => 'Now try it out loud: fly a paper airplane with your voice',
+            'course' => 'Between lessons, fly a song with your voice',
+            'songs' => 'Pick a song and fly it with your voice',
+            'reference' => 'Sing higher and the paper airplane climbs',
+            'voices' => 'High voice or low, yours can fly a paper airplane',
+            'warmup' => 'Warmed up? Take your voice for a flight.',
+            'for' => 'New to singing? Start by flying a paper airplane.',
+        ],
+    ],
     'song_part' => [
         // Each part as a song names it (its key's usual name), so a language can name it its own way (PartNames).
         'names' => ['soprano' => 'Soprano', 'alto' => 'Alto', 'tenor' => 'Tenor', 'bass' => 'Bass', 'baritone' => 'Baritone', 'lead' => 'Lead'],
@@ -2795,11 +2831,8 @@ return [
         'fly' => [
             'title' => 'Sing the :part, fly a paper airplane',
             'title_melody' => 'Sing the melody, fly a paper airplane',
-            'line' => 'Your voice steers it through a ring on every note. A free game, in your browser.',
-            'line_account' => 'Your voice steers it through a ring on every note. A game in your browser, free with an account.',
             'go' => 'Fly the :part',
             'go_melody' => 'Fly the melody',
-            'alt' => 'A paper airplane flies into a violet ring over a lake in a painted valley.',
             // In the notes' place once the part has played through (js/public/part-fly.js).
             'end' => 'That\'s the :part. Now fly it.',
             'end_melody' => 'That\'s the melody. Now fly it.',

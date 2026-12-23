@@ -1,12 +1,12 @@
-// Fly the Song's page (/games/fly-the-song): its silent clip, fetched and played only when Watch a flight is pressed, over the
-// still that holds its place, the tall one on a phone. The browser's own controls pause it. Without this, the link opens the clip.
+// Fly the Song's page (/games/fly-the-song): its silent clip, or the whole film once it's on the site (data-sound), fetched and
+// played only when Watch is pressed, over the still that holds its place, the tall one on a phone. The browser's own controls pause it. Without this, the link opens the clip.
 
 const clip = document.querySelector('[data-fly-clip]');
 const watch = clip?.querySelector('[data-fly-watch]');
 const stage = clip?.querySelector('[data-fly-stage]');
 
 function film() {
-    const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, controls: true, preload: 'auto' });
+    const video = Object.assign(document.createElement('video'), { muted: !('sound' in clip.dataset), playsInline: true, controls: true, preload: 'auto' });
     video.src = matchMedia('(max-width: 767px)').matches ? clip.dataset.tall : clip.dataset.wide;
     video.setAttribute('aria-label', clip.dataset.label);
     video.addEventListener('ended', () => { watch.querySelector('span').textContent = watch.dataset.again; });

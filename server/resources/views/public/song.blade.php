@@ -150,6 +150,11 @@
             </section>
         @endif
 
+        {{-- Fly the Song with this song, only while the game is open to everyone and can fly it here (App\Support\Templates\FlySong). --}}
+        @if (($flyUrl ?? null) !== null)
+            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('song', null, ['song' => $song['title']], $flyUrl, (bool) ($song['account'] ?? false))])
+        @endif
+
         {{-- How each part goes: a row a part, its tag, its range on the page's one scale and its guide voice, then where it
              goes in the words (kept whole and unfolded: it's the page's facts) and its own page to practice it. Nothing to
              pick here: the hero's player picks. --}}

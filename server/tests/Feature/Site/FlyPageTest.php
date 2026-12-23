@@ -9,6 +9,7 @@ use App\Models\Template;
 use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Pages\FlyPage;
+use App\Support\Site\FlyFilm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -80,7 +81,8 @@ final class FlyPageTest extends TestCase
         $html = (string) $this->get('/games/fly-the-song')->assertOk()->getContent();
 
         preg_match_all('#<img src="(/icons/fly/page/[^"?]+)[^>]*>#', $html, $images, PREG_SET_ORDER);
-        $this->assertCount(13, $images);
+        // The clip's own still, or the film's poster in its place once the film is on the site (FlyPitchTest).
+        $this->assertCount(FlyFilm::available() ? 12 : 13, $images);
 
         foreach ($images as $n => $image) {
             $this->assertMatchesRegularExpression('/ width="\d+" height="\d+" alt="[^"]{20,}"/', $image[0]);

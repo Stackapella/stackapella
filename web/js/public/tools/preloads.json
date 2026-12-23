@@ -398,6 +398,11 @@
   "/js/public/fly-page.js": [
     "/js/public/fly-page.js"
   ],
+  "/js/public/fly-pitch.js": [
+    "/js/public/fly-pitch.js",
+    "/js/public/count.js",
+    "/js/automated.js"
+  ],
   "/js/public/folk-and-early-music.js": [
     "/js/public/folk-and-early-music.js",
     "/js/public/voices.js",
@@ -589,9 +594,7 @@
   ],
   "/js/public/song-page.js": [
     "/js/public/song-page.js",
-    "/js/public/count.js",
-    "/js/public/score-soon.js",
-    "/js/automated.js"
+    "/js/public/score-soon.js"
   ],
   "/js/public/song-part-page.js": [
     "/js/public/song-part-page.js",

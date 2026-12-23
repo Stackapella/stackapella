@@ -85,6 +85,18 @@ We use these to run your account, keep it secure and contact you about it.
 We use these to save your work across your devices, to show you your progress, and to share what
 you choose to share.
 
+**If you make an AI choir from your voice** (only if you do, 18 and over)
+- The recording you make it from, and a short voice reference made from that recording. They're used
+  only for your own songs, and for a friend's song if you agree to sing in it. We never use them to
+  identify you, or to make a voice for anyone else.
+- The songs it makes, which are private to you unless you share them and are always marked as AI,
+  how many you've made, and which version of its terms you accepted, and when.
+- You can delete your voice and your songs at any time in the app. If you make no song with your
+  voice for 12 months, we delete it and its recording.
+- To keep the free song to one per person, a one-way code made from your email address, kept even
+  after you delete your account. It can't be turned back into your address, and it's used for
+  nothing else.
+
 **Coaching, teachers and groups**
 - What you send a coach or teacher (a take, its pitch track and scores, your question), their
   feedback, your messages, lessons you book (their times, your time zone and notes), problems you
@@ -183,6 +195,7 @@ you choose to share.
 
 - **DigitalOcean (App Platform, Managed MySQL, Spaces and its CDN):** Everything we store: accounts, recordings, shared harmonies, backups; requests for public files. For hosting and storage.
 - **Cloudflare:** Every request at the edge; the email we send (addresses and the emails) and bounces; Turnstile, with your IP address, only in shield mode. For protection, email, bot checks.
+- **Modal (only if you make an AI choir):** The recording it's made from, the voice made from it, and the parts it sings, encrypted, in the United States, for up to 7 days, then deleted. For making your choir.
 - **Stripe:** Your card, name, email and billing address; coaches' payout accounts (their email and country to start). For payments, tax and payouts.
 - **Google:** Sign-in (an account id, a name, an address); Google Play purchases and their notices; Firebase Cloud Messaging, for the Android app's notifications (each notification's words, such as a singer's name or a harmony's title, and your device's push token). For signing in, Plus in the app, notifications.
 - **Apple:** Sign in with Apple (an account id, an address); App Store purchases and their notices; Apple Push Notification service, for the iPhone and iPad app's notifications (the same as Google's). For signing in, Plus in the app, notifications.

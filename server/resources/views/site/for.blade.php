@@ -192,6 +192,11 @@
             </section>
         @endif
 
+        {{-- Fly the Song's card, for the people who sing, never where a director or an organization came to choose for a choir. --}}
+        @if (in_array($page['slug'], ['beginners', 'choir-singers', 'a-cappella', 'friends-and-family', 'music-teachers'], true))
+            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('for', in_array($page['slug'], ['beginners', 'music-teachers'], true) ? null : 'songs')])
+        @endif
+
         {{-- The other audiences, as chips. --}}
         <section class="s-wrap s-sec" aria-labelledby="also-h">
             <h2 id="also-h" class="s-kick">{{ __('pages.site.also_for') }}</h2>

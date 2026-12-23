@@ -148,7 +148,7 @@
                 </div>
             </div>
 @if (($songPart['fly'] ?? null) !== null)
-            @include('site._part-fly')
+            @include('site._fly-pitch', ['card' => \App\Support\Pages\SongPartPage::flyCard($songPart), 'pitchWrap' => false])
 @endif
         </section>
 

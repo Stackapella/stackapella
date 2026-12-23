@@ -42,10 +42,13 @@ final class PartPageFlyTest extends TestCase
         return (string) $this->get($path)->assertOk()->getContent();
     }
 
+    /** The card's script and what it imports, asked for early in the head (PreloadModules): a page may have the last two already. */
+    private const EARLY = '#<link rel="modulepreload" href="/js/(public/fly-pitch|public/count|automated)\.js">\n#';
+
     /** The page with the way in taken out: the card, whole lines of it, and the player's words for the end of a play-through. */
     private static function without(string $html): string
     {
-        return (string) preg_replace(['#^ *<aside class="s-spart-fly".*?</aside>\n#ms', '#,"fly":\{[^{}]*\}#'], '', $html);
+        return (string) preg_replace(['#^ *<aside class="fly-pitch".*?</aside>\n#ms', '#,"fly":\{[^{}]*\}#'], '', $html);
     }
 
     public function test_off_a_part_page_is_the_same_to_the_byte(): void
@@ -53,13 +56,13 @@ final class PartPageFlyTest extends TestCase
         foreach (['/songs/amazing-grace/alto', '/songs/amazing-grace/soprano', '/songs/silent-night/tenor', '/es/songs/amazing-grace/alto'] as $path) {
             $this->fly(false);
             $off = $this->page($path);
-            foreach (['data-part-fly', 'fly-the-song', '/icons/fly/', 's-spart-fly'] as $trace) {
+            foreach (['data-fly-pitch', 'fly-the-song', '/icons/fly/', 'fly-pitch'] as $trace) {
                 $this->assertStringNotContainsString($trace, $off, $path);
             }
             $this->fly(true);
             $on = $this->page($path);
-            $this->assertStringContainsString('data-part-fly', $on, $path);
-            $this->assertSame($off, self::without($on), $path.': the switch adds the way in and changes nothing else');
+            $this->assertStringContainsString('data-fly-pitch="part"', $on, $path);
+            $this->assertSame(preg_replace(self::EARLY, '', $off), preg_replace(self::EARLY, '', self::without($on)), $path.': the switch adds the way in and changes nothing else');
         }
     }
 
@@ -68,27 +71,27 @@ final class PartPageFlyTest extends TestCase
         $this->fly(true);
         $html = $this->page('/songs/amazing-grace/alto');
 
-        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=amazing-grace&part=alto&ref=part-fly')).'" class="btn-secondary" data-part-fly-go>Fly the alto</a>', $html);
-        $this->assertStringContainsString('<h2>Sing the alto, fly a paper airplane</h2>', $html);
-        $this->assertStringContainsString(e(__('site.song_part.fly.line')), $html);
-        $this->assertSame(1, substr_count($html, 'data-part-fly-go'));
+        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=amazing-grace&part=alto&ref=part-fly')).'" class="fly-pitch-go" data-fly-pitch-go>Fly the alto</a>', $html);
+        $this->assertStringContainsString('<h2 id="fly-pitch-h">Sing the alto, fly a paper airplane</h2>', $html);
+        $this->assertStringContainsString(e(__('site.fly_pitch.what')), $html);
+        $this->assertSame(1, substr_count($html, 'data-fly-pitch-go'));
         // After the player's panel and Learn this part, before How to learn it.
-        $this->assertTrue(strpos($html, 'data-part-start') < strpos($html, 'data-part-fly') && strpos($html, 'data-part-fly') < strpos($html, 'id="how-h"'));
+        $this->assertTrue(strpos($html, 'data-part-start') < strpos($html, 'data-fly-pitch') && strpos($html, 'data-fly-pitch') < strpos($html, 'id="how-h"'));
         // One lazy picture with its size held, so nothing moves and nothing waits for it.
-        $this->assertMatchesRegularExpression('#<img src="/icons/fly/part-card\.webp" alt="[^"]+" width="300" height="190" loading="lazy" decoding="async">#', $html);
+        $this->assertMatchesRegularExpression('#<img src="/icons/fly/pitch\.webp" alt="[^"]+" width="640" height="480" loading="lazy" decoding="async">#', $html);
     }
 
     public function test_the_melodys_page_says_the_melody_and_the_spanish_page_is_spanish(): void
     {
         $this->fly(true);
         $melody = $this->page('/songs/amazing-grace/soprano');
-        $this->assertStringContainsString('<h2>Sing the melody, fly a paper airplane</h2>', $melody);
-        $this->assertStringContainsString('data-part-fly-go>Fly the melody</a>', $melody);
+        $this->assertStringContainsString('<h2 id="fly-pitch-h">Sing the melody, fly a paper airplane</h2>', $melody);
+        $this->assertStringContainsString('data-fly-pitch-go>Fly the melody</a>', $melody);
         $this->assertStringContainsString('song=amazing-grace&amp;part=soprano&amp;ref=part-fly', $melody);
 
         $spanish = $this->page('/es/songs/amazing-grace/alto');
-        $this->assertStringContainsString('<h2>Canta la voz de contralto y vuela un avión de papel</h2>', $spanish);
-        $this->assertStringContainsString('data-part-fly-go>Vuela con la voz de contralto</a>', $spanish);
+        $this->assertStringContainsString('<h2 id="fly-pitch-h">Canta la voz de contralto y vuela un avión de papel</h2>', $spanish);
+        $this->assertStringContainsString('data-fly-pitch-go>Vuela con la voz de contralto</a>', $spanish);
     }
 
     public function test_a_song_that_needs_an_account_says_so(): void
@@ -97,8 +100,8 @@ final class PartPageFlyTest extends TestCase
         $this->assertNotContains('silent-night', (array) config('templates.free'));
         $html = $this->page('/songs/silent-night/alto');
 
-        $this->assertStringContainsString(e(__('site.song_part.fly.line_account')), $html);
-        $this->assertStringNotContainsString(e(__('site.song_part.fly.line')), $html);
+        $this->assertStringContainsString(e(__('site.fly_pitch.what_account')), $html);
+        $this->assertStringNotContainsString(e(__('site.fly_pitch.what')), $html);
     }
 
     public function test_a_part_too_short_to_fly_shows_nothing_though_its_song_flies(): void
@@ -107,17 +110,16 @@ final class PartPageFlyTest extends TestCase
         // Sakura's alto has 8 notes, its tune plenty.
         $song = Template::query()->where('slug', 'sakura-sakura')->firstOrFail();
         $this->assertTrue(FlySong::flies($song));
-        $this->assertStringNotContainsString('data-part-fly', $this->page('/songs/sakura-sakura/alto'));
-        $this->assertStringContainsString('data-part-fly', $this->page('/songs/sakura-sakura/soprano'));
+        $this->assertStringNotContainsString('data-fly-pitch', $this->page('/songs/sakura-sakura/alto'));
+        $this->assertStringContainsString('data-fly-pitch', $this->page('/songs/sakura-sakura/soprano'));
     }
 
-    public function test_the_page_keeps_its_familys_own_stylesheet_with_the_styles_of_both(): void
+    public function test_the_page_keeps_its_familys_own_stylesheet_with_the_styles_of_the_end(): void
     {
         $this->fly(true);
         // A class the family's list lacks would give the page the whole site.css, twice the size (web/tool/site_families.py).
         $this->assertStringContainsString('<link rel="stylesheet" href="/site-css/songs.css?v=', $this->page('/songs/amazing-grace/alto'));
         $sheet = SiteCss::sheet((string) config('app.web_path'), 'songs', false);
-        $this->assertStringContainsString('.s-spart-fly', $sheet);
         $this->assertStringContainsString('.s-spart-end-card', $sheet);
     }
 
@@ -146,14 +148,14 @@ final class PartPageFlyTest extends TestCase
 
     public function test_its_pictures_are_there_and_its_tap_and_its_source_are_counted(): void
     {
-        foreach (['part-card' => 40, 'part-card-phone' => 40, 'part-end' => 130, 'part-end-phone' => 130] as $picture => $most) {
+        foreach (['pitch' => 40, 'part-end' => 130, 'part-end-phone' => 130] as $picture => $most) {
             foreach (['avif', 'webp'] as $type) {
                 $file = base_path('../web/icons/fly/'.$picture.'.'.$type);
                 $this->assertFileExists($file);
                 $this->assertLessThan($most * 1024, (int) filesize($file), $picture.'.'.$type.' stays light');
             }
         }
-        $this->assertSame([], array_diff(['part_fly_tap', 'part_fly_end_shown', 'part_fly_end_tap'], (array) config('counts.kinds')));
+        $this->assertSame([], array_diff(['part_fly_end_shown', 'part_fly_end_tap'], (array) config('counts.kinds')));
         $this->assertSame([], array_diff([FlySong::PART, FlySong::PART_END], (array) config('counts.sources')));
     }
 }

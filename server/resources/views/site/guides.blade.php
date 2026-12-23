@@ -46,6 +46,8 @@
             </section>
         @endforeach
 
+        {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('guide')])
         <section class="s-ink sr-final-band" aria-labelledby="end-h">
             <div class="s-wrap s-final">
                 <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>

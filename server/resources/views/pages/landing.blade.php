@@ -254,6 +254,8 @@
 
             {{-- Then free, the plans and the questions, the finale. --}}
             <div class="lnf-tail" data-lnf-tail>
+                {{-- Fly the Song, the one page where it has a section: only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+                @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('home'), 'pitchHome' => true])
                 {{-- 5, free to learn: what there is, by its real numbers, each a way in; then the first step. --}}
                 <section class="lnf-sc" id="lnf-s5" data-s="5" aria-labelledby="lnf-h5">
                     <div class="lnf-cap">

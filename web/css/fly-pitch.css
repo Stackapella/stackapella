@@ -1,0 +1,66 @@
+/* Fly the Song's card on the public pages (server/resources/views/site/_fly-pitch.blade.php): a sheet of its own, written by
+   hand like css/fly-page.css and linked by the card itself, so a page without it carries no rule of it and css/input.css isn't
+   in it. The home page is its own document with its own names for the same colors, so each is asked for by both. The picture
+   keeps the game's own paint in every theme; the card round it is the page's. The whole card is its button's link. */
+.fly-pitch {
+    --fk-ink: var(--color-cream, var(--ink));
+    --fk-soft: var(--color-muted, var(--mute));
+    --fk-card: var(--color-panel, var(--panel));
+    --fk-edge: var(--color-edge, var(--edge));
+    --fk-r: 24px;
+    margin-block: clamp(40px, 6vw, 64px);
+}
+/* In a column that spaces its own pieces (a part page's, under the player). */
+.fly-pitch:not(.s-wrap, .fly-pitch-home) { margin-block: 16px 0; }
+.s-gread .fly-pitch { margin-block: 36px 0; }
+.fly-pitch-card { position: relative; display: grid; gap: 16px; padding: 12px 12px 18px; border: 1px solid var(--fk-edge); border-radius: var(--fk-r); background: var(--fk-card); }
+.fly-pitch-pic { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: calc(var(--fk-r) - 10px); background: #b9cdbd; }
+.fly-pitch-pic :is(img, video) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The loop lies over the still it begins with, and only shows once it moves. */
+.fly-pitch-pic video[data-loop] { opacity: 0; }
+.fly-pitch-pic video[data-loop][data-on] { opacity: 1; }
+.fly-pitch-words { display: grid; gap: 8px; padding-inline: 6px; }
+.fly-pitch:not(.fly-pitch-home) h2 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 750; letter-spacing: -.015em; text-wrap: balance; color: var(--fk-ink); }
+.fly-pitch p { margin: 0; font-size: 15.5px; line-height: 1.45; text-wrap: pretty; color: var(--fk-soft); }
+.fly-pitch-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 8px; }
+.fly-pitch-ways > a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 22px; border-radius: 99px; font-size: 15.5px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; color: var(--fk-ink); }
+.fly-pitch-go { border: 1px solid color-mix(in srgb, var(--fk-ink) 34%, transparent); }
+.fly-pitch-go::after { content: ""; position: absolute; inset: 0; border-radius: var(--fk-r); }
+.fly-pitch-go:hover, .fly-pitch-card:hover .fly-pitch-go { border-color: var(--fk-ink); }
+.fly-pitch-ways > a:focus-visible { outline: 2px solid var(--fk-ink); outline-offset: 3px; }
+/* The film's own way and the loop's pause lie over the card's link. */
+.fly-pitch-ways > .fly-pitch-film { position: relative; z-index: 1; padding-inline: 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.fly-pitch-pause { position: absolute; top: 0; inset-inline-end: 0; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #3b2c2a; cursor: pointer; }
+.fly-pitch-pause[hidden] { display: none; }
+.fly-pitch-pause svg { box-sizing: content-box; padding: 6px; border-radius: 99px; background: rgb(250 243 228 / .86); }
+.fly-pitch-pause:focus-visible { outline: 2px solid #3b2c2a; outline-offset: -4px; border-radius: 99px; }
+/* The whole film, once it's asked for: its own shape, over nothing. */
+.fly-pitch-pic[data-film] { z-index: 1; aspect-ratio: 16 / 9; background: #14202c; }
+.fly-pitch-pic[data-film] video { object-fit: contain; }
+
+@media (max-width: 639px) {
+    .fly-pitch-ways > a { flex: 1 1 100%; }
+    .fly-pitch-ways > .fly-pitch-film { flex: 0 1 auto; margin-inline: auto; }
+    .fly-pitch-pic[data-film] { aspect-ratio: 9 / 16; max-height: 82svh; margin-inline: auto; width: 100%; }
+}
+@media (min-width: 640px) {
+    .fly-pitch-card { grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); align-items: center; gap: 28px; padding: 14px 28px 14px 14px; }
+    .fly-pitch:not(.fly-pitch-home) h2 { font-size: 26px; }
+    .fly-pitch p { max-width: 46ch; font-size: 16.5px; }
+}
+/* The home page's: a section of the page rather than a card in it, its picture as large as the words are wide, its heading the
+   page's own (.lnf-h2), in game mode too. */
+.fly-pitch-home { --fk-card: transparent; --fk-edge: transparent; --fk-r: 30px; margin: 0; padding: clamp(56px, 9svh, 110px) var(--pad, 20px) 0; }
+.fly-pitch-home .fly-pitch-card { max-width: 1240px; margin-inline: auto; padding: 0; border: 0; gap: 22px; }
+.fly-pitch-home .fly-pitch-words { gap: 14px; padding: 0; }
+.fly-pitch-home p { font-size: clamp(17px, 1.5vw, 20px); }
+@media (min-width: 900px) {
+    .fly-pitch-home .fly-pitch-card { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); }
+    .fly-pitch-home .fly-pitch-card:has([data-film]) { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+}
+
+/* Game mode: the arcade's corners and frame, the page's own faces. */
+[data-skin='game'] .fly-pitch { --fk-r: var(--arc-radius, 0px); }
+[data-skin='game'] .fly-pitch-pic { border-radius: 0; }
+[data-skin='game'] .fly-pitch:not(.fly-pitch-home) .fly-pitch-card { border: var(--arc-edge-w, 2px) solid var(--arc-line, var(--fk-edge)); background: var(--arc-panel, var(--fk-card)); box-shadow: var(--arc-shadow, none); }
+[data-skin='game'] :is(.fly-pitch-ways > a, .fly-pitch-go::after, .fly-pitch-pause svg) { border-radius: 0; }

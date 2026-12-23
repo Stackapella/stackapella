@@ -27,6 +27,9 @@ const PROJECT_CORE = ['title', 'bpm', 'key', 'timeSignature'];
 const PART_CORE = ['name', 'color', 'order', 'volume', 'pan', 'muted', 'solo', 'nudgeFrames', 'trimStartFrames', 'trimEndFrames', 'currentTakeId'];
 // Worked out again on the device (the guide's outline), never sent.
 const PART_DERIVED = ['guidePeaks', 'guidePeaksRate', 'guideSeconds'];
+// How a flight of Fly the Song was flown, the pitch they sang moment by moment (js/flight-take.js, keepFlight): it stays on the device. The account has it
+// only with a flight they share, as the privacy notice says; a long song's is also more than a part's settings may hold.
+const PART_DEVICE_ONLY = ['flight'];
 
 const SCORING_WAIT_MS = 120_000;
 const iso = (ms) => new Date(ms ?? Date.now()).toISOString();
@@ -80,7 +83,7 @@ export function partBody(part, changeId, currentTakeId) {
         templatePartKey: part.templatePartKey ?? null,
         ...(part.kind ? { kind: part.kind } : {}), // an instrument's credits say played by (left out, the stored one stays)
         currentTakeId,
-        settings: omit(part, [...PART_OWN_FIELDS, ...PART_TAKE_FIELDS, ...PART_DERIVED, 'trimStartFrames', 'trimEndFrames']),
+        settings: omit(part, [...PART_OWN_FIELDS, ...PART_TAKE_FIELDS, ...PART_DERIVED, ...PART_DEVICE_ONLY, 'trimStartFrames', 'trimEndFrames']),
         createdAt: iso(part.createdAt),
     };
 }
@@ -113,7 +116,7 @@ export function partFromServer(server, take, local = null) {
     const sampleRate = take?.sampleRate ?? local?.sampleRate ?? null;
     return {
         ...(local ? omit(local, PART_TAKE_FIELDS) : {}),
-        ...(server.settings ?? {}),
+        ...omit(server.settings ?? {}, PART_DEVICE_ONLY),
         id: server.id,
         projectId: server.projectId,
         name: server.name,

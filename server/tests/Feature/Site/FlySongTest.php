@@ -90,7 +90,7 @@ final class FlySongTest extends TestCase
         $this->assertFalse($this->told(User::factory()->create()));
         $this->assertFalse($this->told());
         $this->actingAs($chosen);
-        $this->assertStringNotContainsString('data-fly-song', $this->page('amazing-grace'));
+        $this->assertStringNotContainsString('data-fly', $this->page('amazing-grace'));
     }
 
     public function test_on_for_everyone_a_guest_a_member_and_staff_may_play(): void
@@ -111,12 +111,12 @@ final class FlySongTest extends TestCase
 
         $this->on();
         $page = $this->page('amazing-grace');
-        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=amazing-grace&ref=song-fly')).'" class="btn-secondary" data-fly-song>Fly this song</a>', $page);
-        $this->assertSame(1, substr_count($page, 'data-fly-song'));
-        $this->assertStringContainsString(e(__('pages.song.fly_line')), $page);
-        $this->assertStringNotContainsString(e(__('pages.song.fly_line_account')), $page);
-        // The song's own page alone has this button: its part pages have their part's card (PartPageFlyTest).
-        $this->assertStringNotContainsString('data-fly-song', $this->page('amazing-grace/alto'));
+        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=amazing-grace&ref=song-fly')).'" class="fly-pitch-go" data-fly-pitch-go>Fly this song</a>', $page);
+        $this->assertSame(1, substr_count($page, 'data-fly-pitch='));
+        $this->assertStringContainsString(e(__('site.fly_pitch.what')), $page);
+        $this->assertStringNotContainsString(e(__('site.fly_pitch.what_account')), $page);
+        // After the song's player and its Learn: the card never comes before what the page is for.
+        $this->assertTrue(strpos($page, 'data-learn') < strpos($page, 'data-fly-pitch') && strpos($page, 'data-fly-pitch') < strpos($page, 'id="parts"'));
     }
 
     public function test_a_song_that_needs_an_account_says_so(): void
@@ -124,7 +124,7 @@ final class FlySongTest extends TestCase
         $this->song('needs-account')->forceFill(['access' => TemplateAccess::Plus])->save();
         $this->on();
 
-        $this->assertStringContainsString(e(__('pages.song.fly_line_account')), $this->page('needs-account'));
+        $this->assertStringContainsString(e(__('site.fly_pitch.what_account')), $this->page('needs-account'));
     }
 
     public function test_only_a_song_the_game_can_fly_gets_it(): void
@@ -159,7 +159,7 @@ final class FlySongTest extends TestCase
         $this->on();
         $this->on('geo_rights');
 
-        $this->assertStringContainsString('data-fly-song', $this->page('words-song', 'US'));
+        $this->assertStringContainsString('data-fly-pitch="song"', $this->page('words-song', 'US'));
         $this->assertStringNotContainsString('data-fly', $this->page('words-song', 'MX'));
     }
 
@@ -173,7 +173,7 @@ final class FlySongTest extends TestCase
 
     public function test_its_taps_and_its_source_are_counted(): void
     {
-        foreach (['home_fly_shown', 'home_fly_tap', 'song_fly_tap', 'sheet_fly_tap'] as $kind) {
+        foreach (['home_fly_shown', 'home_fly_tap', 'sheet_fly_tap'] as $kind) {
             $this->assertContains($kind, (array) config('counts.kinds'));
         }
         $this->assertContains(FlySong::SOURCE, (array) config('counts.sources'));

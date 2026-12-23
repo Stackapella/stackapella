@@ -126,6 +126,8 @@
             </div>
         </section>
 
+        {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('songs')])
         @include('site.tools._about', ['tie' => __('site.carols.tie'), 'tryLink' => __('site.carols.try_link'), 'try' => \App\Support\Http\Hosts::app('/?ref=carols'), 'links' => ['app' => \App\Support\Http\Hosts::app('/')]])
         @include('site.tools._directory', ['directory' => \App\Support\Site\SitePages::directory()])
     </main>

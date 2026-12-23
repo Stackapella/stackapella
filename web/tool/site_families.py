@@ -32,8 +32,6 @@ SWITCHED = {
         "s-sg-voices-note",
         # tracks_plus
         "s-spart-take", "s-spart-take-go", "s-spart-take-offer", "s-spart-plus-not",
-        # fly_song: a part page's card (PartPageFlyTest)
-        "s-spart-fly",
         # set_links
         "s-spart-set-way",
     },

@@ -186,6 +186,9 @@
             <x-site.json-ld :data="[['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => ['@type' => 'Question', 'name' => $qa[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]]], $content['faq'])]]" />
         @endif
 
+        {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('for', $learners ? null : 'songs')])
+
         @php([$ePlain, $eAccent] = \App\Support\Site\PathPages::split((string) $page['end']['title']))
         <section class="s-wrap s-aud-end" aria-labelledby="end-h">
             {{-- The four bars as the logo has them: one left edge (design rules). --}}

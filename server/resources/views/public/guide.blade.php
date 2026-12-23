@@ -82,6 +82,8 @@
                         <p data-singing-test-line>{{ $guide['test']['line'] }} <a href="/singing-test" class="s-lk">{{ $guide['test']['link'] }}</a></p>
                     @endif
                 </div>
+                {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+                @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('guide', $guide['slug']), 'pitchWrap' => false])
                 @if ($guide['faq'] !== [])
                     <section class="s-gfaq" aria-labelledby="faq-h">
                         <h2 id="faq-h">{{ __('pages.guides.faq_title') }}</h2>

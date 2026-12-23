@@ -84,6 +84,8 @@
             <button type="button" class="btn-secondary" data-courses-reset>{{ __('site.courses.index.show_all') }}</button>
         </div>
 
+        {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('course')])
         <x-site.close-band page="courses" :href="$beginner['try']" />
     </main>
     <x-site.footer />

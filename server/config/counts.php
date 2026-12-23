@@ -290,11 +290,16 @@ return [
         // Evening Kite (web/js/views/kite.js; docs/kite-game-plan.md), now Fly the Song: a flight started, one flown to
         // the end, and the song page opened from its end. Staff's plays only until the fly_song switch is on, never users'.
         'kite_start', 'kite_end', 'kite_song',
-        // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, a song page's Fly this song, and the
-        // song sheet's.
-        'home_fly_shown', 'home_fly_tap', 'song_fly_tap', 'sheet_fly_tap',
-        // A song part page's card of it, tapped; and its painting once the part has played through, shown and tapped.
-        'part_fly_tap', 'part_fly_end_shown', 'part_fly_end_tap',
+        // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, and the song sheet's.
+        'home_fly_shown', 'home_fly_tap', 'sheet_fly_tap',
+        // Its card on the public pages (App\Support\Site\FlyPitch), shown and tapped by the page's family, and its film watched.
+        'fly_pitch_shown:part', 'fly_pitch_shown:song', 'fly_pitch_shown:home', 'fly_pitch_shown:tool', 'fly_pitch_shown:course',
+        'fly_pitch_shown:guide', 'fly_pitch_shown:songs', 'fly_pitch_shown:reference', 'fly_pitch_shown:warmup', 'fly_pitch_shown:for',
+        'fly_pitch_tap:part', 'fly_pitch_tap:song', 'fly_pitch_tap:home', 'fly_pitch_tap:tool', 'fly_pitch_tap:course',
+        'fly_pitch_tap:guide', 'fly_pitch_tap:songs', 'fly_pitch_tap:reference', 'fly_pitch_tap:warmup', 'fly_pitch_tap:for',
+        'fly_pitch_film',
+        // Its painting once a song's part has played through, shown and tapped.
+        'part_fly_end_shown', 'part_fly_end_tap',
         // Its rings shared (the end's card), and a flight that flew a harmony fork's ring (only by ?paths).
         'kite_share', 'kite_harmony', 'flight_video',
         // The AI choir behind a flight watched again: heard, asked for, the flight lent as its recording, begun on the choir's page.
@@ -495,10 +500,12 @@ return [
         'games-page',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',
-        // A song page's Fly this song (App\Support\Templates\FlySong), into the game.
+        // A song page's card (App\Support\Templates\FlySong), into the game.
         'song-fly',
         // A song part page's Fly the alto: the card under its player, and the painting once the part has played through.
         'part-fly', 'part-fly-end',
+        // Fly the Song's card on every other family of public pages (App\Support\Site\FlyPitch).
+        'fly-home', 'fly-tool', 'fly-course', 'fly-guide', 'fly-songs', 'fly-reference', 'fly-warmup', 'fly-for',
         // Hear yourself with the other parts: the part page's way into the app after a Sing it run (next batch 2026-11-30, item 1).
         'part-sung',
         // A director's handout: its set link and its part pages' QR codes; and the set's page, its links to each part

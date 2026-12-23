@@ -15,7 +15,6 @@ if (partBack() && back) {
 }
 
 // Fly the Song with this part (fly_song: rendered only while it's on for everyone): the card's tap is counted, nothing more.
-document.querySelector('[data-part-fly-go]')?.addEventListener('click', () => countAnon('part_fly_tap'));
 
 const el = document.querySelector('[data-part-player]');
 const data = document.querySelector('[data-part-player-data]');
