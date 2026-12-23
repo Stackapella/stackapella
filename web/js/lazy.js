@@ -1,7 +1,7 @@
 // Views loaded when first opened (main.js). A page left open across a deploy holds the old version's
 // shared modules in memory; a view imported into it now would come from the new version and mix the
 // two (an export that isn't there, or worse, something that half works: Hillel's silent Play). So
-// before a view loads, the server's build is asked: newer than this page's, and the page reloads at
+// before a view loads, the server's build is asked (one answer serves the views opened within 10 seconds): newer than this page's, and the page reloads at
 // the view's address instead, as one whole version. A view that still fails to load (a deploy half
 // done) reloads once. A page that doesn't know its build yet (just opened: the home, say, loading
 // as the app starts) skips the question, since a check then only learns the build it already has.
@@ -11,7 +11,7 @@
 // first is up and the browser idle). One already imported opens at once, with no question: it is
 // this page's own version, imported while nothing newer was known.
 
-import { checkVersion, version } from './version.js';
+import { checkVersion, FRESH_MS, version } from './version.js';
 import { reloadIntoNew } from './sw-update.js';
 import { allWords } from './i18n.js';
 import { session as tabStorage } from './storage.js';
@@ -26,7 +26,7 @@ export function lazyView(load, { reload = () => reloadIntoNew({ build: version.n
     let view = null; // once imported, opened or fetched ahead
     const loader = async () => {
         if (view) return view;
-        if (state.loaded != null) await check({ now: true });
+        if (state.loaded != null) await check({ within: FRESH_MS });
         if (state.ready) {
             reload();
             return never();

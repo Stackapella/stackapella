@@ -1,5 +1,6 @@
-// The notes to come at the picture's left edge (js/flight-notes.js; docs/kite-game-plan.md, "Reading the height").
-import { comesIn, flightNotes, goldFor, inLine, longFor, reachFor, toCome } from '/js/flight-notes.js';
+// The notes to come at the picture's right edge (js/flight-notes.js; docs/kite-game-plan.md, "Reading the height").
+import { asideFor } from '/js/flight-frame.js';
+import { comesIn, flightNotes, goldFor, inLine, longFor, reachFor, startOf, toCome } from '/js/flight-notes.js';
 import { homesOf, LINES, staffOf } from '/js/flight-staff.js';
 import { courseFrom, flight } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -44,6 +45,15 @@ test('flight notes: syllables on one note are one bar, as long as they are toget
     assert(longFor(0.2) <= 30 && longFor(1.5) > longFor(0.75) + 8 && longFor(3) > 2 * longFor(0.3) && longFor(60) < REACH, 'a quick one nearly round, a long one plainly long, none longer than the way in');
 });
 
+test("flight notes: a waiting note is whole, not cut by the picture's edge; a long one after it too, as far as the first leaves room", () => {
+    const course = song([[0, 1, 60], [1, 2, 67], [3, 1, 60]]);
+    for (const still of [false, true]) {
+        const [first, next] = inLine([0, 1, 2].map((index) => ({ index, wait: 2 + index, rank: index })), course, { reach: REACH, still });
+        assert(first.head > first.long, `${still ? 'still' : 'moving'}: the first at ${first.head}, ${first.long} long`);
+        assert(next.head > next.long || first.head - next.head <= 20.01, `${still ? 'still' : 'moving'}: the next at ${next.head}, ${next.long} long`);
+    }
+});
+
 test('flight notes: a syllable that slides is one bar at the note it starts on, as long as that note, and gone once it has moved on', () => {
     const plain = song([[0, 1, 67], [2, 1, 64], [3, 1, 72]]);
     const slid = song([[0, 2, 67], [2, 1, 64], [3, 1, 72]]);
@@ -61,10 +71,11 @@ test('flight notes: with reduced motion each has its place and nothing slides', 
 
 test('flight notes: clear of the plane on a phone, and near enough to it on a wide screen', () => {
     for (const [w, h] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1440, 900], [2560, 1080]]) {
-        const reach = reachFor(w, h);
-        assert(reach >= w * 0.2 && reach < w / 2 - 75, `${w} by ${h}: ${reach}`);
+        const start = startOf({ width: w, height: h });
+        const plane = w / 2 - asideFor({ width: w, ring: Math.min(w, h) * 0.08, start }); // the lens moves the picture over for it on a phone
+        assert(reachFor(w, h) >= w * 0.2 && start - plane > 75, `${w} by ${h}: ${start} and ${plane}`);
     }
-    assert(reachFor(844, 390, 47) < 422 - 47 - 75, 'beside a notch');
+    assert(startOf({ width: 844, height: 390, right: 47 }) > 422 + 75, 'beside a notch');
 });
 
 test('flight notes: home is one gold line from the edge, the same on a line of the staff, in a space and past the five, and no other line is drawn there', () => {
@@ -83,16 +94,16 @@ test('flight notes: home is one gold line from the edge, the same on a line of t
         const staff = staffOf(course);
         const homes = homesOf(course, staff);
         assert(homes.map(({ step, degree }) => `${step} ${degree}`).join() === places, `${key}: ${JSON.stringify(homes)}`);
-        const U = { uTrue: { value: 0 } };
+        const U = { uTrue: { value: 0 }, uClef: { value: 0 } };
         const drawn = flightNotes(U, course, { keep: (thing) => thing, still: true });
         const state = flight(course);
         const { position, aSpot, aLook } = drawn.mesh.geometry.attributes;
         /** What's drawn of a kind: where each runs from and to, px, its height on the screen, and how it looks. */
-        const all = (kind) => Array.from({ length: drawn.mesh.geometry.drawRange.count / 6 }, (_, i) => i * 4).filter((at) => aLook.getX(at) === kind).map((at) => ({
-            from: ((position.getX(at) + 1) / 2) * width + 6, to: ((position.getX(at + 1) + 1) / 2) * width - 6,
+        const all = (kind) => Array.from({ length: drawn.mesh.geometry.drawRange.count / 6 }, (_, i) => i * 4).filter((at) => aLook.getX(at) === kind && position.getX(at) > position.getX(at + 1)).map((at) => ({
+            from: ((1 - position.getX(at)) / 2) * width + 6, to: ((1 - position.getX(at + 1)) / 2) * width - 6, // px from the right edge
             y: ((1 - (position.getY(at) + position.getY(at + 2)) / 2) / 2) * height, half: aSpot.getW(at), strength: aLook.getY(at),
         }));
-        const at = (beat) => drawn.update({ state, beat, width, height, left: 0, heightOf: (midi) => levelOf(staff.stepOf(midi)), levelOf, staff, dt: 0.016 });
+        const at = (beat) => drawn.update({ state, beat, width, height, heightOf: (midi) => levelOf(staff.stepOf(midi)), levelOf, staff, dt: 0.016 });
         at(-2);
         const gold = all(6);
         assert(gold.length === homes.length, `${key}: one to each place`);
@@ -116,4 +127,57 @@ test('flight notes: home is one gold line from the edge, the same on a line of t
     }
     assert(lengths.size === 1, `one length everywhere: ${[...lengths]}`);
     assert(goldFor([], { reach }).length === 0, 'a tune that never goes there has none');
+});
+
+test("flight notes: the key's signs stand beside the button at the top left, never under it, and off the picture's top the same letter is lower down", () => {
+    const course = song([[0, 2, 67], [2, 2, 71]]);
+    course.key = 'G';
+    const staff = staffOf(course);
+    const U = { uTrue: { value: 0 }, uClef: { value: 0 } };
+    const drawn = flightNotes(U, course, { keep: (thing) => thing, still: true });
+    const { position, aLook } = drawn.mesh.geometry.attributes;
+    const signs = (top, back) => {
+        const levelOf = (step) => top + (8 - step) * 40;
+        drawn.update({ state: flight(course), beat: 1, width: 390, height: 844, back, heightOf: (midi) => levelOf(staff.stepOf(midi)), levelOf, staff, dt: 0.016 });
+        return Array.from({ length: drawn.mesh.geometry.drawRange.count / 6 }, (_, i) => i * 4).filter((i) => aLook.getX(i) === 5).map((i) => ({ from: ((Math.min(position.getX(i), position.getX(i + 1)) + 1) / 2) * 390, y: (1 - (position.getY(i) + position.getY(i + 2)) / 2) * 422 }));
+    };
+    const back = { right: 60, bottom: 56 };
+    const [clef, sharp] = signs(40, back);
+    const free = signs(40, null)[1];
+    assert(sharp.from > 58 && free.from < 50 && Math.abs(sharp.y - free.y) < 0.01, `beside it, at its own height: ${JSON.stringify([sharp, free])}`);
+    assert(clef.from < 10, 'the clef in its place');
+    assert(signs(120, back)[1].from === signs(120, null)[1].from, 'lower down, where it always is');
+    assert(signs(-30, null)[1].y > 200, 'off the top: the same letter, an octave lower');
+});
+
+test('flight notes: the staff is at the right: the note to sing the nearest the plane, and the clef on its own short piece at the left, all song long', () => {
+    const course = song([[0, 2, 60], [2, 1, 67], [3, 1, 64]]);
+    const staff = staffOf(course);
+    const levelOf = (step) => 600 - step * 40;
+    const [width, height, right] = [844, 390, 44];
+    const U = { uTrue: { value: 0 }, uClef: { value: 0 } };
+    const drawn = flightNotes(U, course, { keep: (thing) => thing, still: true });
+    const { position, aLook } = drawn.mesh.geometry.attributes;
+    const at = (beat) => {
+        drawn.update({ state: flight(course), beat, width, height, right, heightOf: (midi) => levelOf(staff.stepOf(midi)), levelOf, staff, dt: 0.016 });
+        return Array.from({ length: drawn.mesh.geometry.drawRange.count / 6 }, (_, i) => i * 4).map((i) => ({ kind: aLook.getX(i), strength: aLook.getY(i), from: ((Math.min(position.getX(i), position.getX(i + 1)) + 1) / 2) * width + 6, y: ((1 - (position.getY(i) + position.getY(i + 2)) / 2) / 2) * height }));
+    };
+    const begins = width - right - reachFor(width, height, right);
+    assert(at(-1).some(({ kind }) => kind === 5), 'a clef while the count goes');
+    const early = at(1.5);
+    const bars = early.filter(({ kind }) => kind === 0);
+    const [first] = [...bars].sort((a, b) => a.from - b.from);
+    assert(bars.length > 1 && Math.abs(first.y - levelOf(staff.stepOf(60))) < 1, `the one to sing is the furthest in: ${JSON.stringify(bars)}`);
+    assert(bars.every(({ from }) => from >= begins - 1), 'none past where the staff begins');
+    const clef = (beat) => at(beat).find(({ kind }) => kind === 5);
+    const held = flight(course);
+    held.rings.forEach((ring) => (ring.state = 'through'));
+    drawn.update({ state: held, beat: 3.9, width, height, right, heightOf: (midi) => levelOf(staff.stepOf(midi)), levelOf, staff, dt: 1 });
+    assert(drawn.laid > 0.9, 'and while the last note is held, though it is caught');
+    for (const beat of [0.5, 3, 3.9]) {
+        assert(clef(beat) && clef(beat).strength < clef(-1).strength && clef(beat).from === clef(-1).from, `${beat}: still there, quieter, in its place`);
+        assert(at(beat).filter(({ kind }) => kind === 5).every(({ from }) => from < 100), `${beat}: nothing of it at the right`);
+    }
+    assert(startOf({ width, height, right }) < begins && startOf({ width, height, right }) > begins - 30, 'the ribbon keeps a little before it');
+    assert(U.uTrue.value > right / width && U.uTrue.value < 0.5, 'the paper keeps the lines at the right');
 });

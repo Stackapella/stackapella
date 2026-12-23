@@ -7,7 +7,7 @@ import { local } from '../storage.js';
 import { peaks } from '../dsp.js';
 import { otherSingersTake } from '../choir-take-state.js';
 import { earliestSong, ownSong } from '../first-week.js';
-import { isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
+import { chosenView, isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
 import { firstPhrase, loadTemplate, partsFor } from '../templates.js';
 import { PART_COLORS, transposeKey } from '../theme.js';
 import { changed, deleted, onCloudChange, undoDeleted } from './cloud.js';
@@ -59,6 +59,12 @@ export function lastSettings() {
 /** Remembers a project's settings for the next new one (a plain project's, not a template's). */
 export function rememberSettings({ bpm, key, timeSignature, countInBars, metronome }) {
     local.set(LAST_SETTINGS, JSON.stringify({ bpm, key, timeSignature, countInBars, metronome }));
+}
+
+/** Whether whoever is here reads the staff: the Staff view is the one they chose in Sing. Fly the Song writes real notes for them (js/flight-written.js). */
+export async function readsStaff(templateId) {
+    const list = projects.loaded ? projects.all : (await db.all('projects')).filter((p) => !otherSingersTake(p, account.me?.id));
+    return chosenView(list, templateId) === 'staff';
 }
 
 /** A project's parts, its template, and each part's take (samples, by part id), for a lesson to score. */
@@ -215,7 +221,7 @@ export async function startFromTemplate(whole, { transpose = 0, focusKey = null,
         timeSignature: template.timeSignature,
         countInBars: 1,
         metronome: false,
-        template: structuredClone(toRaw(template)),
+        template: plainCopy(template),
         transpose,
         singers: partsFor(template, singers ?? undefined).filter((p) => p.kind !== 'instrument').length,
         // A new project hears its real voices without being told they're new.
@@ -267,7 +273,7 @@ export async function wholeSong(projectId) {
     }
     const progress = Object.fromEntries(Object.entries(project.practice?.progress ?? {}).map(([key]) => [key, { step: 'listen', phrases: { 0: 1 } }]));
     const { taste: _taste, ...rest } = project;
-    return saveProject({ ...rest, template: structuredClone(toRaw(whole)), practice: { ...project.practice, progress } });
+    return saveProject({ ...rest, template: plainCopy(whole), practice: { ...project.practice, progress } });
 }
 
 /**
@@ -278,7 +284,7 @@ export async function wholeSong(projectId) {
 export async function adoptTemplate(projectId, template, melodySlotId) {
     const project = await db.get('projects', projectId);
     if (!project) throw new Error('not_found');
-    const plain = structuredClone(toRaw(template));
+    const plain = plainCopy(template);
     const parts = await db.allBy('parts', 'projectId', projectId);
     const melodyKey = (plain.parts.find((p) => p.melody) ?? plain.parts[0]).key;
     const tune = parts.find((p) => p.id === melodySlotId);

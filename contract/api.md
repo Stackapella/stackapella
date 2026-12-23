@@ -6248,9 +6248,10 @@ counts), `timingChecked` (this device's timing check passed: true counts) and `o
 `wired`, `bluetooth` (doesn't count) or `unknown`); optional `takeId` (theirs, of that song and part:
 pinned while the score stands), `appVersion`, `alignmentMs` (the alignment applied) and `notes` (the
 per-note results, each `{ "lit": bool, "cents": int|null, "timingMs": int|null }`), all kept for a
-later rescore. Since 2026-12-22, optional `source` (`flight` for a score flown in Fly the Song, kept and shown on
-the board as a small mark, ranked alike) and `paths` (true when the flight took a harmony fork: then `counted: false`,
-`why: "paths"`). Keeps only the best; 30 a minute. A score that doesn't qualify is answered 200 with
+later rescore. **A flight of Fly the Song is never ranked** (since 2026-12-23, Hillel: "we keep that separate from the
+competition part"): the app sends none, and one from an older app (`source: "flight"`, or a `takeId` whose take was
+flown) is answered `counted: false`, `why: "flight"`. One kept while they were ranked (2026-12-22 to 23) is on no board.
+`source` and `paths` (`why: "paths"`) stay optional for those apps. Keeps only the best; 30 a minute. A score that doesn't qualify is answered 200 with
 `counted: false` and `why`, so the app can say what to change. `before` is their best on this board
 before this take, whichever device set it (game mode's "up from 82"): null on a first score or one
 that didn't count.

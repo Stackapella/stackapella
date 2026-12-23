@@ -108,6 +108,7 @@ const kept = {
     wakeLock: null,
     practiceTimer: 0,
     partSaves: new Map(), // part -> its pending save's timer
+    dropped: new Set(), // ids of parts deleted: a change made to one since is never saved, or it would be back without its sound
     reloadAfter: false, // another device changed the open project while it played: open it again on stop
     trimSettle: 0, // a trim drag settling before its take is placed and saved
 };
@@ -942,6 +943,7 @@ export function updatePart(part, fields) {
     syncMix();
     clearTimeout(kept.partSaves.get(part));
     kept.partSaves.delete(part);
+    if (kept.dropped.has(part.id)) return;
     // A slider sends many changes: saved once it rests. A tap (Solo, Mute) is saved at once, so a
     // reload straight after it keeps it.
     const tap = Object.keys(fields).every((key) => key === 'solo' || key === 'muted');
@@ -1904,9 +1906,16 @@ export async function dropPart(part) {
     session.parts = session.parts.filter((p) => p.id !== part.id);
     kept.samples.delete(part.id);
     engine.removePart(part.id);
+    kept.dropped.add(part.id);
+    for (const [one, timer] of kept.partSaves) {
+        if (one.id !== part.id) continue;
+        clearTimeout(timer);
+        kept.partSaves.delete(one);
+    }
     await persist(() => deletePart(part.id));
     return async () => {
         if (!stillOpen(id) || session.parts.some((p) => p.id === part.id)) return;
+        kept.dropped.delete(part.id);
         session.parts.push(part);
         session.parts.sort((a, b) => a.order - b.order);
         if (samples) kept.samples.set(part.id, samples);

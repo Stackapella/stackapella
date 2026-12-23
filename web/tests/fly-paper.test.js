@@ -50,7 +50,47 @@ test('fly paper: each song\'s light painting is of its own world, and its words 
     const { worldOf, words } = window.stackapellaPaper;
     for (const id of [FIRST_SONG, NEXT_SONG, 'shenandoah', 'abide-with-me', 'nobody-knows-this-one']) assert(worldOf(id) === worldFor({ id }), `${id}: ${worldOf(id)}`);
     const script = await text('/js/fly-paper.js');
-    assert(script.includes(`'${FIRST_SONG}'`) && script.includes(`'${NEXT_SONG}'`), 'what a visit with no song opens on');
+    assert(script.includes(`return '${FIRST_SONG}'`), 'what a visit with no song opens on');
     for (const [lang, words1] of Object.entries(words)) assert((await (await fetch(`/locales/${lang}.json`)).json()).kite.painting === words1, lang);
     for (const world of Object.keys(WORLDS)) for (const shape of ['tall', 'wide']) assert((await fetch(`/icons/fly/under/${world}-${shape}.webp`)).ok, `${world}, ${shape}`);
+});
+
+test('fly paper: it fills in by the files that have really come and the picture that is really made, never back, and says so to a screen reader', async () => {
+    if (!window.stackapellaPaper) await load('/js/fly-boot.js');
+    const paper = window.stackapellaPaper;
+    const files = ['/js/never-asked-for-1.js', '/js/never-asked-for-2.js'];
+    const was = paper.files;
+    const said = () => Number(document.querySelector('[data-fly-progress]')?.getAttribute('aria-valuenow'));
+    const until = async (true_, what) => {
+        for (let i = 0; !true_() && i < 60; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+        assert(true_(), `${what}: ${said()}`);
+    };
+    const washes = () => [...paper.sheet().querySelectorAll(':scope > div > div')].map((wash) => Number(wash.style.opacity));
+    try {
+        paper.files = files;
+        delete paper.paint; // its script afresh, as on a page just opened
+        document.querySelectorAll('script[data-fly-painter]').forEach((script) => script.remove());
+        paper.lay();
+        await until(() => paper.paint && paper.under, 'the light painting');
+        const bar = document.querySelector('[data-fly-progress]');
+        assert(bar.getAttribute('role') === 'progressbar' && bar.getAttribute('aria-label') && !paper.sheet().contains(bar), 'said beside the sheet, which is hidden from a screen reader');
+        const before = said();
+        await (await fetch('/js/fly-boot.js?another')).text();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        assert(said() === before, 'a file the game does not wait for lays nothing');
+        paper.making(0.5);
+        await until(() => said() > 70 && said() < 100, 'half made: its files are all here');
+        const half = washes();
+        assert(half[0] === 1 && half.at(-1) < 1 && half.every((k, i) => !i || k <= half[i - 1]), `from the sky down: ${half}`);
+        paper.making(0.2);
+        assert(washes().join() === half.join(), 'never back');
+        paper.making(1);
+        assert(washes().every((k) => k === 1) && said() === 100, 'made: all of it is there');
+        paper.take();
+        assert(!document.querySelector('[data-fly-progress]'), 'and nothing is said over the picture');
+    } finally {
+        paper.done();
+        paper.lift();
+        paper.files = was;
+    }
 });

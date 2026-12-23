@@ -9,4 +9,7 @@ export const MOMENTS = {
     butterflies: { house: true },
     fireflies: { house: true },
     halo: { house: true },
+    // The northern lights (../northern.js), over any night but the winter's, the highlands' and the prairie's (books/3.js). At their grandest after the last note, so the morning waits for them (`waits`, in seconds); and that's what the
+    // flight is remembered by: `after`, counted from the first light, they're whole over the valley and the plane is on its way in under them.
+    northern: { house: true, waits: 4, after: -0.2 },
 };

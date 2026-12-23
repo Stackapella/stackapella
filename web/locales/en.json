@@ -10297,7 +10297,6 @@
         }
     },
     "boards": {
-        "flown": "Flown in Fly the Song",
         "heading": "Leaderboard",
         "youTag": "You",
         "col": {
@@ -12134,14 +12133,12 @@
             "post": "I flew a paper airplane with my voice, singing {title}. Watch and listen:"
         },
         "video": {
-            "layout": "Flight",
-            "hint": "Your whole flight as a vertical video, for TikTok, Reels and Shorts. It's made on this device, and takes as long as the video: about {time}.",
             "making": "Making your video. Keep this page open.",
             "seconds": "{seconds} seconds",
             "minutes": "{time} minutes",
             "failed": "The video stopped before it was finished, so it wasn't saved. Your flight is fine.",
             "save": "Save the video",
-            "saveHint": "Your whole flight, to keep or post anywhere. No link needed. It takes about {time} to make.",
+            "saveHint": "Your whole flight, to keep or post anywhere. It takes about {time} to make.",
             "ready": "Your video is ready"
         },
         "with": {

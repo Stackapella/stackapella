@@ -121,3 +121,80 @@ test('victory: stopped, it is silent in a fifth of a second', async () => {
     const peak = (from, to) => data.subarray(from * 48000, to * 48000).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     assert(peak(4.2, 4.5) > 0.05 && peak(4.7, 6) < 1e-6, `after: ${peak(4.7, 6)}`);
 });
+
+test('victory: under the northern lights the home chord is held, one voice at a time, with a few glints in it, until the morning; without them nothing is changed', async () => {
+    const course = await song();
+    const all = flown(course);
+    const plain = JSON.stringify(victoryOf(course, all));
+    assert(!of(JSON.parse(plain), 'glow').length && JSON.stringify(victoryOf(course, all, { light: LIGHT })) === plain, 'a morning that comes as always sounds as always');
+    // Any key, major and minor, a quiet song too, in the game's wait and the film's.
+    for (let root = 0; root < 12; root++) for (const third of [3, 4]) for (const quiet of [false, true]) for (const [light, fullest] of [[LIGHT + 4], [LIGHT + 6], [LIGHT + 3.6, LIGHT + 1.4]]) {
+        const told = `root ${root}, third ${third}, ${quiet ? 'quiet, ' : ''}light at ${light}`;
+        const flight = { caught: [60, 62, 64].map((midi, i) => ({ midi, x: i - 1 })), rings: 3, line: [], home: [root, root + third, root + 7].map(pitch), quiet };
+        const score = victory({ ...flight, light, fullest });
+        const lights = of(score, 'glow');
+        assert(JSON.stringify(score.filter((n) => n.kind !== 'glow' && !n.lights)) === JSON.stringify(victory(flight)), `${told}: the rest is as it was`);
+        assert(lights.length === 9 && lights.every((n) => n.midi >= 50 && n.midi <= 92), `${told}: never a rumble, never shrill: ${lights.map((n) => n.midi)}`);
+            assert(lights.filter((n) => n.midi >= 56 && n.midi < 74).length >= 3, `${told}: a body a phone can play: ${lights.map((n) => n.midi)}`);
+            const glints = score.filter((n) => n.lights);
+            const rung = victory({ ...flight, caught: flight.caught }).filter((n) => n.kind !== 'strings').map((n) => n.midi);
+            assert(glints.length > 3 && glints.every((n) => n.at > LIGHT + 0.5 && n.at < light && rung.includes(n.midi) && flight.home.includes(pitch(n.midi))), `${told}: glints of the chord, on bells there are already: ${glints.map((n) => n.midi)}`);
+        const heard = (at) => lights.filter(({ level }) => at > level[0][0] && at < level.at(-1)[0]);
+        for (const { midi, at, level } of lights) {
+            assert(level.every(([when], i) => !i || when > level[i - 1][0]) && at === level[0][0] && level[0][1] === 0 && level.at(-1)[1] === 0, `${told}: from nothing to nothing: ${JSON.stringify(level)}`);
+            if (!flight.home.includes(pitch(midi))) assert(level.at(-1)[0] < light - 0.5, `${told}: the one that leans has given way before the morning`);
+        }
+        assert(new Set(lights.map((n) => n.at)).size === 9, `${told}: one at a time`);
+        // No two a half step apart.
+        for (let at = LIGHT - 1; at < light; at += 0.25) heard(at).forEach((a) => heard(at).forEach((b) => assert(Math.abs(a.midi - b.midi) !== 1, `${told}: a clash at ${at}`)));
+        assert(heard(light).length > 3 && !heard(light + 3.1).length, `${told}: it reaches the morning, and leaves it to itself`);
+    }
+    // A video: the strings of its morning come in under them, and it still ends on its own chimes.
+    const [now, later] = [[LIGHT, 19.4], [LIGHT + 6, 25.4]].map(([light, until]) => victoryOf(course, all, { light, until }));
+    const morning = (score) => of(score, 'strings')[1].level;
+    assert(morning(now).every(([at, v], i) => Math.abs(at + 6 - morning(later)[i][0]) < 1e-9 && v === morning(later)[i][1]), `${JSON.stringify(morning(later))}`);
+    assert(Math.abs(of(later, 'chime').at(-1).at - of(now, 'chime').at(-1).at - 6) < 1e-9, 'its last chimes with the end');
+});
+
+test('victory: tuned toward the singer, everything with a note goes with them, the strings under the northern lights too', async () => {
+    const course = await song();
+    const score = victoryOf(course, flown(course), { light: LIGHT + 4 });
+    const tuningOf = (cents) => {
+        const ctx = new OfflineAudioContext(2, 48000, 48000);
+        const made = [];
+        for (const kind of ['createOscillator', 'createBufferSource']) {
+            const create = ctx[kind].bind(ctx);
+            ctx[kind] = () => made[made.push(create()) - 1];
+        }
+        const bells = bellsFor(ctx, course);
+        const before = made.length;
+        playVictory(ctx, score, 0, bells, { cents });
+        return made.slice(before).map((one) => (one.detune?.value ?? 0) + 1200 * Math.log2(one.playbackRate?.value ?? 1));
+    };
+    const [straight, tuned] = [tuningOf(0), tuningOf(30)];
+    const went = tuned.map((cents, i) => Math.round(cents - straight[i]));
+    const sounds = score.filter(({ kind }) => kind === 'glow').length;
+    const left = went.filter((cents) => cents !== 30).length;
+    const noteless = score.filter(({ kind }) => ['bang', 'crackle', 'air', 'glow'].includes(kind)).length; // a glow's own breath has no note
+    assert(sounds && straight.length === tuned.length && left === noteless, `${left} left behind, ${noteless} of them without a note`);
+});
+
+test('victory: the northern lights are far softer than home, slow, without a click, and gone with the morning', async () => {
+    const course = await song();
+    const light = LIGHT + 4;
+    const played = async (score) => {
+        const ctx = new OfflineAudioContext(2, 48000 * 15, 48000);
+        playVictory(ctx, score, 0, bellsFor(ctx, course));
+        const sound = await ctx.startRendering();
+        return [0, 1].map((side) => sound.getChannelData(side));
+    };
+    const score = victoryOf(course, flown(course), { light });
+    const [whole, alone] = [await played(score), await played(of(score, 'glow'))];
+    const power = (sides, from, to) => Math.max(...sides.map((data) => Math.sqrt(data.subarray(from * 48000, to * 48000).reduce((t, v) => t + v * v, 0) / ((to - from) * 48000))));
+    const home = power(whole, 4.12, 4.6);
+    const held = power(alone, LIGHT + 2, light);
+    assert(held > 0.2 * home && held < 0.6 * home, `held at ${(held / home).toFixed(3)} of home`);
+    for (let at = 5; at < 14; at += 0.1) assert(Math.abs(power(alone, at + 0.1, at + 0.2) - power(alone, at, at + 0.1)) < 0.3 * held, `nothing sudden at ${at}`);
+    for (const data of alone) for (let i = 1; i < data.length; i++) if (Math.abs(data[i] - data[i - 1]) > 0.02) throw new Error(`a click at ${i / 48000}`);
+    assert(power(alone, 14.5, 15) < 1e-3 * home, 'gone');
+});

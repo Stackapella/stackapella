@@ -325,6 +325,14 @@ function builderProblems(builder, need) {
     for (const section of sections) need(isObject(section) && barsOk(section.bars), 'builder: each section needs at most 64 bars of numerals (up to 12 characters each)');
 }
 
+/**
+ * A song's own copy, to change or to keep. A song isn't always plain: the singer's own (`{ ...project.template }`) and one with its titles from
+ * the catalogue have Vue's objects inside them, at any depth, and structuredClone refuses those. A song is JSON, so it's copied as that.
+ */
+export function songCopy(template) {
+    return JSON.parse(JSON.stringify(template));
+}
+
 export function validateTemplate(t) {
     const problems = [];
     const need = (ok, message) => ok || problems.push(message);

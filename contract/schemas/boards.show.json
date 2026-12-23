@@ -111,7 +111,7 @@
                                     "sing",
                                     "flight"
                                 ],
-                                "description": "Since 2026-12-22: `flight` for a score flown in Fly the Song (the board marks it with a small paper plane), else `sing`. Ranked alike."
+                                "description": "Always `sing` since 2026-12-23: a flight of Fly the Song isn't ranked. `flight` was sent from 2026-12-22, kept only so an older answer still reads."
                             }
                         }
                     },

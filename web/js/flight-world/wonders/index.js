@@ -139,6 +139,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
         castle: (beat) => ({ run(t) { U.uHearth.value = still ? 1 : clamp(t / Math.max(4, (course.beats - beat) * spb)); } }), // build.js raises it
         halo: () => ({ early: 60, run(t) { U.uHalo.value = Math.max(U.uHalo.value, (still ? 0.7 : 0.8 * ease((t + 9) / 7) * (1 - ease((t - 9) / 8))) * (1 - U.uDusk.value) * (1 - U.uNight.value)); } }),
         tide: (beat) => ({ beat, run() {} }), // index.js pours it, with the rest of the low cloud
+        northern: () => null, // index.js lights them, with the sky and the water
         rainbow: () => ({
             early: 60,
             run(t, now) {

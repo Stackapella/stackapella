@@ -66,7 +66,7 @@ export function paperPass(U, target, camera, wash, wet) {
         },
         vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uTrue, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
+uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uTrue, uClef, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
 varying vec2 vUv;
 ${PAINT}
 const vec3 PAGE = vec3(${PAGE.map((n) => (n / 255).toFixed(5)).join(', ')});
@@ -128,8 +128,8 @@ void main() {
 
     // The brush's edge wanders, more where one thing meets another: no straight line is ever quite straight.
     vec2 wander = (m.rg - 0.5) * px * (2.2 + 4.2 * edge) * (1.0 - 0.6 * held);
-    // Over the staff at the left (uTrue, how far it goes), what's painted over the land keeps its line whatever lies behind it.
-    if (vUv.x < uTrue) {
+    // Over the staff at the right (uTrue, how far in it comes) and the clef's piece at the left (uClef), what's painted over the land keeps its line whatever lies behind it.
+    if (vUv.x > 1.0 - uTrue || vUv.x < uClef) {
         vec2 by = vec2(0.0, px.y * 1.6);
         wander *= smoothstep(0.35, 0.95, min(texture2D(tColor, vUv).a, min(texture2D(tColor, vUv + by).a, texture2D(tColor, vUv - by).a)));
     }

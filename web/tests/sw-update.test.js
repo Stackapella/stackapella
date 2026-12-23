@@ -1,5 +1,6 @@
 // A new build reaching a page (js/sw-update.js, the PWA update pass, 2026-11-14): the build a page runs is the one its
 // worker serves it, not the server's latest, so a page opened after a deploy knows it's older and updates.
+import { reactive } from 'vue';
 import { servedBuild } from '/js/sw-update.js';
 import { workerBuild } from '/js/version.js';
 import { assert, test } from './harness.js';
@@ -71,4 +72,64 @@ test('sw update: Refresh is instant: a waiting new build takes over at once, els
     const none = Object.assign(new EventTarget(), { waiting: null, installing: null, unregister: async () => unregistered++ });
     const late = await timed(none, 'new');
     assert(late !== null && late >= COMING_MS && late < COMING_MS + 300 && unregistered === 2, `nothing coming: reload after ${late} ms, let go ${unregistered}`);
+});
+
+test('sw update: opened on Fly the Song, the first install waits for the end card to settle, never landing in a Watch, or for the game to be left', async () => {
+    const { flightSettled } = await import('/js/sw-update.js');
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const begin = (name) => {
+        const [route, state] = [reactive({ name }), reactive({ over: false })];
+        const seen = { route, state, settled: false };
+        flightSettled(() => route.name === 'kite', { state, ms: 60 }).then(() => (seen.settled = true));
+        return seen;
+    };
+    const home = begin('home');
+    await wait(0);
+    assert(home.settled, 'anywhere else, at once');
+    const flown = begin('kite');
+    await wait(90);
+    assert(!flown.settled, 'not in the flight, however long');
+    flown.state.over = true; // the end card, and Watch tapped before it settled
+    await wait(20);
+    flown.state.over = false;
+    await wait(90);
+    assert(!flown.settled, 'not in the Watch');
+    flown.state.over = true;
+    await wait(20);
+    assert(!flown.settled, 'not as the card comes');
+    await wait(80);
+    assert(flown.settled, 'once the card has settled');
+    const left = begin('kite');
+    left.route.name = 'songs';
+    await wait(0);
+    assert(left.settled, 'the game left for elsewhere');
+});
+
+test('version: one question serves everyone who asks at once; a view takes an answer 10 seconds fresh, and a new build is still found', async () => {
+    const real = globalThis.fetch;
+    let [asked, build, up] = [0, 'b1', true];
+    globalThis.fetch = async (url, init) => {
+        if (url !== '/up') return real(url, init);
+        asked++;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return up ? new Response(JSON.stringify({ build })) : new Response('', { status: 503 });
+    };
+    try {
+        const { checkVersion, FRESH_MS, version } = await import('/js/version.js?one-question'); // a page's first asking: its own copy of the module
+        up = false;
+        await checkVersion({ within: FRESH_MS });
+        up = true;
+        await checkVersion({ within: FRESH_MS });
+        assert(asked === 2, `no answer isn't a fresh one: asked ${asked}`);
+        await Promise.all([1, 2, 3, 4, 5].map(() => checkVersion({ within: FRESH_MS })));
+        assert(asked === 2, `views opening on a fresh answer: asked ${asked}`);
+        await Promise.all([checkVersion({ now: true }), checkVersion({ now: true }), checkVersion({ within: 0 })]);
+        assert(asked === 3 && !version.ready, `three at once, one question: asked ${asked}`);
+        build = 'b2';
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await checkVersion({ within: 10 }); // the answer is older than that
+        assert(asked === 4 && version.ready && version.now === 'b2', `a deploy is found: asked ${asked}, ready ${version.ready}`);
+    } finally {
+        globalThis.fetch = real;
+    }
 });

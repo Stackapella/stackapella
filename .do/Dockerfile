@@ -51,6 +51,10 @@ RUN rm -rf .env bootstrap/cache/*.php tests storage/logs/* \
     && php -r 'require "vendor/autoload.php"; echo App\Support\Http\StaticVersions::nginxMap("/app/web");' > /etc/nginx/static-versions.conf \
     && date -u +%Y-%m-%dT%H:%M:%SZ > /app/server/BUILT_AT
 
+# Every text file of the PWA compressed once, for nginx's gzip_static. Last of all: a file changed after this would be sent
+# as it was, so nothing below writes to /app/web, and the build fails if any .gz isn't its file's own bytes.
+RUN php -r 'require "vendor/autoload.php"; echo App\Support\Http\Precompressed::make("/app/web")." files compressed\n"; if ($stale = App\Support\Http\Precompressed::stale("/app/web")) { fwrite(STDERR, "Not their files: ".implode(" ", $stale)."\n"); exit(1); }'
+
 ENV WEB_PATH=/app/web
 
 EXPOSE 8080

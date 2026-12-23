@@ -35,10 +35,11 @@ final class FlightPaintingTest extends TestCase
 
     public function test_its_moments_are_the_games_own(): void
     {
-        $js = (string) file_get_contents(rtrim((string) config('app.web_path'), '/').'/js/flight-world/books/1.js');
-        preg_match_all("/^ {8}([a-zA-Z]+): \{ tier: '(?:rare|legend)'/m", $js, $names);
+        // Every book's: one that came later is as rare a thing to have met (a `gift`: the northern lights).
+        $js = implode("\n", array_map(File::get(...), File::glob(rtrim((string) config('app.web_path'), '/').'/js/flight-world/books/*.js')));
+        preg_match_all("/\b([a-zA-Z]+): \{ tier: '(?:rare|legend|gift)'/", $js, $names);
 
-        $this->assertEqualsCanonicalizing($names[1], FlightPainting::MOMENTS);
+        $this->assertEqualsCanonicalizing(array_values(array_unique($names[1])), FlightPainting::MOMENTS);
         $this->assertSame('comet', FlightPainting::known('comet'));
 
         foreach (['../comet', 'nothing', '', null, 7] as $odd) {

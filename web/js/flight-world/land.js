@@ -131,6 +131,7 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
     if (uGalaxy.x * uStars > 0.01) c = mix(c, galaxy(c, normalize(vec3(r.x, r.y * 1.1 + 0.02, r.z)), starred, 3), 0.62 * smoothstep(0.25, 0.6, 0.5 + a + b + 0.3 * far) + 0.12);
     else if (starred > 0.01) c += starry(vec3(0.0), normalize(vec3(r.x, r.y * 1.1 + 0.05, r.z)), starred) * 1.15;
     if (uFirst.w > 0.01) c += firstStar(vec3(0.0), r, 0.9);
+    c = northern(c, normalize(vec3(r.x + 0.13 + (a + b) * 0.06, r.y * 1.5 + 0.03, r.z)), 1.5 * (0.45 + 0.55 * smoothstep(0.3, 0.6, 0.5 + a + b)));
     if (uIce > 0.5) return iceAt(c, sky, n, shore, shadow, facing);
     vec3 touch = uMonet > 0.01 ? touchOn(p + vec2(a * 1.5, 0.0), vDist) : vec3(0.5);
     if (uMonet > 0.01) c = broken(c, touch, 0.62);

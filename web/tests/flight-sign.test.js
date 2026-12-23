@@ -1,6 +1,5 @@
-// The sign by the plane, "Higher" or "Lower" (js/flight-sign.js): soon enough to use, gone once the voice is right, never over anything there is to read.
-import { flightSign, NEARLY, signPlace } from '/js/flight-sign.js';
-import { WIDEST } from '/js/flight-reach.js';
+// The way told to a voice off its note (js/flight-sign.js): soon enough to use, and gone once the voice is right.
+import { flightSign, NEARLY } from '/js/flight-sign.js';
 import { courseFrom, flight, step, WAY_SECONDS } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
@@ -46,34 +45,4 @@ test('flight sign: into the next note the count starts again when the way turns 
     assert(same.filter(({ beat }) => beat > 1 && beat < 3.9).every(({ way }) => way === 'higher'), 'under both: it stays, and never blinks');
     const breathy = signs(song([[0, 4, 64]]), (beat) => (beat > 1.5 && beat < 1.65 ? null : 61));
     assert(breathy.filter(({ beat }) => beat > 1 && beat < 3.9).every(({ way }) => way === 'higher'), 'nor for a gap in a breathy voice');
-});
-
-test('flight sign: clear of the plane, the rings, the notes, Back and the words, on every screen, for every reach', () => {
-    const box = (x, y, w, up, down = up) => ({ left: x - w, right: x + w, top: y - up, bottom: y + down });
-    let [placed, all, hopped] = [0, 0, 0];
-    for (const [wide, tall, from, unit, foot] of [[360, 640, 100, 13, 118], [390, 844, 120, 18, 118], [844, 390, 219, 8, 80], [768, 1024, 246, 20, 118], [1440, 900, 380, 18, 118]]) {
-        const room = { left: from + 8, right: wide - 8, top: 68, bottom: tall - foot - 8 };
-        for (const way of ['higher', 'lower']) for (const reach of [1.1, WIDEST]) {
-            let last = null;
-            for (let off = 1.5; off < 8; off += 0.25) {
-                const [x, y] = [wide * 0.5, (room.top + room.bottom) / 2 + (way === 'higher' ? 1 : -1) * off * unit * 0.5];
-                const plane = box(x, y, 28, 18);
-                const ring = box(x + 4, y + (way === 'higher' ? -1 : 1) * off * unit, 20 + reach * unit * 0.6, reach * unit + 5);
-                const [w, h] = wide < 640 ? [84, 62] : [128, 44]; // on a phone the arrow is over the word
-                const at = signPlace({ way, plane, rings: [ring], room, size: { w, h }, last });
-                const mine = box(at.x, at.y, w / 2, h / 2);
-                assert(way === 'higher' ? at.y <= y : at.y >= y || at.y > room.bottom - h, `${wide}x${tall} ${way} ${off}: on the side to go`);
-                assert(mine.left >= room.left - 0.01 && mine.right <= room.right + 0.01 && mine.top >= room.top - 0.01 && mine.bottom <= room.bottom + 0.01, `${wide}x${tall} ${way} ${off}: outside its room, ${JSON.stringify(mine)}`);
-                all += 1;
-                if (at.slot) {
-                    placed += 1;
-                    for (const other of [plane, ring]) assert(mine.left >= other.right || mine.right <= other.left || mine.top >= other.bottom || mine.bottom <= other.top, `${wide}x${tall} ${way} ${off}: ${at.slot} over something`);
-                }
-                if (last && at.slot !== last) hopped += 1;
-                last = at.slot;
-            }
-        }
-    }
-    assert(placed / all > 0.97, `a clear place nearly always: ${placed} of ${all}`);
-    assert(hopped < all * 0.05, `and it stays there: ${hopped} of ${all}`);
 });

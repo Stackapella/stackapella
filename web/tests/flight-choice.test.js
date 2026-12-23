@@ -45,14 +45,16 @@ test('flight choice: two flights running have another first picture, another sky
 test('flight choice: choosing keeps the odds as they are', async () => {
     const course = courseFrom(await template);
     const usual = { ...NEW, flown: 50, met: 1, seen: Object.keys(MOMENTS).slice(0, 12).map(seedOf) }; // some met already: it's which one that changes, never how often
-    let [rare, legend] = [0, 0];
+    let [rare, legend, gift] = [0, 0, 0];
     const roll = rolls(5);
     const n = 1500;
     for (let i = 0; i < n; i++) {
         const { tier } = drawOf(chooseLand(course, usual, { roll }));
         rare += tier === 'rare' ? 1 : 0;
         legend += tier === 'legend' ? 1 : 0;
+        gift += tier === 'gift' ? 1 : 0;
     }
+    assert(Math.abs(gift / n - ODDS.gift) < 0.017, `the northern lights ${gift} of ${n}`);
     assert(Math.abs(rare / n - ODDS.rare) < 0.02, `rare ${rare} of ${n}`);
     assert(Math.abs(legend / n - ODDS.legend) < 0.008, `legend ${legend} of ${n}`);
 });

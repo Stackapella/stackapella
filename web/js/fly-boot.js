@@ -11,6 +11,8 @@
     var sheet = null;
     var bar = null; // the browser bar's color before
     var on = false;
+    // The browser's own record of what has loaded holds 250 files unless told: the opening counts them (js/fly-paper.js), from inside the app too.
+    if (window.performance && performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(1000);
 
     function lay() {
         if (on) return;
@@ -48,6 +50,7 @@
         api.under = null;
         api.underAt = null;
         api.hushed = false;
+        api.made = 0;
     }
     /**
      * The same paper once more inside the game, for `song`: every new land is washed in on it as the first was. One still down for another song goes
@@ -57,6 +60,7 @@
         if (!on || (sheet && api.song === song)) return;
         var before = sheet;
         api.song = song;
+        hush(); // the one before's line
         unroll();
         if (before) {
             var mine = sheet;
@@ -76,11 +80,16 @@
     /** The start card is there: the waiting line goes, and never comes. */
     function hush() {
         api.hushed = true;
-        var line = sheet && sheet.querySelector('[data-fly-slow]');
-        if (line) line.parentNode.removeChild(line);
+        if (api.quiet) api.quiet(); // js/fly-paper.js
+    }
+    /** How much of the live picture is made, 0 to 1 (js/kite-watercolor.js watercolorSceneSoon): the light painting fills in by it. */
+    function making(k) {
+        api.made = Math.max(api.made, k);
+        if (api.filled) api.filled();
     }
     /** The live picture is there: the sheet has done its work. The page stays the paper's color round it. */
     function done() {
+        hush();
         if (sheet) sheet.parentNode.removeChild(sheet);
         sheet = null;
     }
@@ -102,7 +111,7 @@
         if (window.stackapellaTheme) window.stackapellaTheme.apply(); // the theme's own color, whichever is on now
     }
 
-    var api = { color: PAPER, lay: lay, again: again, take: take, hush: hush, done: done, lift: lift, sheet: function () { return sheet; }, on: function () { return on; } };
+    var api = { color: PAPER, lay: lay, again: again, take: take, hush: hush, making: making, made: 0, files: null, done: done, lift: lift, sheet: function () { return sheet; }, on: function () { return on; } };
     window.stackapellaPaper = api;
     var opened = /^\/fly-the-song\/?$/.test(location.pathname); // the visit began here
     if (opened) {

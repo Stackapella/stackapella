@@ -52,6 +52,7 @@ def journey(f):
     # The mock has no account to save to: the project as the account would have it (a version), so sharing goes on.
     f.run(f"const db = await import('/js/db.js'); const p = await db.get('projects', {json.dumps(song)}); await db.put('projects', {{ ...p, version: Math.max(1, p.version || 0), notSaved: false }});")
     f.go(f"/p/{song}", "document.querySelectorAll('canvas').length > 3")
+    f.run(f"{SESSION}.session.project.title = 'Twinkle, Twinkle, Little Star';")  # longer than a phone's field
     if f.size == "phone":
         f.wait("document.querySelector('[data-studio-share]')?.getClientRects().length", what="Share on the header")
         f.run("document.querySelector('[data-studio-share]').click()")
@@ -60,6 +61,13 @@ def journey(f):
         f.wait(f"[...document.querySelectorAll('#app header button')].some((b) => b.getClientRects().length && b.textContent.trim().endsWith({label}))", what="Share")
         f.run(f"[...document.querySelectorAll('#app header button')].find((b) => b.getClientRects().length && b.textContent.trim().endsWith({label})).click()")
     f.wait("document.querySelector('form[data-share]')", what="the share form")
+    # The window opens on the name, and a long one is read from its start (it showed "winkle, Little Star" on a phone, 2026-12-23).
+    # Focused here as a flight's window focuses it on opening: a browser then puts the caret where it was, the end unless it was set.
+    f.run("document.querySelector('#share-title').focus(); await new Promise((r) => setTimeout(r, 300))")
+    name = f.js("(() => { const n = document.querySelector('#share-title'); return { value: n.value, from: n.scrollLeft, caret: n.selectionStart, over: n.scrollWidth - n.clientWidth }; })()")
+    assert name["value"] == "Twinkle, Twinkle, Little Star" and name["from"] == 0 and name["caret"] == 0, f"the name's start is out of sight: {name}"
+    assert f.size != "phone" or name["over"] > 0, f"the name fits, so this tries nothing: {name}"
+    f.shot("long-name")
     f.run("globalThis.mockShareBody = null; const name = document.querySelector('#share-title'); name.value = 'My first link'; name.dispatchEvent(new Event('input'));")
     f.click_t("share.createLink")
     f.wait("document.querySelector('[data-share-done]') || document.querySelector('[role=dialog] [role=alert], [role=dialog] .notice')", timeout=60, what="the link, or why not")

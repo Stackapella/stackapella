@@ -3,12 +3,14 @@
 
 import * as THREE from 'three';
 import { BRUSH } from './brush.js';
+import { NORTHERN, northernUniforms } from './northern.js';
 import { PAINT } from './paint.js';
 
 /** The sky as a function of the way you look: the sky itself, and the water that mirrors it, both read this. */
 export const SKY = /* glsl */ `
 ${BRUSH}
 uniform float uAurora; uniform vec3 uFlash; uniform vec2 uGalaxy; uniform vec4 uFirst; uniform float uMoonlit;
+${NORTHERN}
 // The northern lights: curtains hung in folds, bright along the hem, drawn up in rays from green through rose to violet.
 vec3 auroraAt(vec3 d) {
     float az = atan(d.x, -d.z), t = uStill > 0.5 ? 0.0 : uTime * 0.016;
@@ -56,7 +58,7 @@ vec3 galaxy(vec3 c, vec3 d, float much, int sizes) {
     float cloud = smoothstep(0.15, 0.85, billow);
     float lifted = (hem * 0.21 * (0.4 + cloud) + body * (0.2 + 0.4 * cloud) + heart * (0.1 + 0.3 * cloud)) * (0.74 + 0.26 * low) * (1.0 - 0.62 * rift);
     lifted *= mix(0.4, 1.0, smoothstep(0.2, 0.36, d.y)); // quieter low down, where the next ring stands against it
-    c = mix(c, pale, clamp(lifted, 0.0, 0.72) * dark);
+    c = mix(c, pale, clamp(lifted, 0.0, 0.72) * dark * (1.0 - 0.62 * uNorth.x)); // it gives way to the northern lights
     }
     // Stars at every size, thick as spilt salt along the Way, and out in the dark a few great ones with room round them.
     vec2 on = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0)));
@@ -163,6 +165,7 @@ void main() {
     if (uGogh * uStars > 0.01 && d.y > 0.0) c = stroked(c, d, uStars, 1.0);
     if (uFirst.w > 0.01) c = firstStar(c, d, 1.0);
     if (uAurora * uNight > 0.01 && d.y > 0.0) c += auroraAt(d);
+    c = northern(c, d, 1.0);
 
     // The sun: a disc of bare paper with its warmth bled round it.
     float ragged = (nz(d.xy * 3.0).r - 0.5) * 0.0002;
@@ -247,6 +250,7 @@ void main() {
 
 /** The sky's sphere, kept round the camera. */
 export function skyDome(scene, U, keep) {
+    northernUniforms(U);
     U.uPainting ??= { value: null }; // the water reads them too, so they're here before it's made
     U.uPaintAt ??= { value: new THREE.Vector4(0, 0, 1, 1) };
     U.uPaintHow ??= { value: new THREE.Vector2(0, 0) };

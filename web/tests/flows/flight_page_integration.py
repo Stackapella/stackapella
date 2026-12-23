@@ -108,6 +108,9 @@ def journey(f):
         assert small == 0, f"{small} buttons too small, or with no name"
         f.run("document.querySelector('[data-toggle]').click()")
         f.wait(f"{PHASE} === 'playing' && {AT} > {held} + 0.5", what="on it goes")
+        for says, x, y in (("paused", 0.3, 0.62), ("playing", 0.5, 0.5)):  # the whole picture is the button, as in any video
+            f.run(f"document.elementFromPoint(innerWidth * {x}, innerHeight * {y}).click()")
+            f.wait(f"{PHASE} === '{says}' && (document.querySelector('[data-held]').offsetWidth > 80) === {'true' if says == 'paused' else 'false'}", what=f"{says} by a tap on the picture")
         f.run("document.querySelector('[data-controls] [data-again]').click()")
         f.wait(f"{PHASE} === 'playing' && {AT} < 2", timeout=60, what="started over")
         # To its end: what the share says was caught.

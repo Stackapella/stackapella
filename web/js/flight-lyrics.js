@@ -24,7 +24,10 @@ export const PAGE = { big: 26, least: 20, small: 19, pad: 7 };
 export const LOW = { big: 20, least: 18, small: 15, pad: 4 }; // a phone on its side
 export const FILM = { big: 68, least: 54, small: 50, pad: 20 };
 
-/** The line's words, each with its syllables and how long each is held: a note with no syllable of its own goes on with the one before. */
+/**
+ * The line's words, each with its syllables and how long each is held: a note with no syllable of its own goes on with the one before. One it comes in on the
+ * middle of is there whole, `begun` what others sing of it first ("A" of "Amazing"): only read, never painted.
+ */
 export function wordsOf(course) {
     const words = [];
     let open = false;
@@ -37,10 +40,10 @@ export function wordsOf(course) {
         }
         const syllable = { text: note.lyric.replace(/-$/, ''), beat: note.beat, end };
         if (open) words.at(-1).syllables.push(syllable);
-        else words.push({ syllables: [syllable] });
+        else words.push({ begun: note.begun ?? '', syllables: [syllable] });
         open = note.lyric.endsWith('-');
     }
-    return words.map(({ syllables }) => ({ text: syllables.map(({ text }) => text).join(''), beat: syllables[0].beat, end: syllables.at(-1).end, syllables }));
+    return words.map(({ begun, syllables }) => ({ text: begun + syllables.map(({ text }) => text).join(''), begun, beat: syllables[0].beat, end: syllables.at(-1).end, syllables }));
 }
 
 /** The words by phrase. A word or two left over at a phrase's end, after a full stop and sung straight on, belong to the next: "knife: | Did you ever". */
@@ -86,7 +89,7 @@ function broken(words, long) {
 
 /**
  * The song's rows, `width` px at most, and the one size its card keeps: the largest that breaks the words best, the most phrases whole and the
- * fewest torn. Each word has its place, `x` from the row's middle and `w` wide, at the one weight they keep, so none moves when it's sung.
+ * fewest torn. Each word has its place, `x` from the row's middle and `w` wide, at the one weight they keep, so none moves when it's sung; `paint` is its paint's.
  */
 export function lyricSheet(course, { wide, width, big = PAGE.big, least = PAGE.least, small = PAGE.small, pad = PAGE.pad, still = false }) {
     const phrases = phrasesOf(course);
@@ -110,12 +113,15 @@ export function lyricSheet(course, { wide, width, big = PAGE.big, least = PAGE.l
         let x = -total / 2;
         const laid = words.map((word) => {
             const w = wide(word.text, size);
-            let said = '';
+            let said = word.begun;
+            const from = said ? wide(said, size) : 0;
+            const pad = (PAD * size) / 26;
+            const left = said ? 0 : pad; // its paint begins where its singing does, clear of what isn't sung
             const syllables = word.syllables.map((syllable) => {
                 said += syllable.text;
                 return { ...syllable, to: wide(said, size) };
             });
-            const place = { ...word, x, w, syllables };
+            const place = { ...word, x, w, syllables, paint: { x: x + from - left, w: w - from + left + pad } };
             x += w + space;
             return place;
         });
@@ -134,7 +140,7 @@ export function lyricSheet(course, { wide, width, big = PAGE.big, least = PAGE.l
         width: Math.max(0, ...rows.map((row) => row.wide)),
         height: Math.round(2 * pad + tall + low),
         lines: [pad + tall / 2, pad + tall + low / 2], // each row's middle, from the card's top
-        paint: { pad: (PAD * size) / 26, height: size * PAINT, foot: Math.max(2.5, size * 0.11), under: size * PAINT * 0.09 }, // the line along its foot, and how far up from its edge
+        paint: { height: size * PAINT, foot: Math.max(2.5, size * 0.11), under: size * PAINT * 0.09 }, // the line along its foot, and how far up from its edge
     };
 }
 
@@ -174,13 +180,14 @@ export function lyricLook(sheet, beat) {
         }
         const alpha = still ? Number(beat < word.end) : 1 - ease(since(word.end) / DRIES);
         if (alpha <= 0) return;
-        let to = word.w + 2 * sheet.paint.pad;
+        let to = word.paint.w;
         const sounding = word.syllables.findIndex(({ end }) => beat < end);
         if (!still && sounding >= 0) {
             const { beat: from, end } = word.syllables[sounding];
-            const ran = word.syllables[sounding - 1]?.to ?? -sheet.paint.pad;
-            const goal = sounding === word.syllables.length - 1 ? word.w + sheet.paint.pad : word.syllables[sounding].to;
-            to = sheet.paint.pad + ran + (goal - ran) * Math.max(0, Math.min(1, (beat - from) / (end - from)));
+            const start = word.paint.x - word.x;
+            const ran = (word.syllables[sounding - 1]?.to ?? start) - start;
+            const goal = sounding === word.syllables.length - 1 ? word.paint.w : word.syllables[sounding].to - start;
+            to = ran + (goal - ran) * Math.max(0, Math.min(1, (beat - from) / (end - from)));
         }
         paint.push({ row: index, word: i, to, alpha, coming: false });
     });

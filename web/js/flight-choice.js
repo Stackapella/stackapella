@@ -78,7 +78,7 @@ export function chooseLand(course, record = NEW, { first = false, roll = () => c
     // Which kind of flight comes first, by the odds alone. A likelier first rare moment is a rare one, never more legends.
     const early = record.flown < EARLY;
     const luck = roll() / 2 ** 32;
-    const kind = luck < ODDS.legend && !early ? 'legend' : luck < chanceOf(record) ? 'rare' : null;
+    const kind = luck < ODDS.legend && !early ? 'legend' : luck < chanceOf(record) ? 'rare' : luck < chanceOf(record) + ODDS.gift ? 'gift' : null;
     let best = null;
     for (let found = 0, tries = 0; found < ROLLS && tries < 200 * ROLLS; tries++) {
         const flight = numbered(roll());

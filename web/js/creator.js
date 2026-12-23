@@ -5,7 +5,7 @@
 // are js/views/create.js and js/components/create/.
 
 import { compound } from './theory.js';
-import { lengthBeats, validateTemplate, TemplateError } from './templates.js';
+import { lengthBeats, songCopy, validateTemplate, TemplateError } from './templates.js';
 import { beatsPerBar } from './theme.js';
 
 export const MELODY_KEY = 'soprano';
@@ -126,7 +126,7 @@ export function phrasesOf(template) {
 
 /** A copy to change: a new id and version 1, private, the credits kept, marked as a copy. */
 export function copyOf(template, title) {
-    const copy = structuredClone(template);
+    const copy = songCopy(template);
     return { ...copy, id: crypto.randomUUID(), version: 1, reviewed: false, title, licence: { ...copy.licence, checked: null } };
 }
 

@@ -2,7 +2,7 @@
 three songs of different meters and lengths, each flown to its end by kite.py's fake singer with every ring caught:
 Amazing Grace (3/4), a shanty chosen in the picker (Leave Her, Johnny, 4/4) and For He's a Jolly Good Fellow's alto by its
 link (6/8), whose take is the alto's. Then the links that fall back to the picker with nothing said (a song withheld where
-the singer is, one not open yet, one there isn't), and the paper plane beside a board's score flown in the game.
+the singer is, one not open yet, one there isn't). Signed in, no flight's score goes to a leaderboard.
 """
 import json
 import sys
@@ -36,6 +36,8 @@ def opened(f, address):
 def fly(f, part, label):
     """The song flown to its end, every ring caught, its take kept and scored on the part flown."""
     notes, beats = part
+    f.run("""const { useTransport } = await import('/js/api.js'); const { mockFetch } = await import('/js/api-mock.js');
+        globalThis.asked = []; useTransport((url, init = {}) => { globalThis.asked.push(init.operation); return mockFetch(url, init); });""")
     lift_off(f)
     # Syllables sung on at one pitch are one ring and one note to the singer: fewer notes, never a beat less.
     assert 0 < f.js(SING) <= notes, f"{label}: more than its {notes} notes are sung"
@@ -49,6 +51,8 @@ def fly(f, part, label):
     through = f.js(f"{ROOT}.dataset.kiteThrough")
     assert through == str(rings), f"{label}: {through} of {rings}, {f.js(ROOT + '.dataset.kiteRingStates')}"
     f.wait("document.querySelector('[data-kite-take-score]')", timeout=60, what=f"{label}: its take's score")
+    asked = f.js("globalThis.asked")
+    assert "boards.scores.submit" not in asked, f"{label}: a flight is no part of the competition (Hillel, 2026-12-23): {asked}"
     f.run("await new Promise((r) => setTimeout(r, 3600))")
     f.no_sideways(f"{label}: the end")
     f.shot(f"{label}-end")
@@ -132,26 +136,10 @@ def journey(f):
         f.wait(PICKER, what=f"the picker for {asked}")
         assert SHANTY not in f.js(PICKS), "a song withheld here was offered"
         assert not f.js("!!document.querySelector('[data-kite] [role=alert]')"), f"{asked}: nothing is said"
-        assert f.js(SONG) == "amazing-grace", "the song the game opens on, once they've flown, waits behind it"
+        assert f.js(SONG) == "twinkle-twinkle-little-star", "the song the game always opens on waits behind it"
     f.shot("link-falls-back")
     f.run("document.querySelector('[data-flight-close]').click()")
     f.wait("document.activeElement?.hasAttribute('data-flight-choose')", what="focus on the song")
-
-    # A part's board: a paper plane beside the score flown in the game, and only there.
-    if f.skin == "serious":
-        return  # boards are game mode's (boards.py checks calm shows none)
-    f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('[data-part-board] button')")
-    f.run("""const api = await import('/js/api.js'); const { mockFetch } = await import('/js/api-mock.js');
-        api.useTransport(async (url, init = {}) => { const answer = await mockFetch(url, init); if (init.operation !== 'boards.show') return answer;
-            const json = await answer.json(); json.data.entries.forEach((e, i) => { e.source = i ? 'sing' : 'flight'; });
-            return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } }); });
-        document.querySelector('[data-part-board] button').click();""")
-    f.wait("document.querySelectorAll('[data-part-board] [data-board-entry]').length === 2", what="the board")
-    assert f.js("[...document.querySelectorAll('[data-board-entry]')].map((e) => !!e.querySelector('[data-board-flown]'))") == [True, False]
-    assert f.js("document.querySelector('[data-board-flown]').getAttribute('aria-label')") == f.js("(await import('/js/i18n.js')).t('boards.flown')")
-    f.run("document.querySelector('[data-part-board]').scrollIntoView({ block: 'center' })")
-    f.no_sideways("the board")
-    f.shot("board-plane")
 
 
 if __name__ == "__main__":

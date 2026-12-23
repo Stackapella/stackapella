@@ -32,14 +32,39 @@ if ($path === '/test-result' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     return true;
 }
 
-// sw.js's kill switch, played locally (tests/flows/deploy.py): while tool/sw-kill.txt exists, the worker is served with
-// KILL on, as a deploy that sets it would be.
-if ($path === '/sw.js' && is_file(__DIR__.'/sw-kill.txt')) {
-    header('Content-Type: text/javascript; charset=utf-8');
-    header('Cache-Control: no-cache');
-    echo str_replace('const KILL = false;', 'const KILL = true;', (string) file_get_contents($root.'/sw.js'));
+// The pinned CDN files the flow harness keeps on this machine (tool/cdn_cache.py, each checked against its hash when kept),
+// for the local worker below. One not kept yet is a 204: the worker asks the CDN itself, as in production.
+if (preg_match('#^/tests/cdn/([a-f0-9]{64})$#', $path, $name) === 1) {
+    $file = __DIR__.'/cache/'.$name[1];
+    header('Cache-Control: no-store');
+    if (! is_file($file)) {
+        http_response_code(204);
+
+        return true;
+    }
+    header('Content-Type: application/javascript; charset=utf-8');
+    readfile($file);
 
     return true;
+}
+
+// The worker, as a page registers it (the browser says so itself: Service-Worker: script), with two things of this
+// server's own; any other request, a test reading it included, has the file as it is.
+// - Its kill switch, played locally (tests/flows/deploy.py): while tool/sw-kill.txt exists, the worker is served with KILL
+//   on, as a deploy that sets it would be.
+// - Its CDN files from this machine: the harness answers a page's requests, never a worker's, so every fresh browser's
+//   install waited on jsDelivr, and a dropped line failed a run (2026-12-23). FLOW_CDN_CACHE=0 turns it off, as there.
+if ($path === '/sw.js') {
+    $killed = is_file(__DIR__.'/sw-kill.txt');
+    $local = ($_SERVER['HTTP_SERVICE_WORKER'] ?? '') === 'script' && getenv('FLOW_CDN_CACHE') !== '0';
+    if ($killed || $local) {
+        header('Content-Type: text/javascript; charset=utf-8');
+        header('Cache-Control: no-cache');
+        $worker = (string) file_get_contents($root.'/sw.js');
+        echo $local ? localCdn($worker) : '', $killed ? str_replace('const KILL = false;', 'const KILL = true;', $worker) : $worker;
+
+        return true;
+    }
 }
 
 $serverPaths = '#^/(api(/|$)|admin/(sign-in|sign-out|second-factor)(/|$)|auth/|dev(/|$)|assets/|media/|private-media/|up$)#';
@@ -196,6 +221,27 @@ function servedByProduction(string $repo): array
     preg_match_all("/'([^']+)'/", $list[1], $entries);
 
     return $entries[1];
+}
+
+/**
+ * Script to go before the worker's own: its fetch of a CDN file it names is answered from /tests/cdn/, else by the CDN. The
+ * same text whatever is kept so far, or the browser would take the difference for a new version.
+ */
+function localCdn(string $worker): string
+{
+    preg_match_all("#'(https://cdn\\.jsdelivr\\.net/[^']+)'#", $worker, $urls);
+    $kept = [];
+    foreach (array_unique($urls[1]) as $url) {
+        $kept[$url] = '/tests/cdn/'.hash('sha256', $url);
+    }
+
+    return '{ const network = self.fetch.bind(self); const kept = '.json_encode($kept, JSON_UNESCAPED_SLASHES).';'
+        .' self.fetch = async (request, options) => {'
+        .' const here = kept[typeof request === "string" ? request : request.url];'
+        .' const answer = here ? await network(here).catch(() => null) : null;'
+        // A new Response has no address of its own, so the file's own imports still start from the CDN's.
+        .' return answer?.status === 200 ? new Response(await answer.blob(), { headers: { "Content-Type": "application/javascript; charset=utf-8" } }) : network(request, options);'
+        ." }; }\n";
 }
 
 /** Passes the request to the API server and its answer back, keeping this origin's Host. */

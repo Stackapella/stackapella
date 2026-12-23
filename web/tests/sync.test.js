@@ -68,6 +68,7 @@ function fakeAccount({ projectLimit = 3 } = {}) {
                 if (deletedParts.has(id)) throw new Refusal(409, 'part_gone');
                 if (!projects.has(body.projectId)) throw new Refusal(409, 'project_missing');
                 if (body.currentTakeId && takes.get(body.currentTakeId)?.partId !== id) throw new Refusal(422, 'validation_failed');
+                if (JSON.stringify(body.settings).length > 16 * 1024) throw new Refusal(422, 'validation_failed'); // SavePartRequest's own limit
                 return save(parts, id, body);
             },
             delete: async (id, { version } = {}) => {
@@ -331,6 +332,36 @@ async function recorded(account, device, s, { take = 't1', fill = 0.1 } = {}) {
     await s.enqueue('part', 'a1', { projectId: 'p1' });
     await s.run();
 }
+
+test('sync: a part sung again plays its new take on the account, the earlier ones with their waveforms kept here', async () => {
+    const account = fakeAccount();
+    const device = fakeDevice();
+    const s = sync(account, device);
+    await recorded(account, device, s);
+    const kept = { takeId: 't1', frames: 1_765_984, peaks: Float32Array.from({ length: 3450 }, (_, i) => i / 3450) };
+    await device.db.put('parts', { ...(await device.db.get('parts', 'a1')), takeId: 't2', keptTakes: [kept] });
+    await s.enqueue('part', 'a1', { projectId: 'p1' });
+    await s.run();
+    const local = await device.db.get('parts', 'a1');
+    assert(account.parts.get('a1').currentTakeId === 't2' && local.syncedTakeId === 't2', 'the account plays the new one');
+    assert(!('keptTakes' in account.parts.get('a1').settings) && local.keptTakes[0].peaks.length === 3450, 'the earlier one stays here, whole');
+});
+
+test('sync: a take the account was never told to play is sent again when the app opens, once, and nothing else is', async () => {
+    const account = fakeAccount();
+    const device = fakeDevice();
+    await recorded(account, device, sync(account, device));
+    const was = account.parts.get('a1').version;
+    await sync(account, device).run();
+    assert(account.parts.get('a1').version === was, 'nothing to mend: nothing sent');
+    await device.db.put('parts', { ...(await device.db.get('parts', 'a1')), takeId: 't2' }); // refused and let go, as before 2026-12-23
+    const opened = sync(account, device);
+    await opened.run();
+    assert(account.parts.get('a1').currentTakeId === 't2' && (await device.db.all('outbox')).length === 0, 'mended');
+    const mended = account.parts.get('a1').version;
+    await opened.run();
+    assert(account.parts.get('a1').version === mended, 'and left alone after');
+});
 
 test('sync: a take refused for a full account waits, and a pull never replaces it', async () => {
     const account = fakeAccount();

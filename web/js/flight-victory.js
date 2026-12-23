@@ -10,6 +10,8 @@
 import { bar, hertz, noise, room } from './flight-bells.js';
 import { programme, TOGETHER } from './flight-world/wonders/farewell.js';
 import { figureOf, SUNRISE } from './flight-moment-sounds.js';
+import { waitsFor } from './flight-world/wonders/moments.js';
+import { worldFor } from './flight-world/worlds.js';
 import { chordAt, everyNote } from './kite-game.js';
 
 export const RISE = 3.4; // seconds from the end of the song until the rings have all gone up
@@ -26,6 +28,7 @@ const FEW = 14; // for a quiet song
 const LINE = 9; // the most notes of the last line to come back
 const QUICKEST = 0.07; // the least share of the line between two of its notes, or a tune is a blur
 const AFTER_CALLS = [1.4, 1.75]; // seconds after home that a rare moment has its say; later when every ring was caught, with their calls to ring first
+const RAYS = [-0.7, -0.25, 0.42, 0.81, 1.3]; // when the northern lights glint, in seconds from their grandest
 const QUIET_HOME = 5.1; // when a quiet song gets home, with no firework to meet
 
 const mod = (a, b) => ((a % b) + b) % b;
@@ -91,12 +94,44 @@ function voiced(tones, next) {
 }
 
 /**
+ * Under the northern lights: the home chord held by strings, from a thread under the last spark until the morning's `light`. High and thin at first, a voice at a time, as the curtains come
+ * over; then, as they fill the sky, its body comes in below, an octave, a fifth and two octaves down, and it swells with their own brightening. One voice leans on the chord's
+ * third and gives way to it. Small bells glint in it, as the rays do. All of it thins as the day comes in underneath. Every voice drifts, none slides.
+ */
+function curtains(root, { minor, quiet, light, fullest: whole }) {
+    const high = above(root, 74);
+    const from = whole - 2.2; // they rise
+    const third = minor ? 3 : 4;
+    const soft = quiet ? 0.55 : 1;
+    // [half steps from `high`, across the sky from and to, how bright (times its own pitch), its level over time]
+    const voices = [
+        [0, -0.5, 0.1, 1.6, [from - 2.4, 0], [from - 0.4, 0.62], [from + 1.4, 0.8], [light - 0.6, 0.85], [light + 2.2, 0]],
+        [-5, 0.5, -0.1, 1.8, [from - 0.8, 0], [whole - 0.4, 0.8], [light - 0.2, 0.8], [light + 2.8, 0]],
+        [minor ? 5 : 2, 0.2, 0.6, 1.6, [from - 0.2, 0], [from + 1.3, 0.42], [whole + 0.5, 0]],
+        [third, 0.6, 0.2, 1.6, [whole - 0.5, 0], [whole + 1.3, 0.7], [light + 0.2, 0.6], [light + 1.8, 0]],
+        [7, -0.7, -0.3, 1.6, [whole - 0.4, 0], [whole + 1.6, 0.36], [light + 1, 0]],
+        [-12, -0.4, -0.1, 2.4, [from + 0.2, 0], [whole, 0.8], [light - 0.7, 1.1], [light + 0.7, 0.55], [light + 2.8, 0]],
+        [-17, 0.4, 0.2, 2.8, [from + 0.9, 0], [whole + 0.8, 0.8], [light - 0.8, 1.1], [light + 0.6, 0.55], [light + 2.6, 0]],
+        [third - 12, 0.1, 0.5, 2.4, [whole - 0.1, 0], [Math.min(whole + 1.4, light - 0.9), 0.7], [light - 0.6, 0.8], [light + 0.5, 0.4], [light + 2, 0]],
+        [-24, 0, 0, 3.4, [from + 1.6, 0], [Math.min(whole + 1.5, light - 0.9), 0.9], [light - 0.4, 1.1], [light + 0.9, 0.7], [light + 3, 0]],
+    ];
+    const held = voices.map(([step, pan, to, bright, ...level]) => ({ kind: 'glow', at: level[0][0], midi: high + step, pan, to, bright, level: level.map(([at, v]) => [at, v * soft]) }));
+    // The glints: tones the end has already rung, so nothing more is made for them. A few with the rays, then four with the plane as it comes back small and crosses under them, from right to left.
+    const low = above(root, 62);
+    const tones = (quiet ? [low + 12, low + 12 + third, low + 19] : [low + 24, low + 31, low + 24 + third]).map((midi) => (midi > 103 ? midi - 12 : midi));
+    const rays = RAYS.map((after, i) => [whole + after, tones[(i * 2) % 3], 0.38 + 0.04 * (i % 3), 0.7 * Math.sin(2.4 * i + 1)]).filter(([at]) => at < light - 2.4);
+    const plane = [[-2.1, 0, 0.5, 0.75], [-1.93, 1, 0.46, 0.6], [-1.2, 2, 0.4, 0.3], [-0.55, 1, 0.36, 0]].map(([before, tone, level, pan]) => [light + before, tones[tone], level, pan]);
+    const glints = [...rays, ...plane].map(([at, midi, level, pan]) => ({ kind: 'chime', at, midi, level, pan, lights: true }));
+    return [...held, ...glints];
+}
+
+/**
  * What sounds, in seconds from the song's end: `[{ kind, at, ... }]`. `caught` from caughtOn, `rings` the song's, `line` from lastLine,
  * `home` its last chord as pitch classes, the root first (chordAt), `share` of all there was to catch, `quiet` for a song with falling
- * stars, `still` for a picture that doesn't move, `moment` a rare one's figure (flight-moment-sounds.js) or null, `until` how many seconds a video runs on (null: the game, where nothing has to end). The kinds: `chime` and `bell` (`midi`, `level`, `pan`, `long` till it's damped),
- * `strings` (one for it all), `drum` (`midi`), `bang` and `crackle` (a firework's) and `air`.
+ * stars, `still` for a picture that doesn't move, `moment` a rare one's figure (flight-moment-sounds.js) or null, `until` how many seconds a video runs on (null: the game, where nothing has to end), `light` when the morning comes: later when the northern lights have the sky first (flight-world/northern.js), and then they're heard (`curtains`), `fullest` when they have the whole sky (lightsAt, flight-world/northern.js). The kinds: `chime` and `bell` (`midi`, `level`, `pan`, `long` till it's damped),
+ * `strings` (one for it all), `drum` (`midi`), `bang` and `crackle` (a firework's), `air` and `glow` (one voice of the strings under the northern lights, `to` where it drifts, `bright` how open it is).
  */
-export function victory({ caught, rings, line, home, share = caught.length / rings, quiet = false, still = false, moment = null, until = null }) {
+export function victory({ caught, rings, line, home, share = caught.length / rings, quiet = false, still = false, moment = null, until = null, light = LIGHT, fullest = LIGHT + 2.2 }) {
     if (!caught.length || !home?.length) return [];
     const root = home[0];
     const minor = home.includes(mod(root + 3, 12));
@@ -154,12 +189,13 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
     const low = above(root, 62); // the home bells: two octaves up is where the chimes got to
     const third = low + (minor ? 3 : 4);
     // With the light: what goes up with the sun, and in a video, which ends there, the home chord again, soft and low, till it fades with the picture.
-    const sunrise = moment === SUNRISE ? figureOf(moment, { at: LIGHT + 0.6, low, minor }) : [];
-    if (until > LIGHT + 3) {
+    const sunrise = moment === SUNRISE ? figureOf(moment, { at: light + 0.6, low, minor }) : [];
+    if (light - LIGHT > 2) sunrise.push(...curtains(root, { minor, quiet, light, fullest }));
+    if (until > light + 3) {
         const soft = quiet ? 0.22 : 0.3;
         sunrise.push({
-            kind: 'strings', at: LIGHT - 2, bass: LIGHT - 2, steps: [{ at: LIGHT - 2, midis: [above(root, 36), above(root, 36) + 12, ...homeVoices] }],
-            level: [[LIGHT - 2, 0], [LIGHT + 0.8, soft], [until - 2.4, soft], [until - 0.3, 0]], bright: [[LIGHT - 2, 400], [LIGHT + 0.8, 1200], [until - 0.3, 600]], fade: 0.05,
+            kind: 'strings', at: light - 2, bass: light - 2, steps: [{ at: light - 2, midis: [above(root, 36), above(root, 36) + 12, ...homeVoices] }],
+            level: [[light - 2, 0], [light + 0.8, soft], [until - 2.4, soft], [until - 0.3, 0]], bright: [[light - 2, 400], [light + 0.8, 1200], [until - 0.3, 600]], fade: 0.05,
         });
         [low, low + 7, third + 12].forEach((midi, i) => sunrise.push({ kind: 'chime', at: until - 2.9 + 0.12 * i, midi, level: 0.42 - 0.05 * i, pan: 0.3 * (i - 1), long: 1 }));
     }
@@ -197,11 +233,14 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
     return [...score, ...sunrise];
 }
 
+/** When this flight's morning comes, in seconds from the last note: LIGHT, but for one whose night has something to show first (moments.js, `waits`). */
+export const lightOf = (course, flight = null) => LIGHT + (flight === null ? 0 : waitsFor(worldFor(course.song, flight), course, flight));
+
 /** The end of this flight. `placed`: the rings' fireworks as the scene placed them. */
-export function victoryOf(course, state, { placed, quiet, still, moment, until } = {}) {
+export function victoryOf(course, state, { placed, quiet, still, moment, until, light, fullest } = {}) {
     const caught = caughtOn(course, state, placed);
     const share = caught.length / Math.max(1, course.notes.length + course.forks.length); // as the scene counts it, for the fireworks
-    return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still, moment, until });
+    return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still, moment, until, light, fullest });
 }
 
 /** A firework come down: drops of light on paper, thick at first. */
@@ -257,7 +296,7 @@ export function bellsFor(ctx, course, { quiet = false, moment = null, until = nu
 }
 
 const LOUD = 0.93; // the whole of it: home a little over the singing
-const LEVELS = { chime: 0.075, bell: 0.085, strings: 0.06, drum: 0.14, bang: 0.42, crackle: 0.06, air: 0.05 };
+const LEVELS = { chime: 0.075, bell: 0.085, strings: 0.06, drum: 0.14, bang: 0.42, crackle: 0.06, air: 0.05, glow: 0.058 };
 const KNEE = 0.6;
 const GUARD = Float32Array.from({ length: 2001 }, (_, i) => {
     const v = i / 1000 - 1;
@@ -323,6 +362,37 @@ export function playVictory(ctx, score, start, bells, { into = ctx.destination, 
                     run(bow, start + from, end + fade * 7);
                 }
             });
+        },
+        /** One player of the strings under the northern lights: two bows on a note, with little over it but its octave (more for a low one), swelling and thinning as slowly as breath. It comes from nothing and goes to nothing. */
+        glow({ midi, pan, to, bright, level }, at) {
+            const end = level.at(-1)[0];
+            const place = ctx.createStereoPanner();
+            follow(place.pan, [[level[0][0], pan], [end, to]]);
+            const gain = ctx.createGain();
+            // Bent at both ends, as a bow is laid on and lifted.
+            const bent = level.flatMap(([when, v], i) => (i && !(v && level[i - 1][1]) ? [[(when + level[i - 1][0]) / 2, Math.max(v, level[i - 1][1]) * 0.3], [when, v]] : [[when, v]]));
+            follow(gain.gain, bent.map(([when, v]) => [when, v * LEVELS.glow]));
+            const open = filter('lowpass', hertz(midi) * bright, 0.4);
+            const breath = ctx.createGain();
+            const slow = ctx.createOscillator();
+            const deep = ctx.createGain();
+            slow.frequency.value = 0.13 + 0.017 * (midi % 7);
+            deep.gain.value = 0.12;
+            slow.connect(deep).connect(breath.gain);
+            run(slow, at, start + end + 0.05);
+            open.connect(breath).connect(gain).connect(place);
+            place.connect(out);
+            place.connect(wet);
+            // The second a little softer: two alike so close together would come and go.
+            for (const [side, share] of [[-1, 1], [1, 0.45]]) {
+                const bow = Object.assign(ctx.createOscillator(), { type: 'sawtooth' });
+                bow.frequency.value = hertz(midi);
+                bow.detune.value = side * 1.5 + cents;
+                const arm = ctx.createGain();
+                arm.gain.value = share;
+                bow.connect(arm).connect(open);
+                run(bow, at, start + end + 0.05);
+            }
         },
         drum({ midi, level }, at) {
             for (const [times, share, held] of DRUM) {

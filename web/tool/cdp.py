@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cdn_cache  # noqa: E402
+from chrome_quiet import QUIET  # noqa: E402
 
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 # Chrome plays into its own silent output, whose clock runs on Chrome's timer, so an AudioContext keeps
@@ -159,7 +160,7 @@ class Chrome:
         # Its own process group, so closing takes its helpers too (renderer, GPU, audio), and never
         # leaves a headless Chrome holding the audio for the next run (2026-10-30: test.sh hung on them).
         self.process = subprocess.Popen(
-            [CHROME, "--headless=new", "--mute-audio", f"--user-data-dir={self.profile}", "--no-first-run",
+            [CHROME, "--headless=new", "--mute-audio", f"--user-data-dir={self.profile}", "--no-first-run", *QUIET,
              "--remote-debugging-port=0", "--autoplay-policy=no-user-gesture-required",
              "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
              "--host-resolver-rules=MAP *.stackapella.test 127.0.0.1",  # two hosts of one domain, for the flows that cross them
@@ -215,7 +216,7 @@ class Chrome:
         # answered with the checked file, every other request goes on as it would.
         self.cdn = cdn_cache.pinned() if cdn_cache.ON else {}
         if self.cdn:
-            self.send("Fetch.enable", {"patterns": [{"urlPattern": "https://cdn.jsdelivr.net/*", "requestStage": "Request"}]})
+            self.send("Fetch.enable", {"patterns": [{"urlPattern": pattern, "requestStage": "Request"} for pattern in ("https://cdn.jsdelivr.net/*", cdn_cache.MOCK_PICTURE)]})
         # Downloads (a share card's desktop fallback, an export) go to a folder of this run's own, removed with it,
         # never the Mac's ~/Downloads (2026-11-08: flows left 22 share cards there). Nothing reads them back.
         self.downloads = tempfile.mkdtemp(prefix="stk-downloads-")
@@ -291,15 +292,16 @@ class Chrome:
             self.warnings.append(" ".join(str(a.get("value", a.get("description", ""))) for a in params["args"]))
 
     def answer_cdn(self, params):
-        """A paused request to the CDN: a pinned file from the cache, anything else on to the network."""
+        """A paused request: a pinned file from the cache, the mock account's picture from ours, anything else on to the network."""
         url = params["request"]["url"]
-        body = cdn_cache.body_for(url, self.cdn[url]) if url in self.cdn else None
+        picture = url == cdn_cache.MOCK_PICTURE
+        body = cdn_cache.PICTURE.read_bytes() if picture else cdn_cache.body_for(url, self.cdn[url]) if url in self.cdn else None
         try:
             if body is None:
                 self.send("Fetch.continueRequest", {"requestId": params["requestId"]})
                 return
             self.send("Fetch.fulfillRequest", {"requestId": params["requestId"], "responseCode": 200, "body": base64.b64encode(body).decode(), "responseHeaders": [
-                {"name": "Content-Type", "value": "application/javascript; charset=utf-8"},
+                {"name": "Content-Type", "value": "image/png" if picture else "application/javascript; charset=utf-8"},
                 {"name": "Access-Control-Allow-Origin", "value": "*"},
                 {"name": "Cache-Control", "value": "public, max-age=31536000, immutable"},
             ]})

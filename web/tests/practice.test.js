@@ -162,3 +162,11 @@ test('practice: with a part in focus (the beta studio), Solo and Mute still deci
     assert(heard(voiceLevels(muted, focus)) === 'alto:guide bass:guide', `mutes, no solo: ${heard(voiceLevels(muted, focus))}`);
     assert(heard(voiceLevels(muted, { ...focus, mode: 'listen' }, { melody: 'soprano' })) === '', `listening alone: only the melody, and it's muted: ${heard(voiceLevels(muted, { ...focus, mode: 'listen' }, { melody: 'soprano' }))}`);
 });
+
+test('practice: the view chosen in Sing is this song\'s own, else the last song\'s, and none until one is chosen', async () => {
+    const { chosenView } = await import('/js/practice.js');
+    const project = (id, updatedAt, view) => ({ template: { id }, updatedAt, practice: view ? { sing: { view } } : {} });
+    assert(chosenView([], 'a') === null && chosenView([project('a', 5)], 'a') === null, 'never chosen');
+    assert(chosenView([project('b', 1, 'words'), project('c', 3, 'staff'), project('a', 9)], 'a') === 'staff', 'the last one chosen');
+    assert(chosenView([project('b', 9, 'staff'), project('a', 1, 'notes')], 'a') === 'notes', 'but this song\'s own first');
+});

@@ -261,7 +261,7 @@ test('flight: from the side, one note is next until it is caught or gone, a caug
     assert(after[0].kind === 'gone' && after[1].kind === 'next', 'one that was missed goes at its end, and the eye moves on');
 });
 
-test('flight: off the note a voice is told which way and how far; never in silence, a rest or a glide', async () => {
+test('flight: off the note a voice is told which way; never in silence, a rest or a glide', async () => {
     const course = courseFrom(await grace());
     const sung = (midi, seconds, beat = 1.05) => {
         const state = flight(course);
@@ -269,8 +269,8 @@ test('flight: off the note a voice is told which way and how far; never in silen
         return wayTo(state, course, beat + seconds / course.secondsPerBeat);
     };
     const { midi } = course.notes[1];
-    assert(sung(midi - 2, WAY_SECONDS + 0.2).way === 'higher' && sung(midi - 2, WAY_SECONDS + 0.2).steps === 1, 'a little under');
-    assert(sung(midi + 6, WAY_SECONDS + 0.2).way === 'lower' && sung(midi + 6, WAY_SECONDS + 0.2).steps === 3, 'far over');
+    assert(sung(midi - 2, WAY_SECONDS + 0.2).way === 'higher', 'a little under');
+    assert(sung(midi + 6, WAY_SECONDS + 0.2).way === 'lower', 'far over');
     assert(sung(midi - 2, WAY_SECONDS - 0.1).way === null, 'a glide between notes says nothing');
     assert(sung(midi + 0.8, 1).way === null, 'inside the ring says nothing');
     assert(sung(null, 1).way === null, 'silence says nothing');

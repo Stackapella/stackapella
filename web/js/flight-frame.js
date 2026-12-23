@@ -29,6 +29,7 @@ const SINKS = [138, 80]; // px from the foot, tall and on its side: a voice unde
 
 const UNDER_RING = 8; // px between the lowest ring, as wide as it may open (flight-reach.js), and the words: what counts is never behind them
 
+const [ROOMY, MOST_ASIDE, SWAY] = [3, 0.32, 0.3]; // ring's halves there should be between the picture's middle and the staff; the most it's moved, of the staff's own width; and how much of a pair's sway is left
 const [LINE_OVER, LINE_UNDER, LINE_SHORT] = [46, 52, 16]; // px nearer the picture's edges a line of the staff may be than a note: nothing is sung there
 
 const sungIn = (course) => inThePicture(course).map((note) => note.midi); // the harmony's paths are in the picture too
@@ -50,6 +51,21 @@ function hungOf(course) {
     kept.set(course, made);
     return made;
 }
+
+/**
+ * How far the picture is moved left for the staff at its right, px, by shifting the lens as for its height, so nothing in it turns: on a phone the plane and
+ * its ribbon need the room, on a wide screen there's enough. `ring`: a ring's own half; `start`: where the staff begins.
+ */
+export const asideFor = ({ width, ring, start }) => Math.max(0, Math.min(ROOMY * ring - (start - width / 2), MOST_ASIDE * (width - start)));
+
+/**
+ * The same in an upright picture with a friend's plane `pair` px to the left of the singer's, which is at `x` before it's moved: the two have the middle between
+ * the clef's end (`from`) and the staff, their wings over neither. There's hardly more room than that, so most of what the way's bends sway them is taken back.
+ */
+export const asideOfPair = ({ x, width, start, from, pair }) => x - (from + start + pair) / 2 - SWAY * (x - width / 2);
+
+/** How far in from the right the staff's notes stand in an upright video, a share of its width: TikTok's and Reels' own buttons lie over its outer 180 px of 1080. */
+export const CLEAR_OF_BUTTONS = 0.172;
 
 /** The staff it's flown on (flight-staff.js). */
 export const staffIn = (course) => hungOf(course).staff;

@@ -216,3 +216,12 @@ export function withClicks({ channels, sampleRate }, { beatSeconds, beatsPerBar,
     }
     return { channels: out, sampleRate };
 }
+
+/**
+ * The view this singer chose in Sing (`sing.view`: words, notes or staff), kept with each song: the one chosen on this song, else on the song they sang
+ * last; null when they never chose. For whatever else shows them music (Fly the Song's staff, js/flight-written.js).
+ */
+export function chosenView(projects, templateId) {
+    const chosen = projects.filter((project) => project.practice?.sing?.view).sort((a, b) => b.updatedAt - a.updatedAt);
+    return (chosen.find((project) => project.template?.id === templateId) ?? chosen[0])?.practice.sing.view ?? null;
+}

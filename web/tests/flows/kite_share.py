@@ -34,15 +34,22 @@ def journey(f):
     assert f.js("!!document.querySelector('[data-kite-new-best]')"), "an earlier flight, beaten"
     # The mock has no account to save to: the project as the account would have it, so sharing goes on.
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
+    # The window opens on the name: one longer than its field is read from its start (a phone showed "winkle, Little Star", 2026-12-23).
+    f.run("const style = document.createElement('style'); style.id = 'short-field'; style.textContent = '#share-title { width: 5rem !important }'; document.head.append(style)")
     f.run("globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
     f.wait("document.querySelector('form[data-share]')", what="the share sheet")
+    f.wait("document.activeElement?.id === 'share-title'", what="the name focused as the window opens")
+    f.run("await new Promise((r) => setTimeout(r, 300))")
+    name = f.js("(() => { const n = document.querySelector('#share-title'); return { value: n.value, from: n.scrollLeft, caret: n.selectionStart, over: n.scrollWidth - n.clientWidth }; })()")
+    assert name["over"] > 0 and name["from"] == 0 and name["caret"] == 0, f"the name's start is out of sight: {name}"
+    f.run("document.querySelector('#short-field').remove()")
     assert not f.js("!!document.querySelector('form[data-share] [role=radiogroup]')"), "a flight is one part: nothing to choose"
     f.wait_text(t(f, "kite.share.anyone"))
     f.no_sideways("the share sheet")
     paper_sheet(f, "the share window")
     f.shot("sheet")
     f.click_t("share.createLink")
-    f.wait("document.querySelector('[data-video-layout]')", timeout=60, what="the link")
+    f.wait("document.querySelector('[data-share-done] [data-save-video]')", timeout=60, what="the link")
     assert t(f, "kite.share.done") in f.js("document.querySelector('[data-share-done]').innerText") and not f.js("!!document.querySelector('#share-guides')"), "a flight isn't offered for featuring"
     body = f.js("globalThis.mockShareBody")
     assert body["flight"]["land"] == 77 and body["flight"]["rings"] == f.js(f"{ROOT}.dataset.kiteRingStates").replace("t", "c"), body["flight"]
@@ -60,40 +67,40 @@ def journey(f):
     f.wait("document.querySelector('[data-share-done] input[readonly]')", what="back to the same link")
     assert not f.js("!!document.querySelector('[data-sing-along]')"), "asked again after Not now"
 
-    # Flight first; it's Plus's.
-    assert f.js("document.querySelector('[data-video-layout] input:checked').value") == "flight"
+    # One video, the flight, with nothing to choose; it's Plus's.
+    assert not f.js("!!document.querySelector('[data-share-done] :is([data-video-layout], [data-video-preview], input[type=checkbox])')"), "a choice for a flight's video"
     assert f.js("JSON.parse(localStorage.getItem('stackapella.flightFilm')).works") is True, "the browser's own trial, kept"
     f.wait("/about 5[3-5] seconds/.test(document.querySelector('[data-share-done]').innerText)", what="how long it takes")
-    assert t(f, "home.plus") in f.js("document.querySelector('[data-make-video]').textContent"), "the button says it's Plus"
-    f.run("document.querySelector('[data-video-layout]').scrollIntoView({ block: 'center' })")
+    assert t(f, "home.plus") in f.js("document.querySelector('[data-save-video]').textContent"), "the button says it's Plus"
+    f.run("document.querySelector('[data-save-video]').scrollIntoView({ block: 'center' })")
     f.no_sideways("the link, and the video")
     paper_sheet(f, "the link, and the video")
     f.shot("video")
-    f.run("document.querySelector('[data-make-video]').click()")
+    f.run("document.querySelector('[data-save-video]').click()")
     f.wait(SHEET, what="Plus's sheet")
     assert f.js(f"{SHEET}.dataset.moment") == "video_flight" and not f.js(f"!!{FILMING}")
     paper_sheet(f, "Plus's sheet")
     f.shot("plus")
     label = json.dumps(t(f, "common.notNow"))
     f.run(f"[...{SHEET}.querySelectorAll('button')].find((b) => b.textContent.includes({label})).click()")
-    f.wait("document.querySelector('[data-make-video]')", what="back to the link")
+    f.wait("document.querySelector('[data-save-video]')", what="back to the link")
 
     # With Plus: made here, and stopped when asked, with nothing of it left on the page.
     f.run(f"{ACCOUNT} account.me = {{ ...account.me, plan: 'plus' }};")
     f.wait("document.querySelector('[data-sing-along=on]')", what="with Plus the link says friends can sing along")
-    f.run("document.querySelector('[data-make-video]').click()")
+    f.run("document.querySelector('[data-save-video]').click()")
     f.wait(f"Number({FILMING}?.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) >= 8", timeout=60, what="the film under way")
     f.run(f"{FILMING}.scrollIntoView({{ block: 'center' }})")
     f.no_sideways("the film being made")
     f.shot("filming")
     f.run("document.querySelector('[data-flight-film-stop]').click()")
-    f.wait("document.querySelector('[data-make-video]')", what="stopped, back to the choices")
+    f.wait("document.querySelector('[data-save-video]')", what="stopped, back to the choices")
     assert f.js("document.querySelectorAll('body > canvas').length") == 0, "its canvas is left on the page"
-    assert t(f, "home.plus") not in f.js("document.querySelector('[data-make-video]').textContent")
+    assert t(f, "home.plus") not in f.js("document.querySelector('[data-save-video]').textContent")
     f.expected_errors.append("The recorder gave nothing")
     # A recorder that stops giving anything: said within seconds, with a way to try again, and never a bar that sits still.
     f.run("""window.realData = Object.getOwnPropertyDescriptor(MediaRecorder.prototype, 'ondataavailable'); Object.defineProperty(MediaRecorder.prototype, 'ondataavailable', { configurable: true, set() {} });
-        document.querySelector('[data-make-video]').click()""")
+        document.querySelector('[data-save-video]').click()""")
     f.wait("document.querySelector('[data-flight-film-failed]')", timeout=30, what="said that it stopped")
     f.run("Object.defineProperty(MediaRecorder.prototype, 'ondataavailable', window.realData); document.querySelector('[data-flight-film-failed]').scrollIntoView({ block: 'center' })")
     f.no_sideways("the video that stopped")
@@ -110,7 +117,7 @@ def journey(f):
         f.shot("film-ready")
     else:
         f.run("document.querySelector('[data-flight-film-stop]').click()")  # the sheet doesn't close on a film being made
-        f.wait("document.querySelector('[data-make-video]')", what="stopped again")
+        f.wait("document.querySelector('[data-save-video]')", what="stopped again")
 
     # Closed: the end card, focus back on Share. With the switch off, the sheet never comes.
     f.press("Escape")

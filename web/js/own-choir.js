@@ -5,7 +5,7 @@
 // unused. The parts made are the singer's, kept on this device to play offline, and deleted here with the song, on
 // signing out, or when the server no longer has their song.
 
-import { reactive, toRaw } from 'vue';
+import { reactive } from 'vue';
 import { aiUse } from './ai-choice.js';
 import { keptTake } from './choir-take-state.js';
 import { local, session as tabStorage } from './storage.js';
@@ -16,7 +16,7 @@ import { forgetChoirFiles, forgetOtherChoirFiles, guideKey } from './recorded-gu
 import { encodeWav } from './wav.js';
 import { count } from './usage.js';
 import { formatDate, formatNumber, locale, t } from './i18n.js';
-import { templatePartName } from './templates.js';
+import { songCopy, templatePartName } from './templates.js';
 import { confirmAction } from './components/confirm.js';
 import { toast } from './components/ui.js';
 import { Icon } from './components/icon.js';
@@ -76,7 +76,7 @@ export const clipTitleId = (templateId) => (templateId === CLIP_TEMPLATE ? 'happ
  */
 export function cutAt(template, stopBeat) {
     if (stopBeat == null) return template;
-    const copy = structuredClone(toRaw(template)); // an open project's song is Vue's, which can't be cloned as it is
+    const copy = songCopy(template);
     let end = 0;
     for (const part of copy.parts) {
         if (!part.guide?.notes) continue;

@@ -6421,7 +6421,6 @@
         }
     },
     "boards": {
-        "flown": "Hecho en Vuela la canción",
         "heading": "Clasificación",
         "youTag": "Tú",
         "col": {
@@ -8268,14 +8267,12 @@
             "post": "Volé un avión de papel con mi voz, cantando {title}. Mira y escucha:"
         },
         "video": {
-            "layout": "Vuelo",
-            "hint": "Tu vuelo entero en un video vertical, para TikTok, Reels y Shorts. Se hace en este dispositivo y tarda lo que dura el video: unos {time}.",
             "making": "Haciendo tu video. Deja esta página abierta.",
             "seconds": "{seconds} segundos",
             "minutes": "{time} minutos",
             "failed": "El video se detuvo antes de terminar y no se guardó. Tu vuelo está bien.",
             "save": "Guarda el video",
-            "saveHint": "Tu vuelo entero, para guardarlo o publicarlo donde quieras. No hace falta enlace. Tarda unos {time} en hacerse.",
+            "saveHint": "Tu vuelo entero, para guardarlo o publicarlo donde quieras. Tarda unos {time} en hacerse.",
             "ready": "Tu video está listo"
         },
         "with": {

@@ -97,3 +97,32 @@ test("flight plane: a voice's vibrato runs down the streamer from the plane, and
     const [calm, still] = [waved({ still: true }, false), waved({ still: true }, true)];
     assert(JSON.stringify(calm) === JSON.stringify(still), 'reduced motion: the same smooth tail');
 });
+
+test('flight plane: its streamer keeps to its side of the staff whichever way it is thrown, tied where it was and never in a corner', () => {
+    const s = sky();
+    const [plane, free] = [s.planes.make(), s.planes.make()];
+    const seen = new THREE.Matrix4();
+    const x = 0.22;
+    const edges = (one, camera) => {
+        const at = one.ribbon.geometry.attributes.position;
+        return Array.from({ length: at.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(at, i).project(camera).x);
+    };
+    let [most, loose] = [-1, -1];
+    for (let beat = 0; beat < 6; beat += 1 / 40) {
+        const height = 2 + 2.4 * Math.sign(Math.sin(beat * 3));
+        s.camera.position.set(Math.sin(beat) * 1.2, 1.5, -beat * BEAT + DISTANCE);
+        s.camera.updateMatrixWorld();
+        seen.multiplyMatrices(s.camera.projectionMatrix, s.camera.matrixWorldInverse);
+        for (const [one, within] of [[plane, { seen: seen.elements, x }], [free, null]]) {
+            one.fly({ x: Math.sin(beat) * 1.2, y: height, beat, dt: 1 / 60, camera: s.camera, distance: DISTANCE });
+            one.trail({ beat, dt: 1 / 60, count: 8, clear: 1, within, camera: s.camera });
+        }
+        if (beat < 0.5) continue;
+        most = Math.max(most, ...edges(plane, s.camera));
+        loose = Math.max(loose, ...edges(free, s.camera));
+        const [a, b] = edges(plane, s.camera);
+        assert(Math.abs((a + b) / 2 - plane.tied(new THREE.Vector3()).project(s.camera).x) < 2e-3, `${beat}: tied where it was`);
+    }
+    assert(loose > x + 0.02, `left alone it would cross: ${loose}`);
+    assert(most <= x + 0.004, `it does not: ${most}`);
+});

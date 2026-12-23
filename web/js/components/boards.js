@@ -40,7 +40,7 @@ const WHY = {
 };
 
 /** A recorded take's score, sent for the server to judge: `{ counted, why, best, improved }`. */
-export async function submitScore({ templateId, templateVersion, partKey, score, keyOffset = 0, guideMuted, takeId = null, source = null, paths = false }) {
+export async function submitScore({ templateId, templateVersion, partKey, score, keyOffset = 0, guideMuted, takeId = null }) {
     const body = {
         templateId,
         templateVersion,
@@ -56,9 +56,6 @@ export async function submitScore({ templateId, templateVersion, partKey, score,
         output: OUTPUT[audio.route] ?? 'unknown',
         appVersion: APP_VERSION,
         ...(takeId ? { takeId } : {}),
-        // Flown in Fly the Song (its board entry is marked), and whether it took a harmony fork (then not ranked).
-        ...(source ? { source } : {}),
-        ...(paths ? { paths: true } : {}),
     };
     // Game mode's daily challenge: a take of the day's song part, started from it, goes on its board too.
     const day = dailyFor(templateId, partKey);
@@ -318,8 +315,6 @@ export const PartBoard = {
                                 <td class="overflow-hidden px-2 py-2">
                                     <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                         <span class="max-w-full shrink-0 truncate font-semibold text-cream" translate="no" :data-initials="byInitials(e) ? '' : null">{{ boardName(e) }}</span>
-                                        <!-- Flown in Fly the Song: a small paper plane, a mark only (ranked as any take is). -->
-                                        <span v-if="e.source === 'flight'" class="inline-flex shrink-0 text-muted" role="img" :aria-label="t('boards.flown')" :title="t('boards.flown')" data-board-flown><Icon name="plane" :size="14" /></span>
                                         <span v-if="e.you" class="ge-board-you-tag">{{ t('boards.youTag') }}</span>
                                     </span>
                                 </td>

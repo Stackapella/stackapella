@@ -1,5 +1,5 @@
 // Where a pitch is in Fly the Song's picture (js/flight-frame.js; docs/kite-game-plan.md, "Reading the height").
-import { distanceOf, frameOf, heightIn, heightsOf, midiAtHeight, NEAREST, radiusOf, reachOfRing, shiftOf, unitOf, viewOf } from '/js/flight-frame.js';
+import { asideFor, asideOfPair, distanceOf, frameOf, heightIn, heightsOf, midiAtHeight, NEAREST, radiusOf, reachOfRing, shiftOf, unitOf, viewOf } from '/js/flight-frame.js';
 import { CLOSEST, reachOf, WIDEST } from '/js/flight-reach.js';
 import { assert, test } from './harness.js';
 
@@ -106,4 +106,18 @@ test('flight frame: a ring reaches just as far as a voice counts as in it, furth
     }
     const [c, d, e] = [60, 62, 64].map((midi) => reachOfRing(song, midi));
     assert(Math.abs(d.up - d.down) < 1e-9 && e.up > e.down * 1.5 && c.down > c.up * 1.5, 'D is even, E reaches up to F, C down to B');
+});
+
+test('flight frame: on a phone the picture makes room for the staff at its right, and a wide screen has enough', () => {
+    const aside = (width, start, ring) => asideFor({ width, start, ring });
+    assert(aside(390, 274, 43) > 25 && aside(390, 274, 43) < 50, `a phone: ${aside(390, 274, 43)}`);
+    assert(aside(1440, 1024, 70) === 0 && aside(844, 563, 22) === 0, 'a computer, and a phone on its side');
+});
+
+test("flight frame: with a friend's plane there, the two have the room between the clef and the notes, however the way bends", () => {
+    const [width, start, from, pair, wing] = [390, 274, 50, 92, 48]; // a phone's, as the picture has them
+    for (const x of [165, 195, 235]) { // where the bends take the singer's plane before the lens moves
+        const at = x - asideOfPair({ x, width, start, from, pair });
+        assert(at - pair - wing >= from - 1 && at + wing <= start, `from ${x} it's at ${at}`);
+    }
 });

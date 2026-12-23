@@ -117,7 +117,7 @@ function setUp(root) {
             if (!brushes) [brushes, counter] = await Promise.all([import('../kite-watercolor.js'), import('../flight-count.js'), import('../flight-world/index.js'), import('three')]);
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
-            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, room: () => ({ left: 0, top: 64, words: wordsRoom(root.clientHeight) }) };
+            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, way: null, room: () => ({ left: 0, top: 64, words: wordsRoom(root.clientHeight) }) };
             const made = await brushes.watercolorSceneSoon(canvas, course, options, { signal: stop.signal });
             if (stop.signal.aborted || lost) return made.dispose();
             scene = made;
@@ -172,7 +172,7 @@ function setUp(root) {
             if (state.done) finish(time);
         } else if (phase === 'done') {
             scene?.update(state, course.beats + 1, dt);
-            if (!scene || time - endedAt > END_SECONDS * 1000) cancelAnimationFrame(raf);
+            if (!scene || time - endedAt > (END_SECONDS + (scene.waits ?? 0)) * 1000) cancelAnimationFrame(raf);
         }
         scene?.render();
     }
@@ -218,7 +218,11 @@ function setUp(root) {
         return () => counter.countLeft(caught, since());
     }
 
+    /** The whole picture stops it and sets it going again, as in any video. */
+    const toggle = () => (audio.paused ? audio.play().catch(failed) : audio.pause());
     function playing(on) {
+        show(find('held'), !on && phase === 'playing' && !audio.ended);
+        canvas.style.cursor = on ? 'pointer' : '';
         const button = find('toggle');
         button.setAttribute('aria-label', on ? button.dataset.saysPause : button.dataset.saysPlay);
         show(button.querySelector('[data-icon-play]'), !on);
@@ -284,10 +288,13 @@ function setUp(root) {
         start();
         if (!brushes && !making) paint();
     });
-    root.addEventListener('click', ending.now); // a tap on the picture; the one that ends in a new flight has no card to bring
+    root.addEventListener('click', (event) => {
+        if (!['playing', 'paused'].includes(phase)) return ending.now(); // a tap on the picture; the one that ends in a new flight has no card to bring
+        if (!event.target.closest('button, a')) toggle();
+    });
     document.addEventListener('keydown', (event) => (event.target === document.body || root.contains(event.target)) && ending.keyed(event));
     root.querySelectorAll('[data-again]').forEach((button) => button.addEventListener('click', again));
-    find('toggle').addEventListener('click', () => (audio.paused ? audio.play().catch(failed) : audio.pause()));
+    find('toggle').addEventListener('click', toggle);
     audio.addEventListener('error', () => failed(audio.error));
     // A voice that can't be fetched is told to its <source> alone, and play() then waits for ever: said here, once it's been asked for.
     audio.querySelector('source')?.addEventListener('error', () => phase === 'playing' && failed(new Error('The voice could not be fetched')));

@@ -17,8 +17,8 @@ import { watchPlan } from './stores/plan.js';
 import { LaunchCredit } from './components/credit.js';
 import { NewVersion } from './components/version.js';
 import './game/fonts.js'; // game mode's switches on <html> (its fonts are css/input.css's, fetched only when drawn)
-import { checkVersion, newVersionFound, version, watchVersion } from './version.js';
-import { servedBuild, updateAtLaunch } from './sw-update.js';
+import { checkVersion, GIVE_UP_MS, newVersionFound, version, watchVersion } from './version.js';
+import { flightSettled, servedBuild, updateAtLaunch } from './sw-update.js';
 import { listenForInstall } from './install-prompt.js';
 import { fill, fitSegments, radioArrows } from './components/controls.js';
 import { watchFace } from './face-refit.js';
@@ -428,9 +428,12 @@ if ('serviceWorker' in navigator) {
                   }
                   document.addEventListener('visibilitychange', hidden);
               });
-    const settled = hadWorker ? Promise.resolve() : lessonLeft().then(quiet);
+    // Opened on Fly the Song, it waits for the first flight's end card, or for the game to be left (js/sw-update.js).
+    const flown = hadWorker ? Promise.resolve() : flightSettled(() => route.name === 'kite');
+    const settled = hadWorker ? flown : flown.then(lessonLeft).then(quiet);
     settled
-        .then(() => checkVersion({ now: true }))
+        // Nobody waits on this one, so it hears a slow answer out: registered with no build, the worker would save the app twice.
+        .then(() => checkVersion({ now: true, waitMs: GIVE_UP_MS }))
         .then(() => {
             if (!version.loaded && navigator.serviceWorker.controller) return null;
             // The server's build now (its worker installs and waits beside this page's): the app opened after a deploy, it
@@ -443,11 +446,11 @@ if ('serviceWorker' in navigator) {
     // A newer build found while this page is open: its worker installs now and waits, so Refresh finds it ready.
     watch(
         () => (version.ready ? version.now : null),
-        (build) => build && navigator.serviceWorker.register(`/sw.js?build=${encodeURIComponent(build)}`, { updateViaCache: 'none' }).catch((error) => console.warn('The new version was not fetched ahead', error)),
+        (build) => build && flown.then(() => navigator.serviceWorker.register(`/sw.js?build=${encodeURIComponent(build)}`, { updateViaCache: 'none' })).catch((error) => console.warn('The new version was not fetched ahead', error)),
     );
     // A new version that couldn't cache its files (sw.js precache) stays out; this one keeps running.
     navigator.serviceWorker.addEventListener('message', (event) => {
-        if (event.data?.type === 'install-failed') console.error('A new version could not install: these files failed', event.data.failed);
+        if (event.data?.type === 'install-failed') console.error('A new version could not install: these files failed', event.data.failed.join(', '));
         // A reminder tapped while the app is open: go there, unless a take is being recorded.
         if (event.data?.type === 'navigate' && typeof event.data.path === 'string' && event.data.path.startsWith('/') && !event.data.path.startsWith('//') && !liveSession.value?.recording) navigate(event.data.path);
     });

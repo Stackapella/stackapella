@@ -233,7 +233,8 @@
             "lesson": "The lesson “{lesson}” trains it",
             "warmUp": "That one was a warm-up: don't count it",
             "countIt": "Count it after all",
-            "done": "Done"
+            "done": "Done",
+            "lessonOne": "Find your comfortable note: lesson 1, about 2 minutes"
         },
         "start": {
             "lead": "About 4 minutes, in your own range, on “oo”. No words to sing, and nothing to prepare.",
@@ -6420,7 +6421,6 @@
         }
     },
     "boards": {
-        "flown": "Flown in Fly the Song",
         "heading": "Leaderboard",
         "youTag": "You",
         "col": {
@@ -8212,7 +8212,12 @@
             "again": "Fly again",
             "flyPart": "Fly the {part}",
             "another": "Another song",
-            "watch": "Watch and listen"
+            "watch": "Watch and listen",
+            "voice": "You sang along with {name}.",
+            "voiceUnnamed": "You sang along with one of our singers.",
+            "flySong": "Fly {song}",
+            "flyLine": "Fly “{words}” again",
+            "flyThatLine": "Fly one line again"
         },
         "watch": {
             "again": "Start over"
@@ -8229,14 +8234,12 @@
             "post": "I flew a paper airplane with my voice, singing {title}. Watch and listen:"
         },
         "video": {
-            "layout": "Flight",
-            "hint": "Your whole flight as a vertical video, for TikTok, Reels and Shorts. It's made on this device, and takes as long as the video: about {time}.",
             "making": "Making your video. Keep this page open.",
             "seconds": "{seconds} seconds",
             "minutes": "{time} minutes",
             "failed": "The video stopped before it was finished, so it wasn't saved. Your flight is fine.",
             "save": "Save the video",
-            "saveHint": "Your whole flight, to keep or post anywhere. No link needed. It takes about {time} to make.",
+            "saveHint": "Your whole flight, to keep or post anywhere. It takes about {time} to make.",
             "ready": "Your video is ready"
         },
         "with": {
@@ -8319,6 +8322,44 @@
         "locked": "{song} **opens with a free account**. You can fly this one now.",
         "lockedWatch": "Watch the flight you were sent",
         "unreachable": "We couldn't reach the game just now. Give it a moment, then try again.",
-        "elsewhere": "That flight isn't here. A flight stays in the browser it was sung in."
+        "elsewhere": "That flight isn't here. A flight stays in the browser it was sung in.",
+        "line": {
+            "again": "Fly this line again",
+            "whole": "Fly the whole song",
+            "done": "Back to your flight"
+        }
+    },
+    "chords": {
+        "sharp": "{note} sharp",
+        "flat": "{note} flat",
+        "spoken": "{root} {quality}",
+        "over": "{chord} over {bass}",
+        "quality": {
+            "maj": "major",
+            "min": "minor",
+            "dim": "diminished",
+            "aug": "augmented",
+            "sus2": "sus 2",
+            "sus4": "sus 4",
+            "maj7": "major 7",
+            "min7": "minor 7",
+            "dom7": "7",
+            "dim7": "diminished 7",
+            "hdim7": "half-diminished 7",
+            "maj6": "6",
+            "min6": "minor 6",
+            "add9": "add 9"
+        },
+        "box": {
+            "label": "{name}: {parts}",
+            "fret": "{fret, plural, =1 {1st} =2 {2nd} =3 {3rd} other {#th}} fret on the {string} string",
+            "open": "{count, plural, one {open {strings} string} other {open {strings} strings}}",
+            "muted": "{count, plural, one {{strings} string not played} other {{strings} strings not played}}",
+            "barre": "barre at the {fret, plural, =1 {1st} =2 {2nd} =3 {3rd} other {#th}} fret across the {strings} strings",
+            "barreAll": "barre at the {fret, plural, =1 {1st} =2 {2nd} =3 {3rd} other {#th}} fret across all {count} strings",
+            "low": "low {note}",
+            "high": "high {note}",
+            "base": "{fret}fr"
+        }
     }
 }

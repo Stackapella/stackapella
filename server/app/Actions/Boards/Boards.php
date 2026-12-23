@@ -47,11 +47,18 @@ use Illuminate\Validation\ValidationException;
  * who opt in, and a friends' board on any song. Free for everyone. A perfect or surprising score is
  * held off the global board for review (docs/leaderboards-plan.md); reporting names, bell notes and
  * earlier versions' boards come later, on these rows.
+ *
+ * Fly the Song is no part of the competition (Hillel, 2026-12-23: "we don't show all the rings for quicker notes ... we keep
+ * that separate from the competition part"). A flight isn't ranked, and one kept while they were (2026-12-22 to 23) has
+ * `source` 'flight': no board, bell, challenge or ghost reads it (`whereNull('source')`), and a sung score takes its place.
  */
 final class Boards
 {
     /** What a score needs to count: how it was sung, and that its timing can be trusted. */
     public const MODES = ['own', 'record'];
+
+    /** Where a take was sung (takes.source, part_scores.source): Fly the Song. Null is Sing. */
+    private const FLIGHT = 'flight';
 
     /** How long a flagged score stays off the global board unless an admin clears it sooner. */
     public const HOLD_HOURS = 48;
@@ -92,6 +99,7 @@ final class Boards
         // at full speed, the guide off, with the device's timing checked and no Bluetooth delay: otherwise it's sung, but
         // not ranked, and the app says why.
         $why = match (true) {
+            ($s['source'] ?? null) === self::FLIGHT => 'flight',
             ! in_array($s['mode'], self::MODES, true) => 'mode',
             abs($s['speed'] - 1.0) > 0.001 => 'speed',
             ! $s['guideMuted'] => 'guide',
@@ -112,11 +120,13 @@ final class Boards
 
             if ($take === null || $take->part?->template_part_key !== $s['partKey'] || $take->project->template_slug !== $template->slug) {
                 $why = 'take';
+            } elseif ($take->getAttributes()['source'] === self::FLIGHT) {
+                $why = 'flight'; // whatever the app says it was
             }
         }
 
         if ($why !== null) {
-            $had = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion']])->value('score');
+            $had = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion']])->whereNull('source')->value('score');
 
             return ['counted' => false, 'why' => $why, 'best' => $had !== null ? (int) $had : null, 'improved' => false, 'before' => null, 'daily' => $this->toDaily($user, $s, $template, $version, null)];
         }
@@ -127,17 +137,23 @@ final class Boards
         $result = DB::transaction(function () use ($user, $template, $version, $s, $score, $take): array {
             $best = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion']])->lockForUpdate()->first();
 
-            if ($best !== null && $best->score >= $score) {
+            $flown = $best !== null && $best->source === self::FLIGHT;
+
+            if ($flown) {
+                // The month's best can't be over the all-time one, so it was that flight's too: the sung score takes both places.
+                MonthlyScore::query()->where(['month' => MonthlyScore::thisMonth(), 'user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion']])
+                    ->update(['score' => $score, 'recorded_at' => now()]);
+            } elseif ($best !== null && $best->score >= $score) {
                 return ['counted' => true, 'why' => null, 'best' => $best->score, 'improved' => false, 'before' => $best->score];
             }
 
-            $before = $best?->score;
+            $before = $flown ? null : $best?->score;
             $flagged = $this->surprising($user, $version->id, $s['partKey'], $s['scoringVersion'], $score, $before);
             $best ??= new PartScore;
             $best->forceFill([
                 'user_id' => $user->id, 'template_id' => $template->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion'],
                 'score' => $score, 'mode' => $s['mode'], 'key_offset' => $s['keyOffset'], 'speed' => '1.00', 'guide_muted' => true, 'timing_checked' => true, 'output' => $s['output'] ?? null,
-                'take_id' => $take?->id, 'app_version' => $s['appVersion'] ?? null, 'source' => ($s['source'] ?? null) === 'flight' ? 'flight' : null, 'recorded_at' => now(), 'hidden_at' => null, 'flagged_at' => $flagged ? now() : null, 'reviewed_at' => null,
+                'take_id' => $take?->id, 'app_version' => $s['appVersion'] ?? null, 'source' => null, 'recorded_at' => now(), 'hidden_at' => null, 'flagged_at' => $flagged ? now() : null, 'reviewed_at' => null,
                 'pitch_detector_version' => $s['pitchDetectorVersion'], 'alignment_ms' => $s['alignmentMs'] ?? null, 'notes' => $s['notes'] ?? null,
             ])->save();
 
@@ -258,7 +274,7 @@ final class Boards
             ->whereExists(fn (QueryBuilder $q) => $q->from('part_scores')->selectRaw('1')
                 ->whereColumn('part_scores.user_id', 'daily_scores.user_id')->whereColumn('part_scores.template_version_id', 'daily_scores.template_version_id')
                 ->whereColumn('part_scores.part_key', 'daily_scores.part_key')->whereColumn('part_scores.scoring_version', 'daily_scores.scoring_version')
-                ->whereNull('part_scores.hidden_at')
+                ->whereNull('part_scores.hidden_at')->whereNull('part_scores.source')
                 ->whereNotExists(fn (QueryBuilder $t) => $t->from('takes')->selectRaw('1')->whereColumn('takes.id', 'part_scores.take_id')->whereNotNull('takes.binned_at')))
             ->orderBy('date')->get(['date'])->map(fn (DailyScore $row): string => $row->date->toDateString())->all());
     }
@@ -327,7 +343,7 @@ final class Boards
     private function weekRows(User $viewer, string $from, string $to, string $scope, bool $onlyMine = false, ?array $blocked = null): Collection
     {
         $visible = PartScore::query()->selectRaw('1')->whereColumn('part_scores.user_id', 'daily_scores.user_id')->whereColumn('part_scores.template_version_id', 'daily_scores.template_version_id')
-            ->whereColumn('part_scores.part_key', 'daily_scores.part_key')->where('part_scores.scoring_version', (int) config('boards.scoring_version'))->whereNull('part_scores.hidden_at')
+            ->whereColumn('part_scores.part_key', 'daily_scores.part_key')->where('part_scores.scoring_version', (int) config('boards.scoring_version'))->whereNull('part_scores.hidden_at')->whereNull('part_scores.source')
             ->whereDoesntHave('take', fn ($q) => $q->whereNotNull('binned_at'))
             ->when($scope === 'global' && ! $onlyMine, fn ($q) => $q->where(fn ($q) => $q->where(self::notHeld(...))->orWhere('part_scores.user_id', $viewer->id)));
 
@@ -363,7 +379,7 @@ final class Boards
     private function dailyRanked(User $viewer, string $date, array $pick, string $scope, ?array $blocked = null): Collection
     {
         $visible = PartScore::query()->where('template_version_id', $pick['version']->id)->where('part_key', $pick['part'])
-            ->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')
+            ->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')->whereNull('source')
             ->whereDoesntHave('take', fn ($q) => $q->whereNotNull('binned_at'))
             ->when($scope === 'global', fn ($q) => $q->where(fn ($q) => $q->where(self::notHeld(...))->orWhere('user_id', $viewer->id)))
             ->pluck('user_id');
@@ -392,7 +408,7 @@ final class Boards
 
         $scoring = (int) config('boards.scoring_version');
         $ghost = Ghost::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $part, 'scoring_version' => $scoring])->first();
-        $best = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $part, 'scoring_version' => $scoring])->whereNull('hidden_at')
+        $best = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $part, 'scoring_version' => $scoring])->whereNull('hidden_at')->whereNull('source')
             ->whereDoesntHave('take', fn ($q) => $q->whereNotNull('binned_at'))->value('score');
 
         if ($ghost === null || $best === null || (int) $best !== $ghost->score) {
@@ -422,7 +438,7 @@ final class Boards
             throw new Refusal(404, 'not_found');
         }
 
-        $best = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $part, 'scoring_version' => $g['scoringVersion']])->whereNull('hidden_at')
+        $best = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $part, 'scoring_version' => $g['scoringVersion']])->whereNull('hidden_at')->whereNull('source')
             ->whereDoesntHave('take', fn ($q) => $q->whereNotNull('binned_at'))->value('score');
 
         if ($g['templateVersion'] !== $version->version || $g['scoringVersion'] !== (int) config('boards.scoring_version') || $best === null || (int) $best !== $g['score']) {
@@ -451,7 +467,7 @@ final class Boards
         }
 
         $beaten = PartScore::query()->whereIn('user_id', $friends)->where('template_version_id', $row->template_version_id)->where('part_key', $row->part_key)
-            ->where('scoring_version', $row->scoring_version)->whereNull('hidden_at')->where('score', '<', $row->score)
+            ->where('scoring_version', $row->scoring_version)->whereNull('hidden_at')->whereNull('source')->where('score', '<', $row->score)
             ->when($before !== null, fn ($q) => $q->where('score', '>=', $before))->pluck('user_id');
 
         foreach ($beaten as $friend) {
@@ -505,13 +521,13 @@ final class Boards
 
         $template = $this->template($templateId);
         $current = $template->currentVersion ?? throw new Refusal(404, 'not_found');
-        $scored = PartScore::query()->where('template_id', $template->id)->where('part_key', $part)->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')
+        $scored = PartScore::query()->where('template_id', $template->id)->where('part_key', $part)->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')->whereNull('source')
             ->where('template_version_id', '!=', $current->id)->distinct()->pluck('template_version_id')->all();
         $older = TemplateVersion::query()->whereIn('id', $scored)->where('version', '<', $current->version)->orderByDesc('version')->get(['id', 'version']);
         $version = $versionNumber === null || $versionNumber === $current->version ? $current : ($older->firstWhere('version', $versionNumber) ?? throw new Refusal(404, 'not_found'));
         $blocked = self::blocked($viewer);
         $rows = PartScore::query()->with('user')->where('template_version_id', $version->id)->where('part_key', $part)
-            ->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')->whereNotIn('user_id', $blocked)
+            ->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')->whereNull('source')->whereNotIn('user_id', $blocked)
             // A score whose take is in the bin is off the boards (deleting it for good deletes the score).
             ->whereDoesntHave('take', fn ($q) => $q->whereNotNull('binned_at'));
 
@@ -533,7 +549,7 @@ final class Boards
 
         $ranked = $rows->orderByDesc('score')->orderBy('recorded_at')->orderBy('id')->get()->values();
         $mine = $ranked->search(fn (PartScore $row): bool => $row->user_id === $viewer->id);
-        $own = PartScore::query()->where('user_id', $viewer->id)->where('template_version_id', $version->id)->where('part_key', $part)->where('scoring_version', (int) config('boards.scoring_version'))->value('score');
+        $own = PartScore::query()->where('user_id', $viewer->id)->where('template_version_id', $version->id)->where('part_key', $part)->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('source')->value('score');
 
         return [
             'period' => 'all',
@@ -550,8 +566,7 @@ final class Boards
                 'score' => $row->score,
                 'at' => $row->recorded_at->utc()->toIso8601ZuluString(),
                 'you' => $row->user_id === $viewer->id,
-                // Flown in Fly the Song: the board marks it, ranked as any take.
-                'source' => ($row->getAttributes()['source'] ?? null) === 'flight' ? 'flight' : 'sing',
+                'source' => 'sing', // kept for the apps that read it: a flight is never here
             ])->values()->all(),
             'you' => $own !== null ? ['score' => (int) $own, 'rank' => $mine !== false ? $mine + 1 : null, 'initials' => self::initials($viewer)] : null,
             'onGlobal' => ($viewer->getAttributes()['board_global_at'] ?? null) !== null,
@@ -597,7 +612,7 @@ final class Boards
     {
         $challenge = BoardChallenge::query()->with(['user', 'template.currentVersion'])->where('token_hash', hash('sha256', $token))->first() ?? throw new Refusal(404, 'not_found');
         $score = PartScore::query()->where('user_id', $challenge->user_id)->where('template_version_id', (int) $challenge->template->current_version_id)->where('part_key', $challenge->part_key)
-            ->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')->value('score');
+            ->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('hidden_at')->whereNull('source')->value('score');
 
         return [
             'templateId' => $challenge->template->slug,
@@ -666,7 +681,7 @@ final class Boards
      */
     public static function waiting(): Builder
     {
-        return PartScore::query()->whereNotNull('flagged_at')->whereNull('reviewed_at')->whereNull('hidden_at');
+        return PartScore::query()->whereNotNull('flagged_at')->whereNull('reviewed_at')->whereNull('hidden_at')->whereNull('source');
     }
 
     /**
@@ -736,7 +751,8 @@ final class Boards
         $parts = (clone $visible)->get(['id', 'user_id'])->keyBy('user_id');
         $ranked = MonthlyScore::query()->with('user')->where('month', MonthlyScore::thisMonth())->where('template_version_id', $version->id)->where('part_key', $part)
             ->where('scoring_version', $scoring)->whereIn('user_id', $parts->keys())->orderByDesc('score')->orderBy('recorded_at')->orderBy('id')->get()->values();
-        $own = MonthlyScore::query()->where('month', MonthlyScore::thisMonth())->where('user_id', $viewer->id)->where('template_version_id', $version->id)->where('part_key', $part)->where('scoring_version', $scoring)->value('score');
+        $flown = PartScore::query()->where(['user_id' => $viewer->id, 'template_version_id' => $version->id, 'part_key' => $part, 'scoring_version' => $scoring, 'source' => self::FLIGHT])->exists();
+        $own = $flown ? null : MonthlyScore::query()->where('month', MonthlyScore::thisMonth())->where('user_id', $viewer->id)->where('template_version_id', $version->id)->where('part_key', $part)->where('scoring_version', $scoring)->value('score');
         $at = $ranked->search(fn (MonthlyScore $row): bool => $row->user_id === $viewer->id);
 
         return [
@@ -812,7 +828,7 @@ final class Boards
      */
     public function report(?User $user, string $id, array $data, string $ip): void
     {
-        $score = PartScore::query()->whereKey(Ids::decode($id) ?? 0)->whereNull('hidden_at')->first();
+        $score = PartScore::query()->whereKey(Ids::decode($id) ?? 0)->whereNull('hidden_at')->whereNull('source')->first();
 
         if ($user === null || $score === null) {
             throw new Refusal(404, 'not_found');
@@ -881,7 +897,7 @@ final class Boards
         }
 
         $others = PartScore::query()->where('template_version_id', $versionId)->where('part_key', $part)->where('scoring_version', $scoring)
-            ->whereNull('hidden_at')->where('user_id', '!=', $user->id)->where(self::notHeld(...))
+            ->whereNull('hidden_at')->whereNull('source')->where('user_id', '!=', $user->id)->where(self::notHeld(...))
             ->selectRaw('count(*) as entries, max(score) as best')->first();
         $entries = (int) ($others?->getAttribute('entries') ?? 0);
 

@@ -82,16 +82,11 @@ def quiet_moment(f, caught, what):
 
 
 def clear_view(f):
-    """Nothing is laid over the picture (Hillel, 2026-12-22): no strip while it's drawn, and the word by the plane, when it shows,
-    on the screen, clear of Back, of the words and of the notes to come, which are painted at the picture's left edge."""
-    boxes = f.js("""(() => { const box = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.width ? [r.left, r.top, r.right, r.bottom] : null; };
-        return { strip: box('[data-flight-height]'), back: box('[data-kite-back]'), way: box('[data-kite-hint]'), words: box('[data-kite-words]'), width: innerWidth, height: innerHeight }; })()""")
-    assert not boxes["strip"], f"a strip over the picture: {boxes}"
-    if boxes["way"]:
-        reach = f.js(f"(await import('/js/flight-notes.js')).reachFor({boxes['width']}, {boxes['height']})")
-        assert boxes["way"][0] >= reach, f"the word by the plane over the notes to come (to {reach}): {boxes}"
-        assert boxes["way"][1] >= boxes["back"][3] and boxes["way"][0] >= 0 and boxes["way"][2] <= boxes["width"], f"the word by the plane: {boxes}"
-        assert not boxes["words"] or boxes["way"][3] <= boxes["words"][1], f"the word over the lyrics: {boxes}"
+    """Nothing is laid over the picture (Hillel, 2026-12-22 and 23): no strip while it's drawn, and no word for a voice off its note,
+    which a screen reader hears and the picture paints (flight-way.js)."""
+    assert not f.js("document.querySelector('[data-flight-height]')"), "a strip over the picture"
+    seen = f.js("(() => { const { width, height } = document.querySelector('[data-kite-hint]').getBoundingClientRect(); return [width, height]; })()")
+    assert max(seen) <= 1, f"a word over the picture: {seen}"
 
 
 def simple_start(f):
@@ -156,13 +151,12 @@ def journey(f):
     f.run("document.querySelector('[data-kite-back]').click()")
     f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
 
-    # Sung three semitones under: the word by the plane says higher, with its arrow, clear of Back and the words.
+    # Sung three semitones under: the picture shows the way up, and a screen reader is told it.
     open_kite(f)
     lift_off(f)
     assert f.js(SING.replace("hz(midi)", "hz(midi - 3)")) == 35
     f.wait("document.querySelector('[data-flight-way=higher]')", timeout=15, what="the way to the note, for a flat voice")
     assert f.js("document.querySelector('[data-kite-hint]').textContent").strip() == "Higher"
-    assert f.js("document.querySelector('[data-kite-hint] [data-flight-steps]')?.dataset.flightSteps") == "2", "three semitones is two arrows"
     clear_view(f)
     f.no_sideways("flat")
     f.shot("flat-higher")
@@ -224,7 +218,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-kite-again]')") is not None, "Fly again"
     # The flight is a take of the song's tune, kept as Sing keeps one. Watched again: kite_watch.py.
     f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=15, what="Watch and listen, once the take is kept")
-    # Scored as Sing scores a take, and sent to the tune's board on Sing's terms (the ring score never goes there).
+    # Scored as Sing scores a take, and sent to no board (kite_songs.py).
     f.wait("document.querySelector('[data-kite-take-score]')", timeout=30, what="the take's own score")
     percent = f.js("Number(document.querySelector('[data-kite-take-score]').dataset.kiteTakeScore)")
     assert percent > 50, f"the take's own score: {percent}"

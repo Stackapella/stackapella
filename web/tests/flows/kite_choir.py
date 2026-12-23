@@ -27,7 +27,7 @@ CHOIR = r"""const { api } = await import('/js/api.js'); const { ownChoir, loadOw
     const template = await loadTemplate('amazing-grace'); const shown = SHOWN; const base = shown.requests[0];
     account.config = { ...account.config, ownChoir: true, flightShares: true, flySong: true, aiOptional: true };
     const FREE = { plus: false, unit: 'songs', freeLeft: 1, monthLeft: 0, todayLeft: 5, minutesLeft: null, minutesPerMonth: null, resetsAt: null };
-    window.asked = []; window.choir = { ...shown, consent: null, voice: null, quota: FREE, requests: [] };
+    window.asked = []; window.choir = { ...shown, consent: null, voice: null, quota: FREE, requests: [], clipSongs: [{ templateId: 'amazing-grace', songId: 'amazing-grace', stopBeat: 36 }] };
     api.ownChoir.consent = async (body) => { window.agreed = body; choir.consent = { version: body.version, acceptedAt: '2026-12-23T10:00:00Z' }; return { data: structuredClone(choir) }; };
     window.song = (status, keyShift, ready) => ({ ...base, id: 'RqFly1', templateId: 'amazing-grace', title: 'Amazing Grace', version: template.version, status, keyShift, seen: false, leadTake: null,
         parts: status === 'ready' ? template.parts.map((p) => ({ ...base.parts[0], id: `Cp${p.key}`, partKey: p.key, url: `https://choir.example.com/${p.key}/${keyShift}`, offsetFrames: 0 })) : [],
@@ -74,6 +74,8 @@ def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    # Theirs already, as for a second flight: the song flown is their own copy, with Vue's objects in it (a choir couldn't be asked for from one, 2026-12-23).
+    f.run("const [{ startFromTemplate }, { loadTemplate }] = await Promise.all([import('/js/stores/projects.js'), import('/js/templates.js')]); await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4, renderGuides: false, keyChosen: true });")
     f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
     f.run(CHOIR.replace("SHOWN", SHOWN))
@@ -143,7 +145,7 @@ def journey(f):
     assert len(asked) == 1 and f.js("agreed.version") == 2, asked
     sent = asked[0]
     key = sent.get("transpose") or 0
-    assert sent["templateId"] == sent["clipTemplateId"] == "amazing-grace" and (key - shift) % 12 == 0 and (sent.get("clipTranspose") or 0) == key and 0 < sent["frames"] <= 40 * sent["sampleRate"], (sent, shift)
+    assert sent["templateId"] == sent["clipTemplateId"] == "amazing-grace" and (key - shift) % 12 == 0 and (sent.get("clipTranspose") or 0) == key and 0 < sent["frames"] <= 36 * sent["sampleRate"], (sent, shift)
 
     # How it's coming on, then ready: one tap plays it, the choir there from the first note.
     f.run(f"await nowChoir({{ requests: [song('rendering', {key}, 2)] }})")

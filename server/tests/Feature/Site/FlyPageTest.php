@@ -187,6 +187,22 @@ final class FlyPageTest extends TestCase
         }
     }
 
+    public function test_the_game_has_one_name_in_spanish_wherever_it_is_said(): void
+    {
+        $read = static fn (string $path): array => json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        $games = $read(lang_path('es/games.json'));
+        $name = $games['Fly the Song'];
+        $app = $read(base_path('../web/locales/es.json'));
+        $this->assertSame($name, $app['kite']['title'], 'the game itself');
+
+        foreach ([...$games, ...$read(lang_path('es/site.json'))] as $english => $spanish) {
+            // The film's first picture has the English name painted on it, so its description keeps it.
+            if (str_contains((string) $english, 'Fly the Song') && ! str_contains((string) $english, 'the title Fly the Song')) {
+                $this->assertStringContainsString($name, (string) $spanish, (string) $english);
+            }
+        }
+    }
+
     private function open(): void
     {
         app(Flags::class)->set('fly_song', 'on', null, 'test');

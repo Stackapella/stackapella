@@ -101,6 +101,11 @@ def journey(f):
     assert f.js("!document.querySelector('[data-kite-start-button]') && !!document.querySelector('[data-kite-reload]')")
     f.no_sideways("no drawing")
     f.shot("no-drawing")
+    # The song's name still opens the list, and the start card come back to is there to be seen.
+    f.run("document.querySelector('[data-flight-choose]').click()")
+    f.wait("document.querySelector('[data-flight-close]')", what="the list")
+    f.run("document.querySelector('[data-flight-close]').click()")
+    f.wait(f"{PHASE} === 'ready' && getComputedStyle(document.querySelector('[data-kite-intro]')).opacity === '1'", timeout=10, what="the start card, there to be seen")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@
 // audio clock. Settings' own switch for sounds silences them (prefs.sounds, the view's to ask).
 
 import { heardTime } from '../engine/clock.js';
-import { LIGHT } from './flight-victory.js';
+import { LIGHT, lightOf } from './flight-victory.js';
 import { fartherOf } from './flight-world/wander.js';
 import { dice, journeyFor, seedOf, worldFor, worldsOf } from './flight-world/worlds.js';
 
@@ -93,7 +93,8 @@ export function birdsFor(course, { country = null, quiet = false, alone = true }
     // By the sea and after a quiet song, a few; over snow, one.
     const chorus = snow ? [{ ...CHORUS[2], clip: 'trill', at: LIGHT + 2.5 }] : sea ? CHORUS.slice(0, 2) : quiet ? [CHORUS[0], CHORUS[1], { ...CHORUS[3], level: 0.5 }] : CHORUS;
     const flip = roll() < 0.5 ? -1 : 1;
-    const dawn = chorus.map((bird) => ({ ...bird, level: bird.level * MORNING * (quiet ? 0.75 : 1), pan: bird.pan * flip }));
+    const later = lightOf(course, own ? country : null) - LIGHT;
+    const dawn = chorus.map((bird) => ({ ...bird, at: bird.at + later, level: bird.level * MORNING * (quiet ? 0.75 : 1), pan: bird.pan * flip }));
     return { grass, song, dawn };
 }
 

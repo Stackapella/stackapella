@@ -1,6 +1,6 @@
 // What a singer is shown of the tune in Fly the Song: the note to sing now, the next, and at most one after
 // (docs/kite-game-plan.md, "Now, next and one after"; Hillel, 2026-12-22: "we should show the current next and maybe one
-// after but not more"). One rule for the rings and the bars at the left edge, so the same notes are on both, in the same
+// after but not more"). One rule for the rings and the notes on the staff, so the same notes are on both, in the same
 // order of strength. Pure: no page, no picture, no clock.
 //
 //   const next = nowNext(course)          the same one each time it's asked for a course

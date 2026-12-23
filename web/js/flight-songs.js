@@ -15,9 +15,9 @@ import { canStart, listTemplates, loadTemplate, partsFor } from './templates.js'
 import { tuneOf } from './kite-game.js';
 import { withheldSongs } from './withheld.js';
 
-export const FIRST_SONG = 'twinkle-twinkle-little-star'; // a first flight's, with no link: a song everyone knows, short and easy
+export const FIRST_SONG = 'twinkle-twinkle-little-star'; // what the game opens on, every visit with no link (Hillel, 2026-12-23): a song everyone knows, short and easy
 export const STAND_IN = 'michael-row'; // where that one can't be had: withheld in a country, or not in a list kept from before it opened
-export const NEXT_SONG = 'amazing-grace'; // offered after it, and what the game opens on from then on
+export const NEXT_SONG = 'amazing-grace'; // offered after it, by name, on the end card
 export { MIN_NOTES } from './fly-song.js';
 
 /** What a link asks for (/fly-the-song?song=<slug>&part=<key>, as the server's AppMeta reads it): `{ song, part, linked }`. */

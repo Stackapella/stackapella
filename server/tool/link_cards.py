@@ -24,6 +24,8 @@ from PIL import Image, ImageFilter
 SERVER = Path(__file__).resolve().parents[1]
 OUT = SERVER.parent / "web" / "icons" / "og"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+sys.path.insert(0, str(SERVER.parent / "web" / "tool"))
+from chrome_quiet import QUIET  # noqa: E402
 
 TEMPLATE = """<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&display=swap">
@@ -314,7 +316,7 @@ def shoot(page, out, tmp, name, colors=96, size=(1200, 630)):
     """A page drawn at 1200 by 630 (or `size`) in headless Chrome, kept as a small PNG (a designed card, colors=0, in full color)."""
     shot = Path(tmp) / f"{name}.png"
     # Each run its own profile, so one Chrome never waits on the last one's lock.
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--virtual-time-budget=4000",
+    subprocess.run([CHROME, "--headless=new", *QUIET, "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--virtual-time-budget=4000",
                     f"--user-data-dir={Path(tmp) / ('profile-' + name)}", f"--screenshot={shot}", f"--window-size={size[0]},{size[1]}", page.as_uri()],
                    check=True, capture_output=True)
     image = Image.open(shot)

@@ -90,15 +90,14 @@ export function wordsCard(place, course, { still = false, tall = () => innerHeig
     }
     /** A word's paint: its place, and over it what's sung, uncovered by moving a window along it (transforms only, a frame costs nothing). */
     function paintOf(row, index, i) {
-        const word = sheet.rows[index].words[i];
-        const { pad, height, foot, under } = sheet.paint;
-        const w = word.w + 2 * pad;
+        const { x, w } = sheet.rows[index].words[i].paint;
+        const { height, foot, under } = sheet.paint;
         const shape = `path('${strokePath(w, height, index * 3 + i)}')`;
         const over = { position: 'absolute', left: 0, top: 0, width: `${w}px`, height: `${height}px` };
         const line = make({ position: 'absolute', left: 0, right: 0, bottom: `${under}px`, height: `${foot}px`, background: FOOT });
         const wet = make({ ...over, clipPath: shape, background: WET }, [line]);
         const run = make({ ...over, overflow: 'hidden' }, [wet]);
-        const el = make({ position: 'absolute', left: `${word.x - pad}px`, top: `${-height / 2}px`, width: `${w}px`, height: `${height}px` }, [make({ ...over, clipPath: shape, background: WASH }), run]);
+        const el = make({ position: 'absolute', left: `${x}px`, top: `${-height / 2}px`, width: `${w}px`, height: `${height}px` }, [make({ ...over, clipPath: shape, background: WASH }), run]);
         row.el.prepend(el);
         return { el, run, wet, w };
     }
@@ -227,14 +226,14 @@ export function paintWords(g, sheet, beat, { x, top, alpha = 1 }) {
         g.translate(0, row.y);
         g.scale(row.scale, row.scale);
         for (const { word, to, alpha: wet } of look.paint.filter((paint) => paint.row === row.index)) {
-            const { x: from, w } = sheet.rows[row.index].words[word];
-            const stroke = new Path2D(strokePath(w + 2 * brush.pad, brush.height, row.index * 3 + word));
+            const { x: from, w } = sheet.rows[row.index].words[word].paint;
+            const stroke = new Path2D(strokePath(w, brush.height, row.index * 3 + word));
             g.save();
             g.globalAlpha = alpha * row.alpha * wet;
-            g.translate(from - brush.pad, -brush.height / 2);
+            g.translate(from, -brush.height / 2);
             g.clip(stroke);
             g.fillStyle = WASH;
-            g.fillRect(0, 0, w + 2 * brush.pad, brush.height);
+            g.fillRect(0, 0, w, brush.height);
             g.fillStyle = WET;
             g.fillRect(0, 0, to, brush.height);
             g.fillStyle = FOOT;

@@ -48,19 +48,17 @@ export function staffOf(course) {
     // Each note as a musician writes it, by the notes beside it in its own line.
     const signs = new Map();
     for (const line of [course.notes, course.forks ?? []]) {
-        const spelled = spellLine(everyNote(line).map((note) => note.midi), key);
-        let i = 0;
-        for (const note of line) {
-            if (!inKey(spelled[i])) signs.set(note, SIGNS[spelled[i].alter + 2]);
-            i += note.slide?.length ?? 1;
-        }
+        const notes = everyNote(line);
+        spellLine(notes.map((note) => note.midi), key).forEach((one, i) => {
+            if (!inKey(one)) signs.set(`${notes[i].beat}:${notes[i].midi}`, SIGNS[one.alter + 2]);
+        });
     }
     return {
         clef,
         key,
         stepOf,
         signature: signature.letters.map((_, i) => ({ sign: signature.type, step: (signature.type === 'sharp' ? SHARPS : FLATS)[i] - (clef === 'bass' ? 2 : 0) })),
-        signOf: (note) => signs.get(note) ?? null,
+        signOf: ({ beat, midi }) => signs.get(`${beat}:${midi}`) ?? null,
         ledgers(midi) {
             const step = stepOf(midi);
             const list = [];

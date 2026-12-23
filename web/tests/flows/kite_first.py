@@ -112,7 +112,7 @@ def journey(f):
     tune = f.js(HEARD)
     assert not tune["heard"] and not tune["on"], f"the tune played into the mic: {tune}"
     f.go("/fly-the-song", f"{PHASE} === 'ready'")
-    assert f.js(SONG) == second, "once they've flown, the game opens on the next song"
+    assert f.js(SONG) == first, f"for someone who has flown too, the game opens on its first song, not {f.js(SONG)}"
     assert abs(float(f.js(f"{ROOT}.dataset.kiteOpen")) - f.js(f"{KEPT}.open")) < 0.001, "the rings as the last flight left them"
 
     # A first flight again, its tune sung in A by someone: the note held asks for B flat, and it's flown in A, with that voice. The flight

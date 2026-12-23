@@ -13,7 +13,7 @@ from kite import FAKE_MIC, HEADPHONES, PHASE  # noqa: E402
 
 # Every frame: what of the app's own is on top where it stands, and how light the ground is at five places.
 WATCH = r"""(() => {
-    const seen = window.__seen = { app: {}, dark: 0, frames: 0, sheet: 0, live: null, button: null, stop: false };
+    const seen = window.__seen = { app: {}, dark: 0, frames: 0, sheet: 0, live: null, button: null, line: null, told: [], stop: false };
     const APP = { logo: '.app-splash svg', loading: '[data-screen-loading]', spinner: '.spinner', header: '#app header', skeleton: '.skeleton' };
     const rgba = (el) => (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
     const light = ([r, g, b]) => (0.3 * r + 0.59 * g + 0.11 * b) / 255;
@@ -32,6 +32,9 @@ WATCH = r"""(() => {
         seen.frames += 1;
         if (document.querySelector('[data-fly-paper]')) seen.sheet += 1;
         const now = performance.now();
+        const told = document.querySelector('[data-fly-progress]')?.ariaValueNow;
+        if (told && Number(told) !== seen.told.at(-1)) seen.told.push(Number(told));
+        if (document.querySelector('[data-fly-slow]')) seen.line ??= now;
         const start = document.querySelector('[data-kite-start-button]');
         const canvas = document.querySelector('[data-kite] canvas');
         if (canvas && getComputedStyle(canvas).opacity > 0.02) seen.live ??= now;
@@ -89,6 +92,8 @@ def journey(f):
     f.chrome.send("Network.enable")
     f.chrome.send("Network.emulateNetworkConditions", {"offline": False, "latency": 60, "downloadThroughput": 400_000, "uploadThroughput": 200_000})
     f.go("/fly-the-song", "document.querySelector('[data-fly-paper] img')")
+    # It fills in as the game's files really come, and after a moment one quiet line says what's happening.
+    f.wait("Number(document.querySelector('[data-fly-progress]')?.ariaValueNow) >= 30", timeout=90, what="the light painting filling in")
     f.shot("light-painting")
     # Sing to fly comes over the light painting, before the land is there. Tapped then, it says what it waits for and flies when it can.
     # Tapped as it comes, not once its card has settled: the land is less than a second behind it.
@@ -101,6 +106,8 @@ def journey(f):
     f.wait(f"{PHASE} === 'tone'", timeout=90, what="the flight, once its land is there")
     got = seen(f)
     assert not got["app"] and not got["dark"], f"on a slow line: {got}"
+    assert len(got["told"]) >= 4 and got["told"] == sorted(got["told"]), f"it fills in little by little, and never back: {got['told']}"
+    assert got["line"] and got["line"] < got["button"], f"the line comes before the start card: {got}"
     f.wait("!document.querySelector('[data-fly-paper]')", what="the paper gone")
     f.chrome.send("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
 
@@ -111,7 +118,7 @@ def journey(f):
     bar = f.js("document.querySelector('meta[name=theme-color]').content")
     ground = f.js("getComputedStyle(document.body).backgroundColor")
     f.run("window.__seen.stop = true")
-    f.run("""const { navigate } = await import('/js/router.js'); const seen = window.__seen; Object.assign(seen, { app: {}, dark: 0, frames: 0, sheet: 0, live: null, button: null, stop: false });
+    f.run("""const { navigate } = await import('/js/router.js'); const seen = window.__seen; Object.assign(seen, { app: {}, dark: 0, frames: 0, sheet: 0, live: null, button: null, line: null, told: [], stop: false });
         navigate('/fly-the-song'); await 0; const every = () => { if (seen.stop) return; window.__look(); requestAnimationFrame(every); }; requestAnimationFrame(every);""")
     only_paper(f, "from Home")
     f.run("document.querySelector('[data-kite-back]').click()")

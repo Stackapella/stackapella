@@ -26,32 +26,80 @@ export const version = reactive({ loaded: workerBuild(globalThis.navigator?.serv
 
 const EVERY_MS = 5 * 60 * 1000;
 const AT_MOST_MS = 30 * 1000;
-let asked = 0;
+/** A view about to load takes an answer this fresh rather than ask again (js/lazy.js): several load as a screen opens. */
+export const FRESH_MS = 10 * 1000;
+/** How long a caller waits for the answer (every view does before it's imported: js/lazy.js), then goes on as when offline. */
+export const WAIT_MS = 3000;
+/** How long the question itself may stay open: its answer still counts when it comes. */
+export const GIVE_UP_MS = 30 * 1000;
 
-/** The server's build now: `{ build, builtAt }`, or null (offline, or no server). */
+/** The server's build now: `{ build, builtAt }`, or null (offline, no server, or no answer in GIVE_UP_MS). */
 async function serverBuild() {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), GIVE_UP_MS);
     try {
-        const response = await fetch('/up', { cache: 'no-store', headers: { Accept: 'application/json' } });
+        const response = await fetch('/up', { cache: 'no-store', headers: { Accept: 'application/json' }, signal: stop.signal });
         if (!response.ok) return null;
         const answer = await response.json();
         return answer?.build ? answer : null;
     } catch (error) {
         console.debug('The version was not read', error); // offline: asked again later
         return null;
+    } finally {
+        clearTimeout(timer);
     }
 }
 
-/** Asks the server which build it runs (at most every 30 seconds unless `now`). */
-export async function checkVersion({ now = false } = {}) {
-    if (!now && Date.now() - asked < AT_MOST_MS) return;
-    asked = Date.now();
-    const found = await serverBuild();
-    if (!found) return;
-    version.loaded ??= found.build;
-    version.now = found.build;
-    version.builtAt = found.builtAt ?? null;
-    if (found.build !== version.loaded) version.ready = true;
+/** What asks: `ask` gives the server's build, `state` takes it in. The app has one, checkVersion below; the tests make their own. */
+export function versionAsker({ ask = serverBuild, state = version } = {}) {
+    let asked = 0; // when the server was last asked
+    let answered = -Infinity; // when the newest question it answered was put (performance.now, which no clock change moves)
+    let asking = null; // the question under way: whoever asks meanwhile has its answer
+
+    function put() {
+        const sent = performance.now(); // a deploy may land while the answer is on its way
+        asked = Date.now();
+        const question = { slow: false };
+        question.told = ask()
+            .then((found) => {
+                if (!found || sent < answered) return; // an older question's late answer never puts its build back
+                answered = sent;
+                state.loaded ??= found.build;
+                state.now = found.build;
+                state.builtAt = found.builtAt ?? null;
+                if (found.build !== state.loaded) state.ready = true;
+            })
+            .finally(() => {
+                if (asking === question) asking = null;
+            });
+        return question;
+    }
+
+    return async function check({ now = false, within = null, waitMs = WAIT_MS } = {}) {
+        // One that already kept someone waiting too long isn't joined: the next to ask puts a new one.
+        if (!asking || asking.slow) {
+            if (within !== null ? performance.now() - answered < within : !now && Date.now() - asked < AT_MOST_MS) return;
+            asking = put();
+        }
+        const question = asking;
+        let timer = null;
+        const enough = new Promise((resolve) => {
+            timer = setTimeout(() => {
+                question.slow = true;
+                resolve();
+            }, waitMs);
+        });
+        await Promise.race([question.told, enough]).finally(() => clearTimeout(timer));
+    };
 }
+
+/**
+ * Asks the server which build it runs: at most every 30 seconds, or at once with `now`, or, with `within`, unless it
+ * answered in the last so many milliseconds. One question at a time, shared by everyone who asks while it's under way
+ * (Fly the Song's opening asked seven times, five of them at the same moment: docs/performance.md, "A busy day"). Waits
+ * `waitMs` at most; an answer after that is still taken in, so the next view, or the prompt, knows of a new build.
+ */
+export const checkVersion = versionAsker();
 
 /** A newer version found another way (a service worker took over, or the API said 426). */
 export function newVersionFound() {

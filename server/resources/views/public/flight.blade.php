@@ -44,6 +44,8 @@
             @endif
             <canvas role="img" aria-label="{{ __('sharing.page.flight.sky') }}" style="position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s ease;" data-sky></canvas>
 
+            {{-- Held: a big play sign in the middle, as in any video. The whole picture is its button (js/public/flight-page.js); the small one is for keys and screen readers. --}}
+            <div aria-hidden="true" style="{{ $disc }} display: none; position: absolute; top: 50%; left: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; pointer-events: none;" data-held data-shown="grid"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></div>
             {{-- While it plays: start over and pause, and nothing else over the picture. --}}
             <div class="fs-controls" style="display: none;" data-controls data-shown="flex">
                 <button type="button" style="{{ $disc }}" aria-label="{{ __('sharing.page.flight.over') }}" data-again><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>

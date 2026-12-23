@@ -8,6 +8,8 @@
 //   build with no prompt. Later, or once someone's reading or listening, "A new version is ready" asks instead (a reload
 //   42 s in, measured on production, could land mid-read: the coordinator, 2026-11-14).
 
+import { reactive, watch } from 'vue';
+
 const READY_MS = 20000; // a new build's precache, on a slow line
 const SWITCH_MS = 5000;
 export const TAKE_OVER_MS = 250; // a new worker's handover, at most, before the network instead
@@ -16,6 +18,37 @@ export const SILENT_MS = 8000; // the silent reload only this soon after opening
 
 let touched = false;
 for (const kind of ['pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart']) addEventListener(kind, () => (touched = true), { once: true, capture: true, passive: true });
+
+/** Fly the Song's own word (views/kite.js): a flight is over and its end card is up. */
+export const flight = reactive({ over: false });
+export const CARD_SETTLED_MS = 5000; // the end card up this long, with no Watch and no new flight begun
+
+/**
+ * A first visit that opened on Fly the Song: resolves once a flight is over and its end card has settled, or the game is
+ * left for elsewhere in the app; at once anywhere else. The worker's first install (the whole app, 638 files) waits for
+ * it (main.js), so it never lands in a flight or a Watch, and a busy day's visitors ask for half as much
+ * (docs/performance.md, "A busy day"). `playing()`: the game is the screen up.
+ */
+export function flightSettled(playing, { state = flight, ms = CARD_SETTLED_MS } = {}) {
+    if (!playing()) return Promise.resolve();
+    return new Promise((resolve) => {
+        let timer = null;
+        const stop = watch(
+            () => (playing() ? state.over : 'left'),
+            (now) => {
+                clearTimeout(timer);
+                if (now === 'left') done();
+                else if (now) timer = setTimeout(done, ms);
+            },
+            { flush: 'sync' },
+        );
+        if (state.over) timer = setTimeout(done, ms);
+        function done() {
+            stop();
+            resolve();
+        }
+    });
+}
 
 /** Something sounding: the app's engine (it tells the system it's playing) or any media element. */
 const sounding = () => navigator.mediaSession?.playbackState === 'playing' || [...document.querySelectorAll('audio, video')].some((media) => !media.paused);

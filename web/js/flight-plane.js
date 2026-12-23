@@ -34,6 +34,7 @@ const [SWAY, FULL] = [0.23, 0.6]; // how far a wave takes it to a side at the ve
 const [PALER, INKED] = [0.75, 0.032];
 const LEVEL = 0.4; // how far it's turned to the camera flying level, in radians: its planform, the same at any height
 const STILL = [0, 0];
+const EASY = 0.4; // of the way from the plane to the staff, the ribbon's as it's towed; past it, it gives way
 const BANK = 4; // how much it banks into the way's bends: there to be felt, up and down is what's to be read
 /** How much the sheet gives, its nose first and its tail after, for how far `nose` is up: more in the biggest falls, so it's still a shape there, never a line. */
 const arched = (nose) => clamp(-nose * 0.3 + Math.max(0, -nose - 0.2) * 0.5, -0.05, 0.18);
@@ -317,8 +318,10 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
              * out; `weave(k, p, moved)` moves a point of it to where it's wound with a friend's, `k` 0 at the tail to 1, and gives how far it's under theirs there (flight-twine.js).
              * `clear`, -1 or 1, is the side away from a friend's wing, the way it goes round its own; left out, the way's bends say.
              * `wave` is what the voice writes on it (flight-wave.js): it leaves the plane as it's sung, and runs down to the end.
+             * `within`, `{ seen, from, x }`: it stays between `from` and `x` on the screen (-1 to 1; `seen` the camera's own matrix), the clef's end and where the notes' staff begins. It's towed as ever and only
+             * drawn so: what would go past is laid closer and closer to there, as cloth against a pane, never a cut or a stop.
              */
-            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, clear = 0, camera }) {
+            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, clear = 0, within = null, camera }) {
                 plane.tied(foot);
                 nose.set(0, 0, -0.95).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position);
                 const eye = camera.position;
@@ -383,6 +386,26 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                     if (x !== drawnAt[i][0] || y !== drawnAt[i][1]) waves = Math.max(waves, 0.6); // it turns as quickly as a wave does
                 }
                 if (weave) ribbonGeometry.attributes.aUnder.needsUpdate = true;
+                if (within) {
+                    const m = within.seen;
+                    const off = ([x, y, z]) => m[3] * x + m[7] * y + m[11] * z + m[15];
+                    const seenAt = (p) => (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / off(p);
+                    const tied = seenAt(drawnAt[0]);
+                    for (let i = 1; i < dots; i++) {
+                        const p = drawnAt[i];
+                        const w = off(p);
+                        const now = seenAt(p);
+                        const half = (0.11 * m[0]) / w; // its own half width
+                        const way = now < tied ? -1 : 1;
+                        const most = way < 0 ? Math.max(0, tied - (within.from ?? -9) - half) : Math.max(0, within.x - half - tied); // how far it may go, that way
+                        const far = Math.abs(now - tied);
+                        const free = most * EASY;
+                        if (far <= free) continue;
+                        const room = Math.max(1e-4, most - free);
+                        const to = tied + way * (free + room * Math.tanh((far - free) / room));
+                        p[0] += ((to - now) * w) / (m[0] - now * m[3]);
+                    }
+                }
                 // Its width lies across its way as it's seen, or on a curve it would be seen edge on; carried from point to point, so it never twists.
                 let [ax, ay] = [1, 0];
                 const apart = ((SEGMENT * every) / finer) * 2;

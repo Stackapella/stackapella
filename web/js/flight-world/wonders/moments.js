@@ -1,5 +1,5 @@
 // What may happen on a flight, how often, and when in the song (docs/fly-worlds-plan.md, "Moments"): a small surprise on most flights, a rare
-// moment on one in eight, a legend on one in a hundred. Pure, but for `drawingsFor`, which fetches what a flight's own moments are painted
+// moment on one in eight, a legend on one in a hundred, and the northern lights, a gift, on one in fifteen. Pure, but for `drawingsFor`, which fetches what a flight's own moments are painted
 // by; unit-tested over thousands of flights (tests/flight-moments.test.js).
 //
 // Everything is drawn from the flight's number and the song, so a flight watched again, shared, flown with by a friend or saved as a video
@@ -39,7 +39,8 @@ export function drawOf(flight) {
     const { odds, own: keeps } = bookOf(flight);
     const roll = dice(flight ^ 0x4d6f6d);
     const [luck, often, own] = [roll(), roll(), roll()];
-    return { tier: luck < odds.legend ? 'legend' : luck < odds.legend + odds.rare ? 'rare' : null, often: often < odds.often, own: own < keeps };
+    const rare = odds.legend + odds.rare;
+    return { tier: luck < odds.legend ? 'legend' : luck < rare ? 'rare' : luck < rare + (odds.gift ?? 0) ? 'gift' : null, often: often < odds.often, own: own < keeps };
 }
 
 /** The beats that may call one, best first where there are several. The song's own, whichever part of it is flown (kite-game.js, `calls`). */
@@ -115,14 +116,19 @@ export function happens(world, course, flight) {
 }
 export const momentsFor = (world, course, flight) => happens(world, course, flight).moments;
 
-/** The picture a flight is remembered by: its rare moment or legend at its best, as `{ name, beat, seconds }`, `seconds` after first light for one at the sunrise; or null when it had neither. */
+/** The picture a flight is remembered by: its rare moment, legend or gift at its best, as `{ name, beat, seconds }`, `seconds` from first light for one that's best after the song (at the sunrise, or just before it); or null when it had neither. */
 export function bestOf(world, course, flight) {
     const one = momentsFor(world, course, flight).find(({ tier }) => tier !== 'often');
     if (!one) return null;
-    const { best, still, lead, lasts } = momentsOf(flight)[one.name];
+    const { best, still, lead, lasts, after = null } = momentsOf(flight)[one.name];
+    if (after !== null) return { name: one.name, beat: course.beats, seconds: after };
     const at = Math.max(-lead, Math.min(best ?? still ?? 1, lasts - 0.1));
     return one.dawn ? { name: one.name, beat: course.beats, seconds: at } : { name: one.name, beat: Math.min(one.beat + at / course.secondsPerBeat, one.to, course.beats), seconds: 0 }; // before the fireworks
 }
+
+const waitsOf = (moments, flight) => Math.max(0, ...moments.map(({ name }) => momentsOf(flight)[name].waits ?? 0));
+/** How many seconds later than always this flight's morning comes, for what has the night sky to itself first. */
+export const waitsFor = (world, course, flight) => waitsOf(momentsFor(world, course, flight), flight);
 
 /** How much way past its end is kept clear of anything great (`ahead`): what stands there is already in the picture. A rare one in the sky has the whole of it to itself. */
 export function aheadOf(name, flight = null) {
@@ -139,6 +145,7 @@ export function stageFor(world, course, flight) {
     return {
         moments, wonders: own, table: momentsOf(flight), dawn: moments.some((one) => one.dawn),
         avoid: none(flight) ? [] : [...own.map(({ beat }) => beat), ...during.map((one) => ({ ...one, to: one.to + aheadOf(one.name, flight) / BEAT }))],
+        waits: waitsOf(moments, flight),
         busy: [...own.filter(({ name }) => SOLO.includes(name)).map(({ beat }) => beat), ...during],
     };
 }

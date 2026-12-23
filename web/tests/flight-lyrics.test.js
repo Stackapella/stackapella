@@ -12,9 +12,10 @@ const said = (text, from = 0) => text.split(' ').map((word, i) => [from + i, 1, 
 const text = (row) => row.words.map((word) => word.text).join(' ');
 const rowsOf = (course, options = {}) => lyricSheet(course, { wide, width: 330, ...PAGE, ...options }).rows.map(text);
 let songs = null;
-/** Every song in the library, as the server keeps them. */
-const library = () => (songs ??= fetch('/tests/templates.json').then((r) => r.json())
-    .then((ids) => Promise.all(ids.map((id) => fetch(`/tests/templates/${id}.json`).then((r) => r.json()))))
+const json = (path) => fetch(path).then((r) => r.json());
+/** Every song in the library, as the server keeps them, and the free ones, which come with the app. */
+const library = () => (songs ??= Promise.all([json('/tests/templates.json'), json('/templates/index.json')])
+    .then(([ids, { templates: free }]) => Promise.all([...ids.map((id) => json(`/tests/templates/${id}.json`)), ...free.map((id) => json(`/templates/${id}.json`))]))
     .then((all) => all.filter(({ parts }) => parts?.length)));
 
 test('flight words: syllables make their word, and a slide is held on the syllable it began on', () => {
@@ -86,6 +87,34 @@ test('flight words: the word being sung is the ring being sung, in every song an
     }
 });
 
+test('flight words: a part that comes in on the middle of a word has the whole word, and only what it sings of it is painted', () => {
+    const notes = (all) => ({ notes: all.map(([beat, length, lyric, pitch = 60]) => ({ beat, length, pitch, lyric })) });
+    const tune = [[0, 1, 'A-'], [1, 2, 'maz-'], [3, 1, 'ing'], [4, 2, 'grace,'], [7, 1, 'in-'], [8, 1, 'to']];
+    const under = (all) => courseFrom({ id: 'x', tempo: 60, timeSignature: '4/4', sections: [{ phrases: [[0, 10]] }], parts: [{ key: 'soprano', melody: true, guide: notes(tune) }, { key: 'alto', guide: notes(all) }] }, { line: 'alto' });
+    const course = under([[1, 2, 'maz-'], [3, 1, 'ing'], [4, 2, 'grace,'], [8, 1, 'to']]);
+    assert(wordsOf(course).map(({ text: said, begun }) => `${begun}|${said}`).join(' ') === 'A|Amazing |grace, in|into', JSON.stringify(wordsOf(course)));
+    const sheet = lyricSheet(course, { wide, width: 330, ...PAGE });
+    const [word, next] = sheet.rows[0].words;
+    const plain = wide('A', sheet.size);
+    assert(Math.abs(word.paint.x - word.x - plain) < 1e-6 && Math.abs(word.paint.x + word.paint.w - word.x - word.w - (next.x - next.paint.x)) < 1e-6, 'its paint is from where it comes in to its end');
+    const at = (beat) => lyricLook(sheet, beat).paint.find((paint) => paint.word === 0);
+    assert(at(0.5).coming && at(0.5).to === 0 && at(1).to === 0, 'waited for, while others sing the start of it');
+    assert(Math.abs(at(2.999).to - wide('maz', sheet.size)) < 0.1 && Math.abs(at(3.999).to - word.paint.w) < 0.1, `${at(2.999).to}: along what it sings`);
+    const crossed = under([[1, 1, 'maz-'], [2, 1, 'es']]);
+    assert(wordsOf(crossed).map(({ text: said }) => said).join(' ') === 'mazes', 'nor is another word that begins alike');
+    const own = under([[0, 1, 'oh'], [1, 2, 'maz-'], [3, 1, 'ing'], [7, 1, 'in'], [8, 1, 'to']]);
+    assert(wordsOf(own).map(({ text: said }) => said).join(' ') === 'oh mazing in to', 'one with words of its own there keeps them');
+});
+
+test('flight words: in the library, only the parts that come in on the middle of a word are given its start', async () => {
+    const whole = [];
+    for (const template of await library()) for (const { key } of template.parts) {
+        for (const { begun, text: said } of wordsOf(courseFrom(template, { line: key }))) if (begun) whole.push(`${template.id} ${key} ${begun}|${said}`);
+    }
+    // A new one here is right when that part does rest on the word's start, and its own words are the rest of it.
+    assert(whole.join(', ') === 'amazing-grace alto A|Amazing, amazing-grace tenor A|Amazing', whole.join(', '));
+});
+
 test('flight words: before the song and in a breath a word is waited for, not sung', () => {
     const sheet = lyricSheet(song([[0, 4], [6, 10]], [...said('one two three four'), ...said('five six seven eight', 6)]), { wide, width: 330, ...PAGE });
     const before = lyricLook(sheet, -2);
@@ -107,8 +136,9 @@ test('flight words: the paint runs along the word as its syllables are held, and
         assert(to >= before, `${beat}: never back`);
         before = to;
     }
-    assert(Math.abs(at(1).to - sheet.paint.pad - word.syllables[0].to) < 1e-6 && Math.abs(at(2.5).to - sheet.paint.pad - (word.syllables[0].to + word.syllables[1].to) / 2) < 1e-6, 'half the held syllable, half its letters');
-    assert(at(0.01, true).to === word.w + 2 * sheet.paint.pad && at(4.9, true).to === at(0.01, true).to, 'whole at once, and still');
+    const pad = word.x - word.paint.x;
+    assert(pad > 0 && Math.abs(at(1).to - pad - word.syllables[0].to) < 1e-6 && Math.abs(at(2.5).to - pad - (word.syllables[0].to + word.syllables[1].to) / 2) < 1e-6, 'half the held syllable, half its letters');
+    assert(at(0.01, true).to === word.w + 2 * pad && at(4.9, true).to === at(0.01, true).to, 'whole at once, and still');
     const places = [0, 2, 4.5].map((beat) => JSON.stringify(lyricLook(sheet, beat).rows.map(({ y, scale }) => [y, scale])));
     assert(new Set(places).size === 1, 'the rows stand still');
 });

@@ -1,13 +1,21 @@
-// What Fly the Song's paper shows while the game loads (js/fly-boot.js lays the sheet and loads this, on the game's address alone): its
-// grain, then a first light painting of the song's own world, the sky before the land, as a painter lays an underpainting. The live
-// picture is painted over it (js/views/kite.js, flight-world/paper.js uLaid), so it never has to match it. Quick loads never see it.
-// After a long wait, one quiet line. Everything here moves by opacity alone, which stays smooth while the page is busy loading.
+// What Fly the Song's paper shows while the game loads (js/fly-boot.js lays the sheet and loads this, on the game's address alone): a first
+// light painting of the song's own world, which fills in as the game really arrives (a tester, passed on by Hillel, 2026-12-23: "show loading
+// progress on game landing"). First a breath of the whole of it, then its washes, one after another from the sky down to the land: each file that has
+// come and each piece of the live picture that's made lays a little more, and nothing else does. The live picture is painted over it (js/views/kite.js,
+// flight-world/paper.js uLaid), so it never has to match it. Quick loads hardly see it. After a moment, one quiet line. Everything here moves by
+// opacity alone, which stays smooth while the page is busy loading.
 (function () {
     var AFTER = 350; // ms on bare paper before the light painting: sooner than that and the live one is as good as here
-    var SKY = 1500;
-    var LAND = 1800;
-    var AMOUNT = 0.62; // how much of it there is: thin paint
-    var SLOW = 9000; // ms before the quiet line
+    var COMES = 1500; // the breath of it, the sky first
+    var AMOUNT = 0.62; // how much of the whole painting there is: thin paint
+    var BREATH = 0.3; // and of that, how much is there before anything is laid
+    var WASH = 900; // ms for a wash to take up what's been laid
+    var SLOW = 2500; // ms before the quiet line
+    // The washes, from the first to the last: left, top, width and height in hundredths of the sheet, each soft to its edge.
+    var WASHES = [[-30, -22, 85, 58], [38, -24, 92, 56], [2, 2, 96, 44], [-34, 20, 88, 44], [46, 24, 90, 42], [4, 36, 92, 40], [-32, 50, 90, 44], [42, 54, 92, 44], [-6, 68, 78, 56], [40, 74, 92, 52]];
+    // What the game needs before its picture can be made: js/preload.js's list of its modules (api.files), and these from the CDN, as many times a module's size.
+    var LIBRARIES = { 'vue.esm-browser.prod.js': 12, 'three.core.min.js': 20, 'three.module.min.js': 20 };
+    var FILES = 0.7; // of the painting is laid by the files, the rest by the live picture as it's made
     // kite.painting (locales/*.json; tests/fly-paper.test.js keeps them the same): the app's translations aren't here yet.
     var WORDS = { en: 'Painting the sky', es: 'Pintando el cielo' }; // i18n-ignore: as above
 
@@ -34,13 +42,7 @@
     function song() {
         var asked = /[?&]song=([a-z0-9-]{1,120})(?:&|$)/.exec(location.search);
         if (asked) return asked[1];
-        // As js/flight-songs.js FIRST_SONG, and NEXT_SONG once a flight is finished.
-        try {
-            if ((JSON.parse(localStorage.getItem('stackapella.flight')) || {}).finished) return 'amazing-grace';
-        } catch (error) {
-            return 'twinkle-twinkle-little-star'; // no storage here: a first flight
-        }
-        return 'twinkle-twinkle-little-star';
+        return 'twinkle-twinkle-little-star'; // as js/flight-songs.js FIRST_SONG
     }
     function world(of) {
         var name = of.replace(/-uk$/, '');
@@ -67,39 +69,151 @@
         el.animate([{ opacity: 0 }, { opacity: to }], { duration: ms, delay: late, easing: 'cubic-bezier(0.3, 0, 0.4, 1)', fill: 'both' });
     }
 
+    // The files that have come, by the browser's own record of them: nothing is asked for to know it.
+    var come = {};
+    var needed = null;
+    var whole = 0;
+    var arrived = 0;
+    var begun = false; // a picture has been started on this page, so all its files are here
+    function key(address) {
+        var url = new URL(address, location.href);
+        return url.origin === location.origin ? url.pathname : url.pathname.split('/').pop();
+    }
+    /** How much of what the game needs is here, 0 to 1. */
+    function here() {
+        if (!needed && api.files) {
+            needed = Object.assign({}, LIBRARIES);
+            api.files.forEach(function (file) { needed[file] = 1; });
+            for (var file in needed) {
+                whole += needed[file];
+                if (come[file]) arrived += needed[file];
+            }
+        }
+        return whole ? arrived / whole : 0;
+    }
+    function note(entries) {
+        entries.forEach(function (entry) {
+            var file = key(entry.name);
+            if (come[file] || entry.responseStatus >= 400) return;
+            come[file] = true;
+            if (needed && needed[file]) arrived += needed[file];
+        });
+        if (api.filled) api.filled();
+    }
+
+    /** The painting on `sheet`: a breath of all of it, and its washes, laid by `fill(0 to 1)`. */
+    function painting(image, still) {
+        var paints = layer('div', 'opacity:' + AMOUNT);
+        var copy = function (css) {
+            var el = image.cloneNode();
+            el.alt = '';
+            el.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;max-width:none;' + css;
+            return el;
+        };
+        var takes = 'opacity:0;transition:opacity ' + (still ? 300 : WASH) + 'ms ease-out';
+        var breath = copy('opacity:0');
+        paints.appendChild(breath);
+        fade(breath, COMES, 0, BREATH);
+        var washes = WASHES.map(function (at) {
+            var soft = 'radial-gradient(closest-side, #000 12%, rgba(0, 0, 0, 0.86) 32%, rgba(0, 0, 0, 0.5) 56%, rgba(0, 0, 0, 0.16) 80%, transparent)'; // i18n-ignore: styles
+            var wash = document.createElement('div');
+            wash.style.cssText = 'position:absolute;overflow:hidden;left:' + at[0] + '%;top:' + at[1] + '%;width:' + at[2] + '%;height:' + at[3] + '%;' + takes;
+            wash.style.webkitMaskImage = wash.style.maskImage = soft;
+            // The same painting in the same place, seen through this wash alone.
+            wash.appendChild(copy('left:' + (-at[0] / at[2]) * 100 + '%;top:' + (-at[1] / at[3]) * 100 + '%;width:' + 1e4 / at[2] + '%;height:' + 1e4 / at[3] + '%;opacity:1;transition:opacity 1600ms ease-in-out'));
+            paints.appendChild(wash);
+            return wash;
+        });
+        var all = copy(takes); // the last of it, over their seams
+        paints.appendChild(all);
+        var wet = null;
+        return {
+            el: paints,
+            fill: function (k) {
+                washes.forEach(function (wash, i) {
+                    var laid = Math.max(0, Math.min(1, (k * (WASHES.length + 0.6) - i) / 1.6)); // each begins before the last is done
+                    wash.style.opacity = laid;
+                    if (laid > 0 && laid < 1) wet = wash;
+                });
+                all.style.opacity = Math.max(0, (k - 0.6) / 0.4);
+            },
+            /** The wash being laid is still wet, and glistens a little: alive while a large file is on its way, and saying nothing of how far it is. */
+            glisten: function (on) {
+                washes.forEach(function (wash) { wash.firstChild.style.opacity = on && wash === wet ? 0.6 : 1; });
+            },
+        };
+    }
+
     function paint(sheet) {
         var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var tall = window.innerHeight > window.innerWidth;
         var image = new Image();
         image.fetchPriority = 'high';
         image.src = '/icons/fly/under/' + world(api.song || song()) + '-' + (tall ? 'tall' : 'wide') + '.webp';
-        var here = function () { return api.sheet() === sheet; };
+        var mine = function () { return api.sheet() === sheet; };
+        var from = begun ? 1 : here(); // opened from inside the app, some of it is here already: what's counted is what's waited for
+        var laid = 0;
+        var picture = null;
+        var line = null;
+        var said = null;
+        api.filled = function () {
+            if (!mine() || api.taken) return;
+            if (api.made > 0) begun = true;
+            var files = begun || from >= 1 ? 1 : (here() - from) / (1 - from); // it's being made: all its files are here
+            var share = from >= 1 ? 0 : FILES; // another land, with everything here: all of it is the picture's
+            laid = Math.max(laid, Math.min(1, share * files + (1 - share) * api.made)); // never back
+            if (picture) picture.fill(laid);
+            if (said) said.setAttribute('aria-valuenow', Math.floor(laid * 10) * 10);
+        };
+        /** The line and what a screen reader is told both go: the start card says what's waited for. */
+        api.quiet = function () {
+            if (said && said.parentNode) said.parentNode.removeChild(said);
+            said = null;
+            if (!line) return;
+            var gone = line;
+            var out = function () { if (gone.parentNode) gone.parentNode.removeChild(gone); };
+            line = null;
+            gone.removeAttribute('data-fly-slow');
+            if (still || !gone.animate) out();
+            else gone.animate([{ opacity: getComputedStyle(gone).opacity }, { opacity: 0 }], { duration: 90, fill: 'both' }).finished.then(out, out); // gone before the start button is seen over it
+        };
+        var waiting = function () { return mine() && !api.hushed && !document.querySelector('[data-kite-intro], [data-boot-failed], [data-old-browser]'); };
+        if (waiting()) {
+            // Said, not shown, beside the sheet, which a screen reader passes over.
+            said = document.createElement('div');
+            var how = { role: 'progressbar', 'aria-label': WORDS[language()] || WORDS.en, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0, 'data-fly-progress': '' }; // i18n-ignore: attributes
+            for (var name in how) said.setAttribute(name, how[name]);
+            said.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+            document.documentElement.appendChild(said);
+        }
         image.decode().then(function () {
             setTimeout(function () {
-                if (!here() || api.taken) return;
-                var paints = layer('div', 'opacity:' + AMOUNT);
-                var whole = image.cloneNode();
-                whole.alt = '';
-                whole.style.cssText = layer('i', 'opacity:0').style.cssText;
-                var sky = whole.cloneNode();
-                sky.style.webkitMaskImage = sky.style.maskImage = 'linear-gradient(#000 22%, transparent 58%)';
-                paints.appendChild(whole);
-                if (!still) paints.appendChild(sky);
-                sheet.appendChild(paints);
-                if (!still) fade(sky, SKY, 0, 1);
-                fade(whole, LAND, still ? 0 : 800, 1);
+                if (!mine() || api.taken) return;
+                picture = painting(image, still);
+                sheet.insertBefore(picture.el, sheet.firstChild); // under the line, if that came first
+                picture.el.getBoundingClientRect(); // laid out bare first, so its washes come softly
+                api.filled();
                 // The live picture takes it up as it begins, so there's no change to see: what it is and how much of it is there.
                 api.under = { image: image, amount: AMOUNT };
                 api.underAt = Date.now(); // the start card gives it a moment to itself
+                if (still) return;
+                var on = false;
+                var wetting = setInterval(function () { // for the picture, never audio
+                    if (!mine() || api.taken) return clearInterval(wetting);
+                    picture.glisten((on = !on));
+                }, 1600);
             }, Math.max(0, AFTER - (Date.now() - api.laidAt)));
         }, function () {
             if (window.console) console.info('The light painting did not load: the paper waits bare'); // the live one comes all the same
         });
         setTimeout(function () {
-            if (!here() || api.hushed || document.querySelector('[data-boot-failed], [data-old-browser]')) return;
-            var line = layer('p', 'top:auto;bottom:max(64px, 12vh);height:auto;margin:0;padding:0 24px;box-sizing:border-box;text-align:center;color:#3b2c2a;opacity:0;font:600 18px/1.4 Figtree,-apple-system,system-ui,sans-serif'); // i18n-ignore: styles
+            if (!waiting()) return;
+            line = layer('p', 'top:auto;bottom:max(64px, 12vh);height:auto;margin:0;padding:0 24px;box-sizing:border-box;text-align:center;color:#3b2c2a;opacity:0;font:600 18px/1.4 Figtree,-apple-system,system-ui,sans-serif'); // i18n-ignore: styles
             line.setAttribute('data-fly-slow', '');
-            line.appendChild(document.createTextNode(WORDS[language()] || WORDS.en));
+            var slip = document.createElement('span'); // on a little of the paper itself, so it's read over any painting
+            slip.style.cssText = 'display:inline-block;padding:6px 16px;border-radius:14px;background:' + api.color;
+            slip.appendChild(document.createTextNode(WORDS[language()] || WORDS.en));
+            line.appendChild(slip);
             sheet.appendChild(line);
             fade(line, 900, 0, 1);
         }, Math.max(0, SLOW - (Date.now() - api.laidAt))); // a wait for the page, never audio
@@ -109,5 +223,12 @@
     api.words = WORDS;
     api.worldOf = function (id) { return world(id); };
     api.paint = paint;
+    if (window.PerformanceObserver) {
+        try {
+            new PerformanceObserver(function (list) { note(list.getEntries()); }).observe({ type: 'resource', buffered: true });
+        } catch (error) {
+            if (window.console) console.info('The files are not counted here: the painting fills in as the picture is made', error);
+        }
+    }
     if (api.sheet() && !api.taken) paint(api.sheet());
 })();

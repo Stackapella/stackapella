@@ -10,7 +10,6 @@ import { api } from './api.js';
 import { recordingApplies } from './recorded-guides.js';
 import { account } from './stores/account.js';
 import { loadCatalogue, versionsFor } from './stores/catalogue.js';
-import { submitScore } from './components/boards.js';
 import * as db from './db.js';
 import { countMicFailure } from './mic-help.js';
 import { ears } from './flight-ears.js';
@@ -212,11 +211,10 @@ export const songStart = () => (engine.playing ? engine.playing.startTime - engi
 
 /** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. */
 export async function endFlight({ interrupted = false } = {}) {
-    const heard = session.guideHeard;
     const done = await finishRecording({ interrupted });
     session.patching = null; // a line too short to hand back
     await restore();
-    return done && { ...done, heard };
+    return done;
 }
 
 async function restore() {
@@ -236,19 +234,18 @@ export async function leaveFlight() {
 
 /**
  * The flight's take scored as Sing scores a take (scoring.js on the pitch tracked in a worker, the bleed check, report.js's
- * summary kept with the take so it goes up with it), marked as flown, and, signed in, sent to the part's board on Sing's
- * terms: the guide off (`heard`: the tune was under it, so it isn't ranked), full speed, its key offset, `source: 'flight'`, and `paths` when it took a harmony fork (then not
- * ranked). Resolves to `{ percent, board }` (`percent` null when it couldn't be scored; `board` the board's answer or null).
- * `whole` false: the flight was cut short, so its score is kept with the take and sent nowhere.
+ * summary kept with the take so it goes up with it), marked as flown. Sent to no leaderboard, daily challenge or anything
+ * else that compares people (Hillel, 2026-12-23: a flight doesn't "show all the rings for quicker notes", so it's kept
+ * "separate from the competition part"). Resolves to `{ percent }`, null when it couldn't be scored.
  */
-export async function scoreFlight(part, { forked = false, whole = true, heard = false } = {}) {
+export async function scoreFlight(part) {
     const project = session.project;
     const samples = takeOf(part);
     const tpart = templatePart(part);
     updatePart(part, { flownTakes: [...(part.flownTakes ?? []), part.takeId].filter(Boolean).slice(-20) });
     if (!project || !samples || !tpart) {
         updatePart(part, { scoring: null });
-        return { percent: null, board: null };
+        return { percent: null };
     }
     const takeId = (await db.get('parts', part.id))?.takeId ?? null;
     try {
@@ -257,25 +254,17 @@ export async function scoreFlight(part, { forked = false, whole = true, heard = 
         const phrases = session.phraseList.map((p) => [p.startBeat, p.endBeat]);
         const track = await trackInWorker(samples, part.sampleRate);
         const score = scoreTake(track, tpart.guide.notes, { beatSeconds, startSeconds, transpose: project.transpose || 0, phrases, timing: audio.latencyEstimated ? 'estimated' : 'measured' });
-        if ((await db.get('parts', part.id))?.takeId !== takeId) return { percent: null, board: null }; // deleted meanwhile: nothing of it is kept or sent
+        if ((await db.get('parts', part.id))?.takeId !== takeId) return { percent: null }; // deleted meanwhile: nothing of it is kept or sent
         const bleed = bleedCheck(samples, part.sampleRate, { notes: tpart.guide.notes, beatSeconds, startSeconds, track });
         if (score.status !== 'scored' || bleed) {
             updatePart(part, { scoring: null });
-            return { percent: null, board: null };
+            return { percent: null };
         }
         updatePart(part, { score: { ...scoreSummary(score), takeId }, scoring: null });
-        let board = null;
-        if (whole && account.me && project.template?.id) {
-            board = await submitScore({ templateId: project.template.id, templateVersion: project.template.version, partKey: part.templatePartKey, score: score.percent, keyOffset: project.transpose || 0, guideMuted: !heard, takeId, source: 'flight', paths: forked })
-                .catch((error) => {
-                    console.info('The flight\'s score was not sent to the board', error?.message ?? error);
-                    return null;
-                });
-        }
-        return { percent: score.percent, board };
+        return { percent: score.percent };
     } catch (error) {
         console.error('The flight\'s take could not be scored', error);
         updatePart(part, { scoring: null });
-        return { percent: null, board: null };
+        return { percent: null };
     }
 }

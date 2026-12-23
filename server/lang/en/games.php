@@ -30,7 +30,7 @@ return [
             // The whole film in the clip's place, once it's on the site (App\Support\Site\FlyFilm).
             'film_caption' => 'A flight over Amazing Grace, flown by a singer\'s voice. About a minute, with sound.',
             'film_alt' => 'The film\'s first picture: the title Fly the Song on a paper card over a painted valley, a paper airplane waiting on the grass.',
-            'alt' => 'The game during a flight: the paper airplane near a violet ring, the notes on a staff at the left edge, and the words being sung on a paper card below.',
+            'alt' => 'The game during a flight: the paper airplane at a ring, the notes on a staff at the right edge, and the words being sung on a paper card below.',
         ],
         'day' => [
             'headline' => 'One song, one day.',

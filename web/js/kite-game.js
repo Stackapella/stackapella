@@ -9,7 +9,7 @@
 // - A ring hangs at each melody note, at its pitch and on its beat: it reaches further for a new singer, and closes in as they catch
 //   more (flight-reach.js). It's flown through when the plane is near the note, while singing, for a moment inside the note's own time.
 // - A syllable that slides on through quick notes ("once" and "was" in Amazing Grace) is one ring, at its first note: the
-//   notes after it are its `slide`, which its note at the left edge shows and the plane is still judged by.
+//   notes after it are its `slide`, which its note on the staff shows and the plane is still judged by.
 // - Syllables sung straight on at one pitch ("Twin-kle") are one ring too, and one bar as long as they are together, at the first of them and judged
 //   over them all (Hillel, 2026-12-22, of Twinkle: "I think we need less rings, less notes"). They're its `sung`, for the words.
 // - A quick note can be over before the plane, which is eased, has come to it. So a voice that was on it is heard for itself, and its ring is given as
@@ -152,6 +152,41 @@ function ringsOf(notes, secondsPerBeat, { each, starts }) {
     return rings;
 }
 
+/** The words of a part's notes, each its syllables, `{ beat, lyric }`. */
+function sungWords(part) {
+    const words = [];
+    let open = false;
+    for (const { beat, lyric } of part.guide.notes) {
+        if (!lyric) continue;
+        if (!open) words.push([]);
+        words.at(-1).push({ beat, lyric });
+        open = lyric.endsWith('-');
+    }
+    return words;
+}
+
+const spelled = (syllables) => syllables.map(({ lyric }) => lyric.replace(/-$/, '')).join('');
+const bareWord = (syllables) => spelled(syllables).toLowerCase().replace(/[^\p{L}\p{N}]+$/u, '');
+
+/**
+ * The beginnings of words `line` comes in on the middle of, by the beat it comes in: { 1: 'A' } where the tune sings "A-" of "Amazing" and it rests till
+ * "maz-". Only where another part has the same rest of a word from that very beat, and this one was silent for all of the word before it.
+ */
+function wordsBegun(template, line) {
+    const begun = {};
+    const others = template.parts.filter((part) => part !== line).flatMap(sungWords).filter((word) => word.length > 1);
+    for (const word of sungWords(line)) {
+        const [{ beat }] = word;
+        const whole = others.find((other) => {
+            const at = other.findIndex((syllable) => Math.abs(syllable.beat - beat) < 0.01);
+            return at > 0 && bareWord(other.slice(at)) === bareWord(word)
+                && !line.guide.notes.some((note) => Number.isFinite(note.pitch) && note.beat < beat - 0.01 && note.beat + note.length > other[0].beat + 0.01);
+        });
+        if (whole) begun[beat] = spelled(whole.filter((syllable) => syllable.beat < beat - 0.01));
+    }
+    return begun;
+}
+
 /** What in a song may call something in the country it's flown over (flight-world/wonders/moments.js), in beats: the tune's own highest note, its long held ones and its last, so they're the same whichever part is flown. */
 function callsOf(tune, secondsPerBeat) {
     const sung = tune.guide.notes.filter((note) => Number.isFinite(note.pitch));
@@ -170,9 +205,10 @@ function callsOf(tune, secondsPerBeat) {
 export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harmony = false, range = null, line = null, beside = [], octave = 0, open = null, each = false, rules = RULES } = {}) {
     const flown = lineOf(template, line);
     const secondsPerBeat = 60 / (template.tempo || 80);
+    const begun = wordsBegun(template, flown);
     const sung = flown.guide.notes
         .filter((note) => Number.isFinite(note.pitch))
-        .map((note) => ({ beat: note.beat, length: note.length, midi: note.pitch + shift, lyric: note.lyric ?? null, starts: !!note.br }));
+        .map((note) => ({ beat: note.beat, length: note.length, midi: note.pitch + shift, lyric: note.lyric ?? null, ...(begun[note.beat] ? { begun: begun[note.beat] } : {}), starts: !!note.br }));
     const listed = (template.sections ?? []).flatMap((section) => section.phrases ?? []);
     const notes = ringsOf(sung, secondsPerBeat, { each, starts: listed.map(([from]) => from) });
     const pitches = [...sung, ...beside].map((note) => note.midi);
@@ -496,8 +532,8 @@ function noteToFly(state, course, beat) {
 }
 
 /**
- * Which way to the note, for the sign by the plane (flight-sign.js): `{ note, semitones, out, way, steps, caught, sung, left }`. `way` is 'higher' or 'lower' once a voice has been off the note sounding for WAY_SECONDS (a glide between notes
- * says nothing), and never in silence, a rest, or once its ring is caught; `sung` and `left` are the seconds the note has sounded and still has; `steps` is how far, 1 to 3. Null after the last note.
+ * Which way to the note, for the sign (flight-sign.js): `{ note, semitones, out, way, caught, sung, left }`. `way` is 'higher' or 'lower' once a voice has been off the note sounding for WAY_SECONDS (a glide between notes
+ * says nothing), and never in silence, a rest, or once its ring is caught; `sung` and `left` are the seconds the note has sounded and still has. Null after the last note.
  */
 export function wayTo(state, course, beat) {
     const note = course.free ? null : noteToFly(state, course, beat); // singing freely (flight-together.js), no note is the one to sing
@@ -505,10 +541,9 @@ export function wayTo(state, course, beat) {
     const ring = state.rings[course.notes.indexOf(note)] ?? state.forks[course.forks.indexOf(note)];
     const caught = ring.state === 'through';
     const semitones = midiAt(note, beat) - state.y;
-    const far = Math.abs(semitones);
     const out = outside(ring.reach, -semitones); // of its ring
     const off = !caught && state.heard !== null && state.offFor >= WAY_SECONDS && beat >= note.beat && out > 0;
-    return { note, semitones, out, way: off ? (semitones > 0 ? 'higher' : 'lower') : null, steps: far < 2.5 ? 1 : far < 5 ? 2 : 3, caught, sung: (beat - note.beat) * course.secondsPerBeat, left: (note.beat + note.length - beat) * course.secondsPerBeat };
+    return { note, semitones, out, way: off ? (semitones > 0 ? 'higher' : 'lower') : null, caught, sung: (beat - note.beat) * course.secondsPerBeat, left: (note.beat + note.length - beat) * course.secondsPerBeat };
 }
 
 /**

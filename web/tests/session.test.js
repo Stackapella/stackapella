@@ -2,7 +2,7 @@
 import { useDatabase } from '/js/db.js';
 import { loadTemplate } from '/js/templates.js';
 import { loadProjects, notesSeconds, openProject, startFromTemplate } from '/js/stores/projects.js';
-import { closeSession, levels, listenThenRepeat, openSession, practise, selectPhrase, session, setMode, stopPlayback, updatePart } from '/js/stores/session.js';
+import { closeSession, dropPart, levels, listenThenRepeat, openSession, practise, selectPhrase, session, setMode, stopPlayback, updatePart } from '/js/stores/session.js';
 import { guideId } from '/js/practice.js';
 import { assert, close, test } from './harness.js';
 import { useTransport } from '/js/api.js';
@@ -106,6 +106,37 @@ test('session: a project opened while another is still loading wins, and the fir
         assert(session.project.id === b.id && session.parts.length === 3, `${session.project?.title}, ${session.parts.length} parts`);
         await closeSession();
     } finally {
+        useDatabase('stackapella-test');
+    }
+});
+
+test('session: a part deleted with a change still waiting to be saved stays deleted; its undo brings it back whole', async () => {
+    await freshDatabase();
+    const db = await import('/js/db.js');
+    const { storeTake } = await import('/js/stores/session.js');
+    const project = await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4 });
+    try {
+        await openSession(project.id);
+        const part = session.parts[0];
+        await storeTake(part, { offsetSeconds: 0, sampleRate: 48000, frames: 480 }, new Float32Array(480));
+        updatePart(part, { volume: 0.5 }); // saved once it rests
+        const undo = await dropPart(part);
+        updatePart(part, { score: null }); // worked out after it was gone
+        await new Promise((r) => setTimeout(r, 600));
+        assert(!(await db.get('parts', part.id)) && !(await db.getAudio(part.id)), 'back again, without its sound');
+        await undo();
+        const back = await db.get('parts', part.id);
+        assert(back?.volume === 0.5 && (await db.getAudio(part.id))?.length === 480, `undone: ${JSON.stringify(back)}`);
+        updatePart(session.parts.find((p) => p.id === part.id), { volume: 0.25 });
+        await new Promise((r) => setTimeout(r, 600));
+        assert((await db.get('parts', part.id)).volume === 0.25, 'and changes to it are saved again');
+        // Deleted with a change waiting, and the song closed at once: closing saves what waits, but not this.
+        updatePart(session.parts.find((p) => p.id === part.id), { volume: 0.75 });
+        await dropPart(session.parts.find((p) => p.id === part.id));
+        await closeSession();
+        assert(!(await db.get('parts', part.id)), 'saved as the song closed');
+    } finally {
+        await closeSession();
         useDatabase('stackapella-test');
     }
 });

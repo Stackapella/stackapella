@@ -29,7 +29,9 @@ const PART_CORE = ['name', 'color', 'order', 'volume', 'pan', 'muted', 'solo', '
 const PART_DERIVED = ['guidePeaks', 'guidePeaksRate', 'guideSeconds'];
 // How a flight of Fly the Song was flown, the pitch they sang moment by moment (js/flight-take.js, keepFlight): it stays on the device. The account has it
 // only with a flight they share, as the privacy notice says; a long song's is also more than a part's settings may hold.
-const PART_DEVICE_ONLY = ['flight'];
+// Nor the earlier takes kept here (projects.js, keptTakes): each has its whole waveform, far more than settings may hold, so a part sung again was refused
+// and the account went on playing its first take (2026-12-23). The account has every take anyway, in its own history.
+const PART_DEVICE_ONLY = ['flight', 'keptTakes'];
 
 const SCORING_WAIT_MS = 120_000;
 const iso = (ms) => new Date(ms ?? Date.now()).toISOString();
@@ -157,6 +159,7 @@ export function createSync(deps) {
     const { api, db } = deps;
     let running = null;
     let again = false;
+    let mended = false; // looked once for takes let go of (mend)
 
     const state = { pending: 0, conflicts: [], waiting: null, offline: false, lastSynced: null };
     let restUntil = 0;
@@ -228,6 +231,20 @@ export function createSync(deps) {
             for (const part of await db.allBy('parts', 'projectId', project.id)) {
                 if (mayChangePart(project, part, deps.me?.())) await enqueue('part', part.id, { projectId: project.id });
             }
+        }
+    }
+
+    /**
+     * A take the account has a part for but was never told to play: its save was refused and let go (a part sung again, until 2026-12-23). Looked for
+     * once each time the app opens, and sent again.
+     */
+    async function mend() {
+        const waiting = new Set((await db.all('outbox')).map((entry) => entry.targetId));
+        for (const { id } of await conflicts()) waiting.add(id);
+        for (const part of await db.all('parts')) {
+            if (!unsent(part) || !(part.version > 0) || waiting.has(part.id)) continue;
+            const project = await db.get('projects', part.projectId);
+            if (project && !staysOnDevice(project) && !project.notSaved && mayChangePart(project, part, deps.me?.())) await enqueue('part', part.id, { projectId: project.id });
         }
     }
 
@@ -608,6 +625,8 @@ export function createSync(deps) {
                     again = false;
                     state.offline = false;
                     state.waiting = null; // set again by a refusal that still holds
+                    if (!mended) await mend();
+                    mended = true;
                     if (await push()) await pull();
                     state.pending = (await db.all('outbox')).length;
                     state.conflicts = await conflicts();

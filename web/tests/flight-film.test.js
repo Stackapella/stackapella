@@ -1,6 +1,6 @@
 // A flight's video (js/flight-film.js): its cover, its length, and in the share sheet, Plus's and made on this device.
-import { DOWN, filmSeconds, filmWorks, HOME, momentAt } from '/js/flight-film.js';
-import { LIGHT } from '/js/flight-victory.js';
+import { DOWN, filmSeconds, filmWorks, HOME, momentAt, nameAt } from '/js/flight-film.js';
+import { LIGHT, lightOf } from '/js/flight-victory.js';
 import { bestOf, flightWith } from '/js/flight-world/wonders/moments.js';
 import { worldFor } from '/js/flight-world/worlds.js';
 import { courseFrom, flight } from '/js/kite-game.js';
@@ -8,10 +8,7 @@ import { local } from '/js/storage.js';
 import { ShareSheet } from '/js/components/share.js';
 import { assert, test } from './harness.js';
 
-test('flight film: Flight is first where the browser can make one, and asks for Plus when pressed', async () => {
-    const layouts = ShareSheet.computed.layouts;
-    assert(layouts.call({ flight: { film: () => {} } }).join() === 'flight,strip,grid', 'first in the row');
-    assert(layouts.call({ flight: { film: null } }).join() === 'strip,grid' && layouts.call({ flight: null }).join() === 'strip,grid', 'not where it can\'t be made');
+test('flight film: it asks for Plus when pressed, and makes nothing until then', async () => {
     let made = 0;
     const sheet = { plus: false, videoPlus: null, videoState: null, flight: { film: () => (made += 1) } };
     await ShareSheet.methods.makeFilm.call(sheet);
@@ -163,6 +160,9 @@ test('flight film: it opens on the flight\'s rare moment at its best, and is nev
         assert(after > best + 1 && after < best + 5, `${name} is in its own video: at its best ${best} s after the last note, over at ${after}`);
     }
 
+    const lights = flightWith('northern', course, { world });
+    assert(lightOf(course, lights) === LIGHT + 4 && lightOf(course, country) === LIGHT && Math.abs(filmSeconds(course, lights) - plain - 4) < 1e-9, 'the northern lights have their four seconds in the video, and the plane still comes home');
+
     let painted = 0;
     assert((await from({ country: null, paint: async () => { painted++; return scene; } })) === null && painted === 0, 'no moment: no cover, and nothing painted for one');
     assert((await from({ paint: async () => { throw new Error('No room for it'); } })) === null, 'a scene that can\'t be made: no cover, and the video goes on');
@@ -171,4 +171,18 @@ test('flight film: it opens on the flight\'s rare moment at its best, and is nev
     stop.abort(new Error('Stopped'));
     const said = await from({ signal: stop.signal, paint: async () => { throw new Error('No room for it'); } }).then(() => 'went on', (error) => error.message);
     assert(said === 'Stopped', `the singer\'s own stop is still a stop: ${said}`);
+});
+
+test('flight film: our name stands in the first free gap of the staff at the left, never on the clef or a sign', () => {
+    const line = (y) => ({ from: y - 9, to: y + 9, line: true });
+    const sign = (from, to) => ({ from, to, line: false });
+    assert(nameAt([], 66) === 252, 'nothing there: its usual place');
+    assert(nameAt([sign(100, 200), line(410)], 66) === 252, 'room above the line');
+    const taken = [line(321), line(56), line(586), sign(240, 300), line(851)];
+    for (const tall of [66, 112]) {
+        const top = nameAt(taken, tall);
+        assert(top > 330 && top < 360 && taken.every(({ from, to }) => to < top || from > top + tall), `clear of every one: ${top}`);
+    }
+    const close = [300, 400, 500, 600, 700, 800].map(line);
+    assert(nameAt([...close, sign(240, 300)], 112) === 308, 'the lines too close for it: over a line, still not over a sign');
 });

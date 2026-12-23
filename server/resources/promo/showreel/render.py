@@ -47,6 +47,8 @@ PAGE = '/' + str(HERE.relative_to(ROOT)) + '/showreel.html'
 OUT = ROOT / 'server/public/videos/showreel'
 NAME = 'stackapella-showreel'
 CHROME = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+sys.path.insert(0, str(ROOT / 'web' / 'tool'))
+from chrome_quiet import QUIET  # noqa: E402
 FFMPEG = os.environ.get('FFMPEG', shutil.which('ffmpeg') or 'ffmpeg')
 # the poster: the end card, its words up ("Harmony, made by you."), between its glints
 POSTER_AT = 71.0
@@ -169,7 +171,7 @@ class Browser:
     def __init__(self, port, url, width, height):
         self.dir = tempfile.mkdtemp(prefix='showreel-chrome-')
         self.proc = subprocess.Popen([CHROME, '--headless=new', f'--remote-debugging-port={port}', f'--user-data-dir={self.dir}',
-                                      '--hide-scrollbars', '--force-device-scale-factor=1', '--force-color-profile=srgb', '--no-first-run',
+                                      *QUIET, '--hide-scrollbars', '--force-device-scale-factor=1', '--force-color-profile=srgb', '--no-first-run',
                                       '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
                                       '--autoplay-policy=no-user-gesture-required', '--mute-audio', 'about:blank'],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -43,7 +43,7 @@ def main():
     ask.add_argument("--start", type=float, default=5.6, help="seconds into the film where the melt begins")
     ask.add_argument("--end", type=float, help="where it turns back (4.8 seconds after the start)")
     ask.add_argument("--melt", type=float, default=0.4)
-    ask.add_argument("--crop", default="1120:840:368:240", help="of a 1920 x 1080 frame: width:height:x:y, the words' paper and the plane above it")
+    ask.add_argument("--crop", default="1280:960:374:120", help="of a 1920 x 1080 frame: width:height:x:y, the words' paper, the plane above it and the notes to its right, with no piece of the clef's staff at the left")
     ask.add_argument("--fps", type=int, default=30)
     ask.add_argument("--crf", type=int, default=29)
     ask.add_argument("--title", type=float, default=2.0, help="seconds into the film where its title is fully up: the posters")

@@ -48,6 +48,13 @@ LAG = r"""await (async () => {
     return { lag: Math.round(best[1] * 1000), off: Math.round(best[0] * 100) / 100, frames: seen.length }; })()"""
 
 
+def tap(f, x, y):
+    """A real press, that far across and down the screen: whatever is on top there gets it."""
+    at = {"x": round(f.js("innerWidth") * x), "y": round(f.js("innerHeight") * y), "button": "left", "clickCount": 1}
+    for kind in ("mousePressed", "mouseReleased"):
+        f.chrome.send("Input.dispatchMouseEvent", {"type": kind, **at})
+
+
 def hear(f, after):
     f.wait(CHANGE.replace("AFTER", str(after)), timeout=60, what=f"a new note after {after} s")
     return f.js(SOUND)
@@ -74,6 +81,7 @@ def journey(f):
 
     f.js(FIND)
     f.chrome.send("Network.enable")
+    f.expected_errors.append(f"ERR_INTERNET_DISCONNECTED {f.base}/up")  # after a flight the app asks for its version; offline it asks again later (js/version.js)
     f.chrome.send("Network.emulateNetworkConditions", {"offline": True, "latency": 0, "downloadThroughput": 0, "uploadThroughput": 0})  # none of it needs the network
     f.run("window.asked = performance.now(); window.tracks = (window.fakeSinger.out.stream.getTracks()); document.querySelector('[data-kite-watch]').click()")
     f.wait(f"{WATCH} === 'opening' && document.activeElement?.hasAttribute('data-flight-watch')", what="it opens at once, focus with it")
@@ -98,6 +106,18 @@ def journey(f):
     f.shot("paused")
     f.run("document.querySelector('[data-flight-watch-toggle]').click()")
     f.wait(f"{WATCH} === 'playing'", what="on it goes")
+    # As in any video, the whole picture is the button (Hillel's son, 2026-12-23): a real tap, low in the sky and off the buttons, holds it, a big play sign
+    # says so, and a tap on the sign goes on; the space bar the same.
+    tap(f, 0.3, 0.62)
+    f.wait(f"{WATCH} === 'paused' && document.querySelector('[data-flight-watch-held]')?.offsetWidth >= 80", what="held by a tap on the picture")
+    tap(f, 0.5, 0.5)
+    f.wait(f"{WATCH} === 'playing' && !document.querySelector('[data-flight-watch-held]')", what="on again by a tap on the sign")
+    f.run("document.querySelector('[data-flight-watch]').focus()")
+    f.press(" ")
+    f.wait(f"{WATCH} === 'paused'", what="held by the space bar")
+    f.press(" ")
+    f.wait(f"{WATCH} === 'playing'", what="on again by the space bar")
+    held = f.js("game.measure().position")
     sound.append(hear(f, held + 1.5))
     # To its own end: the same rings, the same stars, back at the same card.
     sound.append(hear(f, 25))
