@@ -12,7 +12,10 @@ export const laterNow = (now = Date.now()) => local.set(LATER, String(now));
 
 export const FlightKeepRow = {
     props: { dress: { type: Object, required: true } },
-    emits: ['keep', 'later'],
+    emits: ['shown', 'keep', 'later'],
+    created() {
+        this.$emit('shown');
+    },
     methods: { t },
     template: `
         <div class="mt-2 flex items-center gap-1" :style="{ fontFamily: dress.font }" data-kite-invite>

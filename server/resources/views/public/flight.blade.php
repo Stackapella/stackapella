@@ -62,7 +62,7 @@
                 <div class="fs-name" style="{{ $card }} text-align: center;">
                     <p style="{{ $second }} color: #b4472e;">{{ __('sharing.page.flight.eyebrow') }}</p>
                     <h1 id="title" style="{{ $heading }} margin-top: 4px;" translate="no">{{ $harmony['title'] }}</h1>
-                    <p style="{{ $second }} margin-top: 4px;"><span translate="no">{{ $harmony['creditLine'] }}</span>@if ($harmony['song'])<br><span>{{ $harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']]) }}</span>@endif</p>
+                    <p style="{{ $second }} margin-top: 4px;"><span translate="no">@if ($harmony['plusBadge']){{ $harmony['creditParts'][0] }} <span style="padding: 1px 9px; border-radius: 12px; background: #5b3cc4; color: #fffbf3; font-size: 13px; font-weight: 700; white-space: nowrap;" data-plus-badge><span aria-hidden="true">{{ __('sharing.page.plus_badge') }}</span><span class="sr-only">({{ __('sharing.page.has_plus') }})</span></span>{{ $harmony['creditParts'][1] }}@else{{ $harmony['creditLine'] }}@endif</span>@if ($harmony['song'])<br><span>{{ $harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']]) }}</span>@endif</p>
                     <p style="margin: 4px 0 0; font-size: 14px;">{{ __('sharing.page.flight.how') }}</p>
                 </div>
                 <div class="fs-ways">

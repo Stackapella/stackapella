@@ -10,9 +10,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, SING, all_songs, lift_off  # noqa: E402
 from kite_saved import END, SAVED  # noqa: E402
 from kite_watch import FIND, WATCH  # noqa: E402
+from share_looks import words_fit  # noqa: E402
 
 OPEN = "sessionStorage.setItem('stackapella.mockFlySong', '1'); sessionStorage.setItem('stackapella.mockFlightShares', '1');"
 KEPT = """(async () => { const db = await import('/js/db.js'); const sung = (await db.all('parts')).filter((p) => p.flight && p.takeId === p.flight.takeId);
@@ -35,6 +36,10 @@ def same_flight(f, had, what):
 def to_sign_up(f):
     f.run("document.querySelector('[data-kite-share]').click()")
     f.wait(GUEST, what="a guest is asked for an account")
+    assert t(f, "kite.share.guest") in f.js(f"{GUEST}.innerText") and f.js(f"!!{GUEST}.querySelector('[data-share-seen] img')"), "their flight, and what a link of it is"
+    f.no_sideways("a guest's Share")
+    f.shot("share")
+    words_fit(f, "a guest's Share")
     f.run("document.querySelector('[data-share-signup]').click()")
     f.wait("location.pathname === '/signin' && document.querySelector('form input[type=email]')", what="sign-up")
 
@@ -93,6 +98,7 @@ def journey(f):
 
     # Another song: the list says there are more.
     f.run("document.querySelector('[data-kite-another]').click()")
+    all_songs(f)
     f.wait("document.querySelector('[data-flight-more] a')", what="the list's last line")
     f.no_sideways("the song list")
     f.shot("songs")
@@ -101,6 +107,7 @@ def journey(f):
     f.wait(END, timeout=20, what="its end card")
     # Its start card, come to from here by the list, is seen: it had no first coming on this page.
     f.run("document.querySelector('[data-kite-another]').click()")
+    all_songs(f)
     f.wait("document.querySelector('[data-flight-pick]')", what="the list again")
     f.run("document.querySelector('[data-flight-pick]').click()")
     f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-intro]')", timeout=30, what="the song's start card")

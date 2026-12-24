@@ -110,6 +110,8 @@ final class SongPartViewTest extends TestCase
         // The whole-app UX review, item 15: what it costs, said before the tap. Amazing Grace is one of them (templates.free).
         $this->assertContains('amazing-grace', (array) config('templates.free'));
         $this->get('/songs/amazing-grace/alto')->assertOk()->assertDontSee('data-part-cost', false);
+        // Row, Row, Row Your Boat, a round, since 2026-12-23.
+        $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-cost', false);
         $this->assertNotContains('silent-night', (array) config('templates.free'));
         $this->get('/songs/silent-night/alto')->assertOk()->assertSee('<p class="s-spart-cost" data-part-cost>'.e(__('site.song_part.start_cost')).'</p>', false);
         $this->get('/es/songs/silent-night/alto')->assertOk()->assertSee('Con una cuenta gratis', false);

@@ -57,6 +57,22 @@ def went_back(f, left):
     assert f.js(KEPT) == left, f"only the newest: {f.js(KEPT)}"
 
 
+def on_the_smallest(f):
+    """320 by 568: the question and both ways whole in their card, nothing to scroll, in the longer language too."""
+    if f.size != "phone":
+        return
+    phone = {"deviceScaleFactor": 2, "mobile": True}
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 320, "height": 568, **phone})
+    for lang in ("es", "en"):
+        f.run(f"await (await import('/js/i18n.js')).loadLanguage(['{lang}']); await new Promise((r) => setTimeout(r, 700));")
+        card = f.js("(() => { const c = document.querySelector('[data-kite-say]'); return { over: c.scrollHeight - c.clientHeight, ways: [...c.querySelectorAll('[data-kite-start-button]')].map((b) => b.offsetHeight) }; })()")
+        print(f"  {f.name}: 320 px, {lang}: {card}")
+        f.shot(f"start-320-{lang}")
+        assert card["over"] <= 1 and card["ways"][0] == card["ways"][1] >= 60, f"the two ways at 320 px, {lang}: {card}"
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, **phone})
+    f.run("await new Promise((r) => setTimeout(r, 700))")
+
+
 def sung(f, way, voices, shots=True):
     f.run(f"document.querySelector('[data-kite-start-button={way}]').click()")
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=60, what="the count-in, with no note asked for")
@@ -93,6 +109,7 @@ def journey(f):
     ways = f.js("[...document.querySelectorAll('[data-kite-start-button]')].map((b) => b.dataset.kiteStartButton)")
     assert ways == ["rings", "free"], ways
     settled(f, "start", "sing with your last flight")
+    on_the_smallest(f)
     # On a speaker it says both are heard at the end; the start is the same.
     f.run("(await import('/js/audio.js')).chooseRoute('speakers')")
     f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready' && {OVER}")
@@ -105,7 +122,7 @@ def journey(f):
     sung(f, "rings", 2)
     two = f.js(KEPT)
     assert len(two) == 2 and two[0] == first[0] and two[1][2] == 1, f"the first is untouched, the second over it: {two}"
-    assert "with yourself" in f.js("document.querySelector('#kite-end').textContent")
+    assert "with yourself" in f.js("document.querySelector('[data-kite-end]').textContent")
     settled(f, "end-two", "the end card with two")
 
     # Back to one and then both again, for as long as the card is there.

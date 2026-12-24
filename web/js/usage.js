@@ -30,7 +30,7 @@ for (const kind of ['bv_sung', 'bv_shown', 'bv_later', 'bv_share_tap:guest', 'bv
 // Fly the Song (views/kite.js, a staff-only prototype; kite_ its legacy names): a flight started, one flown to the end, its
 // song or part page opened, its rings shared, and a flight that flew a harmony ring. Its AI choir
 // (components/flight-choir.js): offered at a flight's end, asked for, and heard behind it.
-for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video', 'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on']) KINDS.add(kind);
+for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video', 'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on', 'flight_hers_on', 'flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link']) KINDS.add(kind);
 // The game's page opened, the mic allowed there (once an opening), a flight watched again by a tap, and one flown to the end with
 // a friend's or with their own (js/flight-layers.js). (A shared flight's page counts itself, js/public/flight-page.js.)
 for (const kind of ['flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_own']) KINDS.add(kind);
@@ -49,7 +49,7 @@ for (const kind of ['checkout_open:blocked', 'checkout_open:link']) KINDS.add(ki
 // Practise away (views/practise-away.js): the set started (Plus, or the free song). The server counts away_free_used.
 KINDS.add('away_play');
 // Plus finishing what was tapped (docs/next-batch-2026-11-30.md item 2): back from Checkout, the export made, by surface.
-for (const surface of ['track', 'pack', 'mix_download', 'stems', 'choir_download']) KINDS.add(`plus_resumed:${surface}`);
+for (const surface of ['track', 'pack', 'mix_download', 'stems', 'choir_download', 'video_flight', 'flight_friends']) KINDS.add(`plus_resumed:${surface}`);
 // The next part of your song (js/next-part.js): its line shown (a day), tapped and sung; and a song reaching n parts sung.
 for (const kind of ['np_shown', 'np_open', 'np_done', ...[2, 3, 4, 5, 6, 7, 8].map((n) => `parts_n:${n}`)]) KINDS.add(kind);
 // Hold the notes (components/guided-notes.js, behind guided_capture): the way chosen, the routine's steps, and the send.
@@ -250,11 +250,11 @@ for (const answer of ['start', 'not_now']) for (const kind of ['pp_back_d14', 'p
 // the server's.)
 // The Plus sheet by where it opened (docs/plus-sales-plan.md, "The counts"), beside its totals: the surfaces the server
 // allows (config/counts.php, as quoted strings).
-export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared', 'pack', 'away', 'part_limit', 'early_access', 'video_hd', 'video_mark', 'video_flight', 'flight_voice'];
+export const PLUS_SURFACES = ['track', 'choir_download', 'stems', 'mix_download', 'choir_first', 'part_page', 'course_end', 'plan_trial', 'plan_end', 'seats_tool', 'choir_friends', 'choir_settings', 'group_start', 'invite_friend', 'private_shared', 'pack', 'away', 'part_limit', 'early_access', 'video_hd', 'video_mark', 'video_flight', 'flight_friends', 'flight_voice'];
 const PLUS_SHEET = new RegExp(`^plus_sheet_(?:shown|tap):(?:${PLUS_SURFACES.join('|')})$`);
 // The Plus page opened by someone not on Plus (views/plus.js), by where from: billing.checkout's moments, the site's links,
 // `direct` (no ?from=) and `other` (one the page doesn't know). The server allows the same list (ai-backend's names).
-export const PLUS_FROMS = ['storage_limit', 'mp3', 'stems', 'guide', 'private_template', 'settings', 'group_start', 'invite_friend', 'private_shared', 'choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'mix_download', 'video_mark', 'video_hd', 'video_flight', 'flight_voice', 'pack', 'away', 'track', 'choir_first', 'course_end', 'part_page', 'plan_trial', 'plan_end', 'part_limit', 'early_access', 'landing', 'pricing', 'pricing-table', 'direct', 'other'];
+export const PLUS_FROMS = ['storage_limit', 'mp3', 'stems', 'guide', 'private_template', 'settings', 'group_start', 'invite_friend', 'private_shared', 'choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'mix_download', 'video_mark', 'video_hd', 'video_flight', 'flight_friends', 'flight_voice', 'pack', 'away', 'track', 'choir_first', 'course_end', 'part_page', 'plan_trial', 'plan_end', 'part_limit', 'early_access', 'landing', 'pricing', 'pricing-table', 'direct', 'other'];
 const PLUS_PAGE = new RegExp(`^plus_page_shown:(?:${PLUS_FROMS.join('|')})$`);
 const FB = /^(?:fb_open:(?:settings|help|error|choir_ask|mic|own_choir|boot|site_404|direct)|fb_ask:(?:shown|right|off)|fb_home_shown:(?:away|firstWeek|regular))$/;
 

@@ -207,8 +207,8 @@ final class PeopleTest extends TestCase
 
     public function test_flights_of_fly_the_song_count_apart_from_takes_and_find_who_flew(): void
     {
+        $this->travelTo(now()->startOfDay()->addHours(12)); // before the sign-in: soon after midnight, noon is past an admin's session
         $this->actingAsAdmin();
-        $this->travelTo(now()->startOfDay()->addHours(12));
         [$ana, $ben, $cal, $dot] = array_map(static fn (string $name): User => User::factory()->create(['name' => $name]), ['Ana', 'Ben', 'Cal', 'Dot']);
         // Each saved with its song, whose change comes a moment after the take, as the app sends them.
         $sing = static function (User $user, ?string $source, int $minutesAgo, array $with = []): Take {

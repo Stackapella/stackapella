@@ -7,7 +7,7 @@
 // made is the item, as the choir page's own row would make it.
 
 import { ApiError, api } from '../api.js';
-import { formatWait, t, timeAgo, tk } from '../i18n.js';
+import { formatDate, formatWait, t, timeAgo, tk } from '../i18n.js';
 import { formatTime } from '../theme.js';
 import { navigate } from '../router.js';
 import { account, selfHosted } from '../stores/account.js';
@@ -21,7 +21,9 @@ import { local } from '../storage.js';
 import { blueskyIntent, xIntent } from '../share.js';
 import { defineAsyncComponent, markRaw } from 'vue';
 import { count } from '../usage.js';
+import { filmAccess, filmGiven } from '../flight-given.js';
 import { Switch } from './controls.js';
+import { FlightCard, FlightFilm, FlightGuest, FlightLink, FlightMaking } from './flight-share.js';
 import { Icon } from './icon.js';
 import { Modal, toast } from './ui.js';
 import { Notice } from './form.js';
@@ -70,22 +72,11 @@ function limitWords(error) {
     return wait && wait <= 300 ? t('share.refused.busy', { wait: formatWait(wait) }) : t('share.refused.limit');
 }
 
-/** The one row a flight's video is asked for in, before there's a link and after. */
-const FilmRow = {
-    props: { time: { type: String, required: true }, plus: Boolean },
-    emits: ['make'],
-    template: `
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3" data-share-film>
-            <p class="min-w-0 flex-1 text-sm text-muted" style="min-width: 12rem;"><span class="block font-semibold text-cream">{{ t('kite.video.save') }}</span>{{ t('kite.video.saveHint', { time }) }}</p>
-            <button type="button" class="btn-secondary btn-sm gap-2" data-save-video @click="$emit('make')">{{ t('share.video.make') }}<span v-if="!plus" class="chip-accent">{{ t('home.plus') }}</span></button>
-        </div>`,
-};
-
 /** A video being made, made, or stopped: a flight's is flown again as it's recorded, on this device. `state`: 'filming', 'ready' or 'failed'; `percent` how far. */
 const VideoMade = {
     components: { Notice },
     props: { state: { type: String, required: true }, percent: { type: Number, default: 0 }, video: { type: Object, default: null }, canShare: Boolean, fileName: { type: String, required: true } },
-    emits: ['stop', 'share', 'leave', 'retry'],
+    emits: ['stop', 'share', 'saved', 'leave', 'retry'],
     methods: {
         /** The picture it's made on, seen while it is. */
         show(canvas) {
@@ -101,7 +92,7 @@ const VideoMade = {
         </div>
         <div v-else-if="state === 'ready'" class="flex flex-wrap gap-3">
             <button v-if="canShare" type="button" class="btn-primary btn-sm" @click="$emit('share')">{{ t('share.video.share') }}</button>
-            <a :href="video.url" class="btn-secondary btn-sm" :download="video.blob ? fileName : ''">{{ t('share.video.download') }}</a>
+            <a :href="video.url" class="btn-secondary btn-sm" :download="video.blob ? fileName : ''" @click="$emit('saved')">{{ t('share.video.download') }}</a>
             <button type="button" class="btn-ghost btn-sm" data-another-video @click="$emit('leave')">{{ t('share.video.another') }}</button>
         </div>
         <div v-else class="space-y-3" data-flight-film-failed>
@@ -113,34 +104,90 @@ const VideoMade = {
 // The window opens with the name focused, and a browser puts a focused field's caret where it was, the name's end, after the
 // focus event: a long one showed only its end on a phone ("winkle, Little Star"). So it's at the start before that, whenever
 // the field comes (the window can be up before the account is known). After v-model on the field, which writes the name first.
-const fromItsStart = { mounted: (field) => field.setSelectionRange(0, 0) };
+// And again when the name (`v-from-its-start="name"`) becomes an earlier link's a moment later, unless they're in the field by then.
+const fromItsStart = {
+    mounted: (field) => field.setSelectionRange(0, 0),
+    updated: (field, { value, oldValue }) => value !== oldValue && field !== document.activeElement && field.setSelectionRange(0, 0),
+};
 
 export const ShareSheet = {
     directives: { fromItsStart },
-    components: { FilmRow, GiftSection, Modal, Icon, Notice, PlusMoment, Switch, VideoMade, VideoPreview, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
-    // parts: [{ id, name, color }] with a take. flight: a flight of Fly the Song, shared as it was watched ({ mix(), data, stars, rings, choir, film, guests }, flight-share.js; `guests`: its song opens with no account; `choir`: their AI choir is behind them; `film` null until, and unless, the browser has shown it can make a video, `filmSeconds` long).
+    components: { FlightCard, FlightFilm, FlightGuest, FlightLink, FlightMaking, GiftSection, Modal, Icon, Notice, PlusMoment, Switch, VideoMade, VideoPreview, ChoirGalleryRow: defineAsyncComponent(() => import('./choir-gallery-row.js').then((m) => m.ChoirGalleryRow)) },
+    // parts: [{ id, name, color }] with a take. flight: a flight of Fly the Song, shared as it was watched ({ mix(), data, stars, rings, choir, film, guests }, flight-share.js; `guests`: its song opens with no account; `choir`: their AI choir is behind them; `film` null until, and unless, the browser has shown it can make a video, `filmSeconds` long; `seen` a picture of it, or null).
     props: { title: { type: String, default: '' }, parts: { type: Array, required: true }, flight: { type: Object, default: null } },
     emits: ['close', 'linked'], // `linked`: whether there's a link now (and its id), as one is made or stopped
     data() {
-        return { stage: 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, filming: null, step: null, error: null, harmony: null, earlier: [], video: null, videoState: null, look: 'dark', words: true, layout: 'strip', hd: false, endCard: true, videoPlus: null, askAlong: false, alongLater: Date.now() - Number(local.get(ALONG_LATER) ?? 0) < SNOOZE, giftOpen: giftIntended(session.project?.template?.id) };
+        return { stage: this.flight?.toVideo ? 'video' : 'choose', name: this.title, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, filming: null, step: null, error: null, harmony: null, earlier: [], looked: false, trying: null, video: null, videoState: null, look: 'dark', words: true, layout: 'strip', hd: false, endCard: true, videoPlus: null, askAlong: false, alongLater: Date.now() - Number(local.get(ALONG_LATER) ?? 0) < SNOOZE, giftOpen: giftIntended(session.project?.template?.id) };
     },
-    setup: () => ({ badgeOffered, account, session, STEPS, VIDEO_PLUS, navigate, timeAgo, aiOn, galleryConfig }),
+    setup: () => ({ badgeOffered, formatDate, selfHosted, account, session, STEPS, VIDEO_PLUS, navigate, timeAgo, aiOn, galleryConfig }),
     template: `
         <!-- A grid video in HD, or without our card, is Plus's: its sheet in this one's place, back to it on Not now. -->
-        <PlusMoment v-if="videoPlus" :title="t(VIDEO_PLUS[videoPlus].title)" :text="t(VIDEO_PLUS[videoPlus].text)" :from="videoPlus" :next="here" price @close="videoPlus = null" />
+        <PlusMoment v-if="videoPlus" :title="t(VIDEO_PLUS[videoPlus].title)" :text="t(VIDEO_PLUS[videoPlus].text)" :from="videoPlus" :next="flight ? backWith(videoPlus) : here" price @close="videoPlus = null" />
         <!-- Friends singing along with a flight is Plus on its singer's side, as inviting them to a song is; they never pay. Back from it, the flight with Share open. -->
-        <PlusMoment v-else-if="askAlong" :title="t('kite.share.singAlong')" :text="flight.guests ? t('kite.share.singAlongPlus') : t('kite.share.singAlongPlusAccount')" from="invite_friend" :next="flight.back + '&share=1'" price @close="notAlong" />
-        <Modal v-else :title="title ? t('share.titleOf', { title }) : t('share.title')" :title-is-content="!!title" wide :dismissable="stage !== 'working' && videoState !== 'filming'" @close="$emit('close')">
+        <PlusMoment v-else-if="askAlong" :title="t('kite.share.singAlong')" :text="flight.guests ? t('kite.share.singAlongPlus') : t('kite.share.singAlongPlusAccount')" from="flight_friends" :next="backWith('flight_friends')" price @close="notAlong" />
+        <Modal v-else :title="title ? t('share.titleOf', { title }) : t('share.title')" :title-is-content="!!title" :wide="!flight || !account.me || stage === 'video'" :wider="!!flight && !!account.me && stage !== 'video'" :dismissable="stage !== 'working' && videoState !== 'filming'" @close="$emit('close')">
+            <span v-if="flight" hidden data-flight-share></span><!-- its sheet is torn (css/input.css) -->
             <!-- A guest: the way on is a real button, and sign-up keeps the reason (onboarding review 2, 9). -->
-            <div v-if="!account.me" class="space-y-4" data-share-guest>
+            <FlightGuest v-if="!account.me && flight" :seen="flight.seen" :line="giftLine" :film="!!flight.film && !selfHosted()" @make="signIn" />
+            <div v-else-if="!account.me" class="space-y-4" data-share-guest>
                 <p class="text-cream">{{ t('share.signIn') }}</p>
                 <a href="/signin?mode=signup&for=share" class="btn-primary" data-share-signup @click.prevent="signIn">{{ t('share.makeAccount') }}</a>
+            </div>
+
+            <!-- A flight, before its link (Hillel's own design, 2026-12-23): what friends will see, its title, and the link to make, or the earlier one to update. First on a phone, beside the form from there up. -->
+            <div v-else-if="flight && ['choose', 'working', 'error'].includes(stage)" class="grid gap-4 md:grid-cols-[1.3fr_1fr] md:gap-x-8" data-flight-new>
+                <FlightCard class="md:order-2" :seen="flight.seen" :title="shownName" :name="sharerName" :badge="badgeShown" :facts="factsLine" :choir="!!flight.choir" />
+                <form v-if="stage === 'choose'" class="flex min-w-0 flex-col gap-3 md:gap-4" data-share @submit.prevent="share(before?.id)">
+                    <div>
+                        <label class="mb-1.5 block font-semibold text-cream" for="share-title">{{ t('kite.share.name') }}</label>
+                        <input id="share-title" v-model="name" v-from-its-start="name" maxlength="60" class="input w-full" style="min-height: 48px; border: 2px solid #a8998a; border-radius: 14px; background: #fffbf3;" :placeholder="songTitle" autocomplete="off" translate="no" />
+                    </div>
+                    <Switch v-if="badgeOffered()" :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('kite.share.badgeHint')" data-share-badge @change="setPlusBadge" />
+                    <div class="mt-auto flex flex-col gap-3 border-t border-line pt-3 md:gap-4 md:pt-4">
+                        <p v-if="before" style="text-wrap: pretty;" class="text-cream" data-shared-before><strong>{{ t('kite.share.before', { date: formatDate(before.createdAt) }) }}</strong> {{ t('kite.share.beforeWhat') }}</p>
+                        <!-- Until it's known whether there's an earlier link, nothing to press that would change under the finger. -->
+                        <div class="flex gap-2.5 max-[21rem]:flex-col">
+                            <button type="submit" class="btn-primary min-w-0 flex-[1.2] px-3 leading-tight" style="min-height: 48px;" :disabled="!looked" :aria-busy="!looked" :data-share-update="before ? '' : null" :data-share-create="before ? null : ''">{{ before ? t('share.useThat') : t('share.createLink') }}</button>
+                            <button v-if="before" type="button" class="btn-secondary min-w-0 flex-1 px-3 leading-tight" style="min-height: 48px;" data-share-create @click="share()">{{ t('kite.share.newLink') }}</button>
+                        </div>
+                        <p data-ui="facts" class="text-sm text-muted" style="text-wrap: pretty;">{{ t('kite.share.anyone') }}</p>
+                        <p v-if="realVoice" class="text-sm text-cream" data-share-real-voice>{{ t('ownChoir.share.realVoice') }}</p>
+                        <!-- Their video needs no link, and makes none. Not here where this browser can't make one. -->
+                        <button v-if="flight.film" type="button" class="-my-2 self-start text-start font-semibold text-cream underline underline-offset-4" style="min-height: 44px;" data-share-just-video @click="toVideo">{{ t('kite.share.justVideo') }}</button>
+                    </div>
+                </form>
+                <FlightMaking v-else-if="stage === 'working'" :words="t('kite.share.making')" :at="stepAt" :of="stepCount" />
+                <div v-else class="flex flex-col justify-center gap-4 py-4" data-share-failed>
+                    <p class="text-cream" role="alert">{{ error }}</p>
+                    <div class="flex flex-wrap gap-2.5"><button type="button" class="btn-primary" data-share-retry @click="share(trying)">{{ t('common.tryAgain') }}</button><button type="button" class="btn-secondary" @click="stage = 'choose'">{{ t('common.back') }}</button></div>
+                </div>
+            </div>
+
+            <!-- A flight's link, made, at one side; its video at the other, or its video alone when that's all they came for. Once it's made here nobody can hear it but whoever it's sent to, so it needs no link. -->
+            <div v-else-if="flight && (stage === 'video' || (stage === 'done' && harmony.status === 'ready'))" class="grid items-start gap-x-6 gap-y-4" :style="{ gridTemplateColumns: stage === 'video' ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))' }" ref="sides" data-flight-sides>
+                <div v-if="stage === 'done'" class="flex flex-col gap-4" data-share-done>
+                    <p class="text-muted" role="status">{{ t('kite.share.done') }} <span v-if="singAlong === 'on'" data-sing-along="on">{{ t('kite.share.singAlongOn') }}</span></p>
+                    <FlightLink :url="harmony.pageUrl" :sms="smsLink" :mail="mailLink" :x="xLink" :bluesky="blueskyLink" :can-share="canShare" @copy="copy(harmony.pageUrl)" @more="nativeShare" />
+                    <!-- Friends singing along with it takes its singer's Plus (behind plus_teams): asked for here only, never on the way to a plain link. -->
+                    <button v-if="singAlong === 'plus'" type="button" class="btn-secondary gap-2" data-sing-along="plus" @click="askAlong = true">{{ t('kite.share.singAlong') }}<span class="chip-accent">{{ t('home.plus') }}</span></button>
+                    <p v-if="harmony.titleHeld" class="text-sm text-muted">{{ t('share.titleHeld') }}</p>
+                    <GiftSection v-if="gift" :kind="gift" :title="giftSong" :url="giftUrl" :line="giftLine" :look="look" :open="giftOpen" />
+                    <ChoirGalleryRow v-if="galleryRequest" inline :request="galleryRequest" :song="songTitle" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (galleryRequest.gallery = item)" />
+                </div>
+                <!-- One video: the flight, words and all. Nothing to choose (Hillel, 2026-12-23), and nothing here where this browser can't make it. -->
+                <FlightFilm v-if="flight.film" style="grid-row: span 2;" :seen="flight.seen" :line="giftLine" :time="filmTime" :access="access" :busy="!!videoState" @make="makeFilm">
+                    <p v-if="videoState === 'ready'" class="mb-3 font-semibold text-cream" role="status">{{ t('kite.video.ready') }}</p>
+                    <VideoMade ref="film" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @saved="given" @leave="videoState = null" @retry="makeFilm" />
+                </FlightFilm>
+                <!-- Last, on a phone too: under the video, never between the link and it. Beside each other, at the foot of the link's side. -->
+                <button v-if="stage === 'done'" type="button" class="self-end justify-self-start font-semibold text-bad" style="min-height: 44px;" :disabled="videoState === 'filming'" data-share-stop @click="stop">{{ t('share.stop') }}</button>
+                <button v-if="stage === 'video'" type="button" class="justify-self-start font-semibold text-cream underline underline-offset-4" style="min-height: 44px;" :disabled="videoState === 'filming'" data-share-back @click="stage = 'choose'">{{ t('kite.share.backToLink') }}</button>
             </div>
 
             <form v-else-if="stage === 'choose'" class="space-y-5" data-share @submit.prevent="share()">
                 <!-- What they'll see: the title (edit it in place), the parts, the length -->
                 <div class="flex items-center gap-4 rounded-tile bg-(--fill) p-4">
-                    <span class="flex size-14 shrink-0 flex-col justify-center gap-1 rounded-xl bg-raised px-2.5" aria-hidden="true"><Icon v-if="flight" name="plane" :size="28" class="mx-auto text-accent" /><template v-else><span v-for="(p, i) in shownParts" :key="i" class="block h-1 rounded-full" :style="{ background: p.color, width: (90 - i * 15) + '%' }"></span></template></span>
+                    <span class="flex size-14 shrink-0 flex-col justify-center gap-1 rounded-xl bg-raised px-2.5" aria-hidden="true"><span v-for="(p, i) in shownParts" :key="i" class="block h-1 rounded-full" :style="{ background: p.color, width: (90 - i * 15) + '%' }"></span></span>
                     <div class="min-w-0 flex-1">
                         <label class="sr-only" for="share-title">{{ t('share.name') }}</label>
                         <input id="share-title" v-model="name" v-from-its-start maxlength="120" class="w-full rounded-lg border border-transparent bg-transparent px-1 -mx-1 text-lg font-bold text-cream outline-none placeholder:text-muted hover:border-line focus:border-accent" :placeholder="t('project.untitled')" translate="no" />
@@ -157,27 +204,20 @@ export const ShareSheet = {
                         <button v-for="p in parts" :key="p.id" type="button" role="radio" :aria-checked="partId === p.id ? 'true' : 'false'" class="filter-chip gap-2" @click="partId = p.id"><span class="size-2.5 rounded-full ring-1 ring-current/30" :style="{ background: p.color }" aria-hidden="true"></span><span translate="no">{{ p.name }}</span></button>
                     </div>
                 </fieldset>
-                <Switch v-if="!flight" :on="polish" :label="t('polish.name')" :hint="t('share.polishedHint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" @change="polish = $event" />
+                <Switch :on="polish" :label="t('polish.name')" :hint="t('share.polishedHint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" @change="polish = $event" />
                 <!-- Show my Plus badge (docs/plus-value-plan.md, feature 11): the account's own choice, as in Settings, saved at once. -->
                 <Switch v-if="badgeOffered()" :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('badge.hint')" class="rounded-2xl border border-line py-2 pe-2 ps-4" data-share-badge @change="setPlusBadge" />
-                <p data-ui="facts" class="flex gap-2.5 text-sm text-muted"><Icon name="info" :size="18" class="mt-0.5 shrink-0" />{{ flight ? t('kite.share.anyone') : t('share.anyone') }}</p>
+                <p data-ui="facts" class="flex gap-2.5 text-sm text-muted"><Icon name="info" :size="18" class="mt-0.5 shrink-0" />{{ t('share.anyone') }}</p>
                 <p v-if="realVoice" class="text-sm text-cream" data-share-real-voice>{{ t('ownChoir.share.realVoice') }}</p>
                 <div v-if="before" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-cream" data-shared-before>
                     <span>{{ t('share.sharedBefore', { when: timeAgo(before.createdAt) }) }}</span>
                     <button type="button" class="btn-secondary btn-sm" data-share-update @click="useBefore">{{ t('share.useThat') }}</button>
                 </div>
-                <!-- A flight's video needs no link: it's made and kept here, and nobody can hear it but whoever it's sent to. -->
-                <FilmRow v-if="flight?.film" :time="filmTime" :plus="plus" @make="saveVideo" />
                 <div class="flex justify-end gap-3 border-t border-line pt-4">
                     <button type="button" class="btn-secondary" @click="$emit('close')">{{ t('common.cancel') }}</button>
                     <button type="submit" class="btn-primary">{{ t('share.createLink') }}</button>
                 </div>
             </form>
-
-            <div v-else-if="stage === 'film'" class="space-y-4" data-share-filming>
-                <p v-if="videoState === 'ready'" class="font-semibold text-cream" role="status">{{ t('kite.video.ready') }}</p>
-                <VideoMade v-if="videoState" ref="film" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @leave="leaveVideo" @retry="makeFilm" />
-            </div>
 
             <div v-else-if="stage === 'working'" class="space-y-3" role="status">
                 <p class="text-cream">{{ t(STEPS[step] ?? STEPS.saving) }}</p>
@@ -195,7 +235,7 @@ export const ShareSheet = {
             </div>
 
             <div v-else-if="stage === 'done'" class="space-y-5" data-share-done>
-                <p class="font-semibold text-cream">{{ flight ? t('kite.share.done') : harmony.visibility === 'private' ? t('share.donePrivate') : t('share.done') }}</p>
+                <p class="font-semibold text-cream">{{ harmony.visibility === 'private' ? t('share.donePrivate') : t('share.done') }}</p>
                 <template v-if="harmony.visibility === 'unlisted'">
                     <!-- The link is the result: big Copy, then the ways to send it -->
                     <div class="flex gap-2"><div class="relative min-w-0 flex-1"><input :value="harmony.pageUrl" readonly class="input pe-[46px]" :aria-label="t('share.link')" @focus="$event.target.select()" /><Icon name="lock" :size="18" class="input-icon end-4" /></div><button type="button" class="btn-primary" @click="copy(harmony.pageUrl)">{{ t('share.copy') }}</button></div>
@@ -206,12 +246,8 @@ export const ShareSheet = {
                         <a :href="xLink" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-sm">{{ t('share.postX') }}</a>
                         <a :href="blueskyLink" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-sm">{{ t('share.postBluesky') }}</a>
                     </div>
-                    <!-- A flight's link also lets friends sing along with it, while its singer has Plus (behind plus_teams): asked for here only, never on the way to a plain link. -->
-                    <p v-if="singAlong === 'on'" class="text-sm text-cream" data-sing-along="on">{{ t('kite.share.singAlongOn') }}</p>
-                    <button v-else-if="singAlong === 'plus'" type="button" class="btn-secondary btn-sm gap-2" data-sing-along="plus" @click="askAlong = true">{{ t('kite.share.singAlong') }}<span class="chip-accent">{{ t('home.plus') }}</span></button>
                     <p v-if="harmony.titleHeld" class="text-sm text-muted">{{ t('share.titleHeld') }}</p>
-                    <!-- Never on a flight: it was just said to be for whoever has the link, and most who share one came to play. -->
-                    <div v-if="!flight" class="space-y-2">
+                    <div class="space-y-2">
                         <!-- Featuring is for adults (the server refuses it otherwise: 403 adult_required). -->
                         <label v-if="account.me?.isAdult" class="check-row"><input type="checkbox" class="checkbox" :checked="!!harmony.mayFeature" aria-describedby="share-guides" @change="feature($event)" /><span>{{ t('share.feature') }}<span class="block text-xs text-muted">{{ t('share.featureHint') }}</span></span></label>
                         <p id="share-guides" class="flex gap-2 rounded-2xl bg-raised p-3 text-sm text-cream"><Icon name="info" :size="18" class="mt-0.5 shrink-0 text-accent" /><span>{{ t('share.guides') }} <a href="/legal/terms" target="_blank" rel="noopener" class="link">{{ t('share.guidesTerms') }}</a></span></p>
@@ -221,12 +257,7 @@ export const ShareSheet = {
                 </template>
                 <!-- An AI choir song's whole link: Add to the gallery, one switch, its consent in place. -->
                 <ChoirGalleryRow v-if="galleryRequest" inline :request="galleryRequest" :song="songTitle" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (galleryRequest.gallery = item)" />
-                <!-- A flight has one video: the flight, words and all. Nothing to choose (Hillel, 2026-12-23), and nothing here where this browser can't make it. -->
-                <template v-if="flight">
-                    <FilmRow v-if="flight.film && !videoState" :time="filmTime" :plus="plus" @make="makeFilm" />
-                    <VideoMade v-else-if="videoState" ref="film" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @leave="leaveVideo" @retry="makeFilm" />
-                </template>
-                <section v-else class="space-y-3 border-t border-line pt-4" aria-labelledby="video-heading">
+                <section class="space-y-3 border-t border-line pt-4" aria-labelledby="video-heading">
                     <h3 id="video-heading" class="font-semibold text-cream">{{ t('share.video.title') }}</h3>
                     <p class="text-sm text-muted">{{ t('share.video.hint') }}</p>
                     <template v-if="!videoState">
@@ -258,7 +289,7 @@ export const ShareSheet = {
                         <div class="h-1.5 overflow-hidden rounded-full bg-raised"><div class="h-full rounded-full bg-part-4 transition-[width]" :style="{ width: Math.round((video?.progress ?? 0) * 100) + '%' }"></div></div>
                     </div>
                     <Notice v-else-if="videoState === 'failed'" tone="bad">{{ t('share.video.failed') }}</Notice>
-                    <VideoMade v-else ref="film" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @leave="leaveVideo" @retry="makeFilm" />
+                    <VideoMade v-else ref="film" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @leave="videoState = null" @retry="makeFilm" />
                 </section>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                     <button v-if="harmony.visibility === 'unlisted'" type="button" class="btn-ghost btn-sm text-bad" @click="stop">{{ t('share.stop') }}</button>
@@ -268,6 +299,10 @@ export const ShareSheet = {
         </Modal>`,
     computed: {
         plus: () => isPlus(),
+        /** Whether this flight's video may be made: 'owned', 'free' (their first) or 'locked' (js/flight-given.js). */
+        access() {
+            return filmAccess(this.flight?.takeId);
+        },
         /** Where Plus brings them back: this page. */
         here: () => location.pathname + location.search,
         /** This share's parts as they were sent, for the video's preview; null for a link made earlier. */
@@ -322,12 +357,28 @@ export const ShareSheet = {
             url.searchParams.set('ref', 'gift');
             return url.toString();
         },
+        /** Which step of making the link it's at, from 0, of how many. */
+        stepAt() {
+            return Math.max(0, Object.keys(STEPS).indexOf(this.step));
+        },
+        stepCount: () => Object.keys(STEPS).length,
+        /** A flight's title as its page will have it: as typed, or the song's own. */
+        shownName() {
+            return this.name.trim() || this.songTitle || t('project.untitled');
+        },
+        /** Who it says sang it: their name, or, with a hidden profile, what the page says then (server/lang/en/sharing.php). */
+        sharerName: () => (account.me?.hideProfile || !account.me?.name ? t('kite.share.anonymous') : account.me.name),
+        /** Whether the Plus badge stands by it there. */
+        badgeShown: () => badgeOffered() && account.me.showPlusBadge !== false,
+        factsLine() {
+            const { stars, rings, seconds } = this.flight;
+            return t('kite.share.facts', { caught: stars, rings, length: formatTime(seconds) });
+        },
         shownParts() {
             return this.what === 'part' ? this.parts.filter((p) => p.id === this.partId) : this.parts;
         },
         /** "Four-part harmony · 0:37 · polished". */
         previewLine() {
-            if (this.flight) return [t('kite.end.stars', { stars: this.flight.stars, rings: this.flight.rings }), formatTime(this.flight.seconds), this.flight.choir ? t('kite.choir.with') : null].filter(Boolean).join(' · ');
             const kind = this.what === 'part' ? this.parts.find((p) => p.id === this.partId)?.name ?? '' : t('share.kind', { count: this.parts.length });
             return [kind, formatTime(session.contentLength || 0), this.polish ? t('share.polishedTag') : null].filter(Boolean).join(' · ');
         },
@@ -367,9 +418,24 @@ export const ShareSheet = {
         if (!account.me) return;
         // A choir song's: its gallery row needs the song as ownChoir has it (loaded already when Share came from its page).
         if (session.project?.choir?.requestId && !ownChoir.data) loadOwnChoir().catch((error) => console.warn('The choir songs did not load', error));
-        this.earlier = await sharedFrom(session.project.id).catch(() => []);
+        const links = sharedFrom(session.project.id).catch(() => []);
+        // A flight's window waits a moment for it, as an earlier link changes its buttons; one that comes later than that is left for the next opening.
+        const known = this.flight ? await Promise.race([links, new Promise((resolve) => setTimeout(resolve, 2500, []))]) : await links;
+        this.earlier = known;
+        // Its link's own title to begin with, unless they've begun on one: updating it never drops the name it had.
+        if (this.flight && this.before?.title && this.name === this.title) this.name = this.before.title;
+        this.looked = true;
     },
     methods: {
+        /** The way back to this flight once Plus is on, Share open: named, as the address may no longer say which flight it is; `reason` is what it was for, counted there. */
+        backWith(reason) {
+            return `${this.flight.back}&share=1&plus=${reason}`;
+        },
+        /** Only the video: its own panel, as beside a link, and no link made. */
+        toVideo() {
+            this.stage = 'video';
+            this.$nextTick(() => this.$refs.sides?.querySelector('[data-save-video]')?.focus());
+        },
         notAlong() {
             this.askAlong = false;
             this.alongLater = true;
@@ -384,11 +450,14 @@ export const ShareSheet = {
             const earlier = typeof replaces === 'string' && this.before?.id === replaces ? this.before : null;
             this.stage = 'working';
             this.error = null;
+            this.step = null;
+            this.trying = earlier?.id ?? null;
             try {
                 if (!this.flight) prefs.polish = this.polish;
                 // A flight is one part's take: only that part's singers are in it, whatever else the song has.
                 const partId = this.flight || this.what === 'part' ? this.partId : null;
-                this.harmony = await shareProject({ title: earlier ? earlier.title : this.name, visibility: 'unlisted', partId, room: this.polish ? prefs.room ?? 'small' : null, replaces: earlier?.id ?? null, flight: this.flight }, (step) => (this.step = step));
+                this.harmony = await shareProject({ title: this.flight ? this.shownName : earlier ? earlier.title : this.name, visibility: 'unlisted', partId, room: this.polish ? prefs.room ?? 'small' : null, replaces: earlier?.id ?? null, flight: this.flight }, (step) => (this.step = step));
+                if (this.flight && !earlier) count('flight_link');
                 this.$emit('linked', true, this.harmony.id);
                 this.stage = 'done';
             } catch (error) {
@@ -448,9 +517,13 @@ export const ShareSheet = {
             event.target.checked = true;
             this.videoPlus = 'video_mark';
         },
-        /** A flight's video: Plus's, and made here; nothing awaited before it, as its sound begins in the tap. */
+        /** The video is theirs now, saved or shared: a flight's may have been the free one. */
+        given() {
+            if (this.flight) return filmGiven(this.flight.takeId);
+        },
+        /** A flight's video: the first one free, then Plus's, and made here; nothing awaited before it, as its sound begins in the tap. */
         async makeFilm() {
-            if (!this.plus) {
+            if (this.access === 'locked') {
                 this.videoPlus = 'video_flight';
                 return;
             }
@@ -466,20 +539,10 @@ export const ShareSheet = {
                 count('flight_video');
             } catch (error) {
                 if (error?.name !== 'AbortError') console.error('The flight\'s video was not made', error);
-                if (error?.name === 'AbortError') this.leaveVideo();
-                else this.videoState = 'failed';
+                this.videoState = error?.name === 'AbortError' ? null : 'failed';
             } finally {
                 this.filming = null;
             }
-        },
-        /** The video by itself, with no link made: from the first step, and back to it. */
-        saveVideo() {
-            if (this.plus) this.stage = 'film';
-            return this.makeFilm();
-        },
-        leaveVideo() {
-            this.videoState = null;
-            if (this.stage === 'film') this.stage = 'choose';
         },
         letVideoGo() {
             if (this.video?.blob) URL.revokeObjectURL(this.video.url);
@@ -512,9 +575,11 @@ export const ShareSheet = {
                 const file = new File([blob], this.fileName, { type: 'video/mp4' });
                 if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: this.titled });
                 else window.open(this.video.url, '_blank', 'noopener');
+                this.given();
             } catch (error) {
                 if (error?.name === 'AbortError') return; // they closed the share menu
                 window.open(this.video.url, '_blank', 'noopener');
+                this.given();
             }
         },
         /** The singer's yes (or no) to Stackapella featuring it on our own X and Bluesky. */

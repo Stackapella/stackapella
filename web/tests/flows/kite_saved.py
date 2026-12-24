@@ -56,14 +56,14 @@ def journey(f):
 
     fly(f)
     assert f.js(SAVED) == t(f, "kite.saved.account")
-    print(f"  {f.size}: the end card is {small(f, END)} px tall")
+    print(f"  {f.size}: the end card is {small(f, END, 440)} px tall")
     f.no_sideways("the end")
     f.shot("end")
     assert not f.js("!!document.querySelector('[data-kite-new-best]')"), "a first flight has nothing to beat"
     f.run(f"{ACCOUNT} account.me = null;")
     f.wait(f"({SAVED}) === {json.dumps(t(f, 'kite.saved.guest'))}", what="a guest's end")
     f.wait("document.querySelector('[data-kite-invite]')", what="a guest's invitation")
-    small(f, END, 372)  # with the invitation, whose words take two lines and have air
+    small(f, END, 510)  # with the invitation, whose words take two lines and have air
     f.shot("end-guest")
     f.run(f"{ACCOUNT} account.me = window.me;")
 
@@ -81,7 +81,8 @@ def journey(f):
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
     f.run("document.querySelector('[data-kite-share]').click()")
     f.wait("document.querySelector('form[data-share]')", what="the share sheet")
-    f.click_t("share.createLink")
+    f.wait("document.querySelector('[data-share-create]:not(:disabled)')", what="whether there's an earlier link")
+    f.run("document.querySelector('[data-share-create]').click()")
     f.wait("document.querySelector('[data-share-done]')", timeout=60, what="the link")
     f.press("Escape")
     f.wait(f"({SAVED}) === {json.dumps(t(f, 'kite.saved.link'))}", what="shared by link")

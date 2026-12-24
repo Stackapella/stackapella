@@ -1,6 +1,7 @@
 // The service worker serves the app shell for every app address, so a screen opens offline. Its
 // APP_ROUTE must cover every route the router knows (5d's offline flow found /groups and /contact
 // left out); a new route without a sample here fails this test.
+import { FREE_SONGS } from '/js/templates.js';
 import { assert, test } from './harness.js';
 
 const SAMPLES = {
@@ -53,4 +54,16 @@ test('sw: /?landing goes to the server (the landing, on one host), never the app
     assert(shell('/'), '/ is the app shell');
     assert(shell('/?app'), '/?app is the app shell');
     assert(shell('/p/abc?landing'), 'only / is the landing');
+});
+
+test('sw: every free song is kept for offline, and its file is really there (the content pin has it: .do/content.lock)', async () => {
+    const sw = await (await fetch('/sw.js')).text();
+    const { templates } = await (await fetch('/templates/index.json')).json();
+    for (const id of FREE_SONGS) {
+        const file = `/templates/${id}.json`;
+        assert(sw.includes(`'${file}'`), `sw.js doesn't keep ${file}`);
+        const found = await fetch(file);
+        assert(found.ok && (await found.json().catch(() => null))?.id === id, `${file} is in sw.js but not in the content: its pin must move with it`);
+        assert(templates.includes(id), `${id} isn't in /templates/index.json: the content's pin must move with it`);
+    }
 });

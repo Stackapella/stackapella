@@ -6,6 +6,7 @@ export const HEARD = 0.3; // at its loudest, against a part's own level: under a
 const FULL = 2; // rings as open as this, or wider: all of it
 const GONE = 1.3; // and as closed as this: none
 export const MOVES = 2; // half steps a singer's key may move to have a real voice
+export const NEIGHBOR = 1; // and with no tune under them (a speaker, or closed rings), where she's only heard with them afterward: the note they hum, or the one beside it
 
 /** How loud the tune is for rings as open as `open` (flight-reach.js); 0 when they're a good singer's, or there's no such thing. */
 export const guideFor = (open) => (open === null ? 0 : HEARD * Math.min(1, Math.max(0, (open - GONE) / (FULL - GONE))));
@@ -13,12 +14,12 @@ export const guideFor = (open) => (open === null ? 0 : HEARD * Math.min(1, Math.
 /**
  * The key to fly in, near the one their note asks for: `wanted` half steps from the song's own, `keys` the ones a real voice sang it in, `part` its range as
  * written and `range` the singer's own when the app has it. One octave from a recorded key is that key: it's the same song, the voice an octave away. Too far, or past
- * what they can sing, and it's the key they asked for.
+ * what they can sing, and it's the key they asked for. `most`: how far it may move.
  */
-export function nearestKey(wanted, keys, { part, range = null }) {
+export function nearestKey(wanted, keys, { part, range = null, most = MOVES }) {
     const near = keys
         .map((key) => key + 12 * Math.round((wanted - key) / 12))
-        .filter((key) => Math.abs(key - wanted) <= MOVES && (!range || (part.low + key >= Math.min(range.low, part.low + wanted) && part.high + key <= Math.max(range.high, part.high + wanted))))
+        .filter((key) => Math.abs(key - wanted) <= most && (!range || (part.low + key >= Math.min(range.low, part.low + wanted) && part.high + key <= Math.max(range.high, part.high + wanted))))
         .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || a - b);
     return near[0] ?? wanted;
 }

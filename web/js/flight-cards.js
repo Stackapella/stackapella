@@ -30,14 +30,15 @@ export function goes(el, done = () => {}) {
 
 /**
  * The end card waits for the win (`afterWin`), or comes at once where there's none (`now`). A tap or a key before that brings it: nobody waits for
- * a button. `waited()`: the flight is over and its card isn't there yet; `show()`: brings it, and the focus with it.
+ * a button. `waited()`: the flight is over and its card isn't there yet; `show(hurried)`: brings it, and the focus with it; `hurried` when it was asked for, not waited for.
  */
 export function endCard({ waited, show }) {
     let timer = 0;
-    function now() {
+    function come(hurried) {
         clearTimeout(timer);
-        if (waited()) show();
+        if (waited()) show(hurried);
     }
+    const now = () => come(true);
     return {
         now,
         /** `left()`: the seconds of the win still to be seen by the picture's own clock, where its rings are counted first (flight-count.js): slow on a slow phone. */
@@ -48,7 +49,7 @@ export function endCard({ waited, show }) {
             const wait = (seconds) => (timer = setTimeout(() => { // for the card, never audio
                 const more = left?.() ?? 0;
                 if (more > 0.02 && performance.now() - from < (first + LATE) * 1000) wait(more);
-                else now();
+                else come(false);
             }, seconds * 1000));
             const first = left?.() ?? WIN_FIRST / 1000;
             wait(first);

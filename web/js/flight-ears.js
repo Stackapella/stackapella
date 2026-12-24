@@ -13,10 +13,9 @@ const LOST = 5; // a clock that jumps further than this (another song, a page as
 
 /**
  * The steps due by `now` (seconds, on whichever clock the caller keeps): `due(now)` gives the times to step at, STEP apart, oldest
- * first: one on most frames at 60 a second, none on some of a faster screen's, several after a late one.
+ * first: one on most frames at 60 a second, none on some of a faster screen's, several after a late one. `at`: the last step there was, to go on from.
  */
-export function pacer() {
-    let at = null;
+export function pacer(at = null) {
     return {
         due(now) {
             if (at === null || now < at - 1 || now - at > LOST) {

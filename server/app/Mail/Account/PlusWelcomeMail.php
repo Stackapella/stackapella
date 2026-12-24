@@ -19,8 +19,8 @@ final class PlusWelcomeMail extends AccountMail
 {
     /** The groups the rest is shown in, each item in its group's order. */
     private const GROUPS = [
-        'take' => ['tracks', 'mixes', 'stems'],
-        'sing' => ['together', 'together_seats'],
+        'take' => ['tracks', 'mixes', 'stems', 'flights'],
+        'sing' => ['together', 'together_seats', 'flight_friends'],
         'make' => ['parts', 'private', 'choir', 'storage'],
     ];
 
@@ -46,7 +46,7 @@ final class PlusWelcomeMail extends AccountMail
     }
 
     /** An item's lead: inviting friends has one, whichever of its two words the account gets. */
-    private static function leadOf(string $item): string
+    public static function leadOf(string $item): string
     {
         return $item === 'together_seats' ? 'together' : $item;
     }

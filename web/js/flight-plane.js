@@ -485,6 +485,11 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 mesh.visible = ribbon.visible = on;
             },
 
+            /** Its streamer as if it had only now come out: it can't be towed backwards. */
+            untow() {
+                towed.reset();
+            },
+
             /** As if it had only now come into the air (a flight joined halfway). */
             reset() {
                 drawn.y = null;

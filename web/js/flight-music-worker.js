@@ -8,7 +8,7 @@ self.onmessage = ({ data: { id, keys, job } }) => {
     if (keys) return hands.keys(keys);
     try {
         const made = hands.make(job);
-        self.postMessage({ id, made }, [...(made.music?.samples ?? []), ...(made.voice ? [made.voice] : [])].map((samples) => samples.buffer));
+        self.postMessage({ id, made }, [...(made.music?.samples ?? []), ...(made.voice ? [made.voice] : []), ...(made.her?.samples ?? [])].map((samples) => samples.buffer));
     } catch (error) {
         self.postMessage({ id, error: error?.message ?? String(error) });
     }

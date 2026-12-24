@@ -569,7 +569,7 @@ export const SettingsView = {
         /** "One more before you hit the limit." */
         /**
          * The free plan's allowances as rows (usage.show's allowances; each limit null with Plus, so a Plus account has none):
-         * learning tracks' free song, mixes, your songs, parts on each of your own songs, the AI choir's free song (only while it's on for them), and private
+         * learning tracks' free song, mixes, a flight's video, your songs, parts on each of your own songs, the AI choir's free song (only while it's on for them), and private
          * arrangements.
          */
         freeRows() {
@@ -583,6 +583,7 @@ export const SettingsView = {
                 rows.push({ key: 'tracks', label: t('settings.free.tracks'), value: song ? t('settings.free.tracksSong', { song }) : t('settings.free.tracksNone') });
             }
             if (a.mixes?.limit != null) rows.push({ key: 'mixes', label: t('settings.free.mixes'), value: of(a.mixes) });
+            if (a.flightVideo?.limit != null) rows.push({ key: 'flightVideo', label: t('settings.free.flightVideo'), value: of(a.flightVideo) });
             if (a.songs?.limit != null) rows.push({ key: 'songs', label: t('settings.free.songs'), value: of(a.songs) });
             // Parts on your own songs, 2 on each (part_limit): an allowance per song, so no count of used.
             if (a.parts?.limit != null) rows.push({ key: 'parts', label: t('settings.free.parts'), value: t('settings.free.partsEach', { limit: formatNumber(a.parts.limit) }) });

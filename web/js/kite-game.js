@@ -32,6 +32,9 @@ import { beatsPerBar, lengthBeats } from './theory.js';
 
 export const WINDS = { breezy: CLOSEST, steady: 0.8, still: 0.5 }; // a ring's reach either side of its note, in semitones
 export const STEADY = 0.35; // semitones either side of the note that count as held steady
+const [ON_NOTE, NEARLY] = [0.5, 1.5]; // semitones from the note: in tune, and too far to count toward it; between them it counts by how near (as js/scoring.js does)
+const TOLD = 2; // seconds sung, at the least, for that to be said
+const ARRIVES = 0.2; // seconds into a note before the way to it stops being forgiven
 export const GLOW_SECONDS = 0.5; // held steady this long, the streamers glow
 export const DRIFT = 2.5; // semitones a second the plane sinks in silence, inside a phrase
 export const GLIDE_SECONDS = 0.08; // the plane's easing toward the sung pitch
@@ -72,24 +75,44 @@ export const tuneOf = (template) => template.parts.find((part) => part.melody) ?
 /** The line a flight follows: the part named by `key`, else the tune. */
 const lineOf = (template, key) => (key && template.parts.find((part) => part.key === key)) || tuneOf(template);
 
+const LEAST = 41; // F2: a hum under it is a growl or a creak, whoever made it
 /**
- * The key from the singer's own note (`sung`, MIDI): their note about 40% up the line's span (`part`, else the tune), and never more than 8
- * semitones under its top. A high note with no range: the top at most 4 over it. With a saved range (`{ low, high }`)
- * as the guardrail: the nearest shift that fits it, unless that is more than 3 semitones from the note's, when the range
- * wins (a nervous note). Returns the semitones to move the song by.
+ * What a voice that hums `sung` as its low, easy starting note can be asked for: from a fourth under it to a top that depends on how high it hums, since that's all
+ * there is to tell a voice by. A man's easy low note (C3) gets to E4, a woman's (A3) to B flat 4, a child's (C4 and over) to C5, and nobody is asked for more than that untried.
+ */
+export const reachFrom = (sung) => ({ low: Math.min(55, Math.max(LEAST, Math.round(sung) - 5)), high: Math.min(72, Math.max(64, Math.round(65 + ((sung - 50) * 2) / 3))) });
+
+/** How far from the note they hummed a start is felt to be: each half step counts, and an octave is the same note again, so it's nearer than a fifth. */
+const surprise = (d) => Math.min(...[-24, -12, 0, 12, 24].map((octave) => Math.abs(octave) / 2 + Math.abs(d - octave)));
+
+/** The move of a line `{ first, low, high }` that starts nearest `sung` and stays in `reach`, of those `can` allows; when none does, the one that goes least past it. */
+function startNear(sung, { first, low, high }, reach, can = () => true) {
+    let best = null;
+    for (let d = -30; d <= 30; d++) {
+        const shift = Math.round(sung) - first + d;
+        if (!can(shift)) continue;
+        const past = Math.max(0, reach.low - (low + shift)) + Math.max(0, high + shift - reach.high);
+        const cost = [past, surprise(d), d];
+        const at = best ? cost.findIndex((value, i) => value !== best.cost[i]) : 0;
+        if (at >= 0 && (!best || cost[at] < best.cost[at])) best = { shift, cost };
+    }
+    return best;
+}
+
+const spanOf = (template, part) => {
+    const line = lineOf(template, part);
+    return { ...line.range, first: line.guide.notes.find((note) => Number.isFinite(note.pitch)).pitch };
+};
+
+/**
+ * The key from the note they hummed (`sung`, MIDI): the line (`part`, else the tune) starts on it (Hillel, 2026-12-23: "they should hum the starting note"). When that
+ * would take it higher or lower than a voice like theirs goes (`reachFrom`), or out of the range the app has for them (`{ low, high }`, the stronger rule), it
+ * starts as near as it can, or an octave away when that's nearer the same thing. Returns the semitones to move the song by.
  */
 export function keyFromNote(template, sung, { range = null, part = null } = {}) {
-    const { low, high } = lineOf(template, part).range;
-    const span = high - low;
-    let shift = Math.round(sung - (low + 0.4 * span));
-    shift = Math.min(shift, Math.round(sung) + 8 - high);
-    if (!range && sung >= 70) shift = Math.min(shift, Math.round(sung) + 4 - high);
-    if (!range) return shift;
-    for (const d of [0, 1, -1, 2, -2, 3, -3]) {
-        if (low + shift + d >= range.low && high + shift + d <= range.high) return shift + d;
-    }
-    const fit = octaveFit(range, { low, high });
-    return fit ? fit.octave + fit.transpose : shift;
+    const near = startNear(sung, spanOf(template, part), range ?? reachFrom(sung));
+    const fit = range && near.cost[0] > 0 ? octaveFit(range, lineOf(template, part).range) : null;
+    return fit ? fit.octave + fit.transpose : near.shift;
 }
 
 /** The key without a note: the saved range's fit, or the song's own. */
@@ -296,10 +319,10 @@ const firstOf = (course) => Math.max(startOf(course), course.notes[course.only?.
 
 /**
  * The count-in's number at `beat`, counting up with its clicks as Sing's does ("1 2 3", "1 2 3 4": a musician's count, never a
- * countdown): 1 to the bar's last beat, null before the first click and once the song has begun.
+ * countdown): 1 to the bar's last beat, null before the first click and once the song has begun. `from`: the beat it leads to, when that's another line's (flight-pause.js).
  */
-export function countNow(course, beat) {
-    const before = beat - startOf(course);
+export function countNow(course, beat, from = startOf(course)) {
+    const before = beat - from;
     if (before >= 0 || before < -course.countIn) return null;
     return Math.min(course.countIn, Math.floor(before + course.countIn + 1e-6) + 1);
 }
@@ -312,6 +335,16 @@ export const ringBeat = (note) => note.beat + Math.min(0.5, note.length / 2);
  * asked for, `shift` the project's. Added to what's sung, so a low voice flies a high line from the first ring.
  */
 export const octaveFor = (wanted, shift) => 12 * Math.round((shift - wanted) / 12) || 0;
+
+/** That octave for a song kept in its key (`shift`), from the note they hummed: the one they'd start nearest it in, and still reach the top. */
+export function octaveFrom(template, sung, shift, { range = null, part = null } = {}) {
+    return shift - startNear(sung, spanOf(template, part), range ?? reachFrom(sung), (move) => (move - shift) % 12 === 0).shift || 0;
+}
+/** Where a flight starts beside the note they hummed: 'lower' or 'higher' when it's more than a whole step from it, else null. */
+export function startsAway(course, octave, sung) {
+    const off = Math.round(course.notes[0].midi - octave - sung);
+    return Math.abs(off) <= 2 ? null : off < 0 ? 'lower' : 'higher';
+}
 
 /** Whether the plane is as high as ring `i` reaches at `beat` (of its slide, the note then sung). */
 export const level = (state, course, i, beat) => !outside(state.rings[i].reach, state.y - midiAt(course.notes[i], beat));
@@ -334,6 +367,10 @@ export function flight(course, { octave = 0 } = {}) {
         shake: 0,
         steadyFor: 0,
         steadySeconds: 0,
+        sung: 0, // seconds a voice was heard while a note was due, and how much of them was on it (flight-praise.js)
+        onNote: 0,
+        heldFor: 0, // seconds on this note without leaving it, and the longest of the flight
+        longest: 0,
         glow: false,
         boost: null, // 'small' or 'full' while boosting
         offFor: 0,
@@ -499,6 +536,14 @@ export function step(state, course, { beat, midi, dt }) {
     if (state.glow) {
         state.steadySeconds += dt;
     }
+    // How it went, for the end alone: only what was sung is counted, so a note let go early takes nothing away.
+    const away = sounding && steadyVoice ? Math.abs(centre - target) : null;
+    if (away !== null && (beat - now.beat) * course.secondsPerBeat >= Math.min(ARRIVES, 0.35 * now.length * course.secondsPerBeat)) {
+        state.sung += dt;
+        state.onNote += dt * Math.min(1, Math.max(0, 1 - (away - ON_NOTE) / (NEARLY - ON_NOTE)));
+    }
+    state.heldFor = away !== null && away <= ON_NOTE ? state.heldFor + dt : 0;
+    state.longest = Math.max(state.longest, state.heldFor);
     // Held steady but off the note: which way, kindly, never in a rest.
     const off = sounding && steadyVoice ? centre - target : 0;
     const { reach } = state.lane > 0.5 && forkIndex >= 0 ? state.forks[forkIndex] : state.rings[index];
@@ -517,11 +562,14 @@ export function step(state, course, { beat, midi, dt }) {
     return state;
 }
 
-/** The flight's result: stars (rings caught, the harmony's among them), the score, the most streamers and seconds held steady. */
+/**
+ * The flight's result: stars (rings caught, the harmony's among them), the score, the most streamers, seconds held steady, how much of what was sung was in
+ * tune (0 to 1, null when too little was heard to say) and the longest a note was held on its pitch, in seconds.
+ */
 export function result(state) {
     const tune = state.rings.filter((ring) => ring.state === 'through').length;
     const harmony = state.forks.filter((ring) => ring.state === 'through').length;
-    return { stars: tune + harmony, harmony, rings: state.rings.length, score: Math.round(state.score), best: state.best, steadySeconds: Math.round(state.steadySeconds) };
+    return { stars: tune + harmony, harmony, rings: state.rings.length, score: Math.round(state.score), best: state.best, steadySeconds: Math.round(state.steadySeconds), tune: state.sung >= TOLD ? state.onNote / state.sung : null, longest: state.longest };
 }
 
 /** The note to fly to at `beat`: the one sounding, else the next to come (the harmony's on its path); null after the last. */

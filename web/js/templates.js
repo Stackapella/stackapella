@@ -11,8 +11,8 @@ import { barAt, lengthBeats } from './theory.js';
 
 export { lengthBeats };
 
-/** The songs free for everyone, bundled with the app (docs/decisions.md, "Four songs free", and Twinkle, Fly the Song's first, 2026-12-23). The free course uses only these. */
-export const FREE_SONGS = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star'];
+/** The songs free for everyone, bundled with the app (docs/decisions.md, "Four songs free", then Twinkle and Row, 2026-12-23). The free course uses only these. */
+export const FREE_SONGS = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star', 'row-row-row'];
 
 // The two official sets: SATB, and barbershop's tenor, lead (the tune), baritone and bass.
 const PART_NAMES = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), lead: tk('parts.lead'), baritone: tk('parts.baritone'), bass: tk('parts.bass') };

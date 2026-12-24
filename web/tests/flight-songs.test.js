@@ -1,6 +1,6 @@
 // The songs Fly the Song can fly (js/flight-songs.js): what a link asks for, the open songs without the withheld ones, a
 // link's fallbacks, the parts long enough to fly, and the picker's search.
-import { MIN_NOTES, accountToFly, flightAsk, flightPath, partFor, partsToFly, searchSongs, songNamed, songsToFly, songsWithAccount } from '/js/flight-songs.js';
+import { accountToFly, FIRST_SONG, flightAsk, flightPath, flownTitle, FOUR_SONGS, fourToFly, MIN_NOTES, partFor, partsToFly, searchSongs, songNamed, songsToFly, songsWithAccount } from '/js/flight-songs.js';
 import { assert, test } from './harness.js';
 
 const song = (id, over = {}) => ({ id, title: id, reviewed: true, summary: true, access: 'account', ...over });
@@ -53,9 +53,21 @@ test('flight songs: a part flies with 12 notes or more; the part asked for, else
     assert(partFor([], 'alto') === null && partsToFly({ parts: [part('soprano', 3, { melody: true })] }).length === 0, 'nothing to fly');
 });
 
+test('flight songs: four are offered first, those of them that open here', () => {
+    const all = FOUR_SONGS.map((id) => song(id));
+    assert(FOUR_SONGS[0] === FIRST_SONG && FOUR_SONGS.length === 4, FOUR_SONGS.join(' '));
+    assert(ids(fourToFly([song('open'), ...all].reverse())) === ids(all), 'in their own order');
+    assert(ids(fourToFly([song('open'), all[0], all[2]])) === ids([all[0], all[2]]), 'one that needs an account, or is withheld here, is left out');
+});
+
 test('flight songs: the picker lists A to Z and finds a song without its accents', () => {
     const songs = [song('b', { title: 'Shenandoah' }), song('a', { title: 'Él Cant' }), song('c', { title: 'Amazing Grace' })];
     assert(searchSongs(songs, '', 'en').map((s) => s.title).join(', ') === 'Amazing Grace, Él Cant, Shenandoah', 'A to Z');
     assert(ids(searchSongs(songs, 'el c', 'en')) === 'a', 'no accents needed');
     assert(searchSongs(songs, 'zzz', 'en').length === 0, 'none');
+});
+
+test('flight songs: the game names a round without saying so, and changes no other title', () => {
+    assert(flownTitle({ id: 'row-row-row', title: 'Row, Row, Row Your Boat (round)' }) === 'Row, Row, Row Your Boat', flownTitle({ id: 'row-row-row', title: 'Row, Row, Row Your Boat (round)' }));
+    for (const title of ['Are You Sleeping (Frère Jacques)', 'Amazing Grace']) assert(flownTitle({ id: 'x', title }) === title, title);
 });

@@ -31,6 +31,12 @@ export function flightLine() {
             line.heard.push(kept);
             return kept ? kept / FINE : null;
         },
+        /** Back to `seconds` in the song (js/flight-pause.js): what was heard from there on is as if it hadn't been. Gives the last step before it. */
+        back(seconds) {
+            line.heard.length = Math.min(line.heard.length, Math.max(0, Math.ceil((seconds - line.from) / STEP - 1e-6)));
+            next = line.from + line.heard.length * STEP;
+            return next - STEP;
+        },
     };
 }
 
@@ -51,6 +57,13 @@ export function unpackLine({ from, line }) {
 
 /** What became of each ring, a letter each: caught, missed (or never reached), or passed by for the other line at a fork. */
 export const ringLetters = (rings) => rings.map((ring) => ({ through: 'c', other: 'o' })[ring.state] ?? 'm').join('');
+
+/** `line` heard again by `state`, a flight just begun, with nothing drawn or sounded: where the rules stood at its end. `rules` as in `fly`. */
+export function heardAgain(state, line, rules) {
+    line.heard.forEach((reading, i) => rules(line.from + i * STEP, reading ? reading / FINE : null));
+    state.events.length = 0;
+    return state;
+}
 
 const MOMENT = 0.043; // seconds of sound a loudness is measured over, as the mic's is (flight-ears.js)
 

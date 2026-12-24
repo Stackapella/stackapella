@@ -1041,7 +1041,10 @@ return [
             'stems' => ['Export each part on its own', 'Raw takes via Download my data', 'Yes'],
             'share' => ['Share links and share videos', 'Yes', 'Yes'],
             // The grid video (docs/plus-value-plan.md, feature 4).
-            'video' => ['Grid videos, every part on screen', '720p, with our mark', 'HD, with no mark'],
+            'video' => ['Grid videos of your songs, every part on screen', '720p, with our mark', 'HD, with no mark'],
+            // Fly the Song's, only while it's open and flights are shared (InfoPagesController adds them after the grid video).
+            'flight_video' => ['A video of your flight in Fly the Song', 'Your first one', 'Every flight'],
+            'flight_friends' => ['Friends singing with your flight, free for them', 'No', 'Yes'],
             'badge' => ['A Plus badge by your name on the songs you share', 'No', 'Yes'],
             // Only while a feature is in early access (InfoPagesController adds it to Make and keep).
             'early' => ['New features before everyone', 'No', 'Yes'],
@@ -1224,10 +1227,16 @@ return [
                         ['links' => [['guide' => 'install']]],
                     ]],
                     ['A song won\'t open offline', [
-                        'The app opens without a connection once you\'ve opened it online on that device. The five free songs come with it, and your own songs are kept on the device, so they open offline too.',
-                        'A song from your account, like a library song beyond the four or one your choir shares, needs a connection the first time you start it. After that, it opens offline.',
+                        'The app opens without a connection once you\'ve opened it online on that device. The six free songs come with it, and your own songs are kept on the device, so they open offline too.',
+                        'A song from your account, like any other library song or one your choir shares, needs a connection the first time you start it. After that, it opens offline.',
                         'A real singer\'s guide voice is saved on your device the first time it plays, so after that it plays offline too. If one can\'t load, that part uses our practice voice, and the real singer is tried again when you\'re back online.',
                         'The course, Sing and the studio work offline, Export too. Sharing, signing in, choir groups, Plus, Storage, reminders and sending a message to us need a connection: each says so if you\'re offline. Your work stays on the device, and goes to your account when you\'re back.',
+                    ]],
+                    ['The code in the sign-up email', [
+                        'Signing up with a password sends you an email with a six-digit code. Type it on the page where you signed up, and you carry on from there. The link in the email works too, but it may open in another browser, without what you\'ve sung so far.',
+                        'Nothing after a few minutes? Check your spam folder, then tap **Send it again**. Only the newest email works.',
+                        'Five wrong tries end a code: tap **Send it again** for a new one, or open the link. They last 24 hours, and once you\'ve used one, the other stops working.',
+                        'No code in the email? It says what to do instead: you may already have an account.',
                     ]],
                     ['A sign-in link has expired', [
                         'A sign-in link works for 15 minutes, and only once. An old one says **This link has expired**: tap **Send a new link**. One already used says **This link was already used**: sign in again.',
@@ -1888,7 +1897,7 @@ return [
                         'What\'s free',
                         [
                             'Free has no card and no time limit, and you can start without an account.',
-                            'You get every course and every song in the library, unlimited workouts, your history, and the report on every take. Without an account you can sing lesson 1 of any course and five songs; a free account opens the rest.',
+                            'You get every course and every song in the library, unlimited workouts, your history, and the report on every take. Without an account you can sing lesson 1 of any course and six songs; a free account opens the rest.',
                             'Record every part of a library song and two parts on each song of your own, polish the mix, download the mixes of your first 3 songs, and share links and videos. Up to 20 friends can sing on one of your songs, and choir groups are free.',
                             'Your account keeps 1 GB of recordings, and one private or unlisted arrangement of your own.',
                             'Recently deleted never counts toward your storage.',

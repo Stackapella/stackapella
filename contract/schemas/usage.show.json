@@ -97,6 +97,7 @@
                     "required": [
                         "tracks",
                         "mixes",
+                        "flightVideo",
                         "songs",
                         "parts",
                         "choir",
@@ -129,6 +130,30 @@
                                 "limit"
                             ],
                             "description": "Own songs whose mix they downloaded free (mixes.claim), of the free plan's 3.",
+                            "properties": {
+                                "used": {
+                                    "type": "integer"
+                                },
+                                "limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "Null with Plus (no limit)."
+                                }
+                            }
+                        },
+                        "flightVideo": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "used",
+                                "limit"
+                            ],
+                            "description": "Their free flight video (flightVideos.claim), of 1. Null while flights aren't shared (flight_shares): the app hides the row.",
                             "properties": {
                                 "used": {
                                     "type": "integer"

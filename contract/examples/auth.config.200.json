@@ -59,6 +59,7 @@
         "tracksPlus": false,
         "tracks": null,
         "mixes": null,
+        "flightVideo": null,
         "partLimit": {
             "limit": 2,
             "since": "2026-12-21",

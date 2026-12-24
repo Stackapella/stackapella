@@ -7,12 +7,19 @@ namespace Tests\Feature\Sharing;
 use App\Actions\Sharing\ModerateHarmony;
 use App\Actions\Templates\SyncOfficialTemplates;
 use App\Actions\Users\DeleteAccount;
+use App\Enums\SubmissionStatus;
 use App\Jobs\BuildExport;
+use App\Models\BetaAssignment;
+use App\Models\BetaSinger;
+use App\Models\BetaSubmission;
 use App\Models\DataExport;
 use App\Models\Flag;
 use App\Models\FlagUser;
+use App\Models\FlightVoice;
 use App\Models\Harmony;
 use App\Models\Take;
+use App\Models\Template;
+use App\Models\TemplateGuide;
 use App\Models\TemplateVersion;
 use App\Models\User;
 use App\Services\Sharing\FlightCard;
@@ -79,6 +86,26 @@ final class FlightSharesTest extends TestCase
         return app(HarmonyFacts::class)->page($harmony->fresh() ?? $harmony)['flight'];
     }
 
+    public function test_a_singer_heard_behind_a_flight_is_credited_by_name_in_whatever_key_they_sang(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $song = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
+        $sung = static function (BetaSinger $singer, int $transpose) use ($song): BetaSubmission {
+            $asked = BetaAssignment::factory()->create(['beta_singer_id' => $singer->id, 'template_id' => $song->id, 'part_key' => 'alto', 'transpose' => $transpose]);
+
+            return BetaSubmission::factory()->create(['beta_assignment_id' => $asked->id, 'template_version_id' => $song->current_version_id, 'part_key' => 'alto', 'status' => SubmissionStatus::Accepted]);
+        };
+        [$known, $other] = [BetaSinger::factory()->accepted()->consented()->create(), BetaSinger::factory()->accepted()->consented()->create()];
+        $guide = TemplateGuide::factory()->create(['template_version_id' => $song->current_version_id, 'part_key' => 'alto', 'beta_submission_id' => $sung($known, 0)->id, 'published_at' => now()]);
+        $flown = FlightVoice::factory()->create(['template_version_id' => $song->current_version_id, 'part_key' => 'alto', 'transpose' => 3, 'beta_submission_id' => $sung($known, 3)->id]);
+        $theirs = FlightVoice::factory()->create(['template_version_id' => $song->current_version_id, 'part_key' => 'alto', 'transpose' => 6, 'beta_submission_id' => $sung($other, 6)->id]);
+
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(), 'guides' => ['flight-'.$flown->sqid()]]);
+        $this->assertSame([$guide->id], $harmony->guide_ids, 'the same singer\'s own recording of the part stands for it');
+        $this->assertSame([], $this->shareHarmony($project, with: ['flight' => self::flight(), 'guides' => ['flight-'.$theirs->sqid(), 'flight-nobody']])->guide_ids, 'and nobody else\'s name is ever put to it');
+    }
+
     public function test_a_flight_is_shared_with_its_mix_and_its_page_flies_it(): void
     {
         $this->flyer();
@@ -128,6 +155,21 @@ final class FlightSharesTest extends TestCase
         $plain->assertDontSee($flight['line'], false)->assertDontSee('importmap', false)->assertDontSee('alegreya', false);
         $this->assertSame((string) $this->get('/h/'.$this->plainHarmony()->public_id)->assertOk()->headers->get('Content-Security-Policy'), (string) $plain->headers->get('Content-Security-Policy'));
         $this->assertSame(str_replace(' '.implode(' ', app(AppShell::class)->drawingSources()), '', $scripts($shown)), $scripts($plain), 'nothing else differs');
+    }
+
+    public function test_its_page_has_the_plus_badge_after_its_singers_name_as_every_song_they_share(): void
+    {
+        $user = $this->flyer();
+        $user->forceFill(['name' => 'Ana Ruiz', 'plan' => 'plus', 'adult_confirmed_at' => now()])->save();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        $html = (string) $this->get('/h/'.$harmony->public_id)->assertOk()->assertSee('data-flight', false)->getContent();
+        $this->assertMatchesRegularExpression('/Sung by Ana Ruiz <span [^>]*data-plus-badge>/', $html);
+        $this->assertStringContainsString('(has Plus)', $html);
+
+        $user->forceFill(['show_plus_badge' => false])->save();
+        $this->get('/h/'.$harmony->public_id)->assertOk()->assertSee('Sung by Ana Ruiz')->assertDontSee('data-plus-badge', false);
     }
 
     public function test_a_flight_by_the_rules_of_today_or_of_before_is_flown_by_its_own(): void

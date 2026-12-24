@@ -8,7 +8,7 @@ import { inPictureOf, liftFor } from './flight-beside.js';
 import { courseFrom, everyNote, harmonyPart } from './kite-game.js';
 
 export const UNDER = 8; // semitones under a comfortable note that are still easy to sing,
-export const OVER = 8; // and over it (keyFromNote's own limit, kite-game.js)
+export const OVER = 8; // and over it
 export const ENOUGH = 0.9; // of a part's notes in reach: it fits
 
 /** What's easy to sing: around the note held, kept inside the range the app knows; that range alone when no note was found. */

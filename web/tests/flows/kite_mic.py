@@ -1,7 +1,7 @@
-"""Fly the Song with more than one mic (Hillel, 2026-12-21: "if there's more than one mic i need to be able to choose";
-js/views/kite.js): the start names the mic beside Sing to fly and offers Change, the mics are a list with the live level under it, the
-one picked is the one opened and is kept for the app, and Change is beside the first note too. With one mic, once it's
-open, nothing is offered.
+"""Fly the Song's mic (js/flight-mics.js; Hillel, 2026-12-21: "if there's more than one mic i need to be able to choose"; 2026-12-23: "There's only one microphone ... just one
+device to drop doesn't make sense ... just show which microphone we're using"). Before the browser was ever allowed one, the start says nothing of it. With two, it names
+the one used with Change beside it, there and by the first note: a list with the live level under it, the one picked opened and kept for the app. With one, only its name.
+A mic plugged in or taken away is followed without a tap.
 """
 import sys
 from pathlib import Path
@@ -20,9 +20,10 @@ MICS = r"""(() => {
         { kind: 'audioinput', deviceId: 'mic-1', groupId: 'g1', label: 'Laptop Mic' },
         { kind: 'audioinput', deviceId: 'mic-2', groupId: 'g2', label: 'USB Studio Microphone' },
     ];
-    md.enumerateDevices = async () => all.slice(0, window.oneMic ? 2 : 3);
+    md.enumerateDevices = async () => all.slice(0, window.oneMic ? 2 : 3).map((mic) => (window.micAllowed ? mic : { ...mic, label: '' }));
     md.getUserMedia = async (asked) => {
         const stream = await open(asked);
+        window.micAllowed = true;
         const mic = JSON.stringify(asked).includes('mic-2') ? all[2] : all[1];
         const track = stream.getAudioTracks()[0];
         const settings = track.getSettings.bind(track);
@@ -35,10 +36,21 @@ CHANGE = "document.querySelector('[data-kite-mic-change]')"
 CHOSEN = "document.querySelector('[data-kite-mic-pick][aria-checked=true]')?.dataset.kiteMicPick"
 
 
+NAME = "document.querySelector('[data-kite-mic-name]')"
+
+
+def plugged(f, one):
+    f.run(f"window.oneMic = {'true' if one else 'false'}; navigator.mediaDevices.dispatchEvent(new Event('devicechange'))")
+
+
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC + ";" + MICS})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     open_kite(f)
+    assert not f.js(f"!!({CHANGE} || {NAME})"), "nothing is said of a mic before one was allowed"
+    f.shot("before-allowed")
+    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.wait(f"{PHASE} === 'tone' && {CHANGE}?.textContent.includes('Laptop Mic')", timeout=60, what="two mics: the one in use named by the first note, with Change")
     f.run(f"{CHANGE}.click()")
     f.wait("document.querySelectorAll('[data-kite-mic-pick]').length === 2", what="both mics to choose from, each once")
     assert f.js(CHOSEN) == "mic-1", f"the mic in use is marked: {f.js(CHOSEN)}"
@@ -51,22 +63,34 @@ def journey(f):
     f.shot("choose-mic")
     f.run(HUSH)
     f.run("document.querySelector('[data-kite-mic-done]').click()")
-    f.wait(f"{PHASE} === 'ready' && {CHANGE}?.textContent.includes('USB Studio Microphone')", what="the start again, the mic named")
-    f.wait("document.activeElement?.hasAttribute('data-kite-mic-change')", what="focus back on Change")
+    f.wait(f"{PHASE} === 'ready' && {CHANGE}?.textContent.includes('USB Studio Microphone')", what="the start, the mic named")
+    f.wait("document.activeElement?.hasAttribute('data-kite-mic-change')", what="focus on Change")
     f.no_sideways("the start, the mic named")
     f.shot("start")
     f.run("document.querySelector('[data-kite-start-button]').click()")
     f.wait(f"{PHASE} === 'tone' && {CHANGE}?.textContent.includes('USB Studio Microphone')", what="flown with the mic picked, Change beside the first note")
     f.shot("first-note")
+
+    # Taken away while they choose: nothing is left to choose, so it closes by itself, on the one there is.
     f.run(f"{CHANGE}.click()")
     f.wait(f"{PHASE} === 'mic'", what="the mics, from the first note")
-    f.run("document.querySelector('[data-kite-mic-done]').click()")
-    f.wait(f"{PHASE} === 'ready'", what="the start again")
-    assert f.js(f"{CHANGE}?.textContent.includes('USB Studio Microphone')")
+    f.run("document.querySelector('[data-kite-mic-pick=mic-1]').click()")
+    f.wait(f"{CHOSEN} === 'mic-1'", what="the laptop's again")
+    plugged(f, one=True)
+    f.wait(f"{PHASE} === 'ready' && {NAME}?.textContent.includes('Laptop Mic') && !{CHANGE}", what="one mic: its name, and nothing to tap")
+    assert not f.js(f"!!{NAME}.closest('button') || !!{NAME}.querySelector('button')") and "Change" not in f.js(f"{NAME}.innerText"), "words, not a button"
+    f.shot("one-mic")
 
-    # One mic: nothing to choose once it's open.
-    f.run("window.oneMic = true; await (await import('/js/audio.js')).refreshMics()")
-    f.wait(f"!{CHANGE}", what="no Change with one mic")
+    # With no mic open (Back closed it) the line still follows.
+    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.wait(f"{PHASE} === 'tone'", timeout=60, what="the first note, with one mic")
+    assert not f.js(f"!!{CHANGE}"), "and nothing to choose there"
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait(f"{PHASE} === 'ready' && !(await import('/js/audio.js')).engine.mic", what="the start, the mic closed")
+    plugged(f, one=False)
+    f.wait(f"{CHANGE}?.textContent.includes('Laptop Mic')", what="a second one plugged in: a choice")
+    plugged(f, one=True)
+    f.wait(f"{NAME}?.textContent.includes('Laptop Mic') && !{CHANGE}", what="and taken away again")
 
 
 if __name__ == "__main__":

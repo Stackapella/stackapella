@@ -8,7 +8,9 @@
 import { chordsFor } from './flight-replay.js';
 import { RUN_UP } from './flight-line.js';
 import { arrange, lineOf, openingOf } from './flight-music-score.js';
+import { harmonyFor } from './flight-harmony.js';
 import { keysOf } from './instruments.js';
+import { guideKey, loadRecordedGuide } from './recorded-guides.js';
 
 /** The way back: false, and a flight has the chords it had before 2026-12-23, its take as it was sung, and nothing is loaded for it. */
 const PLAYS = true;
@@ -157,12 +159,43 @@ export async function musicFor(template, flown, { joined = false } = {}) {
         return false;
     })]));
     const recording = { samples: take.samples, sampleRate: take.sampleRate, at: take.at ?? 0 };
-    const { music, voice, cents } = await handsOf().make({ ...jobOf(template, flown, score, real), recording, line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS });
+    const { music, voice, cents, sits } = await handsOf().make({ ...jobOf(template, flown, score, real), recording, line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS });
     return {
         singer: voice ? { samples: voice, sampleRate: take.sampleRate, at: take.at ?? 0, ready: true } : take,
         music: played(music),
         cents,
+        sits, // whether a real singer's harmony could go with it
     };
+}
+
+/** A real singer's harmony there is for this flight (flight-harmony.js), of the song's `voices` (flight-take.js, everyVoice): `{ partKey, recording }`; null when nobody sang one in its key, or it wouldn't sound better for it. */
+export async function harmonyOf(template, flown, voices) {
+    if (flown.friend || flown.course.beats * flown.course.secondsPerBeat > LONG) return null;
+    const found = harmonyFor(template, flown.part, flown.course.shift, voices);
+    return found && (await soundOf(flown))?.sits ? found : null;
+}
+
+/** That harmony, loaded and made to go with the flight, as `soundtrack` takes it; the flier stays in front. Null when it can't. Asked for once a flight. */
+export function harmonyBehind(template, flown) {
+    const { partKey, recording } = flown.hers;
+    flown.hers.voice ??= (async () => {
+        const decoder = new OfflineAudioContext(1, 1, RATE);
+        const { samples, sampleRate, offsetSeconds } = await loadRecordedGuide(recording, {
+            key: guideKey(template.id, template.version, partKey, recording.id), sampleRate: RATE, decode: (bytes) => decoder.decodeAudioData(bytes),
+            notes: template.parts.find(({ key }) => key === partKey)?.guide?.notes ?? null, secondsPerBeat: flown.course.secondsPerBeat,
+        });
+        const { take, line } = flown;
+        const about = jobOf(template, flown, scoreOf(template, flown), false);
+        const { her, why } = await handsOf().make({
+            ...about, notes: [], recording: { samples: take.samples, sampleRate: take.sampleRate, at: take.at ?? 0 }, line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS,
+            her: { samples, sampleRate, at: offsetSeconds },
+        });
+        if (!her) console.info('Their harmony does not go with this flight', why);
+        // The piano goes over to the chords her part was written on: on one voice's plain ones it would grind with her.
+        return her && (await joinedMusic(template, flown)) ? played(her) : null;
+    })();
+    flown.hers.voice.catch(() => flown.hers && (flown.hers.voice = null)); // asked for again another time
+    return flown.hers.voice;
 }
 
 /**
@@ -204,14 +237,30 @@ export function hearLater(template, flown, sampleRate) {
 const soundOf = (flown) => flown.heard?.catch(() => null) ?? null;
 
 /**
- * What plays behind the singer, as `soundtrack`, its `behind` and `flightMix` take it: 'music', or 'choir', the AI choir's voices in its place. A flight sung with others has theirs, and
- * what was under them.
+ * What plays behind the singer, as `soundtrack`, its `behind` and `flightMix` take it: 'music', with a real singer's harmony while `flown.harmony` (the piano then on the chords her part
+ * was written on), or 'choir', the AI choir's voices in its place. A flight sung with others has theirs, and what was under them.
  */
 export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx = null) {
     if (flown.friend) return flown.friend.voices(ctx);
     if (which === 'choir' && flown.choir) return flown.choir.voices;
-    const music = (await soundOf(flown))?.music;
-    return music ? [music] : [];
+    const hers = flown.harmony ? await flown.hers?.voice : null;
+    const music = ((hers && (await flown.joined)) || (await soundOf(flown)))?.music;
+    return [music, hers].filter(Boolean);
+}
+
+/** The music on the chords the parts were written on, for a flight whose piano played one voice's plain ones: with its singer, as `soundOf`. That very sound when they're the same; null when it can't be made. */
+async function joinedMusic(template, flown) {
+    const heard = await soundOf(flown);
+    if (!PLAYS || !flown.take || !heard?.music?.ready) return heard;
+    const [alone, joined] = [false, true].map((one) => JSON.stringify(scoreOf(template, flown, { joined: one }).chords));
+    if (alone === joined) return heard;
+    flown.joined ??= Promise.race([late(PATIENCE * 2), musicFor(template, flown, { joined: true })]).catch((error) => {
+        console.warn('The music on the written chords could not be made', error);
+        return null;
+    });
+    const made = await flown.joined;
+    if (!made?.music) flown.joined = null; // tried again the next time it's asked for
+    return made?.music ? made : null;
 }
 
 /**
@@ -220,15 +269,8 @@ export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx
  */
 export async function voicesToJoin(template, flown, ctx = null) {
     const heard = await voicesOf(flown, undefined, ctx);
-    if (!PLAYS || flown.friend || flown.choir || !flown.take || !(await soundOf(flown))?.music?.ready) return heard;
-    const [alone, joined] = [false, true].map((one) => JSON.stringify(scoreOf(template, flown, { joined: one }).chords));
-    if (alone === joined) return heard;
-    flown.joined ??= Promise.race([late(PATIENCE * 2), musicFor(template, flown, { joined: true })]).catch((error) => {
-        console.warn('The music for a friend to join could not be made; the flight is shared as it was heard', error);
-        return null;
-    });
-    const made = await flown.joined;
-    if (!made?.music) flown.joined = null; // tried again the next time it's shared
+    if (flown.friend || flown.choir || flown.harmony) return heard; // with her behind them it's on those chords already
+    const made = await joinedMusic(template, flown);
     return made?.music ? [made.singer, made.music] : heard;
 }
 

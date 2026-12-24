@@ -1662,6 +1662,7 @@
                     "mix_download": "Mix download",
                     "video_mark": "Video mark",
                     "video_flight": "Flight video",
+                    "flight_friends": "Friends singing with a flight",
                     "flight_voice": "A third voice on a flight",
                     "pack": "Learning track pack",
                     "away": "Practice away",
@@ -6257,6 +6258,7 @@
             "tracksSong": "{song}, your free song",
             "tracksNone": "Your first song's, when you take them",
             "mixes": "Mixes",
+            "flightVideo": "Flight video",
             "songs": "Your songs",
             "choir": "AI choir",
             "choirLeft": "{count, plural, one {# free song left} other {# free songs left}}",
@@ -7835,6 +7837,7 @@
         "startNow": "I want it to start now, and I understand that I lose my 14-day right to cancel for the time I've already used.",
         "next": {
             "carryOn": "Carry on",
+            "flight": "Back to your flight",
             "choirDownload": "Back to your AI choir",
             "inviteFriend": "Back to your song",
             "groupStart": "Start your choir group"
@@ -7860,7 +7863,8 @@
             "courseEnd": "Take the songs you've learned with you.",
             "videoHd": "With Plus, your grid videos are in 1080p, up to a minute long, with no mark in the corner.",
             "videoMark": "With Plus, your grid videos can end without our card.",
-            "videoFlight": "With Plus, your flight is a video too, to post anywhere. The link is free."
+            "videoFlight": "Your first flight video was free. With Plus, every flight can be one, to post anywhere. The link is always free.",
+            "flightFriends": "Friends singing with your flight comes with Plus. It's free for them."
         },
         "yours": "Your plan",
         "manage": "Manage your plan",
@@ -7907,6 +7911,7 @@
             "templates": "1",
             "tracks": "First song",
             "mixes": "3 songs",
+            "flightVideo": "Your first one",
             "video": "720p, with our mark"
         },
         "plus": {
@@ -7918,6 +7923,7 @@
             "storage": "50 GB",
             "tracks": "Every song",
             "mixes": "Every song",
+            "flightVideo": "Every flight",
             "video": "HD, with no mark"
         },
         "yes": "Yes",
@@ -7949,7 +7955,10 @@
             "wavNote": "{polished} or as recorded",
             "tracks": "Learning tracks",
             "mixes": "Download your mixes",
-            "video": "Grid videos, every part on screen"
+            "flightVideo": "A video of your flight",
+            "flightFriends": "Friends singing with your flight",
+            "flightFriendsNote": "Free for them",
+            "video": "Grid videos of your songs, every part on screen"
         },
         "notLoaded": "Couldn't load the prices just now. Try again in a moment.",
         "verifyFirst": "Confirm your email first: the link is in your inbox.",
@@ -8017,7 +8026,10 @@
             "privateLabel": "Private arrangements",
             "private": "As many as you like",
             "privateFact": "Shared by link or with your choir.",
-            "videoLabel": "Grid videos",
+            "flightsLabel": "Fly the Song",
+            "flights": "Every flight as a video, to post anywhere",
+            "flightsFact": "Your first one is free. Friends can sing with your flights too, free for them.",
+            "videoLabel": "Grid videos of your songs",
             "video": "Every part on screen, in HD",
             "videoFact": "A tile for each part, lit as it sings, with no mark. Free in 720p with our small mark."
         },
@@ -8207,7 +8219,7 @@
         "stopTitle": "Stop sharing \"{title}\"?",
         "stopped": "Sharing stopped. The link no longer works.",
         "share": "Share",
-        "makeAccount": "Make a free account to share"
+        "makeAccount": "Sign up free to share"
     },
     "create": {
         "title": "Make your own",
@@ -9773,7 +9785,9 @@
             "unsupportedBody": "Open stackapella.com in Safari, Chrome, Edge or Firefox, up to date. Copy the link to take it with you.",
             "other": "The mic didn't start",
             "otherBody": "Something got in the way. Try again; if it still fails, the steps below allow the mic, and Details shows what the browser said.",
-            "blockedShort": "Stackapella needs to hear you sing. Allow it in {browser}, then try again."
+            "blockedShort": "Stackapella needs to hear you sing. Allow it in {browser}, then try again.",
+            "macFirefox": "Your Mac may be blocking the mic",
+            "macFirefoxBody": "Firefox can't hear you until the Mac allows it. If this Mac has no mic, plug one in, then tap Try again."
         },
         "platform": {
             "iosSafari": "Safari on iPhone or iPad",
@@ -9846,6 +9860,10 @@
             "mac": {
                 "one": "Open **System Settings > Privacy & Security > Microphone**.",
                 "two": "Turn on your browser. The Mac may ask you to quit and reopen it."
+            },
+            "macFirefox": {
+                "two": "Turn on **Firefox**.",
+                "three": "Quit Firefox, open it again and come back to this page."
             },
             "windows": {
                 "one": "Open **Settings > Privacy & security > Microphone**.",
@@ -12079,7 +12097,8 @@
     },
     "kite": {
         "title": "Fly the Song",
-        "start": "Sing to fly",
+        "startHow": "Then hum your starting note",
+        "start": "Turn on the mic",
         "mic": {
             "how": "Show me how",
             "watch": "Watch a flight"
@@ -12158,9 +12177,10 @@
             "done": "That flight is deleted."
         },
         "songs": {
+            "all": "All songs",
             "more": "Every song in the library opens with a **free account**.",
             "title": "Choose a song",
-            "change": "Change",
+            "change": "Change song",
             "search": "Search songs",
             "none": "No song by that name.",
             "failed": "That song didn't open. Try again, or choose another.",
@@ -12170,19 +12190,59 @@
             "ask": "Headphones or a speaker?",
             "why": "On a speaker the music stops while you sing, so the mic hears only you."
         },
+        "toStart": "Back to the start",
+        "sound": {
+            "mic": "Microphone:",
+            "listen": "Listening on:",
+            "headphones": "Headphones",
+            "speaker": "Speaker"
+        },
         "tone": {
-            "ask": "Sing any comfortable note",
-            "how": "Humming works. Higher notes fly higher.",
-            "hum": "Humming close to the phone works."
+            "ask": "Hum your starting note",
+            "low": "Low and easy",
+            "one": "Hum one note",
+            "any": "Any easy note",
+            "long": "Just one long note.",
+            "close": "Hum a little closer.",
+            "found": "Got your note!",
+            "lower": "The song starts lower.",
+            "higher": "The song starts higher.",
+            "wait": "Now wait for {count}"
         },
         "height": {
             "label": "From the side: the notes ahead at their heights, and your plane",
             "higher": "Higher",
             "lower": "Lower"
         },
+        "praise": {
+            "stars": "{count, plural, one {# star of 3} other {# stars of 3}}",
+            "of": "{stars} of {rings}",
+            "rings": "rings",
+            "part": "{song}, {part}",
+            "tune": "in tune",
+            "seconds": "{seconds} s",
+            "longest": "longest note",
+            "every1": "Every single ring! Wow!",
+            "every2": "You lit up the whole sky!",
+            "three1": "Wow, what a flight!",
+            "three2": "That was amazing!",
+            "three3": "Incredible singing!",
+            "three4": "Bravo! What a song!",
+            "two1": "Beautiful singing!",
+            "two2": "Great job!",
+            "two3": "That was lovely!",
+            "two4": "You can really fly!",
+            "one1": "You did it!",
+            "one2": "Hooray, you flew home!",
+            "one3": "Well done, singer!",
+            "tuneful": "So beautifully in tune!",
+            "long": "What a lovely long note!",
+            "better1": "Even better than last time!",
+            "better2": "Better and better!",
+            "said": "{line} {stars}: {told}.",
+            "quiet": "You flew all the way home!"
+        },
         "end": {
-            "sang": "You just sang {song}.",
-            "sangPart": "You just sang the {part} of {song}.",
             "stars": "{stars} of {rings} rings",
             "newBest": "New best",
             "learn": "Learn a harmony",
@@ -12196,7 +12256,6 @@
             "voice": "You sang along with {name}.",
             "voiceUnnamed": "You sang along with one of our singers.",
             "flySong": "Fly {song}",
-            "flyLine": "Fly “{words}” again",
             "flyThatLine": "Fly one line again"
         },
         "line": {
@@ -12211,26 +12270,45 @@
             "done": "Your flight is ready to share.",
             "title": "I sang {song}",
             "text": "I sang {song}: {stars} of {rings} rings.",
-            "anyone": "Anyone with the link can hear you sing, watch your plane and see your fireworks. It isn't listed or searchable, and you can stop sharing at any time.",
+            "anyone": "Anyone with the link can hear you sing and watch your flight. It isn't listed or searchable, and you can stop sharing at any time.",
+            "name": "Title",
+            "badgeHint": "Appears by your name on every song you share",
+            "friendsSee": "What friends will see",
+            "sungBy": "Sung by {name}",
+            "anonymous": "Anonymous",
+            "facts": "{caught} of {rings} rings, {length}",
+            "before": "You shared this song on {date}.",
+            "beforeWhat": "Update that link and everyone who has it hears this flight instead.",
+            "newLink": "Make a new link",
+            "justVideo": "Just save the video, without a link",
+            "backToLink": "Back to the link",
+            "making": "Making your link...",
             "singAlong": "Let friends sing with you",
             "singAlongOn": "Friends can sing along with you from this link.",
             "singAlongPlus": "Friends open your link and sing along with your flight. It's free for them, with no account.",
             "singAlongPlusAccount": "Friends open your link and sing along with your flight. It's free for them.",
-            "post": "I flew a paper airplane with my voice, singing {title}. Watch and listen:"
+            "post": "I flew a paper airplane with my voice, singing {title}. Watch and listen:",
+            "moreWays": "More ways to share",
+            "guest": "Send your flight to a friend",
+            "guestWhat": "They'll hear you sing and watch your plane. A free account keeps the link yours.",
+            "guestFilm": "Your first video is free too."
         },
         "video": {
             "making": "Making your video. Keep this page open.",
             "seconds": "{seconds} seconds",
             "minutes": "{time} minutes",
             "failed": "The video stopped before it was finished, so it wasn't saved. Your flight is fine.",
-            "save": "Save the video",
-            "saveHint": "Your whole flight, to keep or post anywhere. It takes about {time} to make.",
+            "whole": "Your whole flight with the words, sized for TikTok, Reels and Shorts.",
+            "free": "Your first one is free.",
+            "takes": "It takes about {time}, and it's made on this device.",
             "ready": "Your video is ready"
         },
         "with": {
+            "go": "Start the count",
             "friend": "your friend",
             "who": "with {name}",
             "how": "Sing the tune or whatever sounds good. When your voices meet, the sky answers.",
+            "startHow": "Turns on the mic",
             "start": "Fly with {name}",
             "alone": "Fly it yourself",
             "listen": "With headphones you hear {name} while you sing. On a speaker, you hear both voices at the end.",
@@ -12255,6 +12333,11 @@
             "high": "This one goes a little high. Try it, or fly free.",
             "parts": "Choose a part",
             "endPart": "You sang the {part} of {song} with {name}"
+        },
+        "hers": {
+            "me": "Just me",
+            "with": "With {name}",
+            "unnamed": "With a singer"
         },
         "choir": {
             "name": "AI choir",

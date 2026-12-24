@@ -1,5 +1,6 @@
 // The engine over loopback: what is played goes straight into the recorder, so every timing must
 // come out exact to the sample. Needs a browser that may start audio without a tap (tool/test.sh).
+import { joinOn } from '/js/patch.js';
 import { Engine } from '/engine/engine.js';
 import { analyzeTrain, clickTrain } from '/js/dsp.js';
 import { assert, close, test } from './harness.js';
@@ -116,6 +117,36 @@ test('engine: recording from a later position lines up with the project timeline
     const expected = new Float32Array(take.length).map((_, i) => (a[i + skip] ?? 0) * Math.SQRT1_2);
     close(worstDifference(take, expected), 0, 1e-5, 'worst sample difference');
     engine.removePart('a');
+});
+
+test('engine: a take stopped and gone on with from the start of a line is one take, every sample where the song says (js/patch.js, joinOn)', async () => {
+    const sr = engine.sampleRate;
+    const song = harmonyPart(sr, { notes: [60, 64, 67, 65, 62], bpm: 120 });
+    engine.setPart('a', song, sr, mix);
+    const saved = { ...engine.clicks };
+    engine.clicks.accent = engine.clicks.normal = engine.toBuffer(new Float32Array(1), sr);
+    try {
+        const first = engine.play({ fromSeconds: 0, bpm: 120, countInBeats: 1, record: true, latencyFrames: 0 });
+        await untilAudioTime(first.startTime + 1.3);
+        const sung = await engine.stop();
+        const line = 1; // seconds: its third note
+        const early = 0.3;
+        const second = engine.play({ fromSeconds: line, bpm: 120, countInBeats: 2, record: true, latencyFrames: 0, earlySeconds: early });
+        await untilAudioTime(second.startTime + 0.9);
+        const next = await engine.stop();
+        const { samples, joined } = joinOn({ ...sung, from: 0 }, { ...next, from: line - early }, { sings: line });
+        close(samples.length, Math.round((line - early) * sr) + next.samples.length, 0, 'as long as both say');
+        assert(samples.length > 1.8 * sr && joined > line - early && joined <= line, `${samples.length / sr} s, joined at ${joined}`);
+        const [from, to] = [-0.011, 0.011].map((off) => Math.round((joined + off) * sr));
+        const expected = new Float32Array(samples.length).map((_, i) => (song[i] ?? 0) * Math.SQRT1_2);
+        close(worstDifference(samples.subarray(0, from), expected.subarray(0, from)), 0, 1e-5, 'before the join');
+        // From the line on, the part sounds again; in the count before it nothing plays, so there the second is silent.
+        const after = Math.max(line * sr, to) + 2;
+        close(worstDifference(samples.subarray(after), expected.subarray(after)), 0, 1e-5, 'the line, in its place');
+    } finally {
+        Object.assign(engine.clicks, saved);
+        engine.removePart('a');
+    }
 });
 
 test('engine: a measured latency shifts the take by exactly that many frames', async () => {

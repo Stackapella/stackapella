@@ -71,7 +71,7 @@ test('flight reach: a new singer catches most of a first flight, one note held t
     assert(flights(WIDEST, SINGERS.middling) > 0.93 && flights(WIDEST, SINGERS.good) > 0.99, 'and nobody catches fewer');
     const next = flown(course(WIDEST), SINGERS.good, 1).state.open;
     assert(next < 1.7 && flown(course(next), SINGERS.good, 2).state.open < 1.2, `the rings close in on a good singer in two short flights: ${next}`);
-    const comfortable = 60 + 0.4 * 9; // where the key puts the singer's own note (keyFromNote)
+    const comfortable = 60; // the note they hummed, which is the first one (keyFromNote)
     assert(flown(course(WIDEST), oneNote(comfortable)).share < 0.4, 'their own note held all through');
     for (let midi = 59; midi <= 70; midi += 0.5) assert(flown(course(WIDEST), oneNote(midi)).share < 0.55, `${midi} held all through`);
 });

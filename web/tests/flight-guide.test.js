@@ -1,8 +1,9 @@
 // The tune under the singer (js/flight-guide.js) and a line flown again (js/flight-again.js); docs/fly-easy-plan.md.
 import { lineCourse, lineWords, roughLine } from '/js/flight-again.js';
-import { guideFor, HEARD, nearestKey } from '/js/flight-guide.js';
+import { guideFor, HEARD, nearestKey, NEIGHBOR } from '/js/flight-guide.js';
+import { harmonyFor, harmonyKeys } from '/js/flight-harmony.js';
 import { nowNext } from '/js/flight-next.js';
-import { countNow, courseFrom, flight, marksAt, step } from '/js/kite-game.js';
+import { countNow, courseFrom, flight, keyFromNote, marksAt, reachFrom, step } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const WORDS = ['Twin-', 'kle,', 'twin-', 'kle,', 'lit-', 'tle', 'star,', 'How', 'I', 'won-', 'der', 'what', 'you', 'are!'];
@@ -33,6 +34,40 @@ test('flight guide: a key a real voice sang in, when it is near the one asked fo
     assert(nearestKey(-5, [0], { part }) === -5 && nearestKey(-5, [], { part }) === -5, 'too far, or no voice: the key they asked for');
     assert(nearestKey(-2, [0], { part, range: { low: 55, high: 67 } }) === -2, 'never up past what they can sing');
     assert(nearestKey(-2, [0], { part, range: { low: 55, high: 70 } }) === 0, 'in reach, it moves');
+});
+
+test('flight guide: with no tune under them, the note they hum or the one beside it, where a singer can sing with them', () => {
+    // Twinkle's reach, its alto sung in the song's own key and three half steps up; the tune, sung in another, is no harmony for someone singing the tune.
+    const template = { parts: [{ ...star.parts[0] }, { key: 'alto', range: { low: 55, high: 64 } }] };
+    const part = star.parts[0].range;
+    const keys = harmonyKeys(template, 'soprano', [{ partKey: 'soprano', transpose: 5 }, { partKey: 'alto', transpose: 0 }, { partKey: 'alto', transpose: 3 }]);
+    assert(keys.join() === '0,3', `the harmony's keys: ${keys}`);
+    const startsOn = (sung, range = null) => 60 + nearestKey(keyFromNote(template, sung, { range }), keys, { part, range: range ?? reachFrom(sung), most: NEIGHBOR });
+    assert(startsOn(60) === 60 && startsOn(48) === 48 && startsOn(51) === 51, 'hummed on a key she sang in, or an octave from it: there');
+    assert(startsOn(59) === 60 && startsOn(61) === 60 && startsOn(62) === 63, `beside one: that one, ${[59, 61, 62].map((sung) => startsOn(sung))}`);
+    assert(startsOn(57) === 57 && startsOn(53) === 53, 'none beside it: the note they hummed');
+    for (let sung = 41; sung <= 60; sung++) assert(Math.abs(startsOn(sung) - (60 + keyFromNote(template, sung))) <= 1, `never more than a half step: ${sung}`);
+    assert(startsOn(62, { low: 55, high: 71 }) === 62, 'a half step up would pass what they can sing: left where it is');
+    assert(nearestKey(-1, harmonyKeys(template, 'alto', [{ partKey: 'alto', transpose: 0 }]), { part, most: NEIGHBOR }) === -1, 'nobody recorded what would go behind them: never moved');
+});
+
+test('flight guide: Amazing Grace with its tune and alto sung in G and in E: who can have her behind them', () => {
+    const line = (key, first, low, high) => ({ key, melody: key === 'soprano', range: { low, high }, guide: { notes: [first, high, low].map((pitch, beat) => ({ beat, length: 1, pitch })) } });
+    const template = { parts: [line('soprano', 62, 62, 74), line('alto', 59, 59, 71)] };
+    const voices = [0, -3].flatMap((transpose) => ['soprano', 'alto'].map((partKey) => ({ partKey, transpose, recording: { id: `${partKey} ${transpose}` } })));
+    /** The hums, of A2 to D5, that end with her behind them when no tune is under them, and never more than a half step from where the note alone would start. */
+    const offered = (sung, from) => {
+        const part = template.parts.find(({ key }) => key === sung).range;
+        return Array.from({ length: 30 }, (_, i) => 45 + i).filter((hum) => {
+            const asked = keyFromNote(template, hum, { part: sung });
+            const key = nearestKey(asked, harmonyKeys(template, sung, from), { part, range: reachFrom(hum), most: NEIGHBOR });
+            assert(Math.abs(key - asked) <= 1, `${sung}, ${hum}: moved ${key - asked}`);
+            return harmonyFor(template, sung, key, from);
+        }).join(' ');
+    };
+    assert(offered('soprano', voices) === '46 47 48 49 50 51 59 60 61 62 63 64 65 66 70 71 72 73 74', offered('soprano', voices)); // B flat 2 to E flat 3, B3 to F sharp 4, and from B flat 4
+    assert(offered('soprano', voices.slice(0, 2)) === '49 50 51', `in G alone, a low hum only: ${offered('soprano', voices.slice(0, 2))}`);
+    assert(offered('alto', voices).startsWith('45 46 47 48 55 56 57 59 60'), offered('alto', voices));
 });
 
 test('flight again: the line that went worst, only when it went badly and was sung at', () => {

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Support\Site;
 
 use App\Support\Flags;
+use App\Support\Sharing\Flight;
+use App\Support\Templates\FlySong;
 use Illuminate\Support\Facades\Lang;
 
 /**
  * Plus's features, once (Hillel's approved marketing review, 2026-11-22: retyped in ten places, they drifted): the
  * items that apply now, keyed on the switches (unlimited parts while part_limit is on, the choir line while own_choir
- * is on, singing together while plus_teams is on, early access while a feature is in it, seats' wording while
+ * is on, Fly the Song's while it's open and flights are shared, singing together while plus_teams is on, early access while a feature is in it, seats' wording while
  * choir_seats is), their numbers from config, in
  * marketing's order (lang/<locale>/plus).
  * Every surface that lists Plus reads items() or sentence().
@@ -19,6 +21,9 @@ final class PlusFeatures
 {
     /** The small extras, last in every list and never in the one-line form (docs/plus-value-plan.md, feature 11). */
     private const EXTRAS = ['badge', 'early'];
+
+    /** Fly the Song's things, in the lists alone: in the one-line form nobody would know what a flight is. */
+    private const LISTS_ONLY = [...self::EXTRAS, 'flights'];
 
     /**
      * Without `$ai`, the choir line (songs sung by AI) is left out: the home says nothing of AI (Hillel, 2026-11-23).
@@ -50,7 +55,7 @@ final class PlusFeatures
         if (Teams::seats()) {
             $short['together'] = (string) Lang::get('plus.together_seats_short');
         }
-        $names = array_map(static fn (string $key): string => strtr((string) ($short[$key] ?? $key), self::numbers()), array_values(array_diff(self::keys(), self::EXTRAS)));
+        $names = array_map(static fn (string $key): string => strtr((string) ($short[$key] ?? $key), self::numbers()), array_values(array_diff(self::keys(), self::LISTS_ONLY)));
         $last = array_pop($names);
 
         return $names === [] ? (string) $last : implode(', ', $names).(string) Lang::get('plus.and').$last;
@@ -80,6 +85,7 @@ final class PlusFeatures
             'parts' => $on('part_limit'),
             'tracks' => Teams::tracks(),
             'choir' => $ai && $on('own_choir'),
+            'flights' => $on(FlySong::FLAG) && $on(Flight::FLAG),
             'together' => Teams::on(),
             'early' => $flags->inEarlyAccess() !== [],
             default => true,

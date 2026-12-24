@@ -29,7 +29,7 @@ final class StartCheckout
      * pricing, pricing-table, as their ?from= says), and `direct`, the Plus page opened with none. Anything else, an older
      * app's plus_song or workout too, is "other".
      */
-    public const MOMENTS = ['storage_limit', 'mp3', 'stems', 'guide', 'private_template', 'settings', 'group_start', 'invite_friend', 'private_shared', 'choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'mix_download', 'video_mark', 'video_hd', 'video_flight', 'flight_voice', 'pack', 'away', 'track', 'choir_first', 'course_end', 'part_page', 'plan_trial', 'plan_end', 'part_limit', 'early_access', 'landing', 'pricing', 'pricing-table', 'direct'];
+    public const MOMENTS = ['storage_limit', 'mp3', 'stems', 'guide', 'private_template', 'settings', 'group_start', 'invite_friend', 'private_shared', 'choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'mix_download', 'video_mark', 'video_hd', 'video_flight', 'flight_friends', 'flight_voice', 'pack', 'away', 'track', 'choir_first', 'course_end', 'part_page', 'plan_trial', 'plan_end', 'part_limit', 'early_access', 'landing', 'pricing', 'pricing-table', 'direct'];
 
     public function __construct(private readonly BillingGateway $gateway, private readonly BillingState $state, private readonly Plans $plans, private readonly TrustLevel $trust) {}
 
@@ -41,7 +41,7 @@ final class StartCheckout
         $moment = in_array($moment, self::MOMENTS, true) ? $moment : 'other';
 
         // Counted, started, refused and why, or failed at Stripe (CheckoutCounts): the funnel in Admin.
-        return CheckoutCounts::counted('plus', fn (): string => $this->start($user, $interval, $currency, $trial, $moment, $country, $startNowConsent));
+        return CheckoutCounts::counted('plus', fn (): string => $this->start($user, $interval, $currency, $trial, $moment, $country, $startNowConsent), $moment);
     }
 
     /**
@@ -86,7 +86,7 @@ final class StartCheckout
             ->each(function (CheckoutSession $open): void {
                 if ($this->gateway->closeCheckout($open->stripe_id) === 'complete') {
                     // Paid, its webhook not here yet: billing.show says so from now.
-                    $open->forceFill(['completed_at' => now()])->save();
+                    CheckoutSession::paid($open->stripe_id);
 
                     throw new Refusal(409, 'checkout_pending');
                 }

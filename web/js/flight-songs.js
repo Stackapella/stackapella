@@ -18,6 +18,8 @@ import { withheldSongs } from './withheld.js';
 export const FIRST_SONG = 'twinkle-twinkle-little-star'; // what the game opens on, every visit with no link (Hillel, 2026-12-23): a song everyone knows, short and easy
 export const STAND_IN = 'michael-row'; // where that one can't be had: withheld in a country, or not in a list kept from before it opened
 export const NEXT_SONG = 'amazing-grace'; // offered after it, by name, on the end card
+/** The four offered first, before all the songs (Hillel, 2026-12-23: "start with twinkle by default, they can see 3 more options highlighted"): the ones a real singer sings in several keys. In this order; this is the one place that names them. */
+export const FOUR_SONGS = [FIRST_SONG, NEXT_SONG, 'happy-birthday', 'row-row-row'];
 export { MIN_NOTES } from './fly-song.js';
 
 /** What a link asks for (/fly-the-song?song=<slug>&part=<key>, as the server's AppMeta reads it): `{ song, part, linked }`. */
@@ -66,6 +68,12 @@ export function partsToFly(template) {
 
 /** The part a flight is of: the one asked for when it flies, else the tune, else the song's first that does. */
 export const partFor = (parts, asked) => parts.find((part) => part.key === asked) ?? parts.find((part) => part.tune) ?? parts[0] ?? null;
+
+/** Those of the four that open here, of `songs`, as the picker shows them; one that needs an account a guest hasn't isn't among them. */
+export const fourToFly = (songs) => FOUR_SONGS.map((id) => songNamed(songs, id, { withheld: new Set() })).filter(Boolean);
+
+/** A song's name as the game says it: a flight is one voice, so not that it's a round (the library, the song's page and the list of all songs say so). */
+export const flownTitle = (song) => songTitle(song).replace(/ \(round\)$/, '');
 
 /** The picker's list for what's typed, A to Z by the title shown. */
 export function searchSongs(songs, query, lang) {

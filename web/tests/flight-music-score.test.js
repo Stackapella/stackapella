@@ -67,7 +67,7 @@ test('flight music: Twinkle has the chords everyone knows, and comes home when i
     assert(JSON.stringify(beside.chords) === JSON.stringify(chordsOf(twinkle)) && JSON.stringify(arrange(twinkle, { part: 'alto' }).chords) === JSON.stringify(chordsOf(twinkle)), 'the parts\' own chords');
 });
 
-test('flight music: a note given is clear of what still rings, nothing rings on into a chord it isn\'t in, and with every part sounding the hands stay off them all', async () => {
+test('flight music: a note given is clear of what still rings, nothing is struck outside its chord or rings on into one it isn\'t in, and with every part sounding the hands stay off them all', async () => {
     const wrong = [];
     for (const template of (await library()).filter((one) => one.chords?.length)) {
         const seconds = 60 / template.tempo;
@@ -81,6 +81,8 @@ test('flight music: a note given is clear of what still rings, nothing rings on 
                 if (ringing) say(`${ringing.pitch} rings against the ${cue.pitch} given at ${cue.beat}`);
             }
             for (const note of inside.filter((one) => one.role !== 'cue')) {
+                const now = chords.findLast((chord) => chord.beat <= note.beat + 0.01) ?? chords[0];
+                if (note.inst === 'piano' && !note.role && ![...now.tones, now.bass].includes(note.pitch % 12)) say(`${note.pitch} struck at ${note.beat} isn't in its chord`);
                 const next = chords.find((chord) => chord.beat > note.beat + 0.01 && !chord.tones.includes(note.pitch % 12));
                 if (next && next.beat < end - 6 && note.beat + note.length > next.beat + 0.01) say(`${note.pitch} from ${note.beat} rings into the chord at ${next.beat}`);
             }

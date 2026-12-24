@@ -89,6 +89,34 @@ final class PlusWelcomeTest extends TestCase
         $this->assertSame('tracks', PlusWelcome::lead($buyer));
     }
 
+    /** From a flight of Fly the Song: its video, or friends singing with it, leads; the other is said with the rest. */
+    public function test_someone_who_came_from_a_flight_is_told_what_they_came_for(): void
+    {
+        $buyer = User::factory()->create();
+        $welcome = app(PlusWelcome::class);
+        app(Flags::class)->set('plus_teams', 'on', null, 'test');
+        $this->assertSame([], array_intersect(['flights', 'flight_friends'], $welcome->items($buyer)), 'nothing of the game while it is closed');
+        $this->assertNull($welcome->lineFor($buyer, 'video_flight'));
+
+        app(Flags::class)->set('fly_song', 'on', null, 'test');
+        app(Flags::class)->set('flight_shares', 'on', null, 'test');
+        $items = $welcome->items($buyer);
+        $this->assertSame(['flights', 'flight_friends'], array_slice($items, -2));
+
+        foreach (['video_flight' => ['flights', 'Welcome to Plus: your flights as videos', 'Let friends sing with your flights, free for them.', 'A video of every flight in Fly the Song.'], 'flight_friends' => ['flight_friends', 'Welcome to Plus: sing with a friend', 'A video of every flight in Fly the Song.', 'Let friends sing with your flights, free for them.']] as $moment => [$lead, $subject, $also, $said]) {
+            CheckoutSession::factory()->create(['user_id' => $buyer->id, 'moment' => $moment, 'completed_at' => now()->addMinutes($moment === 'video_flight' ? 0 : 1)]);
+            $this->assertSame($lead, PlusWelcome::lead($buyer));
+            $mail = (new PlusWelcomeMail('Ana', $items, ['storage' => '50 GB', 'minutes' => 60], $lead))->to('ana@example.com');
+            $mail->assertHasSubject($subject);
+            $html = html_entity_decode((string) $mail->render(), ENT_QUOTES | ENT_HTML5);
+            $this->assertStringContainsString($also, $html);
+            $this->assertStringNotContainsString($said, $html, 'the lead, not said twice');
+        }
+
+        // Anyone else's email still starts where it did.
+        (new PlusWelcomeMail('Ana', $items, ['storage' => '50 GB', 'minutes' => 60]))->to('ana@example.com')->assertHasSubject('Welcome to Plus: every part you like');
+    }
+
     public function test_a_trial_start_or_an_unconfirmed_email_gets_none(): void
     {
         Mail::fake();

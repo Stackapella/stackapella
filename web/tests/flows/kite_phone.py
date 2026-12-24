@@ -3,7 +3,7 @@ js/flight-ears.js): on a slowed CPU the start card is there before its world is 
 for the first time, once the singer has sung their note; the page stopping dead for a quarter of a second every two costs no
 ring. Then the phone takes the picture away in the middle of a song: the take, the side view and the words go on and say so,
 the picture comes back (from the browser, or on a new canvas when it won't), and every ring still counts. Whoever hasn't
-said how they listen this visit is asked. A call ends the flight and keeps the take. With no WebGL at all, the card says so and offers to try again.
+said how they listen this visit is asked. A call stops the flight where it is and keeps what was sung. With no WebGL at all, the card says so and offers to try again.
 """
 import sys
 from pathlib import Path
@@ -82,13 +82,18 @@ def journey(f):
     f.run("document.querySelector('[data-kite-route-choice=wired]').click()")
     f.wait(f"['settling', 'flying'].includes({PHASE})", timeout=40, what="answered, and off with their own voice, whose key is known: no note to hold")
 
-    # A call: the flight ends there, its take kept, and a fresh world waits.
+    # A call: the flight stands still, what was sung kept at once (kite_pause.py goes on from there); with no mic to go on with, the start card says it's kept.
     opened(f)
     lift_off(f)
     assert f.js(SING) == 35
-    f.wait(f"{BEAT} >= 8", what="the second phrase")
+    f.wait(f"{BEAT} >= 8", what="the first phrase")
     f.run("const { engine } = await import('/js/audio.js'); engine.onInterrupt('audio')")
-    f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-kept]')", what="cut short, and what was sung is kept")
+    f.wait("document.querySelector('[data-flight-held]')", what="stopped where it was")
+    f.wait("(await import('/js/stores/session.js')).session.parts.some((p) => p.takeId)", what="and what was sung is kept")
+    f.expected_errors.append("NotAllowedError")
+    f.run("await new Promise((r) => setTimeout(r, 500)); navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Permission denied', 'NotAllowedError'); }; document.querySelector('[data-flight-touch]').click()")
+    f.wait(f"{PHASE} === 'refused'", timeout=15, what="no mic: the start card, and why")
+    f.wait("document.querySelector('[data-kite-kept]')", what="and that it's kept")
     f.wait(DRAWN, what="a fresh world")
     f.no_sideways("cut short")
     f.shot("cut-short")

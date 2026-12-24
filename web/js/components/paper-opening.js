@@ -3,16 +3,20 @@
 // of the app's loading frame, and by the game itself until its first picture is there.
 
 import { goBack } from '../router.js';
+import { t } from '../i18n.js';
 import { Icon } from './icon.js';
+
+/** Where Back leads from the game's start, in a word: the app by its name when that's its first screen, else only "Back". */
+export const backWord = () => ((history.state?.from ?? '/').split('?')[0] === '/' ? 'Stackapella' : t('common.back')); // i18n-ignore: the app's name
 
 export const PaperOpening = {
     components: { Icon },
     props: { back: Boolean },
-    setup: () => ({ goBack }),
+    setup: () => ({ backWord, goBack }),
     template: `
         <div aria-busy="true" data-kite-opening>
             <div v-if="back" class="fixed inset-x-0 top-0" style="z-index: 40; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));">
-                <button type="button" class="grid size-11 place-items-center rounded-full" style="color: #fffaf0; background: rgba(20, 16, 30, 0.28);" :aria-label="t('common.back')" @click="goBack('/')" data-kite-back><Icon name="back" :size="20" /></button>
+                <button type="button" class="flex h-11 items-center justify-center gap-1.5 rounded-full text-base font-semibold" style="min-height: 44px; padding: 0 18px 0 12px; font-weight: 700; font-size: 1.0625rem; color: #3b2c2a; background: #f9f1e2; box-shadow: 0 2px 8px rgba(59, 44, 42, 0.22);" @click="goBack('/')" data-kite-back><Icon name="back" :size="20" /><span translate="no">{{ backWord() }}</span></button>
             </div>
             <h1 class="sr-only">{{ t('kite.title') }}</h1>
             <p class="sr-only" role="status">{{ t('kite.painting') }}</p>

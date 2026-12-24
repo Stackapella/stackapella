@@ -77,6 +77,38 @@ def journey(f):
         said = {"nonsense": "other", "": "direct"}.get(came, came)
         assert f"plus_page_shown:{said}" in f.js(SENT), (came, f.js(SENT))
         assert f.js("!!document.querySelector('[data-plus-line]')") == (came not in ("settings", "pricing-table", "nonsense", "")), f"the line at the top, from {came}"
+    # From a flight of Fly the Song: its own tile first with the grid video's away, and its rows lead the table, the first
+    # video free; from anywhere else the rows are there and the tile isn't. With flights not shared, neither.
+    plus(f, "&from=track")
+    f.run("(await import('/js/stores/account.js')).account.config.flightShares = true")
+    f.wait(f"document.querySelector('[data-plus-table]').textContent.includes({json.dumps(t(f, 'plus.row.flightVideo'))})", what="a flight's video in the table")
+    assert "flights" not in f.js(POINTS), f.js(POINTS)
+    for came in ("flight_friends", "video_flight"):
+        plus(f, f"&from={came}")
+        f.run("(await import('/js/stores/account.js')).account.config.flightShares = true")
+        f.wait(f"{POINTS}[0] === 'flights'", what=f"Fly the Song first, from {came}")
+        points = f.js(POINTS)
+        assert len(points) == 4 and "video" not in points, points
+        rows = f.js("[...document.querySelectorAll('[data-plus-table] tbody tr')].slice(0, 2).map((r) => [...r.children].map((c) => c.firstChild.textContent.trim()))")
+        assert rows == [[t(f, "plus.row.flightVideo"), t(f, "plus.free.flightVideo"), t(f, "plus.plus.flightVideo")], [t(f, "plus.row.flightFriends"), t(f, "plus.notIncluded"), t(f, "plus.yes")]], rows
+        assert f"plus_page_shown:{came}" in f.js(SENT), f.js(SENT)
+    f.no_sideways("the Plus page from a flight")
+    f.shot("from-flight")
+    # A phone shows neither the tile nor the table's first rows without a scroll: each from its top.
+    f.run("document.querySelector('[data-plus-point=flights]').scrollIntoView({ block: 'start' })")
+    f.shot("from-flight-tile")
+    f.run("document.querySelector('[data-plus-table]').scrollIntoView({ block: 'start' })")
+    f.shot("from-flight-table")
+    f.run("(await import('/js/stores/account.js')).account.config.flightShares = false")
+    f.wait(f"!{POINTS}.includes('flights') && !document.querySelector('[data-plus-table]').textContent.includes({json.dumps(t(f, 'plus.row.flightVideo'))})", what="nothing of a flight while they aren't shared")
+    # Back on Plus, the way on is named: their flight.
+    f.run("sessionStorage.setItem('stackapella.plus.next', JSON.stringify({ path: '/fly-the-song?flown=x&share=1', from: 'video_flight' }))")
+    plus(f, "&from=settings", "plus")
+    f.wait(f"document.querySelector('[data-plus-next]')?.textContent.trim() === {json.dumps(t(f, 'plus.next.flight'))}", what="Back to your flight")
+    gap = f.js("(() => { const [a, b] = [...document.querySelector('[data-plus-next]').parentElement.children].map((e) => e.getBoundingClientRect()); return Math.max(b.left - a.right, b.top - a.bottom); })()")
+    assert gap >= 8, f"Back to your flight and Manage your plan are {gap} px apart"
+    f.shot("back-to-flight")
+    f.run("sessionStorage.removeItem('stackapella.plus.next')")
     # Someone on Plus isn't a sale to count.
     plus(f, "&from=settings", "plus")
     assert not [k for k in f.js(SENT) if k.startswith("plus_page_shown")], f.js(SENT)

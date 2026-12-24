@@ -10,6 +10,7 @@ use App\Actions\OwnChoir\ChoirTogether;
 use App\Actions\Projects\Owned;
 use App\Enums\OwnChoirStatus;
 use App\Exceptions\Refusal;
+use App\Models\FlightVoice;
 use App\Models\Harmony;
 use App\Models\OwnChoirPart;
 use App\Models\OwnChoirRequest;
@@ -471,7 +472,8 @@ final class StartHarmony
      */
     private function guideIds(array $sqids, ?TemplateVersion $version, User $user): array
     {
-        $ids = array_values(array_filter(array_map(static fn (string $sqid): ?int => Ids::decode($sqid), $sqids)));
+        $flown = array_map(static fn (string $id): string => substr($id, strlen('flight-')), array_values(array_filter($sqids, static fn (string $id): bool => str_starts_with($id, 'flight-'))));
+        $ids = [...array_values(array_filter(array_map(static fn (string $sqid): ?int => Ids::decode($sqid), $sqids))), ...self::sameSingers($flown, $version)];
 
         if ($version === null || $ids === []) {
             return [];
@@ -479,6 +481,28 @@ final class StartHarmony
 
         // AI guides too, those this person could hear (docs/ai-voices-build-plan.md): its credits name them as AI.
         return array_values(array_map('intval', AiGuides::shownWith(AiGuides::on($user))->whereKey($ids)->where('template_version_id', $version->id)->orderBy('id')->pluck('id')->all()));
+    }
+
+    /**
+     * A voice recorded for Fly the Song in another key (FlightVoice) is credited as the same singer's own recording of that part is: one person, one line.
+     *
+     * @param  list<string>  $sqids
+     * @return list<int>
+     */
+    private static function sameSingers(array $sqids, ?TemplateVersion $version): array
+    {
+        $ids = array_values(array_filter(array_map(static fn (string $sqid): ?int => Ids::decode($sqid), $sqids)));
+
+        if ($version === null || $ids === []) {
+            return [];
+        }
+
+        $voices = FlightVoice::query()->with('submission.assignment')->whereKey($ids)->get();
+        $guides = TemplateGuide::query()->with('submission.assignment')->where('template_version_id', $version->id)->whereIn('part_key', $voices->pluck('part_key'))->get();
+
+        return array_values($guides->filter(static fn (TemplateGuide $guide): bool => $guide->submission !== null && $voices->contains(
+            static fn (FlightVoice $voice): bool => $voice->part_key === $guide->part_key && $voice->submission->assignment->beta_singer_id === $guide->submission->assignment->beta_singer_id,
+        ))->map(static fn (TemplateGuide $guide): int => $guide->id)->all());
     }
 
     /**

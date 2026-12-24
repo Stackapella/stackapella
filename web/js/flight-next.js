@@ -43,7 +43,8 @@ export function nowNext(course) {
             return list;
         },
         toSing(state, beat) {
-            const list = next.at(beat).filter(({ index }) => state.rings[index].state === 'ahead');
+            // Gone on with (flight-pause.js): in the count, already the line it goes on from, `state.from`, never the end of the one before.
+            const list = next.at(Math.max(beat, state.from ?? beat)).filter(({ index }) => state.rings[index].state === 'ahead');
             const caught = list[0]?.place > 0; // till it is, nothing else may look like the one to sing
             return list.map(({ index, place }) => {
                 const wait = Math.max(0, notes[index].beat - beat) * secondsPerBeat;

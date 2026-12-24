@@ -88,7 +88,7 @@ import { FlyCard } from '../components/fly-card.js'; // on Home's first screen, 
 const DIFFICULTY = { beginner: tk('templates.difficulty.beginner'), intermediate: tk('templates.difficulty.intermediate'), advanced: tk('templates.difficulty.advanced') };
 // The bands' marks are the accent: nothing on the home that isn't a part wears a part's colour (Hillel's call).
 const BAND_COLORS = { beta: 'var(--color-accent)', projects: 'var(--color-accent)', songs: 'var(--color-accent)', workout: 'var(--color-accent)' };
-const PHONE_SONGS = 6; // cards in a phone's sideways band before See all
+const PHONE_SONGS = 7; // cards in a phone's sideways band before See all: the six the app carries (FREE_SONGS), then one of the library's
 // The library's filters while it's open (components/library-filters.js), kept for this tab like the open library itself.
 const FILTERS_KEY = 'stackapella.libraryFilters';
 function keptFilters() {
@@ -842,10 +842,11 @@ export const ProjectsView = {
         // The library (/api/templates and the bundled songs) after Home's first frame (the first-visit speed pass,
         // 2026-11-13), so it never competes with what draws it; at once when a link asked for a song (?song=).
         const linked = new URLSearchParams(location.search).get('song');
+        const here = location.pathname;
         const afterFirstFrame = (run) => this.$nextTick(() => requestAnimationFrame(() => requestAnimationFrame(run)));
         // The linked song opens on its own (its file, or the library's one song), not after the whole catalogue: from a song
         // page, the sheet waited on /api/templates' server time (the first-open speed pass, 2026-11-13).
-        if (linked) loadAccount().then(() => linkedTemplate(linked, { signedIn: !!account.me })).then((song) => song && this.openLinked(song));
+        if (linked) loadAccount().then(() => linkedTemplate(linked, { signedIn: !!account.me })).then((song) => song && location.pathname === here && this.openLinked(song));
         (linked ? (run) => run() : afterFirstFrame)(() => listTemplates()
             .then((list) => {
                 this.templates = list;
@@ -857,7 +858,7 @@ export const ProjectsView = {
                 if (listed?.songVersions?.length && !this.openTemplate.songVersions) this.openTemplate = { ...this.openTemplate, songVersions: listed.songVersions };
                 const wanted = new URLSearchParams(location.search).get('song'); // still asked for: not opened above
                 const song = wanted && entryFor(list, wanted); // a song, or one of its versions (a song page's UK Learn)
-                if (song) this.openLinked(song);
+                if (song && location.pathname === here) this.openLinked(song); // not once they've gone on: another screen's ?song= is its own (Fly the Song's)
             })
             .catch((error) => console.warn('Templates not loaded', error)));
     },

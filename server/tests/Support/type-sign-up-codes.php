@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * One of several browsers' tabs typing codes at the same moment (SignUpCodeRaceTest): boots the app on the test's own database,
- * waits for the word on its input, then types each code given and prints what it was told, one a line.
+ * waits for the time given on its input, then types each code given and prints what it was told, one a line.
  *
  *     php tests/Support/type-sign-up-codes.php <browser hash> <code>...
  */
@@ -25,7 +25,11 @@ if (! $app->environment('testing') || ! str_contains((string) config('database.c
 
 [, $browserHash] = $argv;
 echo "ready\n";
-fgets(STDIN);
+$start = (float) fgets(STDIN);
+
+while (microtime(true) < $start) {
+    usleep(50);
+}
 
 foreach (array_slice($argv, 2) as $code) {
     try {

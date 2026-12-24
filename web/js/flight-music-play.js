@@ -4,6 +4,7 @@
 // add (flight-replay.js): it's the same for every sound.
 
 import { bar, bowed, noise } from './flight-bells.js';
+import { beside, sitsWith } from './flight-harmony.js';
 import { follow, heardAt, tuningOf } from './flight-music-follow.js';
 import { biquad, filter, kinder } from './flight-music-voice.js';
 import { kFilters, limit } from './polish.js';
@@ -11,12 +12,14 @@ import { kFilters, limit } from './polish.js';
 /** How each is played. `level` against the piano; `release` seconds after the key is let go; `attack` seconds, for a bow. */
 const PLAYED = {
     piano: { level: 1, release: 0.32, attack: 0 }, // a damper's: longer, and the last chord smears into the next
-    strings: { level: 0.5, release: 0.55, attack: 0.22, bow: 4 }, // bowed again every four seconds
+    strings: { level: 0.55, release: 0.55, attack: 0.22, bow: 4 }, // bowed again every four seconds
 };
 const HEARD = -15; // LUFS, the flight heard again: where the bells of its end, and an AI choir where one sings, expect the voice to be
 const BEHIND = 9; // dB, the music under the voice while they sing
 const BETWEEN = 3.5; // and how far it comes up in their breaths, and before and after the song
 const ALONE = 4.5;
+const HERS = 7; // dB, a real singer's harmony under the voice (flight-harmony.js): heard as a second singer, never as the one flying
+const ASIDE = 0.3; // and how far to the right she stands
 const LIVE = -26; // LUFS, under a flight as it's sung: what plays it sets its volume by this
 const PEAK = -3; // dB, for the voice: the room and the music are still to come on top
 const RUBATO = 0.72; // a player gives up the notes between the beats when the time is this slow
@@ -58,7 +61,10 @@ function loudnessOf(powers, counts = () => true) {
 /** What a key is played from, `[{ lo, hi, root, tune, onset, rate, samples }]`, made even: the samples were played by hand, some 10 dB apart. Kept in 16 bits, half the memory. */
 function evened(keys) {
     return keys.map((key) => {
-        const level = linear((-26 - loudnessOf(powersOf([key.samples.slice(0, key.rate)], key.rate))) * 0.9);
+        // The whole of its first second, from where it's struck: with the quiet left out, one that dies away sooner counted as loud as one that rings on.
+        const from = Math.round((key.onset ?? 0) * key.rate);
+        const powers = powersOf([key.samples.slice(from, from + key.rate)], key.rate);
+        const level = linear((-29 - lufs(powers.reduce((sum, power) => sum + power, 0) / powers.length)) * 0.9);
         let top = 1e-6;
         for (let i = 0; i < key.samples.length; i++) top = Math.max(top, Math.abs(key.samples[i]));
         const samples = new Int16Array(key.samples.length);
@@ -175,19 +181,39 @@ export function player() {
         }
     }
 
+    /** The time and the tuning they sang it in, for whoever plays or sings with them; the song's own while it's still to be sung. */
+    function timeOf({ secondsPerBeat, sung, recording = null, line = null, follows = false, perBar, pickup, from, to }) {
+        const heard = recording && line ? heardAt({ line, recording, notes: sung, secondsPerBeat }) : null;
+        const tuning = heard ? tuningOf(heard, { secondsPerBeat }) : () => 0;
+        if (!heard || !follows) return { heard, tuning, time: (beat) => beat * secondsPerBeat, tempo: () => 1 };
+        const time = follow(heard, { secondsPerBeat, from: from - 1, to: to + 1, perBar, pickup });
+        return { heard, tuning, time, tempo: time.tempo };
+    }
+
+    /**
+     * A real singer's harmony for a flight heard again: `job` as `make` takes it, `her` her recording (`{ samples, sampleRate, at }`). Answers it in stereo, in their time and at the level it's
+     * heard at, or `{ her: null, why }` when it wouldn't sound better for it.
+     */
+    function sing(job) {
+        const { heard, time, tuning } = timeOf(job);
+        const sits = sitsWith(heard, time, tuning);
+        if (!sits.ok) return { her: null, why: sits.why };
+        const { her, secondsPerBeat, from, to } = job;
+        const placed = beside(her, { time, tuning, secondsPerBeat, from, to });
+        const powers = powersOf([placed.samples], placed.sampleRate);
+        const gain = linear(HEARD - HERS - loudnessOf(powers));
+        if (!Number.isFinite(gain)) return { her: null, why: 'silent' };
+        for (const run of [filter('highpass', 90, { rate: placed.sampleRate }), filter('peak', 3200, { gain: -2, q: 0.7, rate: placed.sampleRate })]) run(placed.samples); // a step back: less edge on her words than on theirs
+        const sides = [Math.cos(((ASIDE + 1) * Math.PI) / 4), Math.sin(((ASIDE + 1) * Math.PI) / 4)].map((side) => placed.samples.map((v) => v * gain * side));
+        limit(sides, placed.sampleRate, PEAK);
+        return { her: { samples: sides, sampleRate: placed.sampleRate, at: placed.at }, why: null };
+    }
+
     function make(job) {
-        const { notes, secondsPerBeat, sung, recording = null, line = null, follows = false, perBar, pickup, rate } = job;
-        let time = (beat) => beat * secondsPerBeat;
-        let tempo = () => 1;
-        let tuning = () => 0;
-        if (recording && line) {
-            const heard = heardAt({ line, recording, notes: sung, secondsPerBeat });
-            tuning = tuningOf(heard, { secondsPerBeat });
-            if (follows) {
-                time = follow(heard, { secondsPerBeat, from: job.from - 1, to: job.to + 1, perBar, pickup });
-                tempo = time.tempo;
-            }
-        }
+        if (job.her) return sing(job);
+        const { notes, secondsPerBeat, sung, recording = null, rate } = job;
+        const { heard, time, tempo, tuning } = timeOf(job);
+        const sits = !!heard && !!time.tempo && sitsWith(heard, time, tuning).ok;
         const voice = recording ? kinder(recording.samples, recording.sampleRate) : null;
         if (!notes.length && !voice) return { music: null, voice: null, cents: 0 };
         const from = time(job.from) - 0.1;
@@ -215,7 +241,7 @@ export function player() {
         if (samples) ride(samples, rate, linear(sang ? loud + whole - BEHIND - loudnessOf(powers, singing) : HEARD - BEHIND - loudnessOf(powers)), singing);
         for (let i = 0, gain = linear(whole); i < voice.length; i++) voice[i] *= gain;
         if (voice.some((v) => Math.abs(v) > linear(PEAK))) limit([voice], recording.sampleRate, PEAK);
-        return { music: samples && { samples, sampleRate: rate, at: from }, voice, cents };
+        return { music: samples && { samples, sampleRate: rate, at: from }, voice, cents, sits };
     }
 
     return {

@@ -64,13 +64,13 @@ def songs_band(f):
             f.click(t(f, "home.songs.showFewer"), "button[aria-controls=home-songs]")
             f.wait(f"document.querySelectorAll('#home-songs > li').length === {cells}", what="whole rows again")
     else:
-        if total > 6:
-            assert f.js(SONG_CARDS) == 7, "six songs and Browse all"
+        if total > 7:
+            assert f.js(SONG_CARDS) == 8, "seven songs and Browse all"
             f.run("document.querySelector('[data-browse-all]').click()")
             f.wait(f"{SONGS_SHOWN} === {total}", what="every song, in a grid")
             f.shot("songs-open")
             f.click(t(f, "home.songs.showFewer"), "button[aria-controls=home-songs]")
-            f.wait(f"{SONG_CARDS} === 7", what="the band again")
+            f.wait(f"{SONG_CARDS} === 8", what="the band again")
         else:
             assert f.js(SONG_CARDS) == total, "every song shows on the phone's band"
     f.run("const { mine } = await import('/js/stores/templates.js'); mine.list.splice(0, mine.list.length, ...mine.list.filter((r) => !r.id.startsWith('flow-')));")

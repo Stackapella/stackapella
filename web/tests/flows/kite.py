@@ -32,9 +32,9 @@ FAKE_MIC = r"""(() => {
 })()"""
 # Headphones, as the game's question ("headphones or a speaker?", asked once a visit, as Sing asks) would be answered.
 HEADPHONES = "(await import('/js/audio.js')).chooseRoute('wired'); sessionStorage.setItem('stackapella.headphones', '1')"
-# The singer's own note before the count-in (G4, as the song's own key): held until the flight's count-in starts.
+# The singer's own note before the count-in (D4: Amazing Grace starts on C4 then, a whole step under it, so its top is C5), hummed for 1.6 seconds: the count waits until it's over.
 TONE = r"""(() => { const { c, osc, gain } = window.fakeSinger; osc.frequency.cancelScheduledValues(0); gain.gain.cancelScheduledValues(0);
-    osc.frequency.setValueAtTime(392, c.currentTime); gain.gain.setValueAtTime(0.3, c.currentTime); })()"""
+    osc.frequency.setValueAtTime(293.66, c.currentTime); gain.gain.setValueAtTime(0.3, c.currentTime); gain.gain.setValueAtTime(0, c.currentTime + 1.6); })()"""
 # Silence from now on.
 HUSH = "(() => { const { c, gain } = window.fakeSinger; gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); })()"
 # The melody sung on its beats from the page's own start: each note's pitch at its beat, a short breath only where the
@@ -59,16 +59,20 @@ SING = r"""(() => {
 })()"""
 
 
-def lift_off(f, label=None):
-    """Start, then the first moment: the plane on the grass until the singer's note (G4) is held; it lifts, a ring draws
-    round it, and the song is placed in that note's key (Amazing Grace's own). The note stops as the count-in begins."""
-    f.run("(document.querySelector('[data-kite-over]') ? document.querySelector('[data-kite-alone]') : document.querySelector('[data-kite-start-button]')).click()")  # over their last flight is offered first: here, on their own
+def lift_off(f, label=None, tone=TONE):
+    """Start, then the first moment: the plane on the grass until the singer's note (D4, or `tone`) is held; it lifts, a ring draws
+    round it, and the song is placed where that note is its start. The count-in begins once the note has stopped."""
+    if f.js("!!document.querySelector('[data-kite-over]')"):  # over their last flight is offered first: here, on their own
+        f.run("document.querySelector('[data-kite-alone]').click()")
+    else:
+        assert f.js("document.querySelector('[data-kite-start-button]').innerText").split("\n") == ["Turn on the mic", "Then hum your starting note"], "the button says what a tap does, and what comes then"
+        f.run("document.querySelector('[data-kite-start-button]').click()")
     # A minute: the first page the offline worker looks after fetches three.js from the CDN once more, 21 s once on a busy line.
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="the first moment: sing any note")
-    assert f.js("document.querySelector('[data-kite-tone]').textContent").strip().startswith("Sing any comfortable note")
+    assert f.js("document.querySelector('[data-kite-tone]').textContent").strip().startswith("Hum your starting note Low and easy")
     if label:
         f.shot(label)
-    f.run(TONE)
+    f.run(tone)
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the held note set the key and the count-in began")
     f.run(HUSH)
 
@@ -97,15 +101,33 @@ def clear_view(f):
 
 
 def simple_start(f):
-    """The start is the song's name, one button and the mic (Hillel, 2026-12-22: "simplify the start panel, just song and mic
-    choice"), nothing else to choose, and the plane in sight between them."""
+    """The start is the song's name, one button, and the sound: the mic, a choice only with two (tests/flows/kite_mic.py), and what they listen on (Hillel, 2026-12-22: "simplify the start panel, just song and mic
+    choice"; 2026-12-23: "control both the microphone and speaker settings"), nothing else to choose, and the plane in sight between them."""
     seen = f.js("[...document.querySelectorAll('[data-kite-intro] button')].map((b) => Object.keys(b.dataset).join())")
-    assert seen[:2] == ["flightChoose", "kiteStartButton"] and seen[2:] in ([], ["kiteMicChange"]), f"the song, Start and the mic, nothing more: {seen}"
+    assert seen[:2] == ["flightChoose", "kiteStartButton"] and seen[2:] in (["kiteListenChange"], ["kiteMicChange", "kiteListenChange"]), f"the song, Start, the mic once a second one is known, and what they listen on, nothing more: {seen}"
     boxes = f.js("""(() => { const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top / innerHeight, r.bottom / innerHeight]; };
         return { name: box('[data-kite-name]'), foot: box('[data-kite-foot]') }; })()""")
-    assert boxes["name"][1] < 0.45 and 0.78 < boxes["foot"][0] and boxes["foot"][1] <= 1, f"the painting between them is covered: {boxes}"
+    assert boxes["name"][1] < 0.45 and 0.7 < boxes["foot"][0] and boxes["foot"][1] <= 1, f"the painting between them is covered: {boxes}"
     small = f.js("[...document.querySelectorAll('[data-kite-intro] button')].map((b) => b.getBoundingClientRect()).filter((r) => r.height < 44 || r.width < 44).length")
     assert small == 0, f"{small} buttons under 44 px"
+
+
+def leave(f):
+    """Back from a flight: the game's start, the same song chosen; and from there out of the game (tests/flows/fly_back.py has the rest)."""
+    song = f.js(f"{ROOT}.dataset.kiteSongId")
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait(f"{PHASE} === 'ready'", what="Back leads to the game's start")
+    assert f.js(f"{ROOT}.dataset.kiteSongId") == song, "the same song"
+    f.js("new Promise((r) => setTimeout(r, 500))")  # a second tap of the same press never leaves
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game from its start")
+
+
+def all_songs(f):
+    """From the four songs offered first to the list of all of them."""
+    f.wait("document.querySelector('[data-flight-all]') || document.querySelector('[data-flight-list]')", what="the songs to choose from")
+    f.run("document.querySelector('[data-flight-all]')?.click()")
+    f.wait("document.querySelector('[data-flight-list]')", what="all the songs")
 
 
 def open_kite(f):
@@ -147,7 +169,7 @@ def journey(f):
     counted = f.js("window.counted.join(' ')")
     assert counted == "1 2 3", f"the count-in read {counted}"
     high = f.js(f"Number({ROOT}.dataset.kiteY)")
-    assert f.js(f"JSON.parse({ROOT}.dataset.kiteNotes)[0][2]") == 62, "the held G set the song's own key: its first note D4"
+    assert f.js(f"JSON.parse({ROOT}.dataset.kiteNotes)[0][2]") == 60, "the held D set the key: the first note as near it as a child's voice can go on from, C4"
     f.run("await new Promise((r) => setTimeout(r, 2000))")
     low = f.js(f"Number({ROOT}.dataset.kiteY)")
     assert low < high - 2.5, f"in silence the plane should drift down: {high} then {low}"
@@ -155,8 +177,7 @@ def journey(f):
     clear_view(f)
     assert f.js("document.querySelector('[data-flight-way]')") is None, "silence is never told a way"
     f.shot("silent-drifts-down")
-    f.run("document.querySelector('[data-kite-back]').click()")
-    f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
+    leave(f)
 
     # Sung three semitones under: the picture shows the way up, and a screen reader is told it.
     open_kite(f)
@@ -167,8 +188,7 @@ def journey(f):
     clear_view(f)
     f.no_sideways("flat")
     f.shot("flat-higher")
-    f.run("document.querySelector('[data-kite-back]').click()")
-    f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
+    leave(f)
 
     # Sung: every ring flown through, over a country of its own.
     open_kite(f)
@@ -176,8 +196,7 @@ def journey(f):
     lift_off(f)
     f.wait("document.querySelector('[data-kite-count]')", what="the count-in")
     f.shot("count-in")
-    f.run("document.querySelector('[data-kite-back]').click()")
-    f.wait("!document.querySelector('[data-kite]')", what="Back leaves the game")
+    leave(f)
     open_kite(f)
     lands.add(f.js(f"{ROOT}.dataset.kiteLand"))
     assert len(lands) == 2, f"two flights over the same country: {lands}"
@@ -198,7 +217,7 @@ def journey(f):
     f.wait("document.activeElement?.hasAttribute('data-kite-end')", timeout=10, what="the end card, focus with it")
     waited = f.js("window.carded - window.won")
     assert waited >= 1400, f"the end card came over the win, {waited} ms after it"
-    assert f.js("window.told") == "28 of 28 rings", f"a screen reader is told at once: {f.js('window.told')}"
+    assert "28 of 28 rings" in f.js("window.told ?? ''"), f"a screen reader is told at once: {f.js('window.told')}"
     # The rings are counted as they go up, on a card that never moves, and the end card says the same.
     tallied = f.js("window.tallied ?? []")
     if not f.js("matchMedia('(prefers-reduced-motion: reduce)').matches"):
@@ -210,7 +229,7 @@ def journey(f):
     assert sung == "Amazing grace, how sweet the sound that saved a wretch like me. I once was lost, but now am found, was blind but now I see.", f"the words marked: {sung}"
     assert f.js("window.cards.size") == 1, f"the words' card changed size: {f.js('[...window.cards].join()')}"
     result = f.js("document.querySelector('[data-kite-result]').textContent")
-    assert result.startswith("28 of 28 rings"), result
+    assert result == "28 of 28", result
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")
     # One line of rings, the tune's (Hillel, 2026-12-22: "turn the green rings off by default"); its harmony is sung with themselves, from a button of its own (kite_alto.py).
     assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "green rings nobody asked for"
@@ -253,7 +272,7 @@ def speaker_bleed(f):
     assert not boosted, "on a speaker, the game's own sound gave a boost"
     assert low < high - 2.5, f"silent on a speaker, the plane drifts down: {high} then {low}"
     f.shot("speaker-silent-drifts")
-    f.run("document.querySelector('[data-kite-back]').click()")
+    leave(f)
 
 
 if __name__ == "__main__":

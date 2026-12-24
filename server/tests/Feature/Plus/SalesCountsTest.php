@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Plus;
 
+use App\Actions\Billing\BillingEvents;
 use App\Actions\Billing\StartCheckout;
 use App\Models\CheckoutSession;
 use App\Models\SchoolTeacher;
 use App\Models\User;
+use App\Support\Admin\SalesCounts;
 use App\Support\Flags;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -114,6 +116,39 @@ final class SalesCountsTest extends TestCase
             $this->assertLessThanOrEqual(24, strlen($each));
             $this->assertContains('plus_page_shown:'.$each, (array) config('counts.kinds'));
         }
+    }
+
+    public function test_a_plus_checkout_is_counted_by_what_led_to_it_as_it_starts_and_once_as_its_paid(): void
+    {
+        $buyer = $this->member();
+        $this->actingAs($buyer);
+        $this->postJson('/api/billing/checkout', ['interval' => 'year', 'currency' => 'usd', 'moment' => 'video_flight'])->assertCreated();
+        $this->assertSame(['checkout_from:video_flight' => 1], $this->counts('checkout_from'));
+        $this->assertSame([], $this->counts('plus_bought'));
+
+        // Paid: once, though Stripe says so twice, with no country and nothing else kept.
+        $id = (string) CheckoutSession::query()->where('user_id', $buyer->id)->value('stripe_id');
+        app(BillingEvents::class)->checkoutCompleted($id, 'US');
+        app(BillingEvents::class)->checkoutCompleted($id, 'US');
+        $this->assertSame(['plus_bought:video_flight' => 1], $this->counts('plus_bought'));
+        $this->assertSame([''], DB::table('usage_counts')->where('kind', 'like', 'plus_bought%')->distinct()->pluck('country')->all());
+
+        // A trial's start isn't a sale, one that isn't ours is nothing, and an older app's moment is other.
+        CheckoutSession::factory()->create(['stripe_id' => 'cs_trial', 'moment' => 'stems', 'trial' => true, 'completed_at' => null]);
+        CheckoutSession::factory()->create(['stripe_id' => 'cs_old', 'moment' => 'plus_song', 'trial' => false, 'completed_at' => null]);
+        foreach (['cs_trial', 'cs_none', 'cs_old'] as $told) {
+            app(BillingEvents::class)->checkoutCompleted($told);
+        }
+        $this->assertSame(['plus_bought:other' => 1, 'plus_bought:video_flight' => 1], $this->counts('plus_bought'));
+
+        $this->assertSame([['from' => 'video_flight', 'started' => 1, 'paid' => 1], ['from' => 'other', 'started' => 0, 'paid' => 1]], app(SalesCounts::class)->withReasons(now()->subDays(2)->toDateString())['byReason']);
+    }
+
+    /** The browser can't send either: only the server counts them. */
+    public function test_the_app_cannot_count_a_sale(): void
+    {
+        $this->postJson('/api/counts', ['events' => [['kind' => 'plus_bought:video_flight'], ['kind' => 'checkout_from:video_flight']], 'signedIn' => true])->assertNoContent();
+        $this->assertSame([], [...$this->counts('plus_bought'), ...$this->counts('checkout_from')]);
     }
 
     public function test_admin_shows_the_way_to_a_sale(): void

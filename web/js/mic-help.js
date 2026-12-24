@@ -149,6 +149,7 @@ export const CAUSES = {
     inApp: { title: tk('micHelp.cause.inApp'), body: tk('micHelp.cause.inAppBody') },
     unsupported: { title: tk('micHelp.cause.unsupported'), body: tk('micHelp.cause.unsupportedBody') },
     other: { title: tk('micHelp.cause.other'), body: tk('micHelp.cause.otherBody') },
+    macFirefox: { title: tk('micHelp.cause.macFirefox'), body: tk('micHelp.cause.macFirefoxBody') },
 };
 
 /**
@@ -208,6 +209,7 @@ export function boldParts(text) {
 /** The system's own switch, under the browser's steps, when the mic may be off for the whole browser. */
 export const SYSTEMS = {
     mac: { name: tk('micHelp.system.mac'), steps: [tk('micHelp.steps.mac.one'), tk('micHelp.steps.mac.two')] },
+    macFirefox: { name: tk('micHelp.platform.firefox'), steps: [tk('micHelp.steps.mac.one'), tk('micHelp.steps.macFirefox.two'), tk('micHelp.steps.macFirefox.three')] },
     windows: { name: tk('micHelp.system.windows'), steps: [tk('micHelp.steps.windows.one'), tk('micHelp.steps.windows.two')] },
 };
 
@@ -218,14 +220,17 @@ export const SYSTEMS = {
  */
 export function adviceFor(error, { userAgent, standalone = false, touchPoints = 0, secure = true, framed = false, hasMediaDevices = true } = {}) {
     const device = deviceOf(userAgent, { standalone, touchPoints });
-    const cause = diagnose(error, { inApp: device.inApp, secure, framed, hasMediaDevices });
+    const said = diagnose(error, { inApp: device.inApp, secure, framed, hasMediaDevices });
+    // Firefox on a Mac says "no mic" when the Mac itself keeps the mic from it (Hillel, 2026-12-23: Allow was tapped, and
+    // the app said it couldn't find a mic). The Mac's own switch comes first there; it is still counted as notFound.
+    const cause = said === 'notFound' && device.os === 'mac' && device.platform === 'firefox' ? 'macFirefox' : said;
     const platform = device.inApp && device.os === 'ios' ? 'iosOther' : device.platform;
     return {
         cause,
         device,
         platform,
         // The steps matter when something said no; when the mic is busy or missing, they're a fallback.
-        showSteps: ['blocked', 'other', 'unsupported'].includes(cause),
+        showSteps: ['blocked', 'other', 'unsupported', 'macFirefox'].includes(cause),
         system: ['mac', 'windows'].includes(device.os) && ['blocked', 'notFound', 'other'].includes(cause) ? device.os : null,
         reload: device.os === 'ios' && cause !== 'inApp' && cause !== 'insecure',
         copyLink: cause === 'inApp' || cause === 'unsupported',

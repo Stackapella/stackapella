@@ -3,7 +3,7 @@
 import { api } from '/js/api.js';
 import { meetFlight } from '/js/flight-friend.js';
 import { openSong } from '/js/flight-songs.js';
-import { recordedVoices } from '/js/flight-take.js';
+import { everyVoice } from '/js/flight-take.js';
 import { copySinging, earlierVersion, singsAs } from '/js/group-songs.js';
 import { onlyFlights, projects } from '/js/stores/projects.js';
 import { loadTemplate } from '/js/templates.js';
@@ -60,7 +60,7 @@ test('flight copies: a recorded voice is never heard under a part with other not
     api.templates.catalogue = async () => ({ data: [] }); // this page has no server to ask
     api.templates.flightVoices = async () => ({ data: ['soprano', 'alto'].map((partKey) => ({ id: partKey, partKey, transpose: -3 })) });
     try {
-        const keys = async (template, part) => (await recordedVoices(template, part)).filter(({ transpose }) => transpose).map(({ transpose }) => transpose).join();
+        const keys = async (template, part) => (await everyVoice(template, [part])).filter(({ transpose }) => transpose).map(({ transpose }) => transpose).join();
         assert((await keys(now, 'soprano')) === '-3' && (await keys(now, 'alto')) === '-3', 'the song as it is');
         assert((await keys(before(now), 'soprano')) === '-3', 'the tune, the same in both');
         assert((await keys(before(now), 'alto')) === '', 'the alto, which had another note');

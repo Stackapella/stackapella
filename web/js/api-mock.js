@@ -285,6 +285,15 @@ function mockTracks() {
     }
 }
 
+/** This tab's free flight video: { take, limit }, unused until a flow sets it (stackapella.mockFlightVideo) or one is claimed. */
+function mockFlightVideo() {
+    try {
+        return JSON.parse(tabStorage.get('stackapella.mockFlightVideo') ?? 'null') ?? { take: null, limit: 1 };
+    } catch {
+        return { take: null, limit: 1 };
+    }
+}
+
 /** This tab's mix downloads counted (docs/plus-sales-plan.md 7.4): { used, limit, projects }, none used until a flow sets it. */
 function mockMixes() {
     try {
@@ -304,6 +313,14 @@ async function stateful(operation, params, body, cases, query = {}) {
         if (mixes.used >= mixes.limit) return respond(403, { message: 'plus_required', code: 'plus_required', reason: 'mix_limit', mixes }); // i18n-ignore: the server's own message
         const now = { ...mixes, used: mixes.used + 1, projects: [...mixes.projects, body?.projectId] };
         tabStorage.set('stackapella.mockMixes', JSON.stringify(now));
+        return respond(200, { data: now });
+    }
+    // The free flight video (flightVideos.claim): the first take told of is kept, another gets it back; Plus uses none.
+    if (operation === 'flightVideos.claim' && !scenarios().some((c) => c.startsWith('flightVideos.claim'))) {
+        const video = mockFlightVideo();
+        if ((tabStorage.get('stackapella.mockAs') || 'member') === 'plus') return respond(200, { data: { ...video, limit: null } });
+        const now = { ...video, take: video.take ?? String(body?.takeId).toLowerCase() };
+        tabStorage.set('stackapella.mockFlightVideo', JSON.stringify(now));
         return respond(200, { data: now });
     }
     // The free song, taken once (tracks.claim): the same song again is fine, another is free_song_used with what's owned.
@@ -459,6 +476,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         // Mix downloads counted (3 free songs, then Plus): this tab's (mockMixes()), null for a guest.
         const mockAs = tabStorage.get('stackapella.mockAs') || 'member';
         const mixes = mockAs === 'signedOut' ? null : mockAs === 'plus' ? { ...mockMixes(), limit: null } : mockMixes();
+        // The free flight video: this tab's (mockFlightVideo()), null for a guest.
+        const flightVideo = mockAs === 'signedOut' ? null : mockAs === 'plus' ? { ...mockFlightVideo(), limit: null } : mockFlightVideo();
         // Parts on your own songs (part_limit), on as in production: the free plan's 2 (a guest's too), none with Plus; off
         // for a flow (stackapella.mockPartLimit '0', this tab).
         const partLimit = tabStorage.get('stackapella.mockPartLimit') === '0' ? null : { ...data.partLimit, limit: mockAs === 'plus' ? null : data.partLimit?.limit ?? 2 };
@@ -471,7 +490,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
         // Play along's switch (play_along), on for a flow (stackapella.mockPlayAlong '1', this tab).
         const playAlong = tabStorage.get('stackapella.mockPlayAlong') === '1' || !!data.playAlong;
-        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, flightShares, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, flightVideo, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, flightShares, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

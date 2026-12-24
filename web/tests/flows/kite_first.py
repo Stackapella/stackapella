@@ -11,13 +11,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, TONE  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, TONE, all_songs  # noqa: E402
 
 SONG = f"{ROOT}?.dataset.kiteSongId"
 KEPT = "JSON.parse(localStorage.getItem('stackapella.flight') ?? '{}')"
 HEARD = "(async () => { const { session } = await import('/js/stores/session.js'); return { heard: session.guideHeard, on: session.hearing.recordGuide, level: session.hearing.guideLevel }; })()"
 TAKE = "(async () => { const { session } = await import('/js/stores/session.js'); const part = session.parts.find((p) => p.flownTakes?.length); return part && [part.takeId, part.frames, part.keptTakes?.length ?? 0].join(); })()"
-QUIET = "[...document.querySelectorAll('[data-kite-end] button.underline, [data-kite-end] a.underline')].map((b) => b.textContent.trim())"
+WAYS = "[...document.querySelectorAll('[data-kite-end] [data-kite-ways] > *')].map((b) => [b.textContent.trim(), b.getAttribute('aria-label')])"
 
 
 def sing(f, off):
@@ -70,10 +70,11 @@ def journey(f):
     early = [state for state, beat in zip(states, beats) if beat < turn]
     assert early.count("t") >= 0.6 * len(early), f"flat, the first lines' rings are caught: {states}"
     f.wait("document.querySelector('[data-kite-fly-line]:not(:disabled)')", timeout=20, what="the line to fly again")
-    links = f.js(QUIET)
-    # Delete is the saved line's own ("Your singing is saved ... Delete"), under the card's three quiet links.
-    assert links[3:] == ["Delete"], links
-    assert links[0] == "Fly again" and links[1] == "Fly Amazing Grace" and links[2].startswith("Fly \u201c") and links[2].endswith("again"), links
+    ways = f.js(WAYS)
+    assert [name for name, _ in ways] == ["Fly again", "Fly Amazing Grace", "Fly one line again"], ways
+    # Which line it is, is in the name a screen reader says.
+    assert (ways[2][1] or "").startswith("Fly one line again: ") and len(ways[2][1]) > len("Fly one line again: "), ways
+    assert f.js("document.querySelector('[data-kite-end] [data-kite-delete]').textContent.trim()") == "Delete", "the way to be rid of the recording"
     f.no_sideways("the end")
     f.shot("end-with-a-line")
     result = f.js("document.querySelector('[data-kite-result]').textContent")
@@ -124,13 +125,18 @@ def journey(f):
     f.go("/fly-the-song", f"{PHASE} === 'ready'")
     assert f.js(SONG) == first, f"a first flight: {f.js(SONG)}"
     f.run("document.querySelector('[data-flight-choose]').click()")
-    f.wait("document.querySelectorAll('[data-flight-pick]').length", what="the list")
+    f.wait("document.querySelector('[data-flight-four]')", what="the four songs offered first")
+    four = f.js("[...document.querySelectorAll('[data-flight-four] [data-flight-pick]')].map((b) => b.dataset.flightPick)")
+    assert four[0] == first and set(four) <= {first, "amazing-grace", "happy-birthday", "row-row-row"}, f"the ones a singer sings in several keys: {four}"
+    f.no_sideways("the four songs")
+    f.shot("four-songs")
+    all_songs(f)
     assert first in f.js("[...document.querySelectorAll('[data-flight-pick]')].map((b) => b.dataset.flightPick)"), "it's in the list like any song"
     f.run("document.querySelector('[data-flight-close]').click()")
     f.run(HEADPHONES)
     f.run("document.querySelector('[data-kite-start-button]').click()")
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="sing any note")
-    f.run(TONE.replace("392", "293.66"))  # D4: about two fifths up the tune when it is in B flat
+    f.run(TONE.replace("293.66", "233.08"))  # B flat 3: the tune would start there, in B flat
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what="the count-in")
     f.run(HUSH)
     under = f.js("(async () => { const { session } = await import('/js/stores/session.js'); const part = session.parts.find((p) => p.templatePartKey === 'soprano'); return { shift: session.project.transpose, kind: session.guideVoices[part.id]?.kind, credit: session.guideVoices[part.id]?.credit, loading: !!session.guideVoices[part.id]?.loading, heard: session.guideHeard }; })()")

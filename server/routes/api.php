@@ -120,6 +120,7 @@ use App\Http\Controllers\Api\School\ClassLicenseController as SchoolLicenses;
 use App\Http\Controllers\Api\School\SchoolController as SchoolApi;
 use App\Http\Controllers\Api\Sets\SetsController;
 use App\Http\Controllers\Api\Sharing\FlightsController;
+use App\Http\Controllers\Api\Sharing\FlightVideosController;
 use App\Http\Controllers\Api\Sharing\HarmoniesController;
 use App\Http\Controllers\Api\Sharing\ReportsController as SharingReports;
 use App\Http\Controllers\Api\Sharing\VideosController;
@@ -489,6 +490,8 @@ Route::get('/ideas', [IdeasApi::class, 'index'])->middleware(['throttle:public-p
 Route::post('/tracks/claim', [TracksController::class, 'claim'])->middleware(['auth', 'throttle:api'])->name('tracks.claim');
 // Mix downloads (docs/plus-sales-plan.md section 7.4): an own song's mix, the first few free with an account.
 Route::post('/mixes/claim', [MixesController::class, 'claim'])->middleware(['auth', 'throttle:api'])->name('mixes.claim');
+// A flight of Fly the Song made into a video (docs/features.md): the first one free with an account.
+Route::post('/flight-videos/claim', [FlightVideosController::class, 'claim'])->middleware(['auth', 'throttle:api'])->name('flightVideos.claim');
 Route::middleware('auth')->group(function (): void {
     Route::get('/ideas/mine', [IdeasApi::class, 'mine'])->name('ideas.mine');
     Route::post('/ideas', [IdeasApi::class, 'store'])->middleware('throttle:ideas-create')->name('ideas.create');

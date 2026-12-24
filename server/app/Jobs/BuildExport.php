@@ -32,6 +32,7 @@ use App\Support\Ids;
 use App\Support\Mail\MailPreferences;
 use App\Support\Mixes\MixAccess;
 use App\Support\Push\AppPushes;
+use App\Support\Sharing\FlightVideos;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Query\Builder;
@@ -135,6 +136,8 @@ final class BuildExport implements ShouldQueue
             'freeTrackSong' => $user->getAttributes()['free_track_song'] ?? null,
             // The own songs whose mix they downloaded free (mixes.claim).
             'freeMixSongs' => MixAccess::projects($user),
+            // The take their free flight video was made of (flightVideos.claim).
+            'freeFlightVideo' => FlightVideos::take($user),
             'storePlusUntil' => $user->store_plus_until?->utc()->toIso8601ZuluString(),
             'schoolPlusUntil' => $user->school_plus_until?->utc()->toIso8601ZuluString(),
             'emailVerifiedAt' => $user->email_verified_at?->utc()->toIso8601ZuluString(),

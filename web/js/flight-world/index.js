@@ -477,6 +477,15 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         flood(k) {
             if (paper) paper.uniforms.uSheet.value.x = k;
         },
+        /** Where the start's words stand, `[x, y, half their width, half their height]` on the sheet, y up from its foot (or null), and how much they're made room for, 0 to 1. */
+        words(k, title, foot) {
+            if (!paper) return false;
+            const { uWords, uTitle, uFoot } = paper.uniforms;
+            uWords.value = k;
+            if (title !== undefined) uTitle.value.set(...(title ?? [0, 0, 0, 0]));
+            if (foot !== undefined) uFoot.value.set(...(foot ?? [0, 0, 0, 0]));
+            return true;
+        },
         /** How far the first picture has washed in on the bare page, 0 to 1, over `under` ({ texture, amount }), its light underpainting. */
         laid(k, under = null) {
             if (!paper) return;

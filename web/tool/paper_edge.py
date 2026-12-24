@@ -5,6 +5,9 @@ A CSS border image (js/flight-paper.js, css/input.css under [data-paper], and th
 in nine, keeps the corners and runs the sides along a card of any size. Drawn once for each card, so nothing is worked out
 while a plane flies. The waves come back to where they began at each piece's end, so the pieces meet.
 
+And web/icons/fly/paper-torn.svg, the same sheet torn along a ruler instead of cut: the end card's and Share's (Hillel's own design,
+2026-12-23). Its edge goes in and out by a few pixels, in slow bites and small ones.
+
     python3 web/tool/paper_edge.py
 """
 from math import cos, pi, sin
@@ -47,12 +50,36 @@ def outline():
     return "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in points) + "Z"
 
 
+TORN_OUT, TORN_CORNER, TORN_SIDE = 7, 24, 360
+TORN = [(1, 0.7, 0.4), (3, 0.8, 2.1), (7, 0.75, 1.0), (13, 0.55, 4.0), (23, 0.45, 0.7), (41, 0.35, 2.9), (67, 0.2, 1.7)]
+
+
+def torn():
+    """The torn outline: every side's waves come back to where they began."""
+    size = 2 * TORN_CORNER + TORN_SIDE
+    low, high, inner = TORN_OUT, size - TORN_OUT, TORN_CORNER - TORN_OUT
+    points = []
+    for i in range(4):
+        def off(s):
+            wave = sum(a * (sin(2 * pi * n * s + p + 1.9 * i * n) - sin(p + 1.9 * i * n)) for n, a, p in TORN)
+            return max(0.4, min(6.4, 3 + 0.95 * wave))  # never inside the card, whose own ground is square
+        spin = [lambda x, y: (x, y), lambda x, y: (size - y, x), lambda x, y: (size - x, size - y), lambda x, y: (y, size - x)][i]
+        points += [spin(TORN_CORNER + s / 240 * TORN_SIDE, low - off(s / 240)) for s in range(241)]
+        for k in range(1, 14):  # a corner, soft but not round
+            t = k / 14
+            r = inner + 3 + 1.6 * sin(2 * pi * t) ** 2 + 0.7 * sin(pi * t) * sin(5 * pi * t + i * 1.9)
+            points.append(spin(high - inner + r * sin(t * pi / 2), low + inner - r * cos(t * pi / 2)))
+    return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in points) + "Z", size
+
+
+def write(name, size, body):
+    out = Path(__file__).resolve().parents[1] / f"icons/fly/{name}.svg"
+    out.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">{body}</svg>\n')
+    print(out, out.stat().st_size)
+
+
 if __name__ == "__main__":
     path = outline()
-    out = Path(__file__).resolve().parents[1] / "icons/fly/paper-edge.svg"
-    out.write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">'
-        f'<path d="{path}" fill="{SHADE}" transform="translate(0 1.4)"/>'
-        f'<path d="{path}" fill="{PAPER}" stroke="{LINE}" stroke-width="0.9"/></svg>\n'
-    )
-    print(out, out.stat().st_size)
+    write("paper-edge", SIZE, f'<path d="{path}" fill="{SHADE}" transform="translate(0 1.4)"/><path d="{path}" fill="{PAPER}" stroke="{LINE}" stroke-width="0.9"/>')
+    path, size = torn()
+    write("paper-torn", size, f'<path d="{path}" fill="{SHADE}" transform="translate(0 1.8)"/><path d="{path}" fill="{PAPER}" stroke="{LINE}" stroke-width="0.8"/>')

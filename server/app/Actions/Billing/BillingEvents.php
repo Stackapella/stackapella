@@ -33,7 +33,7 @@ final class BillingEvents
 
     public function checkoutCompleted(string $sessionId, ?string $billingCountry = null): void
     {
-        CheckoutSession::query()->where('stripe_id', $sessionId)->whereNull('completed_at')->update(['completed_at' => now()]);
+        CheckoutSession::paid($sessionId);
         $session = CheckoutSession::query()->where('stripe_id', $sessionId)->first();
 
         // Billed in the EU, EEA or UK without the consent to start at once (the visitor's network said elsewhere):

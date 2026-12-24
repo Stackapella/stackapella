@@ -37,7 +37,7 @@ return [
 
     // The songs a guest sings without an account (the app bundles them). Every other library song
     // is free with an account (2026-11-07); the site counts the library, not this list.
-    'free' => ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star'],
+    'free' => ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star', 'row-row-row'],
 
     // The real-instrument samples on the media CDN (App\Support\Media\Instruments): off where none
     // are uploaded, so the apps use the synth and never look for an index that isn't there.

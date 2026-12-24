@@ -17,7 +17,7 @@ return [
         'how' => [
             'headline' => 'Your pitch is the pilot.',
             'steps' => [
-                ['Sing any comfortable note', 'Or hum it. The plane lifts off the grass, and the song moves to your key.'],
+                ['Hum your starting note', 'Low and easy. The song begins there, and the plane lifts off the grass. Then wait for the count.'],
                 ['Follow the tune', 'Higher notes fly higher. How loud you sing changes nothing, so there\'s no need to push. If you drift, a small sign says Higher or Lower.'],
                 ['Catch the violet rings', 'Each one waits at the height of its note. Go through them all and you sang it in tune and in time.'],
             ],

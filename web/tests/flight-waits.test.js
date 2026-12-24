@@ -99,6 +99,23 @@ test('flight waits: the take is as long as the song again, each line in its plac
     close(out.length / rate, 9.5, 0.13);
     assert(mend(samples, rate, []) === samples, 'no wait, the take as it was');
 });
+test('flight waits: gone on with from a line, it waits there again and for nothing before it, and each recording is mended by its own clock', () => {
+    const waits = waiter(course(), { from: 4 });
+    const sing = singer([0, 5, 9.5]); // the third line half a second later than the breath after the second
+    const fed = [];
+    for (let taken = 4 - STEP; taken < 13; taken += STEP) fed.push(...waits.hear(taken, sing(taken)));
+    assert(waits.cuts.length === 2, JSON.stringify(waits.cuts));
+    close(waits.cuts[0].from, 4, 0.03);
+    [1, 0.5].forEach((seconds, i) => close(waits.cuts[i].seconds, seconds, 0.04));
+    assert(fed.every(({ at }, i) => !i || Math.abs(at - fed[i - 1].at - STEP) < 1e-6), 'even steps');
+    // Recorded from half a second before that line.
+    const rate = 1000;
+    const samples = Float32Array.from({ length: 9 * rate }, (_, i) => (i >= 1500 && i < 4500 ? 0.5 : i >= 6000 ? 0.25 : 0));
+    const out = mend(samples, rate, waits.cuts, 3.5);
+    const began = (level) => 3.5 + out.findIndex((x, i) => x === level && out[i + 100] === level) / rate;
+    close(began(0.5), 4, 0.05);
+    close(began(0.25), 8, 0.05);
+});
 test('flight waits: sung freely, any voice goes on and none takes the song ahead', () => {
     const waits = waiter({ ...course(), free: true });
     const sing = singer([0, 3.2, 9]);

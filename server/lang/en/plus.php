@@ -6,7 +6,7 @@ declare(strict_types=1);
 // 2026-11-22): marketing owns the words. Each item is [label, line, fact], Hillel's Plus page design (2026-12-07): the app's
 // tiles show the three (web/locales' plus.page, the same words); the site says the label in bold, then the line and the fact
 // as sentences. Then its short name for the one-line form. In this order; `parts` shows only while part_limit is on (it leads:
-// docs/plus-value-plan.md, "What Plus's page says"), `tracks` shows only while tracks_plus is on, `choir` only while own_choir is on, `together` only while plus_teams is on. :storage, :minutes and
+// docs/plus-value-plan.md, "What Plus's page says"), `tracks` shows only while tracks_plus is on, `choir` only while own_choir is on, `flights` only while fly_song and flight_shares are, `together` only while plus_teams is on. :storage, :minutes and
 // :songs are filled from config. Prices stay outside the list.
 return [
     'items' => [
@@ -15,7 +15,10 @@ return [
         // Only while tracks_plus is on (taking a part away is Plus): first, the plainest reason to pay.
         'tracks' => ['Learning tracks', 'Every song, your way', 'Your part louder, or the song without it, to download as MP3 or WAV.'],
         // The grid video's HD and no mark (docs/plus-value-plan.md, feature 4); the 720p one is free.
-        'video' => ['Grid videos', 'Every part on screen, in HD', 'A tile for each part, lit as it sings, with no mark. Free in 720p with our small mark.'],
+        'video' => ['Grid videos of your songs', 'Every part on screen, in HD', 'A tile for each part, lit as it sings, with no mark. Free in 720p with our small mark.'],
+        // Fly the Song's, while it's open and flights are shared (fly_song, flight_shares): an account's first video free, and
+        // friends singing with a flight (its sharer's Plus). Never in the one-line form: a flight means nothing out of the game.
+        'flights' => ['Fly the Song', 'Every flight as a video, to post anywhere', 'Your first one is free. Friends can sing with your flights too, free for them.'],
         'choir' => ['AI choir', 'Every part, in a voice like yours', ':minutes minutes a month, about :songs songs, yours to download.'],
         'together' => ['Choir groups', 'Sing together, free for them', 'Invite friends to your songs, and give each singer in a group a part.'],
         'mixes' => ['Mixes', 'Every song you make, to keep', 'Download each one as MP3 or WAV. Your first 3 are free.'],

@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 /**
@@ -410,10 +411,12 @@ final class SitePagesTest extends TestCase
         $this->get('/')->assertSee('<meta property="og:image" content="'.url('/icons/og-landing.png').'">', false);
     }
 
-    public function test_the_mic_help_page_says_exactly_what_the_apps_mic_dialog_says(): void
+    #[TestWith(['en', '/help/mic'])]
+    #[TestWith(['es', '/es/help/mic'])]
+    public function test_the_mic_help_page_says_exactly_what_the_apps_mic_dialog_says(string $language, string $path): void
     {
-        $words = json_decode((string) file_get_contents(dirname(base_path()).'/web/locales/en.json'), true)['micHelp'];
-        $page = (string) $this->get('/help/mic')->assertOk()->getContent();
+        $words = json_decode((string) file_get_contents(dirname(base_path())."/web/locales/{$language}.json"), true)['micHelp'];
+        $page = (string) $this->get($path)->assertOk()->getContent();
 
         foreach ($words['steps'] as $device => $steps) {
             foreach ($steps as $step) {

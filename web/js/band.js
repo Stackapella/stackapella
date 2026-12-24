@@ -7,8 +7,9 @@
 
 import { PIECES, synthGroove } from './instrument-parts.js';
 import { renderNotes } from './instruments.js';
-import { renderBacking, voicing } from './synth.js';
+import { QUALITY, renderBacking, voicing } from './synth.js';
 import { styleOf } from './band-style.js';
+import { bars, beatsPerBar, compound } from './theory.js';
 
 export { STYLES, styleOf } from './band-style.js';
 // Which sample set plays each track in each style.
@@ -22,6 +23,9 @@ const SWING = 2 / 3; // a swung off-beat lands two thirds of the way through the
 const GM = Object.fromEntries(Object.entries(PIECES).map(([note, piece]) => [piece, Number(note)]));
 const pc = (n) => ((n % 12) + 12) % 12;
 
+/** A beat, counted from its bar's first, that is the bar's second or fourth: the back beat. */
+const isOdd = (n) => Math.abs((n % 2) - 1) < 1e-6;
+
 /** The chord sounding at a beat (each until the next). */
 function chordAt(chords, beat) {
     return chords.findLast((c) => c.beat <= beat + 1e-6) ?? chords[0];
@@ -32,19 +36,53 @@ function keysOf(chord) {
     return voicing(chord).slice(1).map((p) => p + 12);
 }
 
-/** A chord's root (or its written bass) for a bass player: E1 to D#2 lifted into E2 up. */
-function bassOf(chord, step = 0) {
-    const note = 36 + pc((chord.bass ?? chord.root) + step);
-    return note < 40 ? note + 12 : note;
+/** A note where a bass player has it: E1 to D#2 lifted into E2 up. */
+function low(note) {
+    const at = 36 + pc(note);
+    return at < 40 ? at + 12 : at;
+}
+
+/** A chord's root, or its written bass. */
+const bassOf = (chord) => low(chord.bass ?? chord.root);
+
+/**
+ * What a walking bass plays on a chord, over and over: its root, third (or what stands for it) and fifth by its quality, from
+ * its written bass when that is one of them. Any other written bass (a passing note, a seventh) comes first, and once.
+ */
+function walkOf(chord, count) {
+    const tones = (QUALITY[chord.quality] ?? QUALITY.maj).slice(0, 3).map((step) => pc(chord.root + step));
+    const from = tones.indexOf(pc(chord.bass ?? chord.root));
+    return Array.from({ length: count }, (_, k) => (from < 0 && k === 0 ? bassOf(chord) : low(tones[(from < 0 ? k - 1 : from + k) % tones.length])));
+}
+
+/**
+ * The bars the band plays, each `{ start, end, first, beats, thirds }`: `first` is where its first beat is (before `start` in a
+ * pickup, which is the end of a bar), `beats` its whole beats, `thirds` a compound beat (6/8), which divides in three. A
+ * `song`'s own, by its pickup and its meters (theory.js); without one, `perBar` beats each from the start. In a pickup the band
+ * comes in on the first whole beat: less than a beat before the bar is the singer's alone.
+ */
+function barsOf(song, { endBeat, perBar }) {
+    const all = song ? bars(song, endBeat) : Array.from({ length: Math.ceil(endBeat / perBar - 1e-6) }, (_, i) => ({ start: i * perBar, beats: perBar }));
+    const pickup = song?.pickupBeats ?? 0;
+    return all.map((bar) => {
+        const lead = bar.start < pickup - 1e-6;
+        const first = lead ? pickup - beatsPerBar(bar.timeSignature) * Math.ceil(pickup / beatsPerBar(bar.timeSignature) - 1e-6) : bar.start;
+        const start = lead ? first + Math.ceil(bar.start - first - 1e-6) : bar.start;
+        const end = Math.min(endBeat, bar.start + bar.beats);
+        const beats = [];
+        for (let b = start; b < end - 1e-6; b += 1) beats.push(b);
+        return { start, end, first, beats, thirds: compound(bar.timeSignature) };
+    }).filter((bar) => bar.beats.length);
 }
 
 /**
  * The band's notes for `chords` ({ beat, root, quality, bass }, each until the next) to `endBeat`,
- * `perBar` beats a bar, in `style`: `{ keys, strikes, bass, drums }`. Keys and bass are pitched notes
+ * in `style`: `{ keys, strikes, bass, drums }`. The bars are the `song`'s (its timeSignature, pickupBeats and meters), or for
+ * a loop, which starts on the beat, `perBar` beats each. Keys and bass are pitched notes
  * `{ beat, length, pitch, velocity }`; drums are `{ beat, piece, velocity }`; `strikes` are the keys'
  * chords for the synth (renderBacking's form).
  */
-export function bandFor(chords, { endBeat, perBar = 4, style = 'gentle' }) {
+export function bandFor(chords, { endBeat, perBar = 4, style = 'gentle', song = null }) {
     const keys = [];
     const strikes = [];
     const bass = [];
@@ -56,8 +94,7 @@ export function bandFor(chords, { endBeat, perBar = 4, style = 'gentle' }) {
         strikes.push({ ...chord, beat });
         for (const pitch of keysOf(chord)) keys.push({ beat, length, pitch, velocity });
     };
-    for (let bar = 0; bar < endBeat - 1e-6; bar += perBar) {
-        const last = Math.min(endBeat, bar + perBar);
+    for (const { start: bar, end: last, first, beats, thirds } of barsOf(song, { endBeat, perBar })) {
         // A chord change inside the bar (two to a bar, say) splits it.
         const changes = [bar, ...chords.map((c) => c.beat).filter((b) => b > bar + 1e-6 && b < last - 1e-6)];
         changes.forEach((from, i) => {
@@ -65,36 +102,40 @@ export function bandFor(chords, { endBeat, perBar = 4, style = 'gentle' }) {
             const span = to - from;
             const chord = chordAt(chords, from);
             const next = chordAt(chords, to) ?? chord;
+            // Where the chord arrives, then each beat of the bar: a chord that comes between two beats doesn't move the ones after it.
+            const at = [from, ...beats.filter((b) => b > from + 1e-6 && b < to - 1e-6)];
+            const room = (k) => Math.min(1, (at[k + 1] ?? to) - at[k]);
             if (s === 'gentle') {
                 strike(from, span * 0.95, 64);
                 bass.push({ beat: from, length: span * 0.9, pitch: bassOf(chord), velocity: 80 });
             } else if (s === 'pop') {
-                for (let b = from; b < to - 1e-6; b += 1) strike(b, 0.8, b === bar ? 92 : 74);
-                for (let b = from; b < to - 1e-6; b += 1) bass.push({ beat: b, length: 0.85, pitch: bassOf(chord), velocity: b === bar ? 96 : 82 });
+                at.forEach((b, k) => strike(b, 0.8 * room(k), b === first ? 92 : 74));
+                at.forEach((b, k) => bass.push({ beat: b, length: 0.85 * room(k), pitch: bassOf(chord), velocity: b === first ? 96 : 82 }));
             } else {
-                // Swing: the keys comp on the back beats; the bass walks root, third or fifth, fifth,
-                // and a step into the next chord's root.
-                for (let b = from; b < to - 1e-6; b += 1) if ((b - bar) % 2 === 1 || span < 2) strike(b, 0.45, 78);
-                const walk = [0, (chord.quality ?? 'maj').startsWith('min') ? 3 : 4, 7];
-                for (let b = from, k = 0; b < to - 1e-6; b += 1, k++) {
-                    const approach = b + 1 >= to - 1e-6 && span > 1;
-                    const pitch = approach ? bassOf(next) + (pc(next.root - chord.root) <= 6 ? -1 : 1) : bassOf(chord, walk[k % walk.length]);
-                    bass.push({ beat: b, length: 0.9, pitch, velocity: 84 });
-                }
+                // Swing: the keys comp on the back beats; the bass walks the chord's own notes and a half step into the next
+                // chord's bass (a loop's last into its first); a song's last chord leads nowhere, so it ends on a note of its own.
+                at.forEach((b, k) => (isOdd(b - first) || span < 2) && strike(b, 0.45 * room(k), 78));
+                const walk = walkOf(chord, at.length);
+                const into = to < endBeat - 1e-6 ? next : song ? null : chords[0];
+                at.forEach((b, k) => {
+                    const approach = into && k === at.length - 1 && span > 1;
+                    const pitch = approach ? bassOf(into) + (pc(into.root - chord.root) <= 6 ? -1 : 1) : walk[k];
+                    bass.push({ beat: b, length: 0.9 * room(k), pitch, velocity: 84 });
+                });
             }
         });
         // The groove.
-        for (let b = bar; b < last - 1e-6; b += 1) {
-            const beatInBar = b - bar;
+        for (const b of beats) {
+            const back = isOdd(b - first);
             if (s === 'pop') {
-                if (beatInBar % 2 === 0) drums.push({ beat: b, piece: 'kick', velocity: 100 });
+                if (!back) drums.push({ beat: b, piece: 'kick', velocity: 100 });
                 else drums.push({ beat: b, piece: 'snare', velocity: 92 });
-                drums.push({ beat: b, piece: 'hat-closed', velocity: 70 }, { beat: b + 0.5, piece: 'hat-closed', velocity: 55 });
+                drums.push(...(thirds ? [0, 1 / 3, 2 / 3] : [0, 0.5]).map((part) => ({ beat: b + part, piece: 'hat-closed', velocity: part ? 55 : 70 })));
             } else if (s === 'swing') {
                 drums.push({ beat: b, piece: 'brush-sweep', velocity: 60 });
-                if (beatInBar % 2 === 1) drums.push({ beat: b, piece: 'brush-tap', velocity: 85 });
+                if (back) drums.push({ beat: b, piece: 'brush-tap', velocity: 85 });
                 drums.push({ beat: b + SWING, piece: 'brush-tap', velocity: 45 });
-            } else if (beatInBar % 2 === 1) {
+            } else if (back) {
                 drums.push({ beat: b, piece: 'brush-tap', velocity: 60 });
             }
         }

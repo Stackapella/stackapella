@@ -38,6 +38,7 @@ export function flightHold(course) {
     const { notes, forks, secondsPerBeat: pace } = course;
     const seen = new Set(); // the rings already begun or passed over
     let quiet = 0;
+    let left = false; // the flight went back to before it
     const hold = { note: null, midi: 0, sits: 0, good: 0, on: 0, held: 0, grown: 0, off: 0, astray: 0, left: 0, ended: null };
 
     /** When a note's time is over: as the next one is due, or for a line's last, a rest after it, as long as it's sung. */
@@ -52,6 +53,8 @@ export function flightHold(course) {
 
     hold.hear = (state, beat, dt) => {
         hold.ended = null;
+        if (left && hold.note) end();
+        left = false;
         for (const [line, rings] of [[notes, state.rings], [forks, state.forks]]) {
             rings.forEach((ring, i) => {
                 if (ring.state !== 'through' || seen.has(ring)) return;
@@ -87,6 +90,12 @@ export function flightHold(course) {
         hold.grown = 0.7 * (1 - Math.exp(-hold.held / SOON)) + 0.3 * (1 - Math.exp(-hold.held / LATER));
         if (quiet >= LETS_GO || past >= LATE || (past >= 0 && hold.on < 0.25)) end();
         return hold;
+    };
+    /** The flight is back at an earlier beat (js/flight-pause.js), as `state`: the rings caught before it aren't caught again, and those after it may be. */
+    hold.back = (state) => {
+        seen.clear();
+        for (const ring of [...state.rings, ...state.forks]) if (ring.state === 'through') seen.add(ring);
+        left = true;
     };
     return hold;
 }

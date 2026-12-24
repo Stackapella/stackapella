@@ -61,6 +61,7 @@ use App\Services\InvoiceNinja\HttpInvoiceNinja;
 use App\Services\InvoiceNinja\InvoiceNinja;
 use App\Services\Mail\CloudflareTransport;
 use App\Support\Admin\AdminGate;
+use App\Support\Cache\AtomicRateLimiter;
 use App\Support\Cache\RetryingDatabaseStore;
 use App\Support\Flags;
 use App\Support\Gallery\Gallery;
@@ -75,6 +76,7 @@ use App\Support\Trust\Limits;
 use App\Support\Usage\Plans;
 use App\Support\Usage\PrivateSongs;
 use App\Support\Web\AppShell;
+use Illuminate\Cache\RateLimiter as LaravelRateLimiter;
 use Illuminate\Cache\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Translation\Loader;
@@ -123,6 +125,9 @@ final class AppServiceProvider extends ServiceProvider
 
             return Cache::repository($store, $config);
         }));
+
+        // Every limit counts with it: Laravel's loses counts when several first tries come at once.
+        $this->app->extend(LaravelRateLimiter::class, static fn (LaravelRateLimiter $laravels, Application $app): AtomicRateLimiter => new AtomicRateLimiter($app->make('cache')->driver(config('cache.limiter'))));
 
         // Our webhook route (/webhooks/stripe, App\Http\Controllers\Billing\StripeWebhookController),
         // not Cashier's; Plus is kept while Stripe retries a payment; Stripe Tax works out the tax.

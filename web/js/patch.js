@@ -145,6 +145,57 @@ export function splice(take, patch, { fromFrame, toFrame, patchStart, gain = 1, 
     return out;
 }
 
+/** `samples` made at `from` Hz as they'd be at `to` Hz: only for a mic that came back at another rate. */
+function atRate(samples, from, to) {
+    if (from === to) return samples;
+    const out = new Float32Array(Math.round((samples.length * to) / from));
+    for (let i = 0; i < out.length; i++) {
+        const at = (i * from) / to;
+        const k = Math.min(samples.length - 1, Math.floor(at));
+        out[i] = samples[k] + ((samples[k + 1] ?? samples[k]) - samples[k]) * (at - k);
+    }
+    return out;
+}
+
+/**
+ * One take of two (a flight stopped and gone on with, js/flight-pause.js): `sung`, then `next`, which was begun again from the start of a line; both
+ * `{ samples, sampleRate, from }`, `from` where in the song the first sample is. `sings`: where that line's first note is. They join where both are
+ * quietest, from as soon as there's something of the second to that note, so no word is cut and no breath doubled; what the first had after that is gone.
+ * Both keep the level they were sung at: it's one singer at one mic, and a loud verse after a soft one is theirs.
+ */
+export function joinOn(sung, next, { sings }) {
+    const rate = next.sampleRate;
+    const before = atRate(sung.samples, sung.sampleRate, rate);
+    const fadeFrames = 2 * Math.round((FADE_SECONDS * rate) / 2);
+    const half = fadeFrames / 2;
+    const frame = (seconds) => Math.round((seconds - sung.from) * rate);
+    const patchStart = frame(next.from);
+    const total = patchStart + next.samples.length;
+    const first = patchStart + half;
+    const last = Math.min(frame(sings), before.length - half, total - half);
+    let at = first;
+    if (last > first) {
+        const hop = Math.round(rate * FRAME_SECONDS);
+        // Both together, over 30 ms round each point: a silence between two sounds isn't one.
+        const loud = (samples, i) => samples.subarray(Math.max(0, i - 1.5 * hop), Math.max(0, i + 1.5 * hop)).reduce((sum, x) => sum + x * x, 0);
+        const points = [];
+        for (let i = first; i <= last; i += hop) points.push({ i, power: loud(before, i) + loud(next.samples, i - patchStart) });
+        const least = Math.min(...points.map(({ power }) => power));
+        at = points.findLast(({ power }) => power <= least * 1.7).i; // about as quiet (within 30%): the nearest to the note
+    }
+    const take = new Float32Array(total);
+    const had = before.subarray(0, Math.min(total, at + half));
+    take.set(had);
+    // It stopped before the join (a call took the mic): let down softly, not cut.
+    if (had.length < at + half) for (let i = 1; i <= Math.min(half, had.length); i++) take[had.length - i] *= i / half;
+    return {
+        samples: splice(take, next.samples, { fromFrame: at, toFrame: total + fadeFrames, patchStart, fadeFrames }),
+        sampleRate: rate,
+        from: sung.from,
+        joined: sung.from + at / rate,
+    };
+}
+
 /** High-frequency share (dB): a simple first difference against the signal, for tone. */
 function tilt(samples) {
     let low = 0;

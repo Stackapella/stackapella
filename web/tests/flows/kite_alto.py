@@ -27,11 +27,16 @@ SEEN = r"""(() => { window.phases = []; window.asked = 0; const see = () => { co
 # The first voice found in what just came out, against where the song is: how far apart, in ms, and how alike.
 FIRST = r"""await (async () => { const [{ engine }, { outputDelay }, db] = await Promise.all([import('/js/audio.js'), import('/engine/clock.js'), import('/js/db.js')]);
     const part = (await db.all('parts')).find((p) => p.id === 'PART'); const take = window.firstTake ??= await db.getAudio(part.id);
-    const position = game.measure().song; const { rate, samples } = heardNow(); const delay = outputDelay(engine.ctx); const tail = samples.subarray(samples.length - 16384);
+    // The analyser is live, but the clock the position is told by stands still until the page's next turn: on a busy machine the sound is ahead of it by a buffer or more.
+    // So a few readings, a turn apart, and the nearest counts: a voice that's really off is off in every one.
+    const reads = []; for (let n = 0; n < 5; n++) { await new Promise((r) => setTimeout(r, 12)); reads.push({ position: game.measure().song, ...heardNow() }); }
+    const delay = outputDelay(engine.ctx);
+    const all = reads.map(({ position, rate, samples }) => { const tail = samples.subarray(samples.length - 16384);
     const guess = Math.round((position + delay - part.offsetSeconds) * rate) - tail.length; let best = [-Infinity, 0];
     const score = (from, step) => { let xy = 0, yy = 0, xx = 0; for (let i = 0; i < tail.length; i += step) { const y = take[from + i] ?? 0; xy += tail[i] * y; yy += y * y; xx += tail[i] * tail[i]; } return xx && yy ? xy / Math.sqrt(xx * yy) : 0; };
     for (let d = -Math.round(0.15 * rate); d <= 0.15 * rate; d += 1) { const s = score(guess + d, 8); if (s > best[0]) best = [s, d]; }
-    return { off: Math.round((best[1] / rate) * 10000) / 10, alike: Math.round(best[0] * 100) / 100, loud: Math.max(...tail.map(Math.abs)) }; })()"""
+    return { off: Math.round((best[1] / rate) * 10000) / 10, alike: Math.round(best[0] * 100) / 100, loud: Math.max(...tail.map(Math.abs)) }; });
+    return { ...all.reduce((a, b) => (Math.abs(b.off) < Math.abs(a.off) ? b : a)), every: all.map(({ off }) => off) }; })()"""
 
 
 def changing(after):
@@ -95,7 +100,7 @@ def journey(f):
     f.shot("watched")
     f.press("Escape")
     f.wait(f"{CARD} && document.querySelector('[data-kite-layers=\"2\"]')", timeout=60, what="the card with both voices")
-    print(f"  {f.size}: their first voice against the song {[(h['off'], h['alike']) for h in heard]}")
+    print(f"  {f.size}: their first voice against the song {[(h['off'], h['alike'], h['every']) for h in heard]}")
     assert all(abs(h["off"]) <= 30 and h["alike"] > 0.3 for h in heard), f"their first voice isn't there, or isn't in time: {heard}"
     both = f.js(KEPT)
     assert len(both) == 2 and both[0] == before[0] and both[1][2] == 1, f"the first untouched, the alto over it: {both}"

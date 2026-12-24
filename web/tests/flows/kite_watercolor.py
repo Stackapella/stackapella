@@ -50,16 +50,16 @@ def journey(f):
     f.run("await new Promise((r) => setTimeout(r, 3800))")
     f.no_sideways("the end")
     f.shot("end-stars")
-    # The card stays small, so the stars and the sunrise have the sky.
+    # The card (Hillel's own design, 2026-12-23) leaves the stars and the sunrise about half the picture.
     card = "document.querySelector('[data-kite-end]').getBoundingClientRect().height"
-    assert f.js(card) < 300, f"the end card is {f.js(card)} px tall over the stars"
+    assert f.js(card) < f.js("innerHeight") * 0.55, f"the end card is {f.js(card)} px tall over the stars"
     assert f.js("[...document.querySelectorAll('[data-kite-end] button, [data-kite-end] a')].filter((b) => !b.offsetHeight).length") == 0, "nothing is hidden behind More"
     f.run("await new Promise((r) => setTimeout(r, 7000))")
     f.shot("end-sunrise")
-    # Watch and Share are the two main buttons, equal and side by side; at most three quiet links under them (Hillel, 2026-12-22).
+    # Watch and Share are the two main buttons, in one row, Watch the wide one; at most three tiles under them (docs/design-rules.md, "The end card's tiles").
     pair = f.js("['watch', 'share'].map((k) => { const r = document.querySelector(`[data-kite-${k}]`).getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round); })")
-    assert pair[0] == pair[1] and pair[0][2] >= 60, f"two equal main buttons: {pair}"
-    assert f.js("document.querySelectorAll('[data-kite-end] a, [data-kite-end] button').length") == 6, "two buttons, three links and Delete"
+    assert pair[0][0] == pair[1][0] and pair[0][2] == pair[1][2] >= 44 and pair[0][1] > pair[1][1], f"the two main buttons: {pair}"
+    assert f.js("document.querySelectorAll('[data-kite-end] a, [data-kite-end] button').length") == 6, "two buttons, three tiles and Delete"
     # Flown again: still one line of rings, never the harmony's beside it (Hillel, 2026-12-22: "turn the green rings off by default").
     fly_again(f)
     f.wait(f"{PHASE} === 'tone'", what="the second flight's first moment")

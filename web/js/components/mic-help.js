@@ -107,6 +107,7 @@ export const MicHelpHost = {
             return this.chosen ?? this.advice.platform;
         },
         shown() {
+            if (this.advice.cause === 'macFirefox' && !this.chosen) return SYSTEMS.macFirefox;
             return PLATFORMS[this.platform] ?? PLATFORMS.chrome;
         },
         /** "For Chrome on Mac": the setup as a sentence, the names in bold. */
@@ -115,7 +116,7 @@ export const MicHelpHost = {
             return boldParts(t('micHelp.setup', { browser: browser ? t(browser) : t('micHelp.yourBrowser'), device: t(device ?? DEVICE_WORDS[this.advice.device.os] ?? DEVICE_WORDS.other) }));
         },
         drawing() {
-            return DRAWINGS[this.platform] ?? null;
+            return this.advice.cause === 'macFirefox' && !this.chosen ? null : (DRAWINGS[this.platform] ?? null); // the switch isn't in the address bar
         },
         /** The header carries the state: what's wrong, then checking, then hearing you. */
         /** ear1's b: the refusal's way on is Train your ear, not Listen through it. */

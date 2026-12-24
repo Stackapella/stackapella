@@ -1,12 +1,12 @@
 // The singer's AI choir in Fly the Song (views/kite.js; docs/kite-game-plan.md, "A choir of you"): one quiet row on the end card (offered, being made,
-// ready, or not made), the one card that says yes, and the choice while a flight is watched, there only when both can play. What each says is
+// ready, or not made), the one card that says yes, (the choice of it while a flight is watched is flight-watch.js's). What each says is
 // decided in flight-choir.js; "AI choir" is said plainly wherever one plays.
 
 import { defineAsyncComponent } from 'vue';
 import { Icon } from './icon.js';
 import { api } from '../api.js';
 import { askForChoir } from '../flight-voice.js';
-import { choirBehind, choirWait } from '../flight-choir.js';
+import { choirWait } from '../flight-choir.js';
 import { aiOptional, hideAi } from '../ai-choice.js';
 import { checkKey, choirRefusal, loadOwnChoir, markSeen, partList, termsNeeded, tunePart } from '../own-choir.js';
 import { TurnstileBox } from '../turnstile.js';
@@ -171,50 +171,4 @@ export const FlightChoirAsk = {
             <button type="button" class="mt-4" :style="{ ...primary, opacity: busy || (siteKey && !token) ? 0.6 : 1 }" :disabled="busy || (!!siteKey && !token)" :aria-busy="busy" data-flight-choir-yes @click="go">{{ agreed ? t('kite.choir.ask.make') : t('kite.choir.ask.agree') }}</button>
             <button type="button" class="mt-1 px-4 text-sm font-semibold underline" style="min-height: 44px;" :style="{ fontFamily: dress.font }" :disabled="busy" data-flight-choir-close @click="$emit('close')">{{ t('common.notNow') }}</button>
         </template>`,
-};
-
-/** While a flight is watched, and only with a choir ready for it: which plays behind them. */
-export const FlightBehind = {
-    components: { Icon },
-    props: {
-        flown: { type: Object, required: true }, // `choir` while it's the choir
-        template: { type: Object, required: true },
-        request: { type: Object, required: true },
-        dress: { type: Object, required: true },
-    },
-    emits: ['behind'], // the choir's voices and their parts' ids, or null for the band
-    data: (vm) => ({ on: !!vm.flown.choir, busy: false }),
-    methods: {
-        async choose(choir) {
-            if (this.busy || this.on === choir) return;
-            if (!choir) {
-                this.on = false;
-                this.$emit('behind', null);
-                return;
-            }
-            this.busy = true;
-            try {
-                const behind = await choirBehind(this.request, this.flown.part ?? tunePart(this.template));
-                if (!this.$el?.isConnected) return; // closed meanwhile
-                this.on = true;
-                this.$emit('behind', behind);
-                markSeen(this.request);
-                count('flight_choir_on');
-            } catch (error) {
-                console.warn('The choir did not load', error);
-                toast(t('common.loadFailed'), { tone: 'error' });
-            } finally {
-                this.busy = false;
-            }
-        },
-        turn(event) {
-            const to = event.target.closest('[role=radiogroup]').querySelector('[aria-checked=false]');
-            to?.focus();
-            to?.click();
-        },
-    },
-    template: `
-        <div class="flex p-1" style="border-radius: 999px;" role="radiogroup" :aria-label="t('kite.choir.behind')" :aria-busy="busy" :style="{ background: dress.card.background, fontFamily: dress.font, opacity: busy ? 0.75 : 1 }" data-flight-behind @keydown.left.prevent="turn" @keydown.right.prevent="turn">
-            <button v-for="choir in [false, true]" :key="String(choir)" type="button" role="radio" :aria-checked="on === choir ? 'true' : 'false'" :tabindex="on === choir ? 0 : -1" class="flex items-center gap-1 px-3 text-sm font-semibold" style="min-height: 44px; border-radius: 999px;" :style="on === choir ? { background: dress.card.color, color: '#f7f0e1' } : { color: dress.card.color }" :data-flight-behind-pick="choir ? 'choir' : 'band'" @click="choose(choir)"><Icon v-if="on === choir" name="check" :size="16" class="shrink-0" />{{ choir ? t('kite.choir.name') : t('kite.choir.band') }}</button>
-        </div>`,
 };

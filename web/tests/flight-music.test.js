@@ -120,6 +120,21 @@ test('flight music: under a song still to be sung it keeps the song\'s own beats
     starts.forEach((off, i) => close(off, 0, 0.012, `strike ${i}`));
 });
 
+test('flight music: two keys side by side are as loud, though one was recorded dying away sooner', () => {
+    // As the piano's own samples are: a few keys each, struck by hand, some louder and some dry.
+    const struck = (level, dies) => Float32Array.from({ length: RATE * 4 }, (_, i) => level * Math.exp(-i / RATE / dies) * Math.sin((2 * Math.PI * 440 * i) / RATE));
+    const band = player();
+    band.keys({ inst: 'piano', keys: [{ lo: 0, hi: 69, root: 69, tune: 0, onset: 0, rate: RATE, samples: struck(0.1, 2) }, { lo: 70, hi: 127, root: 70, tune: 0, onset: 0, rate: RATE, samples: struck(0.4, 0.25) }] });
+    const { samples: [left, right], at } = band.make({ notes: [69, 70].map((pitch, i) => ({ inst: 'piano', beat: 1 + 5 * i, length: 3, pitch, velocity: 60 })), secondsPerBeat: spb, from: 0, to: 16, rate: 16000, own: false, sung: notes, perBar: 4, pickup: 0 }).music;
+    const [rings, dry] = [1, 6].map((beat) => {
+        const from = Math.round((beat * spb - at) * 16000);
+        let sum = 0;
+        for (let i = from; i < from + 16000; i++) sum += left[i] ** 2 + right[i] ** 2;
+        return 10 * Math.log10(sum);
+    });
+    close(dry, rings, 1.5, 'dB, the first second of each');
+});
+
 test('flight music: a string held while the singer sinks goes with them', () => {
     const tone = Float32Array.from({ length: RATE * 8 }, (_, i) => 0.3 * Math.sin((2 * Math.PI * 261.63 * i) / RATE));
     const { recording, line } = sing(() => 0.1, (i) => -12 * i);

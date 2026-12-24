@@ -367,6 +367,7 @@ export const OPERATIONS = {
     'billing.portal': ['POST', '/api/billing/portal'],
     'tracks.claim': ['POST', '/api/tracks/claim'],
     'mixes.claim': ['POST', '/api/mixes/claim'],
+    'flightVideos.claim': ['POST', '/api/flight-videos/claim'],
     'projects.editable.update': ['PUT', '/api/projects/editable'],
     'scores.create': ['POST', '/api/scores'],
     'scores.list': ['GET', '/api/scores'],
@@ -1280,6 +1281,10 @@ export const api = {
     // same song again is free. 403 plus_required (reason mix_limit) once they're used, with the count.
     mixes: {
         claim: (projectId) => call('mixes.claim', { body: { projectId } }),
+    },
+    // A flight's video was made and handed over: the account's free one is that take's from now (the first told of; never an error).
+    flightVideos: {
+        claim: (takeId) => call('flightVideos.claim', { body: { takeId } }),
     },
     scores: {
         create: (score) => call('scores.create', { body: score }),

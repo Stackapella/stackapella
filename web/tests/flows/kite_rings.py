@@ -13,6 +13,8 @@ from kite_watch import FIND, TAP, WATCH  # noqa: E402
 from kite_with import FLIGHT, GIVEN, SKY, THEIRS, here  # noqa: E402
 
 CARD = "document.querySelector('[data-kite-part-card]')"
+# A higher voice than the other flights' (G4, not D4), so a bass is low for it.
+HIGHER = TONE.replace("293.66", "392")
 PART = "document.querySelector('[data-kite-part-pick][aria-checked=true]')?.dataset.kitePartPick"
 PITCHES = f"JSON.parse({ROOT}.dataset.kiteNotes).map((note) => note[2])"
 # A new pitch in the friend's own tune, just sung: a held note lines up anywhere.
@@ -46,7 +48,7 @@ def journey(f):
     # Any comfortable note: the part that suits it, and another in a tap.
     f.run("document.querySelector('[data-kite-start-button=rings]').click()")
     f.wait(f"{PHASE} === 'tone'", timeout=20, what="any comfortable note")
-    f.run(TONE)
+    f.run(HIGHER)
     f.wait(CARD, timeout=20, what="the part found")
     f.run(HUSH)
     assert f.js(PART) == "alto" and f.js("game.course().shift") == FLIGHT["shift"], f"{f.js(PART)}, in their key"

@@ -32,6 +32,7 @@ def journey(f):
     assert row(f, "tracks") == t(f, "settings.free.tracksSong", {"song": "Silent Night"}), row(f, "tracks")
     of = lambda x: t(f, "settings.free.used", {"used": x["used"], "limit": x["limit"]})  # noqa: E731
     assert row(f, "mixes") == of(a["mixes"]), row(f, "mixes")
+    assert row(f, "flightVideo") == of(a["flightVideo"]), row(f, "flightVideo")
     # Your songs only once song_limit is in (ai-voice, 2026-11-29: allowances land first with songs null).
     if a.get("songs") and a["songs"].get("limit") is not None:
         assert row(f, "songs") == of(a["songs"]), row(f, "songs")
@@ -42,7 +43,7 @@ def journey(f):
     # Parts on your own songs, 2 on each, while part_limit is on.
     if a.get("parts") and a["parts"].get("limit") is not None:
         assert row(f, "parts") == t(f, "settings.free.partsEach", {"limit": a["parts"]["limit"]}), row(f, "parts")
-    expected = 4 + (1 if a.get("songs") and a["songs"].get("limit") is not None else 0) + (1 if a.get("parts") and a["parts"].get("limit") is not None else 0)
+    expected = 5 + (1 if a.get("songs") and a["songs"].get("limit") is not None else 0) + (1 if a.get("parts") and a["parts"].get("limit") is not None else 0)
     assert f.js("document.querySelectorAll('[data-free-row]').length") == expected
     assert f.js("!!document.querySelector('#plan [role=meter]')"), "the storage meter"
     # No "Checking your account." under the list, where it reads as the list still loading (the UX check).

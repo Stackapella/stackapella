@@ -30,8 +30,10 @@ test('flight paper: its colors read, 4.5 to 1 or better, and the paper is solid'
 });
 
 test('flight paper: the card\'s edge is the same paper, and a sheet on a canvas is drawn once', async () => {
-    const edge = await (await fetch('/icons/fly/paper-edge.svg')).text();
-    assert(edge.includes(`fill="${PAPER}"`), 'one paper');
+    for (const name of ['paper-edge', 'paper-torn']) {
+        const edge = await (await fetch(`/icons/fly/${name}.svg`)).text();
+        assert(edge.includes(`fill="${PAPER}"`), `${name}: one paper`);
+    }
     const g = canvas(400, 200);
     const before = Path2D.prototype.closePath;
     let drawn = 0;

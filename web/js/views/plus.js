@@ -51,7 +51,9 @@ const FROM = {
     // The grid video (docs/plus-value-plan.md, feature 4): HD, and ending without our card.
     video_hd: { line: tk('plus.moment.videoHd'), point: 'video' },
     video_mark: { line: tk('plus.moment.videoMark'), point: 'video' },
-    video_flight: { line: tk('plus.moment.videoFlight'), point: 'video' },
+    video_flight: { line: tk('plus.moment.videoFlight'), point: 'flights' },
+    // Friends singing with a flight of Fly the Song: the sharer's Plus, free for them.
+    flight_friends: { line: tk('plus.moment.flightFriends'), point: 'flights' },
     // A third voice of their own in Fly the Song.
     flight_voice: { line: tk('kite.layers.plus'), point: 'parts' },
     stems: { line: tk('plus.moment.stems'), point: 'stems' },
@@ -76,10 +78,10 @@ function cameFrom() {
 }
 // The points in the site's order (server/lang/en/plus.php's items, which PlusFeatures reads; PlusFeaturesTest keeps the two
 // the same), four at most.
-const POINT_ORDER = ['parts', 'tracks', 'video', 'choir', 'together', 'mixes', 'storage', 'stems', 'private', 'badge', 'early'];
+const POINT_ORDER = ['parts', 'tracks', 'video', 'flights', 'choir', 'together', 'mixes', 'storage', 'stems', 'private', 'badge', 'early'];
 const MOST_POINTS = 4;
 // Once Plus is on, the way back to what led here (components/plus-moment.js keepNext), by its moment.
-const NEXT_WORDS = { group_start: tk('plus.next.groupStart'), invite_friend: tk('plus.next.inviteFriend'), private_shared: tk('plus.next.inviteFriend'), choir_download: tk('plus.next.choirDownload'), choir_song: tk('plus.next.choirDownload') };
+const NEXT_WORDS = { group_start: tk('plus.next.groupStart'), invite_friend: tk('plus.next.inviteFriend'), video_flight: tk('plus.next.flight'), flight_friends: tk('plus.next.flight'), private_shared: tk('plus.next.inviteFriend'), choir_download: tk('plus.next.choirDownload'), choir_song: tk('plus.next.choirDownload') };
 const CARRY_ON = tk('plus.next.carryOn');
 // docs/features.md, "Free and Plus, side by side": the extras Plus adds for you, then what's free for every
 // singer. `free: null` is Not included; a row the same on both shows only under Everything.
@@ -97,6 +99,9 @@ const GROUPS = [
         { what: tk('plus.row.storage'), free: tk('plus.free.storage'), plus: tk('plus.plus.storage') },
         { what: tk('plus.row.mixes'), free: tk('plus.free.mixes'), plus: tk('plus.plus.mixes') },
         { what: tk('plus.row.video'), free: tk('plus.free.video'), plus: tk('plus.plus.video') },
+        // Fly the Song's (flightShares): a flight's video, the first one free, and friends singing with a flight. First for someone from one.
+        { what: tk('plus.row.flightVideo'), free: tk('plus.free.flightVideo'), plus: tk('plus.plus.flightVideo'), flights: true },
+        { what: tk('plus.row.flightFriends'), free: null, plus: tk('plus.yes'), note: tk('plus.row.flightFriendsNote'), flights: true, teams: true },
         { what: tk('plus.row.stems'), free: tk('plus.free.stems'), plus: tk('plus.yes'), note: tk('plus.row.stemsNote') },
         { what: tk('plus.row.templates'), free: tk('plus.free.templates'), plus: tk('plus.unlimited') },
         // The small extras (docs/plus-value-plan.md, feature 11); early access only while a feature is in it.
@@ -163,9 +168,11 @@ export const PlusView = {
                             <h2 id="yours-heading" class="text-lg font-semibold text-cream">{{ t('plus.yours') }}</h2>
                             <p v-if="billing" class="text-cream">{{ statusText }}</p>
                             <Notice v-if="billing?.notice === 'payment_failed'" tone="warn">{{ t('plus.notice.paymentFailed', { date: formatDate(billing.pastDueUntil) }) }}</Notice>
-                            <button v-if="next" type="button" class="btn-primary self-start" data-plus-next @click="goNext">{{ t(NEXT_WORDS[next.from] ?? CARRY_ON) }}</button>
-                            <button v-if="billing?.subscription" type="button" class="btn-secondary self-start" :disabled="busy" @click="manage">{{ t('plus.manage') }}</button>
-                            <p v-else-if="billing" class="text-sm text-muted">{{ t('plus.byInvoice') }}</p>
+                            <div v-if="next || billing?.subscription" class="flex flex-wrap gap-3">
+                                <button v-if="next" type="button" class="btn-primary" data-plus-next @click="goNext">{{ t(NEXT_WORDS[next.from] ?? CARRY_ON) }}</button>
+                                <button v-if="billing?.subscription" type="button" class="btn-secondary" :disabled="busy" @click="manage">{{ t('plus.manage') }}</button>
+                            </div>
+                            <p v-if="billing && !billing.subscription" class="text-sm text-muted">{{ t('plus.byInvoice') }}</p>
                             <StripeLink at="plus_billing" />
                             <ContactLink v-if="billing && !billing.subscription" :moment="null" topic="account" :label="'contact.title'" />
                         </section>
@@ -272,13 +279,14 @@ export const PlusView = {
          * What Plus is for, in the site's order and by the same switches (PlusFeatures), four at most: learning tracks (while
          * tracks_plus is on), your own AI choir (own_choir), singing together (plus_teams; last with choir plans, as on the
          * site), and room for every take with every part as its own file, two points when there's room. What they came for
-         * leads, even a point that wouldn't otherwise show (their mixes, private arrangements).
+         * leads, even a point that wouldn't otherwise show (their mixes, private arrangements, a flight's video, which takes the
+         * grid video's place: two kinds of video side by side read as one).
          */
         points() {
             const limits = this.limits;
             const seats = !!account.config?.choirSeats;
             const lead = FROM[this.from]?.point;
-            const on = { parts: this.partsLimited, tracks: tracksSold(), video: true, choir: this.choirOn, together: this.teamsOn, mixes: lead === 'mixes', storage: true, stems: true, private: teams.private && (!this.choirOn || lead === 'private'), badge: false, early: lead === 'early' && earlyFeatures().length > 0 };
+            const on = { parts: this.partsLimited, tracks: tracksSold(), video: lead !== 'flights', flights: lead === 'flights' && this.flightsOn, choir: this.choirOn, together: this.teamsOn, mixes: lead === 'mixes', storage: true, stems: true, private: teams.private && (!this.choirOn || lead === 'private'), badge: false, early: lead === 'early' && earlyFeatures().length > 0 };
             let keys = POINT_ORDER.filter((key) => on[key]);
             if (seats && on.together) keys = [...keys.filter((key) => key !== 'together'), 'together'];
             if (on[lead]) keys = [lead, ...keys.filter((key) => key !== lead)];
@@ -290,6 +298,7 @@ export const PlusView = {
                 parts: () => ({ label: t('plus.page.partsLabel'), title: t('plus.page.parts'), text: t('plus.page.partsFact') }),
                 tracks: () => ({ label: t('plus.page.tracksLabel'), title: t('plus.page.tracks'), text: t('plus.page.tracksFact') }),
                 video: () => ({ label: t('plus.page.videoLabel'), title: t('plus.page.video'), text: t('plus.page.videoFact') }),
+                flights: () => ({ label: t('plus.page.flightsLabel'), title: t('plus.page.flights'), text: t('plus.page.flightsFact') }),
                 choir: () => ({ label: t('plus.page.choirLabel'), title: t('plus.page.choir'), text: limits ? t('plus.page.choirFact', { minutes: formatNumber(limits.choirMinutes), songs: formatNumber(limits.choirSongs) }) : t('plus.page.choirFactPlain') }),
                 // With choir plans (choir_seats), a choir runs on its director's plan and Plus seats no one: Plus is singing with
                 // friends on your songs (ai-marketing's pricing audit, 2026-11-28).
@@ -320,11 +329,14 @@ export const PlusView = {
             // With choir plans (choir_seats) the Choir groups row goes: a choir is its director's plan, not Plus, and
             // Friends singing on a song already says what Plus adds (ai-marketing's pricing audit, 2026-11-28).
             const plans = !!account.config?.choirSeats;
-            const shown = (r) => (r.parts ? this.partsLimited : r.early ? earlyFeatures().length > 0 : r.tracks ? tracksSold() : r.choir ? this.choirOn : r.groups && plans ? false : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
-            return GROUPS.map((g) => ({ ...g, rows: g.rows.filter(shown).filter((r) => this.everything || r.free !== r.plus) })).filter((g) => g.rows.length); // never a heading over nothing
+            const shown = (r) => (r.flights && !this.flightsOn ? false : r.parts ? this.partsLimited : r.early ? earlyFeatures().length > 0 : r.tracks ? tracksSold() : r.choir ? this.choirOn : r.groups && plans ? false : r.teams ? this.teamsOn : r.solo ? !this.teamsOn : true);
+            const first = FROM[this.from]?.point === 'flights'; // what they came for leads the table too
+            return GROUPS.map((g) => ({ ...g, rows: (first ? [...g.rows.filter((r) => r.flights), ...g.rows.filter((r) => !r.flights)] : g.rows).filter(shown).filter((r) => this.everything || r.free !== r.plus) })).filter((g) => g.rows.length); // never a heading over nothing
         },
         /** The parts limit is on (auth.config partLimit): unlimited parts leads, and its row shows. */
         partsLimited: () => !!account.config?.partLimit,
+        /** Flights of Fly the Song are shared (auth.config flightShares): its rows, and its tile for someone who came from one. */
+        flightsOn: () => !!account.config?.flightShares,
         /** Hear yourself as a choir is on: its rows, and the headline and story that name it. */
         choirOn: () => ownChoirOn(),
         onPlus: () => isPlus(),

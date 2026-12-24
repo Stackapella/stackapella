@@ -30,6 +30,10 @@
                 "used": 1,
                 "limit": 3
             },
+            "flightVideo": {
+                "used": 0,
+                "limit": 1
+            },
             "songs": null,
             "parts": {
                 "limit": 2

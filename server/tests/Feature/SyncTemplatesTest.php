@@ -57,6 +57,28 @@ final class SyncTemplatesTest extends TestCase
         $this->assertSame($versions, TemplateVersion::query()->count());
     }
 
+    public function test_every_song_a_guest_sings_whole_ships_with_the_app_and_opens_for_a_guest(): void
+    {
+        $free = (array) config('templates.free');
+        $web = dirname(base_path()).'/web';
+        $this->artisan('app:templates:sync')->assertSuccessful();
+
+        // The same songs in the app's files, in its own list and in what it keeps for offline.
+        $this->assertEqualsCanonicalizing($free, json_decode((string) file_get_contents($web.'/templates/index.json'), true)['templates'] ?? null);
+        preg_match('/export const FREE_SONGS = \[([^\]]+)\]/', (string) file_get_contents($web.'/js/templates.js'), $list);
+        preg_match_all("/'([a-z0-9-]+)'/", $list[1] ?? '', $named);
+        $this->assertSame($free, $named[1]);
+        $kept = (string) file_get_contents($web.'/sw.js');
+
+        $catalogue = array_column((array) $this->getJson('/api/templates')->assertOk()->json('data'), 'access', 'id');
+        foreach ($free as $slug) {
+            $this->assertStringContainsString("'/templates/{$slug}.json',", $kept);
+            $this->assertSame('free', $catalogue[$slug] ?? null, $slug);
+            $this->getJson('/api/templates/'.$slug)->assertOk()->assertJsonPath('data.grant', 'free')->assertJsonPath('data.template.id', $slug);
+        }
+        $this->assertCount(count($free), array_filter($catalogue, static fn (string $access): bool => $access === 'free'));
+    }
+
     public function test_a_published_version_is_never_overwritten(): void
     {
         config(['templates.folders' => [$this->folder]]);

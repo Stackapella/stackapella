@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
 final class GrowthExport
 {
     /** Bump when a field's shape or meaning changes, and say so in docs/growth-data.md. */
-    public const SCHEMA_VERSION = 29;
+    public const SCHEMA_VERSION = 30;
 
     /** The range-scoped sections' windows, in days (null: since the first count). */
     public const RANGES = ['7' => 7, '30' => 30, '90' => 90, 'all' => null];
@@ -106,8 +106,9 @@ final class GrowthExport
             'sources' => $this->sources($from),
             'siteSections' => $this->siteSections($from),
             'partPlays' => $this->partPlays($from),
-            // The way to a sale (App\Support\Admin\SalesCounts): the price looked at, and Checkouts started, refused and failed.
-            'sales' => app(SalesCounts::class)->since($from),
+            // The way to a sale (App\Support\Admin\SalesCounts): the price looked at, and Checkouts started, refused and failed;
+            // and Plus's started and paid, by what led to them.
+            'sales' => app(SalesCounts::class)->withReasons($from),
             'plus' => $this->plus(),
             'outreach' => $this->outreach($today),
             'releases' => Releases::recent(),

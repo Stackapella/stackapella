@@ -4,14 +4,14 @@
 // startRecording and finishRecording, so the take is kept, scored by report.js, synced and counted as any Sing take is.
 // Nothing here forks that path: it opens the project, sets what's heard for a flight, and reads the live pitch Sing reads.
 
-import { audio, chooseRoute, closeMic, engine, openMic, unlock, useEstimate } from './audio.js';
+import { audio, chooseRoute, closeMic, engine, isAppleMobile, openMic, unlock, useEstimate, wirelessListening } from './audio.js';
 import { isAi } from './ai-voices.js';
 import { api } from './api.js';
 import { recordingApplies } from './recorded-guides.js';
 import { account } from './stores/account.js';
 import { loadCatalogue, versionsFor } from './stores/catalogue.js';
 import * as db from './db.js';
-import { countMicFailure } from './mic-help.js';
+import { countMicFailure, micPermission } from './mic-help.js';
 import { ears } from './flight-ears.js';
 import { mend } from './flight-waits.js';
 import { copySinging, ownCopies, singsAs } from './group-songs.js';
@@ -23,7 +23,7 @@ import { scoreTake } from './scoring.js';
 import { local, session as tab } from './storage.js';
 import { takeDeleted } from './stores/cloud.js';
 import { deleteProject, loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
-import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, offerVoices, openSession, session, setDrone, setScreen, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
+import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, holdRecording, offerVoices, openSession, session, setDrone, setScreen, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
 import { loadTemplate } from './templates.js';
 
 let micError = null;
@@ -36,6 +36,7 @@ export async function openFlightMic() {
     try {
         await openMic();
         micError = null;
+        await recallListening();
         return !!engine.mic;
     } catch (error) {
         console.warn('The mic could not be opened for a flight', error);
@@ -46,14 +47,65 @@ export async function openFlightMic() {
 }
 
 /**
- * Playing through a speaker, as the singer said (Sing's own question, asked once a visit unless they've said never to ask); null
- * when they haven't said. The app's route alone doesn't tell: it's "wired" until someone chooses.
+ * Playing through a speaker, as the singer said (Sing's own question, asked once a visit unless they've said never to ask), this visit or the last; null
+ * when they haven't said, or it can't be told that it's still so: then ask. The app's route alone doesn't tell: it's "wired" until someone chooses.
  */
-export const onSpeaker = () => (tab.get('stackapella.headphones') || local.get('stackapella.headphones.never') ? audio.route === 'speakers' : null);
+export function onSpeaker() {
+    if (tab.get(ASKED) || local.get('stackapella.headphones.never')) return audio.route === 'speakers';
+    const kept = keptListening();
+    return kept?.route === 'speakers' ? true : !kept?.output || doubted ? null : false;
+}
+const ASKED = 'stackapella.headphones'; // answered this visit, on any screen
+const SOUND = 'stackapella.flight.sound'; // the last answer in the game, `{ route, output }`: this device's alone, never sent
+let doubted = false; // headphones the last time, and the sound comes out of something else now, or something without a name
+
+/** The last visit's answer, `{ route, output }`, or null when there's none. */
+function keptListening() {
+    try {
+        const kept = JSON.parse(local.get(SOUND) ?? 'null');
+        return ['wired', 'bluetooth', 'speakers'].includes(kept?.route) ? kept : null;
+    } catch (error) {
+        console.info('The last answer is not readable: asked again', error?.message ?? error);
+        return null;
+    }
+}
+/** What the sound comes out of, by its name; null where the browser doesn't say (Safari, Firefox) or no mic was allowed yet. */
+async function outputName() {
+    try {
+        const outputs = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'audiooutput' && device.label);
+        return (outputs.find((device) => device.deviceId === 'default') ?? outputs[0])?.label ?? null;
+    } catch (error) {
+        console.info('The sound output is not known', error?.message ?? error);
+        return null;
+    }
+}
+/**
+ * Once the mic is open, so the outputs have their names: an answer given this visit is kept with the output it was for; one from another visit is used
+ * again. "A speaker" always is. "Headphones" only while the sound still comes out of the same thing, by name: else they're asked, never switched without a
+ * word, and never recorded with music out of a speaker (the coordinator's rule, 2026-12-23).
+ */
+async function recallListening() {
+    if (local.get('stackapella.headphones.never')) return;
+    const kept = keptListening();
+    const output = await outputName();
+    if (tab.get(ASKED)) {
+        if (kept?.route === audio.route && kept.output !== output) local.set(SOUND, JSON.stringify({ route: audio.route, output }));
+        return;
+    }
+    if (!kept) return;
+    doubted = kept.route !== 'speakers' && (!output || output !== kept.output);
+    if (doubted) return;
+    tab.set(ASKED, '1');
+    chooseRoute(kept.route);
+}
+/** What they last said they listen on, 'wired', 'bluetooth' or 'speakers'; null before they've ever said. */
+export const heardOn = () => (tab.get(ASKED) || local.get('stackapella.headphones.never') ? audio.route : keptListening()?.route ?? null);
 
 /** What they said: kept for every screen, and for this visit. */
 export function sayListening(route) {
-    tab.set('stackapella.headphones', '1');
+    tab.set(ASKED, '1');
+    doubted = false;
+    local.set(SOUND, JSON.stringify({ route, output: null })); // the output's name comes with the mic
     chooseRoute(route);
 }
 
@@ -78,7 +130,7 @@ export function sungPosition() {
  * The song's project for a flight of `partKey`, opened as Sing opens it: the singer's own copy of the library song, else a
  * new one. `shift`: the key from their first note, kept only while the project has no take yet (a project's takes share
  * its key). A copy started for fewer singers gets the part it's missing. Returns `{ project, slot, shift }`, the shift the
- * flight flies in. `voices`: the real ones it may have under it (recordedVoices).
+ * flight flies in. `voices`: the real ones it may have under it (everyVoice).
  */
 export async function openFlight(template, partKey, shift, voices = []) {
     if (!projects.loaded) await loadProjects();
@@ -156,30 +208,44 @@ export async function openKeptFlight(partId) {
 }
 
 let before = null; // what's heard on this song, put back after the flight
-let stops = null; // where the song stood still in the flight being sung (flight-waits.js)
 
 /**
  * Starts the flight's take: from the song's start with a bar's count-in, the part's slot recording. With headphones the
  * only sound is the song's chords as a drone (every guide off); on a speaker, Sing's rule: the count-in and the starting
  * note, then nothing while they sing. No `slot`: a new part; `chords` false when a friend's own sound has them, `firstNote` to hear that note on
- * headphones too, for a part in a key that isn't their own. `guide`: how loud the tune is under them on headphones (flight-guide.js), changed as it goes by
- * `followTune`. `line`, `{ seconds }`: from there on, for practice (flight-again.js): nothing of it is kept, and the take there is stays.
- * `cuts`: where the song waited for them, the take's own seconds, added to as it goes: taken out of it again before it's kept.
+ * headphones too, `octave` semitones from where it's written, where they'll sing it. `guide`: how loud the tune is under them on headphones (flight-guide.js), changed as it goes by
+ * `followTune`. `line`, `{ seconds }`: from there on, for practice (flight-again.js): nothing of it is kept, and the take there is stays. `goesOn`: a flight
+ * that was held (holdFlight) goes on from there (flight-pause.js, inSeconds), into the same take.
+ * `cuts`: where the song waited for them, this recording's own seconds, added to as it goes: taken out of it before it's held or kept.
  */
-export async function startFlight(slot, { speaker, chords = true, firstNote = false, guide = 0, line = null, cuts = null }) {
+export async function startFlight(slot, { speaker, chords = true, firstNote = false, octave = 0, guide = 0, line = null, goesOn = null, cuts = null }) {
     if (audio.latencyFrames === null) useEstimate(); // no timing check yet: the browser's own round trip, as Sing takes it (record-setup.js)
     before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, guideLevel: session.hearing.guideLevel, drone: session.practice?.drone ?? 'off' };
     const tune = !speaker && guide > 0; // heard: their own part's guide, and nobody else's
     session.hearing.off = session.parts.map((part) => part.id).filter((id) => !tune || id !== slot?.id);
     followGuide(tune ? guide : 0);
     if (!speaker) await setDrone(chords ? 'chord' : 'off');
-    stops = cuts;
     session.rerecordId = slot?.id ?? null;
     if (line) {
         session.patching = { partId: slot.id, plan: null }; // as a line sung again in Sing: finishRecording hands it back and saves nothing
         session.position = line.seconds;
     }
-    await startRecording({ fromStart: !line, quiet: !!speaker, countIn: true, firstNote });
+    await startRecording({ fromStart: !line && !goesOn, quiet: !!speaker, countIn: true, firstNote, octave, goesOn, mend: cuts && ((samples, rate, from) => (cuts.length ? mend(samples, rate, cuts, from) : samples)) });
+}
+
+/** The flight stopped where it is, what was sung held for `startFlight({ goesOn })`, or for `endFlight`. */
+export async function holdFlight() {
+    await holdRecording();
+    await restore();
+}
+
+/**
+ * The mic let go of while a flight is held, so its light goes out, but only where having it back is sure to ask nothing and to change nothing: a browser
+ * that has said yes for good, and no iPhone or wireless headset, which would switch the sound over. Elsewhere it stays open, and nothing is recorded. `held()`: still so.
+ */
+export async function restMic(held) {
+    if (isAppleMobile() || wirelessListening() || (await micPermission()) !== 'granted') return;
+    if (held()) closeMic();
 }
 
 /** The tune's level from here on, as the rings close or open. Only in a flight that began with it: one without stays without, and can be ranked. */
@@ -194,20 +260,22 @@ export function voiceHeard(slot) {
 }
 
 /**
- * The real voices that sang this part and may be heard under a flight, by the key each sang in: `[{ transpose, recording }]`, half steps from the
- * song's own key. Its own voice is the catalogue's; the others are for the game alone (templates.flightVoices). None when it can't be asked: the
- * app's tone sings then.
+ * The real voices that sang this song and may be heard with a flight, by part and by the key each sang in: `[{ partKey, transpose, recording }]`, half steps from
+ * the song's own key; every part when no `partKeys` are named. Its own voices are the catalogue's; the others are for the game alone (templates.flightVoices).
+ * None when it can't be asked: the app's tone sings the tune then, and nobody goes behind.
  */
-export async function recordedVoices(template, partKey) {
+export async function everyVoice(template, partKeys = template.parts.map(({ key }) => key)) {
     const asked = await Promise.allSettled([loadCatalogue(), api.templates.flightVoices(template.id)]);
     for (const { reason } of asked) if (reason) console.info('Which real voices there are is not known', reason.message ?? reason);
-    const found = versionsFor(template.id, partKey);
-    const own = found?.versions.find((v) => v.default) ?? found?.versions[0];
-    const voices = own && !isAi(own) && recordingApplies({ recording: own, version: found.version, template }) ? [{ transpose: 0, recording: own }] : [];
     // The others are of the notes the song has now: none for a copy whose part has older ones.
     const now = await loadTemplate(template.id).catch(() => null);
-    const others = now && !singsAs(now, template, partKey) ? [] : asked[1].value?.data ?? [];
-    return [...voices, ...others.filter((voice) => voice.partKey === partKey).map((recording) => ({ transpose: recording.transpose, recording }))];
+    return partKeys.flatMap((partKey) => {
+        const found = versionsFor(template.id, partKey);
+        const own = found?.versions.find((v) => v.default) ?? found?.versions[0];
+        const voices = own && !isAi(own) && recordingApplies({ recording: own, version: found.version, template }) ? [{ partKey, transpose: 0, recording: own }] : [];
+        const others = now && !singsAs(now, template, partKey) ? [] : asked[1].value?.data ?? [];
+        return [...voices, ...others.filter((voice) => voice.partKey === partKey).map((recording) => ({ partKey, transpose: recording.transpose, recording }))];
+    });
 }
 
 /** The song's position being heard (seconds, negative in the count-in), or null when it isn't playing. */
@@ -216,9 +284,9 @@ export const flightPosition = () => engine.positionSeconds();
 /** The moment on the audio clock the song starts, or null when it isn't playing. */
 export const songStart = () => (engine.playing ? engine.playing.startTime - engine.playing.fromSeconds : null);
 
-/** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. */
-export async function endFlight({ interrupted = false } = {}) {
-    const done = await finishRecording({ interrupted, mend: stops?.length ? (samples, rate) => mend(samples, rate, stops) : null });
+/** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. `held`: it may yet go on, and this is what there is of it. */
+export async function endFlight({ interrupted = false, held = false } = {}) {
+    const done = await finishRecording({ interrupted, held });
     session.patching = null; // a line too short to hand back
     await restore();
     return done;
@@ -243,7 +311,7 @@ export async function leaveFlight() {
  * The flight's take scored as Sing scores a take (scoring.js on the pitch tracked in a worker, the bleed check, report.js's
  * summary kept with the take so it goes up with it), marked as flown. Sent to no leaderboard, daily challenge or anything
  * else that compares people (Hillel, 2026-12-23: a flight doesn't "show all the rings for quicker notes", so it's kept
- * "separate from the competition part"). Resolves to `{ percent }`, null when it couldn't be scored.
+ * "separate from the competition part"). Resolves to `{ percent }`, null when it couldn't be scored, `music` when that's because the mic heard the music.
  */
 export async function scoreFlight(part) {
     const project = session.project;
@@ -265,7 +333,7 @@ export async function scoreFlight(part) {
         const bleed = bleedCheck(samples, part.sampleRate, { notes: tpart.guide.notes, beatSeconds, startSeconds, track });
         if (score.status !== 'scored' || bleed) {
             updatePart(part, { scoring: null });
-            return { percent: null };
+            return { percent: null, music: !!bleed };
         }
         updatePart(part, { score: { ...scoreSummary(score), takeId }, scoring: null });
         return { percent: score.percent };

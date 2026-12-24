@@ -2342,6 +2342,7 @@
             "tracksSong": "{song}, tu canción gratis",
             "tracksNone": "Las de tu primera canción, cuando te las lleves",
             "mixes": "Mezclas",
+            "flightVideo": "Video de un vuelo",
             "songs": "Tus canciones",
             "choir": "Coro de IA",
             "choirLeft": "{count, plural, one {Te queda # canción gratis} other {Te quedan # canciones gratis}}",
@@ -3920,6 +3921,7 @@
         "startNow": "Quiero que empiece ya, y entiendo que pierdo mi derecho de desistimiento de 14 días por el tiempo que ya haya usado.",
         "next": {
             "choirDownload": "Volver a tu coro con IA",
+            "flight": "Volver a tu vuelo",
             "inviteFriend": "Volver a tu canción",
             "groupStart": "Crear tu grupo de coro",
             "carryOn": "Seguir"
@@ -3944,7 +3946,9 @@
             "track": "Las pistas de estudio de tu primera canción fueron gratis. Las de todas las demás vienen con Plus.",
             "courseEnd": "Llévate contigo las canciones que has aprendido.",
             "videoHd": "Con Plus, tus videos en cuadrícula son en 1080p, de hasta un minuto y sin marca en la esquina.",
-            "videoMark": "Con Plus, tus videos en cuadrícula pueden terminar sin nuestra tarjeta."
+            "videoMark": "Con Plus, tus videos en cuadrícula pueden terminar sin nuestra tarjeta.",
+            "videoFlight": "Tu primer video de un vuelo fue gratis. Con Plus, todos tus vuelos pueden ser un video, para publicarlo donde quieras. El enlace siempre es gratis.",
+            "flightFriends": "Que tus amigos canten con tu vuelo viene con Plus. Es gratis para ellos."
         },
         "yours": "Tu plan",
         "manage": "Gestionar tu plan",
@@ -3981,6 +3985,7 @@
             "templates": "1",
             "tracks": "Primera canción",
             "mixes": "3 canciones",
+            "flightVideo": "El primero",
             "video": "720p, con nuestra marca"
         },
         "plus": {
@@ -3992,6 +3997,7 @@
             "storage": "50 GB",
             "tracks": "Todas las canciones",
             "mixes": "Todas las canciones",
+            "flightVideo": "Todos tus vuelos",
             "video": "HD, sin marca"
         },
         "yes": "Sí",
@@ -4023,7 +4029,10 @@
             "wavNote": "{polished} o tal como se grabó",
             "tracks": "Pistas de estudio",
             "mixes": "Descargar tus mezclas",
-            "video": "Videos en cuadrícula, con todas las voces en pantalla"
+            "flightVideo": "Un video de tu vuelo",
+            "flightFriends": "Tus amigos cantando con tu vuelo",
+            "flightFriendsNote": "Gratis para ellos",
+            "video": "Videos en cuadrícula de tus canciones, con todas las voces en pantalla"
         },
         "notLoaded": "No se pudieron cargar los precios ahora. Vuelve a intentarlo en un momento.",
         "verifyFirst": "Primero confirma tu correo: el enlace está en tu bandeja de entrada.",
@@ -4091,7 +4100,10 @@
             "privateLabel": "Arreglos privados",
             "private": "Todos los que quieras",
             "privateFact": "Compartidos por enlace o con tu coro.",
-            "videoLabel": "Videos en cuadrícula",
+            "flightsLabel": "Vuela la canción",
+            "flights": "Todos tus vuelos en video, para publicarlos donde quieras",
+            "flightsFact": "El primero es gratis. Tus amigos también pueden cantar con tus vuelos, gratis para ellos.",
+            "videoLabel": "Videos en cuadrícula de tus canciones",
             "video": "Todas las voces en pantalla, en HD",
             "videoFact": "Un recuadro para cada voz, que se ilumina al cantar, sin marca. Gratis en 720p con nuestra pequeña marca."
         },
@@ -4100,7 +4112,8 @@
             "choirDownload": "Descarga tu coro con IA",
             "mixDownload": "Guarda todas tus mezclas",
             "videoHd": "Tu video en cuadrícula, en HD",
-            "videoMark": "Tus videos, a tu manera"
+            "videoMark": "Tus videos, a tu manera",
+            "videoFlight": "Tu vuelo en video"
         },
         "high": {
             "choirFirst": {
@@ -4290,7 +4303,7 @@
         "stopTitle": "¿Dejar de compartir \"{title}\"?",
         "stopped": "Has dejado de compartirla. El enlace ya no funciona.",
         "share": "Compartir",
-        "makeAccount": "Crea una cuenta gratis para compartir"
+        "makeAccount": "Regístrate gratis para compartir"
     },
     "create": {
         "title": "Crea la tuya",
@@ -5856,7 +5869,9 @@
             "unsupportedBody": "Abre stackapella.com en Safari, Chrome, Edge o Firefox, actualizados. Copia el enlace para llevártelo.",
             "other": "El micrófono no arrancó",
             "otherBody": "Algo se interpuso. Vuelve a intentarlo; si sigue fallando, con los pasos de abajo puedes permitir el micrófono, y Detalles muestra lo que dijo el navegador.",
-            "blockedShort": "Stackapella necesita oírte cantar. Permite el micrófono en {browser} y vuelve a intentarlo."
+            "blockedShort": "Stackapella necesita oírte cantar. Permite el micrófono en {browser} y vuelve a intentarlo.",
+            "macFirefox": "Puede que tu Mac bloquee el micrófono",
+            "macFirefoxBody": "Firefox no puede oírte hasta que el Mac lo permita. Si este Mac no tiene micrófono, conecta uno y toca Reintentar."
         },
         "platform": {
             "iosSafari": "Safari en iPhone o iPad",
@@ -5929,6 +5944,10 @@
             "mac": {
                 "one": "Abre **Ajustes del Sistema > Privacidad y seguridad > Micrófono**.",
                 "two": "Activa tu navegador en la lista. Puede que el Mac te pida reiniciarlo."
+            },
+            "macFirefox": {
+                "two": "Activa **Firefox**.",
+                "three": "Cierra Firefox del todo, ábrelo otra vez y vuelve a esta página."
             },
             "windows": {
                 "one": "Abre **Configuración > Privacidad y seguridad > Micrófono**.",
@@ -8186,7 +8205,8 @@
     },
     "kite": {
         "title": "Vuela la canción",
-        "start": "Canta para volar",
+        "startHow": "Luego tararea tu primera nota",
+        "start": "Activar el micrófono",
         "refused": "El avión necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
         "noDrawing": "Este navegador no puede dibujar el juego.",
         "painting": "Pintando el cielo",
@@ -8251,9 +8271,10 @@
             "done": "Ese vuelo se eliminó."
         },
         "songs": {
+            "all": "Todas las canciones",
             "more": "Todas las canciones de la biblioteca se abren con una **cuenta gratis**.",
             "title": "Elige una canción",
-            "change": "Cambiar",
+            "change": "Cambiar de canción",
             "search": "Buscar canciones",
             "none": "No hay ninguna canción con ese nombre.",
             "failed": "Esa canción no se abrió. Inténtalo de nuevo o elige otra.",
@@ -8263,19 +8284,59 @@
             "ask": "¿Auriculares o altavoz?",
             "why": "Con altavoz, la música se detiene mientras cantas, para que el micrófono solo te oiga a ti."
         },
+        "toStart": "Volver al inicio",
+        "sound": {
+            "mic": "Micrófono:",
+            "listen": "Escuchas por:",
+            "headphones": "Auriculares",
+            "speaker": "Altavoz"
+        },
         "tone": {
-            "ask": "Canta cualquier nota cómoda",
-            "how": "Tararear también sirve. Las notas más agudas vuelan más alto.",
-            "hum": "Tararear cerca del teléfono también sirve."
+            "ask": "Tararea tu primera nota",
+            "low": "Que sea grave y cómoda",
+            "one": "Tararea una nota",
+            "any": "Cualquier nota cómoda",
+            "long": "Una sola nota, larga.",
+            "close": "Tararea un poco más cerca.",
+            "found": "¡Ya tengo tu nota!",
+            "lower": "La canción empieza más grave.",
+            "higher": "La canción empieza más aguda.",
+            "wait": "Ahora espera: {count}"
         },
         "height": {
             "label": "De lado: las notas que vienen a su altura, y tu avión",
             "higher": "Más agudo",
             "lower": "Más grave"
         },
+        "praise": {
+            "stars": "{count, plural, one {# estrella de 3} other {# estrellas de 3}}",
+            "of": "{stars} de {rings}",
+            "rings": "aros",
+            "part": "{song}, {part}",
+            "tune": "afinado",
+            "seconds": "{seconds} s",
+            "longest": "nota más larga",
+            "every1": "¡Todos los aros! ¡Guau!",
+            "every2": "¡Encendiste todo el cielo!",
+            "three1": "¡Guau, qué vuelo!",
+            "three2": "¡Fue increíble!",
+            "three3": "¡Qué manera de cantar!",
+            "three4": "¡Bravo! ¡Qué canción!",
+            "two1": "¡Qué bonito cantas!",
+            "two2": "¡Muy bien!",
+            "two3": "¡Qué lindo sonó!",
+            "two4": "¡Sí que sabes volar!",
+            "one1": "¡Lo lograste!",
+            "one2": "¡Bravo, llegaste a casa!",
+            "one3": "¡Bien cantado!",
+            "tuneful": "¡Qué bien afinado!",
+            "long": "¡Qué nota tan larga y bonita!",
+            "better1": "¡Mejor que la última vez!",
+            "better2": "¡Cada vez mejor!",
+            "said": "{line} {stars}: {told}.",
+            "quiet": "¡Volaste hasta llegar a casa!"
+        },
         "end": {
-            "sang": "Acabas de cantar {song}.",
-            "sangPart": "Acabas de cantar la voz de {part} de {song}.",
             "stars": "{stars} de {rings} aros",
             "newBest": "Nuevo récord",
             "learn": "Aprende una armonía",
@@ -8289,7 +8350,6 @@
             "voice": "Cantaste junto a {name}.",
             "voiceUnnamed": "Cantaste junto a una de nuestras voces.",
             "flySong": "Volar {song}",
-            "flyLine": "Volar «{words}» otra vez",
             "flyThatLine": "Volar un verso otra vez"
         },
         "line": {
@@ -8304,26 +8364,45 @@
             "done": "Tu vuelo está listo para compartir.",
             "title": "Canté {song}",
             "text": "Canté {song}: {stars} de {rings} aros.",
-            "anyone": "Cualquiera con el enlace puede oírte cantar, ver tu avión y tus fuegos artificiales. No aparece en listas ni en buscadores, y puedes dejar de compartirlo cuando quieras.",
+            "anyone": "Cualquiera que tenga el enlace puede oírte cantar y ver tu vuelo. No aparece en listas ni en buscadores, y puedes dejar de compartir cuando quieras.",
+            "name": "Título",
+            "badgeHint": "Aparece junto a tu nombre en cada canción que compartes",
+            "friendsSee": "Lo que verá quien lo abra",
+            "sungBy": "Cantada por {name}",
+            "anonymous": "Anónimo",
+            "facts": "{caught} de {rings} aros, {length}",
+            "before": "Compartiste esta canción el {date}.",
+            "beforeWhat": "Actualiza ese enlace y quien lo tenga oirá este vuelo.",
+            "newLink": "Crear otro enlace",
+            "justVideo": "Solo guardar el video, sin enlace",
+            "backToLink": "Volver al enlace",
+            "making": "Creando tu enlace...",
             "singAlong": "Deja que tus amigos canten contigo",
             "singAlongOn": "Tus amigos pueden cantar contigo desde este enlace.",
             "singAlongPlus": "Tus amigos abren tu enlace y cantan con tu vuelo. Es gratis para ellos, sin cuenta.",
             "singAlongPlusAccount": "Tus amigos abren tu enlace y cantan con tu vuelo. Es gratis para ellos.",
-            "post": "Volé un avión de papel con mi voz, cantando {title}. Mira y escucha:"
+            "post": "Volé un avión de papel con mi voz, cantando {title}. Mira y escucha:",
+            "moreWays": "Más formas de compartir",
+            "guest": "Envía tu vuelo a alguien",
+            "guestWhat": "Te oirá cantar y verá volar tu avión. Con una cuenta gratis, el enlace sigue siendo tuyo.",
+            "guestFilm": "Tu primer video también es gratis."
         },
         "video": {
             "making": "Haciendo tu video. Deja esta página abierta.",
             "seconds": "{seconds} segundos",
             "minutes": "{time} minutos",
             "failed": "El video se detuvo antes de terminar y no se guardó. Tu vuelo está bien.",
-            "save": "Guarda el video",
-            "saveHint": "Tu vuelo entero, para guardarlo o publicarlo donde quieras. Tarda unos {time} en hacerse.",
-            "ready": "Tu video está listo"
+            "ready": "Tu video está listo",
+            "whole": "Tu vuelo entero con la letra, a la medida de TikTok, Reels y Shorts.",
+            "free": "El primero es gratis.",
+            "takes": "Tarda unos {time} y se hace en este dispositivo."
         },
         "with": {
+            "go": "Empezar la cuenta",
             "friend": "quien te lo envió",
             "who": "con {name}",
             "how": "Canta la melodía o lo que te suene bien. Cuando las voces se encuentran, el cielo responde.",
+            "startHow": "Activa el micrófono",
             "start": "Volar con {name}",
             "alone": "Volar por tu cuenta",
             "listen": "Con auriculares oyes a {name} mientras cantas. Con altavoz, oyes las dos voces al final.",
@@ -8348,6 +8427,11 @@
             "high": "Esta sube un poco. Pruébala o vuela libre.",
             "parts": "Elige una voz",
             "endPart": "Cantaste la voz de {part} de {song} con {name}"
+        },
+        "hers": {
+            "me": "Solo yo",
+            "with": "Con {name}",
+            "unnamed": "Con otra voz"
         },
         "choir": {
             "name": "Coro con IA",

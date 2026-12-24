@@ -27,6 +27,8 @@ import { sangLast } from './flight-together.js';
 import { flightTwine } from './flight-twine.js';
 import { arrives, FIRST_LIGHT, LIGHT, READ, RISE } from './flight-victory.js';
 import { nearCloud } from './flight-world/clouds.js';
+import { rayAt } from './flight-world/opening.js';
+import { startLens } from './flight-world/start-lens.js';
 import { DAWN_SECONDS, flightWorldSteps } from './flight-world/index.js';
 import { soaring } from './flight-world/northern.js';
 import { LENS } from './flight-world/passes.js';
@@ -353,6 +355,15 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     liftRing.renderOrder = 6;
     scene.add(liftRing);
 
+    // The ring that waits ahead of the plane before anything is sung, to say where it's going (Hillel's own start screen, 2026-12-23): in the first picture, between
+    // the plane and the far peak, as big there as a ring to come is; it washes out as the first note is asked for.
+    const aheadRing = new THREE.Mesh(ringGeometry, keep(ringMaterial(U, 0.31, { inner, outer, circle })));
+    aheadRing.material.uniforms.uRingsIn = { value: 1 };
+    aheadRing.material.uniforms.uNext.value = 1;
+    aheadRing.renderOrder = 6;
+    aheadRing.visible = false;
+    scene.add(aheadRing);
+
     // A bloom of colour at each phrase's last ring: a wet blot that spreads and fades.
     const blotGeometry = keep(new THREE.PlaneGeometry(1, 1));
     const blots = Array.from({ length: 2 }, (_, i) => {
@@ -560,6 +571,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     let sway = 0;
     const rise = { climb: 0, from: null, sung: 0, made: false, wave: null }; // on the last note and after it (risen)
     let flownTo = 0;
+    let returning = false; // on its way back to an earlier beat (`back`): what's behind it now is ahead of it again
     const look = new THREE.Vector3();
     const spot = new THREE.Vector3();
     const lensRoll = new THREE.Matrix4();
@@ -775,7 +787,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             camera.quaternion.slerp(facing, 1 - gone);
         }
         cam.bank = feel.bank * gone;
-        shiftLens(baseFov + (lens - baseFov) * (1 - gone) + wider, cam.shift, cam.bank, cam.across);
+        const fov = baseFov + (lens - baseFov) * (1 - gone) + wider;
+        const held = words.lens ? smooth(words.k) * (1 - gone) : 0; // the start's own hold on it (flight-world/start-lens.js), let go as the first note is asked for
+        if (!held) return shiftLens(fov, cam.shift, cam.bank, cam.across);
+        const { zoom, x: aside, y: down } = words.lens;
+        shiftLens((Math.atan(Math.tan((fov * Math.PI) / 360) / (1 + (zoom - 1) * held)) * 360) / Math.PI, cam.shift - ((2 * down) / frame.height) * held, cam.bank, cam.across - ((2 * aside) / frame.width) * held);
     }
 
     /** The camera's lens, in degrees, how far it's shifted up and to the right, in half pictures, and how far the picture is rolled round the plane, in radians. */
@@ -815,6 +831,77 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             for (const one of those) one.stands = one.side * far * clamp(room / last, 0.5, 1);
         }
     }
+    // Room on the picture for the start's words, and the ring that goes with them: all there (1) while they are, gone in half a second once the first note is asked for.
+    const words = { on: 0, k: 0, ring: false, lens: null };
+    function makeRoom(title, foot) {
+        world.words(smooth(words.k), title, foot);
+        aheadRing.visible = words.ring && words.k > 0;
+        aheadRing.material.uniforms.uWash.value = 1 - words.k;
+    }
+    /** `on`: the start's words are there. `title`, `foot`: where, as CSS px `{ left, top, right, bottom }` on the canvas, or null; `ring`: the one ahead too; `clear`: what the plane is to be clear of, `{ title, button }` as they stand. False when there's no paper to open. */
+    function wordsHere(on, { title = null, foot = null, ring = true, clear = null } = {}) {
+        const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
+        const place = (box) => box && [(box.left + box.right) / 2 / w, 1 - (box.top + box.bottom) / 2 / h, (box.right - box.left) / 2 / w, (box.bottom - box.top) / 2 / h];
+        words.on = words.k = on ? 1 : 0;
+        words.ring = ring;
+        if (on) {
+            const { eye, frame: seen, plane: [x, y], hand } = first;
+            const at = x + 0.4 * ((seen.tall ? 0.42 : 0.33) - x);
+            const way = rayAt(eye, seen, at * hand, Math.min(y - 0.2, seen.tall ? 0.52 : 0.56));
+            const far = first.away * 1.25;
+            const big = (seen.tall ? 0.27 : 0.12) * seen.wide;
+            aheadRing.position.set(stood.x + way[0] * far, stood.y + way[1] * far, stood.z + way[2] * far);
+            aheadRing.quaternion.copy(facing);
+            aheadRing.scale.setScalar((big * far) / circle);
+            words.lens = null;
+            rest(0, {}); // on its grass, through the picture's own lens
+            if (clear) holdClear(clear, far);
+        }
+        makeRoom(place(title), place(foot));
+        return !!paper;
+    }
+    /** The plane whole and clear of the start's button, and the ring ahead of it in what's left (flight-world/start-lens.js). */
+    function holdClear({ title, button }, far) {
+        const { width, height } = frame;
+        const at = (point) => {
+            const p = point.project(camera);
+            return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
+        };
+        const points = [];
+        camera.updateMatrixWorld();
+        plane.updateMatrixWorld(true);
+        plane.traverse(({ isMesh, geometry, matrixWorld }) => {
+            const places = isMesh && geometry.attributes.position;
+            for (let i = 0; places && i < places.count; i++) points.push(at(spot.fromBufferAttribute(places, i).applyMatrix4(matrixWorld)));
+        });
+        const horizon = at(spot.set(Math.sin(first.eye.yaw), 0, -Math.cos(first.eye.yaw)).multiplyScalar(1000).add(stood))[1];
+        const [x, y] = at(spot.copy(aheadRing.position));
+        const across = height / (far * Math.tan((camera.fov * Math.PI) / 360)); // px across it, a unit of radius
+        const stroke = 1.3; // its brush and its light round it as they're seen, to its middle circle
+        words.lens = startLens({ width, height, plane: points, horizon, title, button, ring: { x, y, size: aheadRing.scale.x * circle * across * stroke } });
+        if (!words.lens) return;
+        rest(0, {});
+        camera.updateMatrixWorld();
+        const { ring } = words.lens;
+        const ahead = look.set(0, 0, -1).applyQuaternion(facing);
+        /** The way to a place on the picture, a unit deep. */
+        const toward = (px, py) => {
+            const way = spot.set((2 * px) / width - 1, 1 - (2 * py) / height, 0.5).unproject(camera).sub(camera.position);
+            return way.divideScalar(way.dot(ahead));
+        };
+        // As far off as before, or as near as keeps the foot of it out of the ground: low on a small phone's picture it would sink in.
+        const down = -toward(ring.x, ring.y + ring.size / 2).y;
+        const deep = down > 0 ? Math.min(far, (first.eye.up * 0.85) / down) : far;
+        aheadRing.position.copy(toward(ring.x, ring.y)).multiplyScalar(deep).add(camera.position);
+        aheadRing.scale.setScalar(((ring.size / stroke / height) * deep * Math.tan((camera.fov * Math.PI) / 360)) / circle);
+    }
+    /** As `wordsHere(false)`, but going softly while the plane waits for the first note. */
+    const wordsGo = () => (words.on = 0);
+    function wordsStep(dt) {
+        if (words.on === words.k) return;
+        words.k = still ? words.on : clamp(words.k + Math.sign(words.on - words.k) * dt * 2.2, 0, 1);
+        makeRoom();
+    }
 
     /** The plane on the grass before the song: lifting at once with any voice, a ring drawing itself as the note steadies. */
     function rest(dt, { progress = 0, voiced = false } = {}) {
@@ -845,6 +932,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             made.mesh.rotation.copy(plane.rotation);
             made.trail({ beat, dt, count: 0, camera });
         }
+        wordsStep(dt);
         liftRing.visible = progress > 0;
         liftRing.position.set(plane.position.x, plane.position.y, plane.position.z - 0.2);
         liftRing.material.uniforms.uDraw.value = progress;
@@ -947,7 +1035,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             if (!still) mesh.scale.setScalar(1 + 0.1 * smooth(since / 0.07) + 0.34 * (1 - (1 - k) ** 2));
             return;
         }
-        if (shown.dryAt === null && (ring.state !== 'ahead' || beat >= shown.until)) {
+        if (shown.dryAt === null && (ring.state !== 'ahead' || (beat >= shown.until && !returning))) {
             shown.dryAt = sway;
             shown.brush = ring.state !== 'other' && within(shown, circle);
         }
@@ -1001,7 +1089,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             spring(sheet, 1.02, 6, dt);
             world.flood(clamp(sheet.x, 0, 1));
         }
+        words.on = 0; // never over the song, however it was begun
+        wordsStep(dt);
         const beat = along(songBeat);
+        if (returning && beat > flownTo) returning = false;
+        if (returning) [own, ...beside.map(({ made }) => made)].forEach((made) => made.untow());
         flownTo = beat;
         // The lift-off is one move: the plane's height and the camera's frame leave the grass together, on one curve, and
         // arrive at the first note together, so on the screen the plane only drifts from the one place to the other.
@@ -1547,9 +1639,29 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         liftRing.visible = false;
     }
 
+    /** Gone back to the start of a line (js/flight-pause.js), where the flight stood as `state`: the rings from there on are there to be sung again. */
+    function back(state) {
+        [[rings, state.rings], [forks, state.forks]].forEach(([line, now]) => line.forEach((shown, i) => {
+            if (now[i].state !== 'ahead') {
+                if (shown.litAt === null && shown.dryAt === null) shown[now[i].state === 'through' ? 'litAt' : 'dryAt'] = -100;
+                return;
+            }
+            const u = shown.material.uniforms;
+            Object.assign(shown, { litAt: null, dryAt: null, brush: false, grown: 0 });
+            shown.mesh.visible = false;
+            shown.mesh.scale.setScalar(1);
+            u.uLitAmount.value = u.uDry.value = u.uFillAmount.value = u.uNext.value = 0;
+            u.uTurn.value = shown.turn;
+        }));
+        hold?.back(state);
+        returning = true;
+        [rise, ...beside.map((friend) => friend.rise)].forEach((one) => Object.assign(one, { from: null, sung: 0, made: false }));
+    }
+
     return {
         update,
         rest,
+        back,
         finish,
         /** Seconds of the ending so far, by its own clock: null before it. */
         since: () => ending?.seconds ?? null,
@@ -1561,6 +1673,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         },
         layFrom,
         lay,
+        wordsHere,
+        wordsGo,
         laid: (k) => world.laid(k), // the same with no picture drawn: the flight's own frames draw it
         project,
         inSight,

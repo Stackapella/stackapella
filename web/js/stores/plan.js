@@ -180,6 +180,21 @@ export function mixAccess(projectId, mixes = account.config?.mixes ?? null) {
 }
 
 /**
+ * A flight of Fly the Song as a video (Hillel, 2026-12-23): an account's first one free (auth.config `flightVideo` { take, limit (null
+ * with Plus) }), every flight with Plus. It's made on this device and the server can't see it, so this is the rule itself;
+ * flightVideos.claim, once a file was handed over, is how the account's other devices know.
+ *   - 'owned': Plus, or the flight the free one was made of, as many times as they like;
+ *   - 'free': the free one is unused, so this flight may have it;
+ *   - 'locked': it was another flight's: the Plus sheet. A guest too, and a server from before this.
+ */
+export function flightVideoAccess(takeId, video = account.config?.flightVideo ?? null) {
+    if (isPlus()) return 'owned';
+    if (!account.me || !video) return 'locked';
+    if (video.limit === null || (video.take && video.take === String(takeId).toLowerCase())) return 'owned';
+    return video.take ? 'locked' : 'free';
+}
+
+/**
  * Whether the project is one of the singer's own songs, the songs the parts limit counts on (docs/plus-value-plan.md,
  * feature 1): a blank song, or one from an arrangement of their own (not one we gave them, not one a choir plan covers).
  * Never a library song, someone else's arrangement (learning), a song kept from a course, a friend's song they joined,

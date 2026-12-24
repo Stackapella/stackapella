@@ -10,6 +10,7 @@ import base64
 import hashlib
 import os
 import re
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -49,7 +50,7 @@ def body_for(url, integrity):
         body = kept.read_bytes()
         if matches(body, integrity):
             return body
-        kept.unlink()
+        kept.unlink(missing_ok=True)
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
             body = response.read()
@@ -57,7 +58,9 @@ def body_for(url, integrity):
         return None
     if not matches(body, integrity):
         return None
-    tmp = kept.with_suffix(".part")
-    tmp.write_bytes(body)
-    tmp.replace(kept)
+    # Two pages may fetch the same file at once in a fresh checkout (tests/index.html and tests/flight.html): each writes a file of its own.
+    handle, part = tempfile.mkstemp(prefix=f"{kept.name}.", suffix=".part", dir=CACHE)
+    with os.fdopen(handle, "wb") as file:
+        file.write(body)
+    os.replace(part, kept)
     return body

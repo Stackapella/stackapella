@@ -235,8 +235,8 @@ export function arrange(template, { shift = 0, octave = 0, part = null, alone = 
         if (gap >= 1.95 && over - pitch <= 9) piano(at - 0.5, 0.55, over, loud, { role: 'cue' });
         piano(at, long * 0.95, pitch, loud + 8, { role: 'cue' });
         const under = tone(chord, pitch, -1, 3);
-        const lower = tone(chord, under, -1);
         const then = at + (compound ? 2 / 3 : 0.5);
+        const lower = tone(chordAt(then), under, -1); // by then the song may have a new chord
         if (!rubs(under, at, 0.75, others)) piano(at, long * 1.1, under, loud - 4);
         if (long === 1 && !rubs(lower, then, 0.75, others)) piano(then, 0.9, lower, loud - 8);
     }

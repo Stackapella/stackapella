@@ -571,11 +571,14 @@ export class Engine {
      * `countInSounds` (`{ accent, normal }` AudioBuffers) replaces the count-in's two clicks (game mode's
      * chip blips); the metronome and cue clicks after it are always the plain ones.
      *
+     * `earlySeconds`: the recording begins that much before `fromSeconds`, in the count-in, to be joined to what's there
+     * already (js/patch.js, joinOn).
+     *
      * `leadSeconds` is how far ahead of the audio clock the first sound is placed. After the mic
      * has just opened, a longer lead lets iOS finish switching its audio session before the first
      * click, instead of on it.
      */
-    play({ fromSeconds = 0, toSeconds = null, bpm = null, beatsPerBar = 4, pickupBeats = 0, meters = null, timeSignature = null, countInBeats = 0, countInSounds = null, metronome = false, loop = null, repeat = null, record = false, latencyFrames = 0, onChunk = null, leadSeconds = LEAD_SECONDS, startFrame = null, silent = false, countInFromOne = false, cue = null }) {
+    play({ fromSeconds = 0, toSeconds = null, bpm = null, beatsPerBar = 4, pickupBeats = 0, meters = null, timeSignature = null, countInBeats = 0, countInSounds = null, metronome = false, loop = null, repeat = null, record = false, latencyFrames = 0, earlySeconds = 0, onChunk = null, leadSeconds = LEAD_SECONDS, startFrame = null, silent = false, countInFromOne = false, cue = null }) {
         // `startFrame` (a context frame ahead of now, such as passEnd()): this run begins there,
         // seamlessly after what is playing, which carries on until then (the tempo ladder's next
         // speed at a loop's end). Only what was scheduled from that frame on is cancelled.
@@ -638,7 +641,7 @@ export class Engine {
         this.playing = { startTime: start / sr, fromSeconds, countInStart: first / sr, recording: record };
         this.scheduleAhead();
         if (record) {
-            this.startCapture(start + Math.round(latencyFrames), Infinity, onChunk);
+            this.startCapture(start + Math.round(latencyFrames) - Math.round(earlySeconds * sr), Infinity, onChunk);
             this.playing.latencyFrames = Math.round(latencyFrames);
         }
         return this.playing;

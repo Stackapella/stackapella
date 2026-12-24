@@ -2103,6 +2103,13 @@ select:disabled {
     & .chip-accent { color: var(--color-accent-strong); } /* on its own wash, 4.5 to 1 */
     @media (width < 23rem) { & form[data-share] > :first-child > span:last-child { display: none; } } /* the smallest phones: the song's name before the word Preview */
 }
+/* A flight's own Share (Hillel's own design, 2026-12-23): a torn sheet, its name large. */
+:root[data-paper] body > .fixed > [role='dialog']:has(> [data-flight-share]) {
+    border-radius: 17px;
+    border-image: url('/icons/fly/paper-torn.svg') 24 / 24px / 7px round;
+    @media (width >= 48rem) { padding: 1.75rem 2.25rem 1.5rem; & h2 { font-size: 2.5rem; } }
+    & h3 { font-weight: 800; }
+}
 /* A notice is a slip of the same paper; a new badge's has a painted star. */
 :root[data-paper] body [data-toasts] > [data-toast-tone] { overflow: visible; padding-inline: 1rem; font: 700 1.0625rem/1.25 'Alegreya Sans', var(--font-sans); }
 :root[data-paper] body [data-toasts] > [data-toast-tone='badge'] { padding-inline-start: 3rem; font-size: 1.1875rem; }

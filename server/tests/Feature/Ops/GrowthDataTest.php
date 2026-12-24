@@ -219,6 +219,7 @@ final class GrowthDataTest extends TestCase
         $this->assertSame(['pricing' => 5, 'directors' => 0], $data['sales']['pages']);
         $this->assertSame([['from' => 'pricing', 'count' => 4], ['from' => 'track', 'count' => 3]], $data['sales']['plusPage']);
         $this->assertSame(['kind' => 'plus', 'started' => 0, 'refused' => 0, 'failed' => 2], $data['sales']['checkouts'][0]);
+        $this->assertSame([], $data['sales']['byReason']);
 
         $this->assertSame([['commit' => 'abc1234def5678', 'firstSeenAt' => '2026-11-06T09:00:00Z']], $data['releases']);
         // No dating run yet: null; after one, its summary (SitemapDatesTest).

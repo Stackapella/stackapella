@@ -65,10 +65,19 @@ final class SignUpCodeRaceTest extends TestCase
             $process->waitUntil(static fn (string $type, string $output): bool => str_contains($output, 'ready'));
         }
 
+        $start = sprintf("%.4F\n", microtime(true) + 0.5);
+
         foreach ($running as [, $go]) {
-            $go->write("go\n");
+            $go->write($start);
             $go->close();
         }
+
+        // All asked in turn until they're done: a process gets its input only while it's asked, so waiting for the first alone
+        // would let them go one after another.
+        do {
+            usleep(1000);
+            $busy = array_filter($running, static fn (array $one): bool => $one[0]->isRunning());
+        } while ($busy !== []);
 
         $told = [];
 

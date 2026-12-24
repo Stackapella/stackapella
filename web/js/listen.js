@@ -12,12 +12,13 @@ const VIBRATO_SEMITONES = 1.2; // one reading may swing this far from the recent
 const DRIFT_SEMITONES = 0.7; // the recent centre may wander this far from the note (a slide doesn't)
 const RECENT = 24; // readings in the recent centre: about 0.4 s, more than a vibrato cycle
 const GAP_SECONDS = 0.3; // a breath or a dropped frame this short doesn't break the hold
+const STRAY_SECONDS = 0.045; // nor does a wrong pitch this short: where a note begins, a reading (43 ms) holds only its first moment, and can name a clear pitch that wasn't sung
 export const QUIET_DBFS = -48; // quieter than this: sing up, or come closer (and the meters' "voice detected" line)
 const SILENT_DBFS = -70; // quieter than this for a while: the mic isn't hearing anything
 
 /** A fresh listener. */
 export function listener() {
-    return { held: 0, notes: [], raw: [], gap: 0, loudest: -Infinity, voicedFor: 0, heardFor: 0, total: 0 };
+    return { held: 0, notes: [], raw: [], gap: 0, loudest: -Infinity, voicedFor: 0, heardFor: 0, total: 0, stray: [] };
 }
 
 /** The distance from `midi` to `anchor` in semitones, folded to the nearest octave. */
@@ -45,6 +46,7 @@ export function hear(state, { hz, loudness }, dt) {
         if (Math.abs(off) <= VIBRATO_SEMITONES) {
             s.notes = [...s.notes.slice(-400), centre + off];
             s.raw = [...(s.raw ?? []).slice(-400), midi];
+            s.stray = [];
             const recent = median(s.notes.slice(-RECENT));
             if (s.notes.length > RECENT && Math.abs(recent - median(s.notes)) > DRIFT_SEMITONES) {
                 s.notes = s.notes.slice(-RECENT); // it has moved: hold from here
@@ -54,9 +56,13 @@ export function hear(state, { hz, loudness }, dt) {
                 s.held += dt;
             }
         } else {
-            s.notes = [midi]; // a new note: start holding again
-            s.raw = [midi];
-            s.held = dt;
+            s.stray = [...(s.stray ?? []), midi];
+            if (s.stray.length * dt > STRAY_SECONDS) {
+                s.notes = s.stray.filter((other) => Math.abs(other - midi) <= VIBRATO_SEMITONES); // a new note: hold from where it began
+                s.raw = s.notes;
+                s.held = s.notes.length * dt;
+                s.stray = [];
+            }
         }
         s.gap = 0;
     } else {
@@ -65,6 +71,7 @@ export function hear(state, { hz, loudness }, dt) {
             s.held = 0;
             s.notes = [];
             s.raw = [];
+            s.stray = [];
         }
     }
     // The note is judged in one octave (a slip doesn't break the hold), but sits in the octave most

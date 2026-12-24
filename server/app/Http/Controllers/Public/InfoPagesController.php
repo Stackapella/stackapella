@@ -182,6 +182,10 @@ final class InfoPagesController extends Controller
         if (Teams::tracks()) {
             $groups['share'] = ['tracks', ...$groups['share']];
         }
+        // Fly the Song's, while it's open and flights are shared: a flight's video (the first free), and friends singing with one.
+        if (in_array('flights', PlusFeatures::keys(), true)) {
+            array_splice($groups['share'], (int) array_search('video', $groups['share'], true) + 1, 0, ['flight_video', ...(Teams::on() ? ['flight_friends'] : [])]);
+        }
         // A song in your own voice downloads with Plus, while own_choir is on (Hillel, 2026-11-21).
         if (SongParts::switchedOn('own_choir')) {
             // Plus's minutes from config (own_choir.plus_minutes), as the Plus card says them.

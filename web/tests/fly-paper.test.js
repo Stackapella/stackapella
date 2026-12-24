@@ -2,7 +2,7 @@
 // browser bar's color, and what the painter's script had to copy (a classic script can't import) still what the game says.
 import { worldFor, WORLDS } from '/js/flight-world/worlds.js';
 import { PAGE } from '/js/flight-world/paper.js';
-import { FIRST_SONG, NEXT_SONG } from '/js/flight-songs.js';
+import { FIRST_SONG, FOUR_SONGS, NEXT_SONG } from '/js/flight-songs.js';
 import { assert, test } from './harness.js';
 
 const load = (src) => new Promise((resolve, reject) => document.head.append(Object.assign(document.createElement('script'), { src, onload: resolve, onerror: reject })));
@@ -53,6 +53,7 @@ test('fly paper: each song\'s light painting is of its own world, and its words 
     assert(script.includes(`return '${FIRST_SONG}'`), 'what a visit with no song opens on');
     for (const [lang, words1] of Object.entries(words)) assert((await (await fetch(`/locales/${lang}.json`)).json()).kite.painting === words1, lang);
     for (const world of Object.keys(WORLDS)) for (const shape of ['tall', 'wide']) assert((await fetch(`/icons/fly/under/${world}-${shape}.webp`)).ok, `${world}, ${shape}`);
+    for (const id of FOUR_SONGS) assert((await fetch(`/icons/fly/songs/${id}.webp`)).ok, `${id} has its small picture (tool/fly_paper.py four)`);
 });
 
 test('fly paper: it fills in by the files that have really come and the picture that is really made, never back, and says so to a screen reader', async () => {

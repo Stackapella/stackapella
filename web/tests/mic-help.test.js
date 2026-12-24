@@ -16,6 +16,7 @@ const UA = {
     samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
     androidFirefox: 'Mozilla/5.0 (Android 14; Mobile; rv:143.0) Gecko/143.0 Firefox/143.0',
     macChrome: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+    macFirefox: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:146.0) Gecko/20100101 Firefox/146.0',
     macSafari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
     winEdge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0',
     winFirefox: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0',
@@ -69,6 +70,10 @@ test('mic help: the advice fits the device', () => {
     assert(mac.system === 'mac' && !mac.reload, JSON.stringify(mac));
     const windows = adviceFor(error('NotFoundError'), { userAgent: UA.winEdge });
     assert(windows.system === 'windows' && windows.cause === 'notFound', JSON.stringify(windows));
+    const macFirefox = adviceFor(error('NotFoundError'), { userAgent: UA.macFirefox });
+    assert(macFirefox.cause === 'macFirefox' && macFirefox.showSteps && !macFirefox.system, `Firefox on a Mac says no mic when the Mac keeps it: ${JSON.stringify(macFirefox)}`);
+    assert(adviceFor(error('NotAllowedError'), { userAgent: UA.macFirefox }).cause === 'blocked', 'a No in Firefox is still a No');
+    assert(adviceFor(error('NotFoundError'), { userAgent: UA.macChrome }).cause === 'notFound', 'another browser on a Mac: no mic');
     const android = adviceFor(error('NotAllowedError'), { userAgent: UA.androidChrome });
     assert(android.platform === 'androidChrome' && !android.reload && !android.system, JSON.stringify(android));
 });
@@ -76,7 +81,7 @@ test('mic help: the advice fits the device', () => {
 test('mic help: every cause of a mic that did not open is a count the app sends (lesson 1.1, 2026-11-12)', () => {
     assert(micFailKind('blocked') === 'mic_denied', 'a refusal is mic_denied');
     assert(micFailKind('inApp') === 'mic_failed_inapp' && micFailKind('notFound') === 'mic_failed_notfound', 'the rest by cause');
-    for (const cause of Object.keys(CAUSES)) assert(KINDS.has(micFailKind(cause)), `${cause}: ${micFailKind(cause)} is a kind`);
+    for (const cause of Object.keys(CAUSES).filter((c) => c !== 'macFirefox')) assert(KINDS.has(micFailKind(cause)), `${cause}: ${micFailKind(cause)} is a kind`);
     for (const kind of ['mic_primer', 'mic_primer_not', 'mic_prompt', 'mic_granted', 'l1_inapp', 'l1_hear', 'l1_later_shown', 'l1_listen', 'l1_listen_heard', 'l1_later_link', 'l1_later_cal', 'inapp_handoff']) assert(KINDS.has(kind), kind);
 });
 

@@ -66,6 +66,35 @@ final class PlusFeaturesTest extends TestCase
         $this->assertStringNotContainsString(e('give each singer in a group a part'), (string) $this->get('/pricing')->assertOk()->getContent());
     }
 
+    /** Fly the Song's things are named only while the game is open and its flights are shared, and never in the one-line form. */
+    public function test_a_flights_video_and_friends_are_listed_while_the_game_is_open(): void
+    {
+        $page = fn (): string => html_entity_decode((string) $this->get('/pricing')->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
+        // Asked for afresh each time: a request starts a new one.
+        $set = static fn (string $flag, string $value) => app(Flags::class)->set($flag, $value, null, 'test');
+        $line = PlusFeatures::sentence();
+        $set('plus_teams', 'on');
+        $teams = PlusFeatures::sentence();
+        $set('fly_song', 'on');
+        $set('flight_shares', 'off');
+        $this->assertNotContains('flights', PlusFeatures::keys());
+        $this->assertStringNotContainsString('A video of your flight', $page());
+
+        $set('flight_shares', 'on');
+        $keys = PlusFeatures::keys();
+        $this->assertSame((int) array_search('video', $keys, true) + 1, array_search('flights', $keys, true));
+        $shown = $page();
+        foreach (['Fly the Song.', 'Every flight as a video, to post anywhere. Your first one is free. Friends can sing with your flights too, free for them.', 'A video of your flight in Fly the Song', 'Your first one', 'Every flight', 'Friends singing with your flight, free for them', 'Grid videos of your songs, every part on screen'] as $said) {
+            $this->assertStringContainsString($said, $shown);
+        }
+        $this->assertSame($teams, PlusFeatures::sentence());
+
+        // While anyone may sing with friends, only the video is Plus's.
+        $set('plus_teams', 'off');
+        $this->assertStringNotContainsString('Friends singing with your flight, free for them', $page());
+        $this->assertSame($line, PlusFeatures::sentence());
+    }
+
     public function test_the_apps_plus_page_lists_the_points_in_the_sites_order(): void
     {
         $page = (string) file_get_contents(dirname(base_path()).'/web/js/views/plus.js');
@@ -78,7 +107,7 @@ final class PlusFeaturesTest extends TestCase
     /** The app's tiles say the site's words, in both languages: its plus.page in web/locales, {name} for :name. */
     public function test_the_apps_plus_tiles_say_the_sites_words(): void
     {
-        $tiles = ['parts' => 'parts', 'tracks' => 'tracks', 'video' => 'video', 'choir' => 'choir', 'together' => 'groups', 'mixes' => 'mixes', 'storage' => 'storage', 'stems' => 'stems', 'private' => 'private', 'badge' => 'badge', 'early' => 'early'];
+        $tiles = ['parts' => 'parts', 'tracks' => 'tracks', 'video' => 'video', 'flights' => 'flights', 'choir' => 'choir', 'together' => 'groups', 'mixes' => 'mixes', 'storage' => 'storage', 'stems' => 'stems', 'private' => 'private', 'badge' => 'badge', 'early' => 'early'];
         foreach (['en', 'es'] as $locale) {
             app()->setLocale($locale);
             $app = json_decode((string) file_get_contents(dirname(base_path())."/web/locales/{$locale}.json"), true, flags: JSON_THROW_ON_ERROR)['plus']['page'];

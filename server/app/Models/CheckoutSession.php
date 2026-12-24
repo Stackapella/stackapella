@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Billing\CheckoutCounts;
 use Database\Factories\CheckoutSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,6 +42,23 @@ final class CheckoutSession extends Model
         'currency',
         'trial',
     ];
+
+    /**
+     * Stripe said this one is done: marked and counted by its moment once, however often or from wherever it's told (the
+     * webhook, sent again, or the next Checkout finding it paid). A trial's start isn't a sale.
+     */
+    public static function paid(string $stripeId): void
+    {
+        if (self::query()->where('stripe_id', $stripeId)->whereNull('completed_at')->update(['completed_at' => now()]) === 0) {
+            return;
+        }
+
+        $session = self::query()->where('stripe_id', $stripeId)->first();
+
+        if ($session !== null && ! $session->trial) {
+            CheckoutCounts::bought($session->moment);
+        }
+    }
 
     protected function casts(): array
     {

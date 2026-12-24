@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * the network, 50 in an hour, so guessing from many networks still stops. One network can't keep
  * the owner out by failing on purpose (docs/security-review.md): the owner's own network has its
  * own count. Counted the same for an address with no account, so the wait never tells whether one
- * exists; the rate limiter's increment is atomic, so a burst can't slip past it. Signing in and
+ * exists; and each is counted, however many come at once (AtomicRateLimiter). Signing in and
  * re-entering the password share it.
  */
 final class PasswordFailures

@@ -12,6 +12,7 @@ use App\Models\OwnChoirRequest;
 use App\Models\User;
 use App\Support\Flags;
 use App\Support\OwnChoir\OwnChoir;
+use App\Support\Site\PlusFeatures;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -33,10 +34,7 @@ final class PlusWelcome
             return false;
         }
 
-        Mail::to($user->email)->locale($user->preferredLocale())->send(new PlusWelcomeMail((string) $user->name, $this->items($user), [
-            'storage' => intdiv((int) config('usage.plans.plus.storage_bytes'), 1024 ** 3)."\u{a0}GB", // never "50" at a line's end
-            'minutes' => (int) config('own_choir.plus_minutes'),
-        ], self::lead($user)));
+        Mail::to($user->email)->locale($user->preferredLocale())->send(new PlusWelcomeMail((string) $user->name, $this->items($user), self::numbers(), self::lead($user)));
 
         return true;
     }
@@ -48,6 +46,8 @@ final class PlusWelcome
      */
     public function items(User $user): array
     {
+        $flights = in_array('flights', PlusFeatures::keys(), true);
+
         return array_values(array_filter([
             $this->flags->exists('part_limit') && $this->flags->on('part_limit') ? 'parts' : null,
             $this->flags->on('tracks_plus') ? 'tracks' : null,
@@ -57,6 +57,9 @@ final class PlusWelcome
             $this->flags->on('plus_teams') ? ($this->flags->on('choir_seats') ? 'together_seats' : 'together') : null,
             self::okWithAi($user) ? 'choir' : null,
             'storage',
+            // Fly the Song's, last: they lead only for someone who came from a flight.
+            $flights ? 'flights' : null,
+            $flights && $this->flags->on('plus_teams') ? 'flight_friends' : null,
         ]));
     }
 
@@ -64,10 +67,12 @@ final class PlusWelcome
     private const LEADS = [
         'parts' => ['part_limit', 'flight_voice'],
         'tracks' => ['track', 'pack', 'away', 'part_page', 'guide'],
-        'mixes' => ['mp3', 'mix_download', 'video_mark', 'video_flight'],
+        'mixes' => ['mp3', 'mix_download', 'video_mark'],
         'stems' => ['stems'],
         'private' => ['private_template', 'private_shared'],
         'together_seats' => ['invite_friend', 'group_start'],
+        'flights' => ['video_flight'],
+        'flight_friends' => ['flight_friends'],
         'choir' => ['choir_download', 'choir_song', 'choir_settings', 'choir_friends', 'choir_first'],
     ];
 
@@ -80,6 +85,12 @@ final class PlusWelcome
     {
         $moment = CheckoutSession::query()->where('user_id', $user->id)->whereNotNull('completed_at')->latest('completed_at')->value('moment');
 
+        return is_string($moment) ? self::leadFor($moment) : null;
+    }
+
+    /** A moment's item, or null for one that leads to nothing of its own (Settings, the site's links). */
+    private static function leadFor(string $moment): ?string
+    {
         foreach (self::LEADS as $item => $moments) {
             if (in_array($moment, $moments, true)) {
                 return $item;
@@ -87,6 +98,32 @@ final class PlusWelcome
         }
 
         return null;
+    }
+
+    /**
+     * What they can do now, in the email's own line for what led them to buy: the page after Checkout says it too. Null
+     * where the email would start with something they didn't come for.
+     */
+    public function lineFor(User $user, string $moment): ?string
+    {
+        $lead = self::leadFor($moment);
+        $items = $this->items($user);
+
+        // Inviting friends is one of two words, by the switch on now.
+        if ($lead === null || ! in_array(PlusWelcomeMail::leadOf($lead), array_map(PlusWelcomeMail::leadOf(...), $items), true)) {
+            return null;
+        }
+
+        return (string) __('account.mail.plus_welcome.lead.'.PlusWelcomeMail::leadOf($lead).'.line', self::numbers());
+    }
+
+    /** @return array{storage: string, minutes: int} */
+    private static function numbers(): array
+    {
+        return [
+            'storage' => intdiv((int) config('usage.plans.plus.storage_bytes'), 1024 ** 3)."\u{a0}GB", // never "50" at a line's end
+            'minutes' => (int) config('own_choir.plus_minutes'),
+        ];
     }
 
     public static function okWithAi(User $user): bool

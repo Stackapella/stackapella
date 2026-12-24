@@ -1,6 +1,6 @@
 """Fly the Song when the mic can't be used (js/components/flight-mic.js; docs/kite-game-plan.md, "The mic, when it can't be used"),
 as a guest with the game open to everyone. A mic that's blocked, missing or busy: the start card says which, the app's own help is
-a tap away, and there's a flight to watch without one. Inside an app's own browser (Instagram, Facebook) that's said before the
+a tap away (in Firefox on a Mac, with the Mac's own switch), and there's a flight to watch without one. Inside an app's own browser (Instagram, Facebook) that's said before the
 first press, with the one way out the phone allows, and the sign-up page leaves out Google, which refuses there. A flight that was
 sung in another browser says so.
 """
@@ -13,7 +13,9 @@ from kite import HEADPHONES, PHASE  # noqa: E402
 
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0.0.0"
 ANDROID = "Mozilla/5.0 (Linux; Android 16; Pixel 9 Build/BP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/500.0.0.0;]"
-NO_MIC = """navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', sessionStorage.getItem('micError') || 'NotAllowedError'); };
+MAC_FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:146.0) Gecko/20100101 Firefox/146.0"
+NO_MIC = """if (/Macintosh/.test(navigator.userAgent)) Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 }); // a Mac, also on the flow's phone size: with a touch screen it's an iPad
+    navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', sessionStorage.getItem('micError') || 'NotAllowedError'); };
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } });"""
 WHY = "document.querySelector('[data-kite-refused]')?.innerText"
 
@@ -58,6 +60,19 @@ def journey(f):
     f.wait("document.querySelector('[data-mic-help][data-cause=blocked]')", what="the app's own help, with this browser's steps")
     f.no_sideways("the help")
     f.shot("help")
+
+    # Firefox on a Mac says there's no mic when the Mac keeps it from Firefox (Hillel, 2026-12-23): said so, and the way to the Mac's own switch.
+    agent = f.js("navigator.userAgent")
+    f.chrome.send("Emulation.setUserAgentOverride", {"userAgent": MAC_FIREFOX})
+    pressed(f, "NotFoundError", "Your Mac may be blocking the mic")
+    f.shot("mac-firefox")
+    f.run("document.querySelector('[data-flight-mic-how]').click()")
+    f.wait("document.querySelector('[data-mic-help][data-cause=macFirefox]')", what="the help for a Mac that keeps the mic from Firefox")
+    assert f.js("document.querySelectorAll('[data-mic-help] ol li').length") == 3, "its three steps"
+    assert "Firefox" in f.js("document.querySelector('[data-mic-help] ol').innerText"), "they name Firefox"
+    f.no_sideways("the help for Firefox on a Mac")
+    f.shot("mac-firefox-help")
+    f.chrome.send("Emulation.setUserAgentOverride", {"userAgent": agent})
 
     start(f, "?flown=0b8f4c2e-1111-4a5b-9c3d-2e7f8a9b0c1d")
     f.wait("document.querySelector('[data-kite-elsewhere]')", what="a flight sung in another browser, said")

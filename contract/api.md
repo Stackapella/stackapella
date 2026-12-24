@@ -332,6 +332,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `billing.checkout` | `POST /api/billing/checkout` | Anyone signed in, verified | M5 |
 | `tracks.claim` | `POST /api/tracks/claim` | Anyone signed in | Learning tracks |
 | `mixes.claim` | `POST /api/mixes/claim` | Anyone signed in | Mix downloads |
+| `flightVideos.claim` | `POST /api/flight-videos/claim` | Anyone signed in | Fly the Song |
 | `billing.portal` | `POST /api/billing/portal` | A subscriber | M5 |
 | `billing.store.sync` | `POST /api/billing/store` | Anyone signed in (an app) | Apps |
 | `projects.editable.update` | `PUT /api/projects/editable` | Anyone signed in | M5 |
@@ -3035,7 +3036,7 @@ bin (which don't count, and `bin.purgeTakes` clears). `allowances` (since 2026-1
 list) is each free allowance and how much is used, in one place: `tracks` ({ freeSong }, tracks.claim's first song),
 `mixes` and `songs` ({ used, limit }: mixes.claim's 3, projects.save's song_limit of 5; `songs` null until that limit
 lands), `parts` ({ limit }: parts with a take on each own song, the free plan's 2; null while the `part_limit` switch is off,
-since 2026-12-21), `choir` ({ freeLeft, free }, the
+since 2026-12-21), `flightVideo` ({ used, limit }: flightVideos.claim's 1; null while `flight_shares` is off, since 2026-12-23), `choir` ({ freeLeft, free }, the
 AI choir's free songs; null while own choir isn't on for them), `privateSongs` ({ used, limit }, private or unlisted
 arrangements kept, the free plan's 1) and `storage` ({ usedBytes, limitBytes }). Each `limit` is null with Plus.
 **Request:** none.
@@ -3276,6 +3277,23 @@ made.
 | 403 | `plus_required` | `error.json` | `mixes.claim.plus_required.json` |
 | 422 | `validation_failed` | `error.json` | `mixes.claim.validation_failed.json` |
 
+#### `flightVideos.claim`
+
+A flight of Fly the Song as a video (since 2026-12-23): an account's first one is free, then Plus. The video is made on
+the device and never sent, so the server can't see one being made or stop it: the app keeps the rule, from auth.config's
+`flightVideo`, and calls this once a file was really made and handed over (never when making it failed or was stopped).
+**Request:** `{ "takeId": "<the take's device UUID>" }`, synced or not (kept lowercased). The answer is auth.config's
+`flightVideo`: `{ take, limit }`, `take` the take the free one was made of, `limit` null with Plus (nothing is kept then,
+so the free one is still theirs if Plus ends). The first take told of is kept for good: another one, told of late or from
+a second device, gets the first back, never an error. That take's video again is free, any other's needs Plus (surface
+`video_flight`). Counts: `flight_video_free_used` (once an account), server side.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `flightVideo.json` | `flightVideos.claim.200.json` |
+| 401 | `unauthenticated` | `error.json` | `flightVideos.claim.unauthenticated.json` |
+| 422 | `validation_failed` | `error.json` | `flightVideos.claim.validation_failed.json` |
+
 #### `billing.prices`
 
 Plus's prices and the trial, for anyone (the pricing page, signed out). `choir` is the flat choir plans'
@@ -3329,7 +3347,7 @@ Start Checkout. **Request:** `{ "interval": "year", "currency": "usd", "trial": 
   (a shared private arrangement, behind `plus_private`), and since 2026-11-21 `choir_download` (Download on a choir song
   made from your voice) and `choir_song` (more choir songs once the free one is had), and since 2026-11-23
   `choir_settings` (Choir settings) and `choir_friends` (a choir with more friends). Later ones: `mix_download`,
-  `video_mark`, `video_flight`, `flight_voice` (a third voice of your own on a flight in Fly the Song), `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial`, `plan_end`, `part_limit` and `early_access`, and since
+  `video_mark`, `video_flight`, `flight_friends` (friends singing with a flight of Fly the Song), `flight_voice` (a third voice of your own on a flight in Fly the Song), `pack`, `away`, `track`, `choir_first`, `course_end`, `part_page`, `plan_trial`, `plan_end`, `part_limit` and `early_access`, and since
   2026-12-07 the site's links, `landing`, `pricing` and `pricing-table`, and `direct`, the Plus page opened from nowhere we
   know. The app sends the page's `?from=` as it is: anything else at all, an older app's `plus_song` too, is kept as
   `other`, never a `422`;

@@ -3,7 +3,7 @@
 // ties, chords in a voice, two verses, cut time and an instrument's intro, and MIDI files. Every
 // library song goes out as MusicXML and MIDI and comes back note for note. And the patent rule
 // (docs/sheet-music-patent-notes.md): no line is ever given a voice except from its own label.
-import { toMusicXML } from '/js/musicxml.js';
+import { metreOf, toMusicXML } from '/js/musicxml.js';
 import { toMidi } from '/js/midi.js';
 import { barList, keyFromFifths, metreFor, namedVoice, picksProblem, playOrder, readMidi, readMusicXML, readSheetFile, toTemplate } from '/js/sheet-import.js';
 import { validateTemplate } from '/js/templates.js';
@@ -79,6 +79,8 @@ test('sheet import: an instrument intro and empty bars are dropped, and a MIDI u
 test('sheet import: every free song out as MusicXML and MIDI comes back note for note, words included', async () => {
     for (const song of await freeSongs()) {
         const parts = song.parts.filter((p) => p.guide?.notes?.length);
+        const grid = metreOf(song.timeSignature).quarters * 12; // a MIDI file is read to a twelfth of a quarter: where a note let go off that grid ends (Row's breath after "stream")
+        const ends = { MusicXML: (n) => n.beat + n.length, MIDI: (n) => Math.round((n.beat + n.length) * grid) / grid };
         for (const [kind, s] of [['MusicXML', readMusicXML(toMusicXML(song))], ['MIDI', readMidi(toMidi(song))]]) {
             assert(s.lines.length === parts.length && s.key === song.key && s.timeSignature === song.timeSignature, `${song.id} ${kind}: ${s.lines.length} lines, ${s.key}, ${s.timeSignature}`);
             assert(Math.abs(s.tempo - song.tempo) <= 1, `${song.id} ${kind}: tempo ${s.tempo}`);
@@ -90,7 +92,7 @@ test('sheet import: every free song out as MusicXML and MIDI comes back note for
                 const back = t.parts.find((p) => p.key === part.key).guide.notes;
                 assert(back.length === part.guide.notes.length, `${song.id} ${kind} ${part.key}: ${back.length} notes of ${part.guide.notes.length}`);
                 part.guide.notes.forEach((n, i) => {
-                    assert(back[i].pitch === n.pitch && Math.abs(back[i].beat - n.beat) < 0.01 && Math.abs(back[i].length - n.length) < 0.01, `${song.id} ${kind} ${part.key} note ${i}`);
+                    assert(back[i].pitch === n.pitch && Math.abs(back[i].beat - n.beat) < 0.01 && Math.abs(back[i].length - (ends[kind](n) - n.beat)) < 0.01, `${song.id} ${kind} ${part.key} note ${i}`);
                     if (n.lyric) assert(back[i].lyric?.replace(/-$/, '') === n.lyric.replace(/-$/, ''), `${song.id} ${kind} ${part.key} note ${i}'s word: ${back[i].lyric}`);
                 });
             });

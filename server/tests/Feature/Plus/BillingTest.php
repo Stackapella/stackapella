@@ -243,6 +243,27 @@ final class BillingTest extends TestCase
         $this->get('/plus/return?session=cs_test_1')->assertOk()->assertSee(__('billing.return.done_title'));
     }
 
+    /** Back from paying, what they came for is said, in both languages; Settings, or a feature that's off, says what Plus is. */
+    public function test_the_return_page_says_what_led_to_it(): void
+    {
+        app(Flags::class)->set('fly_song', 'on', null, 'test');
+        app(Flags::class)->set('flight_shares', 'on', null, 'test');
+        app(Flags::class)->set('own_choir', 'off', null, 'test');
+        $user = $this->member();
+        $this->subscribe($user);
+        $said = function (string $moment, string $locale = 'en') use ($user): string {
+            CheckoutSession::factory()->create(['stripe_id' => 'cs_'.$moment.$locale, 'user_id' => $user->id, 'moment' => $moment, 'completed_at' => now()]);
+
+            return html_entity_decode((string) $this->get('/plus/return?session=cs_'.$moment.$locale, ['Accept-Language' => $locale])->assertOk()->getContent(), ENT_QUOTES | ENT_HTML5);
+        };
+
+        $this->assertStringContainsString('Thank you. Plus is on. Every flight in Fly the Song can be a video now, to post anywhere. You can carry on where you were.', $said('video_flight'));
+        $this->assertStringContainsString('Every mix of your own songs is yours to download now', $said('mix_download'));
+        foreach (['settings', 'choir_song'] as $moment) {
+            $this->assertStringContainsString(__('billing.return.done_body'), $said($moment));
+        }
+    }
+
     public function test_checkout_is_off_until_stripe_is_set_up(): void
     {
         config(['cashier.secret' => '']);

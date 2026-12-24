@@ -3,10 +3,10 @@
 // after a breath, and at the first, its clock stops until they come in, then goes on at its own tempo; and one who takes no
 // breath and is in the next line already takes the song with them. Inside a line it keeps its time. Pure: no page, no clock.
 //
-//   const waits = waiter(course);
+//   const waits = waiter(course, { from });               from the line sung at `from`, seconds, in a flight gone on with (flight-pause.js); else the start
 //   for each step   for (const { at, midi } of waits.hear(taken, midi)) the rules' step, `at` in the song (none while it waits, several as it goes on)
 //   each frame      waits.show(position)      where in the song the picture is, seconds, for a position in the take
-//   waits.cuts      [{ from, seconds }], the take's own seconds the song stood still for, or under 0 went ahead by; mend(samples, rate, cuts) undoes
+//   waits.cuts      [{ from, seconds }], the take's own seconds the song stood still for, or under 0 went ahead by; mend(samples, rate, cuts, from) undoes
 //                   them, so the take is as long as the song, and all that's done with one (Watch, a share, the video, another voice over it) needs to know nothing of this
 
 import { STEP } from './flight-ears.js';
@@ -22,18 +22,18 @@ const SLOWS = 0.3; // and from this long before that it slows, when nobody's sin
 const LEAD = 0.12; // a word begins with a consonant, before its pitch: kept in the take
 const FADE = 0.02;
 
-export function waiter(course) {
+export function waiter(course, { from: begins = 0 } = {}) {
     const { secondsPerBeat: spb, free = false } = course; // `free`: sung with no line to follow, so no pitch says which one they're in
     const notes = course.notes.flatMap((ring) => ring.sung ?? [ring]);
     const lines = course.phrases.flatMap(([from]) => {
         const first = notes.findIndex((note) => note.beat >= from - 0.01);
         const [note, last] = [notes[first], notes[first - 1]];
-        if (!note || (last && note.beat - last.beat - last.length < REST)) return [];
+        if (!note || note.beat * spb < begins - 0.01 || (last && note.beat - last.beat - last.length < REST)) return [];
         return [{ at: note.beat * spb, midi: note.midi, last: last && { at: last.beat * spb, end: (last.beat + last.length) * spb, midi: last.midi } }];
     });
     const cuts = [];
     let [next, held, since] = [0, 0, null]; // the line to come, the seconds waited so far, and the take's time it began to wait
-    let [quiet, fresh, sang] = [0, true, true]; // seconds with no pitch, a voice begun since the last line's end, anything sung since the last wait
+    let [quiet, fresh, sang] = [GAP, true, true]; // seconds with no pitch, a voice begun since the last line's end, anything sung since the last wait
     let off = []; // how far from the notes they've sung lately, so a flat voice's new note isn't taken for the old one
     let voice = []; // the line to come, as far as they're in it
     let inside = 0; // its steps with a pitch
@@ -129,13 +129,13 @@ export function waiter(course) {
     };
 }
 
-/** The take with the song's stops taken out, and a rest put back where they went straight on: a short fade either side of each join. */
-export function mend(samples, rate, cuts) {
+/** The take with the song's stops taken out, and a rest put back where they went straight on: a short fade either side of each join. `begins`: the take's time at its first sample. */
+export function mend(samples, rate, cuts, begins = 0) {
     const frames = (seconds) => Math.max(0, Math.min(samples.length, Math.round(seconds * rate)));
     const pieces = []; // [from, to, silence after it]
     let read = 0;
     for (const { from, seconds } of cuts) {
-        const at = Math.max(read / rate, from - LEAD);
+        const at = Math.max(read / rate, from - begins - LEAD);
         pieces.push([read, frames(at), Math.round(Math.max(0, -seconds) * rate)]);
         read = frames(at + Math.max(0, seconds));
     }

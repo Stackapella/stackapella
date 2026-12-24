@@ -2,7 +2,7 @@
 // melody as its rings, the tune sung on its beats catching every one, silence sinking the plane inside a phrase but never
 // in a breath between phrases, streamers that a miss thins and a near miss keeps, the kind "a little high", harmony forks
 // after a first flight, and a catch chime that never sounds the note being sung.
-import { chimePitch, countInBeats, countNow, courseFlown, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, tuneOf, MAX_STREAMERS, result, ringBeat, step, STEADY, WAY_SECONDS, wayTo, WINDS } from '/js/kite-game.js';
+import { chimePitch, countInBeats, countNow, courseFlown, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, octaveFrom, tuneOf, MAX_STREAMERS, reachFrom, result, ringBeat, startsAway, step, STEADY, WAY_SECONDS, wayTo, WINDS } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
@@ -26,16 +26,64 @@ const tune = (notes, { shift = 0, lag = 0.08, end = 48 } = {}) => (beat) => {
     return note && at < end ? note.midi + shift : null;
 };
 
-test('flight: the key comes from the singer\'s own note, 40% up the tune, kept in a saved range', async () => {
-    const template = await grace(); // the melody D4 to D5 (62 to 74)
-    assert(keyFromNote(template, 66.8) === 0, 'a note 40% up the tune: its own key');
-    assert(keyFromNote(template, 55) === -12, 'a low voice: the tune an octave down');
-    assert(74 + keyFromNote(template, 79) <= 79 + 4, 'a very high note: the top at most 4 over it');
+// A tune's first, lowest and highest notes, as keyFromNote sees them.
+const tuneFrom = (first, low, high) => ({ parts: [{ key: 'soprano', melody: true, range: { low, high }, guide: { notes: [first, high, low].map((pitch, beat) => ({ beat, length: 1, pitch })) } }] });
+const TUNES = { twinkle: tuneFrom(60, 60, 69), grace: tuneFrom(62, 62, 74), sleeping: tuneFrom(63, 58, 72) }; // the last starts a fourth over its lowest note
+const startOf = (tune, sung, options) => tune.parts[0].guide.notes[0].pitch + keyFromNote(tune, sung, options);
+
+test('flight: the song starts on the note they hummed', () => {
+    for (const [who, sung] of [['a low man', 43], ['a man', 48], ['a higher man', 53], ['a woman', 57]]) {
+        for (const [name, tune] of Object.entries(TUNES)) {
+            if (who === 'a low man' && name === 'sleeping') continue; // under what a voice reaches: see below
+            assert(startOf(tune, sung) === sung, `${who} hums ${sung}: ${name} starts on ${startOf(tune, sung)}`);
+        }
+    }
+    assert(startOf(TUNES.twinkle, 62) === 62 && startOf(TUNES.sleeping, 62) === 62 && startOf(TUNES.grace, 62) === 60, 'a child: the same, and Amazing Grace a whole step down, its top on C5');
+    assert(startOf(TUNES.twinkle, 56.6) === 57, 'a voice a few cents off');
+    assert(startOf(TUNES.grace, 57) === 57 && reachFrom(57).high >= 69, "a woman's A3: Amazing Grace starts on A3, its top on A4");
+    for (let sung = 48; sung <= 60; sung++) assert(startOf(TUNES.grace, sung) === sung, `a song of an octave starts on every hum from C3 to C4, not on ${startOf(TUNES.grace, sung)} for ${sung}`);
+});
+
+test('flight: a nervous high hum or a growl never sets a song out of reach', () => {
+    for (const [name, tune] of Object.entries(TUNES)) {
+        const { low, high } = tune.parts[0].range;
+        for (let sung = 33; sung <= 86; sung += 0.5) {
+            const shift = keyFromNote(tune, sung);
+            const reach = reachFrom(sung);
+            assert(high + shift <= reach.high && low + shift >= reach.low, `${name} from ${sung}: ${low + shift} to ${high + shift}, reach ${JSON.stringify(reach)}`);
+            assert(high + shift <= 72 && low + shift >= 41, `${name} from ${sung}: C5 at most, F2 at least`);
+        }
+    }
+    assert(startOf(TUNES.twinkle, 72) === 60 && startOf(TUNES.grace, 72) === 60, 'C5 hummed: the same note an octave down, not a strange one');
+    assert(startOf(TUNES.sleeping, 43) === 46, 'a low man in a song that goes under its start: up as little as it can');
+});
+
+test('flight: a saved range is stronger than the hum', async () => {
+    const template = await grace(); // D4 to D5 (62 to 74)
     const range = { low: 48, high: 64 };
-    const shift = keyFromNote(template, 57, { range });
-    assert(62 + shift >= 48 && 74 + shift <= 64, `inside the saved range: ${shift}`);
-    const nervous = keyFromNote(template, 70, { range });
-    assert(74 + nervous <= 64, `a nervous high note far from the range: the range wins (${nervous})`);
+    for (const sung of [41, 50, 57, 70, 79]) {
+        const shift = keyFromNote(template, sung, { range });
+        assert(62 + shift >= 48 && 74 + shift <= 64, `${sung}: inside it, ${shift}`);
+    }
+    assert(62 + keyFromNote(template, 50, { range }) === 50, 'a hum it has room for: there');
+    const narrow = keyFromNote(template, 57, { range: { low: 55, high: 62 } });
+    assert(Number.isInteger(narrow), `too narrow for the song: still a key (${narrow})`);
+});
+
+test('flight: a song that has a key keeps it, whatever is hummed: only the octave is theirs', async () => {
+    const template = await grace();
+    for (const shift of [-14, -7, -3, 0, 2, 5]) {
+        for (let sung = 36; sung <= 84; sung++) {
+            const octave = octaveFrom(template, sung, shift);
+            assert(Number.isInteger(octave / 12), `${sung} in a song moved ${shift}: ${octave} is not octaves`);
+            const course = courseFrom(template, { shift, octave });
+            assert(course.shift === shift && course.notes[0].midi === 62 + shift, 'its rings are where they were');
+        }
+    }
+    assert(octaveFrom(template, 50, 0) === 12 && octaveFrom(template, 62, 0) === 0, 'a man an octave under it, a child in it');
+    assert(startsAway(courseFrom(template, { shift: 0 }), 12, 50) === null, 'the same note: nothing to say');
+    assert(startsAway(courseFrom(template, { shift: 0 }), 12, 54) === 'lower' && startsAway(courseFrom(template, { shift: 0 }), 0, 58) === 'higher', 'else where it starts');
+    assert(startsAway(courseFrom(template, { shift: 0 }), 0, 60) === null, 'a whole step is near enough');
 });
 
 test("flight: how long a note is held is the singer's own choice: let go early, nothing is lost and the plane glides on", async () => {
@@ -200,8 +248,7 @@ test('flight: a part flown as the main path has its own rings and key, no forks,
     assert(course.forks.length === 0 && course.part === null, 'the part all the way: no harmony paths');
     const done = result(fly(course, tune(course.notes)));
     assert(done.stars === course.notes.length, JSON.stringify(done));
-    const middle = Math.round(alto.range.low + 0.4 * (alto.range.high - alto.range.low));
-    assert(keyFromNote(template, middle, { part: 'alto' }) === 0, "the key comes from the alto's own span");
+    assert(alto.guide.notes[0].pitch + keyFromNote(template, 57, { part: 'alto' }) === 57, "the alto's own first note is the one they hummed");
     assert(courseFrom(template, { line: 'no-such-part' }).notes.length === 28, 'a part the song has not: the tune');
 });
 

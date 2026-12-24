@@ -131,7 +131,7 @@ function curtains(root, { minor, quiet, light, fullest: whole }) {
  * stars, `still` for a picture that doesn't move, `moment` a rare one's figure (flight-moment-sounds.js) or null, `until` how many seconds a video runs on (null: the game, where nothing has to end), `light` when the morning comes: later when the northern lights have the sky first (flight-world/northern.js), and then they're heard (`curtains`), `fullest` when they have the whole sky (lightsAt, flight-world/northern.js). The kinds: `chime` and `bell` (`midi`, `level`, `pan`, `long` till it's damped),
  * `strings` (one for it all), `drum` (`midi`), `bang` and `crackle` (a firework's), `air` and `glow` (one voice of the strings under the northern lights, `to` where it drifts, `bright` how open it is).
  */
-export function victory({ caught, rings, line, home, share = caught.length / rings, quiet = false, still = false, moment = null, until = null, light = LIGHT, fullest = LIGHT + 2.2 }) {
+export function victory({ caught, rings, line, home, share = caught.length / rings, quiet = false, still = false, moment = null, until = null, light = LIGHT, fullest = LIGHT + 2.2, stars = 0 }) {
     if (!caught.length || !home?.length) return [];
     const root = home[0];
     const minor = home.includes(mod(root + 3, 12));
@@ -201,7 +201,9 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
     }
     if (quiet) {
         [low, low + 7, third + 12].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 0.08 * i, midi, level: 0.62, pan: 0.3 * (i - 1) }));
-        if (moment && moment !== SUNRISE) score.push(...figureOf(moment, { at: lands + 0.75, low, minor }));
+        for (let i = 0; i < stars; i++) score.push({ kind: 'chime', at: lands + 0.6 + 0.5 * i, midi: [low + 7, low + 12, third + 12][i], level: 0.5, pan: 0.3 * (i - 1), star: i });
+        if (moment && moment !== SUNRISE) score.push(...figureOf(moment, { at: lands + (stars ? 0.9 + 0.5 * stars : 0.75), low, minor }));
+        else if (stars) return [...score, ...sunrise];
         else [low + 19, third + 12, low + 12].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 0.8 + 0.45 * i, midi, level: 0.48 - 0.07 * i, pan: 0.4 - 0.4 * i }));
         return [...score, ...sunrise];
     }
@@ -220,15 +222,16 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
         });
     }
     // The flight's rare moment, last of all, when the calls below have rung.
-    if (moment && moment !== SUNRISE) score.push(...figureOf(moment, { at: lands + AFTER_CALLS[Number(every)], low, minor }));
+    if (moment && moment !== SUNRISE) score.push(...figureOf(moment, { at: lands + AFTER_CALLS[Number(every || stars > 0)], low, minor }));
     // After: every ring caught has its own call, up the chord on the last three fireworks; else a bell or two to say goodnight.
-    if (every) {
-        [third + 12, low + 19, low + 24].forEach((midi, i) => {
+    // Before the end card the calls are its stars', one for each painted (components/flight-stars.js): `star`.
+    if (every || stars) {
+        [third + 12, low + 19, low + 24].slice(0, stars || 3).forEach((midi, i) => {
             const at = lands + TOGETHER * (i + 1);
             const pan = 0.35 * (i % 2 ? 1 : -1);
-            score.push({ kind: 'bell', at, midi, level: 0.85 + 0.07 * i, pan }, { kind: 'bell', at: at + 0.006, midi: midi - 12, level: 0.6, pan: -pan });
+            score.push({ kind: 'bell', at, midi, level: 0.85 + 0.07 * i, pan, ...(stars ? { star: i } : {}) }, { kind: 'bell', at: at + 0.006, midi: midi - 12, level: 0.6, pan: -pan });
         });
-        [third + 24, low + 31, low + 36].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 1.17 + 0.09 * i, midi: midi > 103 ? midi - 12 : midi, level: 0.6 - 0.1 * i, pan: 0.5 - 0.4 * i }));
+        if (every) [third + 24, low + 31, low + 36].forEach((midi, i) => score.push({ kind: 'chime', at: lands + 1.17 + 0.09 * i, midi: midi > 103 ? midi - 12 : midi, level: 0.6 - 0.1 * i, pan: 0.5 - 0.4 * i }));
     } else (won ? [low + 19, third + 24] : [low + 19]).forEach((midi, i) => score.push({ kind: 'bell', at: lands + 0.55 + 0.4 * i, midi, level: 0.55 - 0.1 * i, pan: 0.35 - 0.7 * i }));
     return [...score, ...sunrise];
 }
@@ -237,10 +240,10 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
 export const lightOf = (course, flight = null) => LIGHT + (flight === null ? 0 : waitsFor(worldFor(course.song, flight), course, flight));
 
 /** The end of this flight. `placed`: the rings' fireworks as the scene placed them. */
-export function victoryOf(course, state, { placed, quiet, still, moment, until, light, fullest } = {}) {
+export function victoryOf(course, state, { placed, quiet, still, moment, until, light, fullest, stars } = {}) {
     const caught = caughtOn(course, state, placed);
     const share = caught.length / Math.max(1, course.notes.length + course.forks.length); // as the scene counts it, for the fireworks
-    return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still, moment, until, light, fullest });
+    return victory({ caught, rings: course.notes.length, line: lastLine(course), home: chordAt(course, course.beats), share, quiet, still, moment, until, light, fullest, stars });
 }
 
 /** A firework come down: drops of light on paper, thick at first. */

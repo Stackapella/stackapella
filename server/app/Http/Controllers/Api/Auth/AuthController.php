@@ -47,6 +47,7 @@ use App\Support\OwnChoir\ChoirGallery;
 use App\Support\OwnChoir\OwnChoir;
 use App\Support\Rights\RightsHere;
 use App\Support\Sharing\Flight;
+use App\Support\Sharing\FlightVideos;
 use App\Support\SingingTest\SingingTests;
 use App\Support\Site\PlusFeatures;
 use App\Support\Templates\FlySong;
@@ -188,6 +189,8 @@ final class AuthController extends Controller
             'tracks' => TrackAccess::forApp($user instanceof User ? $user : null),
             // Own-song mix downloads (docs/plus-sales-plan.md section 7.4): used, the limit (null with Plus) and which songs.
             'mixes' => app(MixAccess::class)->forApp($user instanceof User ? $user : null),
+            // A flight of Fly the Song as a video: the take the free one was made of, and the limit (null with Plus); null for a guest.
+            'flightVideo' => app(FlightVideos::class)->forApp($user instanceof User ? $user : null),
             // Parts on your own songs (the part_limit switch; docs/plus-value-plan.md, feature 1): the limit (null with Plus), the
             // day it went on and their own arrangements a choir plan covers, for the Plus sheet before a third part; null while off.
             'partLimit' => app(PartLimit::class)->forApp($user instanceof User ? $user : null),

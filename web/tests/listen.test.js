@@ -84,3 +84,27 @@ test('listen: a first reading an octave out does not set the note’s octave', (
     for (let i = 0; i < 150; i++) state = hear(state, { hz: 329.63, loudness: -20 }, 0.02); // then E4, held
     assert(state.found && Math.round(state.note) === 64, `found ${state.note}`);
 });
+
+test('listen: one note sung twice is one held note, wherever in a reading the second begins', () => {
+    // A child's "Twin-kle": C4 for half a second, 80 ms shut, then C4 again, starting sharply.
+    const late = [];
+    for (let k = 0; k < 40; k++) {
+        const shut = [0.3 + 0.52, 0.3 + 0.6];
+        const samples = new Float32Array(Math.round(RATE * 1.6));
+        for (let i = 0; i < samples.length; i++) {
+            const t = i / RATE;
+            if (t >= 0.3 && !(t >= shut[0] && t < shut[1])) samples[i] = 0.3 * Math.sin(2 * Math.PI * (261.63 * t + k * 0.618));
+        }
+        let state = listener();
+        for (let end = FRAME + Math.round((k / 40) * RATE * STEP); end <= samples.length; end += RATE * STEP) state = hear(state, trackFrame(samples.subarray(end - FRAME, end), RATE), STEP);
+        if (state.held < 1.1 || Math.abs(state.note - 60) > 0.3) late.push(`${k}: held ${state.held.toFixed(2)} s, note ${state.note}`);
+    }
+    assert(late.length === 0, late.join('; '));
+});
+
+test('listen: a new note still starts the hold again, from where it began', () => {
+    let state = listener();
+    for (let i = 0; i < 40; i++) state = hear(state, { hz: 261.63, loudness: -20 }, STEP);
+    for (let i = 0; i < 6; i++) state = hear(state, { hz: 392, loudness: -20 }, STEP);
+    assert(Math.abs(state.held - 6 * STEP) < 1e-9 && Math.round(state.note) === 67, `held ${state.held.toFixed(3)}, note ${state.note}`);
+});

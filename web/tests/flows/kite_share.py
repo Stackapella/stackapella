@@ -34,22 +34,25 @@ def journey(f):
     assert f.js("!!document.querySelector('[data-kite-new-best]')"), "an earlier flight, beaten"
     # The mock has no account to save to: the project as the account would have it, so sharing goes on.
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
-    # The window opens on the name: one longer than its field is read from its start (a phone showed "winkle, Little Star", 2026-12-23).
+    # A name longer than its field is read from its start (a phone showed "winkle, Little Star", 2026-12-23), also when it's an earlier link's, which comes a moment after the window.
     f.run("const style = document.createElement('style'); style.id = 'short-field'; style.textContent = '#share-title { width: 5rem !important }'; document.head.append(style)")
     f.run("globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
     f.wait("document.querySelector('form[data-share]')", what="the share sheet")
-    f.wait("document.activeElement?.id === 'share-title'", what="the name focused as the window opens")
+    f.wait("document.activeElement?.hasAttribute('data-share-card')", what="what friends will see comes first, with no keyboard over it")
+    f.wait("document.querySelector('[data-share-create]:not(:disabled)')", what="whether there's an earlier link")
+    f.run("document.querySelector('#share-title').focus()")
     f.run("await new Promise((r) => setTimeout(r, 300))")
-    name = f.js("(() => { const n = document.querySelector('#share-title'); return { value: n.value, from: n.scrollLeft, caret: n.selectionStart, over: n.scrollWidth - n.clientWidth }; })()")
-    assert name["over"] > 0 and name["from"] == 0 and name["caret"] == 0, f"the name's start is out of sight: {name}"
+    name = f.js("(() => { const n = document.querySelector('#share-title'); return { value: n.value, from: n.scrollLeft, over: n.scrollWidth - n.clientWidth }; })()")
+    assert name["over"] > 0 and name["from"] == 0, f"the name's start is out of sight: {name}"
     f.run("document.querySelector('#short-field').remove()")
     assert not f.js("!!document.querySelector('form[data-share] [role=radiogroup]')"), "a flight is one part: nothing to choose"
     f.wait_text(t(f, "kite.share.anyone"))
     f.no_sideways("the share sheet")
     paper_sheet(f, "the share window")
     f.shot("sheet")
-    f.click_t("share.createLink")
-    f.wait("document.querySelector('[data-share-done] [data-save-video]')", timeout=60, what="the link")
+    f.run("document.querySelector('[data-share-create]').click()")
+    f.wait("document.querySelector('[data-share-done]')", timeout=60, what="the link")
+    f.wait("document.querySelector('[data-flight-sides] [data-save-video]')", timeout=30, what="the video beside it")
     assert t(f, "kite.share.done") in f.js("document.querySelector('[data-share-done]').innerText") and not f.js("!!document.querySelector('#share-guides')"), "a flight isn't offered for featuring"
     body = f.js("globalThis.mockShareBody")
     assert body["flight"]["land"] == 77 and body["flight"]["rings"] == f.js(f"{ROOT}.dataset.kiteRingStates").replace("t", "c"), body["flight"]
@@ -58,7 +61,7 @@ def journey(f):
     # Friends singing along is Plus's too: asked for on its own button once there's a link, free for them, and after Not now it stays away.
     f.run("document.querySelector('[data-sing-along=plus]').click()")
     f.wait(SHEET, what="Plus's sheet, to sing along")
-    assert f.js(f"{SHEET}.dataset.moment") == "invite_friend"
+    assert f.js(f"{SHEET}.dataset.moment") == "flight_friends"
     f.wait_text(t(f, "kite.share.singAlongPlus"))
     f.no_sideways("Plus's sheet, to sing along")
     f.shot("along-plus")
@@ -67,10 +70,16 @@ def journey(f):
     f.wait("document.querySelector('[data-share-done] input[readonly]')", what="back to the same link")
     assert not f.js("!!document.querySelector('[data-sing-along]')"), "asked again after Not now"
 
-    # One video, the flight, with nothing to choose; it's Plus's.
-    assert not f.js("!!document.querySelector('[data-share-done] :is([data-video-layout], [data-video-preview], input[type=checkbox])')"), "a choice for a flight's video"
+    # One video, the flight, with nothing to choose. The first is free, and says so, with no Plus mark; once it was another flight's, it's Plus's.
+    f.wait("document.querySelector('[data-film-free]')", what="their first one is free")
+    assert t(f, "home.plus") not in f.js("document.querySelector('[data-save-video]').textContent"), "the free one has no Plus mark"
+    f.run("document.querySelector('[data-share-film]').scrollIntoView({ block: 'center' })")
+    f.shot("video-free")
+    f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightVideo: {{ take: '00000000-0000-4000-8000-000000000001', limit: 1 }} }};")
+    f.wait("!document.querySelector('[data-film-free]')", what="the free one spent on another flight")
+    assert not f.js("!!document.querySelector('[data-flight-sides] :is([data-video-layout], [data-video-preview], input[type=checkbox], [role=switch], select)')"), "a choice for a flight's video"
     assert f.js("JSON.parse(localStorage.getItem('stackapella.flightFilm')).works") is True, "the browser's own trial, kept"
-    f.wait("/about 5[3-5] seconds/.test(document.querySelector('[data-share-done]').innerText)", what="how long it takes")
+    f.wait("/about 5[3-5] seconds/.test(document.querySelector('[data-share-film]').innerText)", what="how long it takes")
     assert t(f, "home.plus") in f.js("document.querySelector('[data-save-video]').textContent"), "the button says it's Plus"
     f.run("document.querySelector('[data-save-video]').scrollIntoView({ block: 'center' })")
     f.no_sideways("the link, and the video")

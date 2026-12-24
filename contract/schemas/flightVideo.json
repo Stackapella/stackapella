@@ -1,0 +1,34 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "take",
+                "limit"
+            ],
+            "description": "A flight of Fly the Song as a video (flightVideos.claim): the account's first one free, every flight with Plus. Made on the device, so the app keeps the rule. Null for a guest.",
+            "properties": {
+                "take": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "The take (device UUID, lowercase) the free video was made of: that one again is free. Null while the free one is unused."
+                },
+                "limit": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "description": "Free videos an account gets, ever (1); null with Plus (no limit)."
+                }
+            }
+        }
+    }
+}

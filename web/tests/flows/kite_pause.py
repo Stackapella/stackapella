@@ -1,0 +1,186 @@
+"""A flight stopped while it's sung, and gone on with (docs/design-rules.md, "What plays is stopped and started by touching it"; js/flight-pause.js,
+js/views/kite.js): a tap anywhere on the picture, or the space bar, and everything stands still under a big play sign, the mic's light out. Another, and
+it goes back to the start of the line that was being sung (in the first, the song's own start), counts, and that line's rings are there again. Stopped twice more (once in the count itself),
+what comes out is one take as long as the song, every note where the song says and no click, one line of what was sung, and the same flight watched. Then a
+call: it stands still too, what was sung is on the device already, and it goes on; and with a friend's flight, their voice and plane go back with it.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from flow import run  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, TONE, fly_again, lift_off  # noqa: E402
+from kite_watch import FIND, TAP, WATCH, tap  # noqa: E402
+from kite_with import GIVEN, HARMONIZE, THEIRS, changing, set_out  # noqa: E402
+
+HELD = f"({ROOT}?.dataset.kiteHeld ?? null)"
+BEAT = f"((window.fakeSinger.c.currentTime - Number({ROOT}.dataset.kiteStart)) / Number({ROOT}.dataset.kiteSpb))"  # by the sound's own clock
+SPB = f"Number({ROOT}.dataset.kiteSpb)"
+SIGN = "document.querySelector('[data-flight-held]')"
+STILL = """(() => { const words = document.querySelector('[data-kite-words]')?.innerHTML ?? null; const c = document.querySelector('[data-kite] canvas'); const small = Object.assign(document.createElement('canvas'), { width: 60, height: 60 });
+    return JSON.stringify([words, game.measure().picture?.midi ?? null, document.querySelector('[data-kite]').dataset.kiteRingStates, document.querySelector('[data-kite-count]')?.dataset.kiteCount ?? null]); })()"""
+QUIET = "Math.max(...heardNow().samples.slice(-2000).map(Math.abs)) < 1e-4"
+# From the first note at or after that beat on, as SING does it.
+FROM = "(window.fakeSinger.gain.gain.cancelScheduledValues(0), " + SING.replace("notes.forEach(([beat, length, midi], i) => {", "notes.forEach(([beat, length, midi], i) => { if (beat < AFTER - 0.01) return;") + ")"
+# The take on this part: how long, and at the middle of each note, how far its pitch is from it, in semitones.
+TAKE = r"""await (async () => { const { session, takeOf } = await import('/js/stores/session.js'); const { trackInWorker } = await import('/js/pitchtrack.js');
+    const part = session.parts.find((p) => takeOf(p)); const samples = takeOf(part); const spb = Number(document.querySelector('[data-kite]').dataset.kiteSpb); const track = await trackInWorker(samples, part.sampleRate);
+    const notes = JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes);
+    const off = notes.map(([beat, length, midi]) => { const hz = track.hz[Math.round((beat + length / 2) * spb * track.rate)]; return hz > 0 ? Math.round((69 + 12 * Math.log2(hz / 440) - midi) * 10) / 10 : null; });
+    let jump = 0; for (let i = 1; i < samples.length; i++) jump = Math.max(jump, Math.abs(samples[i] - samples[i - 1]));
+    return { at: part.offsetSeconds, seconds: samples.length / part.sampleRate, off, jump, most: samples.reduce((m, x) => Math.max(m, Math.abs(x)), 0), rate: part.sampleRate }; })()"""
+
+
+def settle(f, ms):
+    f.run(f"await new Promise((r) => setTimeout(r, {ms}))")
+
+
+def holds(f, what, stop):
+    """Stopped by `stop()`: nothing moves or sounds, the sign is there, and the mic's light is out."""
+    stop()
+    f.wait(f"{HELD} === 'held' && {SIGN}?.offsetWidth >= 80", what=what)
+    f.wait("window.fakeSinger.out.stream.getTracks().every((track) => track.readyState === 'ended')", what=f"{what}: the mic let go of")
+    settle(f, 1100)  # the wind of a boost dies away
+    was = f.js(STILL)
+    settle(f, 500)
+    assert f.js(STILL) == was, f"{what}: something moved"
+    assert f.js(QUIET), f"{what}: something sounds"
+    assert f.js(f"{PHASE}") == "flying"
+
+
+def goes_on(f, what, go, line):
+    """Gone on with by `go()`: from the beat `line`, counted to, sung from there."""
+    before = f.js("window.fakeSinger.c.currentTime")
+    f.run("window.oldSinger = window.fakeSinger; window.counts = []; const look = () => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counts.at(-1)) counts.push(n); if (!window.counted) requestAnimationFrame(look); }; window.counted = false; look();")
+    go()
+    f.wait(f"{HELD} === 'back' && !{SIGN}", what=f"{what}: on its way back")
+    f.wait(f"{HELD} === null && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what=f"{what}: counted in again")
+    at = f.js(BEAT)
+    print("   ", what, round(at, 2), f.js("window.counts"), round(f.js("window.fakeSinger.c.currentTime") - before, 2), "s")
+    assert line - 6 < at < line, f"{what}: at beat {at}, for the line at {line}"
+    assert f.js("window.fakeSinger !== window.oldSinger && window.fakeSinger.out.stream.getTracks()[0].readyState === 'live'"), f"{what}: the mic is back"
+    f.js(FROM.replace("AFTER", str(line)))
+    return f.js("window.fakeSinger.c.currentTime") - before
+
+
+def journey(f):
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
+    f.run(HEADPHONES)
+    assert f.js(PHASE) == "ready", f.js(ROOT + ".dataset.kiteError")
+    f.js(FIND)
+    lift_off(f)
+    f.js(SING)
+    lines = f.js(f"""(() => {{ const notes = JSON.parse({ROOT}.dataset.kiteNotes); return game.course().phrases.map(([a]) => notes.find(([beat]) => beat >= a - 0.01)[0]); }})()""")
+    assert len(lines) >= 4, lines
+
+    # In the first line there's no line before it to be counted from: back to the song's own start.
+    f.wait(f"{BEAT} > {lines[0]} + 3", timeout=40, what="into the first line")
+    holds(f, "in the first line", lambda: tap(f, 0.3, 0.62))
+    goes_on(f, "from the song's start", lambda: tap(f, 0.5, 0.5), lines[0])
+
+    # A tap low in the sky in the middle of the second line, on none of its buttons.
+    f.wait(f"{BEAT} > {lines[1]} + 5", timeout=40, what="well into the second line")
+    f.no_sideways("flying")
+    caught = f.js(f"{ROOT}.dataset.kiteRingStates")
+    holds(f, "a tap", lambda: tap(f, 0.3, 0.62))
+    f.shot("paused")
+    f.no_sideways("paused")
+    goes_on(f, "a tap on the sign", lambda: tap(f, 0.5, 0.5), lines[1])
+    states = f.js(f"{ROOT}.dataset.kiteRingStates")
+    first = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes).find(([beat]) => beat === {lines[1]})[3]")
+    assert states[:first] == caught[:first] and set(states[first:]) == {"a"} and "t" in caught[first:], f"{caught} then {states}, from ring {first}"
+    shown = f.js("[...document.querySelectorAll('[data-kite-words] [data-word]')].map((el) => [el.textContent, el.dataset.word])")
+    assert shown and shown[0][0].lower().startswith("that") and all(how != "sung" for _, how in shown), f"the words of the line to come: {shown}"
+    f.shot("counted-again")
+
+    # Again in that count, by the space bar: the same place.
+    settle(f, 500)
+    holds(f, "the space bar, in the count", lambda: f.press(" "))
+    goes_on(f, "the space bar", lambda: f.press(" "), lines[1])
+    f.wait(f"{BEAT} > {lines[1]} + 0.2", timeout=10, what="the whole count")
+    assert f.js("window.counts.slice(-3).join('')") == "123", f.js("window.counts")
+
+    # And in the last line; the tap that begins something, and a second one at once, stop nothing.
+    f.wait(f"{BEAT} > {lines[3]} + 4", timeout=60, what="into the last line")
+    f.shot("flying-on")
+    holds(f, "the third time", lambda: tap(f, 0.7, 0.4))
+    goes_on(f, "the third time", lambda: (tap(f, 0.5, 0.5), tap(f, 0.5, 0.5)), lines[3])
+    f.run("window.counted = true")
+
+    f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
+    assert set(f.js(f"{ROOT}.dataset.kiteRingStates")) == {"t"}, f.js(f"{ROOT}.dataset.kiteRingStates")
+    f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=20, what="Watch and listen")
+    f.wait("document.querySelector('[data-kite-take-score]')", timeout=40, what="the take scored")
+    took = f.js(TAKE)
+    beats = f.js(f"game.course().beats * {SPB}")
+    print(f"  {f.size}: the take is {took['seconds']:.2f} s from {took['at']} for a song of {beats:.2f}; off by {max(abs(x) for x in took['off'] if x is not None)} at most, {took['off'].count(None)} unheard; the greatest step {took['jump']:.3f}")
+    assert took["at"] == 0 and beats - 0.5 < took["seconds"] < beats + 4, took
+    assert took["off"].count(None) <= 1 and all(abs(x) <= 0.5 for x in took["off"] if x is not None), took["off"]
+    assert took["jump"] < 0.35, f"a click: {took['jump']}"  # the fake singer's own notes start as sharply as 0.3
+    sung = f.js(f"{ROOT}.dataset.kiteRingStates")
+    f.run("document.querySelector('[data-kite-watch]').click()")
+    f.wait(f"{WATCH} === 'playing'", timeout=40, what="watched")
+    f.wait(f"{PHASE} === 'done'", timeout=90, what="its end")
+    assert f.js(f"{ROOT}.dataset.kiteRingStates") == sung, "watched, the same rings"
+
+    # A call, or the screen locked: it stands still, what was sung is on the device, and it goes on.
+    f.wait("document.querySelector('[data-kite-again]')", timeout=30, what="the card again")
+    f.run(f"window.startWas = {ROOT}.dataset.kiteStart")
+    fly_again(f)
+    f.wait(f"{PHASE} === 'tone'", timeout=40, what="another flight")
+    f.run(TONE)
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0 && {ROOT}.dataset.kiteStart !== window.startWas && {BEAT} < 1", timeout=15, what="flying")
+    f.js(SING)
+    f.wait(f"{BEAT} > {lines[1]} + 3", timeout=40, what="into the second line")
+    f.run("window.takeWas = (await import('/js/stores/session.js')).session.parts.find((p) => p.takeId).takeId")
+    f.run("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
+    f.wait(f"{HELD} === 'held'", what="held while the page is away")
+    f.wait("(await import('/js/stores/session.js')).session.parts.some((p) => p.takeId && p.takeId !== window.takeWas)", timeout=10, what="what was sung, kept")
+    f.run("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+    settle(f, 600)
+    goes_on(f, "back from a call", lambda: tap(f, 0.4, 0.5), lines[1])
+    f.wait(f"{PHASE} === 'done'", timeout=80, what="its end")
+    f.wait("document.querySelector('[data-kite-take-score]')", timeout=40, what="scored")
+    again = f.js(TAKE)
+    assert again["at"] == 0 and abs(again["seconds"] - took["seconds"]) < 1.5 and again["off"].count(None) <= 1, again
+
+    # Stopped, and then Back: the game's start, what was sung kept, and no mic or sound left on.
+    f.wait("document.querySelector('[data-kite-again]')", timeout=30, what="the card once more")
+    f.run(f"window.startWas = {ROOT}.dataset.kiteStart")
+    fly_again(f)
+    f.wait(f"{PHASE} === 'tone'", timeout=40, what="one more flight")
+    f.run(TONE)
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0 && {ROOT}.dataset.kiteStart !== window.startWas && {BEAT} < 1", timeout=15, what="flying")
+    f.js(SING)
+    f.wait(f"{BEAT} > {lines[1]} + 3", timeout=40, what="into the second line once more")
+    f.run("window.takeWas = (await import('/js/stores/session.js')).session.parts.find((p) => p.takeId).takeId")
+    holds(f, "before Back", lambda: tap(f, 0.3, 0.6))
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-kept]')", timeout=10, what="Back from a stopped flight: the start, and told that what was sung is kept")
+    assert f.js("(await import('/js/stores/session.js')).session.parts.some((p) => p.takeId && p.takeId !== window.takeWas)"), "what was sung before Back, kept"
+    assert f.js(HELD) is None and not f.js(SIGN), "the sign went with it"
+    assert not f.js("(await import('/js/audio.js')).engine.playing || (await import('/js/audio.js')).engine.mic"), "the sound and the mic are off"
+
+    # With a friend: their voice and their plane go back too.
+    f.run("(await import('/js/router.js')).navigate('/')")
+    f.wait("!document.querySelector('[data-kite]')", what="out of the game")
+    f.run(GIVEN)
+    set_out(f)
+    f.js(HARMONIZE)
+    f.wait(f"{BEAT} > {lines[1]} + 4", timeout=40, what="the second line, with them")
+    holds(f, "with a friend", lambda: tap(f, 0.3, 0.6))
+    f.shot("with-a-friend")
+    goes_on(f, "with a friend", lambda: tap(f, 0.5, 0.5), lines[1])
+    f.wait(changing(f.js(f"{lines[1]} * {SPB}")), timeout=20, what="a new note of theirs")
+    theirs = f.js(THEIRS)
+    print(f"  {f.size}: gone on, their voice against the picture {theirs}")
+    assert abs(theirs["off"]) <= 30 and theirs["alike"] > 0.5, theirs
+    f.run("(await import('/js/router.js')).navigate('/')")
+    f.wait("!document.querySelector('[data-kite]')", what="left in the middle of it")
+
+
+if __name__ == "__main__":
+    run("kite_pause", journey)

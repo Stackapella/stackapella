@@ -62,11 +62,11 @@ export function paperPass(U, target, camera, wash, wet) {
             ...U,
             tColor: { value: target.texture }, tWash: { value: wash.texture }, tWet: { value: wet.texture }, uOut: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, tDepth: { value: target.depthTexture }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: camera.near }, uFar: { value: camera.far }, uScale: { value: 1 }, uAspect: { value: 1 },
             uSunScreen: { value: new THREE.Vector2(0.5, 0.5) }, uSunFacing: { value: 0 }, uSheet: { value: new THREE.Vector4(1, 0, 0, 0) },
-            uLaid: { value: new THREE.Vector2(1, 0) }, tUnder: { value: null },
+            uLaid: { value: new THREE.Vector2(1, 0) }, tUnder: { value: null }, uTitle: { value: new THREE.Vector4() }, uFoot: { value: new THREE.Vector4() }, uWords: { value: 0 },
         },
         vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uTrue, uClef, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
+uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform vec4 uTitle, uFoot; uniform float uWords; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uTrue, uClef, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
 varying vec2 vUv;
 ${PAINT}
 const vec3 PAGE = vec3(${PAGE.map((n) => (n / 255).toFixed(5)).join(', ')});
@@ -101,6 +101,13 @@ vec2 sheetAt(vec2 uv) {
 // Noise that lies on whatever is at a place, about as big on the sheet however far off that is: the world's own place, in steps of twice the size,
 // each fading into the next as you come nearer. Up the sheet it's how high a thing is and how far away, so ground, wall and tree all hold it square.
 vec2 onIt(vec3 p, float size) { return vec2(p.x + p.z * 0.03, p.y - p.z * min(1.0, 6.5 / size)) / (0.62 * size); }
+// Where words stand on the picture (at: their middle and half their size on the sheet): 1 under them, 0 well outside, its edge as loose as a wash's.
+float wordsAt(vec4 at, vec2 uv, float loose) {
+    if (at.z <= 0.0) return 0.0;
+    vec2 q = abs(uv - at.xy) / at.zw;
+    q *= q;
+    return 1.45 - pow(dot(q * q, vec2(1.0)), 0.25) * 0.98 + (loose - 0.5) * 0.7;
+}
 float inkOf(vec3 c) { return dot(c, vec3(0.3, 0.52, 0.18)); }
 // More paint or less (1 as it was mixed): paper stays paper, and black black, and every color between goes deeper in its own hue.
 vec3 laidBy(vec3 c, float much) { return c - (c - c * c) * (much - 1.0); }
@@ -244,6 +251,19 @@ void main() {
         vec3 washed = mix(page, c, damp * (0.3 + 0.7 * deepening));
         washed = mix(washed, washed * (washed * 0.5 + 0.44), exp(-pow((since - 0.055) / 0.034, 2.0)) * 0.3 * (1.0 - smoothstep(0.8, 1.0, uLaid.x)));
         c = mix(washed, c, smoothstep(0.93, 1.0, uLaid.x));
+    }
+    // The words on the start stand where the painter left the paper nearly bare (views/kite.js): as thin a wash as it takes to read dark ink on it, so a pale
+    // morning hardly changes and a night opens to the paper, with its pigment gathered round the place.
+    if (uWords > 0.0) {
+        vec2 q = vUv * vec2(uAspect, 1.0);
+        float loose = nz(q * 0.8 + uSheet.y * 3.0).r * 0.6 + nz(q * vec2(2.6, 4.4) + uSheet.y).g * 0.4;
+        float in_ = max(wordsAt(uTitle, vUv, loose), wordsAt(uFoot, vUv, loose));
+        float open = smoothstep(0.02, 0.4, in_) * uWords;
+        vec3 sheet = vec3(0.988, 0.972, 0.935) * (1.0 + (grain - 0.52) * 0.05);
+        float need = clamp((0.83 - min(inkOf(c), inkOf(wet) + 0.06)) / 0.14, 0.0, 1.0); // to where ink and red both read on it (AA)
+        float thick = max(clamp((0.83 - inkOf(c)) / (0.965 - min(inkOf(c), 0.82)), 0.0, 0.97), 0.3 * need);
+        c = mix(c, c * (c * 0.5 + 0.46), exp(-pow((in_ - 0.03) / 0.045, 2.0)) * 0.4 * need * uWords);
+        c = mix(c, sheet, open * thick);
     }
     gl_FragColor = vec4(c, 1.0);
 }`,

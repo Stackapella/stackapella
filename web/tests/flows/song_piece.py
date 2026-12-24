@@ -129,7 +129,7 @@ def journey(f):
 
     # A piece whose song can't open: passed over quietly, the drill's Continue lands on the lesson's end.
     # (A library song the server won't give: the piece's song refused on every templates.show.)
-    open_lesson(f, "row-row-row", refuse=True)
+    open_lesson(f, "three-blind-mice", refuse=True)
     sing_drill(f)
     f.click_t("course.goOn.play")
     f.wait("document.querySelector('[data-lesson-end]')", timeout=20, what="the lesson's end, the piece passed over")

@@ -4,7 +4,7 @@ import { fitLine, syllables } from '/js/lyrics.js';
 import { assert, test } from './harness.js';
 
 test('lyrics: the free songs\' words split into the syllables their files have', async () => {
-    for (const id of ['amazing-grace', 'happy-birthday', 'michael-row', 'are-you-sleeping', 'twinkle-twinkle-little-star']) {
+    for (const id of ['amazing-grace', 'happy-birthday', 'michael-row', 'are-you-sleeping', 'twinkle-twinkle-little-star', 'row-row-row']) {
         const template = await (await fetch(`/templates/${id}.json`)).json();
         const melody = template.parts.find((p) => p.melody) ?? template.parts[0];
         const filed = melody.guide.notes.map((n) => n.lyric).filter(Boolean);

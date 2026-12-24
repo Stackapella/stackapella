@@ -8,13 +8,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, PHASE, ROOT, lift_off  # noqa: E402
+from kite import FAKE_MIC, PHASE, ROOT, all_songs, lift_off  # noqa: E402
 from kite_birds import SPEAKER  # noqa: E402
 from kite_layers import CARD, OVER  # noqa: E402
 from kite_watch import FIND, WATCH  # noqa: E402
 
-# Each line whole, at the song's own tempo, begun later than its breath by so many seconds each time: the seconds each is sung from.
-SINGS = r"""((late) => {
+# Each line whole, at the song's own tempo, begun later than its breath by so many seconds each time: the seconds each is sung from. "[1.2], 2": from the third line on.
+SINGS = r"""((late, first = 0) => {
     const { c, osc, gain } = window.fakeSinger;
     const { secondsPerBeat: spb, phrases } = game.course();
     const notes = JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes);
@@ -23,7 +23,8 @@ SINGS = r"""((late) => {
     gain.gain.setValueAtTime(0, c.currentTime);
     let behind = 0;
     return phrases.map(([from, to], i) => {
-        behind += late[i %% late.length];
+        if (i < first) return null;
+        behind += late[(i - first) %% late.length];
         const line = notes.filter(([beat]) => beat >= from - 0.01 && beat < to - 0.01);
         for (const [beat, length, midi] of line) {
             const at = zero + behind + beat * spb;
@@ -40,6 +41,10 @@ TAKES = r"""(async () => { const db = await import('/js/db.js');
     return Promise.all(sung.map(async (p) => { const s = await db.getAudio(p.id); const from = []; let quiet = p.sampleRate;
         for (let i = 0; i < s.length; i += 1) if (Math.abs(s[i]) > 0.05) { if (quiet > p.sampleRate / 2) from.push(i / p.sampleRate + p.offsetSeconds); quiet = 0; } else quiet += 1;
         return { seconds: s.length / p.sampleRate, from }; })); })()"""
+# From the count's end, every frame from 0.6 s on (its number goes softly): whether a number is still to be seen.
+COUNTED = """(() => { const from = performance.now(); const log = window.__counted = { frames: 0, late: 0 };
+    const every = () => { const past = performance.now() - from; const el = document.querySelector('[data-kite-count]');
+        if (past > 600) { log.frames += 1; if (el && Number(getComputedStyle(el).opacity) > 0.05) log.late += 1; } if (past < 2000) requestAnimationFrame(every); }; every(); })()"""
 CAUGHT = f"[...{ROOT}.dataset.kiteRingStates].filter((s) => s === 't').length"
 TRYING = "(await import('/js/flight-trials.js')).trying('waits')"
 LINES = [0, 9, 18, 27]  # Amazing Grace's, seconds: twelve beats each at 80
@@ -75,6 +80,13 @@ def journey(f):
     f.js(FIND)
     lift_off(f)
     f.js(SINGS % "[1.2]")
+    f.wait("document.querySelector('[data-kite-count]')", timeout=20, what="the count")  # to 3: the song is in three
+    f.wait("game.waiting().now", timeout=10, what="the first note waited for")
+    f.run(COUNTED)
+    f.wait("game.waiting().cuts.length === 1", timeout=10, what="and sung")
+    f.run("await new Promise((r) => setTimeout(r, 500))")
+    seen = f.js("window.__counted")
+    assert seen["frames"] > 5 and not seen["late"], f"the count's number was still there while the song waited, or came back: {seen}"
     f.wait("game.waiting().cuts.length === 1 && game.waiting().now", timeout=40, what="the second line waited for")
     f.run("await new Promise((r) => setTimeout(r, 500))")
     f.shot("waiting")
@@ -123,6 +135,7 @@ def journey(f):
     f.run("document.querySelector('[data-kite-keep-all=false]').click()")  # with both kept, a third voice is offered in its place
     f.wait("document.querySelector('[data-kite-another]')", what="gone back to one, and another song offered")
     f.run("document.querySelector('[data-kite-another]').click()")
+    all_songs(f)
     f.wait("document.querySelector('[data-flight-list] button')", what="the songs")
     f.run("[...document.querySelectorAll('[data-flight-list] button')].find((b) => b.textContent.includes('Michael')).click()")
     f.wait(f"{PHASE} === 'ready' && new URLSearchParams(location.search).get('song').startsWith('michael')", timeout=60, what="Michael")

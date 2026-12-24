@@ -15,7 +15,9 @@ use Stripe\Exception\ExceptionInterface as StripeException;
  * The Plus and seats checkouts' own anonymous daily counts (the coordinator, 2026-11-26: the funnel in Admin from now):
  * a Checkout started, and one refused, by why (the refusal's code, or `consent` for a missing EU start-now tick). Since
  * 2026-12-07 (Hillel's sales review), one that failed at Stripe (it refused, or couldn't be reached) by what was being
- * bought, and the app's: the Plus page opened by someone not on Plus, by where from, and Stripe's window not opening.
+ * bought, and the app's: the Plus page opened by someone not on Plus, by where from, and Stripe's window not opening. Since
+ * 2026-12-23, a Plus checkout started (checkout_from) and paid (plus_bought) by the moment that led to it, a day's total and
+ * nothing of whose: whether a flight's video, say, brings anyone to Plus.
  */
 final class CheckoutCounts
 {
@@ -29,9 +31,10 @@ final class CheckoutCounts
      * @template T
      *
      * @param  Closure(): T  $checkout
+     * @param  string|null  $moment  what led to it, for Plus alone (StartCheckout::MOMENTS, or other)
      * @return T
      */
-    public static function counted(string $kind, Closure $checkout): mixed
+    public static function counted(string $kind, Closure $checkout, ?string $moment = null): mixed
     {
         try {
             $url = $checkout();
@@ -54,7 +57,23 @@ final class CheckoutCounts
 
         self::count('checkout_started:'.$kind);
 
+        if ($moment !== null) {
+            self::count('checkout_from:'.self::known($moment));
+        }
+
         return $url;
+    }
+
+    /** A Plus Checkout paid, by what led to it: once, as it's marked done (CheckoutSession::paid). */
+    public static function bought(string $moment): void
+    {
+        self::count('plus_bought:'.self::known($moment));
+    }
+
+    /** A moment we count: one from an older app, kept on its Checkout since, is `other`. */
+    private static function known(string $moment): string
+    {
+        return in_array($moment, StartCheckout::MOMENTS, true) ? $moment : 'other';
     }
 
     /**
@@ -83,7 +102,7 @@ final class CheckoutCounts
      */
     public static function serverKinds(): array
     {
-        return [...array_map(static fn (string $k): string => 'checkout_started:'.$k, self::KIND), ...array_map(static fn (string $k): string => 'checkout_failed:'.$k, self::KIND), ...array_map(static fn (string $r): string => 'checkout_refused:'.$r, [...self::REFUSED, ...self::KIND])];
+        return [...array_map(static fn (string $k): string => 'checkout_started:'.$k, self::KIND), ...array_map(static fn (string $k): string => 'checkout_failed:'.$k, self::KIND), ...array_map(static fn (string $r): string => 'checkout_refused:'.$r, [...self::REFUSED, ...self::KIND]), ...array_map(static fn (string $m): string => 'checkout_from:'.$m, self::pageFrom()), ...array_map(static fn (string $m): string => 'plus_bought:'.$m, self::pageFrom())];
     }
 
     private static function count(string $kind): void

@@ -6,17 +6,41 @@ import { worldFor } from '/js/flight-world/worlds.js';
 import { courseFrom, flight } from '/js/kite-game.js';
 import { local } from '/js/storage.js';
 import { ShareSheet } from '/js/components/share.js';
+import { account } from '/js/stores/account.js';
 import { assert, test } from './harness.js';
 
 test('flight film: it asks for Plus when pressed, and makes nothing until then', async () => {
     let made = 0;
-    const sheet = { plus: false, videoPlus: null, videoState: null, flight: { film: () => (made += 1) } };
+    const sheet = { access: 'locked', videoPlus: null, videoState: null, flight: { film: () => (made += 1) } };
     await ShareSheet.methods.makeFilm.call(sheet);
     assert(sheet.videoPlus === 'video_flight' && made === 0 && sheet.videoState === null, JSON.stringify(sheet));
 });
 
+test('flight film: Plus leads back to this flight, Share open, whatever the address says by then', () => {
+    for (const reason of ['video_flight', 'flight_friends']) {
+        const back = new URL(ShareSheet.methods.backWith.call({ flight: { back: '/fly-the-song?flown=abc' } }, reason), location.origin);
+        assert(back.pathname === '/fly-the-song' && back.searchParams.get('flown') === 'abc' && back.searchParams.has('share') && back.searchParams.get('plus') === reason, back.href);
+    }
+    const nexts = [...ShareSheet.template.matchAll(/<PlusMoment [^]*?:next="([^"]+)"/g)].map((found) => found[1]);
+    assert(nexts.length === 2 && nexts.every((next) => next.includes('backWith(')), nexts.join(' | '));
+});
+
+test('flight share: its title is as typed or the song\'s, and a hidden profile is named as its page names it', () => {
+    const { shownName, sharerName } = ShareSheet.computed;
+    assert(shownName.call({ name: '  For Nana ', songTitle: 'Twinkle' }) === 'For Nana' && shownName.call({ name: '   ', songTitle: 'Twinkle' }) === 'Twinkle', 'the title');
+    const was = account.me;
+    try {
+        account.me = { name: 'Ana', hideProfile: false };
+        assert(sharerName() === 'Ana', sharerName());
+        account.me = { name: 'Ana', hideProfile: true };
+        assert(sharerName() !== 'Ana' && sharerName().length > 0, 'a hidden name was shown');
+    } finally {
+        account.me = was;
+    }
+});
+
 test('flight film: made, it\'s a file to share; stopped, the choices are back; failed, it says so', async () => {
-    const sheet = (done) => ({ ...ShareSheet.methods, plus: true, harmony: { title: 'A song' }, video: null, words: true, $refs: {}, $nextTick: () => {}, t: (key) => key, flight: { film: () => ({ done, stop: () => {}, canvas: {} }) } });
+    const sheet = (done) => ({ ...ShareSheet.methods, access: 'free', harmony: { title: 'A song' }, video: null, words: true, $refs: {}, $nextTick: () => {}, t: (key) => key, flight: { film: () => ({ done, stop: () => {}, canvas: {} }) } });
     const good = sheet(Promise.resolve(new Blob(['x'], { type: 'video/mp4' })));
     await good.makeFilm();
     assert(good.videoState === 'ready' && good.video.url.startsWith('blob:') && good.filming === null, good.videoState);

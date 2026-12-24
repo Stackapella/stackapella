@@ -34,7 +34,7 @@ import { earn, learning, practised } from './learning.js';
 import { onCloudChange, refreshShared } from './cloud.js';
 import { account, configKnown } from './account.js';
 import { mayChangePart } from '../sync.js';
-import { FADE_SECONDS, joinPoints, matchGain, soundsDifferent, splice } from '../patch.js';
+import { FADE_SECONDS, joinOn, joinPoints, matchGain, soundsDifferent, splice } from '../patch.js';
 import { heardSpan, lineUp, trimmedSamples, trimsOf } from '../trim.js';
 import { softened, softenedCopy } from '../soften-breaths.js';
 import { trackContour, trackPart, trackPeaks } from '../share.js';
@@ -104,6 +104,9 @@ const kept = {
     flightVoices: null, // the voices a flight of Fly the Song may have under it, by the key each was sung in: `{ partKey, voices: [{ transpose, recording }] }` (offerVoices)
     failedVoices: new Set(), // real voices' URLs that didn't load this time (offline): retried when online
     rendering: 0, // renders in flight (an open-time one and a Play-time one can overlap)
+    sung: null, // a take held where it was stopped, `{ samples, sampleRate, from }` (holdRecording), and how it's being gone on with
+    goesOn: null,
+    mend: null, // what's done to what is being recorded before it's joined to anything or kept (startRecording)
     frame: 0,
     wakeLock: null,
     practiceTimer: 0,
@@ -283,6 +286,7 @@ export function closeSession() {
     kept.guidesKey = null;
     kept.flightVoices = null; // the flight's, never Sing's
     kept.rung = null;
+    kept.sung = kept.goesOn = kept.mend = null; // a take held (holdRecording)
     kept.guidesReady = null;
     kept.guideOffsets = new Map();
     kept.earlier = new Map();
@@ -1318,11 +1322,11 @@ function noteHere(slot = session.focusPart) {
 }
 
 /** The starting note for a count-in of `beats`, of the part recorded: held until a beat before the singing, as samples for the engine's `cue`. */
-function startCue(beats, slot) {
+function startCue(beats, slot, octave = 0) {
     const note = noteHere(slot);
     const seconds = (beats - 1) * session.beatSeconds - 0.05;
     if (!note || seconds < 0.3) return null;
-    return { samples: renderPart([{ beat: 0, length: seconds, pitch: note.pitch }], { bpm: 60, sampleRate: engine.sampleRate, transpose: session.project.transpose || 0 }), sampleRate: engine.sampleRate };
+    return { samples: renderPart([{ beat: 0, length: seconds, pitch: note.pitch }], { bpm: 60, sampleRate: engine.sampleRate, transpose: (session.project.transpose || 0) + octave }), sampleRate: engine.sampleRate };
 }
 
 /** Plays the focus part's first note (of the selected phrase, or of the part). */
@@ -1503,10 +1507,16 @@ export function clipTake() {
 /**
  * Records from where the song is (the studio: from its start). `quiet`: only the count-in and the starting note, then
  * nothing while they sing (a take on speakers, as the choir's no-headphones clip: Fly the Song on speakers); `countIn`: a
- * bar's count-in even when the song's own is off (a flight always counts in); `firstNote`: the starting note under it, whatever else is heard.
+ * bar's count-in even when the song's own is off (a flight always counts in); `firstNote`: the starting note under it, whatever else is heard, `octave` semitones from its place.
+ * `goesOn`, `{ seconds, early, sings }`: the take that was held (holdRecording) goes on from there, recorded from `early` seconds before it; `sings`: when its first note is.
+ * `mend(samples, sampleRate, from)` gives the samples to have in place of this recording's, `from` where in the song it starts, before it's joined or kept (flight-waits.js).
  */
-export async function startRecording({ fromStart = false, quiet = false, countIn = false, firstNote = false } = {}) {
+export async function startRecording({ fromStart = false, quiet = false, countIn = false, firstNote = false, octave = 0, goesOn = null, mend = null } = {}) {
     if (!(await ready())) return;
+    kept.mend = mend;
+    if (!goesOn) kept.sung = null;
+    else session.position = goesOn.seconds;
+    kept.goesOn = goesOn;
     // The studio always records from the start (Hillel: "In the studio we should always rewind to
     // the start before recording"); Sing records from where it is.
     if (fromStart) session.position = 0;
@@ -1541,7 +1551,7 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
     const oneBar = perBar === 2 ? 4 : perBar;
     // Without headphones: the starting note under the count-in, ending a beat before they sing (the engine's `cue`), so they
     // start in tune with no backing reaching the mic.
-    const cue = silent || firstNote ? startCue(oneBar, target) : null;
+    const cue = silent || firstNote ? startCue(oneBar, target, octave) : null;
     engine.play({
         silent,
         fromSeconds: session.recordFrom,
@@ -1556,6 +1566,7 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
         metronome: session.project.metronome && !!session.project.bpm,
         record: true,
         latencyFrames: audio.latencyFrames ?? 0,
+        earlySeconds: goesOn?.early ?? 0,
         onChunk: addLivePeaks,
         leadSeconds: leadSeconds(),
     });
@@ -1582,13 +1593,13 @@ function addLivePeaks(chunk) {
  * - `{ kind: 'silent' }`: the mic heard pure silence, nothing kept;
  * - `{ kind: 'slot', part, first, next, everyPart, undo, interrupted, upTo, gaps }`: a template part;
  * - `{ kind: 'new', part, undo, interrupted, upTo, gaps }`: a new part.
- * `undo()` puts things back; `upTo` is where the take ends, in seconds. `mend(samples, sampleRate)` gives the samples to keep in place of
- * those recorded (flight-waits.js).
+ * `undo()` puts things back; `upTo` is where the take ends, in seconds. `held`: it may still go on (holdRecording), and this is what there is of it so far.
  */
-export async function finishRecording({ interrupted = false, mend = null } = {}) {
+export async function finishRecording({ interrupted = false, held = false } = {}) {
     const id = session.openedId;
-    const take = await stopRecorder();
+    const take = withHeld(await stopRecorder());
     if (!stillOpen(id)) return { kind: 'short', interrupted: false };
+    kept.sung = held ? take : null;
     const live = session.live;
     session.live = null;
     let target = session.parts.find((p) => p.id === session.rerecordId);
@@ -1596,12 +1607,11 @@ export async function finishRecording({ interrupted = false, mend = null } = {})
     // In a friend's project, singing someone else's part makes it your own part of that voice.
     if (target && !mine(target)) target = target.templatePartKey ? await addMySlot(target.templatePartKey) : null;
     syncMix();
-    const recordFrom = session.recordFrom;
+    const recordFrom = take?.from ?? session.recordFrom;
     session.position = recordFrom;
     if (!take || take.samples.length < engine.sampleRate * 0.3) {
         return { kind: 'short', interrupted: interrupted || !!take?.interrupted };
     }
-    if (mend) take.samples = mend(take.samples, take.sampleRate);
     if (isSilent(take.samples)) {
         session.patching = null;
         return { kind: 'silent' };
@@ -1669,6 +1679,32 @@ export async function finishRecording({ interrupted = false, mend = null } = {})
     return { kind: 'new', part, undo: () => dropPart(part), ...about };
 }
 
+/** The take now recorded, `from` where in the song it starts: mended, once, and joined to what was held before it, when it went on from there. */
+function withHeld(recorded) {
+    const { goesOn: at, mend } = kept;
+    kept.goesOn = kept.mend = null;
+    const from = at ? at.seconds - at.early : session.recordFrom;
+    const take = recorded && mend ? { ...recorded, samples: mend(recorded.samples, recorded.sampleRate, from) } : recorded;
+    if (!at || !kept.sung) return take ? { ...take, from } : kept.sung;
+    if (!take || take.samples.length <= 2 * FADE_SECONDS * take.sampleRate) return kept.sung; // stopped again before it was sung in
+    const joined = joinOn(kept.sung, { ...take, from }, at);
+    return { ...joined, emptyQuanta: kept.sung.emptyQuanta + take.emptyQuanta, lateStart: kept.sung.lateStart, interrupted: take.interrupted };
+}
+
+/**
+ * Stops recording and holds what was sung, in memory, for `startRecording({ goesOn })` to go on from (a flight paused: js/flight-pause.js). Nothing is
+ * kept with the song until finishRecording, which gets it all as one take. The part, or the phrase sung again, stays the one being recorded.
+ */
+export async function holdRecording() {
+    const id = session.openedId;
+    if ((engine.positionSeconds() ?? 0) < session.recordFrom - (kept.goesOn?.early ?? 0)) engine.cancelCapture(); // in the count-in: nothing to wait for
+    const take = withHeld(await stopRecorder());
+    if (!stillOpen(id)) return;
+    kept.sung = take;
+    session.live = null;
+    syncMix();
+}
+
 /**
  * Stops recording and keeps nothing (the recording stage's Start over): the part stays as it was,
  * and the same part (or re-sung phrase) is set to record again from the same place.
@@ -1676,6 +1712,7 @@ export async function finishRecording({ interrupted = false, mend = null } = {})
 export async function dropRecording() {
     const id = session.openedId;
     await stopRecorder();
+    kept.sung = kept.goesOn = kept.mend = null;
     if (!stillOpen(id)) return;
     session.live = null;
     syncMix();
@@ -2097,7 +2134,7 @@ const loadBand = lazyView(() => import('../band.js'));
 async function songBand(template, { transpose = 0, speed = 1, sampleRate, style = 'gentle', tracks = ['keys', 'bass', 'drums'] }) {
     const { bandFor, renderBand } = await loadBand();
     const endBeat = Math.max(...template.parts.map((p) => p.guide.notes.reduce((end, n) => Math.max(end, n.beat + n.length), 0)));
-    const band = bandFor(template.chords, { endBeat, perBar: beatsPerBar(template.timeSignature), style });
+    const band = bandFor(template.chords, { endBeat, song: template, style });
     return renderBand(band, { bpm: template.tempo, sampleRate, endBeat, style, transpose, speed, drums: style !== 'gentle', tracks });
 }
 

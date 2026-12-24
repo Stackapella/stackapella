@@ -1,0 +1,121 @@
+"""How a flight of Fly the Song went, said at its end (docs/kite-game-plan.md, "The stars"; js/flight-praise.js, js/components/flight-stars.js): three flights
+of Twinkle by the fake singer, one sung well, one with every third note off, and one mostly off, each with its stars painted one by one, a warm line that isn't
+the last one said, and the three things known. The card never scrolls, and nothing is painted again when it's come back to. With less motion they're there at once.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from flow import run  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+
+CARD = "document.querySelector('[data-kite-end]')"
+WATCH = f"{ROOT}?.dataset.kiteWatching"
+CLOSE = "document.querySelector('[data-flight-watch-close]').click()"
+STARS = "document.querySelector('[data-flight-stars]')"
+# Sung as SING does, but note i is off by OFF(i) semitones and, where it's let go early, silent for its last part.
+SUNG = SING.replace("const hz = (m)", "const off = OFF; const hz = (m)").replace("hz(midi)", "hz(midi + off(i))")
+WAYS = {
+    "great": ("(i) => 0", 3),
+    "middling": ("(i) => (i % 5 === 1 || i % 5 === 3 ? 4.5 : 0.35)", 2),
+    "hard": ("(i) => (i % 6 === 0 ? 0.6 : i % 2 ? 5.5 : -5.5)", 1),
+}
+
+
+def journey(f):
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
+    f.run(HEADPHONES)
+    said = []
+    for way, (off, stars) in WAYS.items():
+        lift_off(f) if not said else again(f)
+        f.js(SUNG.replace("OFF", off))
+        f.wait(f"{PHASE} === 'done'", timeout=90, what=f"{way}: the end of the song")
+        f.wait(STARS, timeout=12, what=f"{way}: its card")
+        f.wait(f"{STARS}.getAnimations({{ subtree: true }}).some((a) => a.playState === 'running' && a.currentTime > a.effect.getTiming().delay)", timeout=8, what=f"{way}: the first star")
+        f.shot(f"{way}-landing")
+        f.wait("getComputedStyle(document.querySelector('[data-kite-praise]')).opacity === '1'", timeout=10, what=f"{way}: the line")
+        won = f.js(f"Number({STARS}.dataset.flightStars)")
+        line = f.js("document.querySelector('[data-kite-praise]').textContent")
+        told = f.js("Object.fromEntries([...document.querySelectorAll('[data-told]')].map((e) => [e.dataset.told, e.querySelector('dd').textContent]))")
+        box = f.js(f"(() => {{ const c = {CARD}, s = {STARS}.getBoundingClientRect(), r = c.getBoundingClientRect(); return [s.top, r.top, r.bottom, innerHeight, c.scrollHeight - c.clientHeight, r.height]; }})()")
+        print(f"  {f.name}: {way}: {won} stars, {line!r}, {told}, card {round(box[5])} px")
+        f.no_sideways(f"{way}: the card")
+        f.shot(f"{way}-end")
+        assert won == stars, f"{way}: {won} stars, {told}"
+        assert line not in said[-1:], f"the same line twice: {line}"
+        assert box[0] >= 0 and box[2] <= box[3] and box[4] <= 1, f"{way}: the card's place: {box}"
+        spoken = f.js(f"{CARD}.getAttribute('aria-label')")
+        assert spoken.startswith(f"{line} {won} star") and all(much in spoken for much in told.values()), f"{way}: said to a screen reader: {spoken}"
+        said.append(line)
+        if way == "great":
+            come_back(f, line)
+            on_its_side(f)
+
+    # Better than the last flight of it, and a tap that hurries the card: the stars are painted, whatever the bells are doing.
+    again(f)
+    f.js(SUNG.replace("OFF", WAYS["middling"][0]))
+    f.wait(f"{PHASE} === 'done'", timeout=90, what="flown once more: the end")
+    f.run("document.querySelector('[data-kite] canvas').click()")
+    f.wait(STARS, timeout=2, what="the card, hurried")
+    assert f.js(f"{STARS}.getAnimations({{ subtree: true }}).length") == 0, "a hurried card's stars are still being painted"
+    line = f.js("document.querySelector('[data-kite-praise]').textContent")
+    assert f.js("getComputedStyle(document.querySelector('[data-kite-praise]')).opacity") == "1" and "etter" in line, f"hurried: {line}"
+    f.shot("hurried-better")
+
+    # The fullest card there is: a guest, asked to keep it, in Spanish. Never scrolled, on the smallest phone too.
+    f.run("""const { account } = await import('/js/stores/account.js'); account.config = { ...account.config, flySong: true }; account.me = null;
+        await (await import('/js/i18n.js')).loadLanguage(['es']);""")
+    f.wait("document.querySelector('[data-kite-invite]') && document.querySelector('[data-told=rings] dt').textContent.includes('aros')", what="a guest's card, in Spanish")
+    f.run("await new Promise((r) => setTimeout(r, 400))")
+    over = f.js(f"[{CARD}.scrollHeight - {CARD}.clientHeight, {CARD}.offsetHeight, {STARS}.getBoundingClientRect().top]")
+    print(f"  {f.name}: a guest's, in Spanish: {over}")
+    f.no_sideways("a guest's card, in Spanish")
+    f.shot("guest-spanish")
+    assert over[0] <= 1 and over[2] >= 0, f"it scrolls: {over}"
+
+
+def come_back(f, line):
+    """Watched again and closed: the card as it was, its stars painted once and not again."""
+    f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=20, what="Watch and listen")
+    f.run("document.querySelector('[data-kite-watch]').click()")
+    f.wait(f"{WATCH} === 'playing'", timeout=40, what="the flight again")
+    f.run(CLOSE)
+    f.wait(STARS, what="the card again")
+    assert f.js(f"{STARS}.getAnimations({{ subtree: true }}).length") == 0, "the stars painted a second time"
+    assert f.js("document.querySelector('[data-kite-praise]').textContent") == line, "another line for the same flight"
+
+
+def on_its_side(f):
+    """A phone turned: the card at the left with its stars, all of it in sight."""
+    if f.size != "phone":
+        return
+    turned = {"deviceScaleFactor": 2, "mobile": True}
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 844, "height": 390, **turned})
+    f.wait(f"{CARD}.getBoundingClientRect().left < 40 && {CARD}.offsetWidth <= 340", what="the card at the left")
+    f.run("await new Promise((r) => setTimeout(r, 700))")
+    box = f.js(f"(() => {{ const c = {CARD}, s = {STARS}.getBoundingClientRect(), r = c.getBoundingClientRect(); return [s.top, s.left + s.width / 2 - r.left - r.width / 2, r.bottom, innerHeight, c.scrollHeight - c.clientHeight]; }})()")
+    print(f"  {f.name}: on its side {[round(x) for x in box]}")
+    f.shot("great-on-its-side")
+    assert box[0] >= 0 and abs(box[1]) < 2 and box[2] <= box[3] and box[4] <= 1, f"on its side: {box}"
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, **turned})
+    f.wait(f"{CARD}.offsetWidth > 345", what="upright again")
+
+
+def again(f):
+    from kite import fly_again
+    fly_again(f)
+    lift(f)
+
+
+def lift(f):
+    from kite import HUSH, TONE
+    f.wait(f"{PHASE} === 'tone'", timeout=30, what="the first moment again")
+    f.run(TONE)
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=10, what="the count-in")
+    f.run(HUSH)
+
+
+if __name__ == "__main__":
+    run("kite_praise", journey)

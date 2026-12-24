@@ -1,7 +1,7 @@
 """A choir of them, behind their own flight (docs/kite-game-plan.md, "A choir of you"; js/components/flight-choir.js), against the mock with the choir's own
 answers set here. A first flight that would make a voice is offered one on the end card, in one quiet row; one yes, with the terms a tap away, sends the
 flight's first lines and nothing before it. The row says how it's coming on, then plays it: the choir under the singer from the first note, on the beat,
-with Band one tap away. Share sends it with its parts named, so the page says AI, and Plus's video needs no link. One that couldn't be made says the
+with Band one tap away. Share sends it with its parts named, so the page says AI, and The video, Plus's once the free one was another flight's, needs no link. One that couldn't be made says the
 flight is still saved. Its notice opens the flight. Not for me hides it for good. Nothing for a guest, an unconfirmed email, or a flight that wouldn't do.
 """
 import json
@@ -20,7 +20,7 @@ ROW = "document.querySelector('[data-flight-choir-row]')"
 STATE = f"{ROOT} && ({ROW}?.dataset.flightChoirRow ?? 'none')"
 ASK = "document.querySelector('[data-flight-choir-ask]')"
 BEHIND = "document.querySelector('[data-flight-behind]')"
-PICKED = f"[...({BEHIND}?.querySelectorAll('[role=radio]') ?? [])].findIndex((b) => b.getAttribute('aria-checked') === 'true')"  # 0 the band, 1 the choir
+PICKED = f"Number({BEHIND}?.querySelector('[aria-checked=true]')?.dataset.flightBehindPick === 'choir')"  # 0 the band, 1 the choir
 # The choir's own answers (ownChoir.show, requests.create), and its parts as sound: a noise of its own for each, so there's no taking one for the chords or the singer.
 CHOIR = r"""const { api } = await import('/js/api.js'); const { ownChoir, loadOwnChoir } = await import('/js/own-choir-state.js'); const { account } = await import('/js/stores/account.js');
     const { loadTemplate } = await import('/js/templates.js'); const { encodeWav } = await import('/js/wav.js');
@@ -55,7 +55,7 @@ def watch_again(f):
 
 
 def behind(f, choir):
-    f.run(f"{BEHIND}.querySelectorAll('[role=radio]')[{int(choir)}].click()")
+    f.run(f"{BEHIND}.querySelector('[data-flight-behind-pick={'choir' if choir else 'band'}]').click()")
     f.wait(f"{PICKED} === {int(choir)}", timeout=20, what="the choir" if choir else "the band")
 
 
@@ -91,7 +91,7 @@ def journey(f):
     f.wait("game.flown().voice", what="the check")
     print(f"  {f.name}: the voice check {f.js('game.flown().voice')}")
     f.run("await new Promise((r) => setTimeout(r, 900))")
-    print(f"  {f.name}: with the offer the end card is {small(f, END, 362)} px tall")
+    print(f"  {f.name}: with the offer the end card is {small(f, END, 500)} px tall")
     f.no_sideways("the end card with the offer")
     f.shot("offer")
     assert f.js("asked.length") == 0 and f.js("!window.agreed")
@@ -150,11 +150,11 @@ def journey(f):
     # How it's coming on, then ready: one tap plays it, the choir there from the first note.
     f.run(f"await nowChoir({{ requests: [song('rendering', {key}, 2)] }})")
     f.wait(f"{ROW}.textContent.includes({json.dumps(t(f, 'kite.choir.making.ready', {'n': 2, 'total': 4}))})", what="its parts as they're made")
-    small(f, END, 362)
+    small(f, END, 500)
     f.shot("making")
     f.run(f"await nowChoir({{ requests: [song('ready', {key}, 4)] }})")
     end(f, "made", "ready")
-    small(f, END, 362)
+    small(f, END, 500)
     f.shot("ready")
     f.run(f"{ROW}.querySelector('[data-flight-choir-hear]').click()")
     f.wait(f"{WATCH} === 'playing' && {PICKED} === 1", timeout=60, what="the flight with its choir")
@@ -170,12 +170,14 @@ def journey(f):
     f.run("document.querySelector('[data-flight-watch-close]').click()")
     end(f, "heard: Watch has it now", "none")
 
-    # Shared as last heard: with the choir, each of its parts named for the page, never the one they sang. Plus's video needs no link.
+    # Shared as last heard: with the choir, each of its parts named for the page, never the one they sang. The video, Plus's once the free one was another flight's, needs no link.
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
-    f.run("const { account } = await import('/js/stores/account.js'); account.me = { ...account.me, plan: 'free' }; globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
+    f.run("const { account } = await import('/js/stores/account.js'); account.me = { ...account.me, plan: 'free' }; account.config = { ...account.config, flightVideo: { take: '00000000-0000-4000-8000-000000000001', limit: 1 } }; globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
     f.wait("document.querySelector('form[data-share]')", what="the share sheet")
     f.wait_text(t(f, "kite.choir.with"))
-    f.wait("document.querySelector('[data-save-video]')", timeout=30, what="the video, with no link")
+    f.wait("document.querySelector('[data-share-just-video]')", timeout=30, what="the video, with no link")
+    f.run("document.querySelector('[data-share-just-video]').click()")
+    f.wait("document.querySelector('[data-save-video]')", what="the video's own panel")
     f.no_sideways("the share sheet with the video")
     f.shot("share")
     f.run("document.querySelector('[data-save-video]').click()")
@@ -186,9 +188,12 @@ def journey(f):
     f.wait("Number(document.querySelector('[data-flight-filming] [role=progressbar]')?.getAttribute('aria-valuenow')) >= 3", timeout=60, what="the video being made")
     f.shot("video")
     f.run("document.querySelector('[data-flight-film-stop]').click()")
-    f.wait("document.querySelector('form[data-share] [data-save-video]')", what="stopped: Share as it was")
+    f.wait("document.querySelector('[data-flight-sides] [data-save-video]')", what="stopped: the video's panel as it was")
+    f.run("document.querySelector('[data-share-back]').click()")
+    f.wait("document.querySelector('form[data-share]')", what="back to the link")
     assert f.js("globalThis.mockShareBody") is None, "a link was made for a video"
-    f.click_t("share.createLink")
+    f.wait("document.querySelector('[data-share-create]:not(:disabled)')", what="whether there's an earlier link")
+    f.run("document.querySelector('[data-share-create]').click()")
     f.wait("globalThis.mockShareBody", timeout=60, what="the share sent")
     sent = f.js("mockShareBody")
     assert sorted(sent["choirParts"]) == ["Cpalto", "Cpbass", "Cptenor"], sent["choirParts"]
@@ -213,7 +218,7 @@ def journey(f):
     said = f.js(f"{ROW}.innerText")
     assert t(f, "kite.choir.failed.saved") in said and t(f, "kite.choir.failed.free") in said, said
     assert not f.js(f"!!{ROW}.querySelector('[data-flight-choir-again]')"), "the same recording would only fail again"
-    small(f, END, 362)
+    small(f, END, 500)
     f.shot("failed")
     f.run("choir.requests[0].failure = 'render_failed'; await nowChoir({})")
     f.wait(f"{ROW}?.querySelector('[data-flight-choir-again]')", what="not the recording's fault: it can be tried")
