@@ -57,9 +57,20 @@ const paths = {
     // A note cut in two, and two notes made one (the note editor's Split and Join).
     split: '<rect x="3" y="9" width="7" height="6" rx="2" fill="currentColor"/><rect x="14" y="9" width="7" height="6" rx="2" fill="currentColor"/><path d="M12 5v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 2.5"/>',
     join: '<rect x="3" y="9" width="18" height="6" rx="2" fill="currentColor"/><path d="M8 5l4 3 4-3M8 19l4-3 4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    // Share, from a flight (Hillel's design, 2026-12-24): a link, not in any list, stopped, a copy, the open web, out to another site, and more ways.
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    unlisted: '<circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m20 20-4.5-4.5M4 4l16 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    stopped: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="m9 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    clock: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.6V12l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    globe: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    out: '<path d="M8 16 18 6M10 6h8v8M6 10v8h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    dots: '<circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/>',
     trash: '<path d="M5 7h14M10 7V5h4v2m-7.5 0 .8 12h7.4l.8-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     // Play along (docs/play-along-plan.md): a small-bodied guitar, which reads as a ukulele too, laid on the diagonal; an
     // object only. Its body is two bouts meeting at the waist, a sound hole and a bridge, then the neck and headstock.
+    bluetooth: '<path d="m7 7.5 10 9-5 4.5v-18l5 4.5-10 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    exit: '<path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     guitar: '<g transform="rotate(45 12 12) translate(12 12) scale(1.15) translate(-12 -12)"><path d="M9.5 13.5A3.2 3.2 0 1 1 14.5 13.5A4.3 4.3 0 1 1 9.5 13.5Z" fill="none" stroke="currentColor" stroke-width="1.56" stroke-linejoin="round"/><circle cx="12" cy="15.5" r="1.15" fill="currentColor"/><path d="M10.5 18.7h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 8.6V4.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><rect x="10.7" y="1.5" width="2.6" height="3" rx=".8" fill="currentColor"/></g>',
 };
 

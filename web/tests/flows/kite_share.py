@@ -20,6 +20,27 @@ FILMING = "document.querySelector('[data-flight-filming]')"
 ACCOUNT = "const { account } = await import('/js/stores/account.js');"
 
 
+def buys(f):
+    """Plus's sheet: the prices are the server's, what's worked out from them is right, and the plan picked is the one Checkout is asked for. Stripe's own page is never opened."""
+    f.wait(f"{SHEET}.querySelectorAll('[role=radio]').length === 2", what="the two plans")
+    f.run("globalThis.mockBodies = []; window.went = []; (await import('/js/stores/plan.js')).stripe.open = (url) => { window.went.push(url); return 'here'; };")
+    cents = f.js("(async () => { const { plan, guessCurrency } = await import('/js/stores/plan.js'); const of = (i) => plan.prices.prices.find((p) => p.interval === i && p.currency === guessCurrency()).amountCents; return [of('year'), of('month')]; })()")
+    (year, month), dollars = cents, lambda c: f"${c / 100:.2f}"
+    said = f.js(f"[...{SHEET}.querySelectorAll('[role=radio]')].map((r) => r.innerText)")
+    assert dollars(year) in said[0] and dollars(year / 12) in said[0] and f"{int(100 * (1 - year / (12 * month)))}%" in said[0] and dollars(month) in said[1] and "%" not in said[1], f"{cents}: {said}"
+    for plan, price in (("month", month), ("year", year)):
+        f.run(f"{SHEET}.querySelector('[data-plan={plan}]').click()")
+        f.wait(f"{SHEET}.querySelector('[data-plan={plan}]').getAttribute('aria-checked') === 'true' && {SHEET}.querySelector('[data-plus-go]').innerText.includes({json.dumps(dollars(price))})", what=f"the button says the {plan}'s price")
+        f.run(f"{SHEET}.querySelector('[data-plus-go]').click()")
+        f.wait(f"window.went.length === {1 if plan == 'month' else 2} && !{SHEET}.querySelector('[data-plus-go]').disabled", what=f"Checkout for a {plan}")
+        asked = f.js("globalThis.mockBodies.filter((b) => b.operation === 'billing.checkout').at(-1).body")
+        assert asked["interval"] == plan and asked["moment"] == "video_flight", asked
+    f.press("ArrowDown")  # nothing focused in the plans: the choice stays
+    f.run(f"{SHEET}.querySelector('[data-plan=year]').focus()")
+    f.press("ArrowDown")
+    f.wait(f"document.activeElement?.dataset.plan === 'month' && document.activeElement.getAttribute('aria-checked') === 'true'", what="an arrow key picks the other plan")
+
+
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
@@ -47,15 +68,21 @@ def journey(f):
     f.run("document.querySelector('#short-field').remove()")
     assert not f.js("!!document.querySelector('form[data-share] [role=radiogroup]')"), "a flight is one part: nothing to choose"
     f.wait_text(t(f, "kite.share.anyone"))
+    # "Sung by" begins as their own name, and a nickname is this link's alone: what friends will see says it at once, and it's what's sent.
+    own = f.js(f"(async () => {{ {ACCOUNT} return account.me.name; }})()")
+    assert f.js("document.querySelector('[data-share-by]').value") == own and own in f.js("document.querySelector('[data-share-card-who]').innerText"), "their own name to begin with"
+    f.run("const by = document.querySelector('[data-share-by]'); by.value = 'Captain Kite'; by.dispatchEvent(new Event('input'))")
+    f.wait("document.querySelector('[data-share-card-who]').innerText.includes('Captain Kite')", what="the nickname on the card")
     f.no_sideways("the share sheet")
     paper_sheet(f, "the share window")
     f.shot("sheet")
     f.run("document.querySelector('[data-share-create]').click()")
     f.wait("document.querySelector('[data-share-done]')", timeout=60, what="the link")
     f.wait("document.querySelector('[data-flight-sides] [data-save-video]')", timeout=30, what="the video beside it")
-    assert t(f, "kite.share.done") in f.js("document.querySelector('[data-share-done]').innerText") and not f.js("!!document.querySelector('#share-guides')"), "a flight isn't offered for featuring"
+    assert t(f, "kite.share.done") in f.js("document.querySelector('[role=dialog] header').innerText") and not f.js("!!document.querySelector('#share-guides')"), "a flight isn't offered for featuring"
     body = f.js("globalThis.mockShareBody")
     assert body["flight"]["land"] == 77 and body["flight"]["rings"] == f.js(f"{ROOT}.dataset.kiteRingStates").replace("t", "c"), body["flight"]
+    assert body["sungBy"] == "Captain Kite" and f.js(f"(async () => {{ {ACCOUNT} return account.me.name; }})()") == own, "the name on this link, and the account's as it was"
     assert len(body["tracks"]) == 1 and body["beatZeroSeconds"] > 0, "one part's sound, and where its first beat is"
 
     # Friends singing along is Plus's too: asked for on its own button once there's a link, free for them, and after Not now it stays away.
@@ -95,7 +122,9 @@ def journey(f):
     f.wait(SHEET, what="Plus's sheet")
     assert f.js(f"{SHEET}.dataset.moment") == "video_flight" and not f.js(f"!!{FILMING}")
     paper_sheet(f, "Plus's sheet")
+    f.no_sideways("Plus's sheet")
     f.shot("plus")
+    buys(f)
     label = json.dumps(t(f, "common.notNow"))
     f.run(f"[...{SHEET}.querySelectorAll('button')].find((b) => b.textContent.includes({label})).click()")
     f.wait("document.querySelector('[data-save-video]')", what="back to the link")

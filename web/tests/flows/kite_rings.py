@@ -92,7 +92,7 @@ def journey(f):
     f.no_sideways("the end")
     f.shot("end")
     card = f.js("document.querySelector('[data-kite-together]').innerText")
-    assert "Alto" in card and "Dana" in card and str(rings) in card, card
+    assert "alto" in card.lower() and "Dana" in card and str(rings) in card, card
 
     # Again: the same part, with no note asked for; and freely, with no rings.
     f.run("document.querySelector('[data-kite-end] [data-kite-again]').click()")

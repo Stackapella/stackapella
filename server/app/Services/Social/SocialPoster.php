@@ -218,8 +218,9 @@ final class SocialPoster
             // Credited by name, and by their own handle on that network when they gave one (never
             // their Stackapella handle with an @: on X that would mention whoever owns it there).
             $theirs = $x ? $owner->x_handle : $owner->bluesky_handle;
-            // A hidden profile (Hide profile) is never named: "a Stackapella singer".
-            $by = Gallery::hidden($owner) ? __('sharing.a_singer') : $owner->name.(filled($theirs) ? ' (@'.ltrim((string) $theirs, '@').')' : '');
+            // A hidden profile (Hide profile) is never named: "a Stackapella singer". A name of its own on the share is the one
+            // it's credited by, with no handle, which would say whose it is.
+            $by = $item->nickname() !== null ? ($this->facts->sharerName($item) ?? __('sharing.a_singer')) : (Gallery::hidden($owner) ? __('sharing.a_singer') : $owner->name.(filled($theirs) ? ' (@'.ltrim((string) $theirs, '@').')' : ''));
             $card = $media && $item->media_card_key !== null && Storage::disk('media')->exists($item->media_card_key) ? Storage::disk('media')->get($item->media_card_key) : null;
             $video = $media ? self::video($item) : null;
 

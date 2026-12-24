@@ -9,6 +9,7 @@
 //       `weight`: how much heavier than paper what it carries makes it, 0 for nothing
 //   ribbon.rest({ foot, wings, eye, side, bend })        still, for reduced motion: hung straight behind, `bend(back)` the way's own curve
 //   ribbon.reset()
+//   ribbon.size = 1.25                                  how much larger it's drawn, with the plane that tows it: all of the above in world units still, and it's the same ribbon, only nearer
 //
 // Pure, no three.js.
 
@@ -35,6 +36,9 @@ export function flightRibbon(shown, { every = 1 } = {}) {
     const was = links.map(() => ({ x: 0, y: 0, z: 0 }));
     let ready = false;
     let hand = 1; // the side it's going round, kept to while it does
+    let size = 1; // everything in here is in units of this
+    const own = ({ x, y, z }) => ({ x: x / size, y: y / size, z: z / size });
+    const ours = (wings) => ({ turn: wings.turn, high: wings.high / size });
 
     let heavy = 1; // what's worn on it draws it down (flight-bangles.js)
     const straight = (foot, step, bend = () => 0) => links.forEach(({ p }, i) => {
@@ -178,9 +182,9 @@ export function flightRibbon(shown, { every = 1 } = {}) {
             offs[i].x += (x - offs[i].x) * soon;
             offs[i].y += (y - offs[i].y) * soon;
             const { z } = links[i].p;
-            const size = reach / Math.max(1, eye.z - z);
-            Object.assign(shown[i].p, { x: eye.x + (offs[i].x + foot.x - eye.x) / size, y: eye.y + (offs[i].y + foot.y - eye.y) / size, z });
-            shown[i].out = links[i].out;
+            const near = reach / Math.max(1, eye.z - z);
+            Object.assign(shown[i].p, { x: (eye.x + (offs[i].x + foot.x - eye.x) / near) * size, y: (eye.y + (offs[i].y + foot.y - eye.y) / near) * size, z: z * size });
+            shown[i].out = links[i].out * size;
         }
         drawn = true;
     }
@@ -189,6 +193,7 @@ export function flightRibbon(shown, { every = 1 } = {}) {
         step({ foot, wings, eye, side = 1, firm = false, room = Infinity, pull = 0, life = 1, whip = 0, weight = 0, time, dt }) {
             heavy = 1 + weight;
             const step = LINK * every * (1 + 0.35 * pull);
+            [foot, eye, wings, room] = [own(foot), own(eye), ours(wings), room / size];
             const at = { foot, wings, eye };
             if (!ready) {
                 straight(foot, step);
@@ -236,10 +241,19 @@ export function flightRibbon(shown, { every = 1 } = {}) {
         rest({ foot, wings, eye, side = 1, weight = 0, bend }) {
             heavy = 1 + weight;
             hand = side;
-            straight(foot, LINK * every, bend);
+            [foot, eye, wings] = [own(foot), own(eye), ours(wings)];
+            straight(foot, LINK * every, (back) => bend(back * size) / size);
             settle({ foot, wings, eye }, LINK * every);
             drawn = false;
             draw({ foot, eye }, 0);
+        },
+        /** Another size keeps the shape it's in, from where it's tied. */
+        set size(to) {
+            if (to === size) return;
+            const { x, y, z } = links[0].p;
+            const moved = size / to - 1;
+            for (const { p } of links) [p.x, p.y, p.z] = [p.x + x * moved, p.y + y * moved, p.z + z * moved];
+            size = to;
         },
         reset() {
             ready = drawn = false;

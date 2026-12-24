@@ -33,6 +33,7 @@ final class HarmonyQueueResource extends JsonResource
             'harmony' => [
                 'id' => $harmony->public_id,
                 'title' => $harmony->title,
+                'sungBy' => $harmony->nickname(),
                 'owner' => ['id' => $harmony->user->sqid(), 'name' => $harmony->user->name],
                 'ownerTakedowns' => (int) ($harmony->getAttribute('takedowns_count') ?? 0),
                 'visibility' => $harmony->visibility,

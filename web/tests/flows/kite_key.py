@@ -11,8 +11,7 @@ from flow import run  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, SING, TONE, fly_again, lift_off  # noqa: E402
 from kite_watch import FIND  # noqa: E402
 
-NEAR = 7  # px: a word and the plane, one height
-BEYOND = 0.03  # of the screen's height: the ring held stands a little beyond the plane, so a little nearer the horizon, most on the lowest notes
+NEAR = 7  # px: a word, its ring and the plane, one height
 # Everything is read from one drawn frame, however late that frame is: the page itself looks after each one it draws, and keeps what it saw of each note while it's held and the plane has come to
 # rest. The plane and the ring held are as drawn. The word is what's painted just right of the ring: the one being sung, or its line for holding. All are middles, px down the page.
 LOOKS = """(() => { const looks = window.looks = {}; const mine = window.looking = {}; let held = null, since = 0, was = null;
@@ -49,7 +48,7 @@ def fly(f, says, most=3):
         word, ring, plane, held = (median(one[key] for one in seen) for key in ("word", "ring", "plane", "midi"))
         lit = max(one["lit"] for one in seen)
         print(f"  {f.size}, {says}: beat {beat:g}, note {midi}, {len(seen)} frames: word {word:.0f}, ring {ring:.0f}, plane {plane:.0f}, lit {lit:.2f}")
-        assert abs(word - plane) <= NEAR and abs(ring - plane) <= BEYOND * f.js("innerHeight"), f"{says}, beat {beat:g}: not at one height: word {word:.0f}, ring {ring:.0f}, plane {plane:.0f}"
+        assert abs(word - plane) <= NEAR and abs(ring - plane) <= NEAR, f"{says}, beat {beat:g}: not at one height: word {word:.0f}, ring {ring:.0f}, plane {plane:.0f}"
         assert abs(held - midi) < 0.2 and lit > 0.6, f"{says}, beat {beat:g}: sung in tune, the ring held isn't lit at its note {midi}: {held}, {lit:.2f}"
     return midis[min(midis)]
 

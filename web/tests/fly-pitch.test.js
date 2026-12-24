@@ -66,6 +66,19 @@ test('nothing covers anything else at any width: the words, the plane and its ri
     }
 });
 
+test('where the words leave the plane no room there is no flight, never a ring turned inside out', () => {
+    for (const [height, words] of [[372, [67, 65, 43, 37]], [372, [82, 80, 52, 46]], [518, [124, 120, 78, 68]], [0, [67, 65, 43, 37]]]) {
+        for (let w = 1; w <= 1023; w++) {
+            const l = layout(w, height, 0, words);
+            assert(l === null || l.ring >= 12, `${w} by ${height}: ${l?.ring}`);
+        }
+    }
+    assert(layout(1, 372, 0, [68, 66, 45, 39]) === null, 'the 1 px a browser shrinks the window to while it takes a picture of the whole page');
+    assert(layout(1, 372, 41, [68, 66, 45, 39]) === null, 'nor beside the slip');
+    assert(layout(205, 372, 0, [67, 65, 43, 37]) === null, 'a 1024 px window zoomed to 500%');
+    assert(layout(320, 372, 0, [67, 65, 43, 37]) !== null, 'the smallest phone has its flight');
+});
+
 test('each word is sung once and the last one stays; at most two rings are ahead', () => {
     const l = layout(390, 372, 0, [73, 73, 48, 41]);
     const g = new Proxy({}, { get: (_, key) => (key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
@@ -118,6 +131,27 @@ test('it draws nothing while it is out of view', () => withCard(async ({ card })
     const at = flown.time;
     await wait(200);
     assert(flown.time === at, 'nothing drawn');
+}));
+
+test('a window too narrow for it shows the painting alone, and the flight goes on once there is room again', () => withCard(async ({ card }) => {
+    const errors = [];
+    const note = (event) => { errors.push(event.message); event.preventDefault(); };
+    const pic = card.querySelector('[data-fly-pitch-pic]');
+    addEventListener('error', note);
+    try {
+        const flown = flight(card, { moves: true });
+        await until('it to move', () => flown.time > 0.1 && 'drawn' in card.dataset);
+        pic.style.width = '1px';
+        await until('it to stop', () => !('drawn' in card.dataset) && !flown.moving);
+        const at = flown.time;
+        await wait(200);
+        assert(flown.time === at, 'nothing drawn meanwhile');
+        pic.style.width = '390px';
+        await until('it to go on', () => flown.time > at && 'drawn' in card.dataset);
+        assert(errors.length === 0, `an error: ${errors[0]}`);
+    } finally {
+        removeEventListener('error', note);
+    }
 }));
 
 test('with less motion there is one finished picture and nothing to pause', () => withCard(async ({ card, pause, sung }) => {

@@ -65,6 +65,7 @@ test('planes beside: two, three and four, their voices far apart and past the so
             let seed = 7;
             const U = { uTime: { value: 0 } };
             const planes = flightPlanes(U, { scene, keep: (thing) => thing, BEAT, roll: () => (seed = (seed * 16807) % 2147483647) / 2147483647 });
+            planes.size = view.size;
             const all = [0, ...sides].map((side) => Object.assign(planes.make(side ? { tint: TINTS[0], light: true } : {}), { side: side * apart }));
             const ribbons = scene.children.filter((mesh) => mesh.geometry.attributes.aUnder);
             const at = new THREE.Vector3();

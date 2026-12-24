@@ -47,10 +47,17 @@ const seedOf = (text) => 1 + ([...text].reduce((sum, letter) => sum + letter.cod
 /** A tall picture (a phone, a tablet upright, a saved video), or a small one: there's less of the song in sight, so everything is closer together. */
 const narrow = ({ width, height }) => width < 700 || width < height;
 
+/** The biggest the letters may be on this screen; `larger` by the reader's own text size, which is `largerNow`. */
+const biggest = (view, larger) => (view.height < 500 ? 22 : narrow(view) ? view.width / 17 : clamp(view.width / 27, 34, 60)) * larger;
+const largerNow = () => Math.max(1, Math.min(1.4, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1));
+
+/** How far over its note a word may reach on this screen, px, and a little air: the highest note stands this far under whatever is over the picture, so no word goes by behind a button. */
+export const overNote = ({ width, height }, larger = largerNow()) => Math.ceil((Math.max(LEAST, biggest({ width, height }, larger)) * TALL) / 2) + 6;
+
 /** The letters' size on this screen, `larger` by the reader's own text size: a stroke stands in its own space of the staff, clear of the next, and is never under 15 px. */
 export function sizeFor(view, larger = 1) {
     const step = Math.abs(view.heightOf(72) - view.heightOf(60)) / 7;
-    return Math.max(LEAST, Math.min((view.height < 500 ? 22 : narrow(view) ? view.width / 17 : clamp(view.width / 27, 34, 60)) * larger, step * 0.7));
+    return Math.max(LEAST, Math.min(biggest(view, larger), step * 0.7));
 }
 
 /**
@@ -455,8 +462,7 @@ export function wordsInPicture(place, course, { still = false, kept = new Map() 
         made = key;
         from = course.notes;
         counted = line;
-        const larger = Math.max(1, Math.min(1.4, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1)); // the reader's own text size
-        words = flightWords(course, { wide, dpr, still, line, larger, kept });
+        words = flightWords(course, { wide, dpr, still, line, larger: largerNow(), kept });
         return true;
     }
     const scaled = () => g.setTransform(canvas.width / (place.clientWidth || 1), 0, 0, canvas.height / (place.clientHeight || 1), 0, 0);

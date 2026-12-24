@@ -62,9 +62,14 @@ export function clear(x, y, r, w, h, { size: [pw, ph], hold, things }, left = 0)
 /** How far a ring opens as it goes: the room kept clear round the plane is as wide. */
 const OPEN = 1.5;
 
+/** The smallest ring worth flying through: with less room than that beside the words there is no flight, only the painting. */
+const LEAST = 12;
+
 /**
  * Where everything stands on a painting `w` by `h`, `left` of it under the paper slip: the mic, the plane, and a place for each word,
  * whose slips are `wide` each. On a phone the words stand as close as their heights let them, so the plane and its ring have the rest.
+ * Null where they'd leave it too little: a window under about 250 px (a page zoomed far in, or the 1 px a browser shrinks it to while it
+ * takes a picture of the whole page).
  */
 export function layout(w, h, left = 0, wide = [82, 82, 54, 46]) {
     const room = w - left;
@@ -75,6 +80,7 @@ export function layout(w, h, left = 0, wide = [82, 82, 54, 46]) {
     const painting = PAINTINGS[w < 768 ? 'tall' : 'wide'];
     if (!small) {
         const ring = Math.min(clamp(room * 0.092, 56, 88), (y(9) - 6) / OPEN);
+        if (ring < LEAST) return null;
         return {
             w, h, small, disc, ring, x: left + room * 0.7, heights: LINE.map(y), plane: ring * 0.8, line: 8.5,
             words: [0.16, 0.28, 0.4, 0.492].map((at, i) => [left + room * at, y(LINE[i])]),
@@ -89,6 +95,7 @@ export function layout(w, h, left = 0, wide = [82, 82, 54, 46]) {
     });
     const from = spots[3][0] + wide[3] / 2 + 5;
     const ring = Math.min(46, (w - 8 - from) / 2 / OPEN);
+    if (ring < LEAST) return null;
     const x = Math.min((from + w - 8) / 2, w - 26 - ring);
     return { w, h, small, disc, ring, x, heights: LINE.map(y), plane: ring * 0.86, line: 5.5, words: spots, mic: clear(left + 6 + disc, h * 0.64, disc, w, h, painting, left - 4), far: mix(from, x, 0.45) };
 }
@@ -380,8 +387,10 @@ export function flight(card, { turns = TURNS, moves = wantsMotion() } = {}) {
         place = layout(box.width, box.height, beside ? by.right - box.left : 0, words.map((word) => word.offsetWidth));
         [canvas.width, canvas.height] = [Math.round(box.width * ratio), Math.round(box.height * ratio)];
         g.setTransform(ratio, 0, 0, ratio, 0, 0);
+        if (!place) { delete card.dataset.drawn; return; } // no room: the painting alone, without its words (css/fly-pitch.css)
         words.forEach((word, i) => { word.style.left = `${place.words[i][0].toFixed(1)}px`; word.style.top = `${place.words[i][1].toFixed(1)}px`; });
         paint();
+        again(); // on it goes, if it had stopped for want of room
     }
 
     function paint() {
@@ -391,7 +400,7 @@ export function flight(card, { turns = TURNS, moves = wantsMotion() } = {}) {
         card.dataset.drawn = '';
     }
 
-    const may = () => seen && !over && !document.hidden;
+    const may = () => place && seen && !over && !document.hidden;
     function frame(now) {
         raf = 0;
         if (!may()) return;

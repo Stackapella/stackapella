@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
 from kite_layers import CARD, KEPT, OVER, over, settled  # noqa: E402
-from kite_pause import BEAT, SPB, goes_on, holds  # noqa: E402
-from kite_watch import FIND, TAP, WATCH, tap  # noqa: E402
+from kite_pause import BEAT, SIGN, SPB, goes_on, holds  # noqa: E402
+from kite_watch import FIND, TAP, WATCH, tap, tap_on  # noqa: E402
 
 
 def journey(f):
@@ -39,7 +39,7 @@ def journey(f):
     holds(f, "over their own", lambda: tap(f, 0.3, 0.62))
     f.shot("paused")
     assert len(f.js("game.measure().beside")) == 1, "the first one's plane, standing still beside it"
-    goes_on(f, "over their own", lambda: tap(f, 0.5, 0.5), lines[1])
+    goes_on(f, "over their own", lambda: tap_on(f, SIGN), lines[1])
     f.run("window.counted = true")
     f.wait(f"{WATCH} === 'playing'", timeout=80, what="both together, by themselves")
     f.press("Escape")

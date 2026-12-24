@@ -6,6 +6,7 @@
     "required": [
         "id",
         "title",
+        "sungBy",
         "owner",
         "ownerTakedowns",
         "visibility",
@@ -28,6 +29,13 @@
         "title": {
             "type": "string",
             "description": "As typed, held or not."
+        },
+        "sungBy": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "The name its page shows for the owner, as typed, when it isn't their account's."
         },
         "owner": {
             "$ref": "admin.person.json"

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Pages;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,6 +19,25 @@ final class JewishSongs
 
     /** The festivals a song's genre can name, in the order a tag prefers (a Hanukkah song that's also sung every Shabbat is a Hanukkah song). */
     public const FESTIVALS = ['hanukkah', 'passover', 'purim', 'shabbat'];
+
+    /**
+     * Whether a request is for one of the Jewish songs' pages: the collection, a song whose genre says jewish (its page,
+     * its parts' and its chords'), or a festival's guide (/guides/hanukkah-songs-for-choir). The logo is plain there in
+     * every season (App\Support\Site\Icons::hat).
+     */
+    public static function pageOf(Request $request): bool
+    {
+        $slug = $request->route('collection') ?? $request->route('slug');
+        if (! is_string($slug) || $request->is('guides/*')) {
+            return $request->is(array_map(static fn (string $festival): string => 'guides/'.$festival.'-*', self::FESTIVALS));
+        }
+        if (! $request->is('songs/*')) {
+            return false;
+        }
+
+        return $slug === self::SLUG || array_filter(app(SongParts::class)->index(), static fn (array $song): bool => $song['slug'] === $slug
+            && in_array('jewish', array_map('strtolower', $song['genre']), true)) !== [];
+    }
 
     /**
      * The festival on now or next: its key, its first evening and last day, the days until it begins (0 on its first

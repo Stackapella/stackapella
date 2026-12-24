@@ -169,6 +169,20 @@ final class SocialPostsTest extends TestCase
         $this->assertMatchesContract($this->postJson('/api/admin/social/harmonies/'.$harmony->public_id), 'admin.social.feature', 409);
     }
 
+    public function test_a_share_with_a_name_of_its_own_is_featured_by_that_name_and_no_handle(): void
+    {
+        $harmony = $this->live();
+        $harmony->user->forceFill(['name' => 'Ada Lovelace', 'x_handle' => 'ada_on_x', 'bluesky_handle' => 'ada.bsky.social'])->save();
+        $harmony->forceFill(['may_feature_at' => now(), 'sung_by' => 'Captain Kite'])->save();
+        $this->actingAsAdmin();
+
+        $posts = $this->postJson('/api/admin/social/harmonies/'.$harmony->public_id);
+        $this->assertMatchesContract($posts, 'admin.social.feature', 201);
+        $this->assertSame(2, substr_count((string) $posts->getContent(), 'Captain Kite'), 'both networks');
+        $this->assertStringNotContainsString('Lovelace', (string) $posts->getContent());
+        $this->assertDoesNotMatchRegularExpression('/ada_on_x|ada\.bsky/', (string) $posts->getContent());
+    }
+
     public function test_a_harmony_is_featured_only_with_its_singers_yes_and_a_no_withdraws_it(): void
     {
         $harmony = $this->live();

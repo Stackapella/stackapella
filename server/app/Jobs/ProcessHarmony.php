@@ -67,6 +67,8 @@ final class ProcessHarmony implements ShouldQueue
                 // As values, not raw columns: a JSON column copied raw would be encoded twice.
                 ...collect(['tracks', 'flight', 'guide_ids', 'ai_parts', 'own_voice_parts', 'own_voice_friends', 'real_voice', 'sample_rate', 'channels', 'frames', 'take_ids', 'singer_ids', 'beat_zero_ms', 'template_version_id', 'words_part_key', 'bpm', 'part_id', 'part_name', 'sha256', 'upload_bytes'])->mapWithKeys(static fn (string $key): array => [$key => $still->getAttributeValue($key)])->all(),
                 ...(($still->title ?? '') !== '' ? ['title' => $still->title, 'title_held_at' => $still->title_held_at] : []),
+                // The name on the link stays unless the app sent one ('' is their account's own again).
+                ...($still->sung_by !== null ? ['sung_by' => $still->sung_by] : []),
                 'ready_at' => now(),
             ])->save();
             Harmony::query()->whereKey($still->id)->delete();

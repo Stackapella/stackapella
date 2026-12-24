@@ -77,13 +77,13 @@ export function alongside(w, { sparse = false, pigments }) {
         const what = roll();
         const drift = (many, wide, long, put) => { for (let i = 0; i < many; i++) { const [u, v] = [roll() + roll() - 1, roll() + roll() - 1]; const beat = start + (v * long) / BEAT; const x = at + lay.path(beat) - lay.path(start) + u * wide; if (free(x, beat, 0.6)) put(x, beat, 1 - 0.55 * Math.max(Math.abs(u), Math.abs(v))); } };
         if (sea) {
-            if (what < 0.22) drift(3, 1.8, 2.5, (x, beat, k) => rock(x, beat, 0.4 + 0.8 * k * roll(), lay.water(beat), true));
+            if (what < 0.22) drift(3, 1.8, 2.5, (x, beat, k) => rock(x, beat, 0.4 + 0.8 * k * roll(), lay.waterAt(x, beat), true));
         } else if (shore < -1.6) {
-            if (what < 0.16) drift(3, 1.6, 2, (x, beat, k) => lay.shore(x, beat) < -0.6 && rock(x, beat, 0.3 + 0.7 * k * roll(), lay.water(beat), true));
+            if (what < 0.16) drift(3, 1.6, 2, (x, beat, k) => lay.shore(x, beat) < -0.6 && rock(x, beat, 0.3 + 0.7 * k * roll(), lay.waterAt(x, beat), true));
             else if (what < 0.42 && !winter) drift(sparse ? 7 : 11, 2, 3, (x, beat, k) => {
                 if (lay.shore(x, beat) > -0.5) return;
                 const r = 0.24 + 0.36 * k * roll();
-                shapes.at(x, lay.water(beat) + 0.09, -beat * BEAT, roll() * 6).dress([0x86ac62, 0x6b9a63, 0xa0b870][Math.floor(roll() * 3)], AFLOAT, roll()).pad(r, r, (r * 97) % 1 < 0.3 ? [0xfbf1ee, 0xf4b8c6][Math.floor(r * 31) % 2] : null);
+                shapes.at(x, lay.waterAt(x, beat) + 0.09, -beat * BEAT, roll() * 6).dress([0x86ac62, 0x6b9a63, 0xa0b870][Math.floor(roll() * 3)], AFLOAT, roll()).pad(r, r, (r * 97) % 1 < 0.3 ? [0xfbf1ee, 0xf4b8c6][Math.floor(r * 31) % 2] : null);
             });
         } else if (shore < 1.6) drift(sparse ? 4 : 6, 1.5, 3.4, (x, beat, k) => { const d = lay.shore(x, beat); if (d > -1 && d < 1.2) plant('reed', x, beat, 1 + 1.5 * k * roll()); });
         else {

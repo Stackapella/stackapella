@@ -1,6 +1,7 @@
 """Fly the Song remembers what they listen on (js/flight-take.js): a speaker is simply used again on the next visit; headphones only while the sound still
 comes out of the same thing, by its name, which stays on the device. With another output, or in a browser that doesn't name them (Safari, Firefox), they're
-asked once for the visit, their last answer marked: never switched to a speaker without a word. The start shows which it is, a tap to change.
+asked once for the visit, their last answer marked: never switched to a speaker without a word. The start shows which it is, a tap to change, and that
+headphones are best until they're on.
 """
 import json
 import sys
@@ -8,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, PHASE  # noqa: E402
 
 # The outputs as Chrome names them once a mic is allowed; `stackapella.testOutput` is the one in use, none for a browser that doesn't say.
@@ -23,7 +25,7 @@ OUTPUTS = """(() => {
     };
 })()"""
 LISTEN = "document.querySelector('[data-kite-listen-change]')"
-HEARD = f"{LISTEN}.lastElementChild.textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
+HEARD = f"{LISTEN}.querySelector('.truncate').textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
 BEST = "document.querySelector('[data-kite-best]')"  # that headphones are best, said by the button
 KEPT = "JSON.parse(localStorage.getItem('stackapella.flight.sound'))"
 ROUTE = "document.querySelector('[data-kite-route-choice]')"
@@ -40,7 +42,7 @@ def fly(f, answer=None, marked=None):
     f.run("document.querySelector('[data-kite-start-button]').click()")
     if answer:
         f.wait(ROUTE, timeout=60, what="asked")
-        assert f.js("document.querySelector('[data-kite-route-choice][aria-pressed=true]')?.dataset.kiteRouteChoice ?? null") == marked, f"the last answer marked: {marked}"
+        assert f.js("document.querySelector('[data-kite-route-choice][aria-checked=true]')?.dataset.kiteRouteChoice ?? null") == marked, f"the last answer marked: {marked}"
         f.run(f"document.querySelector('[data-kite-route-choice={answer}]').click()")
     f.wait(f"{PHASE} === 'tone' || {ROUTE}", timeout=60, what="the first note")
     assert f.js(PHASE) == "tone", "asked again, with an answer kept"
@@ -48,6 +50,9 @@ def fly(f, answer=None, marked=None):
 
 def heard(f, words, what):
     f.wait(f"{LISTEN} && {HEARD} === {json.dumps(words)}", what=f"{what}: {words}")
+    # Headphones are best (Hillel, 2026-12-24), said by the button until they're on: whole on the screen, and read with it.
+    line = f.js("(() => { const line = document.querySelector('[data-kite-best]'); const r = line?.getBoundingClientRect(); return line && { words: line.textContent.trim(), whole: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, read: document.querySelector('[data-kite-start-button]').getAttribute('aria-describedby') === line.id }; })()")
+    assert line == (None if words == "Headphones" else {"words": t(f, "kite.sound.best"), "whole": True, "read": True}), f"{words}: headphones said to be best: {line}"
 
 
 def best(f, said, what):
@@ -108,7 +113,7 @@ def journey(f):
     f.run("document.querySelector('[data-kite-route-choice=speakers]').click()")
     f.wait(f"{PHASE} === 'ready'", what="the start")
     visit(f, "Studio Headphones")
-    heard(f, "Speaker", "a speaker, the next visit")
+    heard(f, "Speakers", "a speaker, the next visit")
     best(f, True, "on a speaker")
     fly(f)
     assert f.js(SPEAKER) is True, "a speaker is always used again"

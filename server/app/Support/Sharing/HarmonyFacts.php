@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * What a shared harmony says about itself, the same on its page, its card and its video: the
  * title (or "Untitled song"), who sang it, the song and its credits. All from the server's own
- * records, never from the request (contract/api.md, "Sharing").
+ * records, never from the request (contract/api.md, "Sharing"). The sharer may go by a name of its own on one share (`sung_by`).
  */
 final class HarmonyFacts
 {
@@ -70,7 +70,8 @@ final class HarmonyFacts
             // A name is shown on a public page, a card and a video: "Anonymous" for a hidden
             // profile, and one with a link or a word-list match is never drawn there.
             'name' => $singer['name'] ?? ($singer['named'] && Gallery::hidden($singer['user']) ? __('sharing.anonymous') : __('sharing.a_singer')),
-            'avatarUrl' => $singer['named'] && $singer['user']->avatar_key !== null && ! Gallery::hidden($singer['user']) ? Storage::disk('media')->url($singer['user']->avatar_key) : null,
+            // Nor is their picture beside a name chosen for this share, which would say whose it is.
+            'avatarUrl' => $singer['named'] && $singer['user']->avatar_key !== null && ! Gallery::hidden($singer['user']) && ($singer['user']->id !== $harmony->user_id || $harmony->nickname() === null) ? Storage::disk('media')->url($singer['user']->avatar_key) : null,
         ], $this->people($harmony)));
     }
 
@@ -93,10 +94,31 @@ final class HarmonyFacts
 
         foreach ([$harmony->user, ...$others] as $singer) {
             $named = $singer->id === $harmony->user_id || (isset($agreed[$singer->id]) && Gallery::adult($singer));
-            $people[$singer->id] = ['user' => $singer, 'named' => $named, 'name' => $named && ! Gallery::hidden($singer) && ! TextFilter::hasLink($singer->name) && ! TextFilter::holds($singer->name) ? $singer->name : null];
+            $people[$singer->id] = ['user' => $singer, 'named' => $named, 'name' => match (true) {
+                $singer->id === $harmony->user_id => self::shown($harmony),
+                $named && ! Gallery::hidden($singer) => self::drawable($singer->name),
+                default => null,
+            }];
         }
 
         return $people;
+    }
+
+    /**
+     * The sharer's name on this share: the one they gave it, else their account's unless their profile is hidden. Null when
+     * it can't be shown; a name that can't be never falls back to the account's.
+     */
+    private static function shown(Harmony $harmony): ?string
+    {
+        $name = $harmony->nickname() ?? (Gallery::hidden($harmony->user) ? null : $harmony->user->name);
+
+        return $name === null ? null : self::drawable($name);
+    }
+
+    /** A name as it may be drawn on a public page, a card or a video: null for one with a link or a word-list match. */
+    private static function drawable(string $name): ?string
+    {
+        return TextFilter::hasLink($name) || TextFilter::holds($name) ? null : $name;
     }
 
     /**
@@ -185,7 +207,7 @@ final class HarmonyFacts
     /**
      * Whether the page shows the Plus badge beside the sharer's name (docs/plus-value-plan.md, feature 11; Hillel,
      * 2026-12-21: on by default, never for minors). Worked out on read, never kept on the share, so it goes when Plus does
-     * or when they turn it off. Only beside their own name (never "Anonymous" or "A singer", nor in the choir gallery), and
+     * or when they turn it off. Only beside a name that's shown (never "Anonymous" or "A singer", nor in the choir gallery), and
      * only for someone who has told us they're 18 or over. A self-hosted install, where every account has Plus, has none.
      */
     public function plusBadge(Harmony $harmony): bool
@@ -196,7 +218,7 @@ final class HarmonyFacts
             && config('selfhost.enabled') !== true
             && (bool) ($sharer->getAttributes()['show_plus_badge'] ?? true)
             && Gallery::adult($sharer) && ! Age::knownUnder($sharer, Age::ADULT)
-            && ! Gallery::hidden($sharer) && ! TextFilter::hasLink($sharer->name) && ! TextFilter::holds($sharer->name)
+            && ! Gallery::hidden($sharer) && self::shown($harmony) !== null
             && ! ChoirGallery::lists($harmony->id)
             && $this->plans->isPlus($sharer);
     }
@@ -270,7 +292,7 @@ final class HarmonyFacts
         // Made from the sharer's own singing: named as the page names them (none when their profile is hidden or their
         // name can't be shown, and the label is the plain "AI voice").
         $sharer = $harmony->user;
-        $named = $sharer instanceof User && ! ChoirGallery::lists($harmony->id) && ! Gallery::hidden($sharer) && ! TextFilter::hasLink($sharer->name) && ! TextFilter::holds($sharer->name) ? $sharer->name : null;
+        $named = $sharer instanceof User && ! ChoirGallery::lists($harmony->id) ? self::shown($harmony) : null;
         $own = array_map(static fn (string $part): array => ['name' => null, 'part' => $part, 'ai' => true, 'aiBasedOn' => $named, 'ownVoice' => true], array_values(array_filter((array) $harmony->own_voice_parts, 'is_string')));
         // A friend's parts (choir together): their first name only if they chose to show it, else the page's "a friend".
         $own = [...$own, ...array_map(static fn (array $f): array => ['name' => null, 'part' => (string) ($f['part'] ?? ''), 'ai' => true, 'aiBasedOn' => is_string($f['name'] ?? null) && $f['name'] !== '' ? $f['name'] : null, 'ownVoice' => true, 'friend' => true], array_values(array_filter((array) $harmony->own_voice_friends, 'is_array')))];
@@ -312,7 +334,7 @@ final class HarmonyFacts
     {
         $real = (array) ($harmony->real_voice ?? []);
         $sharer = $harmony->user;
-        $named = $sharer instanceof User && ! ChoirGallery::lists($harmony->id) && ! Gallery::hidden($sharer) && ! TextFilter::hasLink($sharer->name) && ! TextFilter::holds($sharer->name) ? $sharer->name : null;
+        $named = $sharer instanceof User && ! ChoirGallery::lists($harmony->id) ? self::shown($harmony) : null;
 
         if ($named === null || $real === []) {
             return null;

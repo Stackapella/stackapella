@@ -10,7 +10,7 @@ import { appBrowser, chromeIntent, showMicHelp } from '../mic-help.js';
 import { count } from '../usage.js';
 
 export const FlightMic = {
-    props: { refused: Boolean, dress: { type: Object, required: true }, button: { type: Object, required: true }, quiet: { type: String, required: true } },
+    props: { refused: Boolean },
     emits: ['again'],
     data: () => ({ here: appBrowser(), copied: false }),
     computed: {
@@ -25,14 +25,14 @@ export const FlightMic = {
         flight: () => (flySongOn() ? `${flyPageUrl(locale.lang)}#watch` : null),
     },
     template: `
-        <div v-if="here" class="px-4 pb-4 pt-3 text-center" :style="dress.card" data-flight-in-app>
-            <p class="text-base font-semibold" style="text-wrap: balance;" :style="{ fontFamily: dress.font }" role="status">{{ line }}</p>
-            <a v-if="android" :href="chrome()" class="mt-2" :style="button" data-flight-in-app-open @click="count('inapp_handoff')">{{ t('course.mic.openInChrome') }}</a>
-            <button v-else type="button" class="mt-2" :style="button" data-flight-in-app-copy @click="copy">{{ t('micHelp.copyLink') }}</button>
+        <div v-if="here" class="fly-sheet fly-ask" data-flight-in-app>
+            <p class="fly-text is-said" role="status">{{ line }}</p>
+            <a v-if="android" :href="chrome()" class="fly-btn is-line is-small w-full" data-flight-in-app-open @click="count('inapp_handoff')">{{ t('course.mic.openInChrome') }}</a>
+            <button v-else type="button" class="fly-btn is-line is-small w-full" data-flight-in-app-copy @click="copy">{{ t('micHelp.copyLink') }}</button>
         </div>
-        <div v-if="refused" class="flex flex-wrap items-center justify-center self-center px-4" style="column-gap: 18px; border-radius: 999px;" :style="{ background: dress.card.background, color: dress.card.color }">
-            <button type="button" :class="quiet" style="min-height: 44px;" :style="{ fontFamily: dress.font }" data-flight-mic-how @click="how">{{ t('kite.mic.how') }}</button>
-            <a v-if="flight" :href="flight" :class="quiet" style="min-height: 44px;" :style="{ fontFamily: dress.font }" data-flight-mic-watch>{{ t('kite.mic.watch') }}</a>
+        <div v-if="refused" class="fly-chip justify-center" style="column-gap: 18px;">
+            <button type="button" class="fly-link" data-flight-mic-how @click="how">{{ t('kite.mic.how') }}</button>
+            <a v-if="flight" :href="flight" class="inline-flex min-h-11 items-center" data-flight-mic-watch>{{ t('kite.mic.watch') }}</a>
         </div>`,
     methods: {
         t,

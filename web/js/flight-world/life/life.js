@@ -19,8 +19,9 @@ import { whaleClips } from './whale.js';
 
 const COATS = [[0xeee7da, 0xb9b2ae], [0x9c5a34, 0x33241f], [0xb87a45, 0xe8d6b4], [0x6b4432, 0x251b1b], [0x8d8b92, 0x4b4a55], [0xc99a63, 0xf1e4c8]];
 
-export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, afar = false, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross = 'geese', homely = false, today = SAME, busy = [] }) {
+export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, afar = false, pixels, seed, BEAT, UNIT, keep, taken, clear: open, listen, snow, cross = 'geese', homely = false, today = SAME, busy = [] }) {
     const roll = dice(seed ^ 0x3b7a);
+    const clear = (x, beat, r) => open(x, beat, r) || lay.rises(x, beat, r);
     const air = spray(scene, U, { phone, pixels, keep });
     const baked = {};
     const animal = (kind) => (baked[kind] ??= bake(U, kind === 'whale' ? whaleClips() : (birdClipsOf(kind) ?? clipsOf(kind)), { keep, pale: kind === 'sheep' ? 1 : 0 }));

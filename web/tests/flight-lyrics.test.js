@@ -3,7 +3,7 @@ import { abreast, asideFor, frameOf, heightIn, heightsOf, staffIn, unitOf, viewO
 import { phrasesOf, strokePath, wordsOf } from '/js/flight-lyrics.js';
 import { planesFor } from '/js/flight-beside.js';
 import { clefTo, startOf as staffFrom, staysAt } from '/js/flight-notes.js';
-import { flightWords, strokesOf, wordsInPicture } from '/js/flight-words.js';
+import { flightWords, overNote, sizeFor, strokesOf, wordsInPicture } from '/js/flight-words.js';
 import { LENS } from '/js/flight-world/passes.js';
 import { courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -332,6 +332,26 @@ test('flight words: a song with no words has its lines alone, and is counted in 
     assert(words.look(1.5, view, { counts: false }).length > 0, 'the lines for holding say what to sing, and how long');
     assert(words.list.filter(({ n }) => n).map(({ text }) => text).join('') === '1234', 'counted in all the same');
     assert(!words.look(9, view).length, 'and nothing after');
+});
+
+test('flight words: in no song does a word pass behind the bar over the picture, on any screen, in any part, with larger text too', async () => {
+    const under = 72; // the foot of the bar, px
+    for (const template of await library()) {
+        for (const { key } of template.parts) {
+            const course = courseFrom(template, { line: key });
+            const notes = strokesOf(course).flatMap((word) => word.notes.map(({ midi }) => midi));
+            for (const [width, height] of [...SCREENS, [768, 1024], [1440, 900], [1920, 1080]]) {
+                for (const larger of [1, 1.4]) {
+                    const frame = frameOf(course);
+                    const view = viewOf(frame, { width, height, lens: width < height ? LENS.tall : LENS.wide, top: under + overNote({ width, height }, larger) });
+                    const at = heightsOf(course);
+                    const heightOf = (midi) => heightIn(view, frame, at(midi));
+                    const reaches = Math.min(...notes.map(heightOf)) - (sizeFor({ width, height, heightOf }, larger) * 1.34) / 2;
+                    assert(reaches > under + 4, `${template.id} ${key}, ${width} by ${height}, ${larger}: ${Math.round(reaches)} px`);
+                }
+            }
+        }
+    }
 });
 
 test('flight words: a stroke is a plain path', () => {

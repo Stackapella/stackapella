@@ -140,6 +140,7 @@ export const FlightStars = {
     props: {
         won: { type: Number, required: true }, // 1 to 3
         size: { type: Number, default: 100 }, // px, the middle one larger and higher
+        apart: { type: Number, default: 2 }, // px, on both sides of the middle one
         landing: { type: Function, default: null }, // painted now, one by one, with the bells it tells of; else they are already
     },
     emits: ['painted'],
@@ -184,13 +185,13 @@ export const FlightStars = {
     methods: {
         t,
         wide(i) {
-            return Math.round(this.size * (i === 1 ? 1.36 : 1));
+            return Math.round(this.size * (i === 1 ? 1.5 : 1));
         },
         turn: (i) => TURNS[i],
     },
     template: `
         <div class="pointer-events-none flex items-end justify-center" role="img" :aria-label="t('kite.praise.stars', { count: won })" :data-flight-stars="won">
-            <span v-for="(_, i) in 3" :key="i" class="block shrink-0" :style="{ rotate: turn(i) + 'deg', marginInline: i === 1 ? '2px' : '0', marginBottom: i === 1 ? size * 0.18 + 'px' : '0' }"><span ref="star" class="relative block" :style="{ width: wide(i) + 'px', height: wide(i) + 'px' }"></span></span>
+            <span v-for="(_, i) in 3" :key="i" class="block shrink-0" :style="{ rotate: turn(i) + 'deg', marginInline: i === 1 ? apart + 'px' : '0', marginBottom: i === 1 ? size * 0.12 + 'px' : '0' }"><span ref="star" class="relative block" :style="{ width: wide(i) + 'px', height: wide(i) + 'px' }"></span></span>
         </div>`,
 };
 
@@ -211,7 +212,6 @@ export const FlightPraise = {
         painted: { type: Boolean, required: true },
         best: { type: Boolean, default: false },
         sang: { type: String, required: true },
-        dress: { type: Object, required: true },
         low: { type: Boolean, default: false }, // a phone on its side
         wide: { type: Boolean, default: false }, // a computer's card, or a tablet's
     },
@@ -222,12 +222,14 @@ export const FlightPraise = {
     },
     methods: { t },
     template: `
-        <p id="kite-end" :style="[dress.heading, { fontSize: wide ? '2.75rem' : low ? '1.5rem' : 'min(2.1rem, 8vw)', opacity: painted ? 1 : 0, transition: 'opacity 0.3s ease' }]" data-kite-praise>{{ t(praise.line) }}</p>
-        <p class="mt-1" :style="[dress.red, { fontFamily: dress.heading.fontFamily, fontWeight: dress.heading.fontWeight, fontSize: wide ? '1.375rem' : low ? '1rem' : '1.1875rem', textWrap: 'balance' }]" data-kite-sang>{{ sang }}</p>
-        <dl class="flex justify-center" :class="low ? 'mt-1.5' : wide ? 'mt-4' : 'mt-2.5'" :style="{ fontFamily: dress.font }" data-kite-told-of>
-            <div v-for="(one, i) in told" :key="one.key" class="flex min-w-0 flex-1 flex-col-reverse justify-end px-1" :style="{ maxWidth: wide ? '11rem' : '8.5rem', borderInlineStart: i ? '1px solid rgba(59, 44, 42, 0.18)' : 'none' }" :data-told="one.key">
-                <dt :style="{ fontSize: wide ? '15px' : '13px', lineHeight: 1.25 }">{{ one.what }}<span v-if="one.key === 'rings' && best" class="block font-bold" :style="{ color: dress.red.color }" data-kite-new-best>{{ t('kite.end.newBest') }}</span></dt>
-                <dd class="whitespace-nowrap font-bold tabular-nums" :style="{ fontSize: wide ? '28px' : low ? '17px' : '21px', lineHeight: 1.3 }" :data-kite-result="one.key === 'rings' ? '' : null">{{ one.much }}</dd>
+        <div>
+            <p id="kite-end" class="fly-title" :style="{ fontSize: wide ? '2.875rem' : low ? '1.625rem' : 'min(2.125rem, 8.4vw)', lineHeight: 1.05, opacity: painted ? 1 : 0, transition: 'opacity 0.3s ease' }" data-kite-praise>{{ t(praise.line) }}</p>
+            <p class="fly-name" :style="{ marginTop: wide ? '4px' : '2px', fontSize: wide ? '1.5rem' : low ? '1.0625rem' : '1.25rem' }" data-kite-sang>{{ sang }}</p>
+        </div>
+        <dl class="fly-told" :class="{ 'is-wide': wide, 'is-low': low }" data-kite-told-of>
+            <div v-for="one in told" :key="one.key" :data-told="one.key">
+                <dt>{{ one.what }}<span v-if="one.key === 'rings' && best" class="fly-new-best" data-kite-new-best>{{ t('kite.end.newBest') }}</span></dt>
+                <dd :data-kite-result="one.key === 'rings' ? '' : null">{{ one.much }}</dd>
             </div>
         </dl>`,
 };

@@ -6,6 +6,7 @@
 //   const twine = flightTwine({ still });
 //   twine.step({ feet, eye, on, dt })          each frame, once both have flown: where the two are tied, the camera's place, and how much they
 //                                              sing in harmony, 0 to 1
+//   twine.size = 1.25                          how much larger the streamers are drawn, and so this
 //   twine.on                                   how much they are wound now, 0 to 1: it comes and goes softly
 //   twine.weave(which)                         for a plane's trail: `(k, p, moved) => under`, moves `p`, [x, y, z] at `k` of the way down its
 //                                              streamer (`moved`, the voice's own wave in it) to where it's wound, and gives how far it is under the other there, 0 to 1
@@ -31,6 +32,7 @@ export function flightTwine({ still = false } = {}) {
     const wound = { x: 0, v: 0 };
     let [eye, reach, time, begun] = [{ x: 0, y: 0, z: 1 }, 1, 0, false];
     let much = 0;
+    let size = 1; // everything in here is in units of this
 
     /** The line they share, `s` down from where they meet: a gentle bend, and its end a little behind each move. */
     function line(s) {
@@ -44,13 +46,13 @@ export function flightTwine({ still = false } = {}) {
     const twine = {
         on: 0,
         step({ feet: tied, eye: from, on, dt }) {
-            eye = from;
-            const z = (tied[0].z + tied[1].z) / 2;
+            eye = { x: from.x / size, y: from.y / size, z: from.z / size };
+            const z = (tied[0].z + tied[1].z) / 2 / size;
             reach = Math.max(1, eye.z - z);
             tied.forEach((foot, i) => {
-                const size = reach / Math.max(1, eye.z - foot.z);
-                feet[i].x = eye.x + (foot.x - eye.x) * size;
-                feet[i].y = eye.y + (foot.y - eye.y) * size;
+                const near = reach / Math.max(1, eye.z - foot.z / size);
+                feet[i].x = eye.x + (foot.x / size - eye.x) * near;
+                feet[i].y = eye.y + (foot.y / size - eye.y) * near;
             });
             const [a, b] = feet;
             const gap = a.y - b.y;
@@ -71,7 +73,7 @@ export function flightTwine({ still = false } = {}) {
                 lag.y = (lag.y + begun.y - meet.y) * kept;
             }
             begun = { x: meet.x, y: meet.y };
-            much = smooth(wound.x) * smooth((FAR[1] - Math.abs(gap)) / (FAR[1] - FAR[0]));
+            much = smooth(wound.x) * smooth((FAR[1] - Math.abs(gap) * size) / (FAR[1] - FAR[0]));
             twine.on = much;
         },
         weave: (which) => (k, p, [mx, my] = [0, 0]) => {
@@ -102,11 +104,15 @@ export function flightTwine({ still = false } = {}) {
             }
             // The voice's own wave, all of it in the open and a little of it in the turns.
             const own = at < down ? 0.8 * Math.sin(Math.PI * Math.min(0.5, at / down)) * (1 - 0.7 * smooth((at / down) * 1.6 - 0.6)) : 0.24;
-            [x, y] = [x + mx * own, y + my * own];
-            const size = reach / Math.max(1, eye.z - p[2]);
-            p[0] += (eye.x + (x - eye.x) / size - p[0]) * much;
-            p[1] += (eye.y + (y - eye.y) / size - p[1]) * much;
+            [x, y] = [x + (mx * own) / size, y + (my * own) / size];
+            const near = reach / Math.max(1, eye.z - p[2] / size);
+            p[0] += ((eye.x + (x - eye.x) / near) * size - p[0]) * much;
+            p[1] += ((eye.y + (y - eye.y) / near) * size - p[1]) * much;
             return Math.sin(turn) < 0 && s > 0.05 ? much * smooth((WIDTH * 1.5 - Math.abs(Math.cos(turn)) * 2 * wide) / (WIDTH * 0.5)) : 0;
+        },
+        set size(to) {
+            if (to !== size) begun = false;
+            size = to;
         },
         reset() {
             Object.assign(wound, { x: 0, v: 0 });

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * harmonies.update: a new title (held again if the word lists match it), or who can hear it.
+ * harmonies.update: a new title (held again if the word lists match it), the name shown on it, or who can hear it.
  * Becoming unlisted counts as a share; a moderated harmony can't. `mayFeature` is the owner's yes
  * (or no) to our accounts featuring it (M10): a no cancels any post not yet sent. Neither that
  * yes nor the gallery's is the owner's alone when a friend sang on it (`409 singers_must_agree`).
@@ -29,7 +29,7 @@ final class UpdateHarmony
     public function __construct(private readonly ShareGate $gate, private readonly HarmonyFiles $files, private readonly Gallery $gallery, private readonly TrustLevel $trust) {}
 
     /**
-     * @param  array{title?: string|null, visibility?: string, mayFeature?: bool, inGallery?: bool, featuredFillId?: string|null}  $data
+     * @param  array{title?: string|null, sungBy?: string|null, visibility?: string, mayFeature?: bool, inGallery?: bool, featuredFillId?: string|null}  $data
      */
     public function handle(Harmony $harmony, array $data, string $ip): Harmony
     {
@@ -53,6 +53,13 @@ final class UpdateHarmony
                     $locked->forceFill(['title' => $title, 'title_held_at' => TextFilter::holds($title) ? now() : null]);
                     $renamed = true;
                 }
+            }
+
+            // The name shown on this share, on its card too; their account's never changes here.
+            if (array_key_exists('sungBy', $data)) {
+                $was = $locked->nickname();
+                $locked->forceFill(['sung_by' => Harmony::sungBy($data['sungBy'], $locked->user)]);
+                $renamed = $renamed || $locked->nickname() !== $was;
             }
 
             $visibility = $data['visibility'] ?? $locked->visibility;
@@ -129,7 +136,7 @@ final class UpdateHarmony
             return $renamed;
         });
 
-        // A new title needs a new card: drawn off the request, once for a run of renames (the CPU review). Otherwise
+        // A new title or name needs a new card: drawn off the request, once for a run of renames (the CPU review). Otherwise
         // its public copies follow what was saved now.
         if ($renamed) {
             RedrawHarmonyCard::dispatch($harmony->id);

@@ -431,12 +431,15 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
             knolls.push({ x, beat, r, h: 1 + r * 0.16, long: 0.6 });
         }
     }
+    const walls = (x, beat) => (gorgeAt(beat) || canyonAt(beat) ? Math.max(0, height(x, beat) - height(x, beat, true)) : 0);
     return {
         /** What goes by, beat by beat (passes.js, `corridor`): nothing solid comes into it. */
         needed,
         passes, legs, all, dawn, lake: groundAt(dawn.start + 20), now, height, wood,
         /** How much of the ground's height here is a gorge's walls: from far off they aren't there yet (land.js). */
-        walls: (x, beat) => (gorgeAt(beat) || canyonAt(beat) ? Math.max(0, height(x, beat) - height(x, beat, true)) : 0),
+        walls,
+        /** Whether anything `r` to each side would stand on them. Nobody builds or grazes there: from far off it would hang in the sky. The trees come up with them (trees.js). */
+        rises: (x, beat, r) => [0, -r, r].some((dx) => walls(x + dx, beat) > 0.5),
         /** Whether something so big, put there, would stand in the stone or the trees of what you fly through; and the way in for what moves. */
         stone: (x, beat, r) => beside(passes, x, beat, wayAt(beat), r),
         through: (x, y, beat, r) => within(passes, x, y, beat, r),
@@ -446,6 +449,8 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
         // For whatever looks for a place to stand: a brink's face is no such place.
         shore: (x, beat, m) => (face(x, beat) > 0.02 ? Math.min(sea ? 0.2 : 2, waterline(x, beat, m)) : waterline(x, beat, m)),
         water: (beat) => now(beat).floor - 0.6,
+        /** And its level at `x`: by a ragged brink it isn't the way's own. */
+        waterAt: (x, beat) => floorAt(x, beat) - 0.6,
         riverAt: (beat) => {
             const mid = riverAt(beat, now(beat));
             return opening && !sea && beat < opening.until ? opening.brook(beat, mid, 1)[0] : mid;

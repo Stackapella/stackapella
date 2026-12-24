@@ -76,6 +76,8 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     # Theirs already, as for a second flight: the song flown is their own copy, with Vue's objects in it (a choir couldn't be asked for from one, 2026-12-23).
     f.run("const [{ startFromTemplate }, { loadTemplate }] = await Promise.all([import('/js/stores/projects.js'), import('/js/templates.js')]); await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4, renderGuides: false, keyChosen: true });")
+    # The harmony comes first on the end card, then a choir (docs/design-rules.md, "The end card"): theirs, sung once before.
+    f.run("localStorage.setItem('stackapella.flight', JSON.stringify({ best: { 'amazing-grace/alto': { stars: 20, points: 1, last: 1 }, 'amazing-grace/tenor': { stars: 20, points: 1, last: 1 } }, stars: 40, finished: 2 }))")
     f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
     f.run(CHOIR.replace("SHOWN", SHOWN))
@@ -91,7 +93,7 @@ def journey(f):
     f.wait("game.flown().voice", what="the check")
     print(f"  {f.name}: the voice check {f.js('game.flown().voice')}")
     f.run("await new Promise((r) => setTimeout(r, 900))")
-    print(f"  {f.name}: with the offer the end card is {small(f, END, 500)} px tall")
+    print(f"  {f.name}: with the offer the end card is {small(f, END, 610)} px tall")
     f.no_sideways("the end card with the offer")
     f.shot("offer")
     assert f.js("asked.length") == 0 and f.js("!window.agreed")
@@ -118,12 +120,13 @@ def journey(f):
     # The one yes: what it is, what's kept, the terms a tap away; Escape says not now.
     f.run(f"{ROW}.querySelector('[data-flight-choir-offer]').click()")
     f.wait(f"{ASK}?.contains(document.activeElement)", what="the question, with the focus")
+    f.wait(f"{ASK}.querySelector('[data-flight-choir-read]')", what="its words, which come with their own file")
     said = f.js(f"{ASK}.innerText")
     for key in ("kite.choir.ask.name", "kite.choir.ask.free", "kite.choir.ask.small", "kite.choir.ask.agree"):
         assert t(f, key) in said, f"{key}: {said}"
     assert "3" in said and "undefined" not in said and "{" not in said, said
     f.run("await new Promise((r) => setTimeout(r, 300))")
-    print(f"  {f.name}: the question is {small(f, ASK, 420)} px tall")
+    print(f"  {f.name}: the question is {small(f, ASK, 500)} px tall")
     f.no_sideways("the question")
     f.shot("ask")
     f.run(f"{ASK}.querySelector('[data-flight-choir-read]').click()")
@@ -150,11 +153,11 @@ def journey(f):
     # How it's coming on, then ready: one tap plays it, the choir there from the first note.
     f.run(f"await nowChoir({{ requests: [song('rendering', {key}, 2)] }})")
     f.wait(f"{ROW}.textContent.includes({json.dumps(t(f, 'kite.choir.making.ready', {'n': 2, 'total': 4}))})", what="its parts as they're made")
-    small(f, END, 500)
+    small(f, END, 610)
     f.shot("making")
     f.run(f"await nowChoir({{ requests: [song('ready', {key}, 4)] }})")
     end(f, "made", "ready")
-    small(f, END, 500)
+    small(f, END, 610)
     f.shot("ready")
     f.run(f"{ROW}.querySelector('[data-flight-choir-hear]').click()")
     f.wait(f"{WATCH} === 'playing' && {PICKED} === 1", timeout=60, what="the flight with its choir")
@@ -218,7 +221,7 @@ def journey(f):
     said = f.js(f"{ROW}.innerText")
     assert t(f, "kite.choir.failed.saved") in said and t(f, "kite.choir.failed.free") in said, said
     assert not f.js(f"!!{ROW}.querySelector('[data-flight-choir-again]')"), "the same recording would only fail again"
-    small(f, END, 500)
+    small(f, END, 610)
     f.shot("failed")
     f.run("choir.requests[0].failure = 'render_failed'; await nowChoir({})")
     f.wait(f"{ROW}?.querySelector('[data-flight-choir-again]')", what="not the recording's fault: it can be tried")

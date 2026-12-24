@@ -14,7 +14,7 @@ from kite_mic import MICS  # noqa: E402
 BACK = "document.querySelector('[data-kite-back]').click()"
 PRESS = "document.querySelector('[data-kite-start-button]').click()"
 LISTEN = "document.querySelector('[data-kite-listen-change]')"
-HEARD = f"{LISTEN}.lastElementChild.textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
+HEARD = f"{LISTEN}.querySelector('.truncate').textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
 SONG = f"{ROOT}.dataset.kiteSongId"
 MIC = "(await import('/js/audio.js')).engine.mic"
 REST = "new Promise((r) => setTimeout(r, 550))"  # a second tap of the same press never leaves the game
@@ -64,13 +64,13 @@ def journey(f):
     # From the first note.
     f.run(BACK)
     at_start(f, "from the first note")
-    assert f.js(HEARD) == "Speaker", f.js(HEARD)
+    assert f.js(HEARD) == "Speakers", f.js(HEARD)
     f.no_sideways("the start, the sound in sight")
     f.shot("start-speaker")
 
     # Changed at the start, with the present one marked: it counts from the next flight, and nothing starts by it.
     f.run(f"{LISTEN}.click()")
-    f.wait("document.querySelector('[data-kite-route-choice=speakers]')?.ariaPressed === 'true'", what="the choice, speakers marked")
+    f.wait("document.querySelector('[data-kite-route-choice=speakers]')?.ariaChecked === 'true'", what="the choice, speakers marked")
     f.shot("listening")
     f.run("document.querySelector('[data-kite-route-choice=wired]').click()")
     f.wait(f"{PHASE} === 'ready' && {HEARD} === 'Headphones'", what="headphones, at the start")

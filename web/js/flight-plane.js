@@ -24,7 +24,7 @@ const between = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b +
 
 const PAPER = 0xf6ead3;
 const ACCENT = 0xd9583b;
-const PLANE = 1.4; // the plane's size
+const PLANE = 1.4; // the plane's size, and what's below is by it: on a wide picture all of it is drawn larger (`size`; flight-frame.js, viewOf)
 const LINKS = 28; // of its streamer
 const SEGMENT = 0.115;
 const FLOW = 5.8; // units a second that what's sung runs down it: a vibrato's waves are about a unit long, three along the tail, and the slow ones under them as long as it is
@@ -219,10 +219,12 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
         geometry.computeVertexNormals();
     }
 
+    let size = 1;
+    const all = new Set(); // what's to be done in each for another
     function make({ tint = null, light = false, side = 0 } = {}) {
         const colors = { uPaper: { value: hex(PAPER) }, uAccent: { value: hex(ACCENT) }, uFlex: { value: new THREE.Vector3() } };
         const mesh = new THREE.Mesh(geometry, keep(planeMaterial(U, colors)));
-        mesh.scale.setScalar(PLANE);
+        mesh.scale.setScalar(PLANE * size);
         mesh.renderOrder = 7;
 
         // Its streamer: a strip of painted paper flecks from the tail, a little longer with each catch, shorter with a miss.
@@ -260,6 +262,11 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
         let air = flightAir({ still, roll });
         let sway = 0;
         const towed = flightRibbon(links, { every });
+        towed.size = size;
+        const resized = () => {
+            mesh.scale.setScalar(PLANE * size);
+            towed.size = size;
+        };
         const foot = new THREE.Vector3(); // where the streamer is tied
         const nose = new THREE.Vector3();
         const seen = new THREE.Vector3();
@@ -355,7 +362,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
             trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, needs = 0, clear: away = 0, within = null, camera, view = null }) {
                 const clear = Math.sign(away);
                 plane.tied(foot);
-                nose.set(0, 0, -0.95).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position);
+                nose.set(0, 0, -0.95).multiplyScalar(PLANE * size).applyEuler(mesh.rotation).add(mesh.position);
                 const eye = camera.position;
                 const shown = (eye.z - foot.z) / Math.max(1, eye.z - nose.z); // the nose, drawn at the tail's own distance
                 const wings = { turn: mesh.rotation.z, high: (nose.y - eye.y) * shown - (foot.y - eye.y) };
@@ -379,7 +386,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 let waves = 0; // 0 to 1: how much of a wave there is anywhere along it
                 if (wave && !still) {
                     // To its side as it's seen, the same side from one moment to the next, or the wave would jump over.
-                    const step = SEGMENT * every * (1 + 0.35 * pull);
+                    const step = SEGMENT * every * (1 + 0.35 * pull); // at a size of 1, as all that's worked out along it
                     let [ax, ay] = across[0];
                     links.forEach((_, i) => {
                         const [a, b] = [at(Math.max(0, i - 1)), at(Math.min(count - 1, i + 1))];
@@ -391,7 +398,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                         [ax, ay] = [ax / one, ay / one];
                         across[i][0] = ax;
                         across[i][1] = ay;
-                        across[i][2] = Math.min(1, 0.12 + (long / (step * (i && i < count - 1 ? 2 : 1))) * 1.1); // seen short, a full swing would be a scribble
+                        across[i][2] = Math.min(1, 0.12 + (long / size / (step * (i && i < count - 1 ? 2 : 1))) * 1.1); // seen short, a full swing would be a scribble
                     });
                     for (let i = 1; i < dots; i++) {
                         const back = (i / finer) * step;
@@ -404,7 +411,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                         const [here, there] = [across[one], across[one + 1]];
                         const tied = Math.min(1, back / 0.45);
                         const loose = Math.min(1, back / 2.2);
-                        const far = (SWAY * Math.tanh(swing / FULL) * tied * tied * (3 - 2 * tied) + WIDE * flow * loose * (2 - loose)) * (here[2] * (1 - t) + there[2] * t);
+                        const far = (SWAY * Math.tanh(swing / FULL) * tied * tied * (3 - 2 * tied) + WIDE * flow * loose * (2 - loose)) * size * (here[2] * (1 - t) + there[2] * t);
                         moved[i] = [(here[0] * (1 - t) + there[0] * t) * far, (here[1] * (1 - t) + there[1] * t) * far];
                         drawnAt[i][0] += moved[i][0];
                         drawnAt[i][1] += moved[i][1];
@@ -427,7 +434,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                         const p = drawnAt[i];
                         const w = off(p);
                         const now = seenAt(p);
-                        const half = (0.11 * m[0]) / w; // its own half width
+                        const half = (0.11 * size * m[0]) / w; // its own half width
                         const way = now < tied ? -1 : 1;
                         const most = way < 0 ? Math.max(0, tied - (within.from ?? -9) - half) : Math.max(0, within.x - half - tied); // how far it may go, that way
                         const far = Math.abs(now - tied);
@@ -441,7 +448,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 if (view) keptIn(view, camera);
                 // Its width lies across its way as it's seen, or on a curve it would be seen edge on; carried from point to point, so it never twists.
                 let [ax, ay] = [1, 0];
-                const apart = ((SEGMENT * every) / finer) * 2;
+                const apart = ((SEGMENT * every) / finer) * 2 * size;
                 const soon = 1 - (0.3 - 0.29 * waves) ** (1 / finer); // at once on a voice's wave: slow to turn, it would be a thread on every other slope
                 for (let i = 0; i < dots; i++) {
                     const [a, b, p] = [drawnAt[Math.max(0, i - 1)], drawnAt[Math.min(dots - 1, i + 1)], drawnAt[i]];
@@ -452,7 +459,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                     [ax, ay] = [ax + ((y * way) / (long || 1) - ax) * much * soon, ay + ((-x * way) / (long || 1) - ay) * much * soon];
                     const one = Math.hypot(ax, ay) || 1;
                     [ax, ay] = [ax / one, ay / one];
-                    const width = (0.085 + 0.02 * full) * (1 - ((i / finer) * every * 0.55) / LINKS);
+                    const width = size * (0.085 + 0.02 * full) * (1 - ((i / finer) * every * 0.55) / LINKS);
                     positions.set([p[0] - ax * width, p[1] - ay * width, p[2], p[0] + ax * width, p[1] + ay * width, p[2]], i * 6);
                 }
                 ribbonGeometry.attributes.position.needsUpdate = true;
@@ -469,7 +476,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 return at.set(a[0] + (b[0] - a[0]) * (x - i), a[1] + (b[1] - a[1]) * (x - i), a[2] + (b[2] - a[2]) * (x - i));
             },
             /** Where its streamer is tied, into `at`. */
-            tied: (at) => at.set(0, -0.02, 0.42).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position),
+            tied: (at) => at.set(0, -0.02, 0.42).multiplyScalar(PLANE * size).applyEuler(mesh.rotation).add(mesh.position),
 
             /** Through a ring: its air lifts the nose and the wings a little. */
             caught() {
@@ -507,13 +514,23 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
             },
 
             dispose() {
+                all.delete(resized);
                 scene.remove(mesh, ribbon);
                 [mesh.material, ribbonMat, ribbonGeometry].forEach((thing) => thing.dispose());
             },
         };
+        all.add(resized);
         if (tint !== null) plane.tint(tint);
         return plane;
     }
 
-    return { make };
+    return {
+        make,
+        /** How much larger they're drawn, streamers and all, till they fly home (flight-frame.js, viewOf). */
+        set size(to) {
+            if (to === size) return;
+            size = to;
+            all.forEach((resized) => resized());
+        },
+    };
 }

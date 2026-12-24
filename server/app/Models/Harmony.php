@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
  * @property string|null $part_name
  * @property string $change_id
  * @property string $title
+ * @property string|null $sung_by the name shown for its sharer on this share only; '' when they chose their account's, null when never asked
  * @property string $visibility
  * @property string $status
  * @property string|null $failure
@@ -105,6 +106,22 @@ final class Harmony extends Model
     public const HIDDEN_ADMIN = 'admin';
 
     protected $table = 'harmonies';
+
+    /** The sharer's name for this share alone, or null when it's their account's. */
+    public function nickname(): ?string
+    {
+        $name = (string) ($this->getAttributes()['sung_by'] ?? '');
+
+        return $name !== '' ? $name : null;
+    }
+
+    /** "Sung by" as it's kept: '' for nothing typed or the account's own name, so that name follows the account (and Hide profile). */
+    public static function sungBy(?string $typed, User $sharer): string
+    {
+        $name = trim((string) $typed);
+
+        return $name === trim($sharer->name) ? '' : $name;
+    }
 
     protected $fillable = [
         'title',

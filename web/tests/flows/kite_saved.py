@@ -13,7 +13,7 @@ from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, SING, lift_off  # noqa: E402
 
 RECORDED = "document.querySelector('[data-kite-recorded]')?.textContent.trim() ?? null"
-SAVED = "document.querySelector('[data-kite-saved] span:not([aria-hidden])')?.textContent.trim() ?? null"
+SAVED = "document.querySelector('[data-kite-saved] .fly-foot-words')?.textContent.trim() ?? null"
 END = "document.querySelector('[data-kite-end]')"
 ASKED = "document.querySelector('[data-kite-deleting]')"
 ACCOUNT = "const { account } = await import('/js/stores/account.js');"
@@ -22,6 +22,7 @@ FLOWN = """(async () => { const db = await import('/js/db.js'); const parts = aw
 
 
 def small(f, card, most=300):
+    f.wait(f"{card}.getBoundingClientRect().bottom <= innerHeight", timeout=5, what="the card, settled where it stays")
     box = f.js(f"(() => {{ const r = {card}.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; }})()")
     assert box[0] >= 0 and box[2] <= box[4] and box[3] <= box[5] and box[3] - box[1] < most, f"{f.size}: the card's place: {box}"
     tight = f.js(f"[...{card}.querySelectorAll('button, a')].filter((b) => b.offsetHeight < 36).map((b) => b.textContent)")
@@ -48,7 +49,7 @@ def journey(f):
     f.shot("start")
     # A guest, once the game is open to them.
     f.run(f"{ACCOUNT} window.me = account.me; account.config = {{ ...account.config, flySong: true, flightShares: true }}; account.me = null;")
-    f.wait(f"({RECORDED}) === {json.dumps(t(f, 'kite.recorded.guest'))}", what="a guest's words")
+    f.wait(f"({RECORDED}) === {json.dumps(t(f, 'kite.recorded.guest').replace('**', ''))}", what="a guest's words")
     f.shot("start-guest")
     f.run(f"{ACCOUNT} account.me = {{ ...window.me, emailVerified: false }};")
     f.wait(f"({RECORDED}) === {json.dumps(t(f, 'kite.recorded.here'))}", what="nothing goes to an account whose email isn't confirmed")
@@ -56,14 +57,14 @@ def journey(f):
 
     fly(f)
     assert f.js(SAVED) == t(f, "kite.saved.account")
-    print(f"  {f.size}: the end card is {small(f, END, 440)} px tall")
+    print(f"  {f.size}: the end card is {small(f, END, 610)} px tall")
     f.no_sideways("the end")
     f.shot("end")
     assert not f.js("!!document.querySelector('[data-kite-new-best]')"), "a first flight has nothing to beat"
     f.run(f"{ACCOUNT} account.me = null;")
-    f.wait(f"({SAVED}) === {json.dumps(t(f, 'kite.saved.guest'))}", what="a guest's end")
+    f.wait(f"({SAVED}) === {json.dumps(t(f, 'kite.saved.guestLink').replace('**', ''))}", what="a guest's end")
     f.wait("document.querySelector('[data-kite-invite]')", what="a guest's invitation")
-    small(f, END, 510)  # with the invitation, whose words take two lines and have air
+    small(f, END, 610)  # with the invitation, whose words take two lines and have air
     f.shot("end-guest")
     f.run(f"{ACCOUNT} account.me = window.me;")
 

@@ -17,7 +17,8 @@ SONG = f"{ROOT}?.dataset.kiteSongId"
 KEPT = "JSON.parse(localStorage.getItem('stackapella.flight') ?? '{}')"
 HEARD = "(async () => { const { session } = await import('/js/stores/session.js'); return { heard: session.guideHeard, on: session.hearing.recordGuide, level: session.hearing.guideLevel }; })()"
 TAKE = "(async () => { const { session } = await import('/js/stores/session.js'); const part = session.parts.find((p) => p.flownTakes?.length); return part && [part.takeId, part.frames, part.keptTakes?.length ?? 0].join(); })()"
-WAYS = "[...document.querySelectorAll('[data-kite-end] [data-kite-ways] > *')].map((b) => [b.textContent.trim(), b.getAttribute('aria-label')])"
+WAYS = "[...document.querySelectorAll('[data-kite-end] [data-kite-ways] > *')].map((b) => b.textContent.trim())"
+NEXT = "[...document.querySelectorAll('[data-kite-end] [data-fly-next]')].map((row) => [row.querySelector('.fly-next-name').textContent.trim(), row.querySelector('.fly-next-what')?.textContent.trim() ?? '', row.querySelector('button, a')?.textContent.trim()])"
 
 
 def sing(f, off):
@@ -71,10 +72,11 @@ def journey(f):
     assert early.count("t") >= 0.6 * len(early), f"flat, the first lines' rings are caught: {states}"
     f.wait("document.querySelector('[data-kite-fly-line]:not(:disabled)')", timeout=20, what="the line to fly again")
     ways = f.js(WAYS)
-    assert [name for name, _ in ways] == ["Fly again", "Fly Amazing Grace", "Fly one line again"], ways
-    # Which line it is, is in the name a screen reader says.
-    assert (ways[2][1] or "").startswith("Fly one line again: ") and len(ways[2][1]) > len("Fly one line again: "), ways
-    assert f.js("document.querySelector('[data-kite-end] [data-kite-delete]').textContent.trim()") == "Delete", "the way to be rid of the recording"
+    assert ways == ["Fly again", "Another song"], ways
+    # One next step, never two: the line that needs it, and which it is.
+    after = f.js(NEXT)
+    assert len(after) == 1 and after[0][0] == "Next: fly one line again" and len(after[0][1]) > 5 and after[0][2] == "Fly that line", after
+    assert f.js("document.querySelector('[data-kite-end] [data-kite-delete]').textContent.trim()") == "Delete recording", "the way to be rid of the recording"
     f.no_sideways("the end")
     f.shot("end-with-a-line")
     result = f.js("document.querySelector('[data-kite-result]').textContent")
@@ -103,9 +105,14 @@ def journey(f):
     f.wait("document.querySelector('[data-kite-end]')", what="the flight's own end card")
     assert f.js("document.querySelector('[data-kite-result]').textContent") == result and f.js("!!document.querySelector('[data-kite-watch]:not(:disabled)')"), "the flight as it was, still to be watched"
 
-    # On to the next song, by its name; a speaker is silent.
+    # On to another song, by its tile; a speaker is silent.
     f.run("(await import('/js/audio.js')).chooseRoute('speakers')")
-    f.run("document.querySelector('[data-kite-next]').click()")
+    f.run("document.querySelector('[data-kite-another]').click()")
+    f.wait("document.querySelector('[data-flight-four]')", what="the four songs")
+    f.wait(f"[...document.querySelectorAll('[data-flight-four] [data-flight-rings]')].every((said) => /^[0-9]+ rings . [0-9]:[0-9]{{2}}$/.test(said.textContent))", timeout=20, what="how much there is to fly of each")
+    f.run(f"document.querySelector('[data-flight-pick={second}]').click()")
+    f.wait(f"!document.querySelector('[data-flight-picker]') && {SONG} === '{second}'", timeout=30, what="the start, with that song")
+    f.run("document.querySelector('[data-kite-start-button]').click()")
     f.wait(f"{PHASE} === 'tone' && {SONG} === '{second}'", timeout=60, what="Amazing Grace, waiting for a note")
     f.run(TONE)
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what="the count-in")

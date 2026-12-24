@@ -76,6 +76,22 @@ test('flight, a note that hangs, as drawn: still there once it is caught, gold w
     assert(rest.length > 0 && rest.every((gold) => gold === 0) && notes.heads.length === 1, `gone, and only the next one waits: ${JSON.stringify(rest)}`);
 });
 
+test('flight held: as it is seen, the ring has a plane on its note in its middle, high and low and on the way out', () => {
+    const course = song([[0, 2, 60], [3, 1, 67]]);
+    const eye = new THREE.PerspectiveCamera(60, 390 / 844, 0.1, 100);
+    eye.position.set(1, 4, 9);
+    eye.updateMatrixWorld();
+    for (const height of [-3, 0, 4, 9]) {
+        const scene = new THREE.Scene();
+        const light = flightHeld({ uNight: { value: 0 }, uDusk: { value: 0 } }, { scene, keep: (one) => one, round: true });
+        const hold = { note: course.notes[0], midi: 60, sits: 0, good: 1, on: 1, held: 0, grown: 0, left: 1, ended: null };
+        const at = new THREE.Vector3(-0.5, height, 0);
+        const off = () => light.at().clone().project(eye).sub(at.clone().project(eye));
+        for (let frame = 0; frame < 30; frame += 1) light.update(hold, { at, yOf: () => height, radius: 1, eye: eye.position, facing: eye.quaternion, next: null, beat: frame / 60, pace: 1, wave: { on: 0, swing: 0, level: null }, time: timeOf(course, 0, frame / 60), dt: 1 / 60 });
+        assert(Math.hypot(off().x, off().y) < 1e-6 && off().z > 0, `at ${height} it is off by ${off().x}, ${off().y}, and beyond it: ${off().z}`);
+    }
+});
+
 test('flight held: the ring is painted round as its note goes by, closes in the frame the note is gone, and never spins for a short one', () => {
     const drawn = (long, stops = Infinity) => {
         const course = song([[0, long, 60], [long + 1, 1, 67]]);

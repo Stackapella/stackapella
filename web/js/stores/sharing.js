@@ -39,7 +39,7 @@ async function inAccount(projectId) {
 // harmony on the server, never a second one.
 let last = null;
 
-export async function shareProject({ title, visibility = 'unlisted', partId = null, room = 'small', replaces = null, flight = null }, onStep = () => {}) {
+export async function shareProject({ title, visibility = 'unlisted', partId = null, room = 'small', replaces = null, flight = null, sungBy = '' }, onStep = () => {}) {
     const projectId = session.project.id;
     onStep('saving');
     // Sharing sends the mix: offline it says so, not that the song isn't saved (it may well be).
@@ -57,7 +57,7 @@ export async function shareProject({ title, visibility = 'unlisted', partId = nu
     const wav = encodeWav(mix.channels, mix.sampleRate, { aiMark: mix.ai ? aiMark() : null });
     onStep('sending');
     const sha256 = hex(await crypto.subtle.digest('SHA-256', await wav.arrayBuffer()));
-    const asked = JSON.stringify({ projectId, partId, title: title.trim(), visibility, sha256, replaces });
+    const asked = JSON.stringify({ projectId, partId, title: title.trim(), visibility, sha256, replaces, ...(flight ? { sungBy } : {}) });
     if (last?.asked !== asked) last = { asked, changeId: crypto.randomUUID() };
     const body = {
         changeId: last.changeId,
@@ -77,7 +77,7 @@ export async function shareProject({ title, visibility = 'unlisted', partId = nu
         // Their own whole-song take as the lead (You + choir): the server takes the share down if the take is deleted.
         ...(session.project.choir?.lead ? { realVoice: ['take'] } : {}),
         tracks: mix.tracks,
-        ...(flight ? { flight: flight.data } : {}),
+        ...(flight ? { flight: flight.data, sungBy: sungBy.slice(0, 80) } : {}), // the name on this link alone; empty is the account's
         // Update that link (Hillel's bug, 2026-11-22: a link used again kept its old mix): the same share, the mix as heard now.
         ...(replaces ? { replaces } : {}),
     };

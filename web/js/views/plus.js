@@ -11,7 +11,6 @@
 import { ContactLink } from '../components/contact-link.js';
 import { AccountWall } from '../components/account-wall.js';
 import { AppScreen } from '../components/page.js';
-import { ApiError } from '../api.js';
 import { formatDate, formatNumber, t, tk } from '../i18n.js';
 import { goBack, navigate, route } from '../router.js';
 import { account, selfHosted } from '../stores/account.js';
@@ -19,6 +18,7 @@ import { teams } from '../teams.js';
 import { ownChoirOn } from '../own-choir.js';
 import { checkout, clearStripeLink, guessCurrency, isPlus, loadBilling, loadPrices, plan, portal, stripeLink, tracksSold } from '../stores/plan.js';
 import { PLUS_FROMS, count } from '../usage.js';
+import { consentWords, moneyIn, priceIn, refusal, savingIn } from '../plus-prices.js';
 import { earlyFeatures } from '../components/early-access.js';
 import { StripeLink } from '../components/stripe-link.js';
 import { Notice } from '../components/form.js';
@@ -134,7 +134,8 @@ const STATUS = { trialing: tk('plus.status.trialing'), active: tk('plus.status.a
 
 export const PlusView = {
     components: { ContactLink, AccountWall, AppScreen, Notice, Icon, StripeLink },
-    data: () => ({ interval: 'year', currency: guessCurrency(), busy: false, notice: null, failed: false, everything: false, next: keptNext(), consent: false, consentAsked: false,
+    data: () => ({ interval: new URLSearchParams(location.search).get('plan') === 'month' ? 'month' : 'year', // the plan picked on a flight's sheet (components/flight-plus.js), else yearly
+        currency: guessCurrency(), busy: false, notice: null, failed: false, everything: false, next: keptNext(), consent: false, consentAsked: false,
         from: cameFrom(),
         counted: false, // this opening counted (plus_page_shown)
         unpaid: new URLSearchParams(location.search).get('checkout') === 'cancelled', // they say they didn't pay: the price, never Confirming
@@ -255,10 +256,7 @@ export const PlusView = {
         consentNeeded() {
             return this.consentAsked || !!plan.prices?.startNowConsent;
         },
-        /** Its words: the server's, versioned (it records which); the same approved words here until they're served. */
-        consentWords() {
-            return plan.prices?.startNowWords?.text || t('plus.startNow');
-        },
+        consentWords: () => consentWords(),
         teamsOn: () => teams.on,
         billing: () => plan.billing,
         /** Plus's numbers, from the server's config (auth.config plusLimits; an older server: none, the lines without them). */
@@ -314,9 +312,7 @@ export const PlusView = {
         },
         /** Yearly's saving over twelve months of Monthly, in the currency shown. */
         saving() {
-            const year = this.priceOf('year')?.amountCents;
-            const month = this.priceOf('month')?.amountCents;
-            return year && month ? Math.round((1 - year / (12 * month)) * 100) : 0;
+            return savingIn(this.currency);
         },
         /** The button says what you're buying: "Get Plus · $39.99/year". */
         buyLabel() {
@@ -426,10 +422,10 @@ export const PlusView = {
             navigate(path);
         },
         priceOf(interval) {
-            return plan.prices?.prices.find((p) => p.interval === interval && p.currency === this.currency) ?? null;
+            return priceIn(interval, this.currency);
         },
         money(cents) {
-            return formatNumber(Math.floor(cents) / 100, { style: 'currency', currency: this.currency.toUpperCase() });
+            return moneyIn(cents, this.currency);
         },
         chooseAgain() {
             if (stripeLink.at !== 'plus') return;
@@ -476,14 +472,3 @@ export const PlusView = {
         },
     },
 };
-
-function refusal(error, failed = t('plus.failed')) {
-    if (!(error instanceof ApiError)) return failed;
-    if (error.code === 'email_unverified') return t('plus.verifyFirst');
-    if (error.code === 'already_plus') return t('plus.alreadyPlus');
-    if (error.code === 'paused') return t('plus.paused');
-    if (error.code === 'no_subscription') return t('plus.noSubscription');
-    if (error.code === 'rate_limited') return t('auth.error.wait');
-    if (error.code === 'offline') return t('common.offline');
-    return failed;
-}

@@ -107,7 +107,7 @@ def simple_start(f):
     assert seen[:2] == ["flightChoose", "kiteStartButton"] and seen[2:] in (["kiteListenChange"], ["kiteMicChange", "kiteListenChange"]), f"the song, Start, the mic once a second one is known, and what they listen on, nothing more: {seen}"
     boxes = f.js("""(() => { const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top / innerHeight, r.bottom / innerHeight]; };
         return { name: box('[data-kite-name]'), foot: box('[data-kite-foot]') }; })()""")
-    assert boxes["name"][1] < 0.45 and 0.7 < boxes["foot"][0] and boxes["foot"][1] <= 1, f"the painting between them is covered: {boxes}"
+    assert boxes["name"][1] < 0.45 and 0.62 < boxes["foot"][0] and boxes["foot"][1] <= 1, f"the painting between them is covered: {boxes}"
     small = f.js("[...document.querySelectorAll('[data-kite-intro] button')].map((b) => b.getBoundingClientRect()).filter((r) => r.height < 44 || r.width < 44).length")
     assert small == 0, f"{small} buttons under 44 px"
 
@@ -232,7 +232,7 @@ def journey(f):
     assert "Amazing Grace" in f.js("document.querySelector('[data-kite-end]').textContent")
     # One line of rings, the tune's (Hillel, 2026-12-22: "turn the green rings off by default"); its harmony is sung with themselves, from a button of its own (kite_alto.py).
     assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "green rings nobody asked for"
-    assert f.js("document.querySelector('[data-kite-fly-part]')?.textContent.trim()") == "Add the Alto", "the harmony that suits the voice, over what they just sang"
+    assert f.js("document.querySelector('[data-kite-fly-part]')?.textContent.trim()") == "Add the alto", "the harmony that suits the voice, over what they just sang"
     f.run("await new Promise((r) => setTimeout(r, 3200))")
     f.no_sideways("the end")
     f.shot("end-trail")

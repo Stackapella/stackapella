@@ -21,19 +21,24 @@ test('flight film: Plus leads back to this flight, Share open, whatever the addr
         const back = new URL(ShareSheet.methods.backWith.call({ flight: { back: '/fly-the-song?flown=abc' } }, reason), location.origin);
         assert(back.pathname === '/fly-the-song' && back.searchParams.get('flown') === 'abc' && back.searchParams.has('share') && back.searchParams.get('plus') === reason, back.href);
     }
-    const nexts = [...ShareSheet.template.matchAll(/<PlusMoment [^]*?:next="([^"]+)"/g)].map((found) => found[1]);
+    const nexts = [...ShareSheet.template.matchAll(/<FlightPlus [^]*?:next="([^"]+)"/g)].map((found) => found[1]);
     assert(nexts.length === 2 && nexts.every((next) => next.includes('backWith(')), nexts.join(' | '));
 });
 
-test('flight share: its title is as typed or the song\'s, and a hidden profile is named as its page names it', () => {
-    const { shownName, sharerName } = ShareSheet.computed;
+test('flight share: its title is as typed or the song\'s, and who sang it is as typed for this link, or as its page names the account', () => {
+    const { shownName, sharerName, ownName, singer } = ShareSheet.computed;
+    const named = (by, before = null) => { const vm = { by, before, get singer() { return singer.get.call(vm); }, get ownName() { return ownName(); } }; return [vm.singer, sharerName.call(vm)]; };
     assert(shownName.call({ name: '  For Nana ', songTitle: 'Twinkle' }) === 'For Nana' && shownName.call({ name: '   ', songTitle: 'Twinkle' }) === 'Twinkle', 'the title');
     const was = account.me;
     try {
         account.me = { name: 'Ana', hideProfile: false };
-        assert(sharerName() === 'Ana', sharerName());
+        assert(named(null).join() === 'Ana,Ana', 'their own name to begin with');
+        assert(named(' Captain Kite ')[1] === 'Captain Kite' && named('  ')[1] === 'Ana', 'a nickname, and nothing typed');
+        assert(named(null, { sungBy: 'Kite' }).join() === 'Kite,Kite' && named('Ana', { sungBy: 'Kite' })[1] === 'Ana', 'an earlier link\'s name, until another is typed');
         account.me = { name: 'Ana', hideProfile: true };
-        assert(sharerName() !== 'Ana' && sharerName().length > 0, 'a hidden name was shown');
+        const [field, shown] = named(null);
+        assert(field === '' && shown !== 'Ana' && shown.length > 0 && named('Ana')[1] === shown, 'a hidden name was shown');
+        assert(named('Kite')[1] === 'Kite', 'a nickname is theirs to show');
     } finally {
         account.me = was;
     }

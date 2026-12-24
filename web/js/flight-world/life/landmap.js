@@ -7,7 +7,7 @@ import * as THREE from 'three';
 const STEPS = 96;
 const WIDE = 104; // units across it knows, 52 either side
 
-/** Bakes the map: R height, G the shore (over 0 is land), B flowers, A 1 a patchwork of fields, 2 rows, by how much. */
+/** Bakes the map: R height without a gorge's walls, G the shore (over 0 is land), B flowers, A 1 a patchwork of fields, 2 rows, by how much. */
 export function landMap(U, { lay, course, BEAT, before, after, phone, keep, opening = null }) {
     const across = phone ? 64 : 104;
     const ROW = phone ? 3 : 2.2; // units between its rows
@@ -23,8 +23,10 @@ export function landMap(U, { lay, course, BEAT, before, after, phone, keep, open
             const k = (r * across + i) * 4;
             data[k + 2] = half(sea > 0.5 ? 0 : flowers);
             data[k + 3] = half(planted > 0.5 ? 1 + planted : fields);
-            data[k] = half(lay.height(x, beat));
-            data[k + 1] = half(lay.walls(x, beat) > 0.8 ? 0.4 : Math.max(-30, Math.min(30, lay.shore(x, beat)))); // no grass on a gorge's walls: from far off they aren't there yet
+            // No grass on a gorge's walls, and none half way up them where the map runs from one step to the next: from far off they aren't there yet, and it would hang in the sky.
+            const walls = lay.walls(x, beat);
+            data[k] = half(lay.height(x, beat) - walls);
+            data[k + 1] = half(walls > 0.8 ? 0.4 : Math.max(-30, Math.min(30, lay.shore(x, beat))));
         }
     }
     // The first picture's stream is narrower than the map can hold: its middle and half its width at each step along it.

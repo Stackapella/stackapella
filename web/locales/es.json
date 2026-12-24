@@ -4161,7 +4161,17 @@
         },
         "launchPriceWhy": "No subirá mientras sigas con la suscripción.",
         "notIncluded": "No incluido",
-        "footnotePlans": "En un grupo de coro con plan, el plan cubre las pistas de estudio de ese grupo. Plus es para tu propio trabajo."
+        "footnotePlans": "En un grupo de coro con plan, el plan cubre las pistas de estudio de ese grupo. Plus es para tu propio trabajo.",
+        "choose": "Elige un plan",
+        "flight": {
+            "year": "{price} al año",
+            "month": "{price} al mes",
+            "worksOut": "Sale a {price} al mes",
+            "monthly": "Se paga cada mes",
+            "save": "Ahorra un {percent}",
+            "buyYear": "Hazte Plus por {price} al año",
+            "buyMonth": "Hazte Plus por {price} al mes"
+        }
     },
     "reminders": {
         "title": "Recordatorios de práctica",
@@ -8214,7 +8224,7 @@
         "kept": "Ese vuelo se cortó. Lo que cantaste está guardado.",
         "recorded": {
             "account": "Lo que cantas se graba y se guarda en privado en tu cuenta.",
-            "guest": "Lo que cantas se graba y se queda en este dispositivo hasta que inicies sesión.",
+            "guest": "Lo que cantas se graba y se queda en este dispositivo. **Inicia sesión** para guardarlo en privado en tu cuenta.",
             "here": "Lo que cantas se graba y se guarda en este dispositivo."
         },
         "layers": {
@@ -8226,8 +8236,8 @@
             "singPart": "Canta la voz de {part} a dúo contigo",
             "addPart": "Añade la voz de {part}",
             "speaker": "Con altavoz, tu último vuelo te acompaña en silencio. Al final lo oyes todo junto.",
-            "speakerEnd": "Con altavoz, oirás las dos voces al final.",
-            "listen": "Con auriculares oyes tu último vuelo mientras cantas. Con altavoz, oyes las dos voces al final.",
+            "speakerEnd": "Con altavoz, oirás ambas al final.",
+            "listen": "Lo mejor son los auriculares: oyes tu último vuelo mientras cantas. Con altavoz, oirás las dos voces al final.",
             "startOver": "Empezar de nuevo por tu cuenta",
             "part": "Voz {n}",
             "end": "Cantaste {song} a varias voces",
@@ -8244,7 +8254,6 @@
             "redoFree": "Repetir la última voz",
             "addThird": "Añadir una tercera voz",
             "addFourth": "Añadir una cuarta voz",
-            "addAnother": "Añadir otra voz",
             "plus": "Dos voces son gratis. Con Plus, hasta cuatro."
         },
         "invite": {
@@ -8253,43 +8262,55 @@
             "later": "Ahora no"
         },
         "saved": {
-            "account": "Guardado en privado en tu cuenta.",
-            "guest": "Solo aquí hasta que inicies sesión.",
-            "guestLink": "Solo aquí hasta que **inicies sesión**.",
-            "here": "Guardado en este dispositivo.",
-            "link": "Compartido por enlace."
+            "account": "Guardado en privado en tu cuenta",
+            "guest": "En este dispositivo hasta que inicies sesión",
+            "guestLink": "En este dispositivo hasta que **inicies sesión**",
+            "here": "Guardado en este dispositivo",
+            "link": "Compartido con un enlace"
         },
         "delete": {
-            "name": "Eliminar",
-            "ask": "¿Eliminar este vuelo?",
-            "back": "Se van tu grabación y su puntuación. Puedes recuperarla en Eliminadas recientemente durante 30 días.",
-            "gone": "Se van tu grabación y su puntuación. Solo está en este dispositivo, así que no se puede recuperar.",
+            "name": "Eliminar grabación",
+            "ask": "¿Eliminar esta grabación?",
+            "back": "Puedes recuperarla en Eliminadas recientemente durante 30 días.",
+            "gone": "Solo está en este dispositivo, así que no se puede recuperar.",
             "link": "El enlace de este vuelo también deja de funcionar.",
             "voice": "La voz de IA hecha con ella se queda. Puedes borrarla en Ajustes.",
             "keep": "Conservarlo",
-            "it": "Eliminarlo",
+            "it": "Eliminar",
             "done": "Ese vuelo se eliminó."
         },
         "songs": {
-            "all": "Todas las canciones",
+            "all": "Ver {count, plural, one {# canción} other {las # canciones}}",
             "more": "Todas las canciones de la biblioteca se abren con una **cuenta gratis**.",
             "title": "Elige una canción",
             "change": "Cambiar de canción",
             "search": "Buscar canciones",
             "none": "No hay ninguna canción con ese nombre.",
             "failed": "Esa canción no se abrió. Inténtalo de nuevo o elige otra.",
-            "opening": "Abriendo"
+            "opening": "Abriendo",
+            "why": "Elige una y vuelves directamente al inicio.",
+            "selected": "Elegida",
+            "new": "Aún sin volar"
         },
         "route": {
             "ask": "¿Auriculares o altavoz?",
-            "why": "Lo mejor son los auriculares: oyes la música mientras cantas. Con altavoz se detiene, para que el micrófono solo te oiga a ti."
+            "why": "Lo mejor son los auriculares: la música sigue sonando mientras cantas.",
+            "title": "¿Con qué escuchas?",
+            "current": "Opción actual",
+            "later": "Puedes cambiarlo cuando quieras en la pantalla de inicio.",
+            "wired": "La música sigue sonando mientras cantas.",
+            "bluetoothName": "Auriculares Bluetooth",
+            "bluetooth": "La música sigue sonando, pero te llega un poco tarde.",
+            "speakers": "La música se para mientras cantas, y el micro solo te oye a ti.",
+            "fromHere": "La canción sigue así desde aquí.",
+            "best": "Lo mejor"
         },
         "toStart": "Volver al inicio",
         "sound": {
-            "mic": "Micrófono:",
-            "listen": "Escuchas por:",
             "headphones": "Auriculares",
-            "speaker": "Altavoz",
+            "micIs": "Micrófono",
+            "on": "Escuchas por",
+            "speakers": "Altavoz",
             "best": "Mejor con auriculares: oyes la música al cantar"
         },
         "tone": {
@@ -8340,8 +8361,6 @@
         "end": {
             "stars": "{stars} de {rings} aros",
             "newBest": "Nuevo récord",
-            "learn": "Aprende una armonía",
-            "harmonyLearn": "Aprende la voz de {part}",
             "share": "Compartir",
             "shared": "Compartido",
             "again": "Volar otra vez",
@@ -8349,9 +8368,7 @@
             "another": "Otra canción",
             "watch": "Ver y escuchar",
             "voice": "Cantaste junto a {name}.",
-            "voiceUnnamed": "Cantaste junto a una de nuestras voces.",
-            "flySong": "Volar {song}",
-            "flyThatLine": "Volar un verso otra vez"
+            "voiceUnnamed": "Cantaste junto a una de nuestras voces."
         },
         "line": {
             "again": "Volar este verso otra vez",
@@ -8365,7 +8382,7 @@
             "done": "Tu vuelo está listo para compartir.",
             "title": "Canté {song}",
             "text": "Canté {song}: {stars} de {rings} aros.",
-            "anyone": "Cualquiera que tenga el enlace puede oírte cantar y ver tu vuelo. No aparece en listas ni en buscadores, y puedes dejar de compartir cuando quieras.",
+            "anyone": "Cualquiera que tenga el enlace puede oírte cantar y ver tu vuelo.",
             "name": "Título",
             "badgeHint": "Aparece junto a tu nombre en cada canción que compartes",
             "friendsSee": "Lo que verá quien lo abra",
@@ -8375,18 +8392,29 @@
             "before": "Compartiste esta canción el {date}.",
             "beforeWhat": "Actualiza ese enlace y quien lo tenga oirá este vuelo.",
             "newLink": "Crear otro enlace",
-            "justVideo": "Solo guardar el video, sin enlace",
+            "justVideo": "Mejor guardar el video",
             "backToLink": "Volver al enlace",
             "making": "Creando tu enlace...",
             "singAlong": "Deja que tus amigos canten contigo",
-            "singAlongOn": "Tus amigos pueden cantar contigo desde este enlace.",
             "singAlongPlus": "Tus amigos abren tu enlace y cantan con tu vuelo. Es gratis para ellos, sin cuenta.",
             "singAlongPlusAccount": "Tus amigos abren tu enlace y cantan con tu vuelo. Es gratis para ellos.",
             "post": "Volé un avión de papel con mi voz, cantando {title}. Mira y escucha:",
             "moreWays": "Más formas de compartir",
             "guest": "Envía tu vuelo a alguien",
             "guestWhat": "Te oirá cantar y verá volar tu avión. Con una cuenta gratis, el enlace sigue siendo tuyo.",
-            "guestFilm": "Tu primer video también es gratis."
+            "guestFilm": "Tu primer video también es gratis.",
+            "yours": "Comparte tu vuelo",
+            "by": "Cantada por",
+            "names": "Los dos aparecen en la página que abren tus amigos. Usa un apodo si quieres.",
+            "namesShort": "Usa un apodo si quieres. Cualquiera que tenga el enlace puede oírte cantar y ver tu vuelo.",
+            "unlisted": "No aparece en listas ni en buscadores.",
+            "anyTime": "Puedes dejar de compartir cuando quieras.",
+            "seeLink": "Ver ese enlace",
+            "copied": "Copiado",
+            "listen": "Cualquiera que tenga el enlace puede oírlo y verlo.",
+            "listenAlong": "Cualquiera que tenga el enlace puede oírlo, verlo y cantar contigo.",
+            "sendWith": "Envíalo con",
+            "more": "Más"
         },
         "video": {
             "making": "Haciendo tu video. Deja esta página abierta.",
@@ -8395,8 +8423,12 @@
             "failed": "El video se detuvo antes de terminar y no se guardó. Tu vuelo está bien.",
             "ready": "Tu video está listo",
             "whole": "Tu vuelo entero con la letra, a la medida de TikTok, Reels y Shorts.",
-            "free": "El primero es gratis.",
-            "takes": "Tarda unos {time} y se hace en este dispositivo."
+            "takes": "Tarda unos {time}. Se hace en este dispositivo.",
+            "first": "El primero, gratis",
+            "plus": "Tu primer video de un vuelo fue gratis. Con Plus, todos tus vuelos pueden ser un video, para publicarlo donde quieras.",
+            "plusOnly": "Con Plus, todos tus vuelos pueden ser un video, para publicarlo donde quieras.",
+            "sized": "A la medida de TikTok, Reels y Shorts, con la letra en pantalla.",
+            "linkFree": "Compartir por enlace siempre es gratis."
         },
         "with": {
             "go": "Empezar la cuenta",
@@ -8406,7 +8438,7 @@
             "startHow": "Activa el micrófono",
             "start": "Volar con {name}",
             "alone": "Volar por tu cuenta",
-            "listen": "Con auriculares oyes a {name} mientras cantas. Con altavoz, oyes las dos voces al final.",
+            "listen": "Lo mejor son los auriculares: oyes a {name} mientras cantas. Con altavoz, oirás las dos voces al final.",
             "gone": "Ese vuelo ya no está, pero puedes volar este.",
             "paused": "El vuelo de {name} ahora es solo para escuchar. Puedes volar la canción por tu cuenta.",
             "pausedUnnamed": "Este vuelo ahora es solo para escuchar. Puedes volar la canción por tu cuenta.",
@@ -8443,7 +8475,6 @@
             "name": "Coro con IA",
             "with": "Con tu coro con IA",
             "band": "Banda",
-            "behind": "Qué suena detrás de ti",
             "offer": {
                 "name": "Añade un coro de ti",
                 "what": "Voces de IA como la tuya",
@@ -8490,6 +8521,52 @@
         "locked": "{song} **se abre con una cuenta gratis**. Esta puedes volarla ahora.",
         "lockedWatch": "Mira el vuelo que te enviaron",
         "unreachable": "Ahora mismo no llegamos al juego. Espera un momento y vuelve a intentarlo.",
-        "elsewhere": "Ese vuelo no está aquí. Un vuelo se queda en el navegador en el que se cantó."
+        "elsewhere": "Ese vuelo no está aquí. Un vuelo se queda en el navegador en el que se cantó.",
+        "fact": {
+            "rings": "{count, plural, one {# aro} other {# aros}}",
+            "both": "{rings} · {length}",
+            "best": "Tu récord: {stars} de {rings}",
+            "bestShort": "Récord: {stars} de {rings}",
+            "bestRings": "Tu récord: {stars} de {rings} aros"
+        },
+        "how": "Tu voz hace volar el avión. Las notas agudas suben, las graves bajan.",
+        "next": {
+            "part": "Ahora: añade la voz de {part}",
+            "partHow": "Haz armonía contigo.",
+            "partAlone": "Ahora: vuela la voz de {part}",
+            "partAloneHow": "La misma canción, en armonía.",
+            "line": "Ahora: vuela un verso otra vez",
+            "lineGo": "Volar ese verso",
+            "voice": "Ahora: añade otra voz",
+            "third": "Ahora: añade una tercera voz",
+            "fourth": "Ahora: añade una cuarta voz",
+            "voiceHow": "Hasta cuatro de tus voces vuelan juntas.",
+            "voiceGo": "Añadir una voz",
+            "learn": "Ahora: aprende la voz de {part}",
+            "learnAny": "Ahora: aprende una armonía",
+            "learnGo": "Aprender",
+            "otherRings": "Ahora: sigue los aros",
+            "otherFree": "Ahora: vuela libre",
+            "otherGo": "Probar",
+            "keepGo": "Guardarlo",
+            "choirGo": "Hacerlo",
+            "choirHear": "Oírlo",
+            "choirHow": "Canta detrás del vuelo para el que se hizo.",
+            "upToFour": "Hasta cuatro voces con Plus.",
+            "round": "Ahora: cántala en canon",
+            "roundGo": "Cantar el canon"
+        },
+        "air": {
+            "exit": "Salir",
+            "ring": "aro {at} de {of}",
+            "hear": "Escuchar",
+            "paused": "En pausa",
+            "flyOn": "Seguir volando",
+            "again": "Empezar de nuevo",
+            "clears": "{count, plural, one {Si empiezas de nuevo, se borra el aro que llevas.} other {Si empiezas de nuevo, se borran los # aros que llevas.}}",
+            "toStart": "Salir a la pantalla de inicio",
+            "watchOn": "Seguir viendo",
+            "watchOff": "Dejar de ver"
+        }
     }
 }

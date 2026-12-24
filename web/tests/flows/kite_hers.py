@@ -53,7 +53,7 @@ def closed(f):
 
 def choose(f, key):
     f.run(f"{BEHIND}.querySelector('[data-flight-behind-pick={key}]').click()")
-    f.wait(f"{PICKED} === '{key}' && {BEHIND}.getAttribute('aria-busy') === 'false'", timeout=30, what=key)
+    f.wait(f"{PICKED} === '{key}' && {BEHIND}.querySelector('[role=radiogroup]').getAttribute('aria-busy') === 'false'", timeout=30, what=key)
     at = f.js("game.measure().position")
     f.wait(f"game.measure().position > {at} + 1", timeout=10, what="it going on")
 

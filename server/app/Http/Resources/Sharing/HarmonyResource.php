@@ -31,6 +31,7 @@ final class HarmonyResource extends JsonResource
             'projectId' => $harmony->project?->uuid,
             'partId' => $harmony->part?->uuid,
             'title' => $harmony->title,
+            'sungBy' => $harmony->nickname(),
             'visibility' => $harmony->visibility,
             'mayFeature' => $harmony->may_feature_at !== null,
             'inGallery' => $harmony->gallery_opt_in_at !== null,

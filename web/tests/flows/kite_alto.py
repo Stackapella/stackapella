@@ -15,7 +15,7 @@ from kite_layers import CARD, KEPT, settled  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
 
 ALTO = "document.querySelector('[data-kite-fly-part]')"
-SPOKEN = "document.querySelector('[data-kite-over-speaker]')"
+SPOKEN = "document.querySelector('[data-fly-next] .fly-next-what')"
 # What was sung, as the game kept it until now: nothing about what it's over. And the song's alto had another note then: its third, a tone up.
 BEFORE = r"""(async () => { const db = await import('/js/db.js'); const [part] = (await db.all('parts')).filter((p) => p.flight); const project = await db.get('projects', part.projectId);
     const extra = Object.keys(part.flight).filter((key) => ['over', 'before', 'leaves', 'links'].includes(key) && part.flight[key] !== undefined);
@@ -75,7 +75,7 @@ def journey(f):
     f.js(SING)
     f.wait(f"{PHASE} === 'done'", timeout=90, what="the end of the song")
     f.wait(f"{CARD} && {ALTO}", timeout=30, what="the first one kept, and the alto to sing")
-    label = t(f, "kite.layers.addPart", {"part": f.js("(await import('/js/templates.js')).templatePartName((await import('/js/stores/session.js')).session.parts.find((p) => p.templatePartKey === 'alto'))")})
+    label = t(f, "kite.layers.addPart", {"part": f.js("(await import('/js/templates.js')).templatePartName((await import('/js/stores/session.js')).session.parts.find((p) => p.templatePartKey === 'alto')).toLowerCase()")})
     assert f.js(f"{ALTO}.textContent.trim()") == label, f"{f.js(ALTO + '.textContent')}, not {label}"
     f.wait("document.querySelector('[data-kite-take-score]')", timeout=30, what="scored, so nothing is still being kept")
 
@@ -129,9 +129,8 @@ def journey(f):
     # On a speaker: said on the card, and the first plane flies beside them unheard.
     f.run("(await import('/js/audio.js')).chooseRoute('speakers')")
     f.go(f"/fly-the-song?flown={first['id']}", ROOT)
-    f.wait(f"{CARD} && {ALTO} && !{ALTO}.disabled && {SPOKEN}", timeout=60, what="the first flight's card on a speaker")
+    f.wait(f"{CARD} && {ALTO} && !{ALTO}.disabled && {SPOKEN}?.textContent.trim() === {json.dumps(t(f, 'kite.layers.speakerEnd'))}", timeout=60, what="the first flight's card on a speaker")
     f.js(FIND)
-    assert f.js(f"{SPOKEN}.textContent.trim()") == t(f, "kite.layers.speakerEnd")
     settled(f, "card-speaker", "the first flight's card on a speaker")
     sing_alto(f, first, "on a speaker")
     f.wait("game.measure().song > 3", timeout=20, what="into the song")

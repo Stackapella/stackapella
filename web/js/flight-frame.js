@@ -9,7 +9,7 @@
 //   const at = heightsOf(course);                                 at(midi): any pitch's height, over the song's own floor
 //   const unit = unitOf();                                        a semitone's, all round, in every song
 //   const frame = frameOf(course);                                its lowest and highest, the foot of its lowest ring, and the staff's lines
-//   const view = viewOf(frame, { width, height, lens, top, foot });     a screen's `{ pixels, center, sinks, distance }`; `foot`, px kept under the lowest note
+//   const view = viewOf(frame, { width, height, lens, top, foot });     a screen's `{ pixels, center, size, sinks, distance }`; `foot`, px kept under the lowest note
 //   heightIn(view, frame, y)                                      px from the top, for the height `y`
 //   ceilingAt(view, x, corners, nose); leaning(view, frame, y, ceiling)     how high a plane may be drawn, and the height it's drawn at
 //   abreast(view, sides, free); asideOfGroup(…)                   how far apart planes fly on an upright screen, and the lens moved so they have what's free of it
@@ -32,6 +32,16 @@ const SINKS = [138, 48]; // px from the foot, tall and on its side: a voice unde
 const UNDER_RING = 8; // px at least under the lowest ring, as wide as it may open (flight-reach.js)
 
 const [ROOMY, MOST_ASIDE, SWAY] = [3, 0.32, 0.3]; // ring's halves there should be between the picture's middle and the staff; the most it's moved, of the staff's own width; and how much of a pair's sway is left
+/**
+ * On a computer the plane, its rings and its tail are drawn this much larger (Hillel, 2026-12-24: "yes, go with a quarter larger"), and everything else as it was: the notes' heights, the staff, the
+ * words and the land. Where the top ring would be cut, the picture is let down first, till the lowest note is LOWEST px from its foot, and then it's as much of a quarter as fits: one size for a song.
+ */
+export const LARGER = 1.25;
+const LOWEST = 130;
+const STROKE = 0.3; // a ring's brush, past its middle circle
+const OVER_RING = 4; // px at least over the highest ring
+const TALLEST = 1080; // px: in a window taller than this what's kept over the highest note grows with it
+
 const [LINE_OVER, LINE_UNDER, LINE_SHORT] = [46, 52, 16]; // px nearer the picture's edges a line of the staff may be than a note: nothing is sung there
 
 const sungIn = (course) => inThePicture(course).map((note) => note.midi); // the harmony's paths are in the picture too
@@ -48,7 +58,12 @@ function hungOf(course) {
     const heightOf = (step) => (step - floor) * ((SEMITONE * 12) / 7);
     const [low, high] = [heightOf(least), heightOf(most)];
     const feet = course.notes.map(({ midi }, i) => heightOf(staff.stepOf(midi - widestOf(course, i).down)));
-    const frame = { low, high, foot: Math.min(...feet), middle: (low + high) / 2, reach: (high - low) / 2, lines: [heightOf(LINES[0]), heightOf(LINES.at(-1))] };
+    const round = ({ midi }, i, all) => ({ at: heightOf(staff.stepOf(midi)), reach: all === course.notes ? widestOf(course, i) : { up: course.tolerance, down: course.tolerance }, midi });
+    const rings = [...course.notes.map(round), ...course.forks.map(round)].map(({ at, reach: { up, down }, midi }) => {
+        const far = Math.min(heightOf(staff.stepOf(midi + up)) - at, at - heightOf(staff.stepOf(midi - down)));
+        return [at, radiusOf({ up: far, down: far }, course.tolerance * SEMITONE) + STROKE];
+    });
+    const frame = { low, high, foot: Math.min(...feet), middle: (low + high) / 2, reach: (high - low) / 2, lines: [heightOf(LINES[0]), heightOf(LINES.at(-1))], rings };
     const made = { open: course.open, notes: course.notes, forks: course.forks, octave: course.octave, staff, heightOf, frame };
     kept.set(course, made);
     return made;
@@ -134,10 +149,28 @@ const halfOf = (lens) => Math.tan((lens * Math.PI) / 360);
 /** How far back the eye is for the same picture of the plane through a `lens` of so many degrees. */
 export const distanceOf = ({ height, pixels }, lens) => height / 2 / halfOf(lens) / pixels;
 
-/** A screen's view of a frame: `pixels` to a unit of height, `center` the middle's own place, px from the top, and the plane's `distance`. */
+/** How much larger the plane and its `rings` (`[height, half]` each, brush and all) are drawn on a wide screen, and how far the picture is let down for it, px: `{ size, down }`. */
+function largerIn({ middle, rings }, { height, pixels, center, room }) {
+    const over = (size) => Math.max(0, ...rings.map(([at, half]) => OVER_RING - center + (at - middle + half * size) * pixels)); // px the picture has to come down for that size
+    const under = (size) => Math.min(room, ...rings.map(([at, half]) => height - UNDER_RING - center + (at - middle - half * size) * pixels)); // and may
+    let [least, most] = [1, LARGER];
+    if (over(most) <= under(most)) least = most;
+    for (let i = 0; least < most && i < 12; i++) {
+        const size = (least + most) / 2;
+        if (over(size) <= under(size)) least = size;
+        else most = size;
+    }
+    return { size: least, down: Math.max(0, Math.min(over(least), under(least))) };
+}
+
+/**
+ * A screen's view of a frame: `pixels` to a unit of height, `center` the middle's own place, px from the top, and the plane's `distance`; `size`, how much larger than on a phone the plane, its
+ * rings and its tail are drawn.
+ */
 export function viewOf(frame, { width, height, lens, top: kept = 0, foot = 0 }) {
-    const top = Math.max(TOP, kept);
     const short = height < 500;
+    const wide = !short && width >= 700 && width >= height;
+    const top = Math.max(TOP, kept) * (wide ? Math.max(1, height / TALLEST) : 1); // on a very large window, room in proportion: the rings there are larger too
     const under = Math.max(short ? SHORT : BOTTOM, foot);
     const bottom = height - under;
     // The staff's five lines are all in the picture too, whatever the tune: they may come a little nearer its edges than a note does.
@@ -152,26 +185,29 @@ export function viewOf(frame, { width, height, lens, top: kept = 0, foot = 0 }) 
     const highest = Math.max(top + (frame.high - frame.middle) * pixels, over + (most - frame.middle) * pixels);
     const lowest = Math.min(bottom + (frame.low - frame.middle) * pixels, below + (least - frame.middle) * pixels);
     const center = Math.min((highest + lowest) / 2, clear + (frame.foot - frame.middle) * pixels);
-    return { width, height, pixels, center, sinks: height - Math.max(SINKS[Number(short)], foot - BOTTOM + SINKS[0]), distance: distanceOf({ height, pixels }, lens) };
+    const room = height - Math.max(LOWEST, foot) - (center + (frame.middle - frame.low) * pixels);
+    const { size, down } = !frame.rings || !wide ? { size: 1, down: 0 } : largerIn(frame, { height, pixels, center, room });
+    return { width, height, pixels, center: center + down, size, sinks: height - Math.max(SINKS[Number(short)], foot - BOTTOM + SINKS[0]) + down, distance: distanceOf({ height, pixels }, lens) };
 }
 
 export const heightIn = (view, frame, y) => view.center - (y - frame.middle) * view.pixels;
 
 const AIR = 8; // px between a plane and whatever is over it
-export const WINGS = 0.8; // world units: half a plane across its wings,
+export const WINGS = 0.8; // world units: half a plane across its wings, at a size of 1,
 const TIPS = 0.35; // and how far over its middle their tips come
 
 /**
- * How high a plane's middle may be, px from the top, at `x` px across, its nose `nose` world units over it: all of it under the `corners`,
+ * How high a plane's middle may be, px from the top, at `x` px across, its nose `nose` world units over it (at a size of 1): all of it under the `corners`,
  * `{ left, right, bottom }` in px, which are the picture's own edge and the buttons that stand on it. It's eased in before a wing is under one.
  */
-export function ceilingAt({ pixels }, x, corners, nose) {
+export function ceilingAt({ pixels, size = 1 }, x, corners, nose) {
+    const unit = pixels * size;
     let ceiling = 0;
     for (const { left, right, bottom } of corners) {
-        const off = Math.max(left - x, x - right) / (WINGS * pixels); // 1 with a wing tip at its side, 0 with its middle there
+        const off = Math.max(left - x, x - right) / (WINGS * unit); // 1 with a wing tip at its side, 0 with its middle there
         const near = Math.max(0, Math.min(1, (1.4 - off) / 0.4));
         const over = nose + (Math.min(nose, TIPS) - nose) * Math.max(0, Math.min(1, off));
-        ceiling = Math.max(ceiling, (bottom + AIR + over * pixels) * near);
+        ceiling = Math.max(ceiling, (bottom + AIR + over * unit) * near);
     }
     return ceiling;
 }
@@ -196,10 +232,11 @@ const [TALL, WIDE, ROW] = [1.3, 2.4, 1.6]; // world units from one plane to the 
  * `middle` is from the lead, and the row's `left` and `right` ends, wings and all. On an upright screen they share what's free between the clef's end (`from`, px) and the staff (`start`), so three or
  * four are closer than two, their wings before one another's.
  */
-export function abreast({ width, height, pixels }, sides, { from = 0, start = width } = {}) {
+export function abreast({ width, height, pixels, size = 1 }, sides, { from = 0, start = width } = {}) {
+    const wings = WINGS * size;
     const [first, last] = [Math.min(0, ...sides), Math.max(0, ...sides)];
-    const apart = width >= height ? WIDE : Math.min(TALL, ROW / Math.max(1, last - first), ((start - from) / pixels - 2 * WINGS) / Math.max(1, last - first));
-    return { apart, middle: ((first + last) / 2) * apart, left: first * apart - WINGS, right: last * apart + WINGS };
+    const apart = width >= height ? WIDE * size : Math.min(TALL, ROW / Math.max(1, last - first), ((start - from) / pixels - 2 * wings) / Math.max(1, last - first));
+    return { apart, middle: ((first + last) / 2) * apart, left: first * apart - wings, right: last * apart + wings };
 }
 
 const LAST = 0.7; // world units from an edge where a streamer begins to bend along it

@@ -7,7 +7,7 @@
 // Every word comes from the page.
 
 import { fly, LEAD, unpackLine } from '../flight-line.js';
-import { wordsInPicture } from '../flight-words.js';
+import { overNote, wordsInPicture } from '../flight-words.js';
 import { ensemble, planesFor } from '../flight-beside.js';
 import { inAll } from '../flight-round.js';
 import { courseFlown, flight, result } from '../kite-game.js';
@@ -126,10 +126,12 @@ function setUp(root) {
         state.events.length = 0;
     };
 
-    /** What the notes and the planes keep clear of: Again and Pause (css/flight.css, .fs-controls: two of 44 px, 8 apart). */
+    /** What the notes and the planes keep clear of: the bar's name at the left, and Again and Pause at the right (`.fly-bar`, css/input.css; css/flight.css). */
     const room = () => {
-        const edge = Number.parseFloat(getComputedStyle(find('controls')).right) || 16; // more beside a notch
-        return { left: 0, top: 64, corners: [{ left: root.clientWidth - edge - 96, right: root.clientWidth, bottom: 60 }] };
+        const wide = root.clientWidth;
+        const small = innerWidth < 720 || innerHeight < 500; // its smaller size, as the sheet has it
+        const bottom = small ? 56 : 66;
+        return { left: 0, top: bottom + overNote({ width: wide, height: root.clientHeight }), corners: [{ left: 0, right: Math.min(330, wide - 130), bottom }, { left: wide - 124, right: wide, bottom }] };
     };
 
     /** Whether this browser can draw it at all, asked before anything is fetched for it. */
@@ -192,6 +194,7 @@ function setUp(root) {
         }
     }
 
+    const far = find('far');
     const say = (beat) => (phase === 'playing' || phase === 'paused' ? lyrics.show(beat, { scene }) : lyrics.hide());
 
     function frame(time) {
@@ -211,6 +214,7 @@ function setUp(root) {
             birds?.nest.follow(birds.song, at);
             const beat = at / course.secondsPerBeat;
             say(beat);
+            far.style.transform = `scaleX(${Math.max(0, Math.min(1, beat / course.beats)).toFixed(3)})`;
             if (gap > 1) scene?.join(state); // back from another tab: the plane is where the song is
             scene?.update(state, Math.min(beat, course.beats + 1), dt, beside?.seen());
             if (state.done) finish(time);
@@ -403,6 +407,11 @@ function setUp(root) {
     });
     new ResizeObserver(() => {
         scene?.resize();
+        if (phase === 'paused') { // no frame is coming to put the words and the plane at their new places
+            const beat = (audio.currentTime - data.beatZeroSeconds) / course.secondsPerBeat;
+            say(beat);
+            scene?.update(state, Math.min(beat, course.beats + 1), 0, beside?.seen());
+        }
         if (phase !== 'playing') scene?.render();
     }).observe(canvas);
 

@@ -33,7 +33,7 @@ import { bakery } from './bake.js';
 import { building } from './build.js';
 import { cloudSea, pressClouds, towers } from './clouds.js';
 import { greatFalls } from './falls.js';
-import { ground } from './land.js';
+import { ground, unrisen } from './land.js';
 import { BEFORE, layOfTheLand } from './lay.js';
 import { landMap } from './life/landmap.js';
 import { life } from './life/life.js';
@@ -143,6 +143,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         for (let b = Math.floor((beat * BEAT - r) / 16); b <= Math.floor((beat * BEAT + r) / 16); b++) spots.set(b, [...(spots.get(b) ?? []), [x, beat * BEAT, r]]);
     };
     const clear = (x, beat, r) => (spots.get(Math.floor((beat * BEAT) / 16)) ?? []).some(([a, z, s]) => Math.hypot(a - x, z - beat * BEAT) < s + r);
+    let eye = null; // the camera's z, once there's a picture
+    const seen = { ...lay, height: (x, beat) => lay.height(x, beat) - (eye === null ? 0 : lay.walls(x, beat) * unrisen(-beat * BEAT, eye)) }; // what runs over the land goes by the ground as it's seen (`rises`, lay.js)
     const grow = growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phone, keep, clear, forest: nature.forest });
     yield;
     const works = building(scene, U, { pond: garden, wild: !!kind.wild, castle: !!nature.castle, prosper: world !== 'prairie', aspect, morning, today, lay, course, BEAT, UNIT, pigments, phone, afar, keep, taken, clear, grow });
@@ -152,9 +154,9 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     });
     const home = works.settle();
     yield;
-    const alive = life(scene, U, { lay, journey, opening, course, world, phone, still, afar, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home || stage.dawn ? null : morning.cross, homely: !!home, today, busy: stage.busy }); // one thing comes home at a time
+    const alive = life(scene, U, { lay: seen, journey, opening, course, world, phone, still, afar, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home || stage.dawn ? null : morning.cross, homely: !!home, today, busy: stage.busy }); // one thing comes home at a time
     yield;
-    const wonder = wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, clear, air: alive.air, stage, seed, range, bake });
+    const wonder = wonders(scene, U, { world, course, lay: seen, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, clear, air: alive.air, stage, seed, range, bake });
     yield;
     const waits = lights ? ALONE : stage.waits; // how much longer the night is, for them
     const north = lights || stage.moments.some(({ name }) => name === 'northern') ? northernLights(U, { course, bake, keep, still, phone, film: lights, aspect, seed, light: LIGHT + waits }) : null;
@@ -272,6 +274,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const walls = lay.lips.filter((lip) => lip.up);
 
     function update({ beat, time, camera, plane = null, state = null, dt = 0, left = 1 }) {
+        eye = camera.position.z;
         edge.update(left, plane);
         U.uShade.value.set(opening.eye.x, opening.eye.z, opening.away * (opening.frame.tall ? 0.72 : 0.8), 0.86 * (1 - ease(left * 1.6)));
         listen.update(state, dt);
@@ -391,7 +394,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     function homeward(plane, camera, dawn, card = 0) {
         // Over the sea, on past the end, slower and slower, for as long as it's watched: it never hangs there.
         if (dawn < 1) homeAt = U.uTime.value;
-        comes ??= { to: placeFor(camera), size: plane.scale.x };
+        comes ??= { to: placeFor(camera), size: plane.scale.x, wing: U.uWing.value };
         if (comes.to) return glideTo(comes.to, plane, camera, still ? 1 : (dawn - 0.3) / 0.56, card);
         const past = still ? 0 : 0.5 * (1 - Math.exp(-(U.uTime.value - homeAt) * 0.16));
         const k = still ? 0.72 : (dawn - 0.4) / 0.6 + past;
@@ -441,7 +444,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         lands = now > 0.7;
         grown = 1 + (mostAt(to, camera, comes.size) - 1) * ease(now);
         plane.scale.setScalar(comes.size * grown);
-        U.uWing.value = grown;
+        U.uWing.value = comes.wing * grown;
         if (ahead.lengthSq() > 1e-6) comes.turn = Math.atan2(-ahead.x, -ahead.z);
         const heading = (comes.turn ?? 0) * (1 - landed) + 0.12 * landed;
         const flare = Math.sin(Math.min(1, Math.max(0, (now - 0.72) / 0.26)) * Math.PI);

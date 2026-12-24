@@ -94,7 +94,8 @@ api.billing.show = async () => ({ data: { plan: 'free', trial: { days: 7, interv
 
     # Data tables in their own scroller (the Plus page's Free and Plus, Growth's steps) may scroll sideways at 320 px:
     # WCAG 1.4.10 exempts content that needs two dimensions, and they're older than this pass.
-    tables = ("plus-teams: at 320 px scrolls sideways: div.overflow-x-auto", "admin-growth-visits: at 320 px scrolls sideways: div.-mx-1.mt-4.overflow-x-auto")
+    tables = ("plus-teams: at 320 px scrolls sideways: div.overflow-x-auto", "admin-growth-visits: at 320 px scrolls sideways: div.-mx-1.mt-4.overflow-x-auto",
+              "admin-growth-visits: at 320 px scrolls sideways: div.overflow-x-auto.rounded-2xl.border")
     failures = [x for x in failures if not x.startswith(tables)]
     assert not failures, "\n".join(failures[:40])
 

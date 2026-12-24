@@ -121,6 +121,9 @@ def journey(f):
     f.shot("alto-link")
     fly(f, notes_of(library[JIG], "alto"), "jig-alto")
     assert f.js(f"{ROOT}.dataset.kiteForks") == "0", "a part's flight has no harmony paths"
+    # A part flown leads on to its own page, unless there's a choir to be had, which comes first.
+    f.run("(await import('/js/stores/account.js')).account.config.ownChoir = false")
+    f.wait("document.querySelector('[data-kite-song]')", what="the way to the part's page")
     assert f.js("document.querySelector('[data-kite-song]').getAttribute('href')").endswith(f"/songs/{JIG}/alto")
     f.run("const a = document.querySelector('[data-kite-song]'); a.addEventListener('click', (e) => e.preventDefault(), { once: true }); a.click()")
     assert "kite_song" in f.js(SENT), "the way to the song's page is counted"

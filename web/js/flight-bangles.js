@@ -9,6 +9,7 @@
 //   bangles.lift(key)                           at the end: it leaves the tail, and answers where it was, `{ at, radius }`
 //   bangles.update({ along, reaches, camera, height, dt })      each frame, after the tail: `along(k, into)` a point of it, `k` 0 at the plane to 1; `reaches`, 0 to 1, how much of it there
 //                                               is; `height`, of the picture in pixels
+//   bangles.size = 1.25                         how much larger all of it is drawn, as the plane and its tail are
 //   bangles.long                                how much of the tail they need, 0 to 1
 //
 // One small mesh laid twice, its far half under the tail and its near half over it: that's what makes it a ring round a ribbon, and not a dot on it.
@@ -19,6 +20,8 @@ const POINTS = 24; // the tail is measured at
 const FIRST = 0.3; // seen from the plane, world units: the newest sits here
 const [APART, STRAND, BANGLE, BETWEEN] = [0.17, 0.066, 0.2, 0.22]; // between two rings of the line being sung, two strands of a line that's over, the widest that makes a bangle, and between two lines
 const [ROUND, VARIES, SEEN] = [0.2, 0.16, 0.42]; // a ring's half width on the tail, how much one differs from another, and how much of it is seen, turned as it is
+const [CROSSED, FREE] = [0.2, 0.42]; // the tail seen this near another turn of it has no room for a ring, and from there on it does: where it's folded they'd lie in a knot
+const TURN = 0.7; // and so far along it is another turn. Only where all of it is drawn larger: on a phone they lie as they did
 const FINE = 0.0145; // half its band
 const ONE = 0.012; // two strands this close are one hoop to the eye: what a line's come to where there's no room for them, or too few pixels to tell them apart
 const HOOP = 0.04; // and however many a line has, that one is no wider
@@ -102,9 +105,11 @@ void main() {
     let long = 0;
     let [shut, seenOf] = [0, 1]; // how far a line that's over has closed up into one hoop, and how much of the air between them is left
     let seen = null; // how long the tail is seen to be, eased: it swings, and they don't jump about on it
-    const run = new Float32Array(POINTS + 1); // and how far down it each point of it is
+    const run = new Float32Array(POINTS + 1); // and how far down it each point of it is, what's folded over left out
+    const lies = Array.from({ length: POINTS + 1 }, () => [0, 0, 0]); // where each is seen, from where it's tied, and how far down
     let clock = 0;
     let made = 0;
+    let size = 1; // the tail is measured in units of this
     const [right, up, here, on, off] = Array.from({ length: 5 }, () => new THREE.Vector3());
 
     /** The way from `a` to `b` as it's seen: what comes toward the eye also goes out from the middle. */
@@ -125,7 +130,7 @@ void main() {
         },
         has: (key) => worn.some((one) => one.key === key),
         wear(key, line, { at = null, radius = 1 } = {}) {
-            worn.push({ key, line, at: at && !still ? at.clone() : null, radius, since: at && !still ? 0 : 9, s: null, here: new THREE.Vector3(), r: ROUND, seed: (made++ * 0.618) % 1 });
+            worn.push({ key, line, at: at && !still ? at.clone() : null, radius, since: at && !still ? 0 : 9, s: null, here: new THREE.Vector3(), r: ROUND * size, seed: (made++ * 0.618) % 1 });
         },
         shine(line) {
             if (!over.has(line)) over.set(line, 0);
@@ -146,11 +151,16 @@ void main() {
             along(0, off);
             for (let i = 1; i <= POINTS; i += 1) {
                 along(i / POINTS, on);
-                run[i] = run[i - 1] + Math.hypot(...across(off, on));
+                const [x, y] = across(off, on);
+                const [step, [px, py, far], here] = [Math.hypot(x, y) / size, lies[i - 1], lies[i]];
+                [here[0], here[1], here[2]] = [px + x / size, py + y / size, far + step];
+                let near = FREE;
+                for (let j = 0; size > 1 && lies[j][2] < here[2] - TURN; j += 1) near = Math.min(near, Math.hypot(here[0] - lies[j][0], here[1] - lies[j][1]));
+                run[i] = run[i - 1] + step * ease((near - CROSSED) / (FREE - CROSSED));
                 off.copy(on);
             }
             seen = seen === null || still ? run[POINTS] : seen + (run[POINTS] - seen) * Math.min(1, dt * 2.5);
-            const pixels = height / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(1, eye.z - off.z)); // to a world unit, there
+            const pixels = (size * height) / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(1, eye.z - off.z)); // to a world unit, there
             const told = ease((STRAND * pixels - TOLD[0]) / (TOLD[1] - TOLD[0]));
             const { at: spot, long: all, one: closed, tight } = placesOf(worn.map(({ line }) => line), (line) => over.has(line), Math.max(0.2, seen * 0.86 - FIRST), ONE + (STRAND - ONE) * told);
             shut = still ? closed : shut + (closed - shut) * Math.min(1, dt * 5);
@@ -178,16 +188,16 @@ void main() {
                 const slant = (Math.atan2(y, x) || -1.57) + e * ((seed - 0.5) * (over.has(one.line) ? 0.3 : 0.55) + 0.07 * Math.sin(clock * 5 + seed * 20));
                 const [tx, ty] = l > 1e-4 ? [Math.cos(slant), Math.sin(slant)] : [0, -1];
                 if (one.at && k < 1) here.lerpVectors(one.at, on.copy(here), ease(clamp(k * 1.25 - 0.25)));
-                const own = ROUND * (1 + VARIES * (((seed * 7.3) % 1) - 0.5) * 2);
+                const own = size * ROUND * (1 + VARIES * (((seed * 7.3) % 1) - 0.5) * 2);
                 const r = one.at ? one.radius + (own - one.radius) * (1 - (1 - e) ** 2.2) : own;
                 // Turned to us where the tail comes at the eye, as a ring on it would be: they open, and are seen through.
-                const open = clamp(1 - l / 0.12);
+                const open = clamp(1 - l / size / 0.12);
                 one.open = one.open === undefined || still ? open : one.open + (open - one.open) * Math.min(1, dt * 5);
                 const flat = 1 + (SEEN * (0.55 + 0.45 * seenOf) + 0.34 * one.open * seenOf - 1) * e; // closer together, they're seen more from the side
                 one.here.copy(here);
                 one.r = r;
                 const lit = over.has(one.line) ? Math.max(0, 1 - over.get(one.line) / SHINES) : 0;
-                const thick = FINE + 0.046 * (1 - e);
+                const thick = size * (FINE + 0.046 * (1 - e));
                 const [a, b] = [r + thick * 7, r * flat + thick * 7];
                 [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([p, q], j) => {
                     const [m, n] = [p * a, q * b];
@@ -199,6 +209,9 @@ void main() {
             geometry.setDrawRange(0, worn.length * 6);
             halves.forEach((mesh) => (mesh.visible = worn.length > 0));
             for (const attribute of Object.values(geometry.attributes)) attribute.needsUpdate = true;
+        },
+        set size(to) {
+            size = to;
         },
         reset() {
             worn.length = 0;

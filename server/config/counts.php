@@ -509,7 +509,7 @@ return [
     // The subreddits we post in (marketing adds one before its first post): their tags count as written
     // (reddit-choir, or with a campaign's suffix, reddit-choir-dec); any other reddit-* is counted as reddit-other,
     // so nobody can mint sources (the CPU review, 2026-11-21).
-    'reddit' => ['acappella', 'barbershop', 'choir', 'choralmusic', 'churchmusic', 'judaism', 'laravel', 'opensource', 'selfhosted', 'sheetmusic', 'sideproject', 'singing', 'vuejs', 'worshipleaders'],
+    'reddit' => ['acappella', 'barbershop', 'choir', 'choralmusic', 'churchmusic', 'judaism', 'karaoke', 'laravel', 'opensource', 'playmygame', 'selfhosted', 'sheetmusic', 'sideproject', 'singing', 'vocalists', 'vuejs', 'worshipleaders'],
     // New embedding sites a day kept by name before the rest are counted as embed-other.
     'new_embed_hosts_a_day' => 5,
 

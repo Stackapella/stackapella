@@ -28,7 +28,8 @@ export function wonderUniforms(U, { ice = false } = {}) {
     U.uRainAt = { value: 0.3 };
 }
 
-export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, clear, air, stage, seed, range, bake }) {
+export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, clear: open, air, stage, seed, range, bake }) {
+    const clear = (x, beat, r) => open(x, beat, r) || lay.rises(x, beat, r);
     const spb = course.secondsPerBeat;
     const pace = BEAT / spb; // units a second the flight goes
     const high = heightsOf(course)(course.high);

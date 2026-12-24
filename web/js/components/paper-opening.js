@@ -15,8 +15,8 @@ export const PaperOpening = {
     setup: () => ({ backWord, goBack }),
     template: `
         <div aria-busy="true" data-kite-opening>
-            <div v-if="back" class="fixed inset-x-0 top-0" style="z-index: 40; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));">
-                <button type="button" class="flex h-11 items-center justify-center gap-1.5 rounded-full text-base font-semibold" style="min-height: 44px; padding: 0 18px 0 12px; font-weight: 700; font-size: 1.0625rem; color: #3b2c2a; background: #f9f1e2; box-shadow: 0 2px 8px rgba(59, 44, 42, 0.22);" @click="goBack('/')" data-kite-back><Icon name="back" :size="20" /><span translate="no">{{ backWord() }}</span></button>
+            <div v-if="back" class="fixed inset-x-0 top-0" style="z-index: 40; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));">
+                <button type="button" class="fly-chip fly-back" @click="goBack('/')" data-kite-back><Icon name="back" :size="20" /><span translate="no">{{ backWord() }}</span></button>
             </div>
             <h1 class="sr-only">{{ t('kite.title') }}</h1>
             <p class="sr-only" role="status">{{ t('kite.painting') }}</p>

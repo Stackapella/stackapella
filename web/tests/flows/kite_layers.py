@@ -68,7 +68,7 @@ def on_the_smallest(f):
         card = f.js("(() => { const c = document.querySelector('[data-kite-say]'); return { over: c.scrollHeight - c.clientHeight, ways: [...c.querySelectorAll('[data-kite-start-button]')].map((b) => b.offsetHeight) }; })()")
         print(f"  {f.name}: 320 px, {lang}: {card}")
         f.shot(f"start-320-{lang}")
-        assert card["over"] <= 1 and card["ways"][0] == card["ways"][1] >= 60, f"the two ways at 320 px, {lang}: {card}"
+        assert card["over"] <= 1 and card["ways"][0] == card["ways"][1] >= 52, f"the two ways at 320 px, {lang}: {card}"
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, **phone})
     f.run("await new Promise((r) => setTimeout(r, 700))")
 

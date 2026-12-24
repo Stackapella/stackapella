@@ -51,7 +51,7 @@ final class StartHarmony
     public function __construct(private readonly TrustLevel $trust, private readonly Uploads $uploads, private readonly ShareGate $gate, private readonly Plans $plans, private readonly UploadBytes $uploadBytes, private readonly Flags $flags) {}
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, sungBy?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      * @return array{harmony: Harmony, upload: array{url: string, method: string, headers: array<string, string>, expiresAt: DateTimeInterface}|null}
      */
     public function handle(User $user, array $data, string $ip): array
@@ -76,7 +76,7 @@ final class StartHarmony
     }
 
     /**
-     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
+     * @param  array{changeId: string, projectId: string, partId?: string|null, title?: string|null, sungBy?: string|null, visibility: string, sampleRate: int, channels: int, frames: int, bytes: int, sha256: string, beatZeroSeconds?: float|int|null, guides?: list<string>|null, choirParts?: list<string>|null, parentId?: string|null, fillPart?: string|null, flight?: array{v: int, land: int, octave: int, shift: int, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}|null, tracks: list<array{name: string, color: string, peaks: string, kind?: string, contour?: string|null, partId?: string|null}>, replaces?: string|null}  $data
      */
     private function start(User $user, array $data, string $ip): Harmony
     {
@@ -202,6 +202,8 @@ final class StartHarmony
             'part_name' => $part !== null ? $this->partName($part, $version) : null,
             'change_id' => $data['changeId'],
             'replaces_id' => $replaces?->id,
+            // The name shown on this share; null when the app didn't ask, so "Update that link" from one keeps the link's.
+            'sung_by' => array_key_exists('sungBy', $data) ? Harmony::sungBy($data['sungBy'], $user) : null,
             'visibility' => $data['visibility'],
             'status' => Harmony::UPLOADING,
             // Random and immutable, never guessable from the person or the song.

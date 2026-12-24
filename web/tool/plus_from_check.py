@@ -24,8 +24,8 @@ DYNAMIC = {
     "plusFor": ("js/views/studio.js", r"PLUS_TITLES = \{([^}]*)\}"),
     "surface": ("js/components/plus-high.js", r"^    ([a-z_]+): \{ title: tk\("),
 }
-MAKERS = {"js/components/plus-moment.js", "js/components/plus-high.js", "js/components/paused-note.js"}  # they pass on the `from` they're given
-TAG = re.compile(r"<(?:PlusMoment|PausedNote|TrackSheet)\b((?:[^>\"]|\"[^\"]*\")*)>")
+MAKERS = {"js/components/plus-moment.js", "js/components/flight-plus.js", "js/components/plus-high.js", "js/components/paused-note.js"}  # they pass on the `from` they're given
+TAG = re.compile(r"<(?:PlusMoment|FlightPlus|PausedNote|TrackSheet)\b((?:[^>\"]|\"[^\"]*\")*)>")
 problems, used = [], []
 
 for path in sorted((WEB / "js").rglob("*.js")):

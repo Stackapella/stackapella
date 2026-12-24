@@ -8,6 +8,7 @@
         "projectId",
         "partId",
         "title",
+        "sungBy",
         "visibility",
         "status",
         "failure",
@@ -56,6 +57,13 @@
         "title": {
             "type": "string",
             "description": "As the person typed it (may be blank)."
+        },
+        "sungBy": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "The name shown for its sharer on this share only (harmonies.create's `sungBy`); null when it's their account's."
         },
         "visibility": {
             "type": "string",

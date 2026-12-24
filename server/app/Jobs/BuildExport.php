@@ -205,6 +205,7 @@ final class BuildExport implements ShouldQueue
         $harmonies = Harmony::query()->where('user_id', $user->id)->whereNull('deleted_at')->orderBy('id')->get()->map(static fn (Harmony $harmony): array => [
             'id' => $harmony->public_id,
             'title' => $harmony->title,
+            'sungBy' => $harmony->nickname(),
             'visibility' => $harmony->visibility,
             'page' => Hosts::public('h/'.$harmony->public_id),
             'sharedAt' => $harmony->created_at?->utc()->toIso8601ZuluString(),

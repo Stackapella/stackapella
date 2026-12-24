@@ -12,11 +12,17 @@ import { LISTEN } from './life/listen.js';
 import { BURSTS } from './wonders/farewell.js';
 import { MIRROR, RANGE, RANGE_HEAD } from './range.js';
 
+const RISES = [44, 90]; // units off: where a gorge's walls stand, and where they begin to come up
 const SEEN = 610; // units the sheet is drawn to, before it sinks away
 /** How far the land has gone down over the edge of sight at `z`, and everything on it. */
 export const SUNK = `float sunk(float z) { float gone = smoothstep(${(SEEN - 110).toFixed(1)}, ${SEEN.toFixed(1)}, cameraPosition.z - z); return gone * gone * 70.0; }
 // A gorge's walls lie low in the valley from far off, and come up out of the haze as you come to them: how much of them isn't there yet.
-float unrisen(float z) { return smoothstep(44.0, 90.0, cameraPosition.z - z + 26.0 * (1.0 - smoothstep(0.0, 24.0, -cameraPosition.z))); } // and notYet (paint.js)`;
+float unrisen(float z) { return smoothstep(${RISES[0].toFixed(1)}, ${RISES[1].toFixed(1)}, cameraPosition.z - z + 26.0 * (1.0 - smoothstep(0.0, 24.0, -cameraPosition.z))); } // and notYet (paint.js)`;
+/** The same, for whatever is set down frame by frame: how much of a gorge's walls isn't there yet at `z`, seen from `eye` (z). */
+export function unrisen(z, eye) {
+    const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    return smooth(RISES[0], RISES[1], eye - z + 26 * (1 - smooth(0, 24, -eye)));
+}
 
 /** Whether a field's edge runs through here (the same patchwork the ground's paint draws), for its hedge. */
 export function hedgeAt(x, z) {

@@ -88,3 +88,33 @@ test('flight ribbon: with reduced motion it hangs still, clear of the wings', ()
     ribbon.rest(at);
     assert(links.every(({ p }, i) => p.x === first[i].x && p.y === first[i].y && p.z === first[i].z), 'the same every time');
 });
+
+test('flight ribbon: drawn larger it is the same ribbon, every length of it as much longer, and another size keeps its shape', () => {
+    const LARGER = 1.25;
+    const make = (size) => {
+        const links = Array.from({ length: 28 }, () => ({ p: { x: 0, y: 0, z: 0 }, out: 0 }));
+        const ribbon = flightRibbon(links);
+        ribbon.size = size;
+        return { links, step: (t) => {
+            const foot = { x: 0, y: DROP(t) * size, z: -t * GOING * size };
+            ribbon.step({ foot, wings: { turn: 0.1, high: 0.75 * size }, eye: { x: 0, y: 1.1 * size, z: foot.z + DISTANCE * size }, side: 1, room: 4 * size, time: t, dt: 1 / 60 });
+            return foot;
+        }, ribbon };
+    };
+    const [one, larger] = [make(1), make(LARGER)];
+    let foot = null;
+    let last = null;
+    for (let t = 0; t < 4; t += 1 / 60) {
+        last = one.step(t);
+        foot = larger.step(t);
+        one.links.forEach(({ p, out }, i) => {
+            const { p: q, out: other } = larger.links[i];
+            assert(['x', 'y', 'z'].every((axis) => Math.abs(p[axis] * LARGER - q[axis]) < 1e-6) && Math.abs(out * LARGER - other) < 1e-6, `at ${t.toFixed(2)}, link ${i}`);
+        });
+    }
+    // Made as large where it is, it hangs as it hung.
+    const before = one.links.map(({ p }) => [p.x - last.x, p.y - last.y, p.z - last.z]);
+    one.ribbon.size = LARGER;
+    one.ribbon.step({ foot: last, wings: { turn: 0.1, high: 0.75 * LARGER }, eye: { x: 0, y: 1.1 * LARGER, z: last.z + DISTANCE * LARGER }, side: 1, time: 4, dt: 1e-4 });
+    one.links.forEach(({ p }, i) => assert(Math.hypot(p.x - last.x - before[i][0] * LARGER, p.y - last.y - before[i][1] * LARGER) < 0.4, `link ${i} jumped`));
+});

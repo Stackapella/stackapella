@@ -65,3 +65,26 @@ test('bangles: each goes on once and leaves from where it hung, and none are lef
         assert(!bangles.count && bangles.lift(keys[0]) === null, 'none are left');
     }
 });
+
+test('bangles: drawn larger they are as much larger and further apart, and where the tail is folded over itself none lie in a knot', () => {
+    const hung = (size, along) => {
+        const camera = new THREE.PerspectiveCamera(48, 1.6, 0.1, 100);
+        camera.position.set(0, 0, 14);
+        camera.updateMatrixWorld();
+        const U = { uNoise: { value: null }, uNight: { value: 0 }, uTime: { value: 0 }, uStill: { value: 0 } };
+        const bangles = flightBangles(U, { scene: new THREE.Scene(), keep: (x) => x, still: true, most: 6 });
+        bangles.size = size;
+        const keys = [0, 1, 2, 3, 4, 5].map((line) => ({ line }));
+        keys.forEach((key) => bangles.wear(key, key.line));
+        for (let n = 0; n < 60; n += 1) bangles.update({ along: (k, into) => along(k, into).multiplyScalar(size), camera, height: 900, dt: 1 / 60 });
+        return keys.map((key) => bangles.lift(key));
+    };
+    const straight = (k, into) => into.set(0, -3.1 * k, 0);
+    const [one, larger] = [1, 1.25].map((size) => hung(size, straight));
+    one.forEach(({ at, radius }, i) => assert(Math.abs(larger[i].at.y / at.y - 1.25) < 0.02 && Math.abs(larger[i].radius / radius - 1.25) < 1e-6, `${i}: ${at.y} and ${larger[i].at.y}`));
+    // Down, and back up right beside itself.
+    const folded = (k, into) => into.set(k < 0.4 ? 0 : 0.1, k < 0.4 ? -3.1 * k : -3.1 * (0.8 - k), 0);
+    const least = (all) => Math.min(...all.flatMap(({ at }, i) => all.slice(i + 1).map((other) => at.distanceTo(other.at))));
+    const at = hung(1.25, folded);
+    assert(least(at) > 0.2, `the nearest two are ${least(at)} apart`);
+});

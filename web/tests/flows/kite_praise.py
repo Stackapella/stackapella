@@ -93,7 +93,7 @@ def on_its_side(f):
         return
     turned = {"deviceScaleFactor": 2, "mobile": True}
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 844, "height": 390, **turned})
-    f.wait(f"{CARD}.getBoundingClientRect().left < 40 && {CARD}.offsetWidth <= 340", what="the card at the left")
+    f.wait(f"{CARD}.getBoundingClientRect().left < 80 && {CARD}.offsetWidth <= 392", what="the card at the left, clear of Back")
     f.run("await new Promise((r) => setTimeout(r, 700))")
     box = f.js(f"(() => {{ const c = {CARD}, s = {STARS}.getBoundingClientRect(), r = c.getBoundingClientRect(); return [s.top, s.left + s.width / 2 - r.left - r.width / 2, r.bottom, innerHeight, c.scrollHeight - c.clientHeight]; }})()")
     print(f"  {f.name}: on its side {[round(x) for x in box]}")

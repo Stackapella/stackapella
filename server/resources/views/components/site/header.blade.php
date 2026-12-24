@@ -6,12 +6,13 @@
      app's address (the landing's carries ?ref=); not `app`, which views already have. `home` is where the logo leads (a
      tool page's tags it, ?ref=tool-<tool>), and `themeToggle` false leaves light and dark out of Language and appearance
      (Hillel, 2026-11-08: "when using a tool make sure we show the header"). --}}
-@props(['appUrl' => \App\Support\Http\Hosts::app('/'), 'home' => '/', 'themeToggle' => true, 'hat' => request()->is(ltrim(\App\Support\Pages\Carols::PATH, '/')) && \App\Support\Pages\Carols::countdown() !== null])
+@props(['appUrl' => \App\Support\Http\Hosts::app('/'), 'home' => '/', 'themeToggle' => true, 'hat' => \App\Support\Pages\JewishSongs::pageOf(request()) ? null : request()->is(ltrim(\App\Support\Pages\Carols::PATH, '/')) && \App\Support\Pages\Carols::countdown() !== null])
 {{-- Off the nexus there's no landing or pricing page (docs/branding-matrix.md): only Help. --}}
 @php($nav = config('app.is_nexus', true) ? ['songs' => '/songs', 'courses' => '/courses', 'tools' => \App\Support\Site\SitePages::toolsHome(), 'pricing' => '/pricing'] : ['help' => '/help'])
 <header class="s-wrap s-top">
     {{-- The mark's Santa hat (Icons::hat): on when `hat` (by default the carols page, 1 November to Christmas Day),
-         else only on the visitor's own Christmas Eve and Day (js/public/season.js). Before the mark, so the mark stays the wordmark's neighbour
+         else only on the visitor's own Christmas Eve and Day (js/public/season.js), and never on the Jewish songs' pages
+         (JewishSongs::pageOf). Before the mark, so the mark stays the wordmark's neighbour
          (tests/flows/logo_match.py measures it there). --}}
     <a href="{{ $home }}" class="s-brand">{{ \App\Support\Site\Icons::hat($hat) }}{{ \App\Support\Site\Icons::mark(30) }}<span class="s-word">{{ __('meta.brand') }}</span></a>
     <nav class="s-nav" aria-label="{{ __('meta.brand') }}">

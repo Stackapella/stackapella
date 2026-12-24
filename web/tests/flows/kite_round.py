@@ -82,7 +82,7 @@ def journey(f):
     f.wait(f"{PICKED} === 'round'", timeout=20, what="a round still")
 
     closed(f)
-    assert t(f, "kite.round.sing") in f.js(f"{END}.innerText"), "the end card offers it"
+    assert t(f, "kite.next.round") in f.js(f"{END}.innerText"), "the end card offers it"
 
     # Sung over their own: Row's harmony is the part that comes in next, whatever suits their range, and it says so. With headphones, their first voice starts alone.
     f.go("/fly-the-song?song=row-row-row&land=77", f"{PHASE} === 'ready' && document.querySelector('[data-kite-over]')")

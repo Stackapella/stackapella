@@ -420,13 +420,14 @@ function shadowMaterial(U, sheet) {
         vertexShader: /* glsl */ `
 ${CARD}
 uniform vec3 uLight; varying vec3 vWorld; varying float vDist;
+${SUNK}
 void main() {
     card();
     vec2 away = -normalize(uLight.xz);
     float stretch = min(2.1, length(uLight.xz) / max(uLight.y, 0.05) * 0.8);
     vec2 across = vec2(-away.y, away.x);
     vec2 off = away * position.y * aSize.y * stretch + across * position.x * aSize.x * 0.95;
-    vec3 w = aAt + vec3(off.x, dot(off, aLean) + 0.2, off.y);
+    vec3 w = aAt + vec3(off.x, dot(off, aLean) + 0.2 - aWalls * unrisen(aAt.z), off.y);
     vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = dot(aLean, aLean) > 2.6 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * bent(mv); // on a cliff there's no ground for it to lie on
 }`,
         fragmentShader: /* glsl */ `

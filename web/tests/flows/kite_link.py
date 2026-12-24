@@ -1,4 +1,4 @@
-"""A flight's Create link (docs/design-rules.md, "Share, for a flight"; components/share.js), against the mock: what friends will see beside the title, the badge
+"""A flight's Create link (docs/design-rules.md, "Share and Plus, from a flight"; components/share.js), against the mock: what friends will see beside the title, the badge
 for whom the setting is, one button for a first link or two for a song shared before, the link being made and one that failed, all on the game's paper, and the video with no link.
 """
 import json
@@ -24,7 +24,7 @@ def open_share(f, plan, before):
     f.run(f"{ACCOUNT} account.me = {{ ...account.me, plan: '{plan}', isAdult: true, showPlusBadge: true }}; {API} api.harmonies.list = {'window.realList' if before else 'async () => ({ data: [] })'}; document.querySelector('[data-kite-share]').click()")
     f.wait(FORM, what="the window")
     f.wait(UPDATE if before else CREATE, what="its buttons")
-    f.wait(f"{CARD}.querySelector('img')?.complete", what="the flight's picture")
+    f.wait(f"{CARD}.querySelector('img')?.src.startsWith('blob:') && {CARD}.querySelector('img').complete", timeout=20, what="the flight's own picture")
 
 
 def close(f):
@@ -42,12 +42,11 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
-    f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: true, plusTeams: true }}; {API} window.realList = api.harmonies.list; window.realCreate = api.harmonies.create;")
+    f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: true, plusTeams: true }}; {API} window.realList = api.harmonies.list; window.realCreate = api.harmonies.create; api.account.update = async (asked) => ({{ data: {{ ...account.me, ...asked }} }}); api.account.show = async () => ({{ data: {{ ...account.me }} }});")  # the plan given in open_share stays: the mock's own answers are somebody on another, and its plan, when it comes, has the account read again
     lift_off(f)
     f.js(SING)
     f.wait(f"{PHASE} === 'done'", timeout=80, what="the end of the song")
     f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=20, what="the take kept")
-    f.wait("document.querySelector('[data-kite-again] img')?.src.startsWith('blob:')", timeout=20, what="the flight's own still")
     f.run("const { session } = await import('/js/stores/session.js'); const db = await import('/js/db.js'); session.project.version = Math.max(1, session.project.version || 0); session.project.notSaved = false; const p = await db.get('projects', session.project.id); await db.put('projects', { ...p, version: session.project.version, notSaved: false });")
 
     # A first link, by a member and by someone who isn't: the badge's row and its mark are the member's alone, and nothing sells Plus in their place.

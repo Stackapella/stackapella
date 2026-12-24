@@ -816,10 +816,130 @@ final class FlightSharesTest extends TestCase
         };
 
         // The voice and the plane are one flight: a new mix never plays under the old line.
-        $send(['flight' => self::flight(['rings' => 'cc'])]);
+        $harmony->forceFill(['sung_by' => 'Captain Kite'])->save();
+        $send(['flight' => self::flight(['rings' => 'cc']), 'sungBy' => null]);
         $this->assertSame('cc', $harmony->flight['rings'] ?? null);
+        $this->assertNull($harmony->nickname(), 'their own name again');
+        // An app that doesn't ask for the name leaves the link's.
+        $harmony->forceFill(['sung_by' => 'Captain Kite'])->save();
         $send([]);
         $this->assertNull($harmony->flight);
+        $this->assertSame('Captain Kite', $harmony->nickname());
+    }
+
+    /** @return array<string, mixed> the words a shared flight's page, card and preview are made of */
+    private function shownOn(Harmony $harmony): array
+    {
+        $this->app->forgetInstance(Flags::class);
+        $this->app->forgetInstance(Flight::class);
+        $facts = app(HarmonyFacts::class);
+        $fresh = Harmony::query()->findOrFail($harmony->id);
+
+        return ['sharer' => $facts->sharerName($fresh), 'line' => $facts->singersLine($fresh), 'preview' => $facts->description($fresh), 'alt' => $facts->imageAlt($fresh), 'avatar' => $facts->singers($fresh)[0]['avatarUrl']];
+    }
+
+    public function test_the_name_on_a_shared_flight_is_that_shares_alone(): void
+    {
+        $user = $this->flyer();
+        $user->forceFill(['name' => 'Ada Lovelace', 'avatar_key' => 'avatars/ada.jpg'])->save();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(), 'sungBy' => '  Captain Kite ']);
+        $other = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        $shown = $this->getJson('/api/harmonies/'.$harmony->public_id);
+        $this->assertMatchesContract($shown, 'harmonies.show', 200);
+        $shown->assertJsonPath('data.sungBy', 'Captain Kite');
+
+        // Its page, its preview and what a friend sings with say it, and none of them the account's name or picture.
+        foreach (['/h/', '/embed/h/', '/api/harmonies/'] as $at) {
+            $page = (string) $this->get($at.$harmony->public_id.($at === '/api/harmonies/' ? '/flight' : ''))->assertOk()->getContent();
+            $this->assertStringContainsString('Captain Kite', $page, $at);
+            $this->assertStringNotContainsString('Lovelace', $page, $at);
+        }
+
+        $words = $this->shownOn($harmony);
+        $this->assertNull($words['avatar']);
+        $this->assertStringNotContainsString('Lovelace', (string) json_encode($words));
+        $this->assertStringContainsString('Captain Kite', $words['line']);
+        $this->assertStringContainsString('Captain Kite', $words['alt']);
+
+        // The account, and a share made without it (an older app's), are as they were.
+        $this->assertSame('Ada Lovelace', $user->refresh()->name);
+        $this->getJson('/api/harmonies/'.$other->public_id)->assertJsonPath('data.sungBy', null);
+        $this->assertSame('Ada Lovelace', $this->shownOn($other)['sharer']);
+        $this->assertNotNull($this->shownOn($other)['avatar']);
+    }
+
+    public function test_their_own_name_or_none_is_the_accounts_and_follows_it(): void
+    {
+        $user = $this->flyer();
+        $user->forceFill(['name' => 'Ada Lovelace'])->save();
+        [$project] = $this->recordedProject();
+
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(), 'sungBy' => 'Ada Lovelace']);
+        $this->assertNull($harmony->nickname());
+
+        foreach (['Ada Lovelace', '', null, '   '] as $typed) {
+            $harmony->forceFill(['sung_by' => 'Captain Kite'])->save();
+            $this->patchJson('/api/harmonies/'.$harmony->public_id, ['sungBy' => $typed])->assertOk()->assertJsonPath('data.sungBy', null);
+            $this->assertSame('Ada Lovelace', $this->shownOn($harmony)['sharer']);
+        }
+
+        // The field starts as their own name, so leaving it there never undoes Hide profile; a nickname they typed is shown.
+        $user->forceFill(['name' => 'Ada King', 'hide_profile' => true])->save();
+        $this->assertNull($this->shownOn($harmony)['sharer']);
+        $this->assertStringContainsString(__('sharing.anonymous'), $this->shownOn($harmony)['line']);
+        $this->patchJson('/api/harmonies/'.$harmony->public_id, ['sungBy' => 'Captain Kite'])->assertOk();
+        $this->assertSame('Captain Kite', $this->shownOn($harmony)['sharer']);
+        $user->forceFill(['hide_profile' => false])->save();
+        $this->patchJson('/api/harmonies/'.$harmony->public_id, ['sungBy' => null])->assertOk()->assertJsonPath('data.sungBy', null);
+        $this->assertSame('Ada King', $this->shownOn($harmony)['sharer']);
+    }
+
+    public function test_a_new_name_draws_the_card_again_and_the_same_one_doesnt(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+        $card = $harmony->card_key;
+
+        $changed = $this->patchJson('/api/harmonies/'.$harmony->public_id, ['sungBy' => 'Captain Kite']);
+        $this->assertMatchesContract($changed, 'harmonies.update', 200);
+        $changed->assertJsonPath('data.sungBy', 'Captain Kite');
+        $this->assertNotSame($card, $drawn = $harmony->refresh()->card_key);
+
+        $this->patchJson('/api/harmonies/'.$harmony->public_id, ['sungBy' => 'Captain Kite', 'visibility' => 'unlisted'])->assertOk();
+        $this->assertSame($drawn, $harmony->refresh()->card_key);
+    }
+
+    /** @return array<string, array{0: mixed}> */
+    public static function noNames(): array
+    {
+        return ['a link' => ['see www.example.com'], 'two lines' => ["Captain\nKite"], 'too long' => [str_repeat('a', 81)], 'not words' => [['Captain']]];
+    }
+
+    #[DataProvider('noNames')]
+    public function test_a_shared_flights_name_has_an_account_names_rules(mixed $name): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight()]);
+
+        $this->startHarmony($project, Wav::stereo(1.0), ['flight' => self::flight(), 'sungBy' => $name])->assertUnprocessable()->assertJsonValidationErrors('sungBy');
+        $this->patchJson('/api/harmonies/'.$harmony->public_id, ['sungBy' => $name])->assertUnprocessable()->assertJsonValidationErrors('sungBy');
+    }
+
+    public function test_a_name_the_word_lists_match_is_a_singer_and_never_the_account(): void
+    {
+        $user = $this->flyer();
+        $user->forceFill(['name' => 'Ada Lovelace'])->save();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(), 'sungBy' => 'Free money']);
+
+        $words = $this->shownOn($harmony);
+        $this->assertNull($words['sharer']);
+        $this->assertStringContainsString(__('sharing.a_singer'), $words['line']);
+        $this->assertStringNotContainsString('Lovelace', (string) json_encode($words));
     }
 
     public function test_the_export_holds_the_flight(): void

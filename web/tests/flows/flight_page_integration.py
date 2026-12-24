@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import SIZES, run  # noqa: E402
+from kite_watch import turned  # noqa: E402
 
 SERVER = Path(__file__).resolve().parents[3] / "server"  # this checkout's own, whatever else runs: never another's database
 FLIGHT = SERVER.parent / "web/tests/fixtures/flight-v1.json"
@@ -171,6 +172,8 @@ def journey(f):
         f.wait(f"{PHASE} === 'paused'", what="held")
         held = f.js(AT)
         assert frames(f) == 0 and f.js(AT) == held, "held, and nothing drawn"
+        turned(f, "held", bar=60)  # css/flight.css, `.fs-page`
+        assert f.js(AT) == held, "turning it moves nothing on"
         small = f.js("[...document.querySelectorAll('[data-controls] button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || !b.getAttribute('aria-label'); }).length")
         assert small == 0, f"{small} buttons too small, or with no name"
         f.run("document.querySelector('[data-toggle]').click()")

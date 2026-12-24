@@ -55,6 +55,31 @@ def tap(f, x, y):
         f.chrome.send("Input.dispatchMouseEvent", {"type": kind, **at})
 
 
+def tap_on(f, what, times=1):
+    """The same on the middle of `what` (JS): and again there, as a second tap at once."""
+    x, y = f.js(f"(() => {{ const r = {what}.getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight]; }})()")
+    for _ in range(times):
+        tap(f, x, y)
+
+
+# The words' own canvas against its place on the page: how much wider or taller its picture is drawn than it was made, and whether there's a word in it.
+DRAWN = """(() => { const c = document.querySelector('[data-kite-words] canvas, [data-words] canvas'), r = c.getBoundingClientRect(); const k = [r.width / c.width, r.height / c.height];
+    return { size: [Math.round(r.width), Math.round(r.height)], stretched: Math.abs(k[0] / k[1] - 1), painted: c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((x, i) => i % 4 === 3 && x > 110) }; })()"""
+
+
+def turned(f, what, bar=0):
+    """The phone turned and turned back while it stands still: the words are drawn again for each, never the old picture pulled to the new shape. `bar`: the site's own bar over a flight's page."""
+    if f.size != "phone":
+        return
+    was = f.js("[innerWidth, innerHeight, devicePixelRatio]")
+    for width, height in [(844, 390), (was[0], was[1])]:
+        f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": was[2], "mobile": True})
+        f.wait(f"innerWidth === {width}", what=f"{what}: turned")
+        f.run("await new Promise((r) => setTimeout(r, 500))")
+        drawn = f.js(DRAWN)
+        assert drawn["size"] == [width, height - bar] and drawn["stretched"] < 0.01 and drawn["painted"], f"{what}, turned to {width} by {height}: {drawn}"
+
+
 def hear(f, after):
     f.wait(CHANGE.replace("AFTER", str(after)), timeout=60, what=f"a new note after {after} s")
     return f.js(SOUND)
@@ -93,7 +118,7 @@ def journey(f):
     assert f.js(f"{ROOT}.dataset.kiteLand") == sung["land"], "the same country"
     assert f.js("location.pathname") == "/fly-the-song"
     f.no_sideways("watching")
-    small = f.js("[...document.querySelectorAll('[data-flight-watch] button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || !b.getAttribute('aria-label'); }).length")
+    small = f.js("[...document.querySelectorAll('[data-flight-watch] button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44 || !(b.getAttribute('aria-label') || b.textContent.trim()); }).length")
     assert small == 0, f"{small} buttons too small, or with no name"
     sound = [hear(f, 4)]
     f.shot("watching")
@@ -105,14 +130,16 @@ def journey(f):
     f.run("await new Promise((r) => setTimeout(r, 1100))")  # the wind of a boost dies away
     assert f.js("game.measure().position") == held and f.js("Math.max(...heardNow().samples.slice(-2000).map(Math.abs))") < 1e-4, "held, and silent"
     f.shot("paused")
+    turned(f, "watched and held")
+    assert f.js("game.measure().position") == held, "turning it moves nothing on"
     f.run("document.querySelector('[data-flight-watch-toggle]').click()")
     f.wait(f"{WATCH} === 'playing'", what="on it goes")
-    # As in any video, the whole picture is the button (Hillel's son, 2026-12-23): a real tap, low in the sky and off the buttons, holds it, a big play sign
-    # says so, and a tap on the sign goes on; the space bar the same.
+    # As in any video, the whole picture is the button (Hillel's son, 2026-12-23): a real tap, low in the sky and off the buttons, holds it, a sheet
+    # says so, and its button goes on; the space bar the same.
     tap(f, 0.3, 0.62)
     f.wait(f"{WATCH} === 'paused' && document.querySelector('[data-flight-watch-held]')?.offsetWidth >= 80", what="held by a tap on the picture")
-    tap(f, 0.5, 0.5)
-    f.wait(f"{WATCH} === 'playing' && !document.querySelector('[data-flight-watch-held]')", what="on again by a tap on the sign")
+    tap_on(f, "document.querySelector('[data-flight-watch-held]')")
+    f.wait(f"{WATCH} === 'playing' && !document.querySelector('[data-flight-watch-held]')", what="on again by the sheet's button")
     f.run("document.querySelector('[data-flight-watch]').focus()")
     f.press(" ")
     f.wait(f"{WATCH} === 'paused'", what="held by the space bar")
@@ -145,6 +172,8 @@ def journey(f):
     f.wait(f"{WATCH} === 'playing'", what="on again")
     f.run("const c = document.querySelector('[data-kite] canvas'); (c.getContext('webgl2') ?? c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext(); window.lostAt = game.measure().position")
     f.wait("document.querySelector('[data-flight-height]') && game.measure().position > window.lostAt + 0.3", what="heard on, with the side view")
+    f.run("document.querySelector('[data-flight-watch-toggle]').click()")
+    f.wait("document.querySelector('[data-flight-watch-over]')", what="held, with the way to start over")
     f.run("document.querySelector('[data-flight-watch-over]').click()")
     f.wait(f"{WATCH} === 'playing' && game.measure().position < 0.5", timeout=40, what="started over")
     f.press("Escape")

@@ -1,16 +1,19 @@
 """A flight stopped while it's sung, and gone on with (docs/design-rules.md, "What plays is stopped and started by touching it"; js/flight-pause.js,
-js/views/kite.js): a tap anywhere on the picture, or the space bar, and everything stands still under a big play sign, the mic's light out. Another, and
+js/views/kite.js): a tap anywhere on the picture, or the space bar, and everything stands still behind a sheet that says so, the mic's light out. Another, and
 it goes back to the start of the line that was being sung (in the first, the song's own start), counts, and that line's rings are there again. Stopped twice more (once in the count itself),
 what comes out is one take as long as the song, every note where the song says and no click, one line of what was sung, and the same flight watched. Then a
-call: it stands still too, what was sung is on the device already, and it goes on; and with a friend's flight, their voice and plane go back with it.
+call: it stands still too, what was sung is on the device already, and it goes on; the sheet's other ways, what they listen on and the song from its start; and with a friend's
+flight, their voice and plane go back with it.
 """
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, TONE, fly_again, lift_off  # noqa: E402
-from kite_watch import FIND, TAP, WATCH, tap  # noqa: E402
+from kite_watch import FIND, TAP, WATCH, tap, tap_on, turned  # noqa: E402
 from kite_with import GIVEN, HARMONIZE, THEIRS, changing, set_out  # noqa: E402
 
 HELD = f"({ROOT}?.dataset.kiteHeld ?? null)"
@@ -79,7 +82,7 @@ def journey(f):
     # In the first line there's no line before it to be counted from: back to the song's own start.
     f.wait(f"{BEAT} > {lines[0]} + 3", timeout=40, what="into the first line")
     holds(f, "in the first line", lambda: tap(f, 0.3, 0.62))
-    goes_on(f, "from the song's start", lambda: tap(f, 0.5, 0.5), lines[0])
+    goes_on(f, "from the song's start, by a tap outside the sheet", lambda: tap(f, 0.5, 0.16), lines[0])
 
     # A tap low in the sky in the middle of the second line, on none of its buttons.
     f.wait(f"{BEAT} > {lines[1]} + 5", timeout=40, what="well into the second line")
@@ -88,7 +91,8 @@ def journey(f):
     holds(f, "a tap", lambda: tap(f, 0.3, 0.62))
     f.shot("paused")
     f.no_sideways("paused")
-    goes_on(f, "a tap on the sign", lambda: tap(f, 0.5, 0.5), lines[1])
+    turned(f, "stopped")
+    goes_on(f, "a tap on the sign", lambda: tap_on(f, SIGN), lines[1])
     states = f.js(f"{ROOT}.dataset.kiteRingStates")
     first = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes).find(([beat]) => beat === {lines[1]})[3]")
     assert states[:first] == caught[:first] and set(states[first:]) == {"a"} and "t" in caught[first:], f"{caught} then {states}, from ring {first}"
@@ -107,7 +111,7 @@ def journey(f):
     f.wait(f"{BEAT} > {lines[3]} + 4", timeout=60, what="into the last line")
     f.shot("flying-on")
     holds(f, "the third time", lambda: tap(f, 0.7, 0.4))
-    goes_on(f, "the third time", lambda: (tap(f, 0.5, 0.5), tap(f, 0.5, 0.5)), lines[3])
+    goes_on(f, "the third time", lambda: tap_on(f, SIGN, times=2), lines[3])
     f.run("window.counted = true")
 
     f.wait(f"{PHASE} === 'done'", timeout=60, what="the end of the song")
@@ -141,7 +145,7 @@ def journey(f):
     f.wait("(await import('/js/stores/session.js')).session.parts.some((p) => p.takeId && p.takeId !== window.takeWas)", timeout=10, what="what was sung, kept")
     f.run("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
     settle(f, 600)
-    goes_on(f, "back from a call", lambda: tap(f, 0.4, 0.5), lines[1])
+    goes_on(f, "back from a call", lambda: tap_on(f, SIGN), lines[1])
     f.wait(f"{PHASE} === 'done'", timeout=80, what="its end")
     f.wait("document.querySelector('[data-kite-take-score]')", timeout=40, what="scored")
     again = f.js(TAKE)
@@ -157,6 +161,20 @@ def journey(f):
     f.js(SING)
     f.wait(f"{BEAT} > {lines[1]} + 3", timeout=40, what="into the second line once more")
     f.run("window.takeWas = (await import('/js/stores/session.js')).session.parts.find((p) => p.takeId).takeId")
+    # The sheet's other ways: what they listen on, changed there and it's still held; and the song from its start, every ring to sing again.
+    holds(f, "the sheet", lambda: tap(f, 0.3, 0.6))
+    paused = "document.querySelector('[data-flight-paused]')"
+    flown = f.js(f"[...{ROOT}.dataset.kiteRingStates].filter((ring) => ring !== 'a').length")
+    assert flown > 3 and str(flown) in f.js(f"{paused}.querySelector('[data-flight-clears]').textContent"), "how many rings starting again takes away"
+    f.run("document.querySelector('[data-flight-listen]').click()")
+    f.wait(f"document.querySelector('[data-kite-route-choice=speakers]') && !{paused}", what="what they listen on")
+    f.run("document.querySelector('[data-kite-route-choice=speakers]').click()")
+    f.wait(f"{paused}?.innerText.includes({json.dumps(t(f, 'kite.sound.speakers'))}) && {HELD} === 'held'", what="changed, and still held")
+    f.run("document.querySelector('[data-flight-over]').click()")
+    f.wait(f"{HELD} === null && {BEAT} < 0", timeout=20, what="the song's own count again")
+    assert set(f.js(f"{ROOT}.dataset.kiteRingStates")) == {"a"}, "every ring is there to be sung again"
+    f.js(SING)
+    f.wait(f"{BEAT} > {lines[1]} + 3", timeout=40, what="into the second line again")
     holds(f, "before Back", lambda: tap(f, 0.3, 0.6))
     f.run("document.querySelector('[data-kite-back]').click()")
     f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-kept]')", timeout=10, what="Back from a stopped flight: the start, and told that what was sung is kept")
@@ -165,6 +183,7 @@ def journey(f):
     assert not f.js("(await import('/js/audio.js')).engine.playing || (await import('/js/audio.js')).engine.mic"), "the sound and the mic are off"
 
     # With a friend: their voice and their plane go back too.
+    f.run(HEADPHONES)
     f.run("(await import('/js/router.js')).navigate('/')")
     f.wait("!document.querySelector('[data-kite]')", what="out of the game")
     f.run(GIVEN)
@@ -173,7 +192,7 @@ def journey(f):
     f.wait(f"{BEAT} > {lines[1]} + 4", timeout=40, what="the second line, with them")
     holds(f, "with a friend", lambda: tap(f, 0.3, 0.6))
     f.shot("with-a-friend")
-    goes_on(f, "with a friend", lambda: tap(f, 0.5, 0.5), lines[1])
+    goes_on(f, "with a friend", lambda: tap_on(f, SIGN), lines[1])
     f.wait(changing(f.js(f"{lines[1]} * {SPB}")), timeout=20, what="a new note of theirs")
     theirs = f.js(THEIRS)
     print(f"  {f.size}: gone on, their voice against the picture {theirs}")

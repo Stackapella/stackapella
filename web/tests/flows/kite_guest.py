@@ -36,7 +36,7 @@ def same_flight(f, had, what):
 def to_sign_up(f):
     f.run("document.querySelector('[data-kite-share]').click()")
     f.wait(GUEST, what="a guest is asked for an account")
-    assert t(f, "kite.share.guest") in f.js(f"{GUEST}.innerText") and f.js(f"!!{GUEST}.querySelector('[data-share-seen] img')"), "their flight, and what a link of it is"
+    assert t(f, "kite.share.guest") in f.js(f"{GUEST}.closest('[role=dialog]').innerText") and f.js(f"!!{GUEST}.querySelector('[data-share-seen] img')"), "their flight, and what a link of it is"
     f.no_sideways("a guest's Share")
     f.shot("share")
     words_fit(f, "a guest's Share")
@@ -67,7 +67,7 @@ def journey(f):
     f.wait(END, what="the end card")
     rings = f.js("document.querySelector('[data-kite]').dataset.kiteRingStates")
     assert rings.endswith("t"), f"the last ring wasn't caught, so this doesn't try the way back from one: {rings}"
-    assert f.js(SAVED) == t(f, "kite.saved.guest")
+    assert f.js(SAVED) == t(f, "kite.saved.guestLink").replace("**", "")
     had = f.js(KEPT)
     assert len(had) == 1 and had[0][2] > 0, had
 
@@ -87,7 +87,7 @@ def journey(f):
     # Not now on the card: gone for a week, and the saved line is the way back.
     f.run("document.querySelector('[data-kite-invite-later]').click()")
     f.wait(f"!{INVITE} && document.querySelector('[data-kite-invite-link]')", what="sign in, in the saved line")
-    assert f.js(SAVED) == t(f, "kite.saved.guest"), f.js(SAVED)
+    assert f.js(SAVED) == t(f, "kite.saved.guestLink").replace("**", ""), f.js(SAVED)
     f.shot("invitation-later")
     f.run("document.querySelector('[data-kite-invite-link]').click()")
     f.wait("location.pathname === '/signin'", what="sign-up from the saved line")

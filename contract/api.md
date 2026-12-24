@@ -3658,6 +3658,11 @@ Start sharing a mix. `partId` must be one of the project's parts (`409 part_miss
   channels × 2`; at most 10 minutes;
 - `beatZeroSeconds`: where the template's beat 0 falls in the mix (0 to 60), for the video's
   words; `null` for a project not from a template, or to leave the words out;
+- `sungBy` (optional, since 2026-12-24): the name shown for the sharer on this share only, a nickname allowed, by the rules of an account's
+  name (one line, at most 80 characters, no links). Its page, card, embed, video and preview say it and the account's never changes. Empty,
+  null or the account's own name is the account's, as it's shown today (Hide profile's "Anonymous" too), and so is a share made without it.
+  With a name of its own a share shows no picture of its sharer, and one the word lists match shows "A singer", never the account's name.
+  With `replaces`, a mix sent without `sungBy` leaves the link's as it was;
 - `guides`: the published voices heard in the mix (`guide.recording`'s `id`, at most 16), for the
   credits, AI ones included (credited as AI on the page; ignored unless this person could hear them). Ids the server
   doesn't know, or of another song, are ignored;
@@ -3795,8 +3800,8 @@ nobody who sings along is asked for anything. Read as the link is opened, so the
 
 #### `harmonies.update`
 
-Rename it, or change who can hear it. **Request:** `{ "title": "...", "visibility": "private" }`,
-either or both. Becoming `unlisted` counts toward the share limit, and is refused while sharing
+Rename it, change the name shown on it, or change who can hear it. **Request:** `{ "title": "...", "sungBy": "...", "visibility": "private" }`,
+any of them. `sungBy` as `harmonies.create` takes it (null: the account's name again); a new one makes a new share card. Becoming `unlisted` counts toward the share limit, and is refused while sharing
 is paused, when the harmony is moderated (`409 harmony_unavailable`), or when its mix `failed`
 (`409 harmony_not_ready`). A new title makes a new share card. `mayFeature: true` and
 `inGallery: true` are refused while friends sang on it (`409 singers_must_agree`): each of them

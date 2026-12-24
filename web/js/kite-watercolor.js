@@ -333,7 +333,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     }
 
     yield;
-    // The rings: the tune's, and the harmony forks' to the side. Each is a circle, a little bigger the wider it's open (hoop).
+    // The rings: the tune's, and the harmony forks' to the side. Each is a circle, a little bigger the wider it's open (hoop), and all of them larger on a wide picture, as the plane is (`resized`).
+    let size = 1;
     const circle = course.tolerance * UNIT;
     const [inner, outer] = [circle - 0.18, circle + 0.62];
     const ringGeometry = keep(new THREE.RingGeometry(inner - 0.12, outer + 1.5, 96, 2)); // room for its glow
@@ -409,7 +410,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         flecks.next = (k + 1) % BURSTS;
         for (let i = 0; i < FLECKS; i++) {
             const j = k * FLECKS + i;
-            flecks.positions.set([at.x + flecks.round[j * 2], at.y + flecks.round[j * 2 + 1], at.z], j * 3);
+            flecks.positions.set([at.x + flecks.round[j * 2] * size, at.y + flecks.round[j * 2 + 1] * size, at.z], j * 3);
             flecks.born[j] = time;
         }
         flecks.geometry.attributes.position.needsUpdate = true;
@@ -532,7 +533,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const sheet = { x: 0, v: 0 }; // how much of the first picture's paper is flooded
     const feel = flightFeel({ reach: framing.reach, still, strength }); // how the eye and the plane answer the voice (flight-camera.js)
     const cam = { distance: 14, shift: 0, aside: 0, group: null, bank: 0, lane: { x: 0, v: 0 }, wide: { x: 0, v: 0 } };
-    const takeoff = { beat: null, from: null, start: null, k: 1 }; // from the grass into the song's own time, with no cut
+    const takeoff = { beat: null, from: null, start: null, k: 1, size: 1 }; // from the grass into the song's own time, with no cut
     let baseFov = 60;
     let lens = 54; // the first picture's own, that it was composed for
     let finished = false;
@@ -589,6 +590,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         view = viewOf(framing, { width: frame.width, height: frame.height, lens: baseFov, top: frame.top, foot: frame.foot });
         cam.distance = view.distance;
         view.holds = 1;
+        resized(takeoff.k < 1 && takeoff.start !== null ? size : view.size);
         view.corners = [{ left: 0, right: frame.width, bottom: frame.edge }, ...frame.corners];
         const [sides, start] = [friends.map(({ side }) => side), startOf(frame)];
         const free = grid.shown === false ? { from: 0, start: frame.width } : { from: clefTo(frame, staffIn(course)), start }; // across, what the planes have to themselves
@@ -599,6 +601,15 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const near = Math.max(staysAt(frame, staffIn(course), circle * view.pixels), beside.length ? free.from - spread.left * view.pixels : 0);
         cam.stays = grid.shown === false ? null : (beside.length ? frame.width < frame.height : frame.width < 700 || frame.width < frame.height) ? near : frame.width / 2 - cam.aside;
         cam.group = cam.stays === null && beside.length && frame.width < frame.height ? { ...free, width: frame.width, middle: spread.middle * view.pixels } : null;
+    }
+    /** The plane, its rings and its tail so much larger than on a phone. With the song hung again for the singer's own key it may be another size, come to on the way up from the grass. */
+    function resized(to) {
+        if (finished || to === size) return;
+        size = to;
+        planes.size = U.uWing.value = size;
+        if (bangles) bangles.size = size;
+        if (twine) twine.size = size;
+        aura.scale.setScalar(size);
     }
     function resize() {
         const w = canvas.clientWidth || window.innerWidth;
@@ -642,7 +653,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const heightFor = (state, beat, midi, line, dt, part = leads) => {
         const on = !course.free ? ringAt(state, part, beat) : null;
         if (!on) return yOf(midi);
-        const radius = part === leads ? (on.fork ? forks : rings)[on.index].radius ?? circle : radiusOf(reachOfRing(course, on.midi, on.reach), circle); // theirs has no ring drawn
+        const radius = (part === leads ? (on.fork ? forks : rings)[on.index].radius ?? circle : radiusOf(reachOfRing(course, on.midi, on.reach), circle)) * size; // theirs has no ring drawn
         line.middle ??= flightMiddle({ heightOf: yOf, unit: UNIT });
         return line.middle.at({ sung: midi, midi: on.midi, note: on.note, reach: on.reach, radius, dt });
     };
@@ -817,7 +828,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const how = frame.width < frame.height ? TOGETHER.tall : TOGETHER.wide;
         const far = apart(null) * TOGETHER.near;
         const most = (way) => Math.max(0, ...beside.map(({ side }) => side * way)) * far;
-        const room = (way) => (1 - TOGETHER.edge - at * way) / unit - WINGS; // from there to the painting's end that way
+        const room = (way) => (1 - TOGETHER.edge - at * way) / unit - WINGS * size; // from there to the painting's end that way
         const short = (way) => Math.max(0, most(way) - room(way));
         const aside = frame.height >= 500 && beside.length === 1 ? -beside[0].side * how.over : 0; // a phone on its side has its words there
         onGrass.behind = how.behind;
@@ -908,7 +919,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         keepPace(dt);
         const beat = -course.countIn - 1;
         standTogether(beat);
-        const grass = ground(pathX(beat) + onGrass.over, beat) + 0.4;
+        const grass = ground(pathX(beat) + onGrass.over, beat) + 0.4 * size;
         const lift = (rest.lift ?? 0) + ((voiced ? 1 : 0) - (rest.lift ?? 0)) * Math.min(1, dt * 4);
         rest.lift = lift;
         takeoff.beat = beat;
@@ -925,12 +936,13 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         cameraFollow(beat, dt, 0, grass);
         for (const { stands, made } of beside) {
             made.side = onGrass.over + stands;
-            made.fly({ x: pathX(beat), y: ground(pathX(beat) + made.side, beat + made.back / BEAT) + 0.4, beat, dt, rest: 1, camera, distance: cam.distance });
+            made.fly({ x: pathX(beat), y: ground(pathX(beat) + made.side, beat + made.back / BEAT) + 0.4 * size, beat, dt, rest: 1, camera, distance: cam.distance });
             made.mesh.rotation.copy(plane.rotation);
             made.trail({ beat, dt, count: 0, camera });
         }
         wordsStep(dt);
         liftRing.visible = progress > 0;
+        liftRing.scale.setScalar(size);
         liftRing.position.set(plane.position.x, plane.position.y, plane.position.z - 0.2);
         liftRing.material.uniforms.uDraw.value = progress;
         liftRing.material.uniforms.uLitAmount.value = progress >= 1 ? 1 : 0;
@@ -944,7 +956,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
 
     /** How far right on the screen the plane's wing is as it comes over from the grass, px. */
     function wingAt() {
-        spot.set(WINGS, 0, 0).applyQuaternion(camera.quaternion).add(plane.position).project(camera);
+        spot.set(WINGS * size, 0, 0).applyQuaternion(camera.quaternion).add(plane.position).project(camera);
         return ((spot.x + 1) / 2) * frame.width;
     }
 
@@ -953,6 +965,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         if (takeoff.beat === null || beat >= 0) return beat;
         if (takeoff.start === null) {
             takeoff.start = Math.min(beat, -0.5);
+            takeoff.size = size;
             hang(); // the key is found, and the camera is still in the first picture
         }
         const span = -takeoff.start;
@@ -998,7 +1011,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     /** Whether two rings' lines cross as they're seen from the eye, one further off than the other. */
     function crossing(a, b) {
         const { x, y, z } = camera.position;
-        const [near, far] = [a, b].map(({ mesh, radius }) => [mesh.position.x - x, mesh.position.y - y, radius].map((at) => at / (z - mesh.position.z)));
+        const [near, far] = [a, b].map(({ mesh, radius }) => [mesh.position.x - x, mesh.position.y - y, radius * size].map((at) => at / (z - mesh.position.z)));
         const apart = Math.hypot(near[0] - far[0], near[1] - far[1]);
         return apart < near[2] + far[2] && apart > Math.abs(near[2] - far[2]);
     }
@@ -1032,12 +1045,12 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             u.uGilt.value = gilt ? (still ? 1 : clamp((since - 0.05) / 0.12, 0, 1)) : 0;
             u.uLitAmount.value = still ? (gilt ? 1 : 0) : Math.min(1, since / 0.07);
             u.uWash.value = k;
-            if (!still) mesh.scale.setScalar(1 + 0.1 * smooth(since / 0.07) + 0.34 * (1 - (1 - k) ** 2));
+            if (!still) mesh.scale.setScalar(size * (1 + 0.1 * smooth(since / 0.07) + 0.34 * (1 - (1 - k) ** 2)));
             return;
         }
         if (shown.dryAt === null && (ring.state !== 'ahead' || (beat >= shown.until && !returning))) {
             shown.dryAt = sway;
-            shown.brush = ring.state !== 'other' && within(shown, circle);
+            shown.brush = ring.state !== 'other' && within(shown, circle * size);
         }
         if (shown.dryAt !== null) {
             const k = clamp((sway - shown.dryAt) / DRY, 0, 1);
@@ -1047,13 +1060,14 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             u.uFillAmount.value = 0;
             if (!still) {
                 mesh.position.y = shown.home.y - 0.45 * k * k;
-                mesh.scale.setScalar(1 - 0.08 * k);
+                mesh.scale.setScalar(size * (1 - 0.08 * k));
                 if (shown.brush) u.uTurn.value = shown.turn + Math.sin(k * 16) * 0.12 * (1 - k); // brushed by: it shivers as it goes
             }
             return;
         }
         if (beat >= shown.ends) return; // a quick note, over and still being heard out (kite-game.js, driesAt): it stays as it is
         const ahead = (shown.over - beat) * BEAT;
+        mesh.scale.setScalar(size);
         mesh.visible = rank !== undefined && ahead < 118; // further off it's lost in the haze
         if (!mesh.visible) {
             shown.grown = 0;
@@ -1101,6 +1115,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         // arrive at the first note together, so on the screen the plane only drifts from the one place to the other.
         takeoff.k = takeoff.start === null || songBeat >= 0 ? 1 : smooth((songBeat - takeoff.start) / -takeoff.start);
         view.holds = takeoff.k;
+        if (takeoff.start !== null) resized(THREE.MathUtils.lerp(takeoff.size, view.size, takeoff.k));
         if (takeoff.start !== null && !takeoff.from) takeoff.from = { y: own.height.x };
         // The rules' height, leading a little toward what's sung to give back the spring's delay.
         const sung = steadyOf(state) + clamp(aheadOf(state), -3, 3) * 0.35;
@@ -1174,7 +1189,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             hold.hear(state, beat, dt);
             const caught = rings.find(({ beat: b }) => b === hold.note?.beat);
             const next = hold.note && rings.find((ring) => ring.beat > hold.note.beat && ring.mesh.visible && ring.litAt === null && !again(ring));
-            heldNote.update(hold, { at: plane.position, yOf: (midi) => yOf(midi) + rise.climb, radius: caught?.radius ?? circle, eye: camera.position, facing: camera.quaternion, next, beat, pace: course.secondsPerBeat, wave: state.wave, time: caught ? timeOf(course, rings.indexOf(caught), beat) : null, dt });
+            heldNote.update(hold, { at: plane.position, yOf: (midi) => yOf(midi) + rise.climb, radius: (caught?.radius ?? circle) * size, eye: camera.position, facing: camera.quaternion, next, beat, pace: course.secondsPerBeat, wave: state.wave, time: caught ? timeOf(course, rings.indexOf(caught), beat) : null, dt });
         }
         wear(state, beat, dt);
         notesAhead.update({ state, beat, ...frame, heightOf: (midi) => heightIn(view, framing, yOf(midi)), levelOf: (step) => heightIn(view, framing, stepHeight(step)), staff: staffIn(course), hold, on: takeoff.start !== null ? 1 : takeoff.k, dt }); // from the count's first number, which comes along it
@@ -1213,8 +1228,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const seen = [...rings, ...forks].filter(({ mesh, material }) => mesh.visible && material.uniforms.uWash.value < 0.6);
         const round = hold?.note ? heldNote.at() : null;
         return {
-            held: round && { beat: hold.note.beat, midi: hold.midi, lit: hold.on, seconds: hold.left, ...around(round, circle, circle, circle) },
-            plane: around(plane.position, PLANE_ROOM, PLANE_ROOM * 0.7, PLANE_ROOM * 0.7),
+            held: round && { beat: hold.note.beat, midi: hold.midi, lit: hold.on, seconds: hold.left, ...around(round, circle * size, circle * size, circle * size) },
+            plane: around(plane.position, ...[1, 0.7, 0.7].map((much) => much * PLANE_ROOM * size)),
             rings: seen.map(({ mesh, material }) => around(mesh.position, ...material.uniforms.uReach.value.toArray().map((reach) => (reach + BRUSH) * mesh.scale.x))),
         };
     }
@@ -1238,7 +1253,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             const note = notes[i];
             if (!all && hold?.note === note && beat < note.beat + note.length) return;
             const line = Math.max(0, phrases.findLastIndex(({ start }) => note.beat >= start - 0.01));
-            bangles.wear(shown[i], line, { at: beat > note.beat + note.length + 1 ? null : spot.copy(plane.position), radius: circle });
+            bangles.wear(shown[i], line, { at: beat > note.beat + note.length + 1 ? null : spot.copy(plane.position), radius: circle * size });
         }));
         const { line, let: goes } = gatheredAt(course, state.rings, beat);
         if (goes) bangles.shine(line);
@@ -1395,7 +1410,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
                 slot.off = true;
                 const was = bangles?.lift(shown); // it's the very ring that was worn
                 if (was) {
-                    slot.worn = was.radius / circle;
+                    slot.worn = was.radius / circle / size;
                     from.copy(was.at);
                     material.uniforms.uGilt.value = material.uniforms.uLitAmount.value = 1;
                 }
@@ -1405,7 +1420,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             mesh.position.lerpVectors(from, to, way ** 2.2); // even on the screen: far off, a unit is small
             mesh.position.y += Math.sin(way * Math.PI) * 1.2;
             // Its size on the screen eases down to the firework's heart.
-            mesh.scale.setScalar((slot.worn ? slot.worn + (0.5 - slot.worn) * smooth(way / 0.4) - 0.35 * smooth((way - 0.4) / 0.6) : 0.55 - 0.4 * way) * (mesh.position.distanceTo(camera.position) / cam.distance));
+            mesh.scale.setScalar(size * (slot.worn ? slot.worn + (0.5 - slot.worn) * smooth(way / 0.4) - 0.35 * smooth((way - 0.4) / 0.6) : 0.55 - 0.4 * way) * (mesh.position.distanceTo(camera.position) / cam.distance));
             material.uniforms.uDraw.value = Math.min(1, k * 4);
             mesh.quaternion.copy(camera.quaternion);
         }
@@ -1689,7 +1704,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
          * The frame on this screen: px a semitone, the distance to the plane, and where a pitch is, px from the top. For the words (flight-words.js), px too: where the plane flies at a beat, and
          * half a ring; and with the Staff view (`written`), where its notes are (`heads`). `wing`: how far right the plane is, and `row`, the last of the planes beside it.
          */
-        framed: () => ({ written: !!written, wing: wingAt(), row: beside.length ? (cam.stays ?? 0) + spread.right * view.pixels : 0, heads: notesAhead.heads, xOf: (beat) => cam.stays ?? acrossAt(view, beat, cam), ring: circle * view.pixels, step: view.pixels * UNIT, distance: view.distance, heightOf: (midi) => heightIn(view, framing, yOf(midi)), taken: () => takenAtLeft(frame, staffIn(course), (step) => heightIn(view, framing, stepHeight(step)), homesOf(course, staffIn(course)).map(({ step }) => step)) }),
+        framed: () => ({ written: !!written, wing: wingAt(), row: beside.length ? (cam.stays ?? 0) + spread.right * view.pixels : 0, heads: notesAhead.heads, xOf: (beat) => cam.stays ?? acrossAt(view, beat, cam), ring: circle * size * view.pixels, step: view.pixels * UNIT, distance: view.distance, heightOf: (midi) => heightIn(view, framing, yOf(midi)), taken: () => takenAtLeft(frame, staffIn(course), (step) => heightIn(view, framing, stepHeight(step)), homesOf(course, staffIn(course)).map(({ step }) => step)) }),
         /** All of them at once. */
         compile() {
             compile(scene);

@@ -1,6 +1,8 @@
 // Where a pitch is in Fly the Song's picture (js/flight-frame.js; docs/kite-game-plan.md, "Reading the height").
-import { abreast, asideFor, asideOfGroup, distanceOf, frameOf, heightIn, heightsOf, midiAtHeight, NEAREST, radiusOf, reachOfRing, shiftOf, unitOf, viewOf } from '/js/flight-frame.js';
+import { abreast, asideFor, asideOfGroup, ceilingAt, distanceOf, frameOf, heightIn, heightsOf, LARGER, midiAtHeight, NEAREST, radiusOf, reachOfRing, shiftOf, unitOf, viewOf } from '/js/flight-frame.js';
 import { CLOSEST, reachOf, WIDEST } from '/js/flight-reach.js';
+import { courseFrom, WINDS } from '/js/kite-game.js';
+import { LENS } from '/js/flight-world/passes.js';
 import { assert, test } from './harness.js';
 
 const course = (...pitches) => ({ tolerance: CLOSEST, low: Math.min(...pitches) - 3, forks: [], notes: pitches.map((midi, i) => ({ beat: i, length: 1, midi })) });
@@ -124,4 +126,56 @@ test("flight frame: with a friend's plane there, the two have the room between t
             assert(Math.min(...all) - wing >= from - 13 && Math.max(...all) + wing <= start + 13, `${sides.length} beside, from ${x} they're at ${all}`);
         }
     }
+});
+
+test('flight frame: on a computer the plane and its rings are a quarter larger, whole at the top and the foot, in every song, however open its rings', async () => {
+    const ids = await fetch('/tests/templates.json').then((r) => r.json());
+    const songs = (await Promise.all(ids.map((id) => fetch(`/tests/templates/${id}.json`).then((r) => r.json())))).filter(({ parts }) => parts?.length);
+    const STROKE = 0.3; // a ring's brush, past its middle circle, world units
+    for (const [width, height, least] of [[1280, 800, 1], [1440, 900, 1], [1920, 1080, 0.8]]) for (const open of [null, WIDEST]) {
+        let whole = 0;
+        for (const template of songs) {
+            const song = courseFrom(template, { tolerance: WINDS.breezy, open });
+            const says = `${template.id}, ${width} by ${height}, ${open ?? 'closest'}`;
+            const frame = frameOf(song);
+            const screen = { width, height, lens: LENS.wide, top: 76 };
+            const [view, was] = [viewOf(frame, screen), viewOf({ ...frame, rings: null }, screen)];
+            assert(was.size === 1 && view.size >= 1 && view.size <= LARGER && view.pixels === was.pixels && view.distance === was.distance, `${says}: only the plane and its rings are larger, ${view.size}`);
+            assert(view.center >= was.center, `${says}: the picture is only ever let down`);
+            whole += view.size === LARGER ? 1 : 0;
+            const down = view.center - was.center;
+            const lowest = heightIn(view, frame, frame.low);
+            assert(!down || lowest <= height - 129.9, `${says}: and no further than there's room, ${height - lowest}`);
+            assert(view.sinks > lowest + 10 && view.sinks < height - 40, `${says}: a voice under the song has somewhere to go`);
+            const heights = heightsOf(song);
+            song.notes.forEach((note, i) => {
+                const half = (radiusOf(reachOfRing(song, note.midi, reachOf(song, i, open)), song.tolerance * unitOf()) + STROKE) * view.size * view.pixels;
+                const at = heightIn(view, frame, heights(note.midi));
+                assert(at - half >= 3.9 || view.size === 1, `${says}: ring ${i} is cut at the top by ${half - at} px, at ${view.size}`);
+                assert(at + half <= height - 7.9 || view.size === 1, `${says}: ring ${i} is cut at the foot, at ${view.size}`);
+            });
+        }
+        assert(whole >= songs.length * least, `${width} by ${height}, ${open ?? 'closest'}: ${whole} of ${songs.length} songs have all of it`);
+    }
+});
+
+test('flight frame: on a phone, upright or on its side, and in an upright video nothing is larger; past 1080 px a taller window has more room over the song', () => {
+    const song = { ...course(55, 67, 76), open: WIDEST };
+    const frame = frameOf(song);
+    const plain = { ...frame, rings: null };
+    for (const [width, height] of [[320, 568], [390, 844], [430, 932], [844, 390], [932, 430], [768, 1024], [1080, 1920]]) {
+        const screen = { width, height, lens: width < height ? LENS.tall : LENS.wide, top: 76 };
+        assert(JSON.stringify(viewOf(frame, screen)) === JSON.stringify(viewOf(plain, screen)) && viewOf(frame, screen).size === 1, `${width} by ${height}: as it was`);
+    }
+    const over = (height) => heightIn(viewOf(plain, { width: 2560, height, lens: LENS.wide, top: 76 }), frame, frame.high);
+    assert(over(1440) >= (76 * 1440) / 1080 - 0.01, `over the highest note in a tall window: ${over(1440)}`);
+});
+
+test('flight frame: larger, planes side by side are as much further apart, and as much further under the buttons', () => {
+    const [view, larger] = [1, LARGER].map((size) => ({ width: 1440, height: 900, pixels: 60, size }));
+    const [near, far] = [view, larger].map((one) => abreast(one, [-1, 1]));
+    for (const key of ['apart', 'left', 'right']) assert(Math.abs(far[key] - near[key] * LARGER) < 1e-9, `${key}: ${near[key]} and ${far[key]}`);
+    const corners = [{ left: 0, right: 1440, bottom: 0 }];
+    const [a, b] = [view, larger].map((one) => ceilingAt(one, 700, corners, 1));
+    assert(Math.abs((b - 8) / (a - 8) - LARGER) < 1e-9, `${a} and ${b}`);
 });

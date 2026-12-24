@@ -127,10 +127,15 @@ final class Icons
      * on the carols page and in the app and marketing on christmas"): web/icons/santa-hat.svg, the drawing the app's logo
      * uses too, an object only. `$shown` puts it on now (the carols page through Christmas Day, Carols::countdown);
      * otherwise it's there hidden, and js/public/season.js shows it on the visitor's own Christmas Day (their device's
-     * date, so the page cache doesn't matter).
+     * date, so the page cache doesn't matter). Null is no hat at all, for any day: the Jewish songs' pages
+     * (JewishSongs::pageOf, 2026-12-24).
      */
-    public static function hat(bool $shown = false): HtmlString
+    public static function hat(?bool $shown = false): HtmlString
     {
+        if ($shown === null) {
+            return new HtmlString('');
+        }
+
         $svg = (string) file_get_contents(dirname(base_path()).'/web/icons/santa-hat.svg');
         // Drawn in the mark's own box (0 to 30 across and down) with room above and to the left, worn on its top-left
         // corner, so it sits the same on the mark at any size.

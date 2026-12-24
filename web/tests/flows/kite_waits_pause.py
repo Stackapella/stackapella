@@ -10,14 +10,14 @@ from flow import run  # noqa: E402
 from kite import FAKE_MIC, PHASE, ROOT, lift_off  # noqa: E402
 from kite_birds import SPEAKER  # noqa: E402
 from kite_layers import CARD  # noqa: E402
-from kite_pause import HELD, holds, settle  # noqa: E402
+from kite_pause import HELD, SIGN, holds, settle  # noqa: E402
 from kite_waits import CAUGHT, LINES, SINGS, TAKES, near  # noqa: E402
-from kite_watch import FIND, TAP, WATCH, tap  # noqa: E402
+from kite_watch import FIND, TAP, WATCH, tap, tap_on  # noqa: E402
 
 
 def goes_on(f, what, line, late):
     """Gone on with by a tap: back to `line`'s count, that line's rings there again, and sung from there `late` each time."""
-    tap(f, 0.5, 0.5)
+    tap_on(f, SIGN)
     f.wait(f"{HELD} === null && {PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=20, what=f"{what}: gone on with")
     assert f.js("game.waiting().cuts.length") == 0, f"{what}: what was waited before is this recording's too"
     f.js(SINGS % f"{late}, {line}")

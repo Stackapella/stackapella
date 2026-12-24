@@ -6,6 +6,7 @@ namespace App\Http\Requests\Sharing;
 
 use App\Models\Harmony;
 use App\Rules\NoLinks;
+use App\Rules\OneLine;
 use App\Support\Sharing\Flight;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -49,6 +50,8 @@ final class StartHarmonyRequest extends FormRequest
             'projectId' => ['required', 'uuid'],
             'partId' => ['nullable', 'uuid'],
             'title' => ['nullable', 'string', 'max:120', new NoLinks],
+            // The name shown on this share: the rules of an account's name, and empty is the account's.
+            'sungBy' => ['sometimes', 'nullable', 'string', 'max:80', new NoLinks, new OneLine],
             'visibility' => ['required', 'string', 'in:'.Harmony::PRIVATE.','.Harmony::UNLISTED],
             'sampleRate' => ['required', 'integer', "between:{$minRate},{$maxRate}"],
             'channels' => ['required', 'integer', 'in:1,2'],

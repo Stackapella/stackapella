@@ -26,6 +26,7 @@ export const MOVES = {
     voice: { ...NONE, voice: 1, edge: 1, flow: 0.25 },
     pick: { ...NONE, flow: 1, tongues: 1, voice: 1 },
 };
+const BEYOND = 1.1; // world units from the plane to its ring
 export const APART = 0.5; // seconds: the least between two pulses, however quick the song
 const ROOM = 3; // how far out it may go, in rings
 const [WAKES, FLOODS] = [0.12, 0.33]; // seconds the caught ring is itself, and the gold takes to run round it
@@ -314,8 +315,11 @@ void main() {
         held.u.uRun.value += dt * held.speed;
         for (const tongue of held.u.uTongue.value) tongue.y = Math.min(1, tongue.y + (dt * (0.35 + 0.65 * held.move)) / 1.5);
     }
+    let from = null; // the camera's place
+    /** A little beyond the plane, and just behind it as it's seen: a voice in tune is in the middle of its ring at every height, not only at the camera's own. */
     function place({ mesh, y }, at, facing) {
-        mesh.position.set(at.x, y, at.z - 1.1);
+        mesh.position.set(at.x, y, at.z);
+        if (from) mesh.position.sub(from).multiplyScalar(1 + BEYOND / Math.max(1, from.z - at.z)).add(from);
         mesh.quaternion.copy(facing);
     }
 
@@ -335,6 +339,7 @@ void main() {
         shown: 0, // 0 to 1: how much of its light there is, for the plane's own to give way to
         /** `at` the plane's place, `yOf` heights, `radius` a ring's, `eye` and `facing` the camera's, `next` the ring to come, `pace` seconds a beat, `wave` the ribbon's. */
         update(hold, { at, yOf, radius, eye, facing, next, beat, pace, wave, time = null, dt }) {
+            from = eye;
             if (hold.ended && pair[one].note) {
                 if (round && hold.through === hold.ended.note) pair[one].closes = { from: pair[one].u.uSpent.value, since: 0 };
                 else Object.assign(pair[one], { gone: 0, dries: hold.good < 0.4 });
@@ -373,7 +378,7 @@ void main() {
                 if (held.to && give > 0) {
                     const to = held.to.mesh.position;
                     const near = (mesh.position.z - eye.z) / (to.z - eye.z);
-                    u.uNext.value.set((eye.x + (to.x - eye.x) * near - at.x) / radius, (eye.y + (to.y - eye.y) * near - held.y) / radius, (held.to.radius * near) / radius, give);
+                    u.uNext.value.set((eye.x + (to.x - eye.x) * near - mesh.position.x) / radius, (eye.y + (to.y - eye.y) * near - mesh.position.y) / radius, (held.to.radius * held.to.mesh.scale.x * near) / radius, give);
                 } else u.uNext.value.w = 0;
             });
         },
