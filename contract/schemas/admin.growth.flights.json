@@ -1,0 +1,362 @@
+{
+    "$id": "admin.growth.flights.json",
+    "title": "Admin > Flights: Fly the Song over today, 7 days or 4 weeks",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "period",
+                "previous",
+                "timezone",
+                "floor",
+                "opened",
+                "metrics",
+                "chart",
+                "counts",
+                "songs",
+                "kept"
+            ],
+            "properties": {
+                "period": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "key",
+                        "from",
+                        "to",
+                        "cut"
+                    ],
+                    "properties": {
+                        "key": {
+                            "enum": [
+                                "today",
+                                "7d",
+                                "28d"
+                            ]
+                        },
+                        "from": {
+                            "type": "string"
+                        },
+                        "to": {
+                            "type": "string"
+                        },
+                        "cut": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "previous": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "from",
+                        "to"
+                    ],
+                    "properties": {
+                        "from": {
+                            "type": "string"
+                        },
+                        "to": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "timezone": {
+                    "type": "string"
+                },
+                "floor": {
+                    "type": "integer"
+                },
+                "opened": {
+                    "type": "string"
+                },
+                "metrics": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "key",
+                            "now",
+                            "since",
+                            "usual",
+                            "rate",
+                            "previous"
+                        ],
+                        "properties": {
+                            "key": {
+                                "enum": [
+                                    "flights",
+                                    "flown",
+                                    "flightShares",
+                                    "flightSignUps"
+                                ]
+                            },
+                            "now": {
+                                "type": "integer"
+                            },
+                            "since": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "usual": {
+                                "type": "null"
+                            },
+                            "rate": {
+                                "type": "null"
+                            },
+                            "previous": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "expected",
+                                    "estimated",
+                                    "verdict",
+                                    "change",
+                                    "comparesFrom"
+                                ],
+                                "properties": {
+                                    "expected": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "estimated": {
+                                        "type": "boolean"
+                                    },
+                                    "verdict": {
+                                        "enum": [
+                                            "up",
+                                            "down",
+                                            "maybeUp",
+                                            "maybeDown",
+                                            "same",
+                                            "tooFew",
+                                            "none",
+                                            "new",
+                                            "noHistory"
+                                        ]
+                                    },
+                                    "change": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "kind",
+                                            "value"
+                                        ],
+                                        "properties": {
+                                            "kind": {
+                                                "enum": [
+                                                    "count",
+                                                    "percent",
+                                                    "times"
+                                                ]
+                                            },
+                                            "value": {
+                                                "type": "number"
+                                            }
+                                        }
+                                    },
+                                    "comparesFrom": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "chart": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "slots",
+                        "now",
+                        "metrics"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "enum": [
+                                "hours",
+                                "days"
+                            ]
+                        },
+                        "slots": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "now": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "slot",
+                                "fraction"
+                            ],
+                            "properties": {
+                                "slot": {
+                                    "type": "integer"
+                                },
+                                "fraction": {
+                                    "type": "number"
+                                }
+                            }
+                        },
+                        "metrics": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "flights"
+                            ],
+                            "properties": {
+                                "flights": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "now",
+                                        "previous",
+                                        "previousTotal"
+                                    ],
+                                    "properties": {
+                                        "now": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "previous": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "previousTotal": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "counts": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "kind",
+                            "n",
+                            "since"
+                        ],
+                        "properties": {
+                            "kind": {
+                                "type": "string"
+                            },
+                            "n": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "since": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "songs": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "top",
+                        "rest"
+                    ],
+                    "properties": {
+                        "top": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "song",
+                                    "title",
+                                    "started",
+                                    "finished"
+                                ],
+                                "properties": {
+                                    "song": {
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "started": {
+                                        "type": "integer"
+                                    },
+                                    "finished": {
+                                        "type": "integer"
+                                    }
+                                }
+                            }
+                        },
+                        "rest": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "songs",
+                                "started",
+                                "finished"
+                            ],
+                            "properties": {
+                                "songs": {
+                                    "type": "integer"
+                                },
+                                "started": {
+                                    "type": "integer"
+                                },
+                                "finished": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                },
+                "kept": {
+                    "type": "integer"
+                }
+            }
+        }
+    }
+}

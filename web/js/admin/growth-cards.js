@@ -17,6 +17,11 @@ export const METRICS = {
     day2: tk('admin.growth.metric.day2'),
     plus: tk('admin.growth.metric.plus'),
     firstLessons: tk('admin.growth.metric.firstLessons'),
+    // Admin > Flights' four (flights.js).
+    flights: tk('admin.growth.metric.flights'),
+    flown: tk('admin.growth.metric.flown'),
+    flightShares: tk('admin.growth.metric.flightShares'),
+    flightSignUps: tk('admin.growth.metric.flightSignUps'),
 };
 
 const pct = (share) => `${formatNumber(Math.round(share * 1000) / 10)}%`;

@@ -168,6 +168,8 @@ export const OverviewSection = {
                     <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-growth-metrics>
                         <MetricCard v-for="m in growth.metrics" :key="m.key" :metric="m" :period="growth.period" :context="compareContext" />
                     </ul>
+                    <!-- The game's own page (Hillel, 2026-12-24), admins only as it is. -->
+                    <a v-if="me.role === 'admin'" href="/admin/flights" class="link tap-44 inline-flex min-h-6 items-center gap-1 text-sm sm:float-end" data-growth-flights @click.prevent="navigate('/admin/flights')">{{ t('admin.growth.openFlights') }}<span aria-hidden="true" class="rtl:-scale-x-100">→</span></a>
                     <div>
                         <button type="button" class="link inline-flex min-h-6 items-center text-sm" :aria-expanded="showHow ? 'true' : 'false'" aria-controls="growth-how" data-growth-how-link @click="showHow = !showHow">{{ t('admin.growth.howLink') }}</button>
                         <p v-show="showHow" id="growth-how" class="card mt-2 max-w-prose p-4 text-sm text-muted" data-growth-how>{{ compareContext.weekBack ? t('admin.growth.howTextWeek', { cut: growth.period?.cut ?? '', weekday: compareContext.weekday }) : t('admin.growth.howText', { cut: growth.period?.cut ?? '' }) }}</p>

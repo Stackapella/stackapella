@@ -630,6 +630,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.growth.show` | `GET /api/admin/growth` | An admin, or a growth viewer | L |
 | `admin.growth.choirs` | `GET /api/admin/growth/choirs` | An admin, or a growth viewer | L |
 | `admin.growth.firstWeek` | `GET /api/admin/growth/first-week` | An admin, or a growth viewer | L |
+| `admin.growth.flights` | `GET /api/admin/growth/flights` | An admin | Flights |
 | `admin.growth.comingBack` | `GET /api/admin/growth/coming-back` | An admin, or a growth viewer | Coming back |
 | `admin.growth.choirPlans` | `GET /api/admin/growth/choir-plans` | An admin | Choir plans, as in the digest |
 | `admin.growth.export` | `GET /api/admin/growth/export` | An admin, or a growth viewer | L |
@@ -7807,6 +7808,29 @@ singer's plan at the fill). Numbers only, nothing about anyone. **Request:** non
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 200 | | `admin.growth.choirs.json` | `admin.growth.choirs.200.json` |
+
+#### `admin.growth.flights`
+
+Admin > Flights (Hillel, 2026-12-24: "add a flight tab to admin > numbers so i can review how we're doing with the game"):
+Fly the Song over `?period=today`, `7d` (the default) or `28d`, to now in the report `timezone`, from its anonymous daily
+counts. They count flights and taps, never people. Nothing before `opened` is read: those were staff's test plays. Growth's
+fresh start holds here too. An admin only, not a growth viewer.
+- `metrics`: `flights` (started), `flown` (to the end), `flightShares` (links and videos made) and `flightSignUps` (accounts
+  made on the way back to the game), each `now` and set against `previous`, the same days before cut at the same time
+  (`period.cut`; Today's is the same weekday a week back), judged as in `admin.growth.show`. A comparison needs a count's
+  whole days: until then `verdict` is `noHistory` and `comparesFrom` the date it starts, or null.
+- `chart`: flights by the hour (Today) or the day, beside the same place before. A slot is null when it hasn't come yet or
+  wasn't counted all day; `previousTotal` is null unless the whole earlier window was.
+- `counts`: a row a count, its `kind`, its total `n` and `since`, the day it began. Both are null for a count nothing has reached yet, which
+  isn't a 0: it may not have been counted. The kinds are config/counts.php's.
+- `songs`: our library's songs by `song` (its id) and `title` (null when it has left the library), `started` and `finished`, the ten most flown and the `rest` as one. A song somebody brought
+  is only in the totals. `kept`: flights kept on an account in the period, a total, admins' left out.
+- A share is said only over `floor`. **Request:** `period`.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 | | `admin.growth.flights.json` | `admin.growth.flights.200.json` |
+| 422 | `validation_failed` | `error.json` | `admin.growth.flights.validation_failed.json` |
 
 #### `admin.growth.choirPlans`
 

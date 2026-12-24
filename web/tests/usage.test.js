@@ -50,13 +50,17 @@ test('usage counts: a flight goes by its song too, a long name and all', async (
         account.config = { usageCounts: true };
         account.me = null;
         for (const kind of ['flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_own']) count(kind);
+        countFor('flight_from', 'shared'); // how it was opened, by a door of ours
+        countFor('flight_flew', 'shared');
+        countFor('flight_from', 'h-Ab12'); // never the link's own tag
+        count('flight_second');
         countFor('fly_s', 'twinkle-twinkle-little-star');
         countFor('fly_d', 'twinkle-twinkle-little-star');
         countFor('fly_s', undefined); // no song: nothing to say
         countFor('fly_x', 'amazing-grace'); // not a moment
         send();
         const kinds = JSON.parse(await sent[0].blob.text()).events.map((e) => e.kind);
-        assert(kinds.join() === 'flight_open,flight_mic,flight_again,flight_with,flight_own,fly_s:twinkle-twinkle-little-star,fly_d:twinkle-twinkle-little-star', kinds.join());
+        assert(kinds.join() === 'flight_open,flight_mic,flight_again,flight_with,flight_own,flight_from:shared,flight_flew:shared,flight_second,fly_s:twinkle-twinkle-little-star,fly_d:twinkle-twinkle-little-star', kinds.join());
     } finally {
         navigator.sendBeacon = beacon;
         Object.assign(account, had);

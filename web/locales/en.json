@@ -1395,6 +1395,8 @@
             "ideasCount": "{count, plural, one {1 idea to approve} other {# ideas to approve}}",
             "growth": "Overview",
             "growthHint": "Today at a glance: who arrived, how far they got, where they came from, and the experiment.",
+            "flights": "Flights",
+            "flightsHint": "Fly the Song: how many flights, where they stop, how they came and what sharing brings.",
             "campaigns": "Campaigns",
             "campaignsHint": "The mudeo email to mudeo's old users, and who came from it.",
             "mudeo": "mudeo email",
@@ -3978,6 +3980,115 @@
             "range": "{low} to {high}",
             "lostHere": "lost here: {shares}"
         },
+        "flights": {
+            "intro": "How Fly the Song is doing. These are flights and taps, not people.",
+            "failed": "The flights didn't load.",
+            "opened": "The game opened to everyone on {date}. Our own test flights before that aren't here.",
+            "chart": "Flights",
+            "way": "Where they stop",
+            "step": {
+                "opened": "Opened the game",
+                "mic": "Allowed the mic",
+                "started": "Flights started",
+                "ended": "Flown to the end",
+                "share": "Tapped Share",
+                "made": "Links and videos made",
+                "signUp": "Accounts made"
+            },
+            "of": {
+                "opened": "{share} of openings",
+                "started": "{share} of flights started"
+            },
+            "stop": {
+                "mic": "{count, plural, one {1 stopped at the mic} other {# stopped at the mic}}",
+                "ended": "{count, plural, one {1 not finished} other {# not finished}}"
+            },
+            "worst": {
+                "mic": "The biggest stop is the mic: {count, plural, one {1} other {#}} of {of} openings went no further.",
+                "ended": "The biggest stop is during the flight: {count, plural, one {1} other {#}} of {of} flights weren't finished.",
+                "none": "Nobody stops at the mic or during a flight.",
+                "few": "Too few so far to say which is the biggest stop: it takes {floor} openings and {floor} flights."
+            },
+            "wayNote": "Flights can outnumber mics allowed: a singer allows the mic once a visit, then can fly again and again. An account or a link can come from an earlier flight.",
+            "again": "Do they fly again?",
+            "second": "Flew a second time in the same visit",
+            "secondShare": "{share} of visits with a flight",
+            "watched": "Watched their flight again",
+            "friend": "Flew with a friend's flight",
+            "own": "Sang along with their own flight",
+            "kept": "Flights kept on an account",
+            "sharing": "Does sharing bring flights?",
+            "links": "Links made",
+            "videos": "Videos made",
+            "seen": "Shared flights watched",
+            "seenNote": "Can be the singer's own look at it",
+            "fromShared": "Opened the game from a shared flight",
+            "flewShared": "Flew after opening from one",
+            "doors": "How they came",
+            "doorsSub": "Each time the game was opened, and how many of those went on to fly.",
+            "doorsNone": "Not counted yet: this starts with the next visits to the game.",
+            "door": {
+                "card": "A card on one of our pages",
+                "page": "The game's own page",
+                "shared": "A shared flight",
+                "link": "Another tagged link, such as a post",
+                "kept": "Back to a flight of theirs",
+                "none": "Inside the app, or a plain link"
+            },
+            "cards": "Our cards for the game",
+            "cardsSub": "Times seen and tapped, by where the card is.",
+            "cardsNone": "No card has been seen or tapped in this time.",
+            "card": {
+                "app": "Home in the app",
+                "sheet": "A song's sheet in the app",
+                "partEnd": "The end of a part",
+                "part": "Part pages",
+                "song": "Song pages",
+                "songs": "The songs list",
+                "home": "The website's home",
+                "tool": "Free tools",
+                "course": "Course pages",
+                "guide": "Guides",
+                "reference": "Reference pages",
+                "warmup": "Warm-up pages",
+                "for": "Choir and teacher pages"
+            },
+            "songs": "Songs flown",
+            "songsSub": "From our library. A song somebody brought is only in the totals above.",
+            "songsNone": "No song from our library has been flown in this time.",
+            "songsRest": "{count, plural, one {1 more song} other {# more songs}}",
+            "plus": {
+                "title": "Plus from the game",
+                "sub": "What Plus was offered for, and what came of it.",
+                "none": "Plus hasn't been offered in the game in this time.",
+                "video": "Another video",
+                "friends": "More friends in a flight",
+                "voice": "A third voice",
+                "free": "Free first video used"
+            },
+            "col": {
+                "door": "From",
+                "opened": "Opened",
+                "flew": "Flew",
+                "card": "Where",
+                "seen": "Seen",
+                "tapped": "Tapped",
+                "song": "Song",
+                "started": "Started",
+                "finished": "Finished",
+                "offer": "For",
+                "share": "Share",
+                "bought": "Bought"
+            },
+            "read": {
+                "title": "Reading these numbers",
+                "counts": "Everything here is a daily total. A browser that has opened Admin isn't counted.",
+                "few": "A percentage shows only from {floor} up. Under that, one or two flights would swing it.",
+                "since": "Counting starts on {date}. A period is compared once a whole earlier one has been counted.",
+                "cant": "It can't say how many different people play, if somebody comes back another day, or which post brought them."
+            },
+            "toGrowth": "All of Growth"
+        },
         "growth": {
             "countFrom": "Counting from {date} (fresh start)",
             "title": "Growth",
@@ -4004,6 +4115,7 @@
                 "plusStarted": "Plus started"
             },
             "openFunnel": "Open Funnel",
+            "openFlights": "How Fly the Song is doing",
             "sources": "Where they came from",
             "col": {
                 "source": "Source",
@@ -4068,7 +4180,11 @@
                 "asks": "Account asks",
                 "day2": "Day-2 return",
                 "plus": "Plus started",
-                "firstLessons": "First lessons done"
+                "firstLessons": "First lessons done",
+                "flights": "Flights",
+                "flown": "Flown to the end",
+                "flightShares": "Links and videos",
+                "flightSignUps": "Accounts made"
             },
             "verdict": {
                 "up": "Up",
@@ -4155,6 +4271,7 @@
                 "projectedCell": "about {n} ({low} to {high})",
                 "summary": "{what} today, hour by hour: {n} by {cut}; yesterday had {before} by then and {total} in all.",
                 "summaryWeek": "{what} today, hour by hour: {n} by {cut}; last {weekday} had {before} by then and {total} in all.",
+                "summaryAlone": "{what} today, hour by hour: {n} by {cut}.",
                 "summaryProjected": "Projected about {n} by midnight.",
                 "borrowed": {
                     "arrivals": "Estimated from the app's daily pattern: this has under two weeks of its own counts yet, so the range is wider."
@@ -4168,8 +4285,10 @@
                 "hiddenFrom": "Projection from about {from}.",
                 "head": {
                     "7d": "{now} so far in these 7 days; the 7 days before had {before}.",
+                    "7dAlone": "{now} so far in these 7 days.",
                     "7dProjected": "{now} so far in these 7 days. Projected about {projected} by tonight ({low} to {high}); the 7 days before had {before}.",
                     "28d": "{now} so far in these 4 weeks; the 4 weeks before had {before}.",
+                    "28dAlone": "{now} so far in these 4 weeks.",
                     "28dProjected": "{now} so far in these 4 weeks. Projected about {projected} by tonight ({low} to {high}); the 4 weeks before had {before}.",
                     "month": "{month} so far {now}. {lastMonth} had {before}.",
                     "monthProjected": "{month} so far {now}. Projected about {projected} for the month ({low} to {high}). {lastMonth} had {before}.",

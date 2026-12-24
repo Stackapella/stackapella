@@ -56,14 +56,16 @@ export function hourSeries(chart, key) {
     const soFar = today[nowSlot] ?? today.filter((v) => v !== null).at(-1) ?? 0;
     // Today: midnight, the end of each finished hour, then now (the slot's fraction through it).
     const todayPts = [[0, 0], ...today.slice(0, nowSlot).map((v, i) => [i + 1, v]), [nowSlot + fraction, soFar]];
-    const beforePts = [[0, 0], ...before.map((v, i) => [i + 1, v ?? null]).filter(([, v]) => v !== null)];
+    // previousTotal null: that day wasn't counted, so there's no line for it and nothing said of it (Admin > Flights' first weeks).
+    const noBefore = m.previousTotal === null;
+    const beforePts = noBefore ? [] : [[0, 0], ...before.map((v, i) => [i + 1, v ?? null]).filter(([, v]) => v !== null)];
     const usual = m.usual ? { low: [[0, 0], ...m.usual.low.map((v, i) => [i + 1, v])], high: [[0, 0], ...m.usual.high.map((v, i) => [i + 1, v])], mean: [[0, 0], ...m.usual.mean.map((v, i) => [i + 1, v])], available: m.usual.available } : null;
     const p = m.projection;
     // The path's values run from the now slot's end to midnight: drawn from the now dot. A running total can't end below
     // what is already in, so the fan's low edge (low x the usual shape) is held at the count so far until it rises past it.
     const along = (arr) => [[nowSlot + fraction, soFar], ...(arr ?? []).map((v, j) => [nowSlot + j + 1, Math.max(v, soFar)])];
     const projection = p?.shown && p.path ? { mean: along(p.path.mean), lowPath: along(p.path.low), highPath: along(p.path.high), value: p.value, low: p.low, high: p.high, share: p.share, borrowedFrom: p.basis === 'borrowedShape' ? (p.shapeFrom ?? 'arrivals') : null } : null;
-    return { today: todayPts, before: beforePts, usual, projection, soFar, beforeTotal: m.previousTotal ?? before.filter((v) => v !== null).at(-1) ?? 0, hidden: p && !p.shown ? p.hidden : null, showsFrom: p?.showsFrom ?? null, perHour: m.now, beforePerHour: m.previous, estimated: m.previousEstimated ?? [] };
+    return { today: todayPts, before: beforePts, noBefore, usual, projection, soFar, beforeTotal: m.previousTotal ?? before.filter((v) => v !== null).at(-1) ?? 0, hidden: p && !p.shown ? p.hidden : null, showsFrom: p?.showsFrom ?? null, perHour: m.now, beforePerHour: m.previous, estimated: m.previousEstimated ?? [] };
 }
 
 /** "M x y L x y ..." for points in data space through the scales. */
@@ -93,7 +95,7 @@ export const HourChart = {
             <!-- The legend: names only, each with its mark's sample. -->
             <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" data-chart-legend>
                 <li class="inline-flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-cream)" stroke-width="2" /></svg>{{ t('admin.growth.chart.today') }}</li>
-                <li class="inline-flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="4 3" /></svg>{{ beforeName }}<span v-if="anyEstimated"> {{ t('admin.growth.chart.estimatedByHour') }}</span></li>
+                <li v-if="!s.noBefore" class="inline-flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="4 3" /></svg>{{ beforeName }}<span v-if="anyEstimated"> {{ t('admin.growth.chart.estimatedByHour') }}</span></li>
                 <li v-if="s.usual" class="inline-flex items-center gap-1.5"><svg width="18" height="8" aria-hidden="true"><rect x="0" y="0" width="18" height="8" rx="2" fill="var(--color-line)" opacity="0.5" /></svg>{{ t('admin.growth.chart.usual', { weekday }) }}</li>
                 <li v-if="s.projection" class="inline-flex items-center gap-1.5" data-legend-projected><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-cream)" stroke-width="2" stroke-dasharray="1.5 3" stroke-linecap="round" /></svg>{{ t('admin.growth.chart.projectedLegend') }}</li>
             </ul>
@@ -144,7 +146,7 @@ export const HourChart = {
                     <thead class="text-xs text-muted"><tr class="border-b border-line">
                         <th scope="col" class="py-1 pe-2 text-start font-semibold">{{ t('admin.growth.chart.col.hour') }}</th>
                         <th scope="col" class="px-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.today') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end font-semibold">{{ beforeName }}</th>
+                        <th v-if="!s.noBefore" scope="col" class="px-2 py-1 text-end font-semibold">{{ beforeName }}</th>
                         <th v-if="s.usual" scope="col" class="px-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.usual') }}</th>
                         <th v-if="s.projection" scope="col" class="ps-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.projected') }}</th>
                     </tr></thead>
@@ -152,7 +154,7 @@ export const HourChart = {
                         <tr v-for="r in rows" :key="r.hour" :data-hour="r.hour">
                             <th scope="row" class="py-1 pe-2 text-start font-normal text-muted">{{ r.slot }}</th>
                             <td class="px-2 py-1 text-end text-cream" data-col="today">{{ r.today }}</td>
-                            <td class="px-2 py-1 text-end text-cream" data-col="before">{{ r.before }}</td>
+                            <td v-if="!s.noBefore" class="px-2 py-1 text-end text-cream" data-col="before">{{ r.before }}</td>
                             <td v-if="s.usual" class="px-2 py-1 text-end text-muted" data-col="usual">{{ r.usual }}</td>
                             <td v-if="s.projection" class="ps-2 py-1 text-end text-muted" data-col="projected">{{ r.projected }}</td>
                         </tr>
@@ -183,6 +185,7 @@ export const HourChart = {
             return p ? t('admin.growth.chart.projected', { n: formatNumber(roundProjected(p.value)), low: formatNumber(roundProjected(p.low)), high: formatNumber(roundProjected(p.high)) }) : '';
         },
         header() {
+            if (this.s.noBefore) return '';
             return this.weekBack ? t('admin.growth.chart.beforeHadWeek', { n: formatNumber(this.s.beforeTotal), weekday: this.weekday }) : t('admin.growth.chart.beforeHad', { n: formatNumber(this.s.beforeTotal) });
         },
         /** The dashed line's name: "Last Saturday", or "Yesterday". */
@@ -203,7 +206,7 @@ export const HourChart = {
         summary() {
             const before = this.beforeAt(this.nowX);
             const values = { weekday: this.weekday, what: this.label, n: formatNumber(Math.round(this.s.soFar)), cut: this.cut, before: formatNumber(Math.round(before ?? 0)), total: formatNumber(this.s.beforeTotal) };
-            const base = this.weekBack ? t('admin.growth.chart.summaryWeek', values) : t('admin.growth.chart.summary', values);
+            const base = this.s.noBefore ? t('admin.growth.chart.summaryAlone', values) : this.weekBack ? t('admin.growth.chart.summaryWeek', values) : t('admin.growth.chart.summary', values);
             return this.s.projection ? [base, t('admin.growth.chart.summaryProjected', { n: formatNumber(roundProjected(this.s.projection.value)) }), this.borrowedLine].filter(Boolean).join(' ') : base;
         },
         rows() {

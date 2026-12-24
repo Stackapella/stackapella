@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\Admin\EventScheduleController as AdminEventSchedule
 use App\Http\Controllers\Api\Admin\ExperimentsController as AdminExperiments;
 use App\Http\Controllers\Api\Admin\FirstWeekGrowthController as AdminFirstWeekGrowth;
 use App\Http\Controllers\Api\Admin\FlagsController;
+use App\Http\Controllers\Api\Admin\FlightGrowthController as AdminFlightGrowth;
 use App\Http\Controllers\Api\Admin\FunnelController as AdminFunnel;
 use App\Http\Controllers\Api\Admin\GalleryController as AdminGallery;
 use App\Http\Controllers\Api\Admin\GiveSongController;
@@ -749,6 +750,7 @@ Route::middleware(['auth', 'editor', 'second-factor'])->prefix('admin')->name('a
         Route::get('/growth', [AdminGrowth::class, 'overview'])->name('growth.show');
         Route::get('/growth/choirs', AdminChoirGrowth::class)->name('growth.choirs');
         Route::get('/growth/first-week', AdminFirstWeekGrowth::class)->name('growth.firstWeek');
+        Route::get('/growth/flights', AdminFlightGrowth::class)->name('growth.flights');
         Route::get('/growth/coming-back', AdminComingBack::class)->name('growth.comingBack');
         Route::get('/growth/choir-plans', AdminChoirPlansGrowth::class)->name('growth.choirPlans');
         Route::get('/growth/export', AdminGrowthExport::class)->name('growth.export');

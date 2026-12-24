@@ -44,6 +44,7 @@ import { FunnelSection } from './funnel.js';
 import { DropoffsSection } from './dropoffs.js';
 import { SharingSection } from './sharing.js';
 import { BreadthSection } from './breadth.js';
+import { FlightsSection } from './flights.js';
 import { ChoirSection } from './choir.js';
 import { SupportSection } from './support.js';
 import { LinksSection } from './links.js';
@@ -96,6 +97,7 @@ export const SECTIONS = [
     { name: 'search', group: 'marketing', path: '/admin/search', label: tk('admin.nav.search'), hint: tk('admin.nav.searchHint'), icon: 'arrow', role: 'admin' },
     { name: 'mudeo', group: 'marketing', path: '/admin/mudeo', label: tk('admin.nav.campaigns'), hint: tk('admin.nav.campaignsHint'), icon: 'arrow', role: 'admin' },
     { name: 'growth', group: 'numbers', path: '/admin/growth', label: tk('admin.nav.growth'), hint: tk('admin.nav.growthHint'), icon: 'sparkle', role: 'admin' },
+    { name: 'flights', group: 'numbers', path: '/admin/flights', label: tk('admin.nav.flights'), hint: tk('admin.nav.flightsHint'), icon: 'plane', role: 'admin' },
     { name: 'live', group: 'numbers', path: '/admin/live', label: tk('admin.nav.live'), hint: tk('admin.nav.liveHint'), icon: 'wave', role: 'admin' },
     { name: 'usage', group: 'numbers', path: '/admin/usage', label: tk('admin.nav.usage'), hint: tk('admin.nav.usageHint'), icon: 'sparkle', role: 'admin' },
     { name: 'activity', group: 'numbers', path: '/admin/activity', label: tk('admin.nav.activity'), hint: tk('admin.nav.activityHint'), icon: 'wave', role: 'admin' },
@@ -231,7 +233,7 @@ const HomeSection = {
 };
 
 export const AdminView = {
-    components: { Icon, Logo, Notice, RequestsSection, HomeSection, SafetySection, SwitchesSection, AuditSection, ReviewSection, RecordingsSection, SingersSection, GuidesSection, AiVoicesSection, AiReviewSection, ChoirGallerySection, FeedbackSection, ReportsSection, IdeasSection, MudeoSection, SupportSection, LinksSection, PeopleSection, PostsSection, OverviewSection, SourcesSection, ChoirGroupsSection, RevenueSection, CorrectionsSection, AppealsSection, LiveSection, SearchSection, SchoolSection, CohortsSection, ActivitySection, CodeWatchSection, ExperimentsSection, OutreachSection, UsageSection, FunnelSection, DropoffsSection, SharingSection, BreadthSection, ChoirSection },
+    components: { Icon, Logo, Notice, RequestsSection, HomeSection, SafetySection, SwitchesSection, AuditSection, ReviewSection, RecordingsSection, SingersSection, GuidesSection, AiVoicesSection, AiReviewSection, ChoirGallerySection, FeedbackSection, ReportsSection, IdeasSection, MudeoSection, SupportSection, LinksSection, PeopleSection, PostsSection, OverviewSection, SourcesSection, ChoirGroupsSection, RevenueSection, CorrectionsSection, AppealsSection, LiveSection, SearchSection, SchoolSection, CohortsSection, ActivitySection, CodeWatchSection, ExperimentsSection, OutreachSection, UsageSection, FunnelSection, DropoffsSection, SharingSection, BreadthSection, FlightsSection, ChoirSection },
     data: () => ({ me: null, failed: false, overview: null, overviewFailed: false }),
     setup: () => ({ route, formatNumber }),
     template: `
@@ -308,6 +310,7 @@ export const AdminView = {
                 <DropoffsSection v-else-if="current === 'dropoffs'" :me="me" />
                 <SharingSection v-else-if="current === 'sharing'" :me="me" />
                 <BreadthSection v-else-if="current === 'breadth'" :me="me" />
+                <FlightsSection v-else-if="current === 'flights'" />
                 <ChoirSection v-else-if="current === 'choir'" :me="me" />
                 <GuidesSection v-else-if="current === 'guides'" :me="me" />
                 <AiVoicesSection v-else-if="current === 'ai-voices'" :me="me" />

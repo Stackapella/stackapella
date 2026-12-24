@@ -1,0 +1,480 @@
+{
+    "data": {
+        "period": {
+            "key": "7d",
+            "from": "2027-01-08",
+            "to": "2027-01-14",
+            "cut": "17:40"
+        },
+        "previous": {
+            "from": "2027-01-01",
+            "to": "2027-01-07"
+        },
+        "timezone": "UTC",
+        "floor": 30,
+        "opened": "2026-12-23",
+        "metrics": [
+            {
+                "key": "flights",
+                "now": 431,
+                "since": "2026-12-23",
+                "usual": null,
+                "rate": null,
+                "previous": {
+                    "expected": 311.0,
+                    "estimated": false,
+                    "verdict": "up",
+                    "change": {
+                        "kind": "percent",
+                        "value": 39
+                    },
+                    "comparesFrom": null
+                }
+            },
+            {
+                "key": "flown",
+                "now": 236,
+                "since": "2026-12-23",
+                "usual": null,
+                "rate": null,
+                "previous": {
+                    "expected": 174.0,
+                    "estimated": false,
+                    "verdict": "up",
+                    "change": {
+                        "kind": "percent",
+                        "value": 36
+                    },
+                    "comparesFrom": null
+                }
+            },
+            {
+                "key": "flightShares",
+                "now": 53,
+                "since": "2026-12-23",
+                "usual": null,
+                "rate": null,
+                "previous": {
+                    "expected": 47.0,
+                    "estimated": false,
+                    "verdict": "same",
+                    "change": {
+                        "kind": "percent",
+                        "value": 13
+                    },
+                    "comparesFrom": null
+                }
+            },
+            {
+                "key": "flightSignUps",
+                "now": 17,
+                "since": "2026-12-23",
+                "usual": null,
+                "rate": null,
+                "previous": {
+                    "expected": 12.0,
+                    "estimated": false,
+                    "verdict": "same",
+                    "change": {
+                        "kind": "count",
+                        "value": 5
+                    },
+                    "comparesFrom": null
+                }
+            }
+        ],
+        "chart": {
+            "kind": "days",
+            "slots": [
+                "2027-01-08",
+                "2027-01-09",
+                "2027-01-10",
+                "2027-01-11",
+                "2027-01-12",
+                "2027-01-13",
+                "2027-01-14"
+            ],
+            "now": {
+                "slot": 6,
+                "fraction": 0.736
+            },
+            "metrics": {
+                "flights": {
+                    "now": [
+                        52,
+                        71,
+                        78,
+                        64,
+                        55,
+                        60,
+                        51
+                    ],
+                    "previous": [
+                        38,
+                        49,
+                        58,
+                        46,
+                        41,
+                        44,
+                        47
+                    ],
+                    "previousTotal": 323
+                }
+            }
+        },
+        "counts": [
+            {
+                "kind": "flight_open",
+                "n": 412,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "flight_mic",
+                "n": 268,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "kite_start",
+                "n": 431,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "kite_end",
+                "n": 236,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "kite_share",
+                "n": 74,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "flight_link",
+                "n": 31,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "flight_video",
+                "n": 22,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "flight_watched",
+                "n": 58,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "flight_sign_up",
+                "n": 17,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "flight_second",
+                "n": 96,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_again",
+                "n": 83,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "flight_with",
+                "n": 14,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "flight_own",
+                "n": 27,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "home_fly_shown",
+                "n": 640,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "home_fly_tap",
+                "n": 88,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "sheet_fly_tap",
+                "n": 12,
+                "since": "2026-12-23"
+            },
+            {
+                "kind": "part_fly_end_shown",
+                "n": 310,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "part_fly_end_tap",
+                "n": 24,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "flight_video_free_used",
+                "n": 9,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "flight_from:card",
+                "n": 148,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_flew:card",
+                "n": 71,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_from:page",
+                "n": 61,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_flew:page",
+                "n": 38,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_from:shared",
+                "n": 29,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_flew:shared",
+                "n": 17,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_from:link",
+                "n": 43,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_flew:link",
+                "n": 26,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_from:kept",
+                "n": 34,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_flew:kept",
+                "n": 12,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_from:none",
+                "n": 97,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "flight_flew:none",
+                "n": 61,
+                "since": "2027-01-05"
+            },
+            {
+                "kind": "fly_pitch_shown:part",
+                "n": 820,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:part",
+                "n": 47,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:song",
+                "n": 540,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:song",
+                "n": 29,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:home",
+                "n": 390,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:home",
+                "n": 33,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:tool",
+                "n": 610,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:tool",
+                "n": 18,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:course",
+                "n": 95,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:course",
+                "n": 4,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:guide",
+                "n": 120,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:guide",
+                "n": 5,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:songs",
+                "n": 160,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:songs",
+                "n": 9,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:reference",
+                "n": 44,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:reference",
+                "n": 1,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:warmup",
+                "n": 52,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:warmup",
+                "n": 2,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_shown:for",
+                "n": 21,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "fly_pitch_tap:for",
+                "n": 0,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_sheet_shown:video_flight",
+                "n": 26,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_sheet_tap:video_flight",
+                "n": 7,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_bought:video_flight",
+                "n": 1,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_sheet_shown:flight_friends",
+                "n": 11,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_sheet_tap:flight_friends",
+                "n": 3,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_bought:flight_friends",
+                "n": null,
+                "since": null
+            },
+            {
+                "kind": "plus_sheet_shown:flight_voice",
+                "n": 8,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_sheet_tap:flight_voice",
+                "n": 1,
+                "since": "2026-12-24"
+            },
+            {
+                "kind": "plus_bought:flight_voice",
+                "n": null,
+                "since": null
+            }
+        ],
+        "songs": {
+            "top": [
+                {
+                    "song": "twinkle-twinkle-little-star",
+                    "title": "Twinkle, Twinkle, Little Star",
+                    "started": 164,
+                    "finished": 103
+                },
+                {
+                    "song": "amazing-grace",
+                    "title": "Amazing Grace",
+                    "started": 92,
+                    "finished": 46
+                },
+                {
+                    "song": "happy-birthday",
+                    "title": "Happy Birthday",
+                    "started": 58,
+                    "finished": 37
+                },
+                {
+                    "song": "row-row-row",
+                    "title": "Row, Row, Row Your Boat (round)",
+                    "started": 41,
+                    "finished": 24
+                },
+                {
+                    "song": "silent-night",
+                    "title": "Silent Night",
+                    "started": 33,
+                    "finished": 12
+                },
+                {
+                    "song": "simple-gifts",
+                    "title": "Simple Gifts",
+                    "started": 14,
+                    "finished": 5
+                },
+                {
+                    "song": "are-you-sleeping",
+                    "title": "Are You Sleeping (Fr\u00e8re Jacques)",
+                    "started": 9,
+                    "finished": 4
+                }
+            ],
+            "rest": {
+                "songs": 0,
+                "started": 0,
+                "finished": 0
+            }
+        },
+        "kept": 64
+    }
+}

@@ -68,7 +68,7 @@ import { bellsFor, lightOf, playVictory, victoryOf } from '../flight-victory.js'
 import { burstOn, farewellFor } from '../flight-world/wonders/farewell.js';
 import { knowIfOpen, mayFly } from '../fly-song.js';
 import { chooseLand, flownNow, landAsked, NEW, recordFrom } from '../flight-choice.js';
-import { accountToFly, FIRST_SONG, flightAsk, flightPath, flownTitle, fourToFly, loadSongsToFly, NEXT_SONG, opensForGuests, openSong, partFor, songNamed, STAND_IN } from '../flight-songs.js';
+import { accountToFly, FIRST_SONG, flightAsk, flightDoor, flightPath, flownTitle, fourToFly, loadSongsToFly, NEXT_SONG, opensForGuests, openSong, partFor, songNamed, STAND_IN } from '../flight-songs.js';
 import { countNow, courseFlown, courseFrom, everyNote, flight, keyFromNote, keyFromRange, octaveFor, octaveFrom, reachFrom, result, startOf, startsAway, step, tuneOf } from '../kite-game.js';
 import { listener, hear } from '../listen.js';
 import { nameNote } from '../note-names.js';
@@ -230,6 +230,8 @@ export const KiteView = {
         let viewing = 0; // which time it's watched, so a slow opening never starts over a newer one's
         let speaker = false;
         let bestWas = { key: null, had: null }; // the best before the flight just flown, put back when it's deleted
+        let started = 0; // the flights started since the game was opened
+        let door = 'none'; // how it was opened (flight-songs.js)
         let flights = 0; // which flight this is, so an earlier one's late score never shows on another's end card
         let raf = 0;
         let start = 0;
@@ -846,6 +848,7 @@ export const KiteView = {
 
         async function prepare() {
             count('flight_open');
+            countFor('flight_from', (door = flightDoor(location.search)));
             const ask = flightAsk(location.search);
             screenFrame().then((each) => (screen = each));
             if (account.me) sayFilmGiven();
@@ -1030,6 +1033,9 @@ export const KiteView = {
             if (!ready || left || ui.phase !== 'starting') return; // it couldn't be drawn, which is said; or left meanwhile
             count('kite_start');
             countFor('fly_s', song.id);
+            started += 1;
+            if (started === 1) countFor('flight_flew', door);
+            if (started === 2) count('flight_second');
             flights += 1;
             ui.result = ui.line = null;
             ui.newBest = false;

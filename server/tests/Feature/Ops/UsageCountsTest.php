@@ -74,6 +74,11 @@ final class UsageCountsTest extends TestCase
             'fly_s:twinkle-twinkle-little-star', 'fly_d:twinkle-twinkle-little-star', 'fly_s:amazing-grace'];
         // Somebody's own song, the folder's list, and what only the server counts are dropped.
         $dropped = ['fly_s:my-secret-song', 'fly_s:index', 'fly_d', 'flight_sign_up'];
+        // How it was opened, by a door of ours and never the link's own tag (Admin > Flights).
+        $doors = ['flight_from:card', 'flight_flew:shared', 'flight_second'];
+        $this->postJson('/api/counts', ['events' => array_map(static fn (string $kind): array => ['kind' => $kind], [...$doors, 'flight_from:h-Ab12', 'flight_from'])])->assertNoContent();
+        $this->assertSame($doors, DB::table('usage_counts')->pluck('kind')->sortBy(static fn (string $kind): int => (int) array_search($kind, $doors, true))->values()->all());
+        DB::table('usage_counts')->delete();
         $this->postJson('/api/counts', ['events' => array_map(static fn (string $kind): array => ['kind' => $kind], [...$kinds, ...$dropped])])->assertNoContent();
 
         sort($kinds);

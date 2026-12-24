@@ -30,6 +30,21 @@ export function flightAsk(search) {
     return { song, part: song ? query.get('part') : null, linked: asked !== null };
 }
 
+/**
+ * How the game was opened, from its own address (the counts flight_from:<door> and flight_flew:<door>; config/counts.php flight_doors):
+ * back to a flight of theirs, a shared flight, the game's own page, one of our pages' cards, any other tagged link (a post's), or none.
+ * Only the door is counted, never the tag.
+ */
+export function flightDoor(search) {
+    const query = new URLSearchParams(search);
+    const ref = query.get('ref') ?? '';
+    if (query.has('flown')) return 'kept';
+    if (query.has('with') || ref.startsWith('h-')) return 'shared';
+    if (ref === 'games-page') return 'page';
+    if (/^(fly-[a-z]+|song-fly|part-fly(-end)?)$/.test(ref)) return 'card';
+    return ref ? 'link' : 'none';
+}
+
 /** The game's address for a song and part: the tune is the song's own link. `search`: the address's other parameters, kept. */
 export function flightPath(song, part = null, search = '') {
     const query = new URLSearchParams(search);

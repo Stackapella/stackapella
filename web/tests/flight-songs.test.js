@@ -1,6 +1,6 @@
 // The songs Fly the Song can fly (js/flight-songs.js): what a link asks for, the open songs without the withheld ones, a
 // link's fallbacks, the parts long enough to fly, and the picker's search.
-import { accountToFly, FIRST_SONG, flightAsk, flightPath, flownTitle, FOUR_SONGS, fourToFly, MIN_NOTES, partFor, partsToFly, searchSongs, songNamed, songsToFly, songsWithAccount } from '/js/flight-songs.js';
+import { accountToFly, FIRST_SONG, flightAsk, flightDoor, flightPath, flownTitle, FOUR_SONGS, fourToFly, MIN_NOTES, partFor, partsToFly, searchSongs, songNamed, songsToFly, songsWithAccount } from '/js/flight-songs.js';
 import { assert, test } from './harness.js';
 
 const song = (id, over = {}) => ({ id, title: id, reviewed: true, summary: true, access: 'account', ...over });
@@ -70,4 +70,13 @@ test('flight songs: the picker lists A to Z and finds a song without its accents
 test('flight songs: the game names a round without saying so, and changes no other title', () => {
     assert(flownTitle({ id: 'row-row-row', title: 'Row, Row, Row Your Boat (round)' }) === 'Row, Row, Row Your Boat', flownTitle({ id: 'row-row-row', title: 'Row, Row, Row Your Boat (round)' }));
     for (const title of ['Are You Sleeping (Frère Jacques)', 'Amazing Grace']) assert(flownTitle({ id: 'x', title }) === title, title);
+});
+
+test('fly the song: how the game was opened is one of six doors, never the tag itself', () => {
+    const doors = {
+        '': 'none', '?song=amazing-grace&part=alto': 'none',
+        '?ref=fly-tool': 'card', '?ref=song-fly&song=amazing-grace': 'card', '?ref=part-fly-end': 'card', '?ref=part-fly': 'card',
+        '?ref=games-page': 'page', '?song=x&part=alto&ref=h-Ab12': 'shared', '?with=Ab12': 'shared', '?ref=reddit': 'link', '?ref=flyer': 'link', '?flown=3&ref=reddit': 'kept',
+    };
+    for (const [search, door] of Object.entries(doors)) assert(flightDoor(search) === door, `${search}: ${flightDoor(search)}`);
 });

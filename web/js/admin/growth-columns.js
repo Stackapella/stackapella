@@ -29,6 +29,8 @@ const HEADER = {
     '12w': tk('admin.growth.chart.head.12w'),
     '12wProjected': tk('admin.growth.chart.head.12wProjected'),
 };
+// With no period before to set it against (previousTotal null: it wasn't all counted).
+const ALONE = { '7d': tk('admin.growth.chart.head.7dAlone'), '28d': tk('admin.growth.chart.head.28dAlone') };
 const CAPTION = { '7d': tk('admin.growth.chart.caption.7d'), '28d': tk('admin.growth.chart.caption.28d'), month: tk('admin.growth.chart.caption.month'), '12w': tk('admin.growth.chart.caption.12w') };
 const BEFORE = { '7d': tk('admin.growth.chart.before.7d'), '28d': tk('admin.growth.chart.before.28d'), month: tk('admin.growth.chart.before.month'), '12w': tk('admin.growth.chart.before.12w') };
 const SO_FAR_NOTE = { days: tk('admin.growth.chart.soFarNote.days'), weeks: tk('admin.growth.chart.soFarNote.weeks') };
@@ -104,7 +106,7 @@ export const ColumnChart = {
             <!-- The legend: names only, each with its mark's sample. -->
             <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" data-chart-legend>
                 <li class="inline-flex items-center gap-1.5"><svg width="10" height="10" aria-hidden="true"><rect x="0" y="0" width="10" height="10" rx="2" fill="var(--color-cream)" opacity="0.85" /></svg>{{ t('admin.growth.chart.col.thisPeriod') }}</li>
-                <li class="inline-flex items-center gap-1.5"><svg width="14" height="6" aria-hidden="true"><line x1="0" y1="3" x2="14" y2="3" stroke="var(--color-muted)" stroke-width="2" /></svg>{{ t(beforeWords, { month: lastMonthName }) }}</li>
+                <li v-if="!noBefore" class="inline-flex items-center gap-1.5"><svg width="14" height="6" aria-hidden="true"><line x1="0" y1="3" x2="14" y2="3" stroke="var(--color-muted)" stroke-width="2" /></svg>{{ t(beforeWords, { month: lastMonthName }) }}</li>
                 <li v-if="projection" class="inline-flex items-center gap-1.5" data-legend-projected>
                     <svg v-if="period === 'month'" width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--color-cream)" stroke-width="1.5" stroke-dasharray="5 4" /></svg>
                     <svg v-else width="12" height="12" aria-hidden="true"><rect x="0.5" y="0.5" width="11" height="11" :fill="'url(#' + hatchId + ')'" stroke="var(--color-cream)" stroke-dasharray="2 2" /></svg>{{ t('admin.growth.chart.projectedLegend') }}
@@ -169,14 +171,14 @@ export const ColumnChart = {
                     <thead class="text-xs text-muted"><tr class="border-b border-line">
                         <th scope="col" class="py-1 pe-2 text-start font-semibold">{{ t(SLOT_COL[chart.kind] ?? SLOT_COL.days) }}</th>
                         <th scope="col" class="px-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.thisPeriod') }}</th>
-                        <th scope="col" class="px-2 py-1 text-end font-semibold">{{ t(beforeWords, { month: lastMonthName }) }}</th>
+                        <th v-if="!noBefore" scope="col" class="px-2 py-1 text-end font-semibold">{{ t(beforeWords, { month: lastMonthName }) }}</th>
                         <th v-if="slotProjection" scope="col" class="ps-2 py-1 text-end font-semibold">{{ t('admin.growth.chart.col.projected') }}</th>
                     </tr></thead>
                     <tbody class="divide-y divide-line tabular-nums">
                         <tr v-for="(n, i) in counts" :key="i" :data-slot="i">
                             <th scope="row" class="py-1 pe-2 text-start font-normal text-muted">{{ slotName(chart, period, i, { long: true }) }}<span v-if="i === nowSlot"> {{ t('admin.growth.chart.soFar') }}</span></th>
                             <td class="px-2 py-1 text-end text-cream" data-col="now">{{ n === null || n === undefined ? '' : n0(n) }}</td>
-                            <td class="px-2 py-1 text-end text-cream" data-col="before">{{ beforeCell(i) }}</td>
+                            <td v-if="!noBefore" class="px-2 py-1 text-end text-cream" data-col="before">{{ beforeCell(i) }}</td>
                             <td v-if="slotProjection" class="ps-2 py-1 text-end text-muted" data-col="projected">{{ projectedCell(i) }}</td>
                         </tr>
                     </tbody>
@@ -192,6 +194,10 @@ export const ColumnChart = {
         },
         before() {
             return this.m.previous ?? [];
+        },
+        /** None of the period before was counted: no tick, no column and no word of it. */
+        noBefore() {
+            return this.m.previousTotal === null && !this.before.some(Number.isFinite);
         },
         nowSlot() {
             return this.chart.now?.slot ?? null;
@@ -269,6 +275,7 @@ export const ColumnChart = {
         header() {
             const values = { now: n0(this.soFar), before: n0(this.beforeTotal), month: this.monthName, lastMonth: this.lastMonthName };
             const total = projectedTotal(this.period, this.projection);
+            if (this.m.previousTotal === null) return t(ALONE[this.period] ?? ALONE['7d'], values);
             if (total) return t(HEADER[`${this.period}Projected`] ?? HEADER['7dProjected'], { ...values, projected: np(total.value), low: np(total.low), high: np(total.high) });
             return t(HEADER[this.period] ?? HEADER['7d'], values);
         },

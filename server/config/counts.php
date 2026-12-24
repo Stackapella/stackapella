@@ -299,6 +299,8 @@ return [
         // allowed there (once an opening), a flight watched again by a tap, one flown to the end with a friend's flight or over their own last one, and a
         // shared flight's page played (js/public/flight-page.js, once a load; so:song counts every shared song's page opened).
         'flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_own', 'flight_watched',
+        // A second flight started in the same opening, once an opening (Admin > Flights: do they fly again).
+        'flight_second',
         // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, and the song sheet's.
         'home_fly_shown', 'home_fly_tap', 'sheet_fly_tap',
         // Its card on the public pages (App\Support\Site\FlyPitch), shown and tapped by the page's family, and its film watched.
@@ -398,11 +400,17 @@ return [
         // kite_end. Only our own library's songs by name (config templates.folders), never one somebody brought.
         'fly_s' => 'songs',
         'fly_d' => 'songs',
+        // How the game was opened, and the first flight started in that opening (Admin > Flights), by one of six doors (lists.flight_doors).
+        'flight_from' => 'flight_doors',
+        'flight_flew' => 'flight_doors',
     ],
 
     // Fixed id lists for detailed kinds (counts.detailed's sources not read from the courses or the tools).
     'lists' => [
         'bv_share' => ['guest', 'member'],
+        // One of our pages' cards, the game's own page, a shared flight, any other tagged link (a post's), back to a flight of theirs,
+        // or no tag at all. Grouped on the device from the address's own ?ref= (web/js/flight-songs.js, flightDoor): the tag itself is never sent.
+        'flight_doors' => ['card', 'page', 'shared', 'link', 'kept', 'none'],
         // `beta`: a beta singer, who records their parts through the beta instead (share-voice.js).
         'bv_stops' => ['age', 'email', 'check', 'upload', 'beta'],
         'library_filters' => ['all', 'search', 'part:soprano', 'part:alto', 'part:tenor', 'part:bass', 'more', ...array_keys(SongCollections::GROUPS)],
