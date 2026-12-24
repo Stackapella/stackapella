@@ -289,3 +289,26 @@
 /* Lesson 1's preview card: the arcade's square bars and lane. */
 [data-skin='game'] .lnf :is(.lnf-ls-bars i, .lnf-ls-lane) { border-radius: 0; }
 [data-skin='game'] .lnf .lnf-ls-note { font: 400 48px/1.1 var(--g-px); letter-spacing: 0; }
+
+/* The page's order is the painted home's (Hillel's drawing, 2026-12-24: the song before the ways in, Fly the Song after the free
+   lessons), and game mode keeps the places it had: the ways in beside the headline, Fly the Song first after the steps, the three
+   numbers right under "New to harmony?". Only the order on screen moves; what's drawn is what it was. */
+[data-skin='game'] #lnf-s0 { gap: 0; padding: 0; grid-template-columns: var(--pad) minmax(0, 1fr) var(--pad); }
+[data-skin='game'] .lnf [data-s='0'] :is(.lnf-cap, .lnf-player) { display: contents; }
+[data-skin='game'] #lnf-s0 :is(.lnf-hgroup, .lnf-try, .lnf-play, .lnf-paths) { grid-column: 2; }
+[data-skin='game'] #lnf-s0 :is(.lnf-foot, .lnf-world, .lnf-now) { grid-column: 1 / -1; }
+[data-skin='game'] #lnf-s0 .lnf-foot { margin-top: 38px; padding-inline: calc(2 * var(--pad)); }
+[data-skin='game'] .lnf-tail { display: flex; flex-direction: column; }
+[data-skin='game'] .lnf-tail > * { min-width: 0; }
+[data-skin='game'] .lnf-tail > .fly-pitch { order: -1; }
+[data-skin='game'] #lnf-s5 > :is(.lnf-lessonrow, .lnf-after, .lnf-floor) { order: 1; }
+@media (min-width: 900px) {
+    [data-skin='game'] #lnf-s0 { grid-template-columns: var(--pad) minmax(0, 1.3fr) 64px minmax(0, 1fr) var(--pad); }
+    [data-skin='game'] #lnf-s0 .lnf-hgroup { grid-area: 1 / 2; }
+    [data-skin='game'] #lnf-s0 .lnf-cap > div:not(.lnf-hgroup) { grid-area: 2 / 2; align-self: start; margin-top: 22px; }
+    [data-skin='game'] #lnf-s0 .lnf-paths { grid-area: 1 / 4 / 3 / 5; }
+}
+@media (max-width: 899px) {
+    [data-skin='game'] #lnf-s0 :is(.lnf-try, .lnf-paths, .lnf-play) { margin-top: 12px; }
+    [data-skin='game'] #lnf-s0 .lnf-foot { order: 4; } [data-skin='game'] #lnf-s0 .lnf-world { order: 5; } [data-skin='game'] #lnf-s0 .lnf-now { order: 6; }
+}

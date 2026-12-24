@@ -31,6 +31,10 @@ OWN_KB = 650  # the page and its own files, its stylesheets aside (the landing i
 CSS_KB = 700  # site.css (about 385 since the course pages' rules went to courses.css)
 COURSES_KB = 90  # the page's course sheet, its courses only (/course-css/, about 17 to 55; courses.css whole is 310), only where a .cp- class shows
 REQUESTS = 45  # the page's own files (the landing's demo about 32)
+# The home alone, once scrolled to its end (the painted home, 2026-12-24; the coordinator): its paintings, path pictures and torn
+# papers are pictures of its own, 12 files more than the page before it (45), and wait for the first scroll (<html data-far>, GamePreload) or
+# for their place to come near (lazy). Before anyone scrolls it keeps REQUESTS and OWN_KB like every page.
+HOME_SCROLLED_REQUESTS = 57
 PREFETCH_KB = 1410  # the app's first screen, prefetched at idle (AppPrefetch): its own budget, never the page's weight; the landing's was 1,251 KB in 123 files on 2026-11-13 (a song page's 730), so 10% over, and it says which files grew
 # 1380 until 2026-12-14, when 27 KB of Play's modules (breaths, db, recorded-guides, soften-breaths) moved from the landing's own
 # load into this idle prefetch (the lane imports them on the first hover, focus or press): the same bytes, counted here now
@@ -82,6 +86,15 @@ SPEED = """(async () => {
   if (own.length > REQUESTS) bad.push(`${own.length} requests for its own files (budget REQUESTS)`);
   return bad;
 })()""".replace("OWN_KB", str(OWN_KB)).replace("COURSES_KB", str(COURSES_KB)).replace("CSS_KB", str(CSS_KB)).replace("REQUESTS", str(REQUESTS)).replace("PREFETCH_KB", str(PREFETCH_KB)).replace("HUB_GZ_KB", str(HUB_GZ_KB))
+# Down the page a screen at a time, as someone reads it, then its own files counted as SPEED counts them.
+SCROLLED = """(async () => {
+  for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((ok) => setTimeout(ok, 120)); }
+  await new Promise((ok) => setTimeout(ok, 1200));
+  const prefetched = new Set([...document.querySelectorAll('link[rel=prefetch]')].map((l) => l.href));
+  const count = performance.getEntriesByType('resource').filter((r) => r.name.startsWith(location.origin) && !prefetched.has(r.name)).length;
+  scrollTo(0, 0);
+  return count;
+})()"""
 PREFETCH_DONE = """(() => {
   const list = document.querySelector('[data-app-prefetch]');
   if (!list) return true;
@@ -190,6 +203,12 @@ def main():
                                 time.sleep(0.25)
                             for problem in chrome.evaluate(SPEED):
                                 found.append(f"{page} speed: {problem}")
+                            # On the last home page only: what a scroll fetched stays in this Chrome's memory, and would count as
+                            # fetched before the scroll on the next one.
+                            if page == "/es":
+                                count = chrome.evaluate(SCROLLED)
+                                if count > HOME_SCROLLED_REQUESTS:
+                                    found.append(f"{page} speed: {count} requests for its own files once scrolled to the end (budget {HOME_SCROLLED_REQUESTS})")
                 errors = [e for e in chrome.errors if "favicon" not in e]
                 if errors:
                     found.append(f"{width}px: page errors {errors[:3]}")

@@ -189,7 +189,8 @@
         const meta = document.querySelector('meta[name="theme-color"]');
         // A page on its own stage (the home, /your-choir) names its ground for each mode, so the browser bar matches the page
         // rather than the theme (graphite's bar over the home's night was a seam on a phone: ai-choir-page, 2026-11-23).
-        const own = meta?.dataset[mode === 'light' ? 'light' : 'dark'];
+        // Its calm look may stand on another ground than its game look (the painted home, 2026-12-24).
+        const own = (!game && meta?.dataset[mode === 'light' ? 'calmLight' : 'calmDark']) || meta?.dataset[mode === 'light' ? 'light' : 'dark'];
         if (meta && (own || COLOURS[id])) meta.setAttribute('content', own || COLOURS[id]);
         // An installed app on iPhone: dark status bar text on a light theme.
         const bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');

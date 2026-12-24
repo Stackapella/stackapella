@@ -117,9 +117,11 @@ final class SiteCssPagesTest extends TestCase
                 }
 
                 $html = (string) $response->assertOk()->getContent();
-                // The home page is its own document with its own sheet (css/landing.css): no family's.
+                // The home page is its own document with its own sheets (App\Support\Site\HomeCss): no family's.
                 if (in_array($page, ['/', '/es'], true)) {
-                    $this->assertStringNotContainsString('/site-css/', $html, $page);
+                    preg_match_all('#/site-css/([a-z-]+)\.css\?v=[0-9a-f]{12}"#', $html, $sheets);
+                    $this->assertSame(['home', 'toggle'], $sheets[1], $page);
+                    $this->assertSame(2, substr_count($html, '/site-css/'), $page);
 
                     continue;
                 }

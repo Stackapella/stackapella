@@ -122,7 +122,7 @@ final class LandingStagePageTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-look-menu'));
         $this->assertSame(3, substr_count($html, 'data-look-mode="'));
         $this->assertStringNotContainsString('data-lnf-theme', $html);
-        $this->assertStringContainsString('/css/game-toggle.css', $html);
+        $this->assertStringContainsString('/site-css/toggle.css?v=', $html);
         // Its rules are the site sheet's own block, copied as it is: the copy never drifts.
         $web = (string) config('app.web_path');
         $input = (string) file_get_contents($web.'/css/input.css');
@@ -171,11 +171,14 @@ final class LandingStagePageTest extends TestCase
             ->assertSee('data-voice="alto"', false)->assertSee('data-hear-alone', false)
             ->assertSee('/js/public/mixer.js', false)->assertSee('/js/public/landing.js', false)
             ->assertSee('/js/public/funnel.js', false)->assertSee('<script type="application/json" data-funnel>', false);
-        $this->assertSame(4, substr_count((string) $page->getContent(), 'data-funnel-start'));
+        // Five ways into lesson one: the headline's (the page's one main button), the free lessons', the Free card's (in Hillel's
+        // drawing of the page, 2026-12-24; the calm look's only), the close's and the dock's.
+        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-funnel-start'));
         $html = (string) $page->getContent();
-        // One play button for the player (the dock's disc); the first scene's big button presses it.
+        // One play button for the player (the dock's disc); the first scene's big button presses it, and so does the round one
+        // beside the song's name (in Hillel's drawing of the page, 2026-12-24; the calm look's only).
         $this->assertSame(1, substr_count($html, ' data-play '));
-        $this->assertSame(1, substr_count($html, 'data-lnf-play'));
+        $this->assertSame(2, substr_count($html, 'data-lnf-play'));
         // The dock is Play, the time and Start singing: a voice is heard alone by its lane (Hillel, 2026-11-16: "remove
         // the S A T B buttons from the footer"). How harmony clicks has no Learn links (direction B, 2026-12-01): lesson 1's
         // moment with its chord button, then the rail.
@@ -222,7 +225,8 @@ final class LandingStagePageTest extends TestCase
         $this->assertStringNotContainsString('<button', $card);
         $this->assertStringNotContainsString('<a ', $card);
         $this->assertStringNotContainsString('getUserMedia', $html);
-        $this->assertSame(4, substr_count($html, 'data-funnel-start'));
+        // Five: the four there were, and the Free card's own button, which Hillel's drawing of the page has (2026-12-24).
+        $this->assertSame(5, substr_count($html, 'data-funnel-start'));
 
         $this->assertStringContainsString('>La3<', (string) $this->get('/es')->assertOk()->getContent());
     }
@@ -315,23 +319,23 @@ final class LandingStagePageTest extends TestCase
 
         foreach (['/', '/es'] as $path) {
             $html = (string) $this->get($path)->assertOk()->getContent();
-            // Its own sheet and the Game mode switch's; none of the site's sheets. Game mode's dress (css/landing-game.css)
+            // Its own sheet with its calm look's in it (css/landing.css and css/landing-paper.css, the painted home) and the
+            // Game mode switch's, both without comments (HomeCss); none of the site's sheets. Game mode's dress (css/landing-game.css)
             // is never a link in the page: its address is a meta, the site's preloader asks for it and the fonts (Figtree
             // outside game mode), and js/game-css.js links it right after the page's own sheet, in game mode only.
             $this->assertSame(2, preg_match_all('/<link rel="stylesheet"/', $html), $path);
-            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/css/game-toggle\.css(\?v=[0-9a-f]+)?">#', $html, $path);
-            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/css/landing\.css(\?v=[0-9a-f]+)?">#', $html, $path);
+            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/site-css/toggle\.css\?v=[0-9a-f]{12}">#', $html, $path);
             $this->assertMatchesRegularExpression('#<meta name="game-css" content="/css/landing-game\.css(\?v=[0-9a-f]+)?">#', $html, $path);
             $this->assertStringContainsString((string) GamePreload::tag(), $html, $path);
-            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/css/landing\.css(\?v=[0-9a-f]+)?">\s*<script src="/js/game-css\.js(\?v=[0-9a-f]+)?"></script>#', $html, $path);
+            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/site-css/home\.css\?v=[0-9a-f]{12}">\s*<script src="/js/game-css\.js(\?v=[0-9a-f]+)?"></script>#', $html, $path);
             $this->assertStringNotContainsString('stackapella-pixel', $html, $path);
-            foreach (['/site-css/', 'css-family', 'cabinet.js'] as $piece) {
+            foreach (['/site-css/info', 'css-family', 'cabinet.js'] as $piece) {
                 $this->assertStringNotContainsString($piece, $html, $path);
             }
         }
         // Every class the page uses is in its sheets, game mode's included (or is one the player's script adds).
         $html = (string) $this->get('/')->getContent();
-        $sheet = file_get_contents(config('app.web_path').'/css/landing.css').file_get_contents(config('app.web_path').'/css/game-toggle.css').file_get_contents(config('app.web_path').'/css/landing-game.css');
+        $sheet = file_get_contents(config('app.web_path').'/css/landing.css').file_get_contents(config('app.web_path').'/css/landing-paper.css').file_get_contents(config('app.web_path').'/css/game-toggle.css').file_get_contents(config('app.web_path').'/css/landing-game.css');
         preg_match_all('/class="([^"]*)"/', $html, $found);
         $classes = array_unique(array_filter(explode(' ', implode(' ', $found[1]))));
         $missing = array_values(array_filter($classes, static fn (string $class): bool => ! str_contains($sheet, '.'.$class)));

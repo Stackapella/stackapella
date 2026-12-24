@@ -21,7 +21,8 @@ EXTRA = ["/songs/amazing-grace/soprano", "/songs/amazing-grace/bass", "/interval
 
 # The public page's own sheet: its family's (docs/css-split-plan.md, step 4: /site-css/<family>.css, site.css less what the
 # family can't use), or the whole site.css when it shows a class its family's manifest lacks.
-SITE_SHEET = "[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname).find((p) => p === '/css/site.css' || /^\\/site-css\\/[a-z]+\\.css$/.test(p)) ?? null"
+# Never the home's own two sheets (/site-css/home.css and toggle.css, App\Support\Site\HomeCss): those aren't cut from site.css.
+SITE_SHEET = "[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname).find((p) => p === '/css/site.css' || /^\\/site-css\\/(?!(?:home|toggle)\\.css)[a-z]+\\.css$/.test(p)) ?? null"
 
 
 def swap(base, full):

@@ -130,9 +130,9 @@ function setUp() {
     let shownLine = -1;
     // What moves with the song, each written on itself (registered, never inherited: a frame restyles these few elements,
     // not the page; an inherited --lnf-t on .lnf restyled and laid out the whole page every frame, 71% of the main
-    // thread while it played, 2026-11-20): the lanes' tracks and the trace (--lnf-t, and --lnf-page, the sung line's
-    // first beat), the strips' bands (--lnf-t, made with their notes) and the dock's rail (--lnf-run).
-    const movers = [...root.querySelectorAll('[data-lnf-lanes] :is(.lnf-tr, .lnf-trace)')];
+    // thread while it played, 2026-11-20): the lanes' tracks, the trace and the moving line (--lnf-t, and --lnf-page, the sung line's
+    // first beat; the calm look's line runs in from the lanes' start, css/landing-paper.css), the strips' bands (--lnf-t, made with their notes) and the dock's rail (--lnf-run).
+    const movers = [...root.querySelectorAll('[data-lnf-lanes] :is(.lnf-tr, .lnf-trace, .lnf-beam)')];
     const rail = root.querySelector('.lnf-rail');
     let shownT = '';
     let shownRun = '';
@@ -184,6 +184,8 @@ function setUp() {
     }
 
     const playing = () => root.hasAttribute('data-playing');
+    // The round Play beside the song's name has no words: its name is what it does now.
+    const songButtons = [...root.querySelectorAll('[data-lnf-play][data-label-stop]')];
     // Stopped, the song is back at its start (the player's Stop is a stop), and every lane is lit again.
     const rest = () => {
         runTo(0);
@@ -207,6 +209,7 @@ function setUp() {
     // The player says when it starts and stops (its attribute): the lanes follow its next frame.
     new MutationObserver(() => {
         liven();
+        for (const button of songButtons) button.setAttribute('aria-label', playing() ? button.dataset.labelStop : button.dataset.labelPlay);
         if (playing()) {
             say(live?.dataset.playing);
         } else {

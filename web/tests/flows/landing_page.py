@@ -122,8 +122,8 @@ def first_frame(f):
     assert f.js("JSON.parse(document.querySelector('#lnf [data-song]').textContent).realOnly") is True, "the page asks for the recorded voices only"
     f.no_sideways("the first scene")
     # Its own document and its own small sheet: none of the site's kit, and in the calm skin no game sheet.
-    sheets = f.js("[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname)")
-    assert sheets == ["/css/landing.css", "/css/game-toggle.css"], f"its own sheet, and the Game mode switch's: {sheets}"
+    sheets = f.js("[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname).filter((p) => p !== '/css/fly-pitch.css')")  # Fly the Song's card brings its own sheet, where the game is open
+    assert sheets == ["/site-css/home.css", "/site-css/toggle.css"], f"its own sheet, and the Game mode switch's: {sheets}"
     scripts = f.js("performance.getEntriesByType('resource').map((r) => new URL(r.name).pathname).filter((n) => n.endsWith('.js'))")
     assert "/js/public/cabinet.js" not in scripts, f"the old landing's game isn't loaded: {scripts}"
     assert f.js("performance.getEntriesByType('resource').some((r) => r.name.includes('/fonts/figtree-latin.woff2'))"), "the font is asked for at once"
@@ -162,12 +162,13 @@ def glass(f):
     for lane in g["lanes"]:
         assert lane["ink"] >= 4.5 and lane["best"], f"a gem's words are its ink by contrast, 4.5:1 or better: {lane}"
     assert g["inside"] > 20 and g["clipped"] == 0, f"words inside their gems, none clipped: {g}"
-    assert g["ring"] >= 6, f"the note sounding has the ring (knockout, ring, keyline): {g}"
+    assert g["ring"] >= 3, f"the note sounding has its gold ring, with paper between: {g}"
     assert not g["old"], f"no gem keeps the old outline or filter: {g}"
 
 
-# Where the first screen's controls sit on the page: Play, Try the first lesson and the three ways in.
-CONTROLS = "['[data-lnf-play]', '.lnf-try', '.lnf-paths'].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + scrollY), Math.round(b.width), Math.round(b.height)]; })"
+# Where the first screen's controls sit on the page: both Plays, Try the first lesson and the three ways in. (By night on a wide screen the
+# player is docked in the first screen, so its own Play is the only one.)
+CONTROLS = "['.lnf-play', '.lnf-song-go', '.lnf-try', '.lnf-paths'].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + scrollY), Math.round(b.width), Math.round(b.height)]; })"
 
 
 def play_and_solo(f):
@@ -190,10 +191,10 @@ def play_and_solo(f):
     assert a["time"].endswith("/ 1:12") and f.js("document.querySelector('.lnf-play-w small').textContent").endswith("1:12"), f"the time is both passes: {a['time']}"
     assert f.js(WAITS) == ["alto", "tenor", "bass"], f"only the first lane is lit at the start: {f.js(WAITS)}"
     assert "soprano" in f.js(NOW).lower(), f"the stage says who sings: {f.js(NOW)!r}"
-    # A waiting lane's notes are the app's ghosts (a dashed outline, no glass, no words); the singing lane's are glass.
-    edges = f.js("(() => { const g = (v) => getComputedStyle(document.querySelector(`[data-voice=${v}] .lnf-g`)).borderTopStyle; return [g('soprano'), g('bass')]; })()")
-    assert edges == ["solid", "dashed"], f"a waiting lane's notes are ghosts, the singing lane's glass: {edges}"
-    assert f.js("getComputedStyle(document.querySelector('[data-voice=bass] .lnf-g'), '::before').display") == "none", "a ghost has no gloss"
+    # A waiting lane's notes are pale and wordless; the singing lane's are full paint (the painted home, 2026-12-24: flat, no gloss).
+    paint = f.js("(() => { const g = (v) => { const n = document.querySelector(`[data-voice=${v}] .lnf-g:not([data-state=settled], [data-ring])`), cs = getComputedStyle(n), w = n.querySelector('.gem-word'); return [cs.backgroundColor, cs.boxShadow !== 'none', !w || getComputedStyle(w).display === 'none', getComputedStyle(n, '::before').display]; }; return [g('soprano'), g('bass')]; })()")
+    assert paint[0][1] and not paint[1][1] and paint[1][2] and paint[0][0] != paint[1][0], f"a waiting lane's notes are pale, the singing lane's painted: {paint}"
+    assert [p[3] for p in paint] == ["none", "none"], f"no note has a gloss: {paint}"
     glass(f)
     assert f.js("getComputedStyle(document.querySelector('[data-voice=bass] .lnf-mt i')).animationName") == "none", "a waiting lane's meter is still"
 
@@ -231,7 +232,23 @@ def play_and_solo(f):
 
 
 def strip(f):
-    """Down the page, a strip of lanes in view is the song itself while it plays; a picture when it doesn't."""
+    """Down the page the calm home shows paintings (Hillel's drawing, 2026-12-24) where strips of the song's lanes were; the
+    strips are game mode's now. The song plays on with the small player, and stops from it."""
+    f.run("window.scrollTo(0, document.getElementById('lnf-s5').getBoundingClientRect().top + scrollY)")
+    time.sleep(0.8)
+    assert f.js("[...document.querySelectorAll('.lnf-floor')].every((x) => x.getAttribute('aria-hidden') === 'true' && getComputedStyle(x).display === 'none')"), "no strip of lanes in the calm look"
+    f.wait("(() => { const i = document.querySelector('#lnf-s5 img'); return i && i.complete && i.naturalWidth > 0 && i.getAttribute('alt') === ''; })()", timeout=10, what="the free lessons' painting, a picture a screen reader skips")
+    if not f.js(STATE)["playing"]:
+        f.run("document.querySelector('[data-play]').click()")
+        f.wait("document.getElementById('lnf').hasAttribute('data-playing')", timeout=40, what="the song playing, down the page")
+    f.wait(DOCK, timeout=5, what="the small player over the painting")
+    f.run("document.querySelector('[data-play]').click()")
+    f.wait("!document.getElementById('lnf').hasAttribute('data-playing')", timeout=10, what="stopped, down the page")
+    assert f.js(WAITS) == [] and f.js(NOW) == "", "stopped, every lane is lit and the stage says nothing"
+
+
+def game_strip(f):
+    """Down the page, a strip of lanes in view is the song itself while it plays; a picture when it doesn't (game mode's home)."""
     f.run("const s = document.querySelector('#lnf-s5 .lnf-floor'); window.scrollTo(0, s.getBoundingClientRect().bottom + scrollY - innerHeight + 100)")
     time.sleep(0.8)
     floors = "[...document.querySelectorAll('.lnf-floor')].map((x) => [x.hasAttribute('data-live'), x.querySelectorAll('b').length])"
@@ -478,7 +495,7 @@ def unchosen(f):
     2026-11-17: "Auto everywhere, calm"): light on a light phone or laptop, dark on a dark one, the browser bar's colour too
     (the home's is its own stage's ground, dark and light; a song page's the site's)."""
     first = f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FIRST_PAINT})["identifier"]
-    for device, home, song in (("light", ["warm-light", "#f5eee1"], ["warm-light", "#faf5ee"]), ("dark", ["graphite-dark", "#050403"], ["graphite-dark", "#151617"])):  # calm dark is Graphite until chosen (Hillel, 2026-11-23)
+    for device, home, song in (("light", ["warm-light", "#f8f1e3"], ["warm-light", "#faf5ee"]), ("dark", ["graphite-dark", "#11163a"], ["graphite-dark", "#151617"])):  # calm dark is Graphite until chosen (Hillel, 2026-11-23)
         f.scheme(device)
         for path, want in (("/", home), ("/songs/amazing-grace", song)):
             f.go(path, "document.readyState !== 'loading'")
@@ -506,9 +523,9 @@ def theme(f):
 def keyboard(f):
     f.go("/?keys", READY)
     # The blueprint's one way in first (Try the first lesson), then Play.
-    first = f.js("[...document.querySelector('main').querySelectorAll('a[href], button, summary, [tabindex=\"0\"]')].slice(0, 2).map((el) => el.hasAttribute('data-funnel-start') ? 'try' : el.hasAttribute('data-lnf-play') ? 'play' : el.outerHTML.slice(0, 60))")
+    first = f.js("[...document.querySelector('main').querySelectorAll('a[href], button, summary, [tabindex=\"0\"]')].filter((el) => el.offsetParent).slice(0, 2).map((el) => el.hasAttribute('data-funnel-start') ? 'try' : el.hasAttribute('data-lnf-play') ? 'play' : el.outerHTML.slice(0, 60))")
     assert first == ["try", "play"], f"Try the first lesson, then Play, are the first controls in the page's main part: {first}"
-    f.run("document.querySelector('[data-lnf-play]').focus()")
+    f.run("[...document.querySelectorAll('[data-lnf-play]')].find((el) => el.offsetParent).focus()")
     f.press("Enter")
     f.wait("document.getElementById('lnf').hasAttribute('data-playing')", timeout=40, what="Enter on Play plays")
     # The lanes are one stop: only one is in the tab order, and the arrows move between them.
@@ -549,7 +566,7 @@ def home(f):
     assert hat[2] and hat[0] == hat[1], f"the mark's hat is on at Christmas only: [a hat day, worn, there] {hat}"
     # The Start links are the funnel's: each says it was a Start press.
     starts = f.js("[...document.querySelectorAll('[data-funnel-start]')].map((a) => a.getAttribute('href'))")
-    assert len(starts) == 4 and all("1-comfortable" in href and "from=start" in href for href in starts), f"the Start links are marked: {starts}"
+    assert len(starts) == 5 and all("1-comfortable" in href and "from=start" in href for href in starts), f"the Start links are marked: {starts}"
     # Its counts are the landing's: the visit with its source's place, and its section, once a person is there.
     f.run("document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.body.click();")
     time.sleep(1.5)
@@ -624,11 +641,13 @@ def still(base, size):
 def in_game(base):
     """In the game skin: the same calm page until game mode's sheet for it exists (css/landing-game.css), then its dress."""
     f = flow.Flow(base, "desktop", "landing_game", skin="game")
+    f.expected_errors.append(RENDER)
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": VOICES})
     try:
         f.go("/?game", READY)
         assert f.js("document.documentElement.hasAttribute('data-gs')"), "the home page is on the arcade screen in game mode"
         assert f.js("document.querySelector('.lnf-top [data-game-toggle]').getAttribute('aria-checked')") == "true", "the switch says game mode is on"
-        sheets = f.js("[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname)")
+        sheets = f.js("[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname).filter((p) => p !== '/css/fly-pitch.css')")  # Fly the Song's card brings its own sheet, where the game is open
         font = f.js("getComputedStyle(document.querySelector('.lnf-h1')).fontFamily")
         dressed = f.js("!!document.querySelector('meta[name=game-css]')")
         if dressed:
@@ -639,10 +658,11 @@ def in_game(base):
             assert "Figtree" not in f.js("getComputedStyle(document.querySelector('.lnf-then h3')).fontFamily").split(",")[0], "the rail's steps wear game mode's type"
             assert f.js("getComputedStyle(document.querySelector('.lnf-play .s-skin-s')).display") == "none" and f.js("getComputedStyle(document.querySelector('.lnf-play .s-skin-g')).display") != "none", "Play says game mode's words, once"
         else:
-            assert sheets == ["/css/landing.css", "/css/game-toggle.css"], f"no game sheet yet: {sheets}"
+            assert sheets == ["/site-css/home.css", "/site-css/toggle.css"], f"no game sheet yet: {sheets}"
             assert "Figtree" in font, f"the headline keeps its own type: {font}"
             assert f.js("getComputedStyle(document.querySelector('.lnf-play')).borderRadius") != "0px", "its buttons keep their own shape"
         f.no_sideways("game mode")
+        game_strip(f)
     finally:
         f.close()
 

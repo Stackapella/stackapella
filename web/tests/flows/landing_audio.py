@@ -27,13 +27,14 @@ from landing_page import READY, VOICES  # noqa: E402
 SITE = os.environ.get("SITE", "http://127.0.0.1:8412")
 WITH_SW = os.environ.get("LANDING_SW", "1") != "0"
 PAGE = "document.getElementById('lnf')"
-PLAY = "document.querySelector('[data-lnf-play]')"
+# The one a visitor sees: the page has a Play for each look, and the other look's is hidden (the painted home, 2026-12-24).
+PLAY = "[...document.querySelectorAll('[data-lnf-play]')].find((b) => b.getClientRects().length)"
 
 
 def plays(f, label):
     """Play is there, a press starts the song on the audio clock, and Stop stops it."""
     f.go("/?landing", f"{READY} && document.fonts.status === 'loaded'")
-    f.wait(f"(() => {{ const b = {PLAY}; const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden'; }})()", timeout=20, what=f"{label}: Play visible")
+    f.wait(f"(() => {{ const b = {PLAY}; if (!b) return false; const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden'; }})()", timeout=20, what=f"{label}: Play visible")
     f.run(f"{PLAY}.click();")
     f.wait(f"{PAGE}.hasAttribute('data-playing')", timeout=40, what=f"{label}: the song playing")
     start = float(f.js(f"{PAGE}.querySelector('[data-play]').style.getPropertyValue('--p') || '0'"))

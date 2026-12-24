@@ -1,0 +1,653 @@
+/* The home page's calm look: Hillel's painted home (their drawing, 2026-12-24; docs/design-rules.md, "The painted home"). One day in
+   the game's own valley, morning at the top and a starry night at the end, and paper where people read, choose or listen.
+   Linked after css/landing.css, whose layout and states it dresses again; every rule starts at a root that isn't in game mode, so the
+   arcade's page (css/landing-game.css) never changes. What only this look shows is .lnf-pa in the page, what only the arcade
+   shows is .lnf-ar. The pictures are icons/home/ (web/tool/home_pictures.py). Light is paper; dark is the same page by night, its first screen the
+   evening with the player docked in it. */
+@font-face { font-family: 'Alegreya'; font-weight: 800; font-display: swap; src: url('/fonts/alegreya-latin-800.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Fallback'; src: local('Georgia Bold'), local('Georgia-Bold'), local('Georgia'); size-adjust: 86%; }
+@font-face { font-family: 'Alegreya Fallback Android'; src: local('Noto Serif Bold'), local('NotoSerif-Bold'); size-adjust: 76%; }
+
+:root[data-skin='game'] .lnf-pa { display: none !important; }
+:root:not([data-skin='game']) .lnf-ar { display: none !important; }
+
+:root:not([data-skin='game']) {
+    --c1: #ffab6e; --c2: #ecc65a; --c3: #63d6a5; --c4: #b3a5ff;
+    --s1: #a14301; --s2: #7a5a00; --s3: #00704f; --s4: #5a3ec8;
+    --t1: #f3e2cf; --t2: #efe4cb; --t3: #dee7d4; --t4: #e7e1f2;
+    --ink: #f8f1e3; --mute: #c9c4e2; --ground: #141a40; --em: #f6c65b; --gi: #fff; --btn: #fff6e0; --btn-ink: #3a2b28; --btn-soft: #5e4d46;
+    --card: #232b61; --line: rgb(255 246 224 / .28); --edge: var(--line); --panel: rgb(20 26 64 / .72); --red: #f6c65b;
+    --sheet: url('/icons/home/sheet-night.webp'); --sheet-white: url('/icons/home/sheet-night.webp'); --sheet-lilac: url('/icons/home/sheet-night-lilac.webp');
+    --sheet-day: url('/icons/home/sheet.webp'); --tear-dark: url('/icons/home/tear-night.webp'); /* the same by day and by night */
+    --paper: #232b61; --paper-white: #232b61; --paper-lilac: #2c2a6e;
+    --tear-1: url('/icons/home/tear-night.webp'); --tear-2: url('/icons/home/tear-night.webp');
+    --ground-pic: none; --title: 'Alegreya', 'Alegreya Fallback', 'Alegreya Fallback Android', Georgia, serif;
+    background: var(--ground);
+}
+:root:not([data-skin='game'])[data-theme$='-light'] {
+    --c1: var(--s1); --c2: var(--s2); --c3: var(--s3); --c4: var(--s4);
+    --ink: #3a2b28; --mute: #5e4d46; --ground: #f8f1e3; --em: #8e2414; --btn: #3a2b28; --btn-ink: #fff8ea; --btn-soft: #eaddc6;
+    --card: #fffcf5; --line: rgb(58 43 40 / .28); --edge: #d9cbb2; --panel: #fffcf5; --red: #8e2414;
+    --sheet: url('/icons/home/sheet.webp'); --sheet-white: url('/icons/home/sheet-white.webp'); --sheet-lilac: url('/icons/home/sheet-lilac.webp');
+    --paper: #f7f0e2; --paper-white: #fefaf2; --paper-lilac: #ebe5f5;
+    --tear-1: url('/icons/home/tear-1.webp'); --tear-2: url('/icons/home/tear-2.webp');
+    --ground-pic: url('/icons/home/paper.webp');
+}
+/* The same torn paper, lighter to fetch, where a border can take it. */
+@supports (border-image-source: image-set(url('a.avif') type('image/avif'))) {
+    :root:not([data-skin='game']) { --sheet: image-set(url('/icons/home/sheet-night.avif') type('image/avif'), url('/icons/home/sheet-night.webp') type('image/webp')); --sheet-white: var(--sheet); --sheet-lilac: image-set(url('/icons/home/sheet-night-lilac.avif') type('image/avif'), url('/icons/home/sheet-night-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp')); --tear-2: var(--tear-1); --sheet-day: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --tear-dark: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp')); }
+    :root:not([data-skin='game'])[data-theme$='-light'] { --sheet: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --sheet-white: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --sheet-lilac: image-set(url('/icons/home/sheet-lilac.avif') type('image/avif'), url('/icons/home/sheet-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-1.avif') type('image/avif'), url('/icons/home/tear-1.webp') type('image/webp')); --tear-2: image-set(url('/icons/home/tear-2.avif') type('image/avif'), url('/icons/home/tear-2.webp') type('image/webp')); }
+}
+/* Until someone scrolls, only the first screen's pictures are fetched (App\Support\Site\GamePreload sets data-far and takes it away): plain paper and
+   the pictures' own colors hold the places below, in the same boxes. */
+:root:not([data-skin='game'])[data-far] { --sheet-white: none; --sheet-lilac: none; --tear-2: none; }
+:root:not([data-skin='game'])[data-far][data-theme$='-light'] { --sheet-white: none; --sheet-lilac: none; --tear-2: none; --tear-dark: none; }
+:root:not([data-skin='game'])[data-far] .lnf-path picture img { display: none; }
+:root:not([data-skin='game']) body { background: var(--ground); }
+:root:not([data-skin='game']) .lnf { --pad: max(24px, calc((100% - 1200px) / 2)); --wide: max(20px, calc((100% - 1250px) / 2)); --top: 84px; background: var(--ground) var(--ground-pic) 0 0 / 240px 240px; font-size: 18px; }
+:root:not([data-skin='game']) .lnf-bg, :root:not([data-skin='game']) .lnf-floor, :root:not([data-skin='game']) .lnf-mark, :root:not([data-skin='game']) .lnf-lb .lnf-mt { display: none; }
+:root:not([data-skin='game']) .lnf :focus-visible { outline: 3px solid var(--c4); }
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf :focus-visible { outline-color: #ffd98a; }
+
+/* A sheet of torn paper, and a tear across a painting (the pictures have their own lip and shadow: nothing else casts one). */
+:root:not([data-skin='game']) .lnf-player, :root:not([data-skin='game']) .lnf .lnf-path a, :root:not([data-skin='game']) .lnf .lnf-glass:not(details), :root:not([data-skin='game']) .lnf-dirband, :root:not([data-skin='game']) .lnf-close .s-explore ul, :root:not([data-skin='game']) .lnf .fly-pitch .fly-pitch-slip {
+    border: 1px solid transparent; border-radius: 0; border-image: var(--sheet-white) 72 fill / 36px / 18px round; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: linear-gradient(var(--sheet-fill), var(--sheet-fill)) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat, none content-box var(--sheet-fill); --sheet-fill: var(--paper-white); /* the colour under the words said plainly too, inside the torn edge */
+}
+:root:not([data-skin='game']) .lnf-tear { position: absolute; z-index: 1; left: 0; right: 0; bottom: -1px; height: 66px; background: var(--tear-1) -520px 0 / 1440px 66px repeat-x; pointer-events: none; }
+:root:not([data-skin='game']) .lnf-tear-top { top: -1px; bottom: auto; background-image: var(--tear-2); background-position: 0 0; transform: scaleY(-1); }
+:root:not([data-skin='game']) .lnf-tear-night { background-image: var(--tear-dark); background-position: 0 0; }
+
+/* Titles in Alegreya, everything else in Figtree. */
+:root:not([data-skin='game']) .lnf :is(.lnf-h1, .lnf-h2, .lnf-paths-h, .lnf-song-h, .lnf-chord-t, .lnf-then h3, .lnf-price, .lnf-slab strong, .lnf-ls-note, .lnf-board-h, .lnf-close h2) { font-family: var(--title); font-weight: 800; letter-spacing: -.012em; line-height: .98; }
+:root:not([data-skin='game']) .lnf :is(.lnf-h1, .lnf-h2, .lnf-close h2) { letter-spacing: -.02em; }
+:root:not([data-skin='game']) .lnf-kick { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--red); }
+:root:not([data-skin='game']) .lnf-say { max-width: 35em; font-size: 19px; line-height: 1.5; color: var(--ink); }
+
+/* What you press: ink on paper, cream by night. */
+:root:not([data-skin='game']) .lnf :is(.lnf-prim, .lnf-plan-go, .lnf-close .btn-primary.btn-lg) { display: inline-flex; align-items: center; gap: 12px; height: 64px; padding: 0 28px 0 32px; border-radius: 32px; background: var(--btn); color: var(--btn-ink) !important; font-size: 19px; font-weight: 700; box-shadow: 0 5px 14px rgb(58 43 40 / .28); }
+:root:not([data-skin='game']) .lnf :is(.lnf-prim, .lnf-try, .lnf-play, .lnf-plan-go, .lnf-compare, .btn-primary, .fly-pitch-go) { transition: transform .15s ease; }
+:root:not([data-skin='game']) .lnf :is(.lnf-prim, .lnf-try, .lnf-play, .lnf-plan-go, .lnf-compare, .btn-primary, .fly-pitch-go):hover { transform: translateY(-2px); }
+:root:not([data-skin='game']) .lnf-app, :root:not([data-skin='game']) .lnf-close .s-close-cue { font-size: 14.5px; font-weight: 500; color: var(--btn-soft); opacity: 1; }
+:root:not([data-skin='game']) .lnf .bubble { background: var(--bubble); border: 0; box-shadow: none; }
+:root:not([data-skin='game']) .lnf .bubble::before { display: none; }
+
+/* ---------- the first screen ---------- */
+:root:not([data-skin='game']) .lnf-top { height: var(--top); padding: 0 clamp(20px, 6.67%, 128px); gap: 10px 14px; font-size: 16px; background: none; }
+:root:not([data-skin='game']) .lnf[data-scrolled] .lnf-top { background: color-mix(in srgb, var(--ground) 95%, transparent); }
+:root:not([data-skin='game']) .lnf-logo { gap: 11px; font-size: 21px; }
+:root:not([data-skin='game']) .lnf-logo > svg:not(.s-hat) { width: 36px; height: 36px; border-radius: 9px; }
+:root:not([data-skin='game']) .lnf-nav { gap: 6px; margin-inline-end: 6px; }
+:root:not([data-skin='game']) .lnf-nav a { color: var(--ink); }
+:root:not([data-skin='game']) .lnf-open { padding: 0 20px; border: 1.5px solid var(--ink); background: var(--panel); font-size: 15.5px; }
+:root:not([data-skin='game']) .lnf .lnf-look { --lk-btn-line: var(--edge); }
+:root:not([data-skin='game']) .lnf-stage { padding-top: 0; }
+:root:not([data-skin='game']) #lnf-s0 { display: block; padding: 0; }
+:root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-cap { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: min(78.4vw, 1505px); container-type: inline-size; --halo: 248 241 227; }
+/* Under each painting its own colors from top to foot, so the first paint is already that hour of the day (none where the
+   painting itself fades into the page). */
+:root:not([data-skin='game']) .lnf-sky { position: absolute; inset: 0; background: url('/icons/home/evening.webp') 50% 0 / cover; background-image: image-set(url('/icons/home/evening.avif') type('image/avif'), url('/icons/home/evening.webp') type('image/webp')), linear-gradient(#1a317b 0%, #3157af 33%, #182f46 65%, #23407b 98%); }
+@media (max-width: 767px) {
+    :root:not([data-skin='game']) .lnf-sky { background-image: url('/icons/home/evening-phone.webp'); background-image: image-set(url('/icons/home/evening-phone.avif') type('image/avif'), url('/icons/home/evening-phone.webp') type('image/webp')), linear-gradient(#233684 0%, #3953a6 33%, #4778be 65%, #385c99 98%); }
+}
+:root:not([data-skin='game'])[data-theme$='-light'] .lnf-sky { background-image: url('/icons/home/morning.webp'); background-image: image-set(url('/icons/home/morning.avif') type('image/avif'), url('/icons/home/morning.webp') type('image/webp')), linear-gradient(transparent 38%, #c3dbe7 47%, #aeb4a0 64%, #909d72 81%, #70948e 98%); }
+@media (max-width: 767px) {
+    :root:not([data-skin='game'])[data-theme$='-light'] .lnf-sky { background-image: url('/icons/home/morning-phone.webp'); background-image: image-set(url('/icons/home/morning-phone.avif') type('image/avif'), url('/icons/home/morning-phone.webp') type('image/webp')), linear-gradient(transparent 38%, #c1dae3 47%, #c7c5ae 64%, #8ca077 81%, #8ea692 98%); }
+}
+:root:not([data-skin='game']) .lnf-sky .lnf-tear { background-position: 0 0; }
+:root:not([data-skin='game']) .lnf-glow { position: absolute; left: 50%; top: 38.5%; width: 30cqw; height: 30cqw; margin: -15cqw 0 0 -15cqw; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 248 210 / .5), rgb(255 248 210 / 0)); }
+:root:not([data-skin='game']) .lnf-hgroup { position: relative; display: block; align-self: auto; padding: max(var(--top) + 6px, min(7.92cqw, 158px)) 24px 0; text-align: center; }
+:root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-h1 { font-size: min(8.3cqw, 160px); line-height: .97; text-shadow: 0 0 .32em rgb(var(--halo) / .8), 0 0 .06em rgb(var(--halo) / .45); }
+:root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-lede { width: max(300px, 45cqw); max-width: 100%; margin: min(11.04cqw, 212px) auto 0; font-size: clamp(16px, 1.5cqw, 27px); font-weight: 500; line-height: 1.45; text-wrap: balance; color: var(--ink); text-shadow: 0 0 14px rgb(var(--halo) / .95), 0 0 4px rgb(var(--halo) / .9); }
+:root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-go { position: relative; justify-content: center; margin: max(18px, 1.69cqw) 0 0; padding: 0 24px; }
+:root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-cap > div:last-child { padding-bottom: 170px; }
+:root:not([data-skin='game']) .lnf-stage .lnf-try { gap: 18px; height: 68px; padding: 0 12px 0 30px; box-shadow: 0 6px 18px rgb(58 43 40 / .35); }
+:root:not([data-skin='game']) .lnf-try > span { gap: 3px; }
+:root:not([data-skin='game']) .lnf-try b { font-size: 20px; font-weight: 700; }
+:root:not([data-skin='game']) .lnf-try small { font-size: 14px; font-weight: 500; color: var(--btn-soft); opacity: 1; }
+:root:not([data-skin='game']) .lnf-try > svg { box-sizing: border-box; width: 44px; height: 44px; padding: 12px; border-radius: 50%; background: var(--btn-ink); color: var(--btn); stroke-width: 2.4; }
+:root:not([data-skin='game']) .lnf-stage .lnf-play { height: 68px; gap: 14px; padding: 0 28px 0 12px; border: 0; background: #f8f1e3; color: #3a2b28 !important; font-size: 19px; font-weight: 700; box-shadow: 0 6px 18px rgb(58 43 40 / .25); }
+:root:not([data-skin='game']) .lnf-stage .lnf-play .lnf-orb { width: 44px; height: 44px; --bubble: #8e2414; --bubble-ink: #fff8ea; }
+:root:not([data-skin='game']) .lnf-play-w { gap: 4px; }
+:root:not([data-skin='game']) .lnf-play-w small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: #5e4d46; opacity: 1; }
+
+/* The song on its sheet: its name and Play, who sings it, then the four voices. */
+
+:root:not([data-skin='game']) .lnf-player { position: relative; z-index: 2; margin: -128px var(--wide) 0; padding: 26px 34px 40px; color: #3a2b28; border-image-source: var(--sheet-day); --sheet-fill: #f7f0e2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 700px); align-items: center; gap: 20px 32px;
+    --ink: #3a2b28; --mute: #5e4d46; --ground: #f8f1e3; --c1: var(--s1); --c2: var(--s2); --c3: var(--s3); --c4: var(--s4); }
+:root:not([data-skin='game']) .lnf-song { display: flex; align-items: center; gap: 18px; }
+:root:not([data-skin='game']) .lnf-song-go { flex: none; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: #3a2b28; color: #fff8ea; box-shadow: 0 3px 10px rgb(58 43 40 / .3); cursor: pointer; }
+:root:not([data-skin='game']) .lnf[data-loading] .lnf-song-go { opacity: .7; }
+:root:not([data-skin='game']) .lnf .lnf-song-go:focus-visible { border-radius: 50%; }
+:root:not([data-skin='game']) .lnf-song-h { margin: 0; font-size: 36px; line-height: 1.05; }
+:root:not([data-skin='game']) .lnf-song p { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.5; color: var(--mute); }
+:root:not([data-skin='game']) .lnf-foot { margin: 0; padding: 0; }
+:root:not([data-skin='game']) .lnf-cred { font-size: 13.5px; line-height: 1.5; }
+:root:not([data-skin='game']) .lnf-world { grid-column: 1 / -1; --lab: 318px; --lane: 84px; height: calc(4 * var(--lane)); margin: 0; container-type: inline-size; --ppb: calc((100cqw - var(--lab)) / 14.5); --hold: calc((100cqw - var(--lab)) * .28); }
+:root:not([data-skin='game']) .lnf-deck { gap: 0; overflow: hidden; border-radius: 14px; }
+:root:not([data-skin='game']) .lnf .lnf-ln, :root:not([data-skin='game']) .lnf .lnf-ln[data-wait] { border: 0; box-shadow: none; background: var(--tint); }
+:root:not([data-skin='game']) .lnf-ln.lnf-v1 { --tint: var(--t1); }
+:root:not([data-skin='game']) .lnf-ln.lnf-v2 { --tint: var(--t2); }
+:root:not([data-skin='game']) .lnf-ln.lnf-v3 { --tint: var(--t3); }
+:root:not([data-skin='game']) .lnf-ln.lnf-v4 { --tint: var(--t4); }
+:root:not([data-skin='game']) .lnf-ln::before { width: var(--lab); background: var(--tint); border-inline-end: 1px solid color-mix(in srgb, var(--c) 28%, transparent); }
+:root:not([data-skin='game']) .lnf .lnf-ln[data-solo] { box-shadow: inset 0 0 0 2px var(--c); }
+:root:not([data-skin='game']) .lnf-ln[data-off] { opacity: 1; }
+:root:not([data-skin='game']) .lnf-ln[data-off] :is(.lnf-tr, .lnf-lb) { opacity: .32; }
+:root:not([data-skin='game']) .lnf-lb { left: 0; width: var(--lab); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0 12px; padding: 0 18px 0 70px; }
+:root:not([data-skin='game']) .lnf-lb b { font: 800 26px/1.15 var(--title); letter-spacing: 0; }
+:root:not([data-skin='game']) .lnf-lb .lnf-orb { position: absolute; left: 20px; top: 50%; width: 38px; height: 38px; margin-top: -19px; font: 800 16px/1 Figtree, system-ui, sans-serif; }
+:root:not([data-skin='game']) .lnf .lnf-lb small { display: block; max-width: none; padding: 0; font-size: 14.5px; font-weight: 400; line-height: 1.15; white-space: nowrap; }
+:root:not([data-skin='game']) .lnf-do { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
+:root:not([data-skin='game']) .lnf-solo { height: 44px; gap: 7px; padding: 0 15px 0 12px; border-color: var(--c); border-radius: 22px; background: #fefaf2; box-shadow: none; color: var(--c); font-size: 14.5px; font-weight: 700; }
+:root:not([data-skin='game']) .lnf-solo svg { width: 17px; height: 17px; stroke-width: 2.2; }
+:root:not([data-skin='game']) .lnf-chip { display: none !important; }
+/* The notes: flat painted bars, the one sounding ringed in gold. The line runs in from the start, then the notes pass it. */
+:root:not([data-skin='game']) .lnf .gem-note { border: 0; border-radius: 9px; background: var(--gem-c); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2), inset 0 1px 0 rgb(255 255 255 / .22); }
+:root:not([data-skin='game']) .lnf .gem-note::before, :root:not([data-skin='game']) .lnf .gem-note::after { display: none; }
+:root:not([data-skin='game']) .lnf-tr { left: calc(var(--lab) + 6px); }
+:root:not([data-skin='game']) .lnf .lnf-g { --gem-words-inset: 10; --gem-hl: 30px; --gem-ink: #fff; --gem-text: #3a2b28; --gem-surf: var(--tint); --gem-words-above-gap: 2; top: calc(14px + var(--y) * 34px); width: calc(var(--l) * var(--ppb) - 5px); }
+:root:not([data-skin='game']) .lnf .lnf-g[data-ring] { box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2), 0 0 0 3px #fff8ea, 0 0 0 6px #e9a93b; }
+:root:not([data-skin='game']) .lnf .lnf-g[data-state='settled'] { background: color-mix(in srgb, var(--gem-c) 34%, var(--tint)); box-shadow: none; }
+:root:not([data-skin='game']) .lnf .lnf-ln[data-wait] .lnf-g { background: color-mix(in srgb, var(--gem-c) 14%, transparent); border: 0; box-shadow: none; }
+:root:not([data-skin='game']) .lnf .lnf-beam { left: calc(var(--lab) + 6px); top: 9px; width: 3px; margin-left: -1px; border-radius: 0; background: #8e2414; box-shadow: 0 0 0 1px rgb(248 241 227 / .7); }
+:root:not([data-skin='game']) .lnf .lnf-beam::before { content: ''; position: absolute; left: -5px; top: -6px; width: 13px; height: 13px; border-radius: 50%; background: #8e2414; box-shadow: 0 0 0 2px #f8f1e3; }
+:root:not([data-skin='game']) .lnf-now { position: absolute; left: 34px; right: 34px; bottom: 10px; margin: 0; padding: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-skin='game']) .lnf-world .lnf-tr { translate: min(0px, var(--hold) - var(--lnf-t) * var(--ppb)) 0; }
+    :root:not([data-skin='game']) .lnf-world .lnf-beam { translate: min(var(--hold), var(--lnf-t) * var(--ppb)) 0; }
+    :root:not([data-skin='game']) .lnf:not([data-playing]) .lnf-world .lnf-beam { transition: --lnf-t 1s var(--ease); }
+    :root:not([data-skin='game']) .lnf-glow { animation: lnf-glow 7s ease-in-out infinite alternate; }
+    :root:not([data-skin='game']) .lnf[data-playing] .lnf-glow { animation-play-state: paused; }
+}
+@keyframes lnf-glow { from { opacity: .25; } to { opacity: 1; } }
+
+/* ---------- find your path: three pictures on torn cards, a little askew ---------- */
+:root:not([data-skin='game']) .lnf-paths { display: flex; flex-wrap: wrap; align-items: center; gap: 26px 36px; padding: 86px var(--pad) 0; }
+:root:not([data-skin='game']) .lnf-paths-h { margin: 0; font-size: clamp(40px, 4.17vw, 60px); line-height: 1; letter-spacing: -.01em; }
+:root:not([data-skin='game']) .lnf-way { flex: 1 1 280px; max-width: 640px; height: 70px; opacity: .42; }
+:root:not([data-skin='game']) .lnf .lnf-paths ul { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; align-items: start; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; height: auto; padding: 14px 14px 20px; transform: rotate(-1.3deg); transition: transform .25s ease; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path:nth-child(2) { margin-top: 26px; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path:nth-child(2) a { transform: rotate(.9deg); }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path:nth-child(3) { margin-top: 8px; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path:nth-child(3) a { transform: rotate(-.7deg); }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path a:hover { transform: translateY(-5px); }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path a > * { grid-column: 1; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path a > picture { grid-column: 1 / -1; }
+:root:not([data-skin='game']) .lnf-path picture { display: block; aspect-ratio: 340 / 204; border-radius: 3px; background: linear-gradient(#aed0ec, #9aa497, #90a48c); }
+:root:not([data-skin='game']) .lnf-path:nth-child(2) picture { background: linear-gradient(#b49682, #a98d67, #867c5d); }
+:root:not([data-skin='game']) .lnf-path:nth-child(3) picture { background: linear-gradient(#766c55, #9d8277, #918d8c); }
+:root:not([data-skin='game']) .lnf-path picture img { display: block; width: 100%; height: auto; aspect-ratio: 340 / 204; object-fit: cover; border-radius: 3px; }
+:root:not([data-skin='game']) .lnf-path .lnf-who { padding: 16px 8px 0; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; }
+:root:not([data-skin='game']) .lnf .lnf-path b { margin-top: 2px; padding: 0 8px; font: 800 30px/1.2 var(--title); }
+:root:not([data-skin='game']) .lnf-path span { padding: 2px 8px 0; font-size: 16px; line-height: 1.45; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path em { grid-column: 2; grid-row: 3; align-self: center; margin: 2px 8px 0 0; padding: 0; font-size: 0; text-decoration: none; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path em svg { width: 22px; height: 22px; stroke-width: 2.2; }
+
+/* ---------- how harmony clicks ---------- */
+:root:not([data-skin='game']) .lnf-steps { gap: 62px; padding: 104px var(--pad) 0; }
+:root:not([data-skin='game']) .lnf-steps-h { gap: 14px; }
+:root:not([data-skin='game']) .lnf-steps-h .lnf-h2 { font-size: clamp(46px, 5.56vw, 80px); }
+:root:not([data-skin='game']) .lnf-moment { grid-template-columns: minmax(0, 1fr) minmax(0, 580px); gap: 48px 72px; }
+:root:not([data-skin='game']) .lnf .lnf-chord-card { gap: 0; padding: 32px 38px 36px; transform: rotate(.6deg); }
+:root:not([data-skin='game']) .lnf-chord-k { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; color: var(--c2); }
+:root:not([data-skin='game']) .lnf-chord-t { margin: 8px 0 22px; font-size: 42px; line-height: 1.05; }
+:root:not([data-skin='game']) .lnf-chord { gap: 10px; padding: 0; }
+:root:not([data-skin='game']) .lnf-chord-row { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
+:root:not([data-skin='game']) .lnf-chord-who { font-size: 15.5px; font-weight: 600; }
+:root:not([data-skin='game']) .lnf-chord-you .lnf-chord-who { font-weight: 700; }
+:root:not([data-skin='game']) .lnf-chord-who .lnf-orb { width: 28px; height: 28px; font-size: 13px; --bubble: var(--s2); --bubble-ink: #fff; }
+:root:not([data-skin='game']) .lnf .lnf-chord-row .gem-note { --gem-h: 40; --gem-c: var(--sc); border-radius: 12px; box-shadow: inset 0 -4px 0 rgb(0 0 0 / .2), inset 0 1px 0 rgb(255 255 255 / .22); transition: opacity .25s, box-shadow .25s; }
+:root:not([data-skin='game']) .lnf-chord-row.lnf-v1 { --sc: var(--s1); }
+:root:not([data-skin='game']) .lnf-chord-row.lnf-v2 { --sc: var(--s2); }
+:root:not([data-skin='game']) .lnf-chord-row.lnf-v3 { --sc: var(--s3); }
+:root:not([data-skin='game']) .lnf .lnf-chord-row :is(.gem-note[data-ring], .gem-note[data-ring]:not(x)), :root:not([data-skin='game']) .lnf .lnf-chord-row[data-on] .gem-note { box-shadow: inset 0 -4px 0 rgb(0 0 0 / .2), inset 0 1px 0 rgb(255 255 255 / .22), 0 0 0 4px rgb(233 169 59 / .5); }
+:root:not([data-skin='game']) .lnf-chord-say { margin: 22px 0 20px; font-size: 17.5px; line-height: 1.5; color: var(--ink); }
+:root:not([data-skin='game']) .lnf-chord-go { gap: 12px; min-height: 52px; padding: 0 22px 0 8px; border: 1.5px solid var(--ink); background: transparent; font-weight: 700; }
+:root:not([data-skin='game']) .lnf-chord-go .lnf-orb { --bubble: #8e2414; --bubble-ink: #fff8ea; }
+:root:not([data-skin='game']) .lnf-chord-go[hidden] { display: none; }
+:root:not([data-skin='game']) .lnf-then { gap: 26px; }
+:root:not([data-skin='game']) .lnf .lnf-then .lnf-kick { gap: 18px; font-size: 13px; letter-spacing: .16em; color: var(--red); }
+:root:not([data-skin='game']) .lnf-then .lnf-kick::after { content: ''; flex: 1; border-top: 2px dashed var(--line); }
+:root:not([data-skin='game']) .lnf-then ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 56px; border: 0; }
+:root:not([data-skin='game']) .lnf .lnf-then li { gap: 10px; padding: 0; border: 0; }
+:root:not([data-skin='game']) .lnf-then h3 { gap: 12px; font-size: 29px; line-height: 1.15; }
+:root:not([data-skin='game']) .lnf-then h3 .lnf-orb { width: 38px; height: 38px; font: 800 17px/1 Figtree, system-ui, sans-serif; --bubble: var(--btn); --bubble-ink: var(--btn-ink); }
+:root:not([data-skin='game']) .lnf-then p { font-size: 17px; line-height: 1.5; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
+:root:not([data-skin='game']) .lnf-pic { position: relative; height: 62px; margin-bottom: 8px; }
+:root:not([data-skin='game']) .lnf-pic i { position: absolute; left: var(--x, 0px); top: var(--t, 0px); width: var(--w); height: var(--h, 11px); border-radius: 8px; background: var(--k); }
+:root:not([data-skin='game']) .lnf-pic i:nth-child(1) { --k: var(--c1); }
+:root:not([data-skin='game']) .lnf-pic i:nth-child(2) { --k: var(--c2); }
+:root:not([data-skin='game']) .lnf-pic i:nth-child(3) { --k: var(--c3); }
+:root:not([data-skin='game']) .lnf-pic i:nth-child(4) { --k: var(--c4); }
+:root:not([data-skin='game']) .lnf-pic-apart i:nth-child(1) { --w: 128px; }
+:root:not([data-skin='game']) .lnf-pic-apart i:nth-child(2) { --x: 58px; --t: 17px; --w: 104px; }
+:root:not([data-skin='game']) .lnf-pic-apart i:nth-child(3) { --x: 20px; --t: 34px; --w: 136px; }
+:root:not([data-skin='game']) .lnf-pic-apart i:nth-child(4) { --x: 92px; --t: 51px; --w: 92px; }
+:root:not([data-skin='game']) .lnf-pic-ear i { --h: 16px; --k: var(--c2) !important; }
+:root:not([data-skin='game']) .lnf-pic-ear i:nth-child(-n + 3) { box-shadow: 0 0 0 4px rgb(233 169 59 / .55); }
+:root:not([data-skin='game']) .lnf-pic-ear i:nth-child(n + 4) { opacity: .36; }
+:root:not([data-skin='game']) .lnf-pic-ear i:nth-child(1) { --x: 4px; --t: 34px; --w: 44px; }
+:root:not([data-skin='game']) .lnf-pic-ear i:nth-child(2) { --x: 60px; --t: 14px; --w: 30px; }
+:root:not([data-skin='game']) .lnf-pic-ear i:nth-child(3) { --x: 102px; --t: 4px; --w: 52px; }
+:root:not([data-skin='game']) .lnf-pic-ear i:nth-child(4) { --x: 166px; --t: 14px; --w: 30px; }
+:root:not([data-skin='game']) .lnf-pic-ear i:nth-child(5) { --x: 208px; --t: 34px; --w: 52px; }
+:root:not([data-skin='game']) .lnf-pic-every i { --h: 13px; }
+:root:not([data-skin='game']) .lnf-pic-every i:nth-child(1) { --w: 150px; }
+:root:not([data-skin='game']) .lnf-pic-every i:nth-child(2) { --t: 16px; --w: 116px; }
+:root:not([data-skin='game']) .lnf-pic-every i:nth-child(3) { --t: 32px; --w: 134px; }
+:root:not([data-skin='game']) .lnf-pic-every i:nth-child(4) { --t: 48px; --w: 92px; }
+
+/* ---------- new to harmony? the golden afternoon, lesson 1's card resting on its edge ---------- */
+:root:not([data-skin='game']) .lnf-tail { padding: 0; background: none; }
+:root:not([data-skin='game']) .lnf .lnf-tail .lnf-sc { min-height: 0; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 { grid-template-columns: minmax(24px, 1fr) minmax(0, 392px) minmax(0, 808px) minmax(24px, 1fr); grid-template-areas: none; grid-template-rows: 600px auto auto auto; gap: 0; column-gap: 0; align-items: start; margin-top: 98px; padding: 0; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-cap { display: contents; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-gold { grid-area: 1 / 1 / 2 / -1; position: relative; height: 600px; opacity: 1; translate: none; }
+:root:not([data-skin='game']) .lnf-gold img { display: block; width: 100%; height: 600px; object-fit: cover; object-position: 50% 0; }
+:root:not([data-skin='game']) .lnf-tail #lnf-s5 .lnf-h2 { grid-area: 1 / 1 / 2 / -1; z-index: 2; margin-top: 60px; padding: 0 24px; text-align: center; font-size: clamp(34px, 5.42vw, 78px); line-height: 1; text-shadow: 0 0 30px rgb(248 241 227 / .85), 0 0 8px rgb(248 241 227 / .5); }
+:root:not([data-skin='game']) .lnf-tail #lnf-s5 .lnf-say { grid-area: 2 / 3; margin-inline-start: 68px; padding-top: 50px; max-width: 640px; font-size: 25px; font-weight: 500; line-height: 1.36; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-lessonrow { grid-area: 1 / 2 / 4 / 3; z-index: 2; display: block; margin-top: 404px; }
+:root:not([data-skin='game']) .lnf .lnf-lesson { width: auto; padding: 26px 30px 24px; transform: rotate(-1.1deg); }
+:root:not([data-skin='game']) .lnf-ls-card { gap: 0; }
+:root:not([data-skin='game']) .lnf-ls-top { margin: 0; font-size: 14px; font-weight: 700; }
+:root:not([data-skin='game']) .lnf-ls-bars { gap: 6px; }
+:root:not([data-skin='game']) .lnf-ls-bars i { width: 26px; height: 5px; background: var(--c1); }
+:root:not([data-skin='game']) .lnf-ls-ask { margin-top: 6px; font-size: 21px; font-weight: 700; letter-spacing: 0; }
+:root:not([data-skin='game']) .lnf-ls-lane { margin: 14px 0 24px; border-radius: 12px; background: var(--well, #efe5d0); }
+:root:not([data-skin='game']) .lnf .lnf-ls-lane .gem-note { --gem-c: var(--s1); top: 14px; height: 18px; border-radius: 9px; }
+:root:not([data-skin='game']) .lnf-ls-is { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; }
+:root:not([data-skin='game']) .lnf .lnf-ls-note { font-size: 96px; line-height: 1.02; font-variant-numeric: lining-nums; }
+:root:not([data-skin='game']) .lnf-ls-suits { font-size: 16.5px; }
+:root:not([data-skin='game']) .lnf-lesson figcaption { margin-top: 18px; padding-top: 14px; border-color: var(--edge); font-size: 13.5px; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-after { grid-area: 3 / 3; display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 0 30px; margin: 34px 0 0 68px; }
+:root:not([data-skin='game']) #lnf-s5 .lnf-prim { padding: 0 28px 0 30px; }
+:root:not([data-skin='game']) .lnf-more { order: 1; margin: 0; font-size: 17px; }
+:root:not([data-skin='game']) #lnf-s5 .lnf-prim { order: 0; }
+:root:not([data-skin='game']) .lnf #lnf-s5 .lnf-carols { order: 2; flex: 0 0 100%; min-height: 44px; font-size: 16px; font-weight: 600; }
+:root:not([data-skin='game']) .lnf #lnf-s5 .lnf-more + .lnf-carols, :root:not([data-skin='game']) .lnf #lnf-s5 .lnf-prim + .lnf-carols { margin-top: 22px; }
+:root:not([data-skin='game']) .lnf-arrow { text-decoration-color: currentColor !important; text-underline-offset: 4px; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-slabs { grid-area: 4 / 2 / 5 / 4; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 32px 0; margin-top: 50px; padding-top: 34px; border-top: 2px dashed var(--line); perspective: none; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab { position: relative; display: grid; grid-template-columns: auto minmax(0, max-content); grid-template-rows: auto 1fr; gap: 0 20px; padding: 0 64px 0 40px; border: 0; border-image: none; border-inline-start: 1px solid var(--edge); background: none; box-shadow: none; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab:first-child { padding-inline-start: 0; border-inline-start: 0; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab:last-child { padding-inline-end: 30px; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab:hover { translate: none; }
+:root:not([data-skin='game']) .lnf-slab:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab strong { grid-row: 1 / 3; font-size: 104px; line-height: .86; letter-spacing: -.02em; font-variant-numeric: lining-nums; }
+:root:not([data-skin='game']) .lnf-slab b { margin: 6px 0 0; max-width: 216px; font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
+:root:not([data-skin='game']) .lnf-slab > span { max-width: 212px; margin-top: 6px; font-size: 15.5px; line-height: 1.45; text-wrap: balance; }
+:root:not([data-skin='game']) .lnf .lnf-slab > i { inset-inline-end: 40px; top: 6px; width: auto; height: auto; background: none; }
+:root:not([data-skin='game']) .lnf .lnf-slab:last-child > i { inset-inline-end: 0; }
+:root:not([data-skin='game']) .lnf-slab > i svg { width: 20px; height: 20px; rotate: -45deg; }
+
+/* ---------- Fly the Song: as it is, its card and its torn edges the page's ---------- */
+:root:not([data-skin='game']) .lnf .fly-pitch { margin-block: 94px 0; }
+:root:not([data-skin='game']) .lnf .fly-pitch .fly-pitch-pic { -webkit-mask: none; mask: none; }
+:root:not([data-skin='game']) .lnf .fly-pitch::before, :root:not([data-skin='game']) .lnf .fly-pitch-pic::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; height: 66px; background: var(--tear-1) -300px 0 / 1440px 66px repeat-x; pointer-events: none; }
+:root:not([data-skin='game']) .lnf .fly-pitch::before { top: -1px; transform: scaleY(-1); }
+:root:not([data-skin='game']) .lnf .fly-pitch-pic::after { bottom: -1px; background-image: var(--tear-2); background-position-x: -900px; }
+:root:not([data-skin='game']) .lnf .fly-pitch-hold { z-index: 3; }
+:root:not([data-skin='game']) .lnf .fly-pitch .fly-pitch-slip { border-image-source: var(--sheet-day); --sheet-fill: #f7f0e2; }
+:root:not([data-skin='game']) .lnf .fly-pitch.fly-pitch-home h2 { font-family: var(--title); letter-spacing: -.01em; }
+
+/* ---------- choir directors, on lilac paper ---------- */
+:root:not([data-skin='game']) .lnf .lnf-tail .lnf-dirband { grid-template-columns: minmax(0, 1fr) minmax(0, 470px); gap: 44px 64px; margin: 94px var(--wide) 0; padding: 52px clamp(20px, 4.4vw, 64px) 56px; border-image-source: var(--sheet-lilac); background: linear-gradient(var(--paper-lilac), var(--paper-lilac)) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat; }
+:root:not([data-skin='game']) .lnf-dirband .lnf-cap { gap: 0; }
+:root:not([data-skin='game']) .lnf-dirband .lnf-kick { color: color-mix(in srgb, var(--c4) 88%, var(--ink)); }
+:root:not([data-skin='game']) .lnf-dirband .lnf-h2 { margin: 14px 0 0; font-size: clamp(42px, 5.14vw, 74px); }
+:root:not([data-skin='game']) .lnf-dirband .lnf-say { margin-top: 24px; max-width: 560px; }
+:root:not([data-skin='game']) .lnf-dirband .lnf-go { gap: 12px 24px; margin-top: 30px; }
+:root:not([data-skin='game']) .lnf-from { font-size: 16.5px; font-weight: 600; color: color-mix(in srgb, var(--ink) 82%, var(--c4)); }
+:root:not([data-skin='game']) .lnf .lnf-board { padding: 26px 28px 24px; transform: rotate(.9deg); }
+:root:not([data-skin='game']) .lnf-board-h { margin: 0; font-size: 29px; line-height: 1.1; }
+:root:not([data-skin='game']) .lnf-board-h b { font-weight: 800; }
+:root:not([data-skin='game']) .lnf .lnf-board-parts { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px; }
+:root:not([data-skin='game']) .lnf .lnf-board-parts > div { display: grid; grid-template-columns: 32px 82px minmax(0, 1fr); align-items: center; align-content: center; gap: 12px; min-height: 56px; padding: 0 16px 0 12px; border-radius: 12px; background: var(--tint); }
+:root:not([data-skin='game']) .lnf-board-parts > .lnf-v1 { --tint: var(--l1, var(--t1)); --sc: var(--s1); }
+:root:not([data-skin='game']) .lnf-board-parts > .lnf-v2 { --tint: var(--l2, var(--t2)); --sc: var(--s2); }
+:root:not([data-skin='game']) .lnf-board-parts > .lnf-v3 { --tint: var(--l3, var(--t3)); --sc: var(--s3); }
+:root:not([data-skin='game']) .lnf-board-parts > .lnf-v4 { --tint: none; --sc: var(--s4); }
+:root:not([data-skin='game']) .lnf-dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sc); color: #fff; font-size: 14px; font-style: normal; font-weight: 800; }
+:root:not([data-skin='game']) .lnf-board-parts > div > b { font-size: 15.5px; font-weight: 700; }
+:root:not([data-skin='game']) .lnf .lnf-board-parts span { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0; background: none; font-size: 15px; font-weight: 600; white-space: nowrap; }
+:root:not([data-skin='game']) .lnf-board-parts span b { flex: 1; font-size: 17px; font-weight: 700; }
+:root:not([data-skin='game']) .lnf-board-parts span[data-status]::before { content: ''; flex: none; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ring-off, #8a776c); }
+:root:not([data-skin='game']) .lnf-board-parts span[data-status] b { order: -1; }
+:root:not([data-skin='game']) .lnf-board-parts span[data-status='started']::before { border-color: var(--c); background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
+:root:not([data-skin='game']) .lnf-board-parts span[data-status='recorded']::before { border-color: var(--c); background: var(--c); }
+:root:not([data-skin='game']) .lnf .lnf-board-parts .lnf-board-none { border: 1.5px dashed var(--c); }
+:root:not([data-skin='game']) .lnf .lnf-board-none span { font-size: 16px; font-weight: 400; }
+:root:not([data-skin='game']) .lnf-board figcaption { margin-top: 16px; font-size: 13.5px; line-height: 1.45; }
+
+/* ---------- the plans and the questions ---------- */
+:root:not([data-skin='game']) .lnf .lnf-tail #lnf-s7 { padding: 100px var(--pad) 0; gap: 46px; }
+:root:not([data-skin='game']) #lnf-s7 .lnf-cap { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 24px 64px; align-items: end; }
+:root:not([data-skin='game']) #lnf-s7 .lnf-h2 { font-size: clamp(38px, 4.72vw, 68px); }
+:root:not([data-skin='game']) #lnf-s7 .lnf-h2 em { max-width: 8em; text-wrap: balance; }
+:root:not([data-skin='game']) #lnf-s7 .lnf-say { margin-bottom: 8px; }
+:root:not([data-skin='game']) .lnf-money { grid-template-columns: minmax(0, 356px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 30px 36px; align-items: start; }
+:root:not([data-skin='game']) .lnf-plans { display: contents; }
+:root:not([data-skin='game']) .lnf .lnf-plan { position: relative; padding: 30px 32px 32px; }
+:root:not([data-skin='game']) .lnf .lnf-plan:not(.lnf-plus) { transform: rotate(-.7deg); }
+:root:not([data-skin='game']) .lnf .lnf-plus { grid-column: 2; grid-row: 1 / 3; padding: 30px 38px; }
+:root:not([data-skin='game']) .lnf-faq { grid-column: 1; grid-row: 2; }
+:root:not([data-skin='game']) .lnf-plan h3 { font-size: 20px; font-weight: 700; line-height: 1.5; }
+:root:not([data-skin='game']) .lnf-price { margin: 0; font-size: 96px; line-height: 1; letter-spacing: 0; font-variant-numeric: lining-nums; }
+:root:not([data-skin='game']) .lnf-price small { font: 700 18px/1 Figtree, system-ui, sans-serif; }
+:root:not([data-skin='game']) .lnf-note { margin: 0; font-size: 15.5px; line-height: 1.5; }
+:root:not([data-skin='game']) .lnf-plan ul { margin-top: 20px; gap: 10px; font-size: 16.5px; }
+:root:not([data-skin='game']) .lnf-plan li { gap: 12px; }
+:root:not([data-skin='game']) .lnf-plan li svg { width: 18px; height: 18px; margin-top: 3px; stroke-width: 3; color: var(--c3); }
+:root:not([data-skin='game']) .lnf-plus ul { display: block; margin-top: 22px; columns: 2; column-gap: 44px; font-size: 15.5px; line-height: 1.45; }
+:root:not([data-skin='game']) .lnf-plus li { margin-bottom: 11px; break-inside: avoid; }
+:root:not([data-skin='game']) .lnf .lnf-plan-go { justify-content: center; width: 100%; height: 56px; margin-top: 26px; padding: 0 16px; font-size: 17px; box-shadow: none; }
+:root:not([data-skin='game']) .lnf-star { position: absolute; right: 26px; top: -30px; width: 92px; height: 92px; transform: rotate(10deg); }
+:root:not([data-skin='game']) .lnf-star path { fill: #e9a93b; stroke: var(--paper-white); stroke-width: 1.3; stroke-linejoin: round; }
+:root:not([data-skin='game']) .lnf-choirs { float: left; margin-top: 10px; padding-top: 18px; line-height: 52px; }
+:root:not([data-skin='game']) .lnf-choirs a { text-decoration: underline; text-underline-offset: 3px; }
+:root:not([data-skin='game']) .lnf-plus::after { content: ''; display: block; clear: both; }
+:root:not([data-skin='game']) .lnf-compare { float: right; display: inline-flex; align-items: center; gap: 10px; height: 52px; margin-top: 28px; padding: 0 22px 0 24px; border: 1.5px solid var(--ink); border-radius: 26px; background: var(--card); font-size: 16.5px; font-weight: 700; }
+:root:not([data-skin='game']) .lnf-faq { gap: 0; }
+:root:not([data-skin='game']) .lnf-faq-h { margin: 0 0 4px; padding: 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+:root:not([data-skin='game']) .lnf .lnf-faq details { border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-skin='game']) .lnf-faq summary { min-height: 60px; padding: 0 4px; font-size: 18.5px; font-weight: 700; letter-spacing: 0; }
+:root:not([data-skin='game']) .lnf-faq summary svg { width: 20px; height: 20px; }
+:root:not([data-skin='game']) .lnf-faq details p { padding: 0 40px 18px 4px; font-size: 16px; line-height: 1.5; }
+
+/* ---------- the close: the starry night, the way on, and the site's foot under it ---------- */
+:root:not([data-skin='game']) .lnf .lnf-tail .lnf-close { display: block; margin-top: 100px; padding: 0; background: #141a40; container-type: inline-size; }
+:root:not([data-skin='game']) .lnf .lnf-close > .s-close-in { display: block; opacity: 1; translate: none; }
+:root:not([data-skin='game']) .lnf-night img { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 822; object-fit: cover; object-position: 50% 0; }
+:root:not([data-skin='game']) .lnf-close .lnf-tear-night { top: calc(100cqw * 822 / 1440 - 65px); bottom: auto; }
+:root:not([data-skin='game']) .lnf-close h2 { position: absolute; left: 0; right: 0; top: calc(100cqw * .043); padding: 0 24px; font-size: 7.4cqw; line-height: 1; color: #fff6e0; text-shadow: 0 0 3cqw rgb(12 16 56 / .9), 0 2px 8px rgb(12 16 56 / .7); }
+:root:not([data-skin='game']) .lnf .lnf-close h2 :is(span, em) { display: inline; color: inherit; }
+:root:not([data-skin='game']) .lnf-close .s-close-act { position: absolute; left: 0; right: 0; top: calc(100cqw * .228); }
+:root:not([data-skin='game']) .lnf .lnf-close .btn-primary.btn-lg { height: 70px; padding: 0 30px 0 34px; border-radius: 35px; background: #fff6e0; color: #3a2b28 !important; font-size: 21px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); }
+:root:not([data-skin='game']) .lnf .lnf-close .s-close-cue { font-size: 15px; color: #5e4d46; }
+:root:not([data-skin='game']) .lnf-close .s-close-act p { padding: 7px 18px; border-radius: 19px; background: rgb(20 26 64 / .82); color: #f8f1e3; font-size: 16px; font-weight: 500; line-height: 1.5; }
+:root:not([data-skin='game']) .lnf-close .s-explore { position: relative; z-index: 2; width: auto; margin: -150px var(--pad) 0; }
+:root:not([data-skin='game']) .lnf-close .s-explore-h { display: inline-block; padding: 5px 14px; border-radius: 14px; background: rgb(20 26 64 / .82); color: #fff6e0; line-height: 1.5; }
+:root:not([data-skin='game']) .lnf-close .s-explore-h::after { display: none; }
+:root:not([data-skin='game']) .lnf .lnf-close .s-explore ul { gap: 0; margin-top: 10px; padding: 14px 4px; border-image-source: var(--sheet-day); --sheet-fill: #f7f0e2; color: #3a2b28; }
+:root:not([data-skin='game']) .lnf-close .s-explore li + li { border-inline-start: 2px dashed rgb(58 43 40 / .22); }
+:root:not([data-skin='game']) .lnf .lnf-close .s-explore-way { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; padding: 14px 18px 14px 22px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:root:not([data-skin='game']) .lnf .lnf-close .s-explore-way:hover { translate: none; }
+:root:not([data-skin='game']) .lnf-close .s-explore-way:hover .s-explore-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:root:not([data-skin='game']) .lnf .lnf-close .s-explore-ic.bubble { width: 26px; height: 8px; border-radius: 4px; background: var(--k); }
+:root:not([data-skin='game']) .lnf-close .s-explore-ic svg { display: none; }
+:root:not([data-skin='game']) .lnf-close .s-hub-songs { --k: var(--s1); }
+:root:not([data-skin='game']) .lnf-close .s-hub-courses { --k: var(--s2); }
+:root:not([data-skin='game']) .lnf-close .s-hub-tools { --k: var(--s3); }
+:root:not([data-skin='game']) .lnf-close .s-hub-pricing { --k: var(--s4); }
+:root:not([data-skin='game']) .lnf-close .s-explore-name { font: 800 28px/1.2 var(--title); letter-spacing: 0; }
+:root:not([data-skin='game']) .lnf-close .s-explore-go { color: #3a2b28; }
+:root:not([data-skin='game']) .lnf-close .s-explore-go svg { width: 20px; height: 20px; }
+:root:not([data-skin='game']) .lnf-close .s-explore-fact { font-size: 15.5px; letter-spacing: -.005em; color: #5e4d46; }
+:root:not([data-skin='game']) .lnf-close .s-n { color: #3a2b28; }
+:root:not([data-skin='game']) .lnf-letter { padding: 80px var(--pad) !important; }
+:root:not([data-skin='game']) .lnf-foot-wrap { --mute: #c9c4e2; --ink: #ede9f7; padding: 56px var(--pad) calc(var(--bar) + env(safe-area-inset-bottom)); border: 0; background: #141a40; color: var(--ink); }
+:root:not([data-skin='game']) .lnf-foot-wrap .s-foot-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 3.35fr); gap: 40px; }
+:root:not([data-skin='game']) .lnf-foot-wrap .s-foot-cols { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 32px 16px; }
+:root:not([data-skin='game']) .lnf-foot-wrap .s-brand { font-size: 21px; }
+:root:not([data-skin='game']) .lnf-foot-wrap .s-foot-h { letter-spacing: .14em; }
+:root:not([data-skin='game']) .lnf-foot-wrap .s-flink { min-height: 40px; color: #ddd9f0; }
+:root:not([data-skin='game']) .lnf-foot-wrap .s-flink:hover { color: #ffd98a; }
+:root:not([data-skin='game']) .lnf-foot-wrap .s-iconbtn { border-color: rgb(221 217 240 / .4); background: none; }
+
+/* ---------- a narrow computer and a tablet ---------- */
+@media (max-width: 1199px) {
+    :root:not([data-skin='game']) .lnf-player { grid-template-columns: minmax(0, 1fr); padding-inline: 24px; }
+    :root:not([data-skin='game']) .lnf-cred { text-align: start; margin-inline: 0 !important; }
+    :root:not([data-skin='game']) .lnf-foot { justify-content: flex-start; }
+    :root:not([data-skin='game']) .lnf-world { --lab: 270px; }
+    :root:not([data-skin='game']) .lnf-lb { padding-inline: 58px 12px; }
+    :root:not([data-skin='game']) .lnf-lb .lnf-orb { left: 12px; }
+    :root:not([data-skin='game']) .lnf .lnf-lb small { font-size: 13px; }
+    :root:not([data-skin='game']) .lnf-lb b { font-size: 23px; }
+    :root:not([data-skin='game']) .lnf .lnf-paths ul { gap: 18px; }
+    :root:not([data-skin='game']) .lnf .lnf-path b { font-size: 25px; }
+    :root:not([data-skin='game']) .lnf-moment { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 { grid-template-columns: minmax(24px, 1fr) minmax(0, 340px) minmax(0, 808px) minmax(24px, 1fr); }
+    :root:not([data-skin='game']) .lnf-tail #lnf-s5 .lnf-say, :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-after { margin-inline-start: 40px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab { padding: 0 34px 0 20px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab strong { font-size: 76px; }
+    :root:not([data-skin='game']) .lnf .lnf-slab > i { inset-inline-end: 12px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail .lnf-dirband { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 32px; }
+    :root:not([data-skin='game']) .lnf-plus ul { columns: 1; }
+    :root:not([data-skin='game']) #lnf-s7 .lnf-cap { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
+    :root:not([data-skin='game']) .lnf-close .s-explore ul { grid-template-columns: 1fr 1fr; }
+    :root:not([data-skin='game']) .lnf-close .s-explore li:nth-child(3) { border-inline-start: 0; }
+    :root:not([data-skin='game']) .lnf-close .s-explore li:nth-child(n + 3) { border-top: 2px dashed rgb(58 43 40 / .22); }
+    :root:not([data-skin='game']) .lnf-foot-wrap .s-foot-grid { grid-template-columns: minmax(0, 1fr); }
+    :root:not([data-skin='game']) .lnf-foot-wrap .s-foot-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 899px) {
+    :root:not([data-skin='game']) .lnf { --pad: 24px; --wide: 10px; --top: 96px; }
+    :root:not([data-skin='game']) .lnf-top { padding: 0 16px; gap: 0 8px; }
+    :root:not([data-skin='game']) .lnf[data-top='small'] .lnf-top:not(:focus-within) { height: 56px; }
+    :root:not([data-skin='game']) .lnf[data-scrolled] .lnf-top { background: var(--ground); }
+    :root:not([data-skin='game']) .lnf-logo > svg:not(.s-hat) { width: 32px; height: 32px; }
+    :root:not([data-skin='game']) .lnf-logo { font-size: 18px; gap: 9px; }
+    :root:not([data-skin='game']) .lnf-nav { margin: -4px 0 0; }
+    :root:not([data-skin='game']) .lnf-open { padding: 0 14px; font-size: 14px; }
+    :root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-go { display: flex; }
+    :root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-cap > div:last-child { display: block; }
+    :root:not([data-skin='game']) .lnf-stage .lnf-try, :root:not([data-skin='game']) .lnf-stage .lnf-play { width: auto; max-width: 100%; }
+    :root:not([data-skin='game']) .lnf-stage .lnf-try { justify-content: space-between; }
+    :root:not([data-skin='game']) .lnf-stage .lnf-play .lnf-orb { position: relative; left: auto; }
+    :root:not([data-skin='game']) .lnf:not([data-loading], [data-failed]) .lnf-stage .lnf-play-w small.lnf-meta { display: block; }
+    /* The four voices: each name with its Solo under it, and the notes big enough to read. */
+    :root:not([data-skin='game']) .lnf-world { --lab: 128px; --lane: 74px; --ppb: max(44px, calc((100cqw - var(--lab)) / 14.5)); }
+    :root:not([data-skin='game']) .lnf-ln::before { inset: 0 auto 0 0; width: var(--lab); height: auto; background: var(--tint); z-index: 6; }
+    :root:not([data-skin='game']) .lnf-lb { left: 0; right: auto; top: 0; bottom: 0; width: var(--lab); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; justify-items: start; gap: 2px; padding: 0 4px 0 42px; }
+    :root:not([data-skin='game']) .lnf-lb b { font-size: 20px; }
+    :root:not([data-skin='game']) .lnf .lnf-lb small { display: none; }
+    :root:not([data-skin='game']) .lnf-lb .lnf-orb { left: 7px; width: 28px; height: 28px; margin-top: -14px; font-size: 13px; }
+    :root:not([data-skin='game']) .lnf-do { grid-area: 2 / 1; margin: 0; }
+    :root:not([data-skin='game']) .lnf-solo { height: 24px; padding: 0; gap: 5px; border: 0; background: none; font-size: 13.5px; }
+    :root:not([data-skin='game']) .lnf-solo svg { width: 14px; height: 14px; }
+    :root:not([data-skin='game']) .lnf .lnf-g { top: calc(12px + var(--y) * 26px); }
+    :root:not([data-skin='game']) .lnf-cred { text-align: start; }
+    :root:not([data-skin='game']) .lnf-foot { justify-content: flex-start; text-align: start; }
+    :root:not([data-skin='game']) .lnf-now { left: 20px; right: 20px; }
+    :root:not([data-skin='game']) .lnf-paths { padding-top: 64px; gap: 14px 20px; }
+    :root:not([data-skin='game']) .lnf-paths-h { font-size: 44px; }
+    :root:not([data-skin='game']) .lnf-way { flex: 1 1 80px; height: 44px; min-width: 0; }
+    :root:not([data-skin='game']) .lnf-steps { padding-top: 72px; gap: 48px; }
+    :root:not([data-skin='game']) .lnf-moment { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+    :root:not([data-skin='game']) .lnf-then ol { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+    :root:not([data-skin='game']) .lnf-pic { margin-bottom: 4px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 { display: flex; flex-direction: column; gap: 0; margin-top: 72px; padding: 0 var(--pad); }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-gold { align-self: stretch; height: 440px; margin: 0 calc(-1 * var(--pad)); }
+    :root:not([data-skin='game']) .lnf-gold img { height: 440px; object-position: 42% 0; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-cap { display: block; }
+    :root:not([data-skin='game']) .lnf-tail #lnf-s5 .lnf-h2 { position: absolute; left: 0; right: 0; top: 62px; margin: 0; font-size: clamp(40px, 12cqw, 64px); }
+    :root:not([data-skin='game']) .lnf-tail #lnf-s5 .lnf-h2 { font-size: clamp(38px, 12vw, 64px); }
+    :root:not([data-skin='game']) .lnf .lnf-h2-two em { display: block; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-lessonrow { order: 1; width: min(100%, 392px); margin: -190px auto 0; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-cap { order: 2; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-after { order: 3; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-slabs { order: 4; }
+    :root:not([data-skin='game']) .lnf-tail #lnf-s5 .lnf-say { margin: 0; padding-top: 34px; font-size: 21px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-after { margin: 24px 0 0; gap: 8px 24px; }
+    :root:not([data-skin='game']) .lnf #lnf-s5 .lnf-more + .lnf-carols, :root:not([data-skin='game']) .lnf #lnf-s5 .lnf-prim + .lnf-carols { margin-top: 4px; }
+    :root:not([data-skin='game']) .lnf-more { min-height: 44px; display: inline-flex; align-items: center; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-slabs { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 40px; padding-top: 6px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab { grid-template-columns: 128px minmax(0, 1fr); align-items: start; padding: 22px 30px 20px 0; border-inline-start: 0; border-radius: 0; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab + .lnf-slab { border-top: 1px solid var(--edge); }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab strong { font-size: 80px; }
+    :root:not([data-skin='game']) .lnf .lnf-slab > i { display: block; inset-inline-end: 0; top: 26px; }
+    :root:not([data-skin='game']) .lnf .fly-pitch { margin-top: 64px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail .lnf-dirband { grid-template-columns: minmax(0, 1fr); gap: 34px; margin: 64px var(--wide) 0; padding: 36px 22px 34px; }
+    :root:not([data-skin='game']) .lnf-dirband .lnf-h2 { font-size: clamp(38px, 11.4vw, 60px); }
+    :root:not([data-skin='game']) .lnf .lnf-board { padding: 20px 14px 18px; }
+    :root:not([data-skin='game']) .lnf-board-h { padding: 0 4px; }
+    :root:not([data-skin='game']) .lnf .lnf-board-parts > div { grid-template-columns: 30px 66px minmax(0, 1fr); gap: 8px; padding: 0 10px 0 8px; }
+    :root:not([data-skin='game']) .lnf-dot { width: 30px; height: 30px; }
+    :root:not([data-skin='game']) .lnf-board-parts > div > b { font-size: 14.5px; }
+    :root:not([data-skin='game']) .lnf-board figcaption { padding: 0 4px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s7 { padding-top: 72px; gap: 30px; }
+    :root:not([data-skin='game']) #lnf-s7 .lnf-cap { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    :root:not([data-skin='game']) #lnf-s7 .lnf-h2 { font-size: clamp(38px, 11.4vw, 60px); }
+    :root:not([data-skin='game']) .lnf-money { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    :root:not([data-skin='game']) .lnf .lnf-plus { grid-area: auto; }
+    :root:not([data-skin='game']) .lnf-faq { grid-area: auto; }
+    :root:not([data-skin='game']) .lnf .lnf-plan { padding: 26px 24px 26px; }
+    :root:not([data-skin='game']) .lnf-price { font-size: 76px; }
+    :root:not([data-skin='game']) .lnf-star { width: 76px; height: 76px; right: 18px; top: -26px; }
+    :root:not([data-skin='game']) .lnf-choirs { float: none; padding-top: 12px; line-height: 1.5; }
+    :root:not([data-skin='game']) .lnf-choirs a { display: inline-block; padding: 10px 0; }
+    :root:not([data-skin='game']) .lnf-compare { float: none; margin-top: 10px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail .lnf-close { margin-top: 72px; }
+    :root:not([data-skin='game']) .lnf-night { display: block; height: 640px; overflow: hidden; }
+    :root:not([data-skin='game']) .lnf-night img { height: 780px; aspect-ratio: auto; object-position: 50% 0; }
+    /* larger than its frame, so the moon stands under the words, not behind them */
+    :root:not([data-skin='game']) .lnf-close .lnf-tear-night { top: 575px; }
+    :root:not([data-skin='game']) .lnf-close h2 { top: 78px; font-size: clamp(40px, 12.4cqw, 76px); }
+    :root:not([data-skin='game']) .lnf-close .s-close-act { top: 262px; padding: 0 24px; }
+    :root:not([data-skin='game']) .lnf .lnf-close .btn-primary.btn-lg { width: auto; }
+    :root:not([data-skin='game']) .lnf-close .s-explore { margin: -110px calc(10px - var(--in, 0px)) 0; }
+    :root:not([data-skin='game']) .lnf-close .s-explore-h { margin-inline-start: 14px; }
+    :root:not([data-skin='game']) .lnf-prim { width: auto; }
+    :root:not([data-skin='game']) .lnf-letter { padding: 64px var(--pad) !important; }
+    :root:not([data-skin='game']) .lnf-foot-wrap { padding-top: 44px; }
+}
+@media (max-width: 767px) {
+    :root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-cap { min-height: 640px; }
+    :root:not([data-skin='game']) .lnf-hgroup { padding: calc(var(--top) + 6px) 20px 0; }
+    :root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-h1 { font-size: 13cqw; }
+    :root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-lede { width: auto; max-width: 330px; margin-top: clamp(76px, 23cqw, 130px); font-size: 17px; line-height: 1.4; }
+    :root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-go { flex-direction: column; align-items: center; gap: 12px; padding: 0 20px; }
+    :root:not([data-skin='game']) .lnf-stage [data-s='0'] .lnf-cap > div:last-child { padding-bottom: 100px; }
+    :root:not([data-skin='game']) .lnf-stage :is(.lnf-try, .lnf-play) { height: 62px; min-height: 0; }
+    :root:not([data-skin='game']) .lnf-stage .lnf-play { padding: 0 24px 0 9px; justify-content: flex-start; }
+    :root:not([data-skin='game']) .lnf-player { margin-top: -56px; padding: 20px 18px 40px; }
+    :root:not([data-skin='game']) .lnf-song-h { font-size: 31px; }
+    :root:not([data-skin='game']) .lnf-song { gap: 14px; }
+    :root:not([data-skin='game']) .lnf .lnf-paths ul { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    :root:not([data-skin='game']) .lnf .lnf-paths .lnf-path:nth-child(n) { margin-top: 0; }
+    :root:not([data-skin='game']) .lnf .lnf-paths .lnf-path a { transform: rotate(-.6deg); }
+    :root:not([data-skin='game']) .lnf .lnf-paths .lnf-path:nth-child(2) a { transform: rotate(.5deg); }
+    :root:not([data-skin='game']) .lnf .lnf-paths .lnf-path:nth-child(3) a { transform: rotate(-.4deg); }
+    :root:not([data-skin='game']) .lnf .lnf-path b { font-size: 28px; }
+    :root:not([data-skin='game']) .lnf .lnf-chord-card { padding: 26px 22px 28px; }
+    :root:not([data-skin='game']) .lnf-chord-t { font-size: 34px; }
+    :root:not([data-skin='game']) .lnf-chord-row { grid-template-columns: 70px minmax(0, 1fr); gap: 10px; }
+    :root:not([data-skin='game']) .lnf-steps-h .lnf-h2 { font-size: clamp(40px, 12.4vw, 64px); }
+    :root:not([data-skin='game']) .lnf-close .s-explore ul { grid-template-columns: minmax(0, 1fr); padding: 8px 4px; }
+    :root:not([data-skin='game']) .lnf-close .s-explore li:nth-child(n) { border-inline-start: 0; }
+    :root:not([data-skin='game']) .lnf-close .s-explore li + li { border-top: 2px dashed rgb(58 43 40 / .22); }
+    :root:not([data-skin='game']) .lnf .lnf-close .s-explore-way { padding: 12px 16px; }
+    :root:not([data-skin='game']) .lnf-foot-wrap .s-foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 359px) {
+    :root:not([data-skin='game']) .lnf-world { --lab: 116px; }
+    :root:not([data-skin='game']) .lnf-lb b { font-size: 18px; }
+    :root:not([data-skin='game']) .lnf-player { padding-inline: 12px; }
+    :root:not([data-skin='game']) .lnf-stage .lnf-play { font-size: 17.5px; }
+    :root:not([data-skin='game']) .lnf .lnf-board-parts > div { grid-template-columns: 28px 56px minmax(0, 1fr); gap: 6px; }
+    :root:not([data-skin='game']) .lnf .lnf-board-parts span { font-size: 13.5px; }
+    :root:not([data-skin='game']) .lnf-board-parts span b { font-size: 15px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab { grid-template-columns: 108px minmax(0, 1fr); }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 .lnf-slab strong { font-size: 66px; }
+}
+
+/* Spanish runs longer: a lane's role takes two lines, and a few big things a step down. */
+@media (min-width: 900px) {
+    :root:not([data-skin='game']):lang(es) .lnf-tail #lnf-s5 .lnf-h2 { font-size: clamp(34px, 4.85vw, 70px); }
+}
+/* clear of the tree at the left */
+:root:not([data-skin='game']):lang(es) .lnf .lnf-lb small { white-space: normal; line-height: 1.05; text-wrap: balance; }
+:root:not([data-skin='game']):lang(es) .lnf .lnf-tail .lnf-plan .lnf-plan-go { padding: 0 14px; font-size: 17px; white-space: nowrap; }
+@media (max-width: 899px) {
+    :root:not([data-skin='game']):lang(es) .lnf #lnf-s5 .lnf-prim { gap: 8px; padding: 0 20px 0 24px; font-size: 17.5px; }
+    :root:not([data-skin='game']):lang(es) .lnf-lb b { font-size: 18px; }
+    :root:not([data-skin='game']):lang(es) .lnf .lnf-price { font-size: min(60px, 15.4vw); }
+    :root:not([data-skin='game']):lang(es) .lnf .lnf-price small { font-size: 16px; }
+    :root:not([data-skin='game']):lang(es) .lnf .lnf-board-parts > div { grid-template-columns: 30px 72px minmax(0, 1fr); gap: 6px; }
+}
+@media (max-width: 359px) {
+    :root:not([data-skin='game']):lang(es) .lnf-lb b { font-size: 16.5px; }
+    :root:not([data-skin='game']):lang(es) .lnf .lnf-board-parts > div { grid-template-columns: 62px minmax(0, 1fr); gap: 5px; }
+    :root:not([data-skin='game']):lang(es) .lnf-board-parts > div > i { display: none; }
+    :root:not([data-skin='game']):lang(es) .lnf-board-parts > div > b { font-size: 13px; }
+    :root:not([data-skin='game']):lang(es) .lnf .lnf-board-parts span { font-size: 12.5px; }
+}
+
+/* The narrowest phones: the big buttons a step down, so each keeps inside the page. */
+@media (max-width: 359px) {
+    :root:not([data-skin='game']) .lnf #lnf-s5 .lnf-prim, :root:not([data-skin='game']) .lnf .lnf-close .btn-primary.btn-lg { gap: 8px; padding: 0 18px 0 20px; font-size: 17px; }
+    :root:not([data-skin='game']) .lnf-app, :root:not([data-skin='game']) .lnf-close .s-close-cue { font-size: 13px; }
+    :root:not([data-skin='game']) .lnf .lnf-tail #lnf-s5 > .lnf-after, :root:not([data-skin='game']) .lnf-close .s-close-act { min-width: 0; max-width: 100%; }
+    :root:not([data-skin='game']):lang(es) .lnf #lnf-s5 .lnf-prim, :root:not([data-skin='game']):lang(es) .lnf .lnf-close .btn-primary.btn-lg { gap: 7px; padding: 0 16px; font-size: 16px; }
+    :root:not([data-skin='game']):lang(es) .lnf #lnf-s5 .lnf-prim > svg { display: none; }
+    :root:not([data-skin='game']):lang(es) .lnf-stage .lnf-try { gap: 10px; padding: 0 9px 0 20px; }
+    :root:not([data-skin='game']):lang(es) .lnf-stage .lnf-play { gap: 10px; padding: 0 14px 0 9px; font-size: 16px; }
+    :root:not([data-skin='game']):lang(es) .lnf-stage :is(.lnf-try, .lnf-play-w) b { font-size: 17px; }
+    :root:not([data-skin='game']):lang(es) .lnf .lnf-tail .lnf-plan .lnf-plan-go { gap: 6px; padding: 0 8px; font-size: 15px; }
+    :root:not([data-skin='game']):lang(es) .lnf .lnf-compare { white-space: nowrap; font-size: 15px; }
+}
+
+/* ---------- by night: the evening is the first screen, the player docked at its foot ---------- */
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf-glow { display: none; }
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf[data-scrolled] .lnf-top { background: var(--ground); }
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf-open { border-color: #fff6e0; background: rgb(20 26 64 / .5); }
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage [data-s='0'] .lnf-cap { --halo: 14 18 60; }
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage .lnf-try { box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .5), 0 6px 18px rgb(8 10 40 / .5); }
+/* Over the golden afternoon the words are ink by night too: it's a day's painting, and paper light stands behind them. */
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf-tail #lnf-s5 .lnf-h2 { color: #3a2b28; }
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf-tail #lnf-s5 .lnf-h2 em { color: #8e2414; }
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf .lnf-ls-lane { --well: #1a2050; }
+@media (max-width: 767px) {
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-sky::before { content: ''; position: absolute; inset: 0; background: radial-gradient(90% 26% at 50% 22%, rgb(10 14 52 / .5), rgb(10 14 52 / 0)); }
+}
+:root:not([data-skin='game']):not([data-theme$='-light']) .lnf-board-parts { --ring-off: #c9c4e2; --l1: #4a3a55; --l2: #45405a; --l3: #234e63; }
+@media (min-width: 900px) {
+    :root:not([data-skin='game']):not([data-theme$='-light']) #lnf-s0 { display: grid; grid-template-columns: minmax(0, 1fr); }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage #lnf-s0 .lnf-cap { grid-area: 1 / 1; min-height: clamp(700px, 100svh, 1180px); }
+    :root:not([data-skin='game']):not([data-theme$='-light']) #lnf-s0 .lnf-sky::before { content: ''; position: absolute; inset: 0; background: radial-gradient(56% 52% at 26% 34%, rgb(10 14 52 / .62), rgb(10 14 52 / 0)); }
+    :root:not([data-skin='game']):not([data-theme$='-light']) #lnf-s0 .lnf-hgroup { padding: clamp(var(--top) + 12px, 16.4svh, 190px) var(--pad) 0; text-align: start; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage #lnf-s0 .lnf-h1 { font-size: clamp(70px, 7.64cqw, 132px); }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage #lnf-s0 .lnf-lede { margin: 24px 0 0; width: auto; max-width: 620px; text-wrap: pretty; font-size: 21px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage #lnf-s0 .lnf-go { justify-content: flex-start; margin-top: 28px; padding: 0 var(--pad); }
+    /* The docked player's own Play is the drawing's: a second one beside the lesson would say it twice in one look. */
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage #lnf-s0 .lnf-go .lnf-play { display: none; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-stage #lnf-s0 .lnf-cap > div:last-child { padding-bottom: 240px; }
+    /* Docked, the four voices are thin; the song playing (or a key among them) opens them upward to their names, Solo and words,
+       over the painting, so nothing under them moves. */
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-player { grid-area: 1 / 1; align-self: end; margin: 0 var(--pad) 52px; padding: 22px 32px 20px; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 12px 36px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) #lnf-s0 .lnf-song { align-self: end; margin-bottom: 22px; }
+    /* its place is counted from the foot, so a press never moves Play (Hillel, 2026-11-24) */
+    :root:not([data-skin='game']):not([data-theme$='-light']) #lnf-s0 .lnf-song-go { background: #8e2414; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-song-h { font-size: 31px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-foot { grid-area: 2 / 1 / 3 / 3; justify-content: flex-start; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-cred { display: flex; flex-wrap: wrap; max-width: none; gap: 0 14px; font-size: 13px; text-align: start; margin-inline: 0 !important; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-world { grid-area: 1 / 2; --lab: 226px; --ppb: calc((100cqw - 226px) / 11); --lane: clamp(44px, 5.8svh, 58px); height: calc(4 * var(--lane)); transition: height .35s var(--ease); }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-lb { grid-template-rows: auto; padding: 0 10px 0 48px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-do { grid-row: 1; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-lb b { font-size: 21px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf .lnf-lb small { display: none; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-lb .lnf-orb { left: 8px; width: 30px; height: 30px; margin-top: -15px; font-size: 14px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-solo { height: 34px; padding: 0 12px 0 10px; font-size: 13.5px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf .lnf-g { --gem-hl: 26px; top: calc(5px + var(--y) * (var(--lane) - 38px)); }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-now { left: auto; right: 32px; bottom: 18px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) { --lab: 24px; --lane: 27px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) .lnf-deck { overflow: visible; border-radius: 0; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) .lnf-ln { background: linear-gradient(var(--tint), var(--tint)) var(--lab) 50% / 100% 20px no-repeat; border-radius: 5px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) .lnf-ln::before { background: #f7f0e2; border: 0; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) .lnf-g { --gem-hl: 14px; top: 6.5px; border-radius: 4px; box-shadow: none; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) .lnf-lb { padding: 0; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) :is(.lnf-do, .gem-word) { display: none; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) .lnf-lb b { font-size: 0; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf:not([data-playing], [data-loading]) .lnf-world:not(:focus-within) .lnf-lb .lnf-orb { left: 0; width: 16px; background: none; color: var(--c); font-size: 14px; }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-player { grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 12px 24px; padding-inline: 24px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-song-h { font-size: 25px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-song { gap: 12px; }
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-world { --lab: 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-skin='game']):not([data-theme$='-light']) .lnf-world { transition: none; }
+}
