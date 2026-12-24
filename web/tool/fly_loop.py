@@ -1,12 +1,12 @@
 """Cuts what the site shows of Fly the Song's film (App\\Support\\Site\\FlyFilm) from the finished film, never from the separate
-recordings: the silent loop of the game's card (server/resources/views/site/_fly-pitch.blade.php) and its still. A word is sung,
-the plane rises, a ring lights; the end melts into the beginning, so the turn isn't noticed, and the still is the loop's own
+recordings: a silent loop of it and its still. The public pages' card showed that loop until 2026-12-24; since then the card draws its own
+flight (tool/fly_pitch_pictures.py), and the loop only stays in the film's manifest. In it a word is sung, the plane rises, a ring lights; the end melts into the beginning, so the turn isn't noticed, and the still is the loop's own
 first frame.
 
     python3 tool/fly_loop.py wide.mp4 --start 5.6 --out folder                       a trial, in a folder
     python3 tool/fly_loop.py wide.mp4 --start 5.6 --site wide-small.mp4 tall-small.mp4   everything for the site
 
-A trial writes loop.mp4, pitch.avif and pitch.webp. --site writes the stills into web/icons/fly/ (in git: the card's, and the
+A trial writes loop.mp4, pitch.avif and pitch.webp. --site writes the stills into web/icons/fly/ (in git: the
 film's two posters, the frame with its title) and loop.mp4, film-wide.mp4 and film-tall.mp4 into server/public/videos/fly/ (never
 in git) with their manifest.json. That manifest is what turns the loop and the film on: commit it only once Hillel has approved
 the film for the site, then upload with `php artisan app:fly-film:upload`. Needs ffmpeg and Pillow 11.3 or later, for AVIF.
@@ -69,10 +69,11 @@ def main():
     run("-ss", a.start, "-t", a.end - a.start, "-i", a.film, "-filter_complex", graph, "-map", "[v]", "-an",
         "-c:v", "libx264", "-profile:v", "high", "-preset", "veryslow", "-crf", a.crf, "-pix_fmt", "yuv420p",
         "-g", 300, "-movflags", "+faststart", "-map_metadata", "-1", loop)
-    still = frame(loop, 0)
-    still.save(stills / "pitch.webp", quality=72, method=6)
-    still.save(stills / "pitch.avif", quality=52, speed=2)
-    for f in (loop, stills / "pitch.webp", stills / "pitch.avif"):
+    if a.out:
+        still = frame(loop, 0)
+        still.save(stills / "pitch.webp", quality=72, method=6)
+        still.save(stills / "pitch.avif", quality=52, speed=2)
+    for f in (loop, *([stills / "pitch.webp", stills / "pitch.avif"] if a.out else [])):
         print(f"{f}  {f.stat().st_size:,} bytes")
     if loop.stat().st_size > MOST:
         sys.exit(f"The loop is over {MOST:,} bytes: raise --crf.")

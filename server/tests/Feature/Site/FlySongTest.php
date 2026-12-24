@@ -102,7 +102,7 @@ final class FlySongTest extends TestCase
         $this->assertTrue($this->told(User::factory()->admin()->create()));
     }
 
-    public function test_a_songs_page_flies_it_once_its_on_and_is_as_it_was_before(): void
+    public function test_a_songs_page_has_the_way_in_once_its_on_and_is_as_it_was_before(): void
     {
         app(SyncOfficialTemplates::class)->handle();
         $off = $this->page('amazing-grace');
@@ -111,20 +111,10 @@ final class FlySongTest extends TestCase
 
         $this->on();
         $page = $this->page('amazing-grace');
-        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=amazing-grace&ref=song-fly')).'" class="fly-pitch-go" data-fly-pitch-go>Fly this song</a>', $page);
+        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?ref=song-fly')).'" class="fly-pitch-go" data-fly-pitch-go>', $page);
         $this->assertSame(1, substr_count($page, 'data-fly-pitch='));
-        $this->assertStringContainsString(e(__('site.fly_pitch.what')), $page);
-        $this->assertStringNotContainsString(e(__('site.fly_pitch.what_account')), $page);
         // After the song's player and its Learn: the card never comes before what the page is for.
         $this->assertTrue(strpos($page, 'data-learn') < strpos($page, 'data-fly-pitch') && strpos($page, 'data-fly-pitch') < strpos($page, 'id="parts"'));
-    }
-
-    public function test_a_song_that_needs_an_account_says_so(): void
-    {
-        $this->song('needs-account')->forceFill(['access' => TemplateAccess::Plus])->save();
-        $this->on();
-
-        $this->assertStringContainsString(e(__('site.fly_pitch.what_account')), $this->page('needs-account'));
     }
 
     public function test_only_a_song_the_game_can_fly_gets_it(): void

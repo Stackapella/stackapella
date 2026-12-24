@@ -11,6 +11,7 @@ use App\Support\Pages\PageGone;
 use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongParts;
 use App\Support\Rights\RightsHere;
+use App\Support\Sharing\LinkCards;
 use App\Support\Sharing\SongCards;
 use App\Support\Site\Correction;
 use App\Support\Templates\Catalogue;
@@ -30,7 +31,6 @@ final class SongPartPagesController extends Controller
 {
     public function show(Request $request, string $slug, string $part, SongParts $parts, SongCollections $collections, SongCards $cards, RightsHere $rights, SongVersions $songVersions): Response|RedirectResponse
     {
-        // Its link card is its song's (the song page's own, SongCards), not the landing's (the coordinator's audit, 2026-11-11).
         $template = Template::query()->listed()->with('currentVersion')->where('slug', $slug)->first();
 
         // Another version of a song (a UK carol's, SongVersions) has no pages of its own: its song's part page, showing it.
@@ -68,6 +68,6 @@ final class SongPartPagesController extends Controller
 
         Correction::share('part', trim((string) ($page['song']['title'] ?? '').' · '.(string) (is_array($page['part'] ?? null) ? ($page['part']['name'] ?? '') : ''), ' ·'));
 
-        return response()->view(SongParts::VIEW, ['songPart' => $page, 'image' => $template !== null ? $cards->url($template, 'join') : SongCards::fallback()], 200, SongPagesController::headersFor($template, $chosen !== null));
+        return response()->view(SongParts::VIEW, ['songPart' => $page, 'image' => $template !== null ? $cards->url($template, 'learn', $part) : LinkCards::fallback()], 200, SongPagesController::headersFor($template, $chosen !== null));
     }
 }

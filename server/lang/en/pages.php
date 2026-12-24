@@ -714,7 +714,7 @@ return [
     'landing' => [
         'title' => 'Learn to Sing Harmony | Stackapella',
         'description' => 'Learn to sing harmony one part at a time: a guide voice sings your part with you, then you stack your own voices, exactly in time. Free in your browser.',
-        'og_image_alt' => 'Stackapella, harmony made by you: four voices stacked in their colors, soprano, alto, tenor and bass.',
+        'og_image_alt' => 'Stackapella: Harmony, made by you, on a torn paper card over a painted lake, night on one side and sunset on the other.',
         'headline' => 'Harmony,',
         'headline_em' => 'made by you.',
         // Free to learn, Plus for what you make (docs/pricing-plan.md): learning is what's free, so the line says so.

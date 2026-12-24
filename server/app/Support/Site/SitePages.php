@@ -4,17 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Site;
 
-use App\Http\Controllers\Public\DocumentPagesController;
 use App\Support\Flags;
 use App\Support\Http\Hosts;
-use App\Support\Legal\LegalText;
-use App\Support\Pages\Carols;
 use App\Support\Pages\Landing;
 use App\Support\Pages\Reference;
-use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongParts;
-use App\Support\Pages\Warmups;
-use App\Support\Pages\YourChoirStage;
 use App\Support\SingingTest\SingingTests;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\View;
@@ -728,100 +722,10 @@ final class SitePages
         return str_contains($title, $brand) || mb_strlen($branded) > self::TITLE_FITS ? $title : $branded;
     }
 
-    /**
-     * Each page's link card (web/icons/og/<key>.png, made by `php artisan app:site:link-cards`
-     * and tool/link_cards.py from the page's own eyebrow and headline); a page without one takes the nearest page above
-     * it that has one (a lesson its course's, a warm-up the warm-ups'; the coordinator's audit, 2026-11-11), else the
-     * landing's.
-     */
+    /** The picture a page's link shows (SiteCards): its own, the nearest page's above it, or home's. */
     public static function image(string $url): string
     {
-        $parts = array_values(array_filter(explode('/', trim((string) parse_url($url, PHP_URL_PATH), '/')), static fn (string $p): bool => $p !== ''));
-        for ($n = count($parts); $n > 0; $n--) {
-            $key = implode('-', array_slice($parts, 0, $n));
-            if (is_file(dirname(base_path()).'/web/icons/og/'.$key.'.png')) {
-                return Hosts::public('/icons/og/'.$key.'.png');
-            }
-        }
-
-        return Hosts::public('/icons/og-landing.png');
-    }
-
-    /**
-     * The pages that get their own link card: each one's key, eyebrow and headline, the page's own
-     * words (no claims of the card's own). A song collection's card is designed for its page (its `theme`, with the
-     * serif words and the promise its hero has: collectionCards).
-     *
-     * @return list<array{key: string, eyebrow?: string, headline?: string, em?: string, lead?: string, theme?: string, promise?: string, lanes?: array<string, mixed>|null, choir?: array<string, mixed>}>
-     */
-    public static function linkCards(): array
-    {
-        $card = static fn (string $path, string $eyebrow, string $headline): array => ['key' => str_replace('/', '-', trim($path, '/')), 'eyebrow' => $eyebrow, 'headline' => $headline];
-
-        return [
-            $card('/features', (string) __('pages.site.features'), (string) __('site.features.index.headline')),
-            ...array_map(static fn (string $s): array => $card('/features/'.$s, (string) __('pages.site.features'), (string) __('site.features.pages.'.$s.'.headline')), self::FEATURES),
-            ...array_map(static fn (string $s): array => $card('/for/'.$s, (string) __('pages.site.for'), (string) __('site.for.pages.'.$s.'.headline')), self::forPages()),
-            // A course's card once its words are there (the landing agent's, with their eyebrow).
-            ...array_map(static fn (string $s): array => $card('/courses/'.$s, (string) Lang::get('pages.site.course_card'), (string) Lang::get('site.courses.pages.'.$s.'.headline')), self::courses()),
-            ...(self::hubLive() ? [$card('/tools', (string) __('site.tools.index.eyebrow'), (string) __('site.tools.index.headline'))] : []),
-            // /tools/embed, once a live tool can be embedded.
-            ...(self::embedLive() ? [$card('/tools/embed', (string) __('site.tools.embed.eyebrow'), (string) __('site.tools.embed.headline'))] : []),
-            ...array_map(static fn (string $s): array => $card('/tools/'.$s, (string) __('site.tools.index.eyebrow'), (string) __('site.tools.pages.'.$s.'.headline')), self::TOOLS),
-            ...array_map(static fn (string $s): array => $card('/tools/'.$s, (string) __('site.tools.index.eyebrow'), (string) __('site.tools.variants.'.$s.'.headline')), self::variants()),
-            // The reference pages (Reference): each family's index and pages, under the family's name.
-            ...array_merge(...array_map(static fn (string $family): array => Reference::slugs($family) === [] ? [] : [
-                $card('/'.$family, (string) Reference::index($family)['eyebrow'], (string) Reference::index($family)['headline']),
-                ...array_map(static fn (string $slug): array => $card('/'.$family.'/'.$slug, (string) Reference::index($family)['eyebrow'], (string) Reference::page($family, $slug)['headline']), Reference::slugs($family)),
-            ], array_keys(Reference::FAMILIES))),
-            $card('/songs', (string) __('pages.songs.eyebrow'), (string) __('pages.songs.headline')),
-            ...self::collectionCards(),
-            // Hear yourself as a choir's own two (English and Spanish), in its stage's look (YourChoirStage::cards).
-            ...YourChoirStage::cards(),
-            ...(self::courses() === [] ? [] : [$card('/courses', (string) __('pages.site.courses'), (string) __('site.courses.index.headline'))]),
-            ...(self::hasHowItWorks() ? [$card('/how-it-works', (string) __('site.how.eyebrow'), (string) __('site.how.headline'))] : []),
-            $card('/pricing', (string) __('pages.nav.pricing'), (string) __('pages.pricing.headline')),
-            $card('/help', (string) __('pages.nav.help'), (string) __('pages.help.meta_title')),
-            $card('/guides', (string) __('pages.guides.eyebrow'), (string) __('pages.guides.lead')),
-            ...array_map(static fn (string $slug): array => $card('/guides/'.$slug, (string) __('pages.guides.eyebrow'), app(LegalText::class)->read($slug, folder: 'guides')['title']), DocumentPagesController::guides()),
-            ...array_map(static fn (string $slug): array => $card('/help/'.$slug, (string) __('pages.nav.help'), (string) __('pages.help.pages.'.$slug.'.title')), HelpGuide::slugs()),
-            $card('/about', (string) __('pages.nav.about'), (string) __('site.about.lead')),
-            $card('/press', (string) __('pages.nav.press'), (string) __('site.press.one_liner')),
-            $card('/whats-new', (string) __('pages.nav.whats_new'), (string) __('site.whats_new.lead')),
-            // The warm-ups and the integrations (the coordinator's audit, 2026-11-11: they were on the landing's card).
-            ...(Warmups::ids() === [] ? [] : [
-                $card('/warmups', (string) __('site.warmups.index.eyebrow'), (string) __('site.warmups.index.headline')),
-                ...array_map(static fn (string $id): array => $card('/warmups/'.$id, (string) __('site.warmups.index.eyebrow'), (string) __('site.warmups.pages.'.$id.'.headline')), Warmups::ids()),
-            ]),
-            $card('/integrations', (string) __('site.integrations.index.eyebrow'), (string) __('site.integrations.index.headline')),
-            ...array_map(static fn (string $s): array => $card('/integrations/'.$s, (string) __('site.integrations.index.eyebrow'), (string) __('site.integrations.pages.'.$s.'.headline')), self::INTEGRATIONS),
-        ];
-    }
-
-    /**
-     * The song collections' cards (Hillel, 2026-11-11: "give these special pages a special meta image"): the carols'
-     * while it has a carol open, and each collection that's a page (SongCollections::open), each with its hero's words
-     * and its own theme (tool/link_cards.py THEMES). No song count, so a card never goes stale.
-     *
-     * @return list<array{key: string, eyebrow: string, headline: string, em: string, lead: string, theme: string, promise: string, lanes: array<string, mixed>|null}>
-     */
-    private static function collectionCards(): array
-    {
-        $cards = app(Carols::class)->slugs() === [] ? [] : [[
-            'key' => trim(str_replace('/', '-', Carols::PATH), '-'), 'eyebrow' => (string) __('site.carols.crumb'), 'headline' => (string) __('site.carols.headline'),
-            'em' => (string) __('site.carols.headline_em'), 'lead' => (string) __('site.carols.lead'), 'theme' => 'carols',
-        ]];
-        foreach (app(SongCollections::class)->open() as $open) {
-            $words = 'site.collections.'.$open['slug'];
-            $cards[] = [
-                'key' => trim(str_replace('/', '-', $open['path']), '-'), 'eyebrow' => $open['name'], 'headline' => (string) __($words.'.headline'),
-                'em' => (string) __($words.'.headline_em'), 'lead' => (string) __($words.'.lead'), 'theme' => $open['slug'],
-            ];
-        }
-
-        // Hillel's genre banners (2026-11-11): the lead's first sentence as the card's one promise, and the part lanes
-        // drawn from a real song's notes (LinkCardLanes).
-        return array_map(static fn (array $card): array => [...$card, 'promise' => strtok($card['lead'], '.').'.', 'lanes' => LinkCardLanes::for($card['theme'])], $cards);
+        return SiteCards::image($url);
     }
 
     /**

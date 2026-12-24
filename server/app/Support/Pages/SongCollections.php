@@ -44,6 +44,23 @@ final class SongCollections
         'easter-songs' => ['easter'],
     ];
 
+    /** Each collection's own song to try beside its heading, and the part that's "you" there (a different part on each page). */
+    public const TRY = [
+        'hymns' => ['abide-with-me', 'alto'],
+        'spirituals' => ['deep-river', 'tenor'],
+        'sea-shanties' => ['drunken-sailor', 'bass'],
+        'rounds' => ['row-row-row', 'alto'],
+        'jewish-songs' => ['maoz-tzur', 'soprano'],
+        'folk-songs' => ['danny-boy', 'tenor'],
+        'barbershop-songs' => ['down-by-the-old-mill-stream', 'lead'],
+        'scottish-songs' => ['auld-lang-syne', 'soprano'],
+        'villancicos' => ['noche-de-paz', 'soprano'],
+        'thanksgiving-hymns' => ['now-thank-we-all-our-god', 'soprano'],
+        'shaker-songs' => ['simple-gifts', 'soprano'],
+        'choral-classics' => ['ave-verum-corpus', 'soprano'],
+        'easter-songs' => ['christ-the-lord-is-risen-today', 'tenor'],
+    ];
+
     /**
      * Songs a collection lists by name though their file's genre doesn't name it: Simple Gifts is a Shaker song, tagged
      * folk and hymn in its file.

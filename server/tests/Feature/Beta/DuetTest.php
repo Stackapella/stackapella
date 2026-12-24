@@ -144,9 +144,77 @@ final class DuetTest extends TestCase
         $this->sent($this->asked($this->alto, 'alto', 0));
         $this->assertSame([], $this->heard($this->tenor, 'tenor', 0));
 
-        $older = TemplateVersion::factory()->create(['template_id' => $this->song->id, 'version' => 900]);
+        $older = $this->version(900, $this->moved($this->notes(), 'alto'));
         $this->take->forceFill(['template_version_id' => $older->id])->save();
         $this->assertSame([], $this->heard($this->tenor), 'another version of the notes');
+    }
+
+    public function test_a_take_from_an_earlier_version_is_heard_while_its_own_part_sings_the_same(): void
+    {
+        $now = (int) $this->song->currentVersion?->version;
+        $own = $this->sent($this->asked($this->tenor, 'bass'));
+        $sungOn = function (TemplateVersion $version) use ($own): void {
+            BetaSubmission::query()->whereKey([$this->take->id, $own->id])->update(['template_version_id' => $version->id]);
+        };
+
+        $sungOn($this->version(900, $this->notes()));
+        $this->assertSame(['alto' => $this->take->master_key], $this->heard($this->tenor), 'the same notes');
+        $this->assertSame($now, $this->versionOf('bass'), 'their own take counts as sung on the song as it is now');
+
+        // Another part's new notes change nothing for these; the part's own do.
+        $sungOn($this->version(901, $this->moved($this->notes(), 'soprano')));
+        $this->assertSame(['alto' => $this->take->master_key], $this->heard($this->tenor));
+        $this->assertSame($now, $this->versionOf('bass'));
+
+        $sungOn($this->version(902, $this->moved($this->moved($this->notes(), 'alto'), 'bass')));
+        $this->assertSame([], $this->heard($this->tenor), 'other notes');
+        $this->assertSame(902, $this->versionOf('bass'));
+    }
+
+    public function test_the_same_key_an_octave_away_is_heard_and_the_same_octave_first(): void
+    {
+        $this->asked($this->tenor, 'tenor', 6);
+        $low = $this->sent($this->asked($this->alto, 'alto', -6));
+        $this->assertSame(['alto' => $low->master_key], $this->heard($this->tenor, 'tenor', 6));
+
+        $same = $this->sent($this->asked($this->hired(), 'alto', 6), reviewed: '2026-12-21 09:00:00');
+        $this->assertSame(['alto' => $same->master_key], $this->heard($this->tenor, 'tenor', 6));
+        $this->assertSame(['alto' => $this->take->master_key], $this->heard($this->tenor), 'another key hears its own');
+    }
+
+    /** @return array<string, mixed> the song as it is now */
+    private function notes(): array
+    {
+        return (array) $this->song->currentVersion?->data;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function version(int $number, array $data): TemplateVersion
+    {
+        return TemplateVersion::factory()->create(['template_id' => $this->song->id, 'version' => $number, 'data' => $data]);
+    }
+
+    /** The version the tenor's take of `$part` is said to fit. */
+    private function versionOf(string $part): int
+    {
+        return (int) data_get(collect((array) $this->asSinger($this->tenor)->getJson('/api/beta/parts')->json('data'))->firstWhere('partKey', $part), 'latestSubmission.templateVersion');
+    }
+
+    /**
+     * The song with one part's first note a step higher.
+     *
+     * @param  array<string, mixed>  $song
+     * @return array<string, mixed>
+     */
+    private function moved(array $song, string $part): array
+    {
+        foreach ((array) $song['parts'] as $i => $candidate) {
+            if (data_get($candidate, 'key') === $part) {
+                data_set($song, "parts.{$i}.guide.notes.0.pitch", (int) data_get($candidate, 'guide.notes.0.pitch') + 1);
+            }
+        }
+
+        return $song;
     }
 
     public function test_never_to_or_from_a_volunteer(): void

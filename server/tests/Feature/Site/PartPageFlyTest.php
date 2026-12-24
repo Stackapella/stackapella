@@ -66,42 +66,17 @@ final class PartPageFlyTest extends TestCase
         }
     }
 
-    public function test_on_the_card_flies_this_part_under_the_player_and_learning_it_stays_the_one_primary(): void
+    public function test_on_the_card_stands_under_the_player_and_opens_the_game_on_twinkle(): void
     {
         $this->fly(true);
-        $html = $this->page('/songs/amazing-grace/alto');
-
-        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=amazing-grace&part=alto&ref=part-fly')).'" class="fly-pitch-go" data-fly-pitch-go>Fly the alto</a>', $html);
-        $this->assertStringContainsString('<h2 id="fly-pitch-h">Sing the alto, fly a paper airplane</h2>', $html);
-        $this->assertStringContainsString(e(__('site.fly_pitch.what')), $html);
-        $this->assertSame(1, substr_count($html, 'data-fly-pitch-go'));
-        // After the player's panel and Learn this part, before How to learn it.
-        $this->assertTrue(strpos($html, 'data-part-start') < strpos($html, 'data-fly-pitch') && strpos($html, 'data-fly-pitch') < strpos($html, 'id="how-h"'));
-        // One lazy picture with its size held, so nothing moves and nothing waits for it.
-        $this->assertMatchesRegularExpression('#<img src="/icons/fly/pitch\.webp" alt="[^"]+" width="640" height="480" loading="lazy" decoding="async">#', $html);
-    }
-
-    public function test_the_melodys_page_says_the_melody_and_the_spanish_page_is_spanish(): void
-    {
-        $this->fly(true);
-        $melody = $this->page('/songs/amazing-grace/soprano');
-        $this->assertStringContainsString('<h2 id="fly-pitch-h">Sing the melody, fly a paper airplane</h2>', $melody);
-        $this->assertStringContainsString('data-fly-pitch-go>Fly the melody</a>', $melody);
-        $this->assertStringContainsString('song=amazing-grace&amp;part=soprano&amp;ref=part-fly', $melody);
-
-        $spanish = $this->page('/es/songs/amazing-grace/alto');
-        $this->assertStringContainsString('<h2 id="fly-pitch-h">Canta la voz de contralto y vuela un avión de papel</h2>', $spanish);
-        $this->assertStringContainsString('data-fly-pitch-go>Vuela con la voz de contralto</a>', $spanish);
-    }
-
-    public function test_a_song_that_needs_an_account_says_so(): void
-    {
-        $this->fly(true);
-        $this->assertNotContains('silent-night', (array) config('templates.free'));
-        $html = $this->page('/songs/silent-night/alto');
-
-        $this->assertStringContainsString(e(__('site.fly_pitch.what_account')), $html);
-        $this->assertStringNotContainsString(e(__('site.fly_pitch.what')), $html);
+        foreach (['/songs/amazing-grace/alto', '/songs/amazing-grace/soprano', '/songs/silent-night/alto'] as $path) {
+            $html = $this->page($path);
+            $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?ref=part-fly')).'" class="fly-pitch-go" data-fly-pitch-go>', $html, $path);
+            $this->assertSame(1, substr_count($html, 'data-fly-pitch-go'));
+            // After the player's panel and Learn this part, before How to learn it.
+            $this->assertTrue(strpos($html, 'data-part-start') < strpos($html, 'data-fly-pitch') && strpos($html, 'data-fly-pitch') < strpos($html, 'id="how-h"'));
+        }
+        $this->assertStringContainsString('<h2 id="fly-pitch-h">Tu voz también puede volar un avión de papel</h2>', $this->page('/es/songs/amazing-grace/alto'));
     }
 
     public function test_a_part_too_short_to_fly_shows_nothing_though_its_song_flies(): void
@@ -148,7 +123,7 @@ final class PartPageFlyTest extends TestCase
 
     public function test_its_pictures_are_there_and_its_tap_and_its_source_are_counted(): void
     {
-        foreach (['pitch' => 40, 'part-end' => 130, 'part-end-phone' => 130] as $picture => $most) {
+        foreach (['part-end' => 130, 'part-end-phone' => 130] as $picture => $most) {
             foreach (['avif', 'webp'] as $type) {
                 $file = base_path('../web/icons/fly/'.$picture.'.'.$type);
                 $this->assertFileExists($file);

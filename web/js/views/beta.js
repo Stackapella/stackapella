@@ -329,7 +329,7 @@ export const BetaView = {
                                     <p v-if="part.chosen && !me.volunteer" class="text-sm text-muted" data-chosen>{{ t('beta.choose.yours') }}</p>
                                     <p v-if="part.status === 'to_record' && part.recordable" class="text-sm text-muted">{{ t('beta.parts.readyToRecord') }}</p>
                                     <!-- Their earlier parts of this song are heard as they sing this one (js/earlier-takes.js). -->
-                                    <p v-if="sungBefore(part).length && ['to_record', 'retake'].includes(part.status) && part.recordable" class="text-sm text-cream" data-with-yours>{{ t('beta.parts.withYours', { parts: formatList(sungBefore(part).map(partName)) }) }}</p>
+                                    <p v-if="sungBefore(part).length && ['to_record', 'retake'].includes(part.status) && part.recordable" class="text-sm text-cream" data-with-yours>{{ t('beta.parts.withYours', { parts: formatList([...new Set(sungBefore(part).map(partName))]) }) }}</p>
                                     <!-- And another singer's accepted take, where they have none of their own. -->
                                     <p v-if="sungByOthers(part).length && ['to_record', 'retake'].includes(part.status) && part.recordable" class="text-sm text-cream" data-with-others>{{ t('beta.parts.withOthers', { parts: formatList(sungByOthers(part).map(partName)) }) }}</p>
                                     <!-- How to sing it (the part's style, docs/vibrato-plan.md), while it's still to sing -->

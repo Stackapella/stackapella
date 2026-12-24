@@ -286,9 +286,9 @@ final class SongPagesController extends Controller
                     default => __('pages.song.description', ['title' => SongWords::title((string) $template->title, (string) $template->slug), 'parts' => implode(', ', array_column($song['parts'], 'name'))]),
                 },
                 'url' => $song['pageUrl'],
-                // The song's own card (made on the first visit; the landing's until then).
-                'image' => $cards->url($template, 'join'),
-                'imageAlt' => __('site.meta.app.join.image_alt', ['song' => SongWords::title((string) $template->title, (string) $template->slug)]),
+                // The song's own card (drawn after the first visit; home's until then).
+                'image' => $cards->url($template, 'learn'),
+                'imageAlt' => __('site.link_card.alt', ['song' => SongWords::title((string) $template->title, (string) $template->slug)]),
             ],
         ], 200, self::headersFor($template, count($versions) > 1));
     }

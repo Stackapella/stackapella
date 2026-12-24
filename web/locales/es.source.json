@@ -8241,14 +8241,15 @@
         },
         "route": {
             "ask": "Headphones or a speaker?",
-            "why": "On a speaker the music stops while you sing, so the mic hears only you."
+            "why": "Headphones are best: you hear the music while you sing. On a speaker it stops, so the mic hears only you."
         },
         "toStart": "Back to the start",
         "sound": {
             "mic": "Microphone:",
             "listen": "Listening on:",
             "headphones": "Headphones",
-            "speaker": "Speaker"
+            "speaker": "Speaker",
+            "best": "Best with headphones: hear the music as you sing"
         },
         "tone": {
             "ask": "Hum your starting note",

@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace App\Support\Site;
 
 use App\Support\Pages\FlyPage;
+use App\Support\Templates\FlySong;
 
 /**
- * Fly the Song's one card on the public pages (site/_fly-pitch.blade.php), wherever new people come in: the same picture, the
- * same loop and the same words under it everywhere, with a line of the page's own over them (lang site.fly_pitch.lines). At most
- * one a page, after what the visitor came for, and only while the game is open to everyone (the fly_song switch). Never on an
- * embedded tool, a legal page, a comparison, or a page that sells a director something else.
+ * Fly the Song's one card on the public pages (site/_fly-pitch.blade.php), wherever new people come in: the first line of Twinkle
+ * flown over the game's own land, and the same words under a line of the page's own (lang site.fly_pitch.lines). Every one opens the
+ * game on Twinkle, whatever the page is about: the first flight is an easy one (Hillel, 2026-12-23). At most one a page, after what
+ * the visitor came for, and only while the game is open to everyone (the fly_song switch). Never on an embedded tool, a legal page, a
+ * comparison, or a page that sells a director something else.
  */
 final class FlyPitch
 {
-    /** The page families that carry it. Each is a count's name (fly_pitch_shown:<family>) and its link's ref (fly-<family>). */
+    /** The page families that carry it. Each is a count's name (fly_pitch_shown:<family>), and ref() is its link's. */
     public const FAMILIES = ['part', 'song', 'home', 'tool', 'course', 'guide', 'songs', 'reference', 'warmup', 'for'];
 
-    /** The tools whose line is their own; any other tool says 'tool'. */
+    /** The tools whose line is their own; any other tool says 'plane'. */
     private const TOOLS = [
         'vocal-range-test' => 'range', 'vocal-key-finder' => 'key',
         'pitch-matching' => 'match', 'tuner' => 'voice', 'voice-tuner' => 'voice', 'just-intonation-tuner' => 'voice',
@@ -36,37 +38,36 @@ final class FlyPitch
     ];
 
     /**
-     * The card for a page of this family: its line, its button, its link. `$key` picks the line where a family has more than
-     * one (a tool's or a guide's slug, or a line's own name), `$fill` fills it, `$url` opens the page's own song.
+     * The card for a page of this family: its line and its link. `$key` picks the line where a family has more than one (a tool's or
+     * a guide's slug, or a line's own name). Null while the game isn't open to everyone.
      *
-     * @param  array<string, string>  $fill
-     * @return array{family: string, title: string, line: string, go: string, url: string, loop: ?string, film: array{wide: string, tall: string}|null}|null
+     * @return array{family: string, title: string, url: string}|null
      */
-    public static function card(string $family, ?string $key = null, array $fill = [], ?string $url = null, bool $account = false): ?array
+    public static function card(string $family, ?string $key = null): ?array
     {
         if (! FlyPage::live()) {
             return null;
         }
         $name = match ($family) {
-            'tool' => self::TOOLS[$key] ?? 'tool',
+            'tool' => self::TOOLS[$key] ?? 'plane',
             'guide' => self::GUIDES[$key] ?? 'guide',
             default => $key ?? $family,
         };
 
         return [
             'family' => $family,
-            'title' => (string) __('site.fly_pitch.lines.'.$name, $fill),
-            'line' => (string) __($account ? 'site.fly_pitch.what_account' : 'site.fly_pitch.what'),
-            'go' => (string) __($url === null ? 'site.fly_pitch.go' : 'site.fly_pitch.go_song'),
-            'url' => $url ?? FlyPage::game([], self::ref($family)),
-            'loop' => FlyFilm::loop(),
-            'film' => FlyFilm::film(),
+            'title' => (string) __('site.fly_pitch.lines.'.$name),
+            'url' => FlyPage::game([], self::ref($family)),
         ];
     }
 
     /** The source a family's card carries into the app (config counts.sources). */
     public static function ref(string $family): string
     {
-        return 'fly-'.$family;
+        return match ($family) {
+            'song' => FlySong::SOURCE,
+            'part' => FlySong::PART,
+            default => 'fly-'.$family,
+        };
     }
 }

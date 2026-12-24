@@ -8282,14 +8282,15 @@
         },
         "route": {
             "ask": "¿Auriculares o altavoz?",
-            "why": "Con altavoz, la música se detiene mientras cantas, para que el micrófono solo te oiga a ti."
+            "why": "Lo mejor son los auriculares: oyes la música mientras cantas. Con altavoz se detiene, para que el micrófono solo te oiga a ti."
         },
         "toStart": "Volver al inicio",
         "sound": {
             "mic": "Micrófono:",
             "listen": "Escuchas por:",
             "headphones": "Auriculares",
-            "speaker": "Altavoz"
+            "speaker": "Altavoz",
+            "best": "Mejor con auriculares: oyes la música al cantar"
         },
         "tone": {
             "ask": "Tararea tu primera nota",

@@ -1,5 +1,5 @@
 {{-- A page's description, link card and canonical address. The card's picture is the page's own
-     (web/icons/og/<key>.png, tool/link_cards.py) or the landing's (og-landing.png), 1200 by 630.
+     (SiteCards, drawn once by the server) or home's (web/icons/og/home.jpg, tool/link_cards.py), 1200 by 630.
      Whether search may index the page is the controller's header (SITE_INDEXING), not set here. --}}
 <meta name="description" content="{{ $meta['description'] }}">
 <meta property="og:site_name" content="{{ __('meta.brand') }}">

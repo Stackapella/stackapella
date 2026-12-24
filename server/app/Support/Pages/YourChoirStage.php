@@ -155,7 +155,7 @@ final class YourChoirStage
     }
 
     /**
-     * The page's link cards (tool/link_cards.py draws them, SitePages::linkCards lists them): /ai-harmony-singing's in English and
+     * The page's link cards (tool/link_cards.py choir draws them, app:site:link-cards lists them): /ai-harmony-singing's in English and
      * /es/armonias-con-ia's in Spanish, each its words and the stage's picture: one real lane (the demo's real song) and the two
      * AI lanes it becomes (the AI song's tune and harmony), each lane's opening notes from the songs themselves, each
      * lane's chip in the page's own words. Nothing when the songs aren't in the library.

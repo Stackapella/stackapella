@@ -13,7 +13,6 @@ use App\Support\Pages\SongCollections;
 use App\Support\Pages\SongParts;
 use App\Support\Pages\SongsHub;
 use App\Support\Site\Icons;
-use App\Support\Site\LinkCardLanes;
 use App\Support\Templates\Catalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -159,7 +158,7 @@ final class SongCollectionsTest extends TestCase
     {
         $seen = 0;
         foreach (['hymns', 'spirituals', 'sea-shanties', 'rounds', 'folk-songs', 'barbershop-songs'] as $collection) {
-            [$slug, $part] = LinkCardLanes::SONGS[$collection];
+            [$slug, $part] = SongCollections::TRY[$collection];
             if (app(SongCollections::class)->songs($collection) === [] || ! Template::query()->where('slug', $slug)->exists()) {
                 continue;
             }

@@ -24,6 +24,7 @@ OUTPUTS = """(() => {
 })()"""
 LISTEN = "document.querySelector('[data-kite-listen-change]')"
 HEARD = f"{LISTEN}.lastElementChild.textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
+BEST = "document.querySelector('[data-kite-best]')"  # that headphones are best, said by the button
 KEPT = "JSON.parse(localStorage.getItem('stackapella.flight.sound'))"
 ROUTE = "document.querySelector('[data-kite-route-choice]')"
 SPEAKER = "(await import('/js/flight-take.js')).onSpeaker()"
@@ -49,6 +50,22 @@ def heard(f, words, what):
     f.wait(f"{LISTEN} && {HEARD} === {json.dumps(words)}", what=f"{what}: {words}")
 
 
+def best(f, said, what):
+    assert f.js(f"!!{BEST}") is said, f"{what}: headphones are best, {'said' if said else 'not said to someone who has them'}"
+
+
+def fits(f):
+    """The line, the button and what's under it all on the first screen, also on the smallest phone and on one on its side."""
+    for w, h in ((320, 568), (844, 390)):
+        f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 2, "mobile": True})
+        f.wait(f"innerWidth === {w} && innerHeight === {h}", what=f"{w} x {h}")
+        f.run("await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        at = f.js("(() => { const r = (s) => { const e = document.querySelector(s); if (!e) return null; const { top, bottom, left, right } = e.getBoundingClientRect(); return [top, bottom, left, right].map(Math.round); }; return { button: r('[data-kite-start-button]'), best: r('[data-kite-best]'), sound: r('[data-kite-sound]') }; })()")
+        f.shot(f"best-{w}")
+        assert all(at.values()) and at["button"][0] >= 0 and at["best"][0] >= at["button"][1] - 1 and at["sound"][1] <= h and at["best"][2] >= 0 and at["best"][3] <= w, f"{w} x {h}: under the button and in sight: {at}"
+    f.chrome.send("Emulation.clearDeviceMetricsOverride")
+
+
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC + ";" + OUTPUTS})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
@@ -56,11 +73,14 @@ def journey(f):
 
     visit(f, "Studio Headphones")
     heard(f, "Headphones or a speaker?", "nothing said yet")
+    best(f, True, "nothing said yet")
+    f.shot("best")
     fly(f, "wired")
     assert f.js(KEPT) == {"route": "wired", "output": "Default - Studio Headphones"}, f"kept with the output it was for: {f.js(KEPT)}"
 
     visit(f, "Studio Headphones")
     heard(f, "Headphones", "the next visit")
+    best(f, False, "with headphones")
     fly(f)
     assert f.js(SPEAKER) is False, "the same headphones: flown with them"
 
@@ -89,8 +109,12 @@ def journey(f):
     f.wait(f"{PHASE} === 'ready'", what="the start")
     visit(f, "Studio Headphones")
     heard(f, "Speaker", "a speaker, the next visit")
+    best(f, True, "on a speaker")
     fly(f)
     assert f.js(SPEAKER) is True, "a speaker is always used again"
+
+    visit(f, None)
+    fits(f)
 
 
 if __name__ == "__main__":

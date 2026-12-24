@@ -344,7 +344,7 @@ final class SitePagesController extends Controller
                 ['wordmark_light', '/icons/brand/stackapella-wordmark-light.svg'], ['wordmark_dark', '/icons/brand/stackapella-wordmark-dark.svg'],
                 ['stacked_light', '/icons/brand/stackapella-stacked-light.svg'], ['stacked_dark', '/icons/brand/stackapella-stacked-dark.svg'],
                 ['wordmark_png', '/icons/brand/stackapella-wordmark-light-1200.png'], ['logo_svg', '/icons/icon.svg'],
-                ['mark_png', '/icons/brand/stackapella-mark-1024.png'], ['card', '/icons/og-landing.png'],
+                ['mark_png', '/icons/brand/stackapella-mark-1024.png'], ['card', '/icons/og/home.jpg'],
             ]),
             'facts' => array_map(static fn (mixed $v): HtmlString => self::founder(str_replace([':price_month', ':price_year', ':price', ':repo'], [$price['month'], $price['year'], $price['yearAsMonth'], OpenSource::repo()], (string) $v)), [
                 ...(array) Lang::get('site.press.facts'),

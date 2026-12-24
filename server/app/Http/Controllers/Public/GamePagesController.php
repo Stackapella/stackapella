@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Http\Hosts;
 use App\Support\Pages\FlyPage;
 use App\Support\Pages\Landing;
+use App\Support\Sharing\LinkCards;
 use App\Support\Site\SitePages;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -28,7 +29,7 @@ final class GamePagesController extends Controller
 
         return response()->view('site.fly-the-song', [
             'title' => $title,
-            'meta' => ['title' => $title, 'description' => (string) __('games.fly.description'), 'url' => Hosts::publicUrl().FlyPage::path(), 'image' => Hosts::public('icons/og/fly/fly-the-song.png')],
+            'meta' => ['title' => $title, 'description' => (string) __('games.fly.description'), 'url' => Hosts::publicUrl().FlyPage::path(), 'image' => LinkCards::ready('fly/fly-the-song') ?? LinkCards::fallback()],
             // Tagged even for a visitor with no ?ref= (one from search), so Start lesson 1 is counted.
             'links' => Landing::links(Landing::ref($request->query('ref')) ?? FlyPage::REF),
             ...$fly->view(),

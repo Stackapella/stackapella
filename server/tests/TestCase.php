@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use App\Jobs\MakeSongCard;
+use App\Jobs\MakeLinkCard;
 use App\Models\User;
 use App\Support\Admin\AdminGate;
 use App\Support\Admin\SecondFactor;
@@ -31,11 +31,11 @@ abstract class TestCase extends BaseTestCase
     private array $committed = [];
 
     /**
-     * Whether this test makes the song pages' link cards for real (App\Jobs\MakeSongCard: a PNG drawn each, most of a
-     * song page's first visit). Off, the job is faked (only it; every other job runs) and a song page links the
-     * landing's card, as it does until its own is made. The cards' own tests turn it on.
+     * Whether this test draws the pages' link cards for real (App\Jobs\MakeLinkCard: a JPEG each, most of a page's
+     * first visit). Off, the job is faked (only it; every other job runs) and a page links home's picture, as it does
+     * until its own is drawn. The cards' own tests turn it on.
      */
-    protected bool $makesSongCards = false;
+    protected bool $drawsLinkCards = false;
 
     /** When this test started (for TEST_PROFILE) and the memory in use then. */
     private static float $startedAt = 0.0;
@@ -75,8 +75,8 @@ abstract class TestCase extends BaseTestCase
 
         Event::listen(QueryExecuted::class, static fn (QueryExecuted $query) => QueryGuard::query($query->sql));
 
-        if (! $this->makesSongCards) {
-            Bus::fake([MakeSongCard::class]);
+        if (! $this->drawsLinkCards) {
+            Bus::fake([MakeLinkCard::class]);
         }
 
         // A schema change on the test database (DDL also commits what the test wrote): the next run migrates afresh.

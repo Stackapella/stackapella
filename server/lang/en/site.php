@@ -1925,7 +1925,7 @@ return [
         'stacked_dark' => 'Stacked, for dark backgrounds (SVG)',
         'wordmark_png' => 'The wordmark, 1200 wide (PNG)',
         'mark_png' => 'The mark, 1024 square (PNG)',
-        'card' => 'The link picture (PNG, 1200 by 630)',
+        'card' => 'The link picture (JPEG, 1200 by 630)',
         'copy' => 'Copy',
         'copied' => 'Copied',
         'glance' => 'At a glance',
@@ -2746,19 +2746,25 @@ return [
     ],
 
     // Fly the Song's card on the public pages (App\Support\Site\FlyPitch): the same words about the game everywhere, under a line
-    // of the page's own. Shown only while the game is open to everyone.
+    // of the page's own, all of them true of a first flight on Twinkle. Shown only while the game is open to everyone.
     'fly_pitch' => [
-        'what' => 'Fly the Song is a free game: your voice steers the plane through a ring on every note. It opens in your browser and needs a mic.',
-        'what_account' => 'Fly the Song: your voice steers the plane through a ring on every note. A game in your browser, free with an account.',
-        'go' => 'Fly a song',
-        'go_song' => 'Fly this song',
+        'name' => 'Fly the Song',
+        'kind' => 'a free singing game',
+        'higher' => 'Sing higher and it climbs.',
+        'lower' => 'Sing lower and it dips.',
+        'go' => 'Fly it with your voice',
+        'go_small' => 'Free, in your browser, with a mic',
+        // The first line of the song every new player starts on, a word to each ring (js/public/fly-pitch.js, LINE).
+        'sung' => 'Twinkle, twinkle, little star',
         'film' => 'Watch the film',
         'film_label' => 'Fly the Song, the film: a flight over Amazing Grace, with sound',
         'pause' => 'Pause the moving picture',
-        'alt' => 'The game: a paper airplane flies through a ring that turns gold over a river, the next ring violet above it, the words of Amazing Grace on a paper card below, the one being sung marked in violet.',
+        'alt' => 'The game: a paper airplane flies through rings over a painted lake, from a starry night into the sunset. A red line runs to it from a mic, and the words of Twinkle, Twinkle, Little Star stand higher for the higher notes.',
         'lines' => [
-            'home' => 'Your voice flies the plane.',
-            'song' => 'Sing :song, fly a paper airplane',
+            'home' => 'Your voice flies this plane.',
+            'plane' => 'Your voice flies this plane.',
+            'part' => 'Your voice can fly a paper airplane, too',
+            'song' => 'Your voice can fly a paper airplane, too',
             'range' => 'That same voice can fly a paper airplane',
             'key' => 'The game finds your key, too. Then you fly.',
             'match' => 'Match a note and the plane flies through its ring',
@@ -2768,14 +2774,13 @@ return [
             'mic' => 'Mic working? Fly a paper airplane with your voice.',
             'time' => 'There\'s a ring on every note. Sing it in time and fly through.',
             'ear' => 'Trained your ear? Let your voice fly a song.',
-            'tool' => 'Sing higher and the paper airplane climbs',
             'pitch' => 'See your pitch as a paper airplane',
             'hold' => 'Hold your note and the plane holds its height',
             'read' => 'Higher notes fly higher: follow a tune by flying it',
             'guide' => 'Now try it out loud: fly a paper airplane with your voice',
             'course' => 'Between lessons, fly a song with your voice',
-            'songs' => 'Pick a song and fly it with your voice',
-            'reference' => 'Sing higher and the paper airplane climbs',
+            'songs' => 'Not sure what to sing? Start by flying Twinkle.',
+            'reference' => 'Your voice flies this plane.',
             'voices' => 'High voice or low, yours can fly a paper airplane',
             'warmup' => 'Warmed up? Take your voice for a flight.',
             'for' => 'New to singing? Start by flying a paper airplane.',
@@ -2829,8 +2834,6 @@ return [
         // Fly the Song's card under the player (App\Support\Templates\FlySong; docs/marketing/fly-the-song-kit.md): the melody's
         // page says the melody; a song the app doesn't carry needs an account, and says so.
         'fly' => [
-            'title' => 'Sing the :part, fly a paper airplane',
-            'title_melody' => 'Sing the melody, fly a paper airplane',
             'go' => 'Fly the :part',
             'go_melody' => 'Fly the melody',
             // In the notes' place once the part has played through (js/public/part-fly.js).
@@ -7795,12 +7798,31 @@ return [
     // How an app link looks when it's shared (Slack, WhatsApp, iMessage, X...): the tags the server
     // puts in the app's head (App\Support\Web\AppShell), and the words on a song's card. Only what
     // the page itself shows a signed-out visitor: never who sent an invite.
+    // On the pictures shown when a link is shared (SiteCards, SongCards, and tool/link_cards.py for home's and the game's): the
+    // small line over a page's own title, and what goes under a song's. A title here is for a page whose own headline is a
+    // sentence, too long to read in a chat.
+    'link_card' => [
+        'tool' => 'A free tool',
+        'course' => 'A free course',
+        'guide' => 'A free guide',
+        'learn' => 'Learn it by ear',
+        'join' => 'Join in',
+        'part' => 'The :part part',
+        'melody' => 'The melody (:part)',
+        'home' => 'Learn a part, then stack your own voices.',
+        'game' => 'Sing to fly a paper airplane',
+        'about' => 'For anyone who wants to sing harmony',
+        'press' => 'Harmony, made by you',
+        'guides' => 'Plain guides to singing harmony',
+        // What a song's picture is, for a screen reader.
+        'alt' => ':song, on a torn paper card over a painted village at sunset.',
+    ],
     'meta' => [
         'app' => [
             'default' => [
                 'title' => 'Stackapella',
                 'description' => 'Harmony, made by you. For one voice, or a whole choir. Learn a part with a guide voice, then stack your own voices, exactly in time.',
-                'image_alt' => 'Stackapella: four colored bars, one for each voice, and Harmony, made by you.',
+                'image_alt' => 'Stackapella: Harmony, made by you, on a torn paper card over a painted lake, night on one side and sunset on the other.',
             ],
             'join' => [
                 'title' => 'Sing in :song',
@@ -7841,11 +7863,6 @@ return [
                 // True of the song's own card and of the game's, which stands in until a song's is drawn.
                 'song_image_alt' => 'Fly :song: a paper airplane flies into a violet ring over a lake in a painted valley.',
                 'part_image_alt' => 'Fly the :part of :song: a paper airplane flies into a violet ring over a lake in a painted valley.',
-            ],
-            // On a song's card (SongCards), under its title.
-            'card' => [
-                'join' => 'Join in',
-                'listen' => 'Listen',
             ],
         ],
     ],

@@ -1,29 +1,31 @@
 {{-- Fly the Song's card, one component for every page that carries it (App\Support\Site\FlyPitch): `card` is what it says, null
-     while the game isn't open to everyone, and then this prints nothing. `pitchWrap` false where the page's own column holds it;
-     `pitchHome` for the home page's larger one, which offers the whole film too. The still is the loop's own first frame; the loop
-     (js/public/fly-pitch.js) is fetched only once the card is nearly in view and the page has finished its own work. --}}
+     while the game isn't open to everyone, and then this prints nothing. A painting of the game's own land torn across the page,
+     with one paper slip on it (under it on a narrow screen). The first line of Twinkle flies over it, seen as the game is, from
+     behind the plane (js/public/fly-pitch.js, once it's nearly in view). Its size is held from the start, so nothing moves.
+     `pitchHome` for the home page, whose words are larger. --}}
 @if ($card !== null)
-<aside @class(['fly-pitch', 's-wrap' => ($pitchWrap ?? true) && ! ($pitchHome ?? false), 'fly-pitch-home' => $pitchHome ?? false]) aria-labelledby="fly-pitch-h" data-fly-pitch="{{ $card['family'] }}" @if ($card['loop'] !== null) data-loop="{{ $card['loop'] }}" @endif>
+<aside @class(['fly-pitch', 'fly-pitch-home' => $pitchHome ?? false]) aria-labelledby="fly-pitch-h" data-fly-pitch="{{ $card['family'] }}">
     <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url((string) config('app.web_path'), '/css/fly-pitch.css') }}">
-    <div class="fly-pitch-card">
-        <div class="fly-pitch-pic" data-fly-pitch-pic>
-            <picture>
-                <source type="image/avif" srcset="/icons/fly/pitch.avif">
-                <img src="/icons/fly/pitch.webp" alt="{{ __('site.fly_pitch.alt') }}" width="640" height="480" loading="lazy" decoding="async">
-            </picture>
-            @if ($card['loop'] !== null)
-                <button type="button" class="fly-pitch-pause" data-fly-pitch-pause aria-label="{{ __('site.fly_pitch.pause') }}" hidden><x-site.icon name="pause" size="16" /></button>
-            @endif
-        </div>
-        <div class="fly-pitch-words">
-            <h2 id="fly-pitch-h"@if ($pitchHome ?? false) class="lnf-h2"@endif>{{ $card['title'] }}</h2>
-            <p>{{ $card['line'] }}</p>
-            <div class="fly-pitch-ways">
-                <a href="{{ $card['url'] }}" class="fly-pitch-go" data-fly-pitch-go>{{ $card['go'] }}</a>
-                @if (($pitchHome ?? false) && $card['film'] !== null)
-                    <a href="{{ $card['film']['wide'] }}" class="fly-pitch-film" data-fly-pitch-film data-tall="{{ $card['film']['tall'] }}" data-label="{{ __('site.fly_pitch.film_label') }}"><x-site.icon name="play" size="16" /> {{ __('site.fly_pitch.film') }}</a>
-                @endif
-            </div>
+    <div class="fly-pitch-pic" data-fly-pitch-pic>
+        <picture>
+            <source media="(max-width: 767px)" type="image/avif" srcset="/icons/fly/pitch-tall.avif">
+            <source media="(max-width: 767px)" srcset="/icons/fly/pitch-tall.webp">
+            <source type="image/avif" srcset="/icons/fly/pitch-wide.avif">
+            <img src="/icons/fly/pitch-wide.webp" alt="{{ __('site.fly_pitch.alt') }}" width="1600" height="655" loading="lazy" decoding="async">
+        </picture>
+        <canvas data-fly-pitch-canvas aria-hidden="true"></canvas>
+        <p class="fly-pitch-sung" aria-hidden="true">@foreach (explode(' ', __('site.fly_pitch.sung')) as $word)<span data-fly-pitch-word="{{ $word }}">{{ $word }}</span> @endforeach</p>
+        <button type="button" class="fly-pitch-pause" data-fly-pitch-pause aria-label="{{ __('site.fly_pitch.pause') }}" hidden><x-site.icon name="pause" size="16" /></button>
+    </div>
+    <div class="fly-pitch-hold">
+        <div class="fly-pitch-slip" data-fly-pitch-slip>
+            <p class="fly-pitch-name"><b>{{ __('site.fly_pitch.name') }}</b> <span>{{ __('site.fly_pitch.kind') }}</span></p>
+            <h2 id="fly-pitch-h">{{ $card['title'] }}</h2>
+            <p class="fly-pitch-line"><span>{{ __('site.fly_pitch.higher') }}</span> <span>{{ __('site.fly_pitch.lower') }}</span></p>
+            <a href="{{ $card['url'] }}" class="fly-pitch-go" data-fly-pitch-go>
+                <span class="fly-pitch-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 2 1 11l7.2 3.4z" fill="#fffaf0"/><path d="M22 2 9.4 14.8 13 22z" fill="#efe4cf"/><path d="M22 2 8.2 14.4l.6 5 2.4-3.3z" fill="#d5c4a8"/><path d="M1 11l4.2-1.8 2.2 2.3-1.7 1.7zM13 22l-1.7-3.5 1.6-2 2.3.6z" fill="#c43a26"/><path d="M22 2 1 11l7.2 3.4L8.8 19.4l2.4-3L13 22z" fill="none" stroke="#3a2b28" stroke-width="1.1" stroke-linejoin="round"/></svg></span>
+                <span><b>{{ __('site.fly_pitch.go') }}</b> <small>{{ __('site.fly_pitch.go_small') }}</small></span>
+            </a>
         </div>
     </div>
     <script type="module" src="/js/public/fly-pitch.js"></script>

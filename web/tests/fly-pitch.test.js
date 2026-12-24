@@ -1,9 +1,9 @@
-// Fly the Song's card on the public pages (js/public/fly-pitch.js): its loop turns a few times and rests, waits out of view and
-// while a player sounds, never starts beside a tool that's been used, and isn't fetched at all where motion or data is spared.
-import { flyLoop, flyPitch, wantsLoop } from '/js/public/fly-pitch.js';
+// Fly the Song's card on the public pages (js/public/fly-pitch.js): the first line of Twinkle flown in the game's own view. Every word
+// stands at its note's height with the plane level with it, nothing covers anything else at any width, and it moves only while it's looked
+// at: it waits out of view and while a player sounds, rests at its end, on its pause and once the page's tool is used, and is one finished
+// picture where motion or data is spared.
+import { draw, flight, flyPitch, height, IN, layout, LINE, STILL, wantsMotion, WHOLE, WORD } from '/js/public/fly-pitch.js';
 import { assert, test } from './harness.js';
-
-const CLIP = '/icons/fly/page/clip-wide.mp4'; // any silent film the site serves: the loop itself is never in git
 
 async function until(what, check, ms = 8000) {
     const end = performance.now() + ms;
@@ -12,75 +12,131 @@ async function until(what, check, ms = 8000) {
         await new Promise((go) => setTimeout(go, 40));
     }
 }
+const wait = (ms) => new Promise((go) => setTimeout(go, ms));
 
 /** The card as the page has it, as far as the script needs, in view. */
 async function withCard(body, { family = 'tool' } = {}) {
     const box = document.createElement('div');
     // Beside it the page's words for its players, as every public page has them: words, not a player.
-    box.innerHTML = `<template data-loading="Loading.."></template><p data-playing="Playing"></p><aside data-fly-pitch="${family}" data-loop="${CLIP}" style="position:fixed;inset:0 auto auto 0;width:200px">
-        <div data-fly-pitch-pic style="width:200px;height:150px"><img alt=""><button type="button" data-fly-pitch-pause hidden></button></div>
-        <a href="#fly" data-fly-pitch-go>Fly</a></aside>`;
+    box.innerHTML = `<template data-loading="Loading.."></template><p data-playing="Playing"></p><aside data-fly-pitch="${family}" style="position:fixed;inset:0 auto auto 0;width:390px">
+        <div data-fly-pitch-pic style="position:relative;width:390px;height:372px"><canvas data-fly-pitch-canvas></canvas>
+        ${['Twinkle,', 'twinkle,', 'little', 'star'].map((word) => `<span data-fly-pitch-word="${word}" style="position:absolute">${word}</span>`).join('')}
+        <button type="button" data-fly-pitch-pause hidden></button></div>
+        <div data-fly-pitch-slip><a href="#fly" data-fly-pitch-go>Fly</a></div></aside>`;
     document.body.append(box);
     Object.defineProperty(navigator, 'sendBeacon', { value: () => true, configurable: true }); // the test server has no /api/counts
     const card = box.querySelector('[data-fly-pitch]');
     try {
-        await body({ card, video: () => card.querySelector('video'), pause: card.querySelector('[data-fly-pitch-pause]') });
+        await body({ card, pause: card.querySelector('[data-fly-pitch-pause]'), sung: () => [...card.querySelectorAll('[data-fly-pitch-word]')].map((word) => Number(word.style.getPropertyValue('--sung'))) });
     } finally {
         box.remove();
         delete navigator.sendBeacon;
     }
 }
 
-test('the card asks for no loop where motion is reduced, data is saved or the connection is slow', () => {
-    assert(wantsLoop({ reduced: false, connection: undefined }), 'a browser that says nothing gets it');
-    assert(wantsLoop({ reduced: false, connection: { effectiveType: '4g', saveData: false } }), 'a good connection gets it');
-    assert(!wantsLoop({ reduced: true, connection: undefined }), 'never with reduced motion');
-    assert(!wantsLoop({ reduced: false, connection: { effectiveType: '4g', saveData: true } }), 'never with Save data');
-    assert(!wantsLoop({ reduced: false, connection: { effectiveType: 'slow-2g' } }), 'never on 2G');
+test('the card moves for nobody whose motion is reduced, whose data is saved or whose connection is slow', () => {
+    assert(wantsMotion({ reduced: false, connection: undefined }), 'a browser that says nothing gets it');
+    assert(wantsMotion({ reduced: false, connection: { effectiveType: '4g', saveData: false } }), 'a good connection gets it');
+    assert(!wantsMotion({ reduced: true, connection: undefined }), 'never with reduced motion');
+    assert(!wantsMotion({ reduced: false, connection: { effectiveType: '4g', saveData: true } }), 'never with Save data');
+    assert(!wantsMotion({ reduced: false, connection: { effectiveType: 'slow-2g' } }), 'never on 2G');
 });
 
-test("the card's loop plays silently over the still, and its pause stops it for good", () => withCard(async ({ card, video, pause }) => {
-    flyLoop(card);
-    await until('the loop to play', () => video()?.hasAttribute('data-on') && !pause.hidden);
-    assert(video().muted && video().playsInline && !video().controls, 'silent, in place, no controls');
-    assert(video().getAttribute('aria-hidden') === 'true' && video().tabIndex === -1, 'the still speaks for it');
+test("each word stands at its note's height, and the plane is level with it when it's sung", () => {
+    const l = layout(1425, 513, 548);
+    const [first, second, third, fourth] = l.words.map(([, y]) => y);
+    assert(first > second && second > third && second === fourth, 'low, high, highest, high');
+    assert(Math.abs((first - second) / (first - third) - LINE[1] / LINE[2]) < 1e-9, 'as far apart as the notes are');
+    l.words.forEach(([, y], i) => assert(Math.abs(height(IN + WORD * i, l) - y) < 0.5, `the plane is level with word ${i + 1}`));
+});
+
+test('nothing covers anything else at any width: the words, the plane and its ring opened wide, the mic and the edges', () => {
+    const phone = [73, 73, 48, 41];
+    const wide = [108, 108, 71, 62];
+    for (const [w, h, left, words] of [[320, 372, 0, phone.map((x) => x * 0.89)], [344, 372, 0, phone.map((x) => x * 0.89)], [360, 372, 0, phone], [390, 372, 0, phone], [430, 372, 0, phone], [600, 372, 0, phone],
+        [768, 400, 0, [80, 80, 54, 46]], [1023, 400, 0, [80, 80, 54, 46]], [1024, 430, 440, [80, 80, 54, 46]], [1440, 518, 552, wide], [1920, 560, 792, wide], [2560, 560, 1112, wide]]) {
+        const l = layout(w, h, left, words);
+        const open = l.ring * 1.5;
+        const [x, y] = l.words[3];
+        assert(l.x - open > x + words[3] / 2, `${w}: the ring is clear of "star"`);
+        assert(l.x + open <= w, `${w}: and of the edge`);
+        assert(Math.min(...l.heights) - open > 0, `${w}: and of the top`);
+        assert(l.words[2][0] + words[2] / 2 <= x + words[3] / 2 && y > l.words[2][1], `${w}: the words read from left to right`);
+        assert(l.mic[0] - l.disc >= left && l.mic[1] + l.disc < h, `${w}: the mic is on the picture`);
+    }
+});
+
+test('each word is sung once and the last one stays; at most two rings are ahead', () => {
+    const l = layout(390, 372, 0, [73, 73, 48, 41]);
+    const g = new Proxy({}, { get: (_, key) => (key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+    const at = (t) => { const now = []; draw(g, l, t, [], (i, k) => { now[i] = k; }); return now; };
+    assert(at(0).every((k) => k === 0), 'nothing is sung before it begins');
+    LINE.forEach((_, i) => assert(at(IN + WORD * i + 0.4).join() === LINE.map((__, n) => (n === i ? 1 : 0)).join(), `word ${i + 1} alone`));
+    assert(at(STILL)[3] === 1, 'the frame it rests on sings "star"');
+});
+
+test('the flight moves by itself, and its pause stops it for good', () => withCard(async ({ card, pause }) => {
+    const flown = flight(card, { moves: true });
+    await until('it to move', () => flown.time > 0.1 && !pause.hidden);
     pause.click();
-    assert(video().paused && pause.hidden, 'paused, and nothing left to pause');
-    await new Promise((go) => setTimeout(go, 300));
-    assert(video().paused, 'it stays so');
+    const at = flown.time;
+    await wait(250);
+    assert(flown.time === at && !flown.moving && pause.hidden, 'stopped, and nothing left to pause');
 }));
 
-test("the card's loop turns the times it's given and rests", () => withCard(async ({ card, video, pause }) => {
-    flyLoop(card, { turns: 2 });
-    await until('the loop to play', () => !pause.hidden);
-    video().currentTime = video().duration - 0.4;
-    await until('the second turn', () => video().currentTime < 5);
-    await until('the last turn to be the last', () => !video().loop);
-    video().currentTime = video().duration - 0.4;
-    await until('its rest', () => video().ended && pause.hidden);
+test('it goes round the times it is given and rests on its last frame', () => withCard(async ({ card, pause, sung }) => {
+    const flown = flight(card, { moves: true, turns: 1 });
+    await until('it to move', () => flown.time > 0);
+    await until('its rest', () => !flown.moving && flown.time >= STILL, 12000);
+    assert(pause.hidden && flown.time < WHOLE, 'on the last word, with nothing left to pause');
+    assert(sung().join() === '0,0,0,1', 'every word done and "star" still lit');
 }));
 
-test("the card's loop holds still while a player on the page sounds", () => withCard(async ({ card, video, pause }) => {
-    flyLoop(card);
-    await until('the loop to play', () => !pause.hidden);
+test('it holds still while a player on the page sounds', () => withCard(async ({ card }) => {
+    const flown = flight(card, { moves: true });
+    await until('it to move', () => flown.time > 0.1);
     const player = document.createElement('div');
     document.body.append(player);
-    player.setAttribute('data-playing', '');
-    await until('it to hold', () => video().paused);
-    player.removeAttribute('data-playing');
-    await until('it to go on', () => !video().paused);
-    player.remove();
+    try {
+        player.setAttribute('data-playing', '');
+        await until('it to hold', () => !flown.moving);
+        const at = flown.time;
+        await wait(200);
+        assert(flown.time === at, 'held');
+        player.removeAttribute('data-playing');
+        await until('it to go on', () => flown.time > at);
+    } finally {
+        player.remove();
+    }
 }));
 
-test('once the tool on its page is used, the card goes back to its still for good', () => withCard(async ({ card, video, pause }) => {
+test('it draws nothing while it is out of view', () => withCard(async ({ card }) => {
+    const flown = flight(card, { moves: true });
+    await until('it to move', () => flown.time > 0.1);
+    card.style.top = '-3000px';
+    await until('it to stop', () => !flown.moving);
+    const at = flown.time;
+    await wait(200);
+    assert(flown.time === at, 'nothing drawn');
+}));
+
+test('with less motion there is one finished picture and nothing to pause', () => withCard(async ({ card, pause, sung }) => {
+    const flown = flight(card, { moves: false });
+    await until('its picture', () => 'drawn' in card.dataset);
+    await wait(150);
+    assert(!flown.moving && pause.hidden, 'nothing moves');
+    assert(sung().join() === '0,0,0,1', 'the whole line, its last word lit');
+}));
+
+test('once the tool on its page is used, the card rests on its finished picture', () => withCard(async ({ card, pause, sung }) => {
     const tool = document.createElement('div');
     tool.dataset.tool = '';
     document.body.append(tool);
     try {
-        flyPitch(card);
-        await until('the loop to play', () => !pause.hidden);
+        const flown = flyPitch(card);
+        if (wantsMotion()) await until('it to move', () => !pause.hidden);
         tool.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-        assert(!video() && pause.hidden, 'no film beside a tool in use');
+        assert(!flown.moving && pause.hidden && sung()[3] === 1, 'nothing drawn beside a tool in use');
     } finally {
         tool.remove();
     }

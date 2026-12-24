@@ -39,7 +39,7 @@ final class RedesignedPagesTest extends TestCase
             ->assertSee('data-copy="press-sentence"', false)
             ->assertSee('data-copy="press-paragraph"', false);
         // The logo's files download.
-        foreach (['/icons/brand/stackapella-wordmark-light.svg', '/icons/brand/stackapella-stacked-dark.svg', '/icons/og-landing.png'] as $file) {
+        foreach (['/icons/brand/stackapella-wordmark-light.svg', '/icons/brand/stackapella-stacked-dark.svg', '/icons/og/home.jpg'] as $file) {
             $this->assertMatchesRegularExpression('#href="'.preg_quote($file, '#').'"\s+download#', (string) $page->getContent(), $file);
         }
 

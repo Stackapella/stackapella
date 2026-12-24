@@ -11,7 +11,6 @@ use App\Support\Pages\JewishSongs;
 use App\Support\Pages\Landing;
 use App\Support\Pages\PageGone;
 use App\Support\Pages\SongCollections;
-use App\Support\Site\LinkCardLanes;
 use Illuminate\Http\Response;
 
 /**
@@ -49,21 +48,21 @@ final class SongCollectionPageController extends Controller
             'season' => $jewish ? JewishSongs::seasonKey() : null,
             // That festival's songs (at most three), to learn in time: rows in the countdown card (Hillel's redesign).
             'festivalCard' => $festival !== null && $chips !== null ? JewishSongs::card($festival, array_slice(array_values(array_filter($songs, static fn (array $song): bool => ($chips[$song['slug']] ?? null) === (string) __('site.collections.jewish-songs.festivals.'.$festival['key']))), 0, 3)) : null,
-            // Beside the heading (the width design): the song on its link card, its opening in four parts to switch,
-            // that card's part lit. The Jewish page has its countdown there instead.
+            // Beside the heading (the width design): the collection's own song, its opening in four parts to switch,
+            // one lit. The Jewish page has its countdown there instead.
             'try' => $festival === null ? self::tryLine($collection) : null,
         ], 200, SongPagesController::edgeHeaders());
     }
 
     /**
-     * The collection's own song to try (LinkCardLanes::SONGS, the one its link card draws), its part as "you", or null
+     * The collection's own song to try (SongCollections::TRY), its part as "you", or null
      * when that song isn't in the library.
      *
      * @return array<string, mixed>|null
      */
     private static function tryLine(string $collection): ?array
     {
-        [$slug, $part] = LinkCardLanes::SONGS[$collection] ?? [null, null];
+        [$slug, $part] = SongCollections::TRY[$collection] ?? [null, null];
         $template = $slug === null ? null : Template::query()->official()->with('currentVersion')->where('slug', $slug)->first();
 
         return $template === null ? null : Landing::line($template, null, $part);

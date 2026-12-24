@@ -70,7 +70,7 @@ final class FlyPageTest extends TestCase
         $this->assertSame(1, substr_count($html, '<h1'));
         // The first way in names no song, so the game starts on its own first one.
         $this->assertMatchesRegularExpression('#href="[^"]*/fly-the-song\?ref=games-page" class="fp-btn fp-btn-ink fp-play"#', $html);
-        $this->assertStringContainsString('icons/og/fly/fly-the-song.png', $html);
+        $this->assertStringContainsString('/icons/og/fly/fly-the-song.jpg?v=', $html);
         $this->assertStringContainsString('/games/fly-the-song</loc>', (string) $this->get('/sitemap.xml')->getContent());
         // On production's two hosts the site's host serves only its own paths.
         $this->assertTrue(Str::is(Hosts::PUBLIC_PATHS, 'games/fly-the-song'), 'the page is missing from Hosts::PUBLIC_PATHS');

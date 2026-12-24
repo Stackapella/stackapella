@@ -66,6 +66,11 @@ test('beta keys: earlier parts are the same song, version and key, never this pa
     const list = [alto, part('s', 'soprano', -3), part('own', 'soprano', 0), part('again', 'alto', 0), { ...part('old', 'bass', -3), template: { id: 'amazing-grace', version: VERSION - 1 } }, { ...part('x', 'tenor', -3), template: { id: 'ode-to-joy', version: VERSION } }, { id: 'clip', kind: 'clip', template: null, partKey: null }];
     assert(JSON.stringify(earlierParts(alto, list)) === JSON.stringify([{ assignmentId: 's', partKey: 'soprano' }]), JSON.stringify(earlierParts(alto, list)));
     assert(earlierParts(alto, undefined).length === 0, 'no list, no earlier parts');
+
+    // F sharp asked for six half steps up and six down is one key: the one in the same octave comes first.
+    const high = part('h', 'alto', 6);
+    const sopranos = earlierParts(high, [high, part('low', 'soprano', -6), part('e', 'soprano', -3), part('up', 'soprano', 6)]).map((p) => p.assignmentId);
+    assert(sopranos.join() === 'up,low', sopranos.join());
 });
 
 test('beta keys: a part asked for in E opens in E, and nothing moves it', () => beta('beta-key', async () => {

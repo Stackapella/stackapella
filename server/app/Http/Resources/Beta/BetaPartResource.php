@@ -9,6 +9,7 @@ use App\Http\Resources\GuideRecording;
 use App\Models\BetaAssignment;
 use App\Models\TemplateGuide;
 use App\Support\Beta\PartStatus;
+use App\Support\Beta\SameNotes;
 use App\Support\Templates\Staging;
 use App\Support\Templates\TemplateRules;
 use Illuminate\Http\Request;
@@ -94,7 +95,8 @@ final class BetaPartResource extends JsonResource
             'style' => self::style($data, (string) $assignment->part_key),
             'status' => PartStatus::of($latest, $this->guides->contains(fn (TemplateGuide $guide): bool => $guide->submission?->beta_assignment_id === $assignment->id), $assignment->askedAgain()),
             'recordable' => Staging::recordable($template, $version),
-            'latestSubmission' => $latest !== null ? BetaSubmissionResource::fields($latest) : null,
+            // A take whose part sings the same in the version recorded now counts as that version's: it's heard with the next part.
+            'latestSubmission' => $latest !== null ? [...BetaSubmissionResource::fields($latest), 'templateVersion' => SameNotes::in($latest, $version) ? $version?->version : $latest->templateVersion?->version] : null,
             // `mine`: this singer's own take, told apart from another singer's on the same part.
             'guides' => $this->guides->map(static fn (TemplateGuide $guide): array => [...GuideRecording::of($guide), 'mine' => $guide->submission?->assignment->beta_singer_id === $assignment->beta_singer_id])->values()->all(),
             // Hillel asked for this part again because the song changed: his note, shown with the retake.

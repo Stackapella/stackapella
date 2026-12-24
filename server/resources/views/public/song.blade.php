@@ -8,9 +8,9 @@
 @extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['pageTitle'])])
 
 @section('head')
-    {{-- How it looks when shared: the song's own card (SongCards) once the server has made it,
-         the landing's until then; both 1200 by 630. --}}
-    @php($image = $meta['image'] ?? \App\Support\Http\Hosts::public('/icons/og-landing.png'))
+    {{-- How it looks when shared: the song's own card (SongCards) once the server has drawn it,
+         home's until then; both 1200 by 630. --}}
+    @php($image = $meta['image'] ?? \App\Support\Sharing\LinkCards::fallback())
     @php($imageAlt = $meta['imageAlt'] ?? __('site.meta.app.default.image_alt'))
     <meta name="description" content="{{ $meta['description'] }}">
     <meta property="og:site_name" content="{{ __('meta.brand') }}">
@@ -150,9 +150,9 @@
             </section>
         @endif
 
-        {{-- Fly the Song with this song, only while the game is open to everyone and can fly it here (App\Support\Templates\FlySong). --}}
+        {{-- Fly the Song's card, on the page of a song it can fly, only while the game is open to everyone and can fly it here (App\Support\Templates\FlySong). --}}
         @if (($flyUrl ?? null) !== null)
-            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('song', null, ['song' => $song['title']], $flyUrl, (bool) ($song['account'] ?? false))])
+            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('song')])
         @endif
 
         {{-- How each part goes: a row a part, its tag, its range on the page's one scale and its guide voice, then where it

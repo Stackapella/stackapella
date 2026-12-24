@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Pages;
 
 use App\Support\Http\Hosts;
-use App\Support\Site\FlyPitch;
 use Closure;
 use Illuminate\Support\Facades\Lang;
 
@@ -49,23 +48,8 @@ final class SongPartPage
     }
 
     /**
-     * Fly the Song's card on a part page (App\Support\Site\FlyPitch), its part named in the line and on the button: the
-     * melody's page says the melody, and a song a guest needs an account for says so. Null once the game isn't open.
-     *
-     * @param  array<string, mixed>  $page  SongParts::page(), with its `fly` (FlySong::part)
-     * @return array{family: string, title: string, line: string, go: string, url: string, loop: ?string, film: array{wide: string, tall: string}|null}|null
-     */
-    public static function flyCard(array $page): ?array
-    {
-        $say = self::flySays($page);
-        $fly = (array) $page['fly'];
-        $card = FlyPitch::card('part', 'tool', [], (string) $fly['card'], (bool) $fly['account']);
-
-        return $card === null ? null : [...$card, 'title' => $say('title'), 'go' => $say('go')];
-    }
-
-    /**
-     * The same, for the painting that takes the notes' place once the part has played through (js/public/part-fly.js).
+     * Fly the Song's painting that takes the notes' place once the part has played through (js/public/part-fly.js): this part, and a
+     * song a guest needs an account for says so. The page's card is every page's (App\Support\Site\FlyPitch).
      *
      * @param  array<string, mixed>  $page
      * @return array{title: string, line: string, go: string, back: string}

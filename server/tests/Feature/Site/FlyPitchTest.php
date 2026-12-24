@@ -19,7 +19,8 @@ use Tests\TestCase;
 
 /**
  * Fly the Song's card where new people come in (App\Support\Site\FlyPitch): nowhere until the game is open to everyone, then at
- * most one a page, after what the page is for, with the page's own line; its loop and film only once they're on the site.
+ * most one a page, after what the page is for, with the page's own line, and every one opening the game on Twinkle; the whole film
+ * only on the game's own page, once it's on the site.
  */
 final class FlyPitchTest extends TestCase
 {
@@ -55,15 +56,12 @@ final class FlyPitchTest extends TestCase
         return (string) $this->get($path)->assertOk()->getContent();
     }
 
-    /** The film cut for the site, or none there yet, in a public folder of the test's own: whichever the site has, both are tested. */
-    private function film(bool $there = true): void
+    /** The film cut for the site, in a public folder of the test's own. */
+    private function film(): void
     {
         $this->public = sys_get_temp_dir().'/fly-film-'.bin2hex(random_bytes(4));
         File::ensureDirectoryExists($this->public.'/videos/fly');
         $this->app->usePublicPath($this->public);
-        if (! $there) {
-            return;
-        }
         $files = [];
         foreach ([FlyFilm::LOOP, FlyFilm::WIDE, FlyFilm::TALL] as $name) {
             File::put($this->public.'/videos/fly/'.$name, 'cut '.$name);
@@ -78,7 +76,7 @@ final class FlyPitchTest extends TestCase
         return [
             'a tool' => ['/tools/vocal-range-test', 'tool', 'range', 'data-tool'],
             'a tuner' => ['/tools/guitar-tuner', 'tool', 'strings', 'data-tool'],
-            'a tool with no line of its own' => ['/tools/chord-transposer', 'tool', 'tool', 'data-tool'],
+            'a tool with no line of its own' => ['/tools/chord-transposer', 'tool', 'plane', 'data-tool'],
             'a warm-up' => ['/warmups', 'warmup', 'warmup', 'id="player-h"'],
             'a reference page' => ['/intervals', 'reference', 'reference', 'id="player-h"'],
             'a voice type' => ['/voice-types/alto', 'reference', 'voices', 'id="hear-h"'],
@@ -89,6 +87,8 @@ final class FlyPitchTest extends TestCase
             'an ordinary guide' => ['/guides/what-is-harmony', 'guide', 'guide', 's-prose'],
             'the songs' => ['/songs', 'songs', 'songs', 'id="collections-h"'],
             'beginners' => ['/for/beginners', 'for', 'for', 'id="page-h"'],
+            'a song' => ['/songs/amazing-grace', 'song', 'song', 'data-learn'],
+            "a song's part" => ['/songs/amazing-grace/alto', 'part', 'part', 'data-part-start'],
             'home' => ['/', 'home', 'home', 'id="lnf-h1"'],
         ];
     }
@@ -96,7 +96,6 @@ final class FlyPitchTest extends TestCase
     #[DataProvider('families')]
     public function test_off_nothing_shows_and_on_there_is_one_after_what_the_page_is_for(string $path, string $family, string $line, string $before): void
     {
-        $this->film(there: false);
         $this->fly(false);
         $off = $this->page($path);
         $this->assertStringNotContainsString('fly-pitch', $off);
@@ -106,22 +105,27 @@ final class FlyPitchTest extends TestCase
         $on = $this->page($path);
         $this->assertSame(1, substr_count($on, 'data-fly-pitch='), 'one a page');
         $this->assertStringContainsString('data-fly-pitch="'.$family.'"', $on);
-        $this->assertStringContainsString('<h2 id="fly-pitch-h"'.($family === 'home' ? ' class="lnf-h2"' : '').'>'.e(__('site.fly_pitch.lines.'.$line)).'</h2>', $on);
-        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?ref=fly-'.$family)).'" class="fly-pitch-go" data-fly-pitch-go>', $on);
+        $this->assertStringContainsString('<h2 id="fly-pitch-h">'.e(__('site.fly_pitch.lines.'.$line)).'</h2>', $on);
+        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?ref='.FlyPitch::ref($family))).'" class="fly-pitch-go" data-fly-pitch-go>', $on);
         $this->assertNotFalse(strpos($on, $before), $before);
         $this->assertTrue(strpos($on, $before) < strpos($on, 'data-fly-pitch='), 'what the page is for comes first');
         // The switch adds the card and changes nothing else.
         $this->assertSame(self::plain($off), self::plain((string) preg_replace('#<aside class="fly-pitch.*?</aside>#s', '', $on)));
-        $this->assertStringNotContainsString('data-loop', $on, 'no film on the site yet: the still alone');
+        // The painting waits until it's near, and the page itself asks for no film, no sound and no mic for it.
+        $card = (string) preg_match('#<aside class="fly-pitch.*?</aside>#s', $on, $found) ? $found[0] : '';
+        $this->assertMatchesRegularExpression('#<img src="/icons/fly/pitch-wide\.webp" alt="[^"]+" width="1600" height="655" loading="lazy" decoding="async">#', $card);
+        foreach (['<video', '<audio', 'data-loop', 'song='] as $never) {
+            $this->assertStringNotContainsString($never, $card);
+        }
     }
 
     /** The card's script and what it imports, asked for early in the head. */
     private const EARLY = '#<link rel="modulepreload" href="/js/(public/fly-pitch|public/count|automated)\.js">#';
 
-    /** Without the tools' Play group and the game's own links, which have their tests, the card's script asked for early (PreloadModules), and what differs a request (a drawing's own ids). */
+    /** Without the tools' Play group and the game's own links and a part's painting for its end (PartPageFlyTest), which have their tests, the card's script asked for early (PreloadModules), and what differs a request (a drawing's own ids). */
     private static function plain(string $html): string
     {
-        $html = (string) preg_replace(['#<meta name="csrf-token"[^>]*>#', '#<link rel="stylesheet" href="/css/fly-page\.css.*?</section>#s', '#<a href="/games/fly-the-song"[^>]*>.*?</a>#s', '#<svg.*?</svg>#s', self::EARLY], '', $html);
+        $html = (string) preg_replace(['#<meta name="csrf-token"[^>]*>#', '#<link rel="stylesheet" href="/css/fly-page\.css.*?</section>#s', '#<a href="/games/fly-the-song"[^>]*>.*?</a>#s', '#<svg.*?</svg>#s', '#,"fly":\{[^{}]*\}#', self::EARLY], '', $html);
 
         return (string) preg_replace('#\s+#', '', $html);
     }
@@ -151,31 +155,32 @@ final class FlyPitchTest extends TestCase
         foreach (FlyPitch::FAMILIES as $family) {
             $this->assertContains('fly_pitch_shown:'.$family, (array) config('counts.kinds'));
             $this->assertContains('fly_pitch_tap:'.$family, (array) config('counts.kinds'));
-            if (! in_array($family, ['part', 'song'], true)) { // their links carry FlySong's own
-                $this->assertContains(FlyPitch::ref($family), (array) config('counts.sources'));
-            }
+            $this->assertContains(FlyPitch::ref($family), (array) config('counts.sources'));
         }
         $this->assertContains('fly_pitch_film', (array) config('counts.kinds'));
     }
 
-    public function test_once_the_film_is_on_the_site_every_card_has_its_loop_and_only_the_home_page_and_the_games_own_offer_it_whole(): void
+    public function test_each_word_of_the_line_has_its_place_and_is_only_for_the_eye(): void
+    {
+        $this->fly();
+        $page = $this->page('/tools/vocal-range-test');
+        $this->assertSame(['Twinkle,', 'twinkle,', 'little', 'star'], explode(' ', __('site.fly_pitch.sung')));
+        $this->assertSame(4, substr_count($page, 'data-fly-pitch-word='));
+        $this->assertMatchesRegularExpression('#<p class="fly-pitch-sung" aria-hidden="true">#', $page);
+        $this->assertStringContainsString('<canvas data-fly-pitch-canvas aria-hidden="true">', $page);
+        $this->assertMatchesRegularExpression('#data-fly-pitch-pause aria-label="[^"]+" hidden>#', $page);
+    }
+
+    public function test_the_whole_film_is_on_the_games_own_page_once_its_on_the_site(): void
     {
         $this->fly();
         $this->film();
         $version = FlyFilm::version();
-
-        $tool = $this->page('/tools/vocal-range-test');
-        $this->assertStringContainsString('data-loop="/videos/fly/loop.mp4?v='.$version.'"', $tool);
-        $this->assertStringContainsString('data-fly-pitch-pause', $tool);
-        $this->assertStringNotContainsString('<video', $tool, 'the page itself asks for no film');
-        $this->assertStringNotContainsString('data-fly-pitch-film', $tool);
-
-        $home = $this->page('/');
-        $this->assertStringContainsString('data-fly-pitch-film data-tall="/videos/fly/film-tall.mp4?v='.$version.'"', $home);
         $game = $this->page('/games/fly-the-song');
         $this->assertStringContainsString('data-wide="/videos/fly/film-wide.mp4?v='.$version.'"', $game);
         $this->assertStringContainsString('/icons/fly/film-wide.webp', $game);
         $this->assertStringNotContainsString('clip-wide.mp4', $game);
+        $this->assertStringNotContainsString('/videos/fly/', $this->page('/'), 'no other page asks for it');
     }
 
     public function test_the_film_comes_from_the_landing_films_own_host_and_its_upload_is_checked(): void
@@ -200,7 +205,7 @@ final class FlyPitchTest extends TestCase
 
     public function test_its_files_are_light_and_no_film_is_in_git(): void
     {
-        foreach (['pitch.avif' => 40, 'pitch.webp' => 40, 'film-wide.webp' => 80, 'film-tall.webp' => 80] as $name => $most) {
+        foreach (['pitch-wide.avif' => 56, 'pitch-wide.webp' => 64, 'pitch-tall.avif' => 28, 'pitch-tall.webp' => 32, 'pitch-ring.webp' => 14, 'pitch-ring-gold.webp' => 14, 'film-wide.webp' => 80, 'film-tall.webp' => 80] as $name => $most) {
             $this->assertLessThan($most * 1024, (int) filesize(base_path('../web/icons/fly/'.$name)), $name);
         }
         $this->assertStringContainsString('*.mp4', (string) file_get_contents(base_path('public/videos/fly/.gitignore')));

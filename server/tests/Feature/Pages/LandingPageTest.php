@@ -11,6 +11,7 @@ use App\Models\Template;
 use App\Models\TemplateVersion;
 use App\Support\Pages\Landing;
 use App\Support\Pages\MudeoArrival;
+use App\Support\Sharing\LinkCards;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
@@ -113,10 +114,10 @@ final class LandingPageTest extends TestCase
     public function test_the_link_card_and_search_settings(): void
     {
         config(['ops.indexing' => false]);
-        $this->assertFileExists(dirname(base_path()).'/web/icons/og-landing.png');
+        $this->assertFileExists(dirname(base_path()).'/web/icons/og/home.jpg');
 
         $page = $this->get('/')->assertOk();
-        $page->assertSee('<meta property="og:image" content="'.url('/icons/og-landing.png').'">', false);
+        $page->assertSee('<meta property="og:image" content="'.LinkCards::fallback().'">', false);
         $page->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
         $page->assertSee('<link rel="canonical" href="'.rtrim((string) config('app.url'), '/').'/">', false);
         $page->assertHeader('X-Robots-Tag', 'noindex');

@@ -14,10 +14,18 @@ import { guideGain, peakDbfs, rmsDbfs } from './levels.js';
 
 const SENT_RATE = 48000; // a sent take is decoded at this, whatever it was recorded at
 
-/** The other parts asked of this singer in the same song, version and key as `part`: `[{ assignmentId, partKey }]`. */
+/** The same key, whichever octave it was asked for in: F sharp is six half steps up, or six down. */
+const sameKey = (a, b) => ((a ?? 0) - (b ?? 0)) % 12 === 0;
+
+/**
+ * The other parts asked of this singer in the same song, version and key as `part`: `[{ assignmentId, partKey }]`, those
+ * in the very same octave first (of a part asked for in both, the first with a take is heard).
+ */
 export function earlierParts(part, parts) {
+    const away = (p) => ((p.transpose ?? 0) === (part.transpose ?? 0) ? 0 : 1);
     return (parts ?? [])
-        .filter((p) => p.template && p.partKey !== part.partKey && p.template.id === part.template.id && p.template.version === part.template.version && (p.transpose ?? 0) === (part.transpose ?? 0))
+        .filter((p) => p.template && p.partKey !== part.partKey && p.template.id === part.template.id && p.template.version === part.template.version && sameKey(p.transpose, part.transpose))
+        .sort((a, b) => away(a) - away(b))
         .map((p) => ({ assignmentId: p.id, partKey: p.partKey }));
 }
 
@@ -39,7 +47,8 @@ export async function takesHere(project) {
     if (!earlier.length) return found;
     const projects = await db.all('projects');
     for (const { assignmentId, partKey } of earlier) {
-        const theirs = projects.find((p) => p.id !== project.id && p.beta?.assignmentId === assignmentId && p.template?.version === project.template.version && (p.transpose || 0) === (project.transpose || 0));
+        if (found.has(partKey)) continue;
+        const theirs = projects.find((p) => p.id !== project.id && p.beta?.assignmentId === assignmentId && p.template?.version === project.template.version && sameKey(p.transpose, project.transpose));
         const part = theirs && (await db.allBy('parts', 'projectId', theirs.id)).find((p) => p.templatePartKey === partKey && p.frames > 0);
         const samples = part && (await db.getAudio(part.id));
         if (samples?.length) found.set(partKey, asVoice(`here:${part.takeId ?? part.id}`, alignedTake(samples, part), part.sampleRate));
@@ -69,6 +78,7 @@ export async function takesSent(project, earlier, { here = new Map(), fetchImpl 
         }
     };
     for (const { assignmentId, partKey } of earlier) {
+        if (found.has(partKey)) continue;
         const sent = parts.find((p) => p.id === assignmentId)?.latestSubmission;
         if (sent?.url && sent.templateVersion === project.template.version) await load(partKey, `sent:${sent.id}`, sent.url, 'own');
     }

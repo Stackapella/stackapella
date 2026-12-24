@@ -15,6 +15,7 @@ use App\Support\Pages\MudeoArrival;
 use App\Support\Site\HelpGuide;
 use App\Support\Site\PathPages;
 use App\Support\Site\Prose;
+use App\Support\Site\SiteCards;
 use App\Support\Site\SitePages;
 use App\Support\Site\WhatsNew;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -399,18 +400,6 @@ final class SitePagesTest extends TestCase
         $this->assertSame('[x](https://example.com) [y](//evil.example) [z](javascript:alert(1))', Prose::inline('[x](https://example.com) [y](//evil.example) [z](javascript:alert(1))')->toHtml());
     }
 
-    public function test_each_page_has_its_own_link_card_drawn_from_its_own_words(): void
-    {
-        foreach (SitePages::linkCards() as $card) {
-            $this->assertFileExists(dirname(base_path()).'/web/icons/og/'.$card['key'].'.png', 'Run: cd server && python3 tool/link_cards.py');
-        }
-
-        $this->artisan('app:site:link-cards')->expectsOutputToContain('"key": "features-learn-a-part"')->assertSuccessful();
-
-        $this->get('/features/learn-a-part')->assertSee('<meta property="og:image" content="'.url('/icons/og/features-learn-a-part.png').'">', false);
-        $this->get('/')->assertSee('<meta property="og:image" content="'.url('/icons/og-landing.png').'">', false);
-    }
-
     #[TestWith(['en', '/help/mic'])]
     #[TestWith(['es', '/es/help/mic'])]
     public function test_the_mic_help_page_says_exactly_what_the_apps_mic_dialog_says(string $language, string $path): void
@@ -470,7 +459,7 @@ final class SitePagesTest extends TestCase
         if (view()->exists('site.course') && view()->exists('site.courses')) {
             $this->assertContains('vibrato', SitePages::courses());
             $this->assertContains('/courses/vibrato', SitePages::paths());
-            $this->assertContains('courses-vibrato', array_column(SitePages::linkCards(), 'key'));
+            $this->assertContains('/courses/vibrato', SiteCards::paths());
         } else {
             $this->assertSame([], SitePages::courses());
         }

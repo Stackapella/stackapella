@@ -4,83 +4,60 @@ declare(strict_types=1);
 
 namespace App\Support\Sharing;
 
-use App\Jobs\MakeSongCard;
 use App\Models\Template;
-use App\Services\Sharing\SongCard;
-use App\Support\Http\Hosts;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
+use App\Support\Languages\PartNames;
+use App\Support\Languages\SongWords;
 
 /**
- * Songs' link cards (SongCard), made once and kept on the public media bucket by what they show:
- * the song, its version and the link's wording. A page asks for a card's URL; until it's made (a
- * queued job, a moment) the page gets the landing's card. Only our songs and the library's public
- * ones get a card: a private template's title never goes on a public file.
+ * What a song's link picture says (LinkCard, drawn and kept by LinkCards): its title, what the link is for (`learn` for its
+ * pages, `join` for an invite), and its parts, or on a part's page that part. Only our songs and the library's public ones
+ * get one: a private template's title never goes on a public file.
  */
 final class SongCards
 {
-    public const WORDINGS = ['join', 'listen'];
+    /** Each wording and the small line it puts over the title (site.link_card). */
+    public const WORDINGS = ['learn', 'join'];
 
-    /** Bumped when the card's look changes, so every card is made again. */
-    private const DESIGN = 1;
+    public function __construct(private readonly LinkCards $cards) {}
 
-    private const CACHE = 'public, max-age=31536000, immutable';
+    /** @param string|null $part the part's key, on that part's own page */
+    public function url(Template $template, string $wording, ?string $part = null): string
+    {
+        $card = self::card($template, $wording, $part);
 
-    public function __construct(private readonly SongCard $card) {}
+        return $card === null ? LinkCards::fallback() : $this->cards->url($card);
+    }
 
-    public function url(Template $template, string $wording): string
+    public static function card(Template $template, string $wording, ?string $part = null): ?LinkCard
     {
         if (! self::shows($template) || ! in_array($wording, self::WORDINGS, true)) {
-            return self::fallback();
+            return null;
         }
 
-        $key = $this->key($template, $wording);
+        $parts = array_values(array_filter((array) ($template->currentVersion?->data['parts'] ?? []), 'is_array'));
+        $title = SongWords::title((string) $template->title, (string) $template->slug);
 
-        if (Cache::get('song-card:'.$key) === true) {
-            return Storage::disk('media')->url($key);
-        }
-
-        // Asked for once while it's being made, however many pages ask meanwhile.
-        if (Cache::add('song-card-making:'.$key, true, now()->addMinutes(10))) {
-            MakeSongCard::dispatch($template->id, $wording);
-        }
-
-        return self::fallback();
+        return new LinkCard('sunset', (string) __('site.link_card.'.$wording), $title, self::line($parts, $part));
     }
 
     /**
-     * Make the card (again, if it's there already: the same bytes), and remember it's there.
+     * @param  list<array<mixed>>  $parts
      */
-    public function make(Template $template, string $wording): void
+    private static function line(array $parts, ?string $key): string
     {
-        if (! self::shows($template) || ! in_array($wording, self::WORDINGS, true)) {
-            return;
+        foreach ($parts as $part) {
+            if ($key !== null && ($part['key'] ?? null) === $key) {
+                $name = mb_strtolower(PartNames::name($key, (string) ($part['name'] ?? $key)));
+
+                return (string) __(($part['melody'] ?? false) === true ? 'site.link_card.melody' : 'site.link_card.part', ['part' => $name]);
+            }
         }
 
-        $key = $this->key($template, $wording);
-        $parts = count((array) ($template->currentVersion?->data['parts'] ?? []));
-        $png = $this->card->render((string) __('site.meta.app.card.'.$wording), $template->title, $parts > 1 ? (string) __('sharing.song_card.parts', ['count' => $parts]) : '');
-        Storage::disk('media')->put($key, $png, ['visibility' => 'public', 'ContentType' => 'image/png', 'CacheControl' => self::CACHE]);
-        Cache::forever('song-card:'.$key, true);
-        Cache::forget('song-card-making:'.$key);
-    }
-
-    /** The landing's card, while a song's is made or for a song that gets none. */
-    public static function fallback(): string
-    {
-        return Hosts::public('/icons/og-landing.png');
+        return count($parts) > 1 ? (string) __('sharing.song_card.parts', ['count' => count($parts)]) : '';
     }
 
     private static function shows(Template $template): bool
     {
         return $template->deleted_at === null && ($template->isOfficial() || ($template->isPublic() && $template->hidden_at === null && $template->held_at === null));
-    }
-
-    /** By what the card shows, so a new title, version or wording is a new file (no stale CDN copy). */
-    private function key(Template $template, string $wording): string
-    {
-        $version = (int) ($template->currentVersion->version ?? 0);
-
-        return 'cards/songs/'.substr(hash('sha256', implode('|', [self::DESIGN, $template->id, $version, $wording, $template->title, app()->getLocale()])), 0, 24).'.png';
     }
 }

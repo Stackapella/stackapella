@@ -11,6 +11,7 @@ use App\Models\Template;
 use App\Support\Http\Hosts;
 use App\Support\Languages\PartNames;
 use App\Support\Languages\SongWords;
+use App\Support\Sharing\LinkCards;
 use App\Support\Sharing\SongCards;
 use Illuminate\Http\Request;
 
@@ -66,7 +67,7 @@ final class AppMeta
         $meta = [
             'title' => (string) __('site.meta.app.fly.title'),
             'description' => (string) __('site.meta.app.fly.description'),
-            'image' => self::flyCard('fly-the-song') ?? SongCards::fallback(),
+            'image' => self::flyCard('fly-the-song') ?? LinkCards::fallback(),
             'imageAlt' => (string) __('site.meta.app.fly.image_alt'),
             'url' => $base,
         ];
@@ -108,10 +109,10 @@ final class AppMeta
         return [...$meta, 'pageTitle' => $meta['title'].' · Stackapella', 'canonical' => $base, 'themeColor' => self::FLY_THEME, 'robots' => 'noindex'];
     }
 
-    /** A Fly the Song card (web/icons/og/fly/<name>.png, drawn by `python3 tool/link_cards.py fly`), when it's there. */
+    /** A Fly the Song card (web/icons/og/fly/<name>.jpg, drawn by `python3 tool/link_cards.py ready`), when it's there. */
     private static function flyCard(string $name): ?string
     {
-        return is_file(dirname(base_path()).'/web/icons/og/fly/'.$name.'.png') ? Hosts::public('/icons/og/fly/'.$name.'.png') : null;
+        return LinkCards::ready('fly/'.$name);
     }
 
     /**
@@ -161,7 +162,7 @@ final class AppMeta
         return [
             'title' => (string) __('site.meta.app.'.$page.'.title'),
             'description' => (string) __('site.meta.app.'.$page.'.description'),
-            'image' => SongCards::fallback(),
+            'image' => LinkCards::fallback(),
             'imageAlt' => (string) __('site.meta.app.default.image_alt'),
         ];
     }

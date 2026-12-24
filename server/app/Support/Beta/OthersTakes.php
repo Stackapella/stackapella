@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Two hired singers on one song (Hillel, 2026-12-22, of the tenor and bass: "to sing with"): what another was asked to sing
- * in the same song, version and key is heard while this one records, once it's accepted.
+ * in the same song, notes and key (SameNotes) is heard while this one records, once it's accepted.
  *
  * Only what the singers' agreement already covers: an accepted take, used as a guide voice in the app. Never one still
  * waiting, and never to or from a volunteer, or someone whose link was ended or who was forgotten. It's for a part in
@@ -41,13 +41,13 @@ final readonly class OthersTakes
         }
 
         return new self(BetaSubmission::query()
-            ->with('assignment')
+            ->with(['assignment', 'templateVersion'])
             ->where('status', SubmissionStatus::Accepted)
             ->where('master_key', '!=', '')
-            ->whereIn('template_version_id', $asked->map(static fn (BetaAssignment $a): ?int => $a->template?->recordingVersion()?->id)->filter()->unique()->values())
             ->whereHas('assignment', static fn (Builder $query) => $query
                 ->where('beta_singer_id', '!=', $singer->id)
-                ->whereIn('transpose', $asked->pluck('transpose')->unique()->values())
+                ->whereIn('template_id', $asked->pluck('template_id')->unique()->values())
+                ->whereIn('transpose', $asked->pluck('transpose')->flatMap(static fn (int $by): array => [$by - 12, $by, $by + 12])->unique()->values())
                 ->whereNull('chosen_at')
                 ->whereHas('singer', static fn (Builder $by) => $by->where('volunteer', false)->whereNull('revoked_at')->whereNull('forgotten_at')))
             ->orderByDesc('reviewed_at')
@@ -66,15 +66,16 @@ final readonly class OthersTakes
             return [];
         }
 
-        $version = $assignment->template?->recordingVersion()?->id;
+        $version = $assignment->template?->recordingVersion();
         $heard = [];
 
-        foreach ($this->takes as $take) {
+        // One in this very octave before one an octave away.
+        foreach ($this->takes->sortBy(static fn (BetaSubmission $take): int => $take->assignment->transpose === $assignment->transpose ? 0 : 1) as $take) {
             $theirs = $take->assignment;
             $part = (string) $theirs->part_key;
 
             // Newest accepted first, so the first of a part is the one.
-            if ($take->template_version_id !== $version || $theirs->template_id !== $assignment->template_id || $theirs->transpose !== $assignment->transpose || $part === $assignment->part_key || in_array($part, array_column($heard, 'partKey'), true)) {
+            if ($theirs->template_id !== $assignment->template_id || ! SameNotes::sameKey($theirs->transpose, $assignment->transpose) || ! SameNotes::in($take, $version) || $part === $assignment->part_key || in_array($part, array_column($heard, 'partKey'), true)) {
                 continue;
             }
 

@@ -544,7 +544,9 @@ def home(f):
     foot = f.js("[...document.querySelectorAll('.lnf-foot-wrap footer a')].map((a) => [a.textContent.trim() || a.getAttribute('aria-label'), Math.round(a.getBoundingClientRect().height)])")
     assert len(foot) >= 20 and all(name for name, _ in foot), f"the site's footer, with its links: {len(foot)}"
     assert f.js("getComputedStyle(document.querySelector('.lnf-foot-wrap .s-foot-cols')).display") == "grid", "the footer is dressed by the page's sheet"
-    assert f.js("(() => { const hat = document.querySelector('.lnf-logo .s-hat'); return !!hat && hat.hasAttribute('hidden') && getComputedStyle(hat).display === 'none'; })()"), "the mark's hat waits for Christmas"
+    # Worn on Christmas Eve and Christmas Day by the visitor's own calendar (js/public/season.js), hidden the rest of the year.
+    hat = f.js("(async () => { const hat = document.querySelector('.lnf-logo .s-hat'); return [(await import('/js/public/season.js')).hatDay(), !!hat && !hat.hasAttribute('hidden') && getComputedStyle(hat).display !== 'none', !!hat]; })()")
+    assert hat[2] and hat[0] == hat[1], f"the mark's hat is on at Christmas only: [a hat day, worn, there] {hat}"
     # The Start links are the funnel's: each says it was a Start press.
     starts = f.js("[...document.querySelectorAll('[data-funnel-start]')].map((a) => a.getAttribute('href'))")
     assert len(starts) == 4 and all("1-comfortable" in href and "from=start" in href for href in starts), f"the Start links are marked: {starts}"

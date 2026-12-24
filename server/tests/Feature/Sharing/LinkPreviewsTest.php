@@ -5,24 +5,22 @@ declare(strict_types=1);
 namespace Tests\Feature\Sharing;
 
 use App\Actions\Templates\SyncOfficialTemplates;
-use App\Jobs\MakeSongCard;
+use App\Jobs\MakeLinkCard;
 use App\Models\Group;
 use App\Models\Project;
 use App\Models\ProjectInvite;
-use App\Models\Template;
 use App\Models\User;
-use App\Support\Sharing\SongCards;
+use App\Support\Sharing\LinkCards;
 use App\Support\Web\AppMeta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * What an app link shows when it's pasted into a chat (AppMeta, SongCards): read by Slack,
+ * What an app link shows when it's pasted into a chat (AppMeta, LinkCards): read by Slack,
  * WhatsApp, iMessage, X and Facebook with no cookie, no beta pass and no script. An invite names the
  * song and the part, never who sent it.
  */
@@ -31,7 +29,7 @@ final class LinkPreviewsTest extends TestCase
     use RefreshDatabase;
 
     /** The cards themselves are what's tested here (TestCase fakes their job everywhere else). */
-    protected bool $makesSongCards = true;
+    protected bool $drawsLinkCards = true;
 
     private const SLACK = 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)';
 
@@ -70,40 +68,11 @@ final class LinkPreviewsTest extends TestCase
         $this->assertStringNotContainsString('Rivka', $html);
         $this->assertStringNotContainsString('Mum turns sixty', $html);
 
-        // The song's card is made once, and the landing's stands in meanwhile.
-        $this->assertSame(SongCards::fallback(), $this->og($html, 'og:image'));
-        Queue::assertPushed(MakeSongCard::class, 1);
+        // The song's card is asked for once, and home's stands in meanwhile.
+        $this->assertSame(LinkCards::fallback(), $this->og($html, 'og:image'));
+        Queue::assertPushed(MakeLinkCard::class, 1);
         $this->get('/join/'.$token);
-        Queue::assertPushed(MakeSongCard::class, 1);
-    }
-
-    public function test_a_song_card_is_a_png_anyone_can_load_and_only_our_songs_and_public_ones_get_one(): void
-    {
-        Storage::fake('media');
-        app(SyncOfficialTemplates::class)->handle();
-        $song = Template::query()->official()->with('currentVersion')->where('slug', 'amazing-grace')->firstOrFail();
-        $cards = app(SongCards::class);
-
-        $cards->make($song, 'join');
-        $url = $cards->url($song, 'join');
-        $this->assertNotSame(SongCards::fallback(), $url);
-        $key = Str::after($url, '/cards/');
-        $png = (string) Storage::disk('media')->get('cards/'.$key);
-        $this->assertSame("\x89PNG", substr($png, 0, 4));
-        $size = getimagesizefromstring($png);
-        $this->assertNotFalse($size);
-        $this->assertSame([1200, 630, 'image/png'], [$size[0], $size[1], $size['mime']]);
-
-        // A different wording is its own card; a private template's title never goes on one.
-        $this->assertNotSame($url, (function () use ($cards, $song): string {
-            $cards->make($song, 'listen');
-
-            return $cards->url($song, 'listen');
-        })());
-        Queue::fake();
-        $private = Template::factory()->create(['owner_id' => User::factory()->create()->id, 'visibility' => 'private']);
-        $this->assertSame(SongCards::fallback(), $cards->url($private, 'join'));
-        Queue::assertNothingPushed();
+        Queue::assertPushed(MakeLinkCard::class, 1);
     }
 
     public function test_their_own_song_and_a_choir_say_what_the_link_is_for(): void
@@ -134,7 +103,7 @@ final class LinkPreviewsTest extends TestCase
         $html = (string) $this->withHeader('User-Agent', self::SLACK)->get('/fly-the-song?ref=x')->assertOk()->getContent();
         $this->assertSame(__('site.meta.app.fly.title'), $this->og($html, 'og:title'));
         $this->assertSame(__('site.meta.app.fly.description'), $this->og($html, 'description'));
-        $this->assertSame('https://stackapella.test/icons/og/fly/fly-the-song.png', $this->og($html, 'og:image'));
+        $this->assertSame(LinkCards::ready('fly/fly-the-song'), $this->og($html, 'og:image'));
         $this->assertSame('https://stackapella.test/fly-the-song', $this->og($html, 'og:url'));
         $this->assertSame('noindex', $this->og($html, 'robots'));
         $this->assertStringContainsString('<link rel="canonical" href="https://stackapella.test/fly-the-song">', $html);
@@ -147,16 +116,18 @@ final class LinkPreviewsTest extends TestCase
         // A harmony path's link names the song and the part, with its own card; the canonical stays the game's.
         $alto = (string) $this->get('/fly-the-song?song=amazing-grace&part=alto')->getContent();
         $this->assertSame("Fly Amazing Grace's alto", $this->og($alto, 'og:title'));
-        $this->assertSame('https://stackapella.test/icons/og/fly/amazing-grace-alto.png', $this->og($alto, 'og:image'));
+        $this->assertSame(LinkCards::ready('fly/amazing-grace-alto'), $this->og($alto, 'og:image'));
         $this->assertSame('https://stackapella.test/fly-the-song?song=amazing-grace&part=alto', $this->og($alto, 'og:url'));
         $this->assertStringContainsString('<link rel="canonical" href="https://stackapella.test/fly-the-song">', $alto);
 
+        $this->assertStringContainsString('/icons/og/fly/amazing-grace-alto.jpg?v=', (string) $this->og($alto, 'og:image'));
+
         // The part that carries the tune is the song's own link; a song with no card drawn yet shows the game's.
         $this->assertSame('Fly Amazing Grace', $this->og((string) $this->get('/fly-the-song?song=amazing-grace&part=soprano')->getContent(), 'og:title'));
-        $this->assertSame('https://stackapella.test/icons/og/fly/amazing-grace.png', $this->og((string) $this->get('/fly-the-song?song=amazing-grace')->getContent(), 'og:image'));
+        $this->assertSame(LinkCards::ready('fly/amazing-grace'), $this->og((string) $this->get('/fly-the-song?song=amazing-grace')->getContent(), 'og:image'));
         $night = (string) $this->get('/fly-the-song?song=silent-night&part=alto')->getContent();
         $this->assertSame("Fly Silent Night's alto", $this->og($night, 'og:title'));
-        $this->assertSame('https://stackapella.test/icons/og/fly/fly-the-song.png', $this->og($night, 'og:image'));
+        $this->assertSame(LinkCards::ready('fly/fly-the-song'), $this->og($night, 'og:image'));
 
         // A song that isn't in the library, or a made-up address, is the game's own; nothing of it is echoed back.
         $odd = (string) $this->get('/fly-the-song?song=%3Cscript%3E&part=alto')->getContent();

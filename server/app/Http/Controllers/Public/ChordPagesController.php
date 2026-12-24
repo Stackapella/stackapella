@@ -33,6 +33,6 @@ final class ChordPagesController extends Controller
 
         $page['withheld'] = $rights->wordsWithheld($template, $country);
 
-        return response()->view(ChordPages::VIEW, ['chordPage' => $page, 'image' => $cards->url($template, 'join')], 200, SongPagesController::headersFor($template));
+        return response()->view(ChordPages::VIEW, ['chordPage' => $page, 'image' => $cards->url($template, 'learn')], 200, SongPagesController::headersFor($template));
     }
 }
