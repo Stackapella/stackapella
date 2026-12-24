@@ -1,13 +1,13 @@
-// When a voice off its note is told the way in Fly the Song, and when it isn't (docs/design-rules.md, "A sign helps, and then it's gone"; Hillel,
-// 2026-12-22, of the signs: "nice, i like the signs providing feedback to help you sing better"). The picture paints it (flight-way.js) and a screen reader
-// hears "Higher" or "Lower" (components/flight-height.js), both by this one rule. Pure: no page, no clock.
+// When a voice off its note is told the way in Fly the Song, and when it isn't (docs/design-rules.md, "The plane says sharp or flat, and nothing else does"; Hillel,
+// 2026-12-22, of the signs: "nice, i like the signs providing feedback to help you sing better"). A screen reader hears "Higher"
+// or "Lower" by it (components/flight-height.js); in the picture the plane says it itself, by where it is in its ring (flight-middle.js). Pure: no page, no clock.
 //
 //   const sign = flightSign()
 //   sign.at(state, course, beat, hold)      once a frame: `{ way: 'higher' | 'lower' }`, or null
 
 import { WAY_SECONDS, wayTo } from './kite-game.js';
 
-export const NEARLY = 0.25; // semitones outside its ring: this close, the picture says it, and a singer nearly there isn't told
+export const NEARLY = 0.25; // semitones outside its ring: this close, a singer nearly there isn't told
 export const SOON = 0.4; // seconds the note must still have to be sung in: a sign there's no time to act on only scolds
 export const ASTRAY = 0.45; // seconds off a note already caught before the way back to it is told
 export const KEEP = 0.4; // a gap in a breathy voice this short keeps the sign up

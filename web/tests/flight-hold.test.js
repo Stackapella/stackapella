@@ -15,7 +15,7 @@ function sung(course, sing, { watched = true, to = course.beats + 1 } = {}) {
     for (let beat = 0; beat < to; beat += 1 / 60) {
         step(state, course, { beat, midi: sing(beat), dt: 1 / 60 });
         if (watched) hold.hear(state, beat, 1 / 60);
-        seen.push({ beat, note: hold.note?.beat ?? null, on: hold.on, grown: hold.grown, ended: hold.ended, way: sign.at(state, course, beat, watched ? hold : null)?.way ?? null });
+        seen.push({ beat, note: hold.note?.beat ?? null, on: hold.on, grown: hold.grown, ended: hold.ended, through: hold.through?.beat ?? null, way: sign.at(state, course, beat, watched ? hold : null)?.way ?? null });
     }
     return { seen, state };
 }
@@ -30,11 +30,30 @@ test('flight hold: caught, a note is alive for as long as it is sung, and always
     assert(ended.length === 1 && ended[0].beat > 4 && ended[0].beat < 4.5 && ended[0].ended.grown > 0.8, 'its end comes once, soon after the voice, with all it had');
 });
 
+test('flight hold: the song moved to their own key at lift-off, a note is held at its height there, and sung there it is in tune', () => {
+    const course = song([[0, 4, 64], [6, 1, 64]]);
+    const hold = flightHold(course); // the scene is built while the first note is hummed
+    Object.assign(course, song([[0, 4, 59], [6, 1, 59]]));
+    const state = flight(course);
+    for (let beat = 0; beat < 2; beat += 1 / 60) {
+        step(state, course, { beat, midi: 59, dt: 1 / 60 });
+        hold.hear(state, beat, 1 / 60);
+    }
+    assert(hold.note && hold.midi === 59 && Math.abs(hold.off) < 0.1 && hold.on > 0.9, `held at ${hold.midi}, off by ${hold.off}, lit ${hold.on}`);
+});
+
 test('flight hold: sung on into a rest it goes on, and letting go early ends it and nothing more', () => {
     const course = song([[0, 1, 64], [4, 1, 64]]);
     assert(at(sung(course, () => 64).seen, 2.4).note === 0, 'on through the rest');
     const early = sung(course, (beat) => (beat < 0.6 ? 64 : null));
     assert(at(early.seen, 1.2).note === null && early.state.rings[0].state === 'through', 'let go, the ring is still caught');
+});
+
+test('flight hold: let go a moment early for a breath, a note was sung through; let go in the middle or off it, not', () => {
+    const course = song([[0, 2, 64], [4, 1, 64]]);
+    const breath = sung(course, (beat) => (beat < 1.5 ? 64 : null)).seen;
+    assert(at(breath, 1.4).through === null && at(breath, 1.8).through === 0 && at(breath, 2.05).through === null, 'till its time is up');
+    for (const [why, sing] of [['in the middle', (beat) => (beat < 0.9 ? 64 : null)], ['off it', (beat) => (beat < 0.6 ? 64 : beat < 1.6 ? 61 : null)]]) assert(sung(course, sing).seen.every(({ through }) => through !== 0), why);
 });
 
 test('flight hold: a voice a little sharp, wavering or with a vibrato is lit too, and one a tone off is not', () => {

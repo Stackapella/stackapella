@@ -165,7 +165,7 @@ def journey(f):
         f.run("document.querySelector('[data-play]').click()")
         f.wait(f"{PHASE} === 'playing' && {AT} > 0.2", what="the voice")
         f.wait(f"{AT} > 7", timeout=20, what="a phrase of it")
-        assert f.js("document.querySelector('[data-words] [data-word=now]')?.offsetWidth > 0"), "the word being sung, at the foot"
+        assert f.js("document.querySelector('[data-words] [data-word=now]')?.offsetWidth > 0"), "the word being sung"
         f.shot("flying")
         f.run("document.querySelector('[data-toggle]').click()")
         f.wait(f"{PHASE} === 'paused'", what="held")

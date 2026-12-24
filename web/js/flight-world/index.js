@@ -45,6 +45,7 @@ import { mixNoise, noiseTexture, pigment } from './paint.js';
 import { beside } from './passes.js';
 import { paperPass, washPass, wetPass } from './paper.js';
 import { LANDS, NATURE, seasoned } from './places.js';
+import { lineLights } from './line-lights.js';
 import { ALONE, northernLights } from './northern.js';
 import { openingFor } from './opening.js';
 import { greatRange } from './range.js';
@@ -157,6 +158,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     yield;
     const waits = lights ? ALONE : stage.waits; // how much longer the night is, for them
     const north = lights || stage.moments.some(({ name }) => name === 'northern') ? northernLights(U, { course, bake, keep, still, phone, film: lights, aspect, seed, light: LIGHT + waits }) : null;
+    const lines = lineLights(scene, U, { course, bake, keep, still, phone, aspect, seed, north: !!north });
     yield;
     const land = ground(scene, U, { lay, course, BEAT, pigments, phone, keep, opening });
     yield;
@@ -308,6 +310,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         grass.update(camera, floor);
         wonder.update({ beat, dt, camera, plane });
         north?.({ beat, dt, dawn: dawning, camera, plane });
+        lines?.({ state, beat, dt, camera, plane, night: U.uNight.value, tier });
         if (today.air?.rain && wonder.bow === null) {
             // A shower goes over, out on the side away from the sun, and has rained itself out before the evening.
             const p = beat / course.beats;

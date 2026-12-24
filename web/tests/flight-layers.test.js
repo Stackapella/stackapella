@@ -1,10 +1,11 @@
 // The singer's own voices over one another (js/flight-layers.js, js/flight-beside.js): which are still there, who leads, and the planes flown beside.
 import { ensemble, planesFor } from '/js/flight-beside.js';
-import { beforeIn, inOrder, levelOf, middleOf, noteOf, overOf, songOf, stackOf } from '/js/flight-layers.js';
+import { beforeIn, inOrder, levelOf, middleOf, noteOf, overOf, ownFlights, songOf, stackOf } from '/js/flight-layers.js';
 import { flightBeside } from '/js/flight-share.js';
 import { courseFrom, flight, step } from '/js/kite-game.js';
 import { flightLine, packLine, ringLetters, RUN_UP, unpackLine } from '/js/flight-line.js';
 import { STEP } from '/js/flight-ears.js';
+import { flightMiddle, ringAt } from '/js/flight-middle.js';
 import { layerLimitReached } from '/js/stores/plan.js';
 import { projects } from '/js/stores/projects.js';
 import { assert, test } from './harness.js';
@@ -63,6 +64,44 @@ test('own voices: every plane is flown as it was, seen together, and its rings a
     assert(ringLetters(beside.state.rings) === 'cccm', ringLetters(beside.state.rings));
     assert(met.setOut(undefined, 1).seen().length === 2, 'the first is flown by whoever leads');
     assert(planesFor(3).map(({ side }) => side).join() === '-1,1,-2', 'the first away from the notes, and one on each side before two on one');
+});
+
+test('own voices: a plane beside is drawn in the middle of its own part\'s rings, however many notes the one that leads has', () => {
+    const line = (key, all, more = {}) => ({ key, name: key, range: { low: 40, high: 80 }, guide: { notes: all.map(([beat, length, pitch]) => ({ beat, length, pitch, lyric: 'la' })) }, ...more });
+    const uneven = { id: 'uneven', tempo: 60, timeSignature: '4/4', chords: [], sections: [{ phrases: [[0, 12]] }], parts: [
+        line('soprano', [[0, 2, 67], [2, 2, 69], [4, 2, 71], [6, 2, 72], [8, 2, 71], [10, 2, 67]], { melody: true }), line('alto', [[0, 4, 60], [4, 8, 62]]), line('bass', [[0, 6, 41], [6, 6, 43]])] };
+    const sings = (key) => {
+        const own = courseFrom(uneven, { line: key });
+        const heard = Array.from({ length: 13 * 60 }, (_, i) => own.notes.find(({ beat, length }) => i / 60 >= beat && i / 60 < beat + length)?.midi ?? null);
+        const ear = flightLine();
+        heard.forEach((midi, i) => ear.hear(i * STEP, midi));
+        return { v: 2, octave: 0, open: null, part: key, fork: null, forks: null, rings: 'c'.repeat(own.notes.length), ...packLine(ear.line) };
+    };
+    for (const [first, second] of [['alto', 'soprano'], ['soprano', 'alto'], ['soprano', 'bass']]) {
+        const met = ensemble(uneven, 0, [sings(first), sings(second)]);
+        const own = courseFrom(uneven, { line: second });
+        const beside = met.setOut(undefined, 1);
+        const middle = flightMiddle({ heightOf: (midi) => midi, unit: 1 });
+        for (let at = 0; at < 11.9; at += 1 / 60) {
+            beside.until(at);
+            const [theirs] = beside.seen();
+            const on = ringAt(theirs, theirs.flies, at);
+            const note = own.notes.find(({ beat, length }) => at < beat + length);
+            assert(on.note.beat === note.beat && on.midi === note.midi + met.lifts[1], `${second} beside ${first} at ${at}: on ${on.midi}, not its own ${note.midi}`);
+            const height = middle.at({ sung: theirs.y, midi: on.midi, note: on.note, reach: on.reach, radius: 1, dt: 1 / 60 });
+            if (at > note.beat + 1) assert(Math.abs(height - on.midi) < 0.05, `${second} beside ${first} at ${at}: in tune, it is drawn at ${height}, its note ${on.midi}`);
+        }
+        assert(ringAt(beside.seen()[0], beside.seen()[0].flies, 12.5) === null, 'and over, it is as high as it is sung');
+    }
+    const free = ensemble(uneven, 0, [sings('alto'), { ...sings('soprano'), part: null, rings: '' }]).setOut(undefined, 1).seen()[0];
+    assert(ringAt(free, free.flies ?? null, 1) === null, 'one sung freely has no rings to be in');
+});
+
+test('own voices: where the music is not ready, the chords under them are sound to play, never a promise of it', async () => {
+    const slow = { ...song, tempo: 2, chords: [{ beat: 0, root: 0, quality: 'maj', bass: null }] }; // too long a song for the music, so the chords play
+    const tune = { ...kept('a', 'soprano'), projectId: 'p' };
+    const voices = await ownFlights(slow, [tune], { but: tune }).voices({ sampleRate: 8000 });
+    assert(voices.length === 1 && voices[0].under && voices[0].samples instanceof Float32Array && voices[0].samples.some(Boolean), `${voices.length} ${voices[0]?.samples?.constructor?.name}`);
 });
 
 test('own voices: what is sent with a share is only what each flight is', () => {

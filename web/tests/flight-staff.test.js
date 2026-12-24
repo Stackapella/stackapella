@@ -70,7 +70,7 @@ test('flight staff: all five lines are in the picture for every tune in the libr
         const frame = frameOf(course);
         const view = viewOf(frame, { width, height, lens });
         const lines = LINES.map((step) => heightIn(view, frame, heightOfStep(course)(step)));
-        assert(lines[4] >= 29.9 && lines[0] <= height - 79 && lines[0] - lines[1] > 24, `${template.id} ${width}: ${lines.map(Math.round)}`);
+        assert(lines[4] >= 29.9 && lines[0] <= height - (height < 500 ? 47 : 79) && lines[0] - lines[1] > 24, `${template.id} ${width}: ${lines.map(Math.round)}`);
     }
 });
 

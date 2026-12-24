@@ -43,10 +43,9 @@ export const CARD = {
     border: '1px solid transparent', borderRadius: '15px', borderImage: "url('/icons/fly/paper-edge.svg') 20 / 20px / 5px round", boxShadow: '0 4px 9px rgba(50, 30, 40, 0.22)',
 };
 
-/** The type's three sizes on a page, in the reader's own text size: a card's heading, the line under it, and the count. */
+/** The type's two sizes on a page, in the reader's own text size: a card's heading and the line under it. The words and their count: flight-words.js. */
 export const HEADING = { fontFamily: HEAD, fontWeight: HEAD_WEIGHT, fontSize: 'min(1.75rem, 10vw)', lineHeight: 1.1, letterSpacing: '0', textTransform: 'none', textShadow: 'none', textWrap: 'balance', overflowWrap: 'anywhere' };
 export const SECOND = { fontFamily: SONG, fontWeight: SONG_WEIGHT, fontSize: '1.1875rem', lineHeight: 1.25, letterSpacing: '0', textTransform: 'none', textShadow: 'none' };
-export const COUNT = { ...HEADING, fontSize: '3rem', lineHeight: 1 };
 
 /** A sheet's outline, `w` by `h` with corners of `r`, cut by hand: out and in by up to a pixel or two at `k` 1 (a video 1080 wide). */
 function outline(w, h, r, k, seed) {

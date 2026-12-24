@@ -94,6 +94,91 @@ test('session: the audio rebuilt under the song (an iPhone\'s mic opening at ano
     }
 });
 
+test('session: Stop while the sound is being made ready keeps it stopped, whatever was about to play', async () => {
+    await freshDatabase();
+    const { engine } = await import('/js/audio.js');
+    const { playFrom, togglePlay, toggleLoop } = await import('/js/stores/session.js');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const rate = () => (engine.sampleRate === 48000 ? 44100 : 48000);
+    // Every way to play that makes the guides ready first: Stop comes while it does, and nothing may sound after.
+    const stoppedMeanwhile = async (what) => {
+        assert(session.starting, `${what}: nothing was being made ready, so this shows nothing`);
+        await stopPlayback();
+        for (const until = performance.now() + 30000; session.starting && performance.now() < until; ) await wait(20);
+        assert(!session.starting, `${what}: still getting ready`);
+        await wait(100);
+        assert(!session.playing && !engine.timeline, `${what}: it started by itself after Stop`);
+    };
+    try {
+        const project = await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4 });
+        await openSession(project.id);
+        practise(session.parts.find((p) => p.templatePartKey === 'alto'));
+        selectPhrase(1);
+        await listenThenRepeat();
+        await engine.rebuild(rate()); // the guides are made again at the new rate, then it plays on
+        await stoppedMeanwhile('listen then repeat, after the audio was rebuilt');
+        listenThenRepeat();
+        await stoppedMeanwhile('listen then repeat');
+        togglePlay();
+        await stoppedMeanwhile('Play');
+        playFrom(2);
+        await stoppedMeanwhile('Play from here');
+        toggleLoop();
+        await stoppedMeanwhile('Loop');
+        // Stop, then Play: only the newest press counts.
+        togglePlay();
+        await stopPlayback();
+        await togglePlay();
+        assert(session.playing && engine.timeline, 'Play after Stop plays');
+        await stopPlayback();
+        // Closed and opened again meanwhile: the last visit's Play never sounds in this one.
+        togglePlay();
+        closeSession();
+        await openSession(project.id);
+        await wait(300);
+        assert(!session.playing && !engine.timeline, 'a Play from before the song was closed sounded');
+        await closeSession();
+    } finally {
+        useDatabase('stackapella-test');
+    }
+});
+
+test('session: Play pressed while a recording gets ready, before or after it, never starts over the take', async () => {
+    await freshDatabase();
+    const { engine, unlock } = await import('/js/audio.js');
+    const { finishRecording, playFrom, startRecording, togglePlay } = await import('/js/stores/session.js');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const ways = { Play: togglePlay, 'Play from here': () => playFrom(2), 'Listen then repeat': listenThenRepeat };
+    try {
+        await unlock();
+        engine.setLoopback(true); // no mic in the tests: what plays is what's recorded
+        const project = await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4 });
+        await openSession(project.id);
+        const alto = session.parts.find((p) => p.templatePartKey === 'alto');
+        practise(alto);
+        selectPhrase(1);
+        for (const [what, play] of Object.entries(ways)) {
+            for (const first of ['Record', 'Play']) {
+                session.rerecordId = alto.id;
+                const pressed = first === 'Record' ? [startRecording({ countIn: true }), play()] : [play(), startRecording({ countIn: true })];
+                await Promise.all(pressed);
+                await wait(50);
+                assert(session.recording && engine.playing?.recording && engine.capture, `${what}, ${first} pressed first: the take was played over`);
+                const { kind } = await finishRecording(); // in the count-in: nothing kept
+                assert(kind === 'short' && !session.recording && !session.playing, `${what}, ${first} pressed first: ${kind}`);
+            }
+        }
+        // And Play plays again after it.
+        await togglePlay();
+        assert(session.playing && engine.timeline && !engine.playing.recording, 'Play after a take plays');
+        await stopPlayback();
+        await closeSession();
+    } finally {
+        engine.setLoopback(false);
+        useDatabase('stackapella-test');
+    }
+});
+
 test('session: a project opened while another is still loading wins, and the first never shows', async () => {
     await freshDatabase();
     try {

@@ -15,6 +15,8 @@
 
 import * as THREE from 'three';
 import { NOISE } from './flight-plane.js';
+import { paintedAt } from './flight-hang.js';
+import { VIOLET } from './flight-notes.js';
 
 const NONE = { flow: 0, tongues: 0, breath: 0, voice: 0, edge: 0 };
 export const MOVES = {
@@ -32,6 +34,8 @@ const LONG = 1; // seconds: a note shorter than this lights and goes, and nothin
 const SLIP = 0.15; // seconds off the note before anything shows
 const EASE = { color: [0.5, 0.1], move: [0.25, 0.25], reach: [0.6, 0.4] }; // seconds: to go, and to come back
 const ENDS = [0.45, 0.45]; // seconds its last paint takes to leave: a short one, and how much more the best of them
+const CLOSED = 0.3; // seconds a ring painted round takes to go: closed is over, so nothing of it stays to be held on to
+const CLOSES = 0.28; // and one let go a moment early is closed first, softly, in this many
 const DRIES = 0.35; // and where it ended off the note
 const PEAK = 0.05; // seconds after the beat a breath is full: before it, it would hurry the singer
 const HELD = 1; // seconds held before a ring of paint leaves it
@@ -55,7 +59,11 @@ export function strengthOf(beat, bar) {
     return at === 0 ? 1 : beats === 4 && at === 2 ? 0.7 : beats % 2 ? 0.45 : 0.4;
 }
 
-export function flightHeld(U, { scene, keep, still = false, moves = 'pick', bar = null }) {
+/**
+ * `round`: how much of it is still to sing, too. The gold is laid round the ring as the note goes by (flight-hang.js, `timeOf`), from the top, and closes as it ends; what's still to
+ * sing is the violet still bare, and it's gone as soon as it's over.
+ */
+export function flightHeld(U, { scene, keep, still = false, moves = 'pick', bar = null, round = false }) {
     const much = still ? NONE : MOVES[moves] ?? MOVES.pick;
     const shape = keep(new THREE.PlaneGeometry(2, 2));
     const make = (i) => {
@@ -63,7 +71,7 @@ export function flightHeld(U, { scene, keep, still = false, moves = 'pick', bar 
             transparent: true, depthWrite: false, // behind the plane, whose own paint is never washed over
             blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
             uniforms: {
-                ...U, uColor: { value: 1 }, uReach: { value: 0 }, uGone: { value: 0 }, uWake: { value: 0 }, uFrom: { value: -1 }, uSeed: { value: i * 0.37 + 0.2 }, uLine: { value: 1 },
+                ...U, uColor: { value: 1 }, uReach: { value: 0 }, uGone: { value: 0 }, uWake: { value: 0 }, uFrom: { value: -1 }, uSeed: { value: i * 0.37 + 0.2 }, uLine: { value: 1 }, uRound: { value: round ? 1 : 0 }, uSpent: { value: 0 }, uBegin: { value: 0 }, uOver: { value: 0 }, // of its time, how much is over; where the stroke starts; and how far it's gone, over
                 uRun: { value: 0 }, uFlow: { value: much.flow }, uEdge: { value: 0 }, uHear: { value: new Float32Array(HEARS) },
                 uBeat: { value: new THREE.Vector4(0, 0, 0, 1) }, // how far through a pulse, how strong it is, how strong the one before, and its seconds
                 uRipple: { value: new THREE.Vector2(1, 0) }, // how far it has gone, and how much of it there is
@@ -72,8 +80,9 @@ export function flightHeld(U, { scene, keep, still = false, moves = 'pick', bar 
             },
             vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy * ${ROOM.toFixed(1)}; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
             fragmentShader: /* glsl */ `
-uniform float uColor, uReach, uGone, uWake, uFrom, uSeed, uLine, uRun, uFlow, uEdge, uNight, uDusk, uHear[${HEARS}]; uniform vec4 uBeat, uNext, uTongue[${TONGUES}]; uniform vec2 uRipple; varying vec2 vAt;
+uniform float uRound, uSpent, uBegin, uOver, uColor, uReach, uGone, uWake, uFrom, uSeed, uLine, uRun, uFlow, uEdge, uNight, uDusk, uHear[${HEARS}]; uniform vec4 uBeat, uNext, uTongue[${TONGUES}]; uniform vec2 uRipple; varying vec2 vAt;
 ${NOISE}
+${VIOLET}
 float breath(float f) { return f < 0.4 ? 0.5 - 0.5 * cos(3.14159 * f / 0.4) : pow(0.5 + 0.5 * cos(3.14159 * (f - 0.4) / 0.6), 1.4); }
 void main() {
     vec2 p = vAt + vec2(0.0, 0.9 * uGone * uGone + 0.25 * uGone) * step(0.001, uGone); // its last paint is left behind and below
@@ -86,7 +95,7 @@ void main() {
     vec3 gold = mix(vec3(0.98, 0.66, 0.08), vec3(1.0, 0.78, 0.36), dark), cream = vec3(1.0, 0.95, 0.74), amber = mix(mix(vec3(0.94, 0.42, 0.1), vec3(0.88, 0.36, 0.2), gilt), vec3(1.0, 0.6, 0.34), uNight), deep = mix(vec3(0.66, 0.28, 0.12), vec3(0.8, 0.44, 0.2), uNight);
     // The gold floods in from where the plane came, round both ways.
     float met = uFrom > 0.0 ? down : 3.14159 - down;
-    float woken = smoothstep(met - 0.35, met + 0.1, uWake * 3.6);
+    float woken = mix(smoothstep(met - 0.35, met + 0.1, uWake * 3.6), smoothstep(0.0, 1.0, uWake), uRound);
 
     // Running: from the nose down either side, never quite alike, quicker further out.
     float along = down * (0.75 + 0.25 * r) * 1.35, over = r * 2.6;
@@ -114,6 +123,33 @@ void main() {
     c = mix(c, deep, smoothstep(0.45, 0.95, abs(across)) * 0.85);
     float line = body * paint * (0.45 + 0.53 * uColor) * uLine * (1.0 - smoothstep(0.0, 0.5, uGone));
     float o = r - 1.0;
+    // Painted round, as a brush does it: from near the top, one stroke a little wider than its start by its end, so it laps itself as it closes. It's loaded where it
+    // is now, broken into bristles at its front, and drier the further back; the wash runs out of it behind. No knob, no even edge: how far it has come is read by its paint.
+    float on = 1.0;
+    if (uRound > 0.0) {
+        float turn = fract(atan(way.x, way.y) / 6.28318 - uBegin + 1.0), sweep = uSpent * 1.07;
+        float laid_ = 0.0, wetness = 0.0, front = 0.0, lit = 0.0;
+        for (int i = 0; i < 2; i++) {
+            float t = turn + float(i), lead = sweep - t;
+            float fat = (0.10 + 0.035 * uReach) * (0.72 + 0.56 * noise(vec2(t * 6.0, uSeed * 7.0))) * mix(0.45, 1.0, smoothstep(0.0, 0.07, t)) * (1.0 + 0.45 * exp(-max(lead, 0.0) * 16.0));
+            float x = (r - 0.955 - 0.085 * t - hand * 0.05) / fat;
+            float hair = noise(vec2(x * 4.5 + uSeed * 5.0, t * 2.2 + uSeed * 3.0));
+            lead -= (hair - 0.35) * 0.07 + 0.035 * x * x; // its front: bristles, the middle ones ahead
+            float there = smoothstep(0.0, 0.012, lead) * step(t, 1.07) * smoothstep(0.0, 0.012, t - 0.03 * hair + 0.012 * x);
+            float load = 0.42 + 0.5 * exp(-max(lead, 0.0) * 5.0) + 0.16 * uColor;
+            float ink = (1.0 - smoothstep(0.72, 1.08, abs(x) + (hair - 0.5) * 0.35)) * smoothstep(0.30, 0.52, hair * 0.55 + load * 0.62) * there;
+            if (ink >= laid_) { laid_ = ink; wetness = exp(-max(lead, 0.0) * 11.0); front = exp(-max(lead, 0.0) * 55.0); lit = (1.0 - smoothstep(0.0, 0.55, abs(x + 0.25))) * hair; }
+        }
+        // Off the note the stroke is still there, as plain, only not gold.
+        vec3 dry = mix(vec3(0.93, 0.86, 0.76), vec3(0.80, 0.76, 0.80), uNight);
+        vec3 fresh = mix(gold, cream, clamp(lit * 1.1 + wetness * 0.55, 0.0, 0.9));
+        fresh = mix(fresh, deep, max(front * 0.75, smoothstep(0.35, 0.05, laid_) * 0.6));
+        vec3 old = mix(dry, deep, max(front * 0.6, smoothstep(0.75, 0.25, laid_) * 0.55));
+        c = mix(c, mix(old, fresh, smoothstep(0.1, 0.7, uColor)), uRound);
+        line = mix(line, laid_ * 0.96 * uLine * (1.0 - smoothstep(0.0, 0.5, uGone)), uRound);
+        float ran = smoothstep(0.02, 0.17, uSpent * 1.05 - turn + 0.03 * (tooth - 0.5)) * mix(smoothstep(-0.01, 0.09, turn + 0.05 * (tooth - 0.5)), 1.0, smoothstep(0.88, 1.0, uSpent)); // the wash comes out behind the brush, not with it
+        on = mix(1.0, max(ran, smoothstep(0.97, 1.0, uSpent)), uRound);
+    }
 
     // And its paint in the wet outside it.
     float reach = uReach * (0.35 + 1.15 * wet) * (1.0 + 0.25 * smoothstep(1.6, 3.0, down) * uFlow) + swell * (0.08 + 0.07 * uReach) * (0.6 + 0.8 * wet);
@@ -154,15 +190,22 @@ void main() {
         wash = mix(wash, mix(cream, amber, smoothstep(0.0, 0.4, o - front * 0.7)), soft);
         laid = laid + soft * 0.6 * (1.0 - laid);
     }
-    laid *= (0.15 + 0.85 * uColor) * (0.75 + 0.25 * uLine);
+    laid *= on * (0.15 + 0.85 * uColor) * (0.75 + 0.25 * uLine);
 
     float alpha = line + laid * (1.0 - line);
     c = (c * line + wash * laid * (1.0 - line)) / max(alpha, 0.001);
     c = mix(mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(1.03, 0.98, 0.98), 0.6), c, 0.3 + 0.7 * uColor);
+    if (uRound > 0.0) {
+        // Still to sing: the ring's own violet, a thin worn line under the paint.
+        float bare = (1.0 - smoothstep(0.030, 0.062, abs(o - hand * 0.06))) * mix(0.45, 0.9, smoothstep(0.3, 0.6, tooth)) * step(uGone, 0.001) * uRound * (1.0 - on * step(0.97, uSpent));
+        c = (c * alpha + mix(violet(vec3(0.337, 0.212, 0.635), uDusk), LILAC, lilac(uNight)) * bare * (1.0 - alpha)) / max(alpha + bare * (1.0 - alpha), 0.001);
+        alpha += bare * (1.0 - alpha);
+        c = mix(c, cream, step(0.001, uGone) * 0.6 * (1.0 - uGone) * uRound);
+    }
     // The next ring is the one to look at as its time comes: the paint gives way all along it.
     float by = abs(length(vAt - uNext.xy) - uNext.z) / uNext.z;
     alpha *= 1.0 - uNext.w * 0.8 * (1.0 - smoothstep(0.16, 0.42, by));
-    alpha *= woken * pow(1.0 - uGone, 1.5) * (1.0 - smoothstep(${(ROOM - 0.5).toFixed(1)}, ${ROOM.toFixed(1)}, length(vAt)));
+    alpha *= (1.0 - uOver) * woken * pow(1.0 - uGone, 1.5) * (1.0 - smoothstep(${(ROOM - 0.5).toFixed(1)}, ${ROOM.toFixed(1)}, length(vAt)));
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(c, alpha);
 }`,
@@ -179,11 +222,13 @@ void main() {
     let turn = 0; // a number from another each time, the same in every showing of a flight
     const dice = () => (turn = (turn * 0.754877666 + 0.569840291) % 1);
 
-    function begin(held, hold, yOf, at) {
-        const y = yOf(hold.midi + hold.sits);
-        Object.assign(held, { note: hold.note, y, age: 0, gone: null, dries: false, slip: 0, color: 1, move: 1, reach: 1, speed: 0, best: 0, beat: null, last: 0, born: 9, side: 1, fuller: 0.5, to: null });
+    function begin(held, hold, yOf, at, pace) {
+        const y = yOf(hold.midi);
+        Object.assign(held, { long: hold.note.length * pace, note: hold.note, y, age: 0, gone: null, dries: false, slip: 0, color: 1, move: 1, reach: 1, speed: 0, best: 0, beat: null, last: 0, born: 9, side: 1, fuller: 0.5, to: null, closes: null });
         const { u } = held;
         u.uFrom.value = at.y >= y ? 1 : -1;
+        u.uSpent.value = u.uOver.value = 0;
+        u.uBegin.value = 0.09 * (dice() - 0.5); // never from quite the same place
         [u.uGone.value, u.uWake.value, u.uLine.value, u.uRun.value, u.uEdge.value] = [0, 0, 1, 0, 0];
         u.uNext.value.w = 0;
         u.uRipple.value.set(1, 0);
@@ -191,10 +236,11 @@ void main() {
         for (const tongue of u.uTongue.value) tongue.set(0, 1, 0, 1);
     }
 
-    function sung(held, hold, { yOf, beat, pace, wave, dt }) {
+    function sung(held, hold, { yOf, beat, pace, wave, time, dt }) {
         const { u } = held;
+        const left = time ? time.left : hold.left;
         const long = hold.note.length * pace >= LONG ? ease((held.age - MOVED[0]) / (MOVED[1] - MOVED[0])) : 0;
-        held.y += (yOf(hold.midi + hold.sits) - held.y) * (1 - Math.exp(-dt / 0.09));
+        held.y += (yOf(hold.midi) - held.y) * (1 - Math.exp(-dt / 0.09));
         // A slip is forgiven; then it slows first, draws in, and dries last.
         held.slip = hold.good < 0.4 ? held.slip + dt : 0;
         const good = held.slip > 0 && held.slip < SLIP ? null : hold.good;
@@ -211,7 +257,14 @@ void main() {
         u.uReach.value = (0.2 + 0.85 * hold.grown) * held.reach * (1 + 0.4 * voice);
         u.uWake.value = still ? 1 : 1 - (1 - clamp((held.age - WAKES) / FLOODS)) ** 3;
         // The next note due, its ring is the one to look at: this one's line goes, and only its light stays with a voice still on it.
-        u.uLine.value = clamp(1 + hold.left / 0.3);
+        u.uLine.value = clamp(1 + left / 0.3);
+        if (round) { // the end is seen coming at the plane too, and a voice that sings on past it isn't lit
+            u.uReach.value *= 0.35 + 0.65 * ease(left / 0.5);
+            u.uOver.value = 1 - ease(1 + left / 0.2);
+            // Where the song is, at once, however late it was caught: the brush never runs to catch up.
+            const spent = paintedAt(time ?? { held: held.long - left, left });
+            u.uSpent.value = still ? Math.ceil(spent * 8 - 0.02) / 8 : spent;
+        }
 
         if (much.breath) {
             const every = beatsApart(pace);
@@ -245,7 +298,7 @@ void main() {
     /** One on its way out, a moment further: false once it's gone. */
     function going(held, dt) {
         const { u } = held;
-        held.gone += dt / (held.dries ? DRIES : ENDS[0] + ENDS[1] * clamp(u.uReach.value));
+        held.gone += dt / (held.dries ? DRIES : round ? CLOSED : ENDS[0] + ENDS[1] * clamp(u.uReach.value));
         if (held.gone >= 1) {
             held.note = null;
             held.mesh.visible = false;
@@ -278,14 +331,18 @@ void main() {
                 place(held, at, facing);
             }
         },
+        at: () => (pair[one].note && pair[one].gone === null ? pair[one].mesh.position : null), // where it's drawn round the plane, while a note is held
         shown: 0, // 0 to 1: how much of its light there is, for the plane's own to give way to
         /** `at` the plane's place, `yOf` heights, `radius` a ring's, `eye` and `facing` the camera's, `next` the ring to come, `pace` seconds a beat, `wave` the ribbon's. */
-        update(hold, { at, yOf, radius, eye, facing, next, beat, pace, wave, dt }) {
-            if (hold.ended && pair[one].note) Object.assign(pair[one], { gone: 0, dries: hold.good < 0.4 });
+        update(hold, { at, yOf, radius, eye, facing, next, beat, pace, wave, time = null, dt }) {
+            if (hold.ended && pair[one].note) {
+                if (round && hold.through === hold.ended.note) pair[one].closes = { from: pair[one].u.uSpent.value, since: 0 };
+                else Object.assign(pair[one], { gone: 0, dries: hold.good < 0.4 });
+            }
             if (hold.note && pair[one].note !== hold.note) {
                 if (pair[one].note && pair[one].gone === null) pair[one].gone = 0;
                 one = 1 - one;
-                begin(pair[one], hold, yOf, at);
+                begin(pair[one], hold, yOf, at, pace);
                 pair[one].wait = 0;
             }
             out.shown = Math.max(0, out.shown - dt / 0.5);
@@ -294,10 +351,15 @@ void main() {
                 mesh.visible = held.note !== null;
                 if (!mesh.visible) return;
                 held.age += dt;
-                if (held.gone !== null) {
+                if (held.closes && held.gone === null) {
+                    const { closes } = held;
+                    closes.since += dt / CLOSES;
+                    u.uSpent.value = still ? 1 : closes.from + (1 - closes.from) * ease(closes.since);
+                    if (closes.since >= 1) held.gone = 0;
+                } else if (held.gone !== null) {
                     if (!going(held, dt)) return;
                 } else if (i === one) {
-                    sung(held, hold, { yOf, beat, pace, wave, dt });
+                    sung(held, hold, { yOf, beat, pace, wave, time, dt });
                     out.shown = 1;
                 }
                 run(held, dt);

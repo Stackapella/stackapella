@@ -13,30 +13,27 @@ test('flight frame: the whole song is in the picture, its lowest note low and it
         const at = (midi) => heightIn(view, frame, heightsOf(song)(midi));
         const pitches = song.notes.map((note) => note.midi);
         const [low, high] = [at(Math.min(...pitches)), at(Math.max(...pitches))];
-        assert(high >= 75.99 && low <= height - (height < 500 ? 96 : 170) + 0.01 && low >= high, `${width} by ${height}: ${high} to ${low}`);
+        assert(high >= 75.99 && low <= height - (height < 500 ? 64 : 170) + 0.01 && low >= high, `${width} by ${height}: ${high} to ${low}`);
         const steps = [60, 62, 64, 65, 67, 69, 71, 72].map(at); // C major
         for (let i = 1; i < 8; i++) assert(Math.abs(steps[i - 1] - steps[i] - (steps[0] - steps[1])) < 1e-9 && steps[0] - steps[1] > 14, `${width} by ${height}: a step is a step, ${steps[0] - steps[1]}`);
         const lines = frame.lines.map((y) => heightIn(view, frame, y));
-        assert(lines[1] >= 29.99 && lines[0] <= height - (height < 500 ? 80 : 118) + 0.01, `${width} by ${height}: the five lines from ${lines[1]} to ${lines[0]}`);
-        assert(view.sinks > low + 10 && view.sinks <= height - (height < 500 ? 80 : 138), 'a voice under the song has somewhere to go, off the words');
+        assert(lines[1] >= 29.99 && lines[0] <= height - (height < 500 ? 48 : 118) + 0.01, `${width} by ${height}: the five lines from ${lines[1]} to ${lines[0]}`);
+        assert(view.sinks > low + 10 && view.sinks <= height - (height < 500 ? 48 : 138), 'a voice under the song has somewhere to go');
         assert(view.distance >= NEAREST - 1e-9, 'never in close-up');
-        const large = viewOf(frame, { width, height, lens, words: 157 }); // a reader's larger words
-        assert(heightIn(large, frame, frame.lines[0]) <= height - 156.99, `${width} by ${height}: the lines are over a larger card of words`);
         const over = viewOf(frame, { width, height, lens, foot: height / 3 });
         const lowest = heightIn(over, frame, heightsOf(song)(Math.min(...pitches)));
-        assert(lowest <= (height * 2) / 3 + 0.01 && over.sinks > lowest + 10 && over.sinks < (height * 2) / 3 + 43, `${width} by ${height}: over a video's words, ${lowest}`);
+        assert(lowest <= (height * 2) / 3 + 0.01 && over.sinks > lowest + 10 && over.sinks < (height * 2) / 3 + 43, `${width} by ${height}: over what's laid along a video's foot, ${lowest}`);
     }
 });
 
-test('flight frame: the lowest ring, as wide as a new singer has it, is over the words on every screen, and the highest note still under Back', () => {
+test('flight frame: the lowest ring, as wide as a new singer has it, is whole on every screen, and the highest note still under Back', () => {
     for (const song of [course(62, 74), course(60, 67, 69, 60), course(55, 76)]) for (const [width, height, lens] of SCREENS) {
-        const words = height < 500 ? 59 : width > 700 ? 89 : 83;
         const open = { ...song, open: WIDEST };
         const frame = frameOf(open);
-        const view = viewOf(frame, { width, height, lens, words });
+        const view = viewOf(frame, { width, height, lens });
         for (const [i, { midi }] of open.notes.entries()) {
             const foot = heightIn(view, frame, heightsOf(open)(midi) - reachOfRing(open, midi, reachOf(open, i, WIDEST)).down);
-            assert(foot <= height - words - 7.99, `${width} by ${height}: ${midi}'s ring ends ${height - foot} px up, the words at ${words}`);
+            assert(foot <= height - 7.99, `${width} by ${height}: ${midi}'s ring ends ${height - foot} px up`);
         }
         assert(heightIn(view, frame, frame.high) >= 75.99, `${width} by ${height}: the highest note`);
     }
@@ -118,8 +115,9 @@ test("flight frame: with a friend's plane there, the two have the room between t
     const [width, start, from, pixels] = [390, 274, 50, 60]; // a phone's, as the picture has them
     const wing = 0.8 * pixels;
     for (const sides of [[-1], [-1, 1], [-1, 1, -2]]) {
-        const { apart, middle } = abreast({ width, height: 844, pixels }, sides, { from, start });
-        assert(sides.length > 1 || apart === 1.45, 'two have all the air they had');
+        const { apart, middle, left, right } = abreast({ width, height: 844, pixels }, sides, { from, start });
+        assert(Math.abs(right - left - (Math.max(0, ...sides) - Math.min(0, ...sides)) * apart - 1.6) < 1e-9 && right - left < 3.3, `the row, wings and all, leaves the words room: ${right - left}`);
+        assert(sides.length > 1 || apart === 1.3, 'two are nearly a wingspan apart');
         for (const x of [165, 195, 235]) { // where the bends take the singer's plane before the lens moves
             const at = x - asideOfGroup({ x, width, start, from, middle: middle * pixels });
             const all = [0, ...sides].map((side) => at + side * apart * pixels);

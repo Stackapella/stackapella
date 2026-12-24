@@ -94,7 +94,7 @@ def quiet_moment(f, caught, what):
 
 def clear_view(f):
     """Nothing is laid over the picture (Hillel, 2026-12-22 and 23): no strip while it's drawn, and no word for a voice off its note,
-    which a screen reader hears and the picture paints (flight-way.js)."""
+    which a screen reader hears; in the picture the plane says it itself (flight-middle.js)."""
     assert not f.js("document.querySelector('[data-flight-height]')"), "a strip over the picture"
     seen = f.js("(() => { const { width, height } = document.querySelector('[data-kite-hint]').getBoundingClientRect(); return [width, height]; })()")
     assert max(seen) <= 1, f"a word over the picture: {seen}"
@@ -159,9 +159,8 @@ def journey(f):
     lift_off(f, "sing-any-note")
     # Measured first and shot later (below): a shot stops the page, and on a busy machine a beat of the count went by inside it.
     f.wait("window.counted.length === 2", what="the count-in's second beat")
-    # Over the way, where the first words to sing by were: it never hides the plane, its first ring or the words.
-    count, words = f.js("['[data-kite-count] > span', '[data-kite-words]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.top / innerHeight, r.bottom / innerHeight] : null; })")
-    assert count[1] <= 0.36 and (not words or count[1] <= words[0]), f"the count's place: {count}, the words {words}"
+    # Written in the picture, over where the first word will be sung (js/flight-words.js; its places are measured in tests/flight-lyrics.test.js).
+    assert f.js("(() => { const c = document.querySelector('[data-kite-words] canvas'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((x, i) => i % 4 === 3 && x > 200); })()"), "nothing is written in the picture in the count-in"
     # The first word is waited for, never marked as sung before anyone sings.
     assert f.js("document.querySelector('[data-kite-words] [data-word]')?.textContent") == "Amazing", "the first words, in the count-in"
     assert f.js("window.countOver || !document.querySelector('[data-word=now]')"), "a word marked as sung in the count-in"
@@ -202,13 +201,13 @@ def journey(f):
     assert len(lands) == 2, f"two flights over the same country: {lands}"
     lift_off(f)
     assert f.js(SING) == 35
-    # Every word is marked once, in its turn, on a card that never changes size.
-    f.run("""window.sung = []; window.cards = new Set(); let was = null; const look = () => { const card = document.querySelector('[data-kite-words] > div'); const now = card?.querySelectorAll('[data-word=now]') ?? [];
+    # Every word is marked once, in its turn, and the picture they're written over never changes size.
+    f.run("""window.sung = []; window.cards = new Set(); let was = null; const look = () => { const card = document.querySelector('[data-kite-words]'); const now = card?.querySelectorAll('[data-word=now]') ?? [];
         if (now.length > 1) sung.push('two at once'); if (now[0] && now[0] !== was) { was = now[0]; sung.push(was.textContent); }
         if (card?.offsetWidth) cards.add(`${card.offsetWidth} x ${card.offsetHeight}`); if (document.querySelector('[data-kite]')) requestAnimationFrame(look); }; look();""")
     f.run("const won = () => { const r = document.querySelector('[data-kite]'); if (r?.dataset.kite === 'done') window.won ??= performance.now(); const told = r?.querySelector('[data-kite-told]'); if (told && document.activeElement === told) window.told ??= told.textContent.trim(); const tally = r?.querySelector('[data-ring-count]'); if (tally) { const n = Number(tally.dataset.ringCount); if (n !== window.tallied?.at(-1)) (window.tallied ??= []).push(n); const b = tally.getBoundingClientRect(); (window.tallyAt ??= new Set()).add(`${b.x} ${b.y} ${b.width} ${b.height}`); } if (r?.querySelector('[data-kite-end]')) return void (window.carded = performance.now()); if (r) requestAnimationFrame(won); }; won();")
     quiet_moment(f, 5, "the first phrase's rings")
-    f.wait("document.querySelector('[data-kite-words] [data-word=now]')", what="the word being sung, under the plane")
+    f.wait("document.querySelector('[data-kite-words] [data-word=now]')", what="the word being sung, on the staff")
     clear_view(f)
     assert f.js("document.querySelector('[data-flight-way]')") is None, "on the notes, nothing tells you a way"
     f.shot("flying")

@@ -1,4 +1,4 @@
-// A flight as a video file (docs/fly-replay-plan.md, step 3): flown once more on a canvas of its own, tall, with the words, the song's name
+// A flight as a video file (docs/fly-replay-plan.md, step 3): flown once more on a canvas of its own, tall, with the words coming in along the staff, the song's name
 // and ours drawn over it, and recorded with its sound by the browser's MediaRecorder. All on this device: nothing is sent, and nothing is
 // heard while it's made. It takes as long as the song. Only MP4, the one file every app takes, and only where the browser has shown it can
 // (filmWorks): some say so and never finish.
@@ -13,7 +13,7 @@ import { soundtrack } from './flight-replay.js';
 import { soundsOf } from './flight-moment-sounds.js';
 import { bellsFor, LIGHT, lightOf, playVictory, victoryOf } from './flight-victory.js';
 import { flightFacesSoon, INK, paperOn, titleOn, UI } from './flight-paper.js';
-import { paintWords, wordsFor } from './flight-words.js';
+import { flightWords, measuring } from './flight-words.js';
 import { bestOf } from './flight-world/wonders/moments.js';
 import { worldFor } from './flight-world/worlds.js';
 import { flight, result } from './kite-game.js';
@@ -33,8 +33,7 @@ const SETTLE_SECONDS = 7; // flown at a frame's own pace before a moment's pictu
 // video's top (a name, tabs, a search, a menu), never over the clef, a sign or a line; and inside what a chat cuts a tall picture to.
 const NAME = { left: 40, top: 252, row: 46, air: 8 };
 const TITLE_SECONDS = 2.6; // the song's name, from the start: gone as the first ring comes near
-const WORDS_AT = 1450; // the words' middle: over what TikTok and Reels lay along the foot
-const FOOT = 660; // and kept under the lowest note, so the plane and its ring are over the words
+const FOOT = 560; // kept under the lowest note, so the plane, its ring and its words are over what TikTok and Reels lay along the foot
 const BITS = { videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000 };
 const QUIET_SECONDS = 5; // a recorder that has given nothing for this long has stopped
 const READY_SECONDS = 30; // for the country to be painted and the sound to be there
@@ -185,7 +184,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         });
         const lost = new Promise((resolve, reject) => sky.addEventListener('webglcontextlost', () => reject(new Error('The picture was lost'))));
         lost.catch(() => stop.abort(new Error('The picture was lost')));
-        const paint = () => brushes.watercolorSceneSoon(sky, course, { phone: touch, touch, still: false, sunrise: true, afar: true, flight: country, friends: planesFor(beside?.planes ?? 0, beside?.order), room: () => ({ left: 0, right: wide * CLEAR_OF_BUTTONS, top: 40, foot: (FOOT * wide) / WIDTH, words: ((HEIGHT - WORDS_AT + 110) * wide) / WIDTH }) }, { signal: stop.signal });
+        const paint = () => brushes.watercolorSceneSoon(sky, course, { phone: touch, touch, still: false, sunrise: true, afar: true, flight: country, friends: planesFor(beside?.planes ?? 0, beside?.order), room: () => ({ left: 0, right: wide * CLEAR_OF_BUTTONS, top: 40, foot: (FOOT * wide) / WIDTH }) }, { signal: stop.signal });
         const cover = await momentAt({ paint, sky, course, octave, line, country, beside, signal: stop.signal });
         given = performance.now(); // the country is painted once more for the song
         const scene = await paint();
@@ -210,7 +209,18 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         flown.hears(heard[0]);
         scene.rest(0, {});
         scene.render();
-        const draw = painter({ g, sky, cover, course, title, game, credit, label, words, taken: scene.framed().taken().map(({ from, to, line }) => ({ from: (from * WIDTH) / wide, to: (to * WIDTH) / wide, line })) });
+        const scale = WIDTH / wide;
+        const sung = words && flightWords(course, { wide: measuring(), dpr: scale });
+        const view = { width: wide, height: HEIGHT / scale, ...scene.framed() };
+        sung?.ready(view); // all of them painted before the first frame
+        /** The words at `beat`, as in the game, and never the count: nobody is about to sing. */
+        const say = sung && ((beat) => {
+            g.save();
+            g.scale(scale, scale);
+            sung.paint(g, sung.look(beat, view, { counts: false }));
+            g.restore();
+        });
+        const draw = painter({ g, sky, cover, title, game, credit, label, say, taken: scene.framed().taken().map(({ from, to, line }) => ({ from: (from * WIDTH) / wide, to: (to * WIDTH) / wide, line })) });
         draw({ beat: -RUN_UP / course.secondsPerBeat, since: 0 });
 
         const film = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
@@ -360,9 +370,8 @@ export async function momentAt({ paint, sky, course, octave, line, country, besi
     }
 }
 
-/** What's drawn on each frame: the sky, filling it (at the very start `cover`, if there is one, washing into it), then the words on the game's paper, the song's name and ours. */
-function painter({ g, sky, cover = null, course, title, game, credit, label, words, taken = [] }) {
-    const sheet = words ? wordsFor(g, course, { width: WIDTH - 180 }) : null;
+/** What's drawn on each frame: the sky, filling it (at the very start `cover`, if there is one, washing into it), then the words (`say`), the song's name and ours. */
+function painter({ g, sky, cover = null, title, game, credit, label, say, taken = [] }) {
     const cards = new Map(); // the title's, by the line under it: written once, then only laid down
     const ours = ['Stackapella', label].filter(Boolean); // a line each: side by side they'd reach the rings
     const slip = 66 + NAME.row * (ours.length - 1); // how tall
@@ -388,8 +397,8 @@ function painter({ g, sky, cover = null, course, title, game, credit, label, wor
         }
         // A moment on the cover has the picture to itself: the name and the words come as it washes away.
         const said = cover ? Math.min(1, since / WASH_SECONDS) : 1;
+        if (say && !ended && (said === 1 || since > WASH_SECONDS / 2)) say(beat); // under the title while that is up
         if (said && since < TITLE_SECONDS) titled(game, top + slip + 34, Math.min(said, TITLE_SECONDS - since));
-        if (sheet && !ended && (said === 1 || since > WASH_SECONDS / 2)) paintWords(g, sheet, beat, { x: WIDTH / 2, top: WORDS_AT - sheet.height / 2 });
         // Under the fireworks and the tune in the stars; gone as the plane comes home, for it may land just there, and the morning is the last picture.
         if (rings && ended < HOME) {
             count ??= countSheet({ said: credit, caught: rings.caught, title, width: WIDTH - 60 });

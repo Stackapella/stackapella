@@ -488,7 +488,7 @@ export function step(state, course, { beat, midi, dt }) {
     } else {
         state.readings = [];
         state.recent = [];
-        // How long a note is held is the singer's own choice (docs/design-rules.md, "A sign helps, and then it's gone"): once its ring is caught the plane glides on.
+        // How long a note is held is the singer's own choice (docs/design-rules.md, "The plane says sharp or flat, and nothing else does"): once its ring is caught the plane glides on.
         const sung = [state.rings[index], state.forks[forkIndex]].some((ring) => ring?.state === 'through');
         const waited = state.begun || course.rules === 1 ? 1 : Math.min(1, Math.max(0, ((beat - firstOf(course)) * course.secondsPerBeat - BREATH.waits) / BREATH.comes));
         if (beat >= startOf(course) && !sung && !inBreath(course, beat)) state.y = Math.max(course.low, state.y - DRIFT * waited * dt);

@@ -352,7 +352,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
              * `within`, `{ seen, from, x }`: it stays between `from` and `x` on the screen (-1 to 1; `seen` the camera's own matrix), the clef's end and where the notes' staff begins. It's towed as ever and only
              * drawn so: what would go past is laid closer and closer to there, as cloth against a pane, never a cut or a stop.
              */
-            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, clear: away = 0, within = null, camera, view = null }) {
+            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, needs = 0, clear: away = 0, within = null, camera, view = null }) {
                 const clear = Math.sign(away);
                 plane.tied(foot);
                 nose.set(0, 0, -0.95).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position);
@@ -360,8 +360,8 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 const shown = (eye.z - foot.z) / Math.max(1, eye.z - nose.z); // the nose, drawn at the tail's own distance
                 const wings = { turn: mesh.rotation.z, high: (nose.y - eye.y) * shown - (foot.y - eye.y) };
                 const side = clear || (pathX(beat + 1.5) > pathX(beat) ? -1 : 1); // the outside of the way's next turn
-                if (still) towed.rest({ foot, wings, eye, side, bend: (back) => pathX(beat - back / BEAT) - pathX(beat) });
-                else towed.step({ foot, wings, eye, side, firm: clear !== 0, room: view ? roomTo(side, view, camera) : Infinity, pull, life: wave?.full ?? 1, whip: drawn.roll.v, time: U.uTime.value, dt });
+                if (still) towed.rest({ foot, wings, eye, side, weight: needs * 1.4, bend: (back) => pathX(beat - back / BEAT) - pathX(beat) });
+                else towed.step({ foot, wings, eye, side, firm: clear !== 0, room: view ? roomTo(side, view, camera) : Infinity, pull, life: wave?.full ?? 1, whip: drawn.roll.v, weight: needs * 1.4, time: U.uTime.value, dt });
                 const at = (i) => links[i].p;
                 // The way from `a` to `b` as it's seen, near `a`'s distance: what comes toward the eye also goes out from the middle of the picture.
                 const seenWay = (ax, ay, az, bx, by, bz) => {
@@ -457,10 +457,17 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 }
                 ribbonGeometry.attributes.position.needsUpdate = true;
                 const { uLength, uGlow } = ribbonMat.uniforms;
-                uLength.value += (caught / 8 - uLength.value) * Math.min(1, dt * 4);
+                uLength.value += (Math.max(caught / 8, needs) - uLength.value) * Math.min(1, dt * 4);
                 uGlow.value += ((glow && !light ? 1 : 0) - uGlow.value) * Math.min(1, dt * 5);
             },
 
+            /** A point of its streamer as it was last drawn, `k` 0 at the plane to 1 at its end, into `at`. */
+            along(k, at) {
+                const x = Math.min(1, Math.max(0, k)) * (dots - 1);
+                const i = Math.min(dots - 2, Math.floor(x));
+                const [a, b] = [drawnAt[i], drawnAt[i + 1]];
+                return at.set(a[0] + (b[0] - a[0]) * (x - i), a[1] + (b[1] - a[1]) * (x - i), a[2] + (b[2] - a[2]) * (x - i));
+            },
             /** Where its streamer is tied, into `at`. */
             tied: (at) => at.set(0, -0.02, 0.42).multiplyScalar(PLANE).applyEuler(mesh.rotation).add(mesh.position),
 

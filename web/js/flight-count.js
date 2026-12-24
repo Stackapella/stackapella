@@ -48,8 +48,8 @@ export function roundNumber(said, most) {
     return { before, after, most };
 }
 
-const COMES = 0.34; // seconds before the first ring opens: the card is there when it does
-const FADES = 0.3;
+const COMES = 0.1; // seconds before the first ring opens: the card comes with it, and says 1. Never a 0 to a singer who has just caught them all
+const FADES = 0.16;
 const RESTS = 0.6; // and the number they came to has this long to be read before the game's end card, which says it again
 
 /** Seconds until the count has been read and what comes after it may come, `since` the song's end by the picture's own clock (null: there's no picture any more). */
@@ -74,7 +74,7 @@ export function countSheet({ said, caught, title = null, width, k = 1, seed = 2 
     return {
         canvas, margin, height, steps,
         at(seconds) {
-            const now = countAt(steps, seconds);
+            const now = countAt(steps, Math.max(seconds, steps[0]?.at ?? seconds));
             g.clearRect(0, 0, canvas.width, canvas.height);
             g.drawImage(written, 0, 0);
             numberOn(g, title ? places.line : places.title, now.n, { ...pressed(now), ink: title ? RED : INK });

@@ -42,5 +42,5 @@ export function lineCourse(course, { from, to }) {
     return { ...course, forks: [], part: null, only: [from, to], starts: course.notes[from].beat, ends: Math.min(course.beats, last.beat + last.length) + GLIDE };
 }
 
-/** Its words alone, for the words' card. */
+/** Its words alone, for who reads them (flight-words.js). */
 export const lineWords = (course) => ({ ...course, notes: course.notes.slice(...course.only), phrases: course.phrases.filter(([a, b]) => b > course.starts && a < course.ends - GLIDE) });

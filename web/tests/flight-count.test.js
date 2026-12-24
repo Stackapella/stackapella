@@ -105,3 +105,15 @@ test('ring count: on a page it is for the eye alone, follows the picture\'s cloc
         host.remove();
     }
 });
+
+test('ring count: the card comes with the first ring and says 1, never a 0 to a singer who caught some', () => {
+    const { at, steps } = countSheet({ said: (n) => `${n} of 24 rings`, caught: 24, width: 600, k: 0.5 });
+    assert(at(steps[0].at - 0.12).alpha === 0 && at(steps[0].at + 0.1).alpha === 1, 'it comes as the first opens');
+    const [early, first] = [steps[0].at - 0.05, steps[0].at + 0.09].map((when) => {
+        const { canvas } = at(when);
+        return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    });
+    let changed = 0;
+    for (let i = 0; i < early.length; i += 4) changed += Math.abs(early[i] - first[i]) > 90 ? 1 : 0;
+    assert(changed < 400, `the same number before it opens as with it: ${changed}`);
+});

@@ -17,7 +17,7 @@ HELD = f"({ROOT}?.dataset.kiteHeld ?? null)"
 BEAT = f"((window.fakeSinger.c.currentTime - Number({ROOT}.dataset.kiteStart)) / Number({ROOT}.dataset.kiteSpb))"  # by the sound's own clock
 SPB = f"Number({ROOT}.dataset.kiteSpb)"
 SIGN = "document.querySelector('[data-flight-held]')"
-STILL = """(() => { const words = document.querySelector('[data-kite-words]')?.innerHTML ?? null; const c = document.querySelector('[data-kite] canvas'); const small = Object.assign(document.createElement('canvas'), { width: 60, height: 60 });
+STILL = """(() => { const words = document.querySelector('[data-kite-words] p')?.innerHTML ?? null; const c = document.querySelector('[data-kite] canvas'); const small = Object.assign(document.createElement('canvas'), { width: 60, height: 60 });
     return JSON.stringify([words, game.measure().picture?.midi ?? null, document.querySelector('[data-kite]').dataset.kiteRingStates, document.querySelector('[data-kite-count]')?.dataset.kiteCount ?? null]); })()"""
 QUIET = "Math.max(...heardNow().samples.slice(-2000).map(Math.abs)) < 1e-4"
 # From the first note at or after that beat on, as SING does it.

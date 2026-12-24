@@ -113,7 +113,7 @@ export function ownFlights(template, stack, { but = null } = {}) {
             sounds ??= Promise.all(beside.map(async (part) => ({ samples: await db.getAudio(part.id), sampleRate: part.sampleRate, at: part.offsetSeconds, by })));
             music ??= await musicUnder(template, { course: met.course, octave: parts[0].flight.octave });
             if (music) return [...(await sounds), music];
-            if (chords?.sampleRate !== ctx.sampleRate) chords = { samples: chordsFor(template, met.course, ctx.sampleRate), sampleRate: ctx.sampleRate, under: true };
+            if (chords?.sampleRate !== ctx.sampleRate) chords = { samples: await chordsFor(template, met.course, ctx.sampleRate), sampleRate: ctx.sampleRate, under: true };
             return [...(await sounds), ...(chords.samples ? [chords] : [])];
         },
     };

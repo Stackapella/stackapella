@@ -1,5 +1,5 @@
 // Real notes on Fly the Song's staff, for who reads music: whoever has chosen the Staff view in Sing (docs/kite-game-plan.md, "The staff"; Hillel,
-// 2026-12-23: "show music notes so sight readers know note length"). Everyone else has bars, and never loads this file.
+// 2026-12-23: "show music notes so sight readers know note length"). Everyone else has the words alone, and never loads this file.
 //
 // A note's values are the sheet music's own (js/musicxml.js): split at the bar lines and tied, dotted quarters in 6/8, triplets with their 3. A syllable
 // that slides has a head for each pitch, close together: on steps this tall a slur would be a slanted line across the staff, and nothing on it slants. The harmony's way is the other voice on the staff: teal, its stems turned the other way.

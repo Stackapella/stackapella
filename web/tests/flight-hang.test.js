@@ -1,7 +1,10 @@
-// A note comes to the tip of its line on its beat, stays there as long as it's sung, and goes when it's over (js/flight-hang.js).
-import { hangsAt } from '/js/flight-hang.js';
+// How long a note is, told round the plane by the one time (js/flight-hang.js, js/flight-held.js); and written notes, which stay at the staff's start while they're sung.
+import * as THREE from 'three';
+import { flightHeld } from '/js/flight-held.js';
+import { hangsAt, paintedAt, timeOf } from '/js/flight-hang.js';
 import { flightNotes } from '/js/flight-notes.js';
 import { staffOf } from '/js/flight-staff.js';
+import { flightWriting } from '/js/flight-written.js';
 import { courseFrom, flight } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
@@ -50,25 +53,58 @@ test('flight, a note that hangs: how much is sung goes evenly from none to all, 
     assert(first(course, 5.1).brief === 1 && first(course, 1).brief === 0, 'quick, and not');
 });
 
-test('flight, a note that hangs, as drawn: still there once it is caught, gold and full by its end, then gone; the staff empty in a rest', () => {
-    const course = song([[0, 2, 60, 'one'], [4, 2, 64, 'two']]);
+test('flight, a note that hangs, as drawn: still there once it is caught, gold while it is held, then gone, and only the next one waits in a rest', () => {
+    const template = { id: 'x', tempo: 60, timeSignature: '4/4', sections: [], parts: [{ key: 'soprano', melody: true, guide: { notes: [{ beat: 0, length: 2, pitch: 60, lyric: 'one' }, { beat: 4, length: 2, pitch: 64, lyric: 'two' }] } }] };
+    const course = courseFrom(template);
     const staff = staffOf(course);
-    const notes = flightNotes({ uTrue: { value: 0 }, uClef: { value: 0 } }, course, { keep: (one) => one, hang: true });
+    const notes = flightNotes({ uTrue: { value: 0 }, uClef: { value: 0 } }, course, { keep: (one) => one, written: flightWriting(template) });
     const state = flight(course);
     const { aLook, aHold } = notes.mesh.geometry.attributes;
-    const bars = () => Array.from({ length: notes.mesh.geometry.drawRange.count / 6 }, (_, i) => i * 4).filter((i) => aLook.getX(i) === 0).map((i) => ({ gold: aHold.getX(i), full: aHold.getY(i), strength: aLook.getY(i) }));
+    const heads = () => Array.from({ length: notes.mesh.geometry.drawRange.count / 6 }, (_, i) => i * 4).filter((i) => aLook.getX(i) === 7 && Math.round(aLook.getW(i)) === 1).map((i) => aHold.getX(i));
     const to = (from, till) => {
         for (let beat = from; beat < till; beat += 1 / 60) {
             if (beat >= 0.3) state.rings[0].state = 'through';
             const on = beat >= 0.3 && beat < 2 ? 1 : 0;
             notes.update({ state, beat, width: 390, height: 844, heightOf: (midi) => 800 - (midi - 50) * 20, levelOf: (step) => 500 - step * 20, staff, hold: on ? { note: course.notes[0], on } : { note: null, on: 0 }, dt: 1 / 60 });
         }
-        return bars();
+        return heads();
     };
     to(-2, 0.2);
-    const held = to(0.2, 1).find((bar) => bar.gold > 0.9);
-    assert(held && Math.abs(held.full - 0.5) < 0.03, `half sung, half gold: ${JSON.stringify(held)}`);
-    assert(to(1, 1.97).some((bar) => bar.gold > 0.95 && bar.full > 0.95), 'full as it goes');
-    const rest = to(1.97, 2.6);
-    assert(rest.length === 1 && rest[0].gold === 0 && rest[0].full === 0, `gone, and only the next one waits: ${JSON.stringify(rest)}`);
+    assert(to(0.2, 1.9).some((gold) => gold > 0.95), 'gold while it is held');
+    assert(notes.heads.length === 2 && notes.heads[0].spent > 0.9 && notes.heads[0].x < notes.heads[1].x, 'and where each is, for the words under them');
+    const rest = to(1.9, 2.6);
+    assert(rest.length > 0 && rest.every((gold) => gold === 0) && notes.heads.length === 1, `gone, and only the next one waits: ${JSON.stringify(rest)}`);
+});
+
+test('flight held: the ring is painted round as its note goes by, closes in the frame the note is gone, and never spins for a short one', () => {
+    const drawn = (long, stops = Infinity) => {
+        const course = song([[0, long, 60], [long + 1, 1, 67]]);
+        const scene = new THREE.Scene();
+        const light = flightHeld({ uNight: { value: 0 }, uDusk: { value: 0 } }, { scene, keep: (one) => one, round: true });
+        const hold = { note: course.notes[0], midi: 60, sits: 0, good: 1, on: 1, held: 0, grown: 0, left: 1, ended: null };
+        const seen = [];
+        for (let frame = 0; frame <= long * 60; frame += 1) {
+            const beat = frame / 60;
+            hold.left = long - beat;
+            hold.ended = null;
+            if (hold.note && beat >= stops) Object.assign(hold, { note: null, ended: { note: course.notes[0] }, through: stops > long * 0.6 ? course.notes[0] : null });
+            light.update(hold, { at: new THREE.Vector3(), yOf: () => 0, radius: 1, eye: new THREE.Vector3(0, 0, 5), facing: new THREE.Quaternion(), next: null, beat, pace: 1, wave: { on: 0, swing: 0, level: null }, time: timeOf(course, 0, beat), dt: 1 / 60 });
+            const u = scene.children.find((one) => one.visible)?.material.uniforms;
+            if (u) seen.push({ spent: u.uSpent.value, color: u.uColor.value, there: timeOf(course, 0, beat).left > 1e-6 });
+        }
+        return seen;
+    };
+    const seen = drawn(2);
+    assert(seen.every(({ spent }, i) => !i || spent >= seen[i - 1].spent) && Math.abs(seen[60].spent - 0.5) < 0.01, 'it goes round with the time, half way at half of it');
+    const closed = seen.findIndex(({ spent }) => spent > 1 - 1e-6);
+    const gone = seen.findIndex(({ there }) => !there);
+    assert(closed === gone && closed === 120, `closed in frame ${closed}, gone in ${gone}`);
+    const quick = drawn(0.6);
+    assert(quick[0].spent > 0.4 && quick.at(-1).spent === 1, `a short one begins with some of it painted: ${quick[0].spent}`);
+    const speed = (all) => Math.max(...all.slice(1).map(({ spent }, i) => spent - all[i].spent)) * 60;
+    assert(speed(quick) < 1 && speed(drawn(0.9)) < 1 && paintedAt({ held: 0, left: 2 }) === 0, `never quicker than once round in a second: ${speed(quick)}`);
+    // Let go a moment early, for a breath: it closes, softly, and only then goes. Let go in the middle, it's left as it is.
+    const early = drawn(2, 1.5);
+    assert(early.at(-1).spent === 1 && early.slice(1).every(({ spent }, i) => spent - early[i].spent < 0.05), 'it closes, and not in one frame');
+    assert(drawn(2, 0.8).at(-1).spent < 0.5, 'and one let go half way does not');
 });

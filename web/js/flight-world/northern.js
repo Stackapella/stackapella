@@ -16,7 +16,7 @@ const AQUA = pigment(0x63bfd8);
 /** How much longer the morning waits for them in the film, in seconds, so they have the sky to themselves. In the game it's `waits` (wonders/rare-house.js), and shorter: the card is there by then. */
 export const ALONE = 6;
 const HELD = 0.18; // how much more of them a held note brings
-const PACE = 0.18; // how fast they move: a fold crosses in five or six seconds
+export const PACE = 0.18; // how fast they move: a fold crosses in five or six seconds
 
 /** The uniforms, dark at first. */
 export function northernUniforms(U) {
@@ -25,12 +25,15 @@ export function northernUniforms(U) {
     U.uNorthSheet ??= { value: null }; // what they're painted on
     U.uNorthWas ??= { value: null }; // the sheet before it,
     U.uNorthMelt ??= { value: 1 }; // and how far the one has melted into the other
+    U.uVeil ??= { value: new THREE.Vector3(0, 0, 0) }; // a line's own light (line-lights.js): 1 when it's that, how far it has opened, and how light the sky is
+    U.uVeilAt ??= { value: new THREE.Vector3(0, 0, 0) }; // where it opens from, across and up, as slopes; and its own seconds
+    U.uVeilVoice ??= { value: new Array(12).fill(0) }; // the voice's wave as it was sung, now first, a twelfth of a second apart
     U.uNorthHow ??= { value: new THREE.Vector3(1, 1, 0) }; // the shape of them (on a wide screen they lie longer and lower; under 0 across, the other way round), and their own clock
 }
 
 /** Put after uMoonlit in the sky (sky.js), and `northern(c, d, much)` lays them over `c`, the way `d` looks: off the sheet they're painted on, with the paper's own grain and edges. */
 export const NORTHERN = /* glsl */ `
-uniform vec4 uNorth, uNorthBy; uniform vec3 uNorthHow; uniform sampler2D uNorthSheet, uNorthWas; uniform float uNorthMelt;
+uniform vec4 uNorth, uNorthBy; uniform vec3 uNorthHow; uniform sampler2D uNorthSheet, uNorthWas; uniform float uNorthMelt; uniform vec3 uVeil, uVeilAt; uniform float uVeilVoice[12];
 // Paint, not light: it covers the blue under it, pooled along the hem and thin at the top. 'much' is how much of it is let through.
 vec3 northern(vec3 c, vec3 d, float much) {
     much *= uNorth.x;
@@ -39,6 +42,17 @@ vec3 northern(vec3 c, vec3 d, float much) {
     float az = d.x / -d.z, e = d.y / -d.z;
     vec4 wet = nz(vec2(az * 0.55 + 0.13, e * 0.5 + t * 0.01));
     az += (wet.r - 0.5) * 0.085 + (nz(vec2(az * 2.3, e * 1.5 + 0.4)).g - 0.5) * 0.018; // it ran a little before it dried
+    float told = 1.0, rim = 0.0;
+    if (uVeil.x > 0.5) {
+        // A line's own: it opens from where it was let go, and the voice runs out through it from there, as it was sung.
+        float s = uVeilAt.z, front = length(vec2(az - uVeilAt.x, (e - uVeilAt.y) * 0.9));
+        float back = clamp(front * 11.0, 0.0, 10.99);
+        float sung = mix(uVeilVoice[int(back)], uVeilVoice[int(back) + 1], fract(back));
+        az += (sung * 0.034 + 0.016 * sin(e * 11.0 - s * 4.2 + az * 5.0) + 0.006 * sin(e * 23.0 - s * 6.1)) * smoothstep(0.0, 0.12, e);
+        front += (wet.g - 0.5) * 0.24 + (nz(vec2(az * 3.1, e * 2.3 + 0.7)).b - 0.5) * 0.06;
+        told = 1.0 - smoothstep(uVeil.y - 0.34, uVeil.y, front);
+        rim = exp(-pow((front - uVeil.y + 0.2) * 7.0, 2.0)) * (1.0 - smoothstep(0.9, 1.3, uVeil.y));
+    }
     az /= uNorthHow.x; e *= uNorthHow.y;
     vec2 on = vec2(0.5 + 0.5 * az / sqrt(1.0 + az * az), e / (e + 0.4));
     vec4 sum = mix(textureLod(uNorthWas, on, 0.0), textureLod(uNorthSheet, on, 0.0), uNorthMelt);
@@ -46,7 +60,8 @@ vec3 northern(vec3 c, vec3 d, float much) {
     vec3 ink = sum.rgb / max(sum.a, 1e-4);
     // How it dried: grain settled in the thick of it, and a bloom here and there where there was more water.
     float grain = nz(d.xy * 5.0 + 0.2).b * 0.6 + nz(d.xy * 11.0).b * 0.4;
-    deep *= (0.72 + 0.56 * grain) * (0.86 + 0.28 * wet.a);
+    deep *= (0.72 + 0.56 * grain) * (0.86 + 0.28 * wet.a) * told * (1.0 + 0.9 * rim) * (1.0 + 2.2 * uVeil.x * uVeil.z); // by day it's paint on a pale sky, and takes more of it
+    ink = mix(ink, mix(vec3(0.80, 1.0, 0.88), vec3(0.62, 0.95, 0.80), uVeil.z), 0.55 * rim); // palest jade where it's opening: gold there, over a night's violet, was a rose
     float cover = (1.0 - exp(-deep)) * min(much * 0.9, 1.0) * smoothstep(0.004, 0.07, d.y);
     cover *= 1.0 - uNorthBy.w * exp(-pow(length(d - uNorthBy.xyz) * 7.0, 2.0)); // the plane and its ring are the clearest things there are
     cover *= mix(1.0, smoothstep(0.055, 0.18, length(d - uMoon)), uMoonlit * (1.0 - smoothstep(0.0, 0.4, turned))); // and the moon keeps its own dark round it, on a night that has one, until the first pink
@@ -56,8 +71,8 @@ vec3 northern(vec3 c, vec3 d, float much) {
 `;
 
 // The sheet: every way you can look ahead, closest set low down, where they hang. `uAs`: their own clock, how near, how tall, how far turned.
-const CURTAINS = /* glsl */ `
-varying vec2 vUv; uniform sampler2D uNoise; uniform vec4 uAs;
+export const CURTAINS = /* glsl */ `
+varying vec2 vUv; uniform sampler2D uNoise; uniform vec4 uAs; uniform vec2 uOwn; // for a line's own light: 1, and how light the sky is
 const int STEPS = 30;
 // Where a curtain hangs, across the valley (as a slope), for how far off it is (in doublings of its height): it winds as a river does, in folds.
 float hangs(float u, float k, float t) {
@@ -96,6 +111,13 @@ void main() {
             ink = mix(ink, vec3(0.38, 0.79, 0.90), smoothstep(0.10, 0.28, q));
             ink = mix(ink, vec3(0.44, 0.49, 0.95), smoothstep(0.24, 0.55, q));
             ink = mix(ink, vec3(0.80, 0.55, 0.90), smoothstep(0.55, 1.15, q));
+            if (uOwn.x > 0.5) {
+                // Never a blush in a line's own, that says something's wrong: gold at the hem, jade, teal, and the violet of the rings; deeper by day, as paint is on a pale sky.
+                ink = mix(mix(vec3(0.94, 0.94, 0.52), vec3(1.0, 0.82, 0.30), uOwn.y), mix(vec3(0.50, 0.95, 0.74), vec3(0.24, 0.80, 0.60), uOwn.y), smoothstep(0.03, 0.14, q));
+                ink = mix(ink, mix(vec3(0.36, 0.80, 0.92), vec3(0.14, 0.66, 0.76), uOwn.y), smoothstep(0.12, 0.32, q));
+                ink = mix(ink, mix(vec3(0.50, 0.50, 0.97), vec3(0.38, 0.44, 0.90), uOwn.y), smoothstep(0.30, 0.62, q));
+                ink = mix(ink, mix(vec3(0.64, 0.52, 0.96), vec3(0.54, 0.42, 0.88), uOwn.y), smoothstep(0.6, 1.15, q));
+            }
             // The morning takes them from the hem up: peach, then rose; the lilac is the last to go.
             ink = mix(ink, mix(vec3(1.0, 0.74, 0.60), vec3(0.98, 0.64, 0.76), smoothstep(0.1, 0.7, q)), smoothstep(0.0, 0.36, turned * 1.5 - q * 0.75));
             sum += vec4(ink * a, a);
@@ -131,11 +153,11 @@ export function lightsAt(course, { beat, after = 0, dawn = 0 }) {
     };
 }
 
-const SHEETS = { film: [1024, 768, 1], wide: [576, 448, 3], phone: [288, 256, 3] }; // across, up, and in how many parts each painting of it is made
+export const SHEETS = { film: [1024, 768, 1], wide: [576, 448, 3], phone: [288, 256, 3] }; // across, up, and in how many parts each painting of it is made
 // They move slowly, so in the game a sheet lasts this long (s), melting into the next while the one after is painted, a part now and a part then: painted every frame they
 // made each one 15 to 20 percent dearer on a phone, and laying them on the sky is only 3. A film has them whole, new every frame.
-const MELTS = 0.4;
-const HANGS = { film: [[7.4], [9.8]], game: [[7.4, 8.5, 9.6, 10.7, 11.8], [9, 9.4, 9.8, 10.2, 10.7]] }; // how they hang as the song ends, on a tall screen and on a wide one: chosen by eye, so no dark between two of them has a shape of its own
+export const MELTS = 0.4;
+export const HANGS = { film: [[7.4], [9.8]], game: [[7.4, 8.5, 9.6, 10.7, 11.8], [9, 9.4, 9.8, 10.2, 10.7]] }; // how they hang as the song ends, on a tall screen and on a wide one: chosen by eye, so no dark between two of them has a shape of its own
 
 /**
  * Lights them: gives the thing to call each frame, once the hour's own light is set. `film`: as fine as they can be; `seed`: the flight's number, for how
@@ -146,7 +168,7 @@ export function northernLights(U, { course, bake, keep, still = false, phone = f
     const sheets = [0, 1, 2].slice(film ? 1 : 0).map(() => bake.sheet(across, up, { fine: true }));
     if (!sheets[0]) return null;
     const as = { value: new THREE.Vector4() };
-    const paint = keep(bake.brush(CURTAINS, { uNoise: U.uNoise, uAs: as }));
+    const paint = keep(bake.brush(CURTAINS, { uNoise: U.uNoise, uAs: as, uOwn: { value: new THREE.Vector2(0, 0) } }));
     const roll = dice(seed ^ 0x6e6f72);
     const hangs = HANGS[film ? 'film' : 'game'][aspect > 1 ? 1 : 0];
     const hung = hangs[Math.floor(roll() * hangs.length)];

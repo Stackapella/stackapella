@@ -2,7 +2,7 @@
 // eyes, and all of every plane and its streamer in the picture, out from under its buttons, however far apart the voices are.
 import * as THREE from 'three';
 import { planesFor, TINTS } from '/js/flight-beside.js';
-import { abreast, asideOfGroup, ceilingAt, distanceOf, frameOf, leaning, shiftOf, staffIn, viewOf } from '/js/flight-frame.js';
+import { abreast, ceilingAt, distanceOf, frameOf, leaning, shiftOf, staffIn, viewOf } from '/js/flight-frame.js';
 import { clefTo, startOf } from '/js/flight-notes.js';
 import { flightPlanes } from '/js/flight-plane.js';
 import { LENS } from '/js/flight-world/passes.js';
@@ -54,12 +54,12 @@ test('planes beside: two, three and four, their voices far apart and past the so
         const frame = frameOf(course);
         for (const [width, height] of SCREENS) for (const count of [1, 2, 3]) {
             const lens = width < height ? LENS.tall : LENS.wide;
-            const view = viewOf(frame, { width, height, lens, top: 76, words: height < 500 ? 59 : width > 700 ? 89 : 83 });
+            const view = viewOf(frame, { width, height, lens, top: 76 });
             const buttons = [{ left: 0, right: 60, bottom: 56 }, { left: width - 112, right: width, bottom: 56 }];
             view.corners = [{ left: 0, right: width, bottom: 0 }, ...buttons];
             const sides = planesFor(count).map(({ side }) => side);
             const free = { from: clefTo({ width, height }, staffIn(course)), start: startOf({ width, height }) };
-            const { apart, middle } = abreast(view, sides, free);
+            const { apart, left } = abreast(view, sides, free);
             const scene = new THREE.Scene();
             const camera = new THREE.PerspectiveCamera(lens, width / height, 0.1, 500);
             let seed = 7;
@@ -84,7 +84,7 @@ test('planes beside: two, three and four, their voices far apart and past the so
                 camera.updateMatrixWorld();
                 camera.updateProjectionMatrix();
                 camera.projectionMatrix.elements[9] = -shiftOf(view, frame, camera.position.y);
-                const to = width < height ? asideOfGroup({ ...free, width, middle: middle * view.pixels, x: (at.set(pathX(beat), frame.middle, -beat * BEAT).project(camera).x / 2 + 0.5) * width }) : 0;
+                const to = width < height ? (at.set(pathX(beat), frame.middle, -beat * BEAT).project(camera).x / 2 + 0.5) * width - (free.from - left * view.pixels) : 0;
                 camera.projectionMatrix.elements[8] = (2 * to) / width;
                 camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
                 all.forEach((plane, i) => {

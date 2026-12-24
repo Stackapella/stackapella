@@ -60,8 +60,8 @@
                     <svg data-icon-pause data-shown="block" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
                 </button>
             </div>
-            {{-- The words as they're sung, on the game's card (js/flight-words.js). --}}
-            <div style="position: absolute; left: 0; right: 0; bottom: max(clamp(8px, 10vh - 31px, 20px), env(safe-area-inset-bottom)); padding: 0 12px; pointer-events: none;"><div data-words></div></div>
+            {{-- The words as they're sung, coming in along the staff, and as text for a screen reader (js/flight-words.js). --}}
+            <div style="position: absolute; inset: 0; pointer-events: none;" data-words></div>
 
             {{-- As the game's own start: the title in the sky, Play at the foot, and the plane on its grass between them. --}}
             <div class="fs-cover" style="display: flex;" data-cover data-shown="flex">

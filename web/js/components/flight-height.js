@@ -1,5 +1,5 @@
 // The way to the note, for whoever can't see it (docs/kite-game-plan.md, "Reading the height"): held off the note, "Higher" or "Lower" is said to a
-// screen reader. The picture itself shows the notes to come (flight-notes.js) and the way back to one (flight-way.js): no word stands over it (Hillel,
+// screen reader. The picture itself shows the notes to come (flight-notes.js) and says sharp or flat by where the plane is in its ring (flight-middle.js): no word stands over it (Hillel,
 // 2026-12-23: it "feels very out of place"). Only while there's no picture (the phone took it away in mid-song, or
 // can't draw it) does a slim paper strip show the flight from the side, so a singer can go on: Hillel, 2026-12-22, "i dont like the
 // overlay, makes it hard to follow everything".

@@ -7,7 +7,7 @@
 // Every word comes from the page.
 
 import { fly, LEAD, unpackLine } from '../flight-line.js';
-import { wordsCard, wordsRoom } from '../flight-words.js';
+import { wordsInPicture } from '../flight-words.js';
 import { ensemble, planesFor } from '../flight-beside.js';
 import { inAll } from '../flight-round.js';
 import { courseFlown, flight, result } from '../kite-game.js';
@@ -51,7 +51,7 @@ function setUp(root) {
     }
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); // for the picture, never audio
     const waits = flightWaits({ picture: painting, canvas, says: note.dataset.painting, still });
-    const lyrics = wordsCard(words, course, { still, tall: () => root.clientHeight });
+    const lyrics = wordsInPicture(words, course, { still });
 
     const clock = follow();
     let state = null;
@@ -126,10 +126,10 @@ function setUp(root) {
         state.events.length = 0;
     };
 
-    /** What the notes and the planes keep clear of: Again and Pause (css/flight.css, .fs-controls: two of 44 px, 8 apart), and the words' card. */
+    /** What the notes and the planes keep clear of: Again and Pause (css/flight.css, .fs-controls: two of 44 px, 8 apart). */
     const room = () => {
         const edge = Number.parseFloat(getComputedStyle(find('controls')).right) || 16; // more beside a notch
-        return { left: 0, top: 64, words: wordsRoom(root.clientHeight), corners: [{ left: root.clientWidth - edge - 96, right: root.clientWidth, bottom: 60 }] };
+        return { left: 0, top: 64, corners: [{ left: root.clientWidth - edge - 96, right: root.clientWidth, bottom: 60 }] };
     };
 
     /** Whether this browser can draw it at all, asked before anything is fetched for it. */
@@ -156,7 +156,7 @@ function setUp(root) {
             waits.here();
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
-            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, way: null, friends: planesFor(all.length - 1), room };
+            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, friends: planesFor(all.length - 1), room };
             const made = await brushes.watercolorSceneSoon(canvas, course, options, { signal: stop.signal, told: (k) => making === stop && waits.making(k) });
             if (stop.signal.aborted || lost) return made.dispose();
             scene = made;
@@ -192,7 +192,7 @@ function setUp(root) {
         }
     }
 
-    const say = (beat) => (phase === 'playing' || phase === 'paused' ? lyrics.show(beat) : lyrics.hide());
+    const say = (beat) => (phase === 'playing' || phase === 'paused' ? lyrics.show(beat, { scene }) : lyrics.hide());
 
     function frame(time) {
         raf = requestAnimationFrame(asked);
@@ -204,6 +204,7 @@ function setUp(root) {
             const lead = data.beatZeroSeconds;
             if (scene && stirs && at < Math.min(STIRS, lead / 3) - lead) { // off the grass as in the game, never in one frame
                 scene.rest(dt, { voiced: true });
+                lyrics.ready(3, scene);
                 return scene.render();
             }
             flyTo(at);

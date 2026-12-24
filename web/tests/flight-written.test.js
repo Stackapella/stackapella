@@ -84,7 +84,7 @@ function drawnAt(template, { beats, width = 390, height = 844, options = {}, sti
     for (const beat of beats) notes.update({ state, beat, width, height, right, heightOf: (midi) => levelOf(staff.stepOf(midi)), levelOf, staff, dt: 1 / 60 });
     const { position, aLook } = notes.mesh.geometry.attributes;
     return {
-        course, end: notes.end,
+        course,
         all: Array.from({ length: notes.mesh.geometry.drawRange.count / 6 }, (_, i) => {
             const [xs, ys] = [[0, 1, 2, 3].map((j) => ((position.getX(i * 4 + j) + 1) / 2) * width), [0, 1, 2, 3].map((j) => ((1 - position.getY(i * 4 + j)) / 2) * height)];
             return { kind: aLook.getX(i * 4), how: Math.round(aLook.getW(i * 4)), strength: aLook.getY(i * 4), from: Math.min(...xs), to: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
@@ -96,13 +96,12 @@ const settled = (beat) => Array.from({ length: 90 }, () => beat);
 test('flight written: on the staff, the clef stays, the next note is after the one to sing, and all of it is in the picture', () => {
     const template = song([[0, 5, 67], [5, 5, 64], [10, 1, 72]], { pickupBeats: 1, key: 'G' });
     for (const [width, height, right] of [[320, 640, 0], [390, 844, 0], [844, 390, 44], [1440, 900, 0]]) for (const beat of [-1, 2, 5.5]) {
-        const { all, end } = drawnAt(template, { beats: settled(beat), width, height, right });
+        const { all } = drawnAt(template, { beats: settled(beat), width, height, right });
         const begins = width - right - reachFor(width, height, right);
         assert(all.some(({ kind, strength }) => kind === 5 && strength > 0.4), `${width} at ${beat}: the clef`);
         const notes = all.filter(({ kind, how }) => kind >= 7 && how === 1);
         assert(notes.length > 2 && notes.every(({ from }) => from > begins - 17), `${width} at ${beat}: after the staff's start: ${notes.length}, ${Math.min(...notes.map(({ from }) => from)) - begins}`);
         assert(all.filter(({ kind }) => kind === 8).every(({ to }) => to < width - right + 6), `${width} at ${beat}: none cut by the edge`);
-        assert(end.stem && end.x > right && end.x <= right + reachFor(width, height, right) + 0.01, 'and the voice knows where to stand');
     }
 });
 

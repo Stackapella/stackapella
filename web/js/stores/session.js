@@ -89,6 +89,8 @@ liveSession.value = session;
 // Not reactive: big audio, timers and handles.
 const kept = {
     singingFrom: null, // performance.now() when playing or recording began, for the weekly goal
+    stops: 0, // counted at each Stop and each song closed, so a Play still getting ready knows it was called off (readyToPlay)
+    takeComing: false, // a recording is getting ready (startRecording)
     samples: new Map(), // part id -> its take's samples
     guides: new Map(), // slot id -> rendered guide samples
     guideRates: new Map(), // slot id -> the sample rate its guide was rendered at (a render in progress mixes two)
@@ -259,6 +261,7 @@ function earlierTake(slot, speed = session.practice?.speed ?? 1) {
  * still waiting (a slider's, a practice change) are made at once; the promise is theirs.
  */
 export function closeSession() {
+    kept.stops++; // a Play still getting ready never sounds in the song opened next, nor in this one opened again
     // Left while playing (Back, a lesson's Back to the lesson): the run so far still counts, toward the goal and the
     // lesson's step (it was lost before: Sentry-free, but the free course's 4-words had 12 starts and 1 finish).
     if (session.playing && !session.recording) doneSinging();
@@ -391,7 +394,7 @@ export async function setHearPolished(on) {
     if (playing) await stopPlayback();
     applyRoom();
     engine.projectId = null; // every take loads again, polished or not
-    if (session.project && (await ready()) && playing) startPlayback();
+    if (session.project && (await (playing ? readyToPlay() : ready())) && playing) startPlayback();
 }
 
 /** Polished plays in the studio and Sing's review; Sing's practice and recording stay dry. */
@@ -426,6 +429,16 @@ export async function ready() {
         kept.readying--;
         session.starting = kept.readying > 0;
     }
+}
+
+/**
+ * Ready, and still wanted: false when Stop was pressed (or the song closed) while the guides were made ready, so the sound never
+ * starts by itself after a Stop; and false once a take has begun or is about to, whichever was pressed first: playing over it
+ * would lose it. Everything that plays once ready asks this.
+ */
+async function readyToPlay() {
+    const stops = kept.stops;
+    return (await ready()) && kept.stops === stops && !session.recording && !kept.takeComing;
 }
 
 async function readyNow() {
@@ -1177,7 +1190,7 @@ export async function endLoop() {
     const at = session.position;
     await stopPlayback();
     session.position = at;
-    if (await ready()) startPlayback();
+    if (await readyToPlay()) startPlayback();
 }
 
 /** Loops the selected phrase, or stops looping. False when no phrase is selected. */
@@ -1186,7 +1199,7 @@ export async function toggleLoop() {
     session.practice.loop = !session.practice.loop;
     savePractice();
     if (session.practice.loop) {
-        if (await ready()) startPlayback();
+        if (await readyToPlay()) startPlayback();
     } else if (session.playing) {
         await stopPlayback();
     }
@@ -1199,7 +1212,7 @@ export async function listenThenRepeat() {
     const focus = session.focusPart;
     if (!focus) return console.info('Listen then repeat: no part in focus');
     if (session.recording) return console.info('Listen then repeat: recording');
-    if (!(await ready())) return console.info('Listen then repeat: the song closed while getting ready');
+    if (!(await readyToPlay())) return console.info('Listen then repeat: stopped, or the song closed, while getting ready');
     const list = session.practice.phrase === null ? session.phraseList.filter((p) => p.endSeconds > session.position + 0.05) : [session.phraseList[session.practice.phrase]];
     if (!list[0]) return console.info('Listen then repeat: no phrase from here');
     engine.play({
@@ -1348,7 +1361,7 @@ export async function togglePlay() {
         await stopPlayback();
     } else {
         if (session.position >= session.contentLength - 0.05) session.position = 0;
-        if (await ready()) startPlayback();
+        if (await readyToPlay()) startPlayback();
     }
 }
 
@@ -1394,6 +1407,7 @@ engine.onRebuilt = () => {
 };
 
 export async function stopPlayback() {
+    kept.stops++; // what was still getting ready to play gives way (readyToPlay)
     await engine.stop();
     if (kept.repeating) {
         kept.repeating = false;
@@ -1440,7 +1454,7 @@ export async function playFrom(seconds, { to = null } = {}) {
     if (session.recording) return;
     if (session.playing) await stopPlayback();
     session.position = Math.max(0, seconds);
-    if (await ready()) startPlayback({ to });
+    if (await readyToPlay()) startPlayback({ to });
 }
 
 /** Moves the playhead (not while recording), carrying on playing from there if playing. */
@@ -1512,7 +1526,12 @@ export function clipTake() {
  * `mend(samples, sampleRate, from)` gives the samples to have in place of this recording's, `from` where in the song it starts, before it's joined or kept (flight-waits.js).
  */
 export async function startRecording({ fromStart = false, quiet = false, countIn = false, firstNote = false, octave = 0, goesOn = null, mend = null } = {}) {
-    if (!(await ready())) return;
+    kept.takeComing = true; // from the press: a Play pressed while it gets ready never starts over the take (readyToPlay)
+    try {
+        if (!(await ready())) return;
+    } finally {
+        kept.takeComing = false; // from here to `recording` nothing waits
+    }
     kept.mend = mend;
     if (!goesOn) kept.sung = null;
     else session.position = goesOn.seconds;

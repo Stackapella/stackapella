@@ -1,22 +1,27 @@
-// The words at the picture's foot in Fly the Song, while it's sung, watched again or sung with a friend (flight-words.js draws them). `draw({ course, beat })`
-// each frame: the page isn't made again for a syllable.
+// The words in Fly the Song, coming in along the staff, while it's sung or watched again (flight-words.js). `draw(course, beat, { scene, line, counts })` each frame, and `ready(course, scene)`
+// while the first note is waited for, a little of them painted at a time: the page isn't made again for a syllable. `line`: where a flight stopped was gone on from (flight-pause.js); `counts`: whether the count is written.
 
-import { wordsCard } from '../flight-words.js';
+import { wordsInPicture } from '../flight-words.js';
 
 export const FlightWords = {
     methods: {
-        draw({ course, beat }) {
+        of(course) {
             if (this.course !== course) {
-                this.card?.away();
+                this.words?.away();
                 this.course = course;
-                this.card = wordsCard(this.$refs.place, course, { still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+                this.words = wordsInPicture(this.$refs.place, course, { kept: (this.kept ??= new Map()), still: matchMedia('(prefers-reduced-motion: reduce)').matches });
             }
-            this.card.show(beat);
+            return this.words;
+        },
+        ready(course, scene) {
+            return this.of(course).ready(3, scene);
+        },
+        draw(course, beat, how) {
+            this.of(course).show(beat, how);
         },
     },
     unmounted() {
-        this.card?.away();
+        this.words?.away();
     },
-    template: `
-        <div class="pointer-events-none absolute inset-x-0" style="padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); bottom: max(clamp(8px, 10vh - 31px, 20px), env(safe-area-inset-bottom));"><div ref="place" data-kite-words></div></div>`,
+    template: '<div ref="place" class="pointer-events-none absolute inset-0" data-kite-words></div>',
 };

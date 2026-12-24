@@ -2,7 +2,7 @@
 // more beautiful ... make it breathtaking", then "lets use one look for both and make it great"). The song is a day: a
 // bright afternoon at its first note, golden hour, a blazing sunset, and the first stars at its last phrase, tied to the
 // song's own position so the last ring lands under them. Painted clouds at several depths (they keep to the
-// side), fireflies at dusk, a bloom of colour at each phrase's end, and every
+// side), fireflies at dusk, and every
 // ring caught going up into the night as a firework. Everything behind the flight, from the land and the light to the paper it's all
 // painted on and the sunrise after them, is the song's own world (flight-world/index.js; docs/fly-worlds-plan.md).
 // How it moves (the animation review, 2026-12-22): the picture holds and the plane moves in it, one long lens at one
@@ -12,16 +12,16 @@
 
 import * as THREE from 'three';
 import { flightFeel } from './flight-camera.js';
-import { abreast, asideFor, asideOfGroup, ceilingAt, distanceOf, frameOf, heightIn, heightOfStep, heightsOf, leaning, midiAtHeight, radiusOf, reachOfRing, shiftOf, staffIn, unitOf, viewOf, WINGS } from './flight-frame.js';
+import { abreast, acrossAt, asideFor, asideOfGroup, ceilingAt, distanceOf, frameOf, heightIn, heightOfStep, heightsOf, leaning, midiAtHeight, radiusOf, reachOfRing, shiftOf, staffIn, unitOf, viewOf, WINGS } from './flight-frame.js';
 import { pace, startingTier } from './flight-pace.js';
-import { HANGS } from './flight-hang.js';
+import { timeOf } from './flight-hang.js';
 import { flightHeld } from './flight-held.js';
-import { flightWay } from './flight-way.js';
-import { flightSign } from './flight-sign.js';
+import { flightBangles } from './flight-bangles.js';
+import { flightMiddle, ringAt } from './flight-middle.js';
 import { flightHold, QUICK } from './flight-hold.js';
 import { byRank, nowNext } from './flight-next.js';
 import { homesOf } from './flight-staff.js';
-import { clefTo, flightNotes, startOf, takenAtLeft, VIOLET } from './flight-notes.js';
+import { clefTo, flightNotes, startOf, staysAt, takenAtLeft, VIOLET } from './flight-notes.js';
 import { flightPlanes, NOISE, spring } from './flight-plane.js';
 import { pairSearch } from './flight-pair.js';
 import { sangLast } from './flight-together.js';
@@ -31,19 +31,19 @@ import { nearCloud } from './flight-world/clouds.js';
 import { rayAt } from './flight-world/opening.js';
 import { startLens } from './flight-world/start-lens.js';
 import { DAWN_SECONDS, flightWorldSteps } from './flight-world/index.js';
+import { gatheredAt } from './flight-world/line-lights.js';
 import { soaring } from './flight-world/northern.js';
 import { LENS } from './flight-world/passes.js';
 import { farewellFor, sendOff } from './flight-world/wonders/farewell.js';
 import { finale } from './flight-world/wonders/finale.js';
 import { drawingsFor } from './flight-world/wonders/moments.js';
 import { dice, seedOf } from './flight-world/worlds.js';
-import { driesAt, everyNote, inBreath, midiAt, noteAt, pathX, ringBeat, wayTo } from './kite-game.js';
+import { driesAt, everyNote, inBreath, noteAt, pathX, ringBeat } from './kite-game.js';
 
 const hex = (h) => new THREE.Color(h);
 
 export const BEAT = 3.5; // world units a beat, forward
 
-const BLOOMS = [0xe07a8f, 0xf0b14a, 0xe8785a, 0x8a6fd0]; // a phrase's last ring: rose, ochre, coral, violet (teal is the harmony's)
 
 /** A color as it's to be seen on the next ring, which the shader lifts a little. */
 const seenAs = (h) => new THREE.Color().setRGB(...[16, 8, 0].map((by) => Math.max(0, (((h >> by) & 255) / 255 - 0.06) / 1.12)), THREE.LinearSRGBColorSpace);
@@ -69,7 +69,7 @@ function ringMaterial(U, seed, { inner, outer, circle, fork = false }) {
         side: THREE.DoubleSide,
         uniforms: {
             ...U, uColor: { value: fork ? hex(0x1f9a99) : seenAs(0x5a2fb8) }, uDuskColor: { value: fork ? hex(0x8ff0dc) : seenAs(0xe2d2ff) }, uFork: { value: fork ? 1 : 0 }, uSeed: { value: seed }, uInner: { value: inner }, uOuter: { value: outer },
-            uLitAmount: { value: 0 }, uWash: { value: 0 }, uKept: { value: 0 }, uDry: { value: 0 }, uEmph: { value: 1 }, uNext: { value: 0 }, uFillAmount: { value: 0 }, uDraw: { value: 1 },
+            uLitAmount: { value: 0 }, uWash: { value: 0 }, uKept: { value: 0 }, uGilt: { value: 0 }, uDry: { value: 0 }, uEmph: { value: 1 }, uNext: { value: 0 }, uFillAmount: { value: 0 }, uDraw: { value: 1 },
             uTurn: { value: 0 }, uCircle: { value: circle }, uReach: { value: new THREE.Vector3(circle, circle, circle) },
         },
         vertexShader: /* glsl */ `
@@ -83,7 +83,7 @@ void main() {
     gl_Position = projectionMatrix * modelViewMatrix * vec4(to, 0.0, 1.0);
 }`,
         fragmentShader: /* glsl */ `
-uniform vec3 uColor, uDuskColor, uLightColor, uReach; uniform float uLitAmount, uWash, uKept, uDry, uNext, uSeed, uNight, uDusk, uEmph, uFillAmount, uDraw, uInner, uOuter, uRingsIn, uStill, uFork, uPlain;
+uniform vec3 uColor, uDuskColor, uLightColor, uReach; uniform float uLitAmount, uGilt, uWash, uKept, uDry, uNext, uSeed, uNight, uDusk, uEmph, uFillAmount, uDraw, uInner, uOuter, uRingsIn, uStill, uFork, uPlain;
 varying vec3 vLocal; varying vec2 vTo;
 ${NOISE}
 ${VIOLET}
@@ -93,7 +93,7 @@ void main() {
     float t = (r - uInner) / (uOuter - uInner) * 1.45;
     float u = (a + 3.14159) / 6.28318;
     float wobble = noise(vec2(u * 6.0, uSeed)) - 0.5;
-    float spread = uWash * (1.0 - uStill);
+    float spread = uWash * (1.0 - uStill) * (1.0 - 0.75 * uGilt);
     float lo = 0.22 + wobble * 0.16 - spread * 0.12, hi = 0.6 + wobble * 0.2 + uNext * 0.05 + uLitAmount * 0.06 + spread * 0.3;
     float soft = 0.06 + uLitAmount * 0.03 + spread * 0.22;
     float stroke = smoothstep(lo - soft, lo + soft, t) * (1.0 - smoothstep(hi - soft, hi + soft, t));
@@ -109,7 +109,7 @@ void main() {
     // Its ink line: its own color, darker, so it stands off any sky.
     c = mix(c, uFork > 0.5 ? mix(c * 0.42, vec3(0.26, 0.09, 0.14), dark * 0.8) : mix(c * 0.4, NIGHT_INK, dark * 0.8), edge * (0.55 + 0.3 * uNext) * (1.0 - uNight * 0.55) * (1.0 - uWash));
     // The catch: the paint floods with light.
-    c = mix(c, vec3(1.0, 0.96, 0.8), uLitAmount * (0.9 - 0.35 * uWash));
+    c = mix(c, mix(vec3(1.0, 0.96, 0.8), mix(vec3(1.0, 0.74, 0.16), vec3(1.0, 0.84, 0.5), max(dark, uWash)) * (0.94 + 0.16 * wobble), uGilt), uLitAmount * (0.9 - 0.35 * uWash * (1.0 - uGilt)));
     float halo = exp(-pow((t - mid) * 2.6, 2.0)) * max(dark * (0.2 + 0.25 * uNext), uLitAmount * 0.5 * (1.0 - uWash));
     float alpha = max(stroke * (0.86 + 0.14 * uNext), halo);
     // Far ahead: a faint dot where the ring will be, so the course reads as a contour, not a stack.
@@ -211,8 +211,8 @@ export function putAway(canvas) {
  * its own. `feel` is how much the camera goes with the plane (flight-camera.js: 1 as it is, 0 not at all). `flight`, an unsigned
  * 32-bit number, new each time, makes this flight's own land; left out, it's the song's (the same one every time, for a film or a
  * test). `friends`, `[{ tint, side }]`: planes beside this one, `side` -1 or 1, whose states are `update`'s last argument (flight-together.js); a
- * course that's `free` has no rings. `room()`, CSS px `{ left, right, top, foot, words, back, edge, corners }`: what's kept clear at either edge (a notch), at the top (Back) and under the lowest note (a video's words); the words' card, under the staff; the corner of the button at the top left, `{ right, bottom }`; what's behind the screen's own bar at the top, and the places its buttons stand in, `{ left, right, bottom }` each, for the planes to keep under.
- * `written`, for whoever reads the staff: real notes on it (flight-written.js, flightWriting), else bars.
+ * course that's `free` has no rings. `room()`, CSS px `{ left, right, top, foot, back, edge, corners }`: what's kept clear at either edge (a notch), at the top (Back) and under the lowest note (a video's own foot); the corner of the button at the top left, `{ right, bottom }`; what's behind the screen's own bar at the top, and the places its buttons stand in, `{ left, right, bottom }` each, for the planes to keep under.
+ * `written`, for whoever reads the staff: real notes on it (flight-written.js, flightWriting), else its lines alone, for the words (flight-words.js).
  *
  * `watercolorScene` makes it at once (a film, a test); the game asks for `watercolorSceneSoon`.
  */
@@ -273,7 +273,7 @@ export async function watercolorSceneSoon(canvas, course, options, { signal = nu
     }
 }
 
-function* sceneSteps(canvas, course, { world: worldName = undefined, flight = undefined, phone = false, touch = phone, still = false, lite = false, sunup = null, sunrise = false, afar = false, lights = false, feel: strength = undefined, opening = null, tier: startTier = 0, screen = 1 / 60, room = null, friends = [], grid = {}, written = null, hang: hangs = HANGS, held: holding = 'pick', heldBar: holdingBar = null, way: showing = {} } = {}, disposables = []) {
+function* sceneSteps(canvas, course, { world: worldName = undefined, flight = undefined, phone = false, touch = phone, still = false, lite = false, sunup = null, sunrise = false, afar = false, lights = false, feel: strength = undefined, opening = null, tier: startTier = 0, screen = 1 / 60, room = null, friends = [], grid = {}, written = null, held: holding = 'pick', heldBar: holdingBar = null } = {}, disposables = []) {
     const easel = easelFor(canvas, lite);
     const { renderer } = easel;
     let ratio = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
@@ -350,7 +350,6 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     };
     const rings = course.notes.map((note, i) => makeRing(note, i, false));
     const forks = course.forks.map((note, i) => makeRing(note, i, true));
-    const lastOf = new Map(phrases.map((phrase, k) => [phrase.last, BLOOMS[k % BLOOMS.length]]));
 
     // The liftoff ring, drawn round the plane as the singer's note steadies.
     const liftRing = new THREE.Mesh(ringGeometry, keep(ringMaterial(U, 0.05, { inner, outer, circle })));
@@ -367,35 +366,6 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     aheadRing.renderOrder = 6;
     aheadRing.visible = false;
     scene.add(aheadRing);
-
-    // A bloom of colour at each phrase's last ring: a wet blot that spreads and fades.
-    const blotGeometry = keep(new THREE.PlaneGeometry(1, 1));
-    const blots = Array.from({ length: 2 }, (_, i) => {
-        const material = keep(new THREE.ShaderMaterial({
-            ...OVER,
-            depthWrite: false,
-            uniforms: { uColor: { value: new THREE.Color() }, uAge: { value: 1 }, uSeed: { value: i * 0.7 } },
-            vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-            fragmentShader: /* glsl */ `uniform vec3 uColor; uniform float uAge, uSeed; varying vec2 vUv;
-                ${NOISE}
-                void main() { vec2 p = vUv - 0.5; float r = length(p) * 2.0; float v = 1.0 - r + (fbm(p * 4.0 + uSeed) - 0.5) * 0.7 - uAge * 0.25;
-                float ring = smoothstep(0.0, 0.3, v) * (1.0 - 0.75 * smoothstep(0.2, 0.7, v)); float a = ring * (1.0 - uAge) * smoothstep(0.0, 0.08, uAge);
-                if (a < 0.01) discard; gl_FragColor = vec4(uColor, a * 0.5); }`,
-        }));
-        const mesh = new THREE.Mesh(blotGeometry, material);
-        mesh.renderOrder = 4;
-        mesh.visible = false;
-        scene.add(mesh);
-        return { mesh, material, born: -10 };
-    });
-    let nextBlot = 0;
-    const blot = (at, colour) => {
-        const b = blots[nextBlot];
-        nextBlot = (nextBlot + 1) % blots.length;
-        b.mesh.position.set(at.x, at.y, at.z - 3); // behind the plane and its ring, never over them
-        b.material.uniforms.uColor.value.set(colour);
-        b.born = sway;
-    };
 
     // Paper flecks when a ring is caught, in the hour's light: a pool of bursts.
     let flecks = null;
@@ -452,6 +422,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const plane = own.mesh;
     const onGrass = { over: 0, behind: 0 }; // how far they've all moved over there, in world units, and how far back each other one is
     const beside = friends.map(({ tint, side }) => ({ side, stands: 0, made: planes.make({ tint, light: true }), rise: { climb: 0, from: null, sung: 0, made: false, wave: null } }));
+    const bangles = !course.free ? flightBangles(U, { scene, keep, still, most: course.notes.length + course.forks.length }) : null; // the rings caught, worn on the tail
     const twine = beside.length ? flightTwine({ still }) : null; // in harmony the two streamers wind round each other, under the lower plane
 
     // The light a held note gathers round it: faint on a steady one, full on the boost.
@@ -472,20 +443,12 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
 
     // A note held (flight-hold.js), and its light (flight-held.js); `held` says how it moves, and null has none: a caught ring only washes out. Sung freely
     // with a friend, there are no rings to keep.
-    const hold = holding && !course.free ? flightHold(course, { written: !!hangs }) : null;
-    const heldNote = hold ? flightHeld(U, { scene, keep, still, moves: holding, bar: holdingBar }) : null;
-
+    const hold = holding && !course.free ? flightHold(course, { written: true }) : null;
+    const heldNote = hold ? flightHeld(U, { scene, keep, still, moves: holding, bar: holdingBar, round: true }) : null;
 
     // The notes to come, at the right edge, at the heights they're sung at.
-    const notesAhead = flightNotes(U, course, { keep, still, written, hang: hangs, ...grid });
+    const notesAhead = flightNotes(U, course, { keep, still, written, ...grid });
     scene.add(notesAhead.mesh);
-
-    // Which way the note is, for a voice over or under it (flight-way.js); `way: null` has none.
-    // Only for who is singing: a film has none, nor a flight being watched (`help`).
-    const wayBack = showing && !afar && !course.free ? flightWay(U, { keep, still, ...showing }) : null;
-    const waySign = flightSign();
-    let helping = true;
-    if (wayBack) scene.add(wayBack.mesh);
 
     // The night's farewell: the rings' own fireworks and the great ones, or for a quiet song soft lights and falling stars.
     const farewell = finale(scene, U, { kind: farewellFor(course.song), phone, still, keep, roll: dice((flight ?? seedOf(course.song?.id)) ^ 0xf17e) });
@@ -620,8 +583,10 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const frame = { width: 1, height: 1, left: 0, right: 0, top: 0, edge: 0, corners: [] }; // the picture in CSS px, and what's kept clear at its edges
     /** The song hung on its staff on this screen: once it's in the singer's own key, its notes are at other places on the five lines. */
     function hang() {
+        // Their places are the same in every key (heights are over the song's own floor), but not what each reaches, so a ring never keeps the old key's note (2026-12-24).
+        [[rings, course.notes], [forks, course.forks]].forEach(([line, notes]) => line.forEach((shown, i) => Object.assign(shown, { midi: notes[i].midi, reach: null })));
         framing = frameOf(course);
-        view = viewOf(framing, { width: frame.width, height: frame.height, lens: baseFov, top: frame.top, foot: frame.foot, words: frame.words });
+        view = viewOf(framing, { width: frame.width, height: frame.height, lens: baseFov, top: frame.top, foot: frame.foot });
         cam.distance = view.distance;
         view.holds = 1;
         view.corners = [{ left: 0, right: frame.width, bottom: frame.edge }, ...frame.corners];
@@ -629,7 +594,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const free = grid.shown === false ? { from: 0, start: frame.width } : { from: clefTo(frame, staffIn(course)), start }; // across, what the planes have to themselves
         spread = abreast(view, sides, free);
         cam.aside = grid.shown === false ? 0 : asideFor({ ...frame, ring: circle * view.pixels, start }) * (beside.length ? 0.5 : 1);
-        cam.group = beside.length && frame.width < frame.height ? { ...free, width: frame.width, middle: spread.middle * view.pixels } : null;
+        // Words that scroll in come at one speed, so the plane stays at one place across, wherever the way winds; on a phone, for their sake, near the clef (flight-notes.js).
+        // With planes beside it, there too, unless those on its left need more.
+        const near = Math.max(staysAt(frame, staffIn(course), circle * view.pixels), beside.length ? free.from - spread.left * view.pixels : 0);
+        cam.stays = grid.shown === false ? null : (beside.length ? frame.width < frame.height : frame.width < 700 || frame.width < frame.height) ? near : frame.width / 2 - cam.aside;
+        cam.group = cam.stays === null && beside.length && frame.width < frame.height ? { ...free, width: frame.width, middle: spread.middle * view.pixels } : null;
     }
     function resize() {
         const w = canvas.clientWidth || window.innerWidth;
@@ -647,7 +616,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         paperMat.uniforms.uRes.value.set(w * ratio, h * ratio);
         paperMat.uniforms.uScale.value = Math.max(1, ratio);
         paperMat.uniforms.uAspect.value = w / h;
-        Object.assign(frame, { width: w, height: h, left: 0, right: 0, foot: 0, words: 0, back: null, edge: 0, corners: [], ...room?.() });
+        Object.assign(frame, { width: w, height: h, left: 0, right: 0, foot: 0, back: null, edge: 0, corners: [], ...room?.() });
         camera.aspect = w / h;
         lens = w < h ? 54 : 40;
         baseFov = w < h ? LENS.tall : LENS.wide;
@@ -668,6 +637,15 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
 
     /** A singer's own height as it's drawn: the rules', less what a vibrato swings it, which goes down the streamer instead (flight-wave.js). */
     const steadyOf = (state) => state.y - state.wave.bob;
+    const leads = { course, lift: 0 }; // the part whose rings are drawn
+    /** Its height for a voice at `midi`: in its ring as in tune as it's sung (flight-middle.js), and sung freely as high as it's sung. `line` is that plane's own, and `part` what it sings: null, not known. */
+    const heightFor = (state, beat, midi, line, dt, part = leads) => {
+        const on = !course.free ? ringAt(state, part, beat) : null;
+        if (!on) return yOf(midi);
+        const radius = part === leads ? (on.fork ? forks : rings)[on.index].radius ?? circle : radiusOf(reachOfRing(course, on.midi, on.reach), circle); // theirs has no ring drawn
+        line.middle ??= flightMiddle({ heightOf: yOf, unit: UNIT });
+        return line.middle.at({ sung: midi, midi: on.midi, note: on.note, reach: on.reach, radius, dt });
+    };
     /** How far the voice is ahead of the plane, up, in semitones. */
     const aheadOf = (state) => (state && state.heard !== null ? clamp(state.heard - state.wave.swing - steadyOf(state), -4, 4) : 0);
     const [EYES, HINT] = [0.16, 0.3]; // seconds a pilot sees a ring coming, and how much of the way there the nose tips before it's sung
@@ -698,7 +676,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const keel = state ? world.keel(beat) - (1 - takeoff.k) * 1.4 : -Infinity;
         own.fly({ x: at.x, y: at.y, beat, dt, state, aim: aimOf(state, at.y, beat), wanted: beat >= 0 && !inBreath(course, beat), near: nearRing(beat), rest: resting, lean: -feel.bank, keel, camera, distance: cam.distance });
     }
-    const streamerFrom = (beat, dt, count, glow, weave = null, wave = null) => own.trail({ beat, dt, count, glow, weave, wave, clear: beside[0] ? -beside[0].side : cam.aside > 0 ? -1 : 0, within: withinStaff(), pull: Math.max(boost.small.x, boost.full.x), full: boost.full.x, camera, view });
+    const streamerFrom = (beat, dt, count, glow, weave = null, wave = null) => own.trail({ beat, dt, count, glow, weave, wave, needs: bangles?.long ?? 0, clear: beside[0] ? -beside[0].side : cam.aside > 0 ? -1 : 0, within: withinStaff(), pull: Math.max(boost.small.x, boost.full.x), full: boost.full.x, camera, view });
 
     // The ribbons keep to the picture between the clef and the notes, whichever way the way bends: on a phone they go round the wings on the side away from it, and
     // what would still cross is drawn giving way (flight-plane.js, `within`). As the staff comes in and goes, so does that.
@@ -740,13 +718,13 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
      * A plane's height on the last note and after it, its voice at `midi`: it climbs gently for as long as the note is held, and once that's been
      * caught (sung freely with a friend, where there's none to catch, really sung by that voice) it climbs on when the voice lets go, never sinking as it does in a silence. Only the picture: the rules' own height is as it was.
      */
-    function risen(own, state, beat, midi, dt) {
-        const last = course.notes.at(-1);
+    function risen(own, state, beat, midi, dt, part = leads) {
+        const last = (part?.course ?? course).notes.at(-1);
         own.made = course.free ? sangLast(own, course, { beat, heard: state.heard, dt }) : state.rings.at(-1).state === 'through';
         const home = beat >= last.beat && own.made && (state.heard === null || beat >= last.beat + last.length);
         own.from = home ? Math.max(own.from ?? midi, midi) : null;
         own.climb = home || (beat >= last.beat && state.glow) ? own.climb + dt * 0.9 : own.climb * (1 - Math.min(1, dt * 2));
-        return yOf(own.from ?? midi) + own.climb;
+        return heightFor(state, beat, own.from ?? midi, own, dt, part) + own.climb;
     }
 
     /** The height a plane (`made`, flight-plane.js) is drawn at for `y`: all of it, nose and wings, in the picture and under the buttons (flight-frame.js). */
@@ -786,6 +764,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             camera.updateMatrixWorld();
             cam.aside = asideOfGroup({ ...cam.group, x: ((spot.copy(plane.position).project(camera).x + 1) / 2) * frame.width });
         }
+        if (cam.stays) cam.aside = acrossAt(view, beat) - cam.stays;
         cam.across = ((2 * cam.aside) / frame.width) * gone;
         if (gone < 1) {
             U.uPlaneDist.value = THREE.MathUtils.lerp(away(), back, gone);
@@ -956,12 +935,17 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         liftRing.material.uniforms.uDraw.value = progress;
         liftRing.material.uniforms.uLitAmount.value = progress >= 1 ? 1 : 0;
         notesAhead.rest();
-        wayBack?.rest();
         lighting(0, beat, dt);
         U.uRingsIn.value = Math.max(0, U.uRingsIn.value - dt);
         // The held note floods the sheet: the paint runs out past its edges as the singer goes into the picture, and draws back if they stop.
         spring(sheet, voiced || progress >= 1 ? 0.12 + 0.88 * smooth(progress) : 0, voiced ? 7 : 3, dt);
         world.flood(clamp(sheet.x, 0, 1));
+    }
+
+    /** How far right on the screen the plane's wing is as it comes over from the grass, px. */
+    function wingAt() {
+        spot.set(WINGS, 0, 0).applyQuaternion(camera.quaternion).add(plane.position).project(camera);
+        return ((spot.x + 1) / 2) * frame.width;
     }
 
     /** Where the plane is along the way: off the grass from standing still, in the song's own time by its first beat. */
@@ -985,8 +969,6 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const BRUSH = 0.3; // half a ring's stroke
     const PLANE_ROOM = 1.25; // and half the plane's width, wings level
     const MEET = 0.16; // seconds a caught ring takes to come to the plane
-    const LEAN = 0.26; // and to lean up or down to it, when it was caught off its middle
-    const ROOM = 0.35; // of its radius the plane may be off the middle of a caught ring: nearer, and it needn't lean
     [rings, forks].forEach((line) => line.forEach((shown, i) => {
         const until = line[i + 1] ? (line[i + 1].over - shown.over) * course.secondsPerBeat : 1;
         const kept = heldNote !== null && (shown.ends - shown.beat) * course.secondsPerBeat >= QUICK;
@@ -1010,6 +992,9 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const off = plane.position.y - shown.home.y;
         return off <= shown.up + more && off >= -shown.down - more;
     }
+    /** Whether a ring is at the held note's own height, or beside it. */
+    const again = (ring) => Math.abs(ring.midi - hold.midi) < 1.5;
+
     /** Whether two rings' lines cross as they're seen from the eye, one further off than the other. */
     function crossing(a, b) {
         const { x, y, z } = camera.position;
@@ -1041,14 +1026,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             const k = clamp((since - (still ? 0 : MEET)) / (still ? 0.25 : shown.wash), 0, 1);
             mesh.visible = k < 1;
             if (!still && since <= MEET + dt) place(shown.gap * (1 - smooth(since / MEET)) + 0.05);
-            if (!still && since <= LEAN) {
-                // Caught, it comes to the singer wherever they are in it, or a little outside: it closes round the plane, never the plane jumping to it.
-                const off = plane.position.y - shown.home.y;
-                mesh.position.y = shown.home.y + Math.sign(off) * Math.max(0, Math.abs(off) - ROOM * shown.radius) * smooth(since / LEAN);
-            }
             u.uEmph.value = 1;
             u.uFillAmount.value *= 1 - Math.min(1, dt * 14);
-            u.uLitAmount.value = still ? 0 : Math.min(1, since / 0.07);
+            const gilt = (shown.ends - shown.beat) * course.secondsPerBeat < QUICK; // too short to be painted round: gold all at once, the same thing done fast
+            u.uGilt.value = gilt ? (still ? 1 : clamp((since - 0.05) / 0.12, 0, 1)) : 0;
+            u.uLitAmount.value = still ? (gilt ? 1 : 0) : Math.min(1, since / 0.07);
             u.uWash.value = k;
             if (!still) mesh.scale.setScalar(1 + 0.1 * smooth(since / 0.07) + 0.34 * (1 - (1 - k) ** 2));
             return;
@@ -1082,9 +1064,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         shown.grown = Math.min(1, shown.grown + dt / GROW);
         u.uWash.value = 1 - smooth(shown.grown);
         if (ahead < WAIT + 3) place(WAIT + 0.3 * Math.log1p(Math.exp((ahead - WAIT) / 0.3))); // eased into the wait, never a stop
-        const plain = late && crossing(late, shown) ? HELD_BACK : byRank(EMPHASIS, rank); // which one is theirs is never in doubt
+        // Sung again at the same height, its ring would lie right over the one being painted round: it comes as that one closes.
+        const wait = hold?.note && shown.beat > hold.note.beat && again(shown) && hold.left > 0.1;
+        const plain = wait ? Math.min(HELD_BACK * 0.55, byRank(EMPHASIS, rank)) : late && crossing(late, shown) ? HELD_BACK : byRank(EMPHASIS, rank); // which one is theirs is never in doubt
         u.uEmph.value += (plain - u.uEmph.value) * Math.min(1, dt * 6);
-        u.uNext.value += (Math.max(0, 1 - rank) - u.uNext.value) * Math.min(1, dt * 7);
+        u.uNext.value += ((wait ? 0 : Math.max(0, 1 - rank)) - u.uNext.value) * Math.min(1, dt * 7);
         const filled = first && within(shown) ? 1 : 0;
         u.uFillAmount.value += (filled - u.uFillAmount.value) * Math.min(1, dt * 10);
     }
@@ -1125,8 +1109,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const lows = [[course.notes, state.rings], [course.forks, state.forks]].flatMap(([line, now]) => line.flatMap((ring, i) => everyNote([ring]).map((note) => ({ note, down: now[i]?.reach.down ?? course.tolerance }))));
         const under = Math.min(...lows.filter(({ note }) => note.beat < beat + 3 && note.beat + note.length > beat - 1.5).map(({ note, down }) => yOf(note.midi - down)));
         const skim = Math.min(floor(beat) + 0.9, under - 0.9);
-        const height = takeoff.k < 1 ? takeoff.from.y + (yOf(sung) - takeoff.from.y) * takeoff.k : risen(rise, state, beat, sung, dt);
-        const at = planeAt(beat, inPicture(takeoff.k < 1 || height > skim + 2 ? height : skim + 0.6 * Math.log1p(Math.exp((height - skim) / 0.6)), own), state.lane); // and always over the words
+        const height = takeoff.k < 1 ? takeoff.from.y + (heightFor(state, beat, sung, rise, dt) - takeoff.from.y) * takeoff.k : risen(rise, state, beat, sung, dt);
+        const at = planeAt(beat, inPicture(takeoff.k < 1 || height > skim + 2 ? height : skim + 0.6 * Math.log1p(Math.exp((height - skim) / 0.6)), own), state.lane); // and always over the picture's foot
         feel.step({
             height: (own.height?.x ?? at.y) - framing.middle, speed: own.height?.v ?? 0,
             held: state.glow, turn: pathX(beat + 0.6) - 2 * pathX(beat) + pathX(beat - 0.6), dt,
@@ -1136,11 +1120,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const { sky } = state;
         placeFriends(planeAt(beat, 0, 0), beat, dt, sky, beside.map((friend, i) => {
             const theirs = others[i];
-            return { theirs, y: inPicture(takeoff.k < 1 ? takeoff.from.y + (yOf(theirs ? steadyOf(theirs) : sung) - takeoff.from.y) * takeoff.k : theirs ? risen(friend.rise, theirs, beat, steadyOf(theirs), dt) : height, friend.made) };
+            return { theirs, y: inPicture(takeoff.k < 1 ? takeoff.from.y + (yOf(theirs ? steadyOf(theirs) : sung) - takeoff.from.y) * takeoff.k : theirs ? risen(friend.rise, theirs, beat, steadyOf(theirs), dt, theirs.flies ?? null) : height, friend.made) };
         }));
         spring(boost.small, state.boost ? 1 : 0, state.boost ? 6 : 3, dt);
         spring(boost.full, state.boost === 'full' ? 1 : 0, state.boost === 'full' ? 3.5 : 2, dt);
-        streamerFrom(beat, dt, Math.max(state.streamers, beat >= 0 ? 3 : 0, state.boost || sky?.braid > 0.3 ? 8 : sky ? 3 : 0), state.glow || rise.from !== null, twine?.weave(0), state.wave);
+        streamerFrom(beat, dt, Math.max(state.streamers, beat >= 0 ? 3 : 0, state.boost || sky?.braid > 0.3 ? 8 : sky ? 3 : 0), !bangles && (state.glow || rise.from !== null), twine?.weave(0), state.wave);
         rise.wave = state.wave;
         const shared = sky && beside[0] ? Math.max(sky.close, sky.braid * 0.7) : 0; // one light round both
         const held = Math.max(own.glow * 0.16, boost.full.x * 0.5, shared * 0.45) * (0.66 - 0.3 * U.uDusk.value + 0.34 * U.uNight.value) * (1 - (heldNote?.shown ?? 0)); // over snow or a bright evening it would hide the plane; and a note held has its own light
@@ -1184,25 +1168,17 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             const shown = event.fork ? forks[event.index] : rings[event.index];
             burst(spot.set(plane.position.x, shown.home.y, plane.position.z));
             own.caught();
-            if (!event.fork && lastOf.has(event.index)) blot(spot, lastOf.get(event.index));
         }
         cameraFollow(beat, dt, state.lane);
         if (hold) {
             hold.hear(state, beat, dt);
             const caught = rings.find(({ beat: b }) => b === hold.note?.beat);
-            const next = hold.note && rings.find((ring) => ring.beat > hold.note.beat && ring.mesh.visible && ring.litAt === null);
-            heldNote.update(hold, { at: plane.position, yOf: (midi) => yOf(midi) + rise.climb, radius: caught?.radius ?? circle, eye: camera.position, facing: camera.quaternion, next, beat, pace: course.secondsPerBeat, wave: state.wave, dt });
+            const next = hold.note && rings.find((ring) => ring.beat > hold.note.beat && ring.mesh.visible && ring.litAt === null && !again(ring));
+            heldNote.update(hold, { at: plane.position, yOf: (midi) => yOf(midi) + rise.climb, radius: caught?.radius ?? circle, eye: camera.position, facing: camera.quaternion, next, beat, pace: course.secondsPerBeat, wave: state.wave, time: caught ? timeOf(course, rings.indexOf(caught), beat) : null, dt });
         }
-        notesAhead.update({ state, beat, ...frame, heightOf: (midi) => heightIn(view, framing, yOf(midi)), levelOf: (step) => heightIn(view, framing, stepHeight(step)), staff: staffIn(course), hold, on: takeoff.k, dt });
-        if (wayBack && helping) showWay(state, beat, dt);
+        wear(state, beat, dt);
+        notesAhead.update({ state, beat, ...frame, heightOf: (midi) => heightIn(view, framing, yOf(midi)), levelOf: (step) => heightIn(view, framing, stepHeight(step)), staff: staffIn(course), hold, on: takeoff.start !== null ? 1 : takeoff.k, dt }); // from the count's first number, which comes along it
 
-        blots.forEach((b) => {
-            const age = Math.min(1, (sway - b.born) / 1.4);
-            b.mesh.visible = age < 1;
-            b.material.uniforms.uAge.value = age;
-            b.mesh.scale.setScalar(still ? 3.4 : 2.4 + 4 * (1 - (1 - age) ** 2));
-            b.mesh.quaternion.copy(camera.quaternion);
-        });
         clouds.forEach((cloud) => {
             cloud.mesh.visible = Math.abs(cloud.mesh.position.z - at.z + 100) < 130;
             cloud.mesh.quaternion.copy(camera.quaternion);
@@ -1225,33 +1201,6 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         return { x: spot.x * 0.5 + 0.5, y: 0.5 - spot.y * 0.5 };
     }
 
-    /** The way back to the note, painted (flight-way.js): the caught note's while it's held, or the one sounding's. */
-    function showWay(state, beat, dt) {
-        const holding = !!hold?.note && hold.left > 0;
-        const to = holding ? null : wayTo(state, course, beat); // the tune's, or a harmony's on its own way
-        const note = holding ? hold.note : to && to.sung >= 0 && to.left > 0 ? to.note : null;
-        const { end } = notesAhead;
-        const caught = !!to?.caught;
-        const voiced = state.heard !== null && state.recent.length > 0;
-        const midi = note && midiAt(note, Math.min(beat, note.beat + note.length));
-        const center = voiced ? state.recent.reduce((sum, one) => sum + one.midi, 0) / state.recent.length : null;
-        const [now, usual] = voiced ? [state.heard - state.wave.swing, center].map((sung) => sung - midi - (holding ? hold.sits : 0)) : [0, 0];
-        const off = !note || caught || !voiced ? null : now * usual <= 0 ? 0 : Math.abs(now) < Math.abs(usual) ? now : usual; // gliding from the note before, its center is still there: nearer of the two
-        const onScreen = (y) => heightIn(view, framing, y);
-        spot.copy(plane.position).project(camera);
-        const x = (0.5 - spot.x * 0.5) * frame.width; // from the right edge, where the staff is
-        const out = circle * view.pixels; // a ring's own half
-        const ring = note && !holding ? rings[course.notes.indexOf(note)] ?? forks[course.forks.indexOf(note)] : null;
-        const ringX = ring?.mesh.visible ? (spot.copy(ring.mesh.position).project(camera).x * -0.5 + 0.5) * frame.width : x;
-        wayBack.update({
-            up: note ? waySign.at(state, course, beat, hold) : null, off, voiced, holding,
-            plane: { x, y: onScreen(plane.position.y), clear: out },
-            note: { x: ringX, y: note ? onScreen(yOf(midi) + rise.climb) : 0 }, voiceY: voiced ? onScreen(yOf(center - (holding ? hold.sits : 0))) : 0,
-            bar: !note || !end || (holding && !hangs && hold.left < 0.5) ? null : holding && !hangs ? { x: end.full, y: onScreen(yOf(midi)), past: 0, stem: end.stem, gold: true } : end.index === (note.pair ?? course.notes.indexOf(note)) ? { x: end.x, y: onScreen(yOf(midi)), past: end.past, stem: end.stem } : null,
-            unit: Math.max(0.8, Math.min(1.45, frame.height / 640)), width: frame.width, height: frame.height, dt,
-        });
-    }
-
     /** For a test: the plane and the rings in sight, `{ plane, rings }`, each `{ left, top, right, bottom }` from 0 to 1. After `update`. */
     function inSight() {
         const around = ({ x, y, z }, wide, up, down) => {
@@ -1262,7 +1211,9 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             return { left: a[0], top: a[1], right: b[0], bottom: b[1] };
         };
         const seen = [...rings, ...forks].filter(({ mesh, material }) => mesh.visible && material.uniforms.uWash.value < 0.6);
+        const round = hold?.note ? heldNote.at() : null;
         return {
+            held: round && { beat: hold.note.beat, midi: hold.midi, lit: hold.on, seconds: hold.left, ...around(round, circle, circle, circle) },
             plane: around(plane.position, PLANE_ROOM, PLANE_ROOM * 0.7, PLANE_ROOM * 0.7),
             rings: seen.map(({ mesh, material }) => around(mesh.position, ...material.uniforms.uReach.value.toArray().map((reach) => (reach + BRUSH) * mesh.scale.x))),
         };
@@ -1277,7 +1228,24 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     let dawn = 0;
     /** `sung`, when two sang: `{ stars, line }`, the harmonies they held together and the line sung beside the rings (flight-together.js). */
     // How a plane leaves the song: on up from a last note that was sung, never falling behind as the camera looks up, or left by it.
+    const LEAVES = 0.66; // of the rings' own time: the last has left its tail
     const [FLIES_ON, LEFT] = [{ lift: 5.5, surge: 18 }, { lift: 8, surge: 0 }];
+    /** The rings caught go onto the tail as their notes are over, and a line's shine as its last one is caught. `all`: the song's over, whatever is still being held. */
+    function wear(state, beat, dt, all = false) {
+        if (!bangles) return;
+        [[course.notes, state.rings, rings], [course.forks, state.forks, forks]].forEach(([notes, sung, shown]) => sung.forEach((ring, i) => {
+            if (ring.state !== 'through' || bangles.has(shown[i])) return;
+            const note = notes[i];
+            if (!all && hold?.note === note && beat < note.beat + note.length) return;
+            const line = Math.max(0, phrases.findLastIndex(({ start }) => note.beat >= start - 0.01));
+            bangles.wear(shown[i], line, { at: beat > note.beat + note.length + 1 ? null : spot.copy(plane.position), radius: circle });
+        }));
+        const { line, let: goes } = gatheredAt(course, state.rings, beat);
+        if (goes) bangles.shine(line);
+        for (let i = 0; i < line; i += 1) bangles.shine(i);
+        bangles.update({ along: own.along, reaches: own.length, camera, height: canvas.height, dt });
+    }
+
     function finish(state, { sung = null } = {}) {
         const phraseAt = (beat) => Math.max(0, phrases.findLastIndex(({ start }) => beat >= start - 0.01));
         const caught = [
@@ -1285,6 +1253,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             ...state.forks.map((ring, i) => ({ ring, shown: forks[i], harmony: true })),
         ].filter((c) => c.ring.state === 'through').sort((a, b) => a.shown.beat - b.shown.beat);
         [...rings, ...forks].forEach((shown) => (shown.mesh.visible = false));
+        wear(state, course.beats, 0, true);
         const flownAt = (beat) => clamp(beat / course.beats, 0, 1);
         const goesUp = [
             ...caught.map((c, i) => ({ shown: c.shown, beat: c.shown.beat, harmony: c.harmony, voice: sung ? 'theirs' : null, at: arrives(i, caught.length) })),
@@ -1336,11 +1305,9 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         // A flight opened again at its end (`join`) hasn't flown in this picture: it has no height yet, and leaves from rest.
         if (course.free ? rise.made : state.rings.at(-1).state === 'through') Object.assign(ending, FLIES_ON).speed.y = Math.max(0, own.height?.v ?? 0);
         notesAhead.rest();
-        wayBack?.rest();
         farewell.begin({ rings: opens.map((one) => ({ ...one, at: one.at - FIRST_LIGHT })), share: caught.length / Math.max(1, course.notes.length + course.forks.length), seconds: RISE + READ - FIRST_LIGHT, center: centre, right, up, tall, aspect: camera.aspect });
         aura.visible &&= !still;
         if (boost.streakMesh) boost.streakMesh.visible = false;
-        blots.forEach((b) => (b.mesh.visible = false));
         finished = true;
         lighting(1, course.beats + 1);
         // For the chimes (`x`, -1 to 1 across the sky, first one for each ring caught) and for the share card, which paints those with `paints`.
@@ -1419,21 +1386,38 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         world.frame(camera, dawn);
         U.uClear.value = smooth(s.at / 0.6);
         farewell.update(s.seconds - (still ? 0 : FIRST_LIGHT));
-        for (const { shown: { mesh, material }, from, to, end } of s.slots) {
+        for (const slot of s.slots) {
+            const { shown, from, to, end } = slot;
+            const { mesh, material } = shown;
             const k = clamp((s.at - (end - 0.18)) / 0.18, 0, 1);
             mesh.visible = k > 0 && k < 1;
+            if (k > 0 && !slot.off) {
+                slot.off = true;
+                const was = bangles?.lift(shown); // it's the very ring that was worn
+                if (was) {
+                    slot.worn = was.radius / circle;
+                    from.copy(was.at);
+                    material.uniforms.uGilt.value = material.uniforms.uLitAmount.value = 1;
+                }
+            }
             if (!mesh.visible) continue;
             const way = k * k * (3 - 2 * k);
             mesh.position.lerpVectors(from, to, way ** 2.2); // even on the screen: far off, a unit is small
             mesh.position.y += Math.sin(way * Math.PI) * 1.2;
             // Its size on the screen eases down to the firework's heart.
-            mesh.scale.setScalar((0.55 - 0.4 * way) * (mesh.position.distanceTo(camera.position) / cam.distance));
+            mesh.scale.setScalar((slot.worn ? slot.worn + (0.5 - slot.worn) * smooth(way / 0.4) - 0.35 * smooth((way - 0.4) / 0.6) : 0.55 - 0.4 * way) * (mesh.position.distanceTo(camera.position) / cam.distance));
             material.uniforms.uDraw.value = Math.min(1, k * 4);
             mesh.quaternion.copy(camera.quaternion);
         }
         // The plane keeps the speed it had, noses up and climbs away into the night.
         const lifts = ({ lift, surge }) => dt * (lift + surge * Math.exp(-s.seconds / 0.3));
-        s.speed.y += lifts(s);
+        if (bangles && s.at < LEAVES && !still) {
+            // It waits in the picture while its rings go up, one by one.
+            const to = spot.set(0, camera.aspect < 1 ? -0.1 : -0.16, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(cam.distance).add(camera.position);
+            const k = 1 - Math.exp(-dt * 3.2);
+            s.speed.copy(to).sub(s.glide).multiplyScalar(dt > 0 ? k / dt : 0);
+            s.leaves = { lift: 26, surge: 0 };
+        } else s.speed.y += lifts(s.leaves ?? s);
         if (!still) s.glide.addScaledVector(s.speed, dt);
         plane.position.copy(s.glide);
         spring(own.pitch, 0.75, 3, dt);
@@ -1491,7 +1475,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         });
         wind(0, dt); // flown on past the song, they let go of each other
         view.holds = 1 - smooth(s.at / 0.7); // the camera is going, and they are drawn in
-        streamerFrom(flownTo, dt, plane.visible ? 8 * (1 - smooth(s.at / 0.7)) : 0, true, twine?.weave(0), rise.wave);
+        streamerFrom(flownTo, dt, plane.visible ? 8 * (1 - smooth(bangles ? (s.at - LEAVES) / 0.2 : s.at / 0.7)) : 0, !bangles, twine?.weave(0), rise.wave);
+        bangles?.update({ along: own.along, reaches: own.length, camera, height: canvas.height, dt });
         beside.forEach(({ side, made, rise: theirs }, i) => made.trail({ beat: flownTo, dt, count: 3 * (1 - smooth(s.at / 0.7)), weave: i ? null : twine.weave(1), wave: theirs.wave, clear: side, camera, view }));
         lighting(1, course.beats + 1, dt, { morning: dawn });
     }
@@ -1644,6 +1629,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
      */
     function join(state) {
         own.reset();
+        bangles?.reset();
         beside.forEach(({ made }) => made.reset());
         twine?.reset();
         takeoff.beat = null;
@@ -1697,15 +1683,13 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         laid: (k) => world.laid(k), // the same with no picture drawn: the flight's own frames draw it
         project,
         inSight,
-        /** Whether the way back to a note is shown (flight-way.js): to who is singing, not over a flight being watched. */
-        help(on) {
-            if (helping && !on) wayBack?.rest();
-            helping = on;
-        },
-        /** The note being held (flight-hold.js), for the sign; null when nothing's kept of one. */
+        /** The note being held (flight-hold.js), for a screen reader's word (flight-sign.js); null when nothing's kept of one. */
         hold,
-        /** The frame on this screen, for a test: px a semitone, the distance to the plane, and where a pitch is, px from the top. */
-        framed: () => ({ step: view.pixels * UNIT, distance: view.distance, heightOf: (midi) => heightIn(view, framing, yOf(midi)), taken: () => takenAtLeft(frame, staffIn(course), (step) => heightIn(view, framing, stepHeight(step)), homesOf(course, staffIn(course)).map(({ step }) => step)) }),
+        /**
+         * The frame on this screen: px a semitone, the distance to the plane, and where a pitch is, px from the top. For the words (flight-words.js), px too: where the plane flies at a beat, and
+         * half a ring; and with the Staff view (`written`), where its notes are (`heads`). `wing`: how far right the plane is, and `row`, the last of the planes beside it.
+         */
+        framed: () => ({ written: !!written, wing: wingAt(), row: beside.length ? (cam.stays ?? 0) + spread.right * view.pixels : 0, heads: notesAhead.heads, xOf: (beat) => cam.stays ?? acrossAt(view, beat, cam), ring: circle * view.pixels, step: view.pixels * UNIT, distance: view.distance, heightOf: (midi) => heightIn(view, framing, yOf(midi)), taken: () => takenAtLeft(frame, staffIn(course), (step) => heightIn(view, framing, stepHeight(step)), homesOf(course, staffIn(course)).map(({ step }) => step)) }),
         /** All of them at once. */
         compile() {
             compile(scene);

@@ -9,7 +9,7 @@
 //   const at = heightsOf(course);                                 at(midi): any pitch's height, over the song's own floor
 //   const unit = unitOf();                                        a semitone's, all round, in every song
 //   const frame = frameOf(course);                                its lowest and highest, the foot of its lowest ring, and the staff's lines
-//   const view = viewOf(frame, { width, height, lens, top, foot, words });     a screen's `{ pixels, center, sinks, distance }`; `foot`, px kept under the lowest note; `words`, under the staff
+//   const view = viewOf(frame, { width, height, lens, top, foot });     a screen's `{ pixels, center, sinks, distance }`; `foot`, px kept under the lowest note
 //   heightIn(view, frame, y)                                      px from the top, for the height `y`
 //   ceilingAt(view, x, corners, nose); leaning(view, frame, y, ceiling)     how high a plane may be drawn, and the height it's drawn at
 //   abreast(view, sides, free); asideOfGroup(…)                   how far apart planes fly on an upright screen, and the lens moved so they have what's free of it
@@ -17,7 +17,7 @@
 
 import { LINES, staffOf } from './flight-staff.js';
 import { widestOf } from './flight-reach.js';
-import { inThePicture } from './kite-game.js';
+import { inThePicture, pathX } from './kite-game.js';
 
 /**
  * World units a semitone, up, the same in every song and key: the picture is fitted to the staff's five lines whatever the tune, so a bigger step
@@ -26,11 +26,10 @@ import { inThePicture } from './kite-game.js';
 const SEMITONE = 0.7;
 export const NEAREST = 11; // the plane's no nearer than this, so a song of three notes isn't flown in close-up
 const TOP = 76; // px kept over the highest note: Back, and a dab's own half
-const BOTTOM = 170; // and under the lowest: the words' two rows (js/flight-words.js: 83, or 89 on a computer), half the plane, and air between
-const SHORT = 96; // on a phone on its side, where they're lower and smaller (59)
-const SINKS = [138, 80]; // px from the foot, tall and on its side: a voice under the whole song sinks no further, so the plane's off the words
-
-const UNDER_RING = 8; // px between the lowest ring, as wide as it may open (flight-reach.js), and the words: what counts is never behind them
+const BOTTOM = 170; // and under the lowest: its ring, the streamer under the plane, and land enough to fly over
+const SHORT = 64; // on a phone on its side, where every step of the staff is needed for the words (js/flight-words.js)
+const SINKS = [138, 48]; // px from the foot, tall and on its side: a voice under the whole song sinks no further
+const UNDER_RING = 8; // px at least under the lowest ring, as wide as it may open (flight-reach.js)
 
 const [ROOMY, MOST_ASIDE, SWAY] = [3, 0.32, 0.3]; // ring's halves there should be between the picture's middle and the staff; the most it's moved, of the staff's own width; and how much of a pair's sway is left
 const [LINE_OVER, LINE_UNDER, LINE_SHORT] = [46, 52, 16]; // px nearer the picture's edges a line of the staff may be than a note: nothing is sung there
@@ -66,6 +65,18 @@ export const asideFor = ({ width, ring, start }) => Math.max(0, Math.min(ROOMY *
  * free, from the clef's end (`from`) to the staff (`start`), their wings over neither. There's hardly more room than that, so most of what the way's bends sway them is taken back.
  */
 export const asideOfGroup = ({ x, width, start, from, middle }) => x + middle - (from + start) / 2 - SWAY * (x - width / 2);
+
+/**
+ * Where across the picture the plane flies at `beat`, px, once it's on its way: the camera's own place for it (kite-watercolor.js, cameraFollow), for what stands still beside it
+ * (flight-words.js). `aside` and `group`: how far the lens is moved for the staff, or for planes beside it (`asideOfGroup`).
+ */
+export function acrossAt({ width, pixels, distance }, beat, { aside = 0, group = null } = {}) {
+    const [x, off] = [pathX(beat) * 0.85 + pathX(beat + 3) * 0.15, pathX(beat)];
+    const turn = Math.atan2((pathX(beat + 4) - x) * 0.5, distance + 14);
+    const back = (distance - (off - x) * Math.sin(turn)) / Math.cos(turn);
+    const at = width / 2 + ((off - x) * Math.cos(turn) - back * Math.sin(turn)) * pixels;
+    return at - (group ? asideOfGroup({ ...group, x: at }) : aside);
+}
 
 /** How far in from the right the staff's notes stand in an upright video, a share of its width: TikTok's and Reels' own buttons lie over its outer 180 px of 1080. */
 export const CLEAR_OF_BUTTONS = 0.172;
@@ -124,23 +135,23 @@ const halfOf = (lens) => Math.tan((lens * Math.PI) / 360);
 export const distanceOf = ({ height, pixels }, lens) => height / 2 / halfOf(lens) / pixels;
 
 /** A screen's view of a frame: `pixels` to a unit of height, `center` the middle's own place, px from the top, and the plane's `distance`. */
-export function viewOf(frame, { width, height, lens, top: kept = 0, foot = 0, words = 0 }) {
+export function viewOf(frame, { width, height, lens, top: kept = 0, foot = 0 }) {
     const top = Math.max(TOP, kept);
     const short = height < 500;
     const under = Math.max(short ? SHORT : BOTTOM, foot);
     const bottom = height - under;
     // The staff's five lines are all in the picture too, whatever the tune: they may come a little nearer its edges than a note does.
     const [least, most] = frame.lines ?? [frame.low, frame.high];
-    const clear = height - words - UNDER_RING;
-    const [over, below] = frame.lines ? [top - LINE_OVER, Math.min(bottom + (short ? LINE_SHORT : LINE_UNDER), height - words)] : [top, bottom];
+    const clear = height - UNDER_RING;
+    const [over, below] = frame.lines ? [top - LINE_OVER, bottom + (short ? LINE_SHORT : LINE_UNDER)] : [top, bottom];
     const pixels = Math.min(
         (bottom - top) / Math.max(0.01, frame.high - frame.low), (below - over) / Math.max(0.01, most - least),
         (bottom - over) / Math.max(0.01, most - frame.low), (below - top) / Math.max(0.01, frame.high - least), height / 2 / halfOf(lens) / NEAREST,
-        words ? (clear - top) / (frame.high - frame.foot) : Infinity,
+        (clear - top) / Math.max(0.01, frame.high - frame.foot),
     );
     const highest = Math.max(top + (frame.high - frame.middle) * pixels, over + (most - frame.middle) * pixels);
     const lowest = Math.min(bottom + (frame.low - frame.middle) * pixels, below + (least - frame.middle) * pixels);
-    const center = Math.min((highest + lowest) / 2, words ? clear + (frame.foot - frame.middle) * pixels : Infinity);
+    const center = Math.min((highest + lowest) / 2, clear + (frame.foot - frame.middle) * pixels);
     return { width, height, pixels, center, sinks: height - Math.max(SINKS[Number(short)], foot - BOTTOM + SINKS[0]), distance: distanceOf({ height, pixels }, lens) };
 }
 
@@ -178,17 +189,17 @@ export function leaning(view, frame, y, ceiling, rings = false) {
     return over <= 0 ? y : frame.middle + (Math.sign(past) * (free + (most - free) * (1 - Math.exp(-over / (most - free))))) / view.pixels;
 }
 
-const [TALL, WIDE] = [1.45, 2.4]; // world units from one plane to the next, on a tall screen and a wide one
+const [TALL, WIDE, ROW] = [1.3, 2.4, 1.6]; // world units from one plane to the next, on a tall screen and a wide one; and from the first to the last on a tall one, so the words have room to come
 
 /**
  * Planes beside the one that leads, at `sides` (in planes, 1 and -1 the nearest): how far `apart` they fly, in world units, and how far their own
- * `middle` is from the lead. On an upright screen they share what's free between the clef's end (`from`, px) and the staff (`start`), so three or
+ * `middle` is from the lead, and the row's `left` and `right` ends, wings and all. On an upright screen they share what's free between the clef's end (`from`, px) and the staff (`start`), so three or
  * four are closer than two, their wings before one another's.
  */
 export function abreast({ width, height, pixels }, sides, { from = 0, start = width } = {}) {
     const [first, last] = [Math.min(0, ...sides), Math.max(0, ...sides)];
-    const apart = width >= height ? WIDE : Math.min(TALL, ((start - from) / pixels - 2 * WINGS) / Math.max(1, last - first));
-    return { apart, middle: ((first + last) / 2) * apart };
+    const apart = width >= height ? WIDE : Math.min(TALL, ROW / Math.max(1, last - first), ((start - from) / pixels - 2 * WINGS) / Math.max(1, last - first));
+    return { apart, middle: ((first + last) / 2) * apart, left: first * apart - WINGS, right: last * apart + WINGS };
 }
 
 const LAST = 0.7; // world units from an edge where a streamer begins to bend along it

@@ -53,6 +53,7 @@ export function ensemble(song, shift, flights) {
                 const flown = own ? fly(state, own, i ? unpackLine(one) : line) : flyFree(state, all, unpackLine(one), line);
                 const lift = each[own ? i : 0] ?? 0;
                 const lifted = {};
+                if (own) state.flies = { course: own, lift }; // the part it's drawn by: its own, never the one that leads
                 return {
                     state,
                     seen: () => (lift ? Object.assign(lifted, state, { y: state.y + lift, heard: state.heard === null ? null : state.heard + lift }) : state),

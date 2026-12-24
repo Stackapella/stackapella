@@ -4,9 +4,9 @@ import { countNow, courseFrom, flight, step } from '/js/kite-game.js';
 import { pacer, STEP } from '/js/flight-ears.js';
 import { flightHold } from '/js/flight-hold.js';
 import { flightLine, heardAgain, ringLetters } from '/js/flight-line.js';
-import { lyricLook, lyricSheet, PAGE } from '/js/flight-lyrics.js';
 import { nowNext } from '/js/flight-next.js';
 import { inSeconds, lineAt, wayBack } from '/js/flight-pause.js';
+import { flightWords } from '/js/flight-words.js';
 import { FADE_SECONDS, joinOn } from '/js/patch.js';
 import { assert, test } from './harness.js';
 
@@ -55,9 +55,10 @@ test('pause: in the count, the rings and the words are the line to come', async 
             assert(first?.index === mine && first.rank === 0, `${id}: at ${beat} the ring to sing is ${first?.index}, for ${mine}`);
             assert(Math.abs(first.wait - (line.sings - beat) * course.secondsPerBeat) < 1e-6, `${id}: and as far off as it is`);
         }
-        const look = lyricLook(lyricSheet(course, { wide, width: 330, ...PAGE }), line.sings - 0.001);
-        const row = look.rows.find(({ index }) => index === look.row);
-        assert(row.words.every(({ sung }) => !sung), `${id}: none of its words are sung yet`);
+        const words = flightWords(course, { wide, line });
+        const view = { width: 390, height: 844, heightOf: (midi) => 900 - midi * 8, xOf: () => 100, ring: 41 };
+        const there = words.look(line.sings - 0.001, view).filter(({ word }) => !word.n);
+        assert(there.length && there.every(({ word, to }) => word.beat >= line.sings - 0.01 && to < 1), `${id}: the line's own words are there, none sung yet`);
     }
 });
 

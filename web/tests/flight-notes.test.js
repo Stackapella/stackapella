@@ -1,73 +1,11 @@
-// The notes to come at the picture's right edge (js/flight-notes.js; docs/kite-game-plan.md, "Reading the height").
+// The staff at the picture's right edge (js/flight-notes.js; docs/kite-game-plan.md, "Reading the height").
 import { asideFor } from '/js/flight-frame.js';
-import { comesIn, flightNotes, goldFor, inLine, longFor, reachFor, startOf, toCome } from '/js/flight-notes.js';
+import { flightNotes, goldFor, reachFor, startOf } from '/js/flight-notes.js';
 import { homesOf, LINES, staffOf } from '/js/flight-staff.js';
 import { courseFrom, flight } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const song = (notes) => courseFrom({ id: 'x', tempo: 60, timeSignature: '4/4', sections: [], parts: [{ key: 'soprano', melody: true, guide: { notes: notes.map(([beat, length, pitch]) => ({ beat, length, pitch, lyric: 'la' })) }, range: { low: 60, high: 72 } }] });
-const REACH = 100;
-
-test('flight notes: the same notes as the rings, the one sounding the first until it is caught or over', () => {
-    const course = song([[0, 1, 60], [1, 1, 62], [2, 1, 69], [3, 1, 62], [4, 1, 60]]);
-    const state = flight(course);
-    const at = (beat) => toCome(state, course, beat).map((n) => n.index).join();
-    assert(at(-2) === '0', 'before the song, its first');
-    assert(at(0.9) === '0,1,2' && toCome(state, course, 0.9)[0].wait === 0, 'sounding and not caught');
-    assert(at(1) === '1,2,3', 'its time is over');
-    state.rings[1].state = 'through';
-    assert(at(1.2) === '2,3', 'caught: it goes, and none comes in its place till the next note');
-    assert(toCome(state, course, 9).length === 0, 'nothing after the last');
-});
-
-test('flight notes: the next waits well in, comes the rest of the way to its beat, and is the biggest and furthest in', () => {
-    assert(comesIn(0) === 1 && comesIn(-1) === 1 && comesIn(1) > comesIn(2) && comesIn(60) > 0, 'nearer its time, further in');
-    const course = song([[0, 8, 60], [8, 1, 67], [9, 1, 62], [10, 1, 69]]);
-    const state = flight(course);
-    state.rings[0].state = 'through';
-    let before = 0;
-    for (let beat = 1; beat <= 8; beat += 0.25) {
-        const line = inLine(toCome(state, course, beat), course, { reach: REACH });
-        const [next] = line;
-        assert(next.head >= before && next.head >= REACH / 2 && next.head <= REACH, `${beat}: at ${next.head}`);
-        assert(line.length === (beat < 8 ? 2 : 3) && line.slice(1).every((dab, i) => dab.head < line[i].head && dab.size < line[i].size), `${beat}: in the order they're sung`);
-        before = next.head;
-    }
-    assert(before === REACH, 'all the way in on its beat');
-});
-
-test('flight notes: syllables on one note are one bar, as long as they are together; the note beside it is wholly behind it, a long note a long one', () => {
-    const level = (notes) => inLine([{ index: 0, wait: 0, rank: 0 }], song(notes), { reach: REACH, unit: 1 })[0].long;
-    assert(level([[0, 1, 60], [1, 1, 60], [2, 1, 67]]) === level([[0, 2, 60], [2, 1, 67]]), 'Twin-kle: one bar of two beats');
-    const course = song([[0, 0.5, 60], [0.5, 0.5, 61], [1, 0.5, 60], [1.5, 4, 67]]);
-    const line = inLine([0, 1, 2].map((index) => ({ index, wait: index / 2, rank: index })), course, { reach: REACH, unit: 1 });
-    line.slice(1).forEach((dab, i) => assert(dab.head < line[i].head - line[i].long, `${i + 1}: bare picture between them`));
-    assert(longFor(0.2) <= 30 && longFor(1.5) > longFor(0.75) + 8 && longFor(3) > 2 * longFor(0.3) && longFor(60) < REACH, 'a quick one nearly round, a long one plainly long, none longer than the way in');
-});
-
-test("flight notes: a waiting note is whole, not cut by the picture's edge; a long one after it too, as far as the first leaves room", () => {
-    const course = song([[0, 1, 60], [1, 2, 67], [3, 1, 60]]);
-    for (const still of [false, true]) {
-        const [first, next] = inLine([0, 1, 2].map((index) => ({ index, wait: 2 + index, rank: index })), course, { reach: REACH, still });
-        assert(first.head > first.long, `${still ? 'still' : 'moving'}: the first at ${first.head}, ${first.long} long`);
-        assert(next.head > next.long || first.head - next.head <= 20.01, `${still ? 'still' : 'moving'}: the next at ${next.head}, ${next.long} long`);
-    }
-});
-
-test('flight notes: a syllable that slides is one bar at the note it starts on, as long as that note, and gone once it has moved on', () => {
-    const plain = song([[0, 1, 67], [2, 1, 64], [3, 1, 72]]);
-    const slid = song([[0, 2, 67], [2, 1, 64], [3, 1, 72]]);
-    slid.notes[0].slide = [{ beat: 0, length: 1, midi: 67 }, { beat: 1, length: 1, midi: 64 }];
-    const at = (course, beat) => inLine(toCome(flight(course), course, beat), course, { reach: REACH });
-    for (const beat of [-3, -0.2, 0, 0.9]) assert(JSON.stringify(at(slid, beat)) === JSON.stringify(at(plain, beat)), `${beat}: as a plain note`);
-    assert(at(slid, 1.2)[0].index === 1, 'moved on, not caught: what to sing next is the next one');
-});
-
-test('flight notes: with reduced motion each has its place and nothing slides', () => {
-    const course = song([[0, 4, 60], [4, 1, 67], [5, 1, 62]]);
-    const at = (beat) => inLine(toCome(flight(course), course, beat), course, { reach: REACH, still: true }).map((dab) => dab.head).join();
-    assert(at(-3) === at(-0.1) && at(0) === at(3.9), 'still until the next is another');
-});
 
 test('flight notes: clear of the plane on a phone, and near enough to it on a wide screen', () => {
     for (const [w, h] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1440, 900], [2560, 1080]]) {
@@ -110,8 +48,8 @@ test('flight notes: home is one gold line from the edge, the same on a line of t
         homes.forEach(({ step, degree }, i) => {
             const one = gold[i];
             assert(Math.abs(one.y - levelOf(step)) < 0.01 && one.from < 0.01, `${key}: at ${step}, from the very edge: ${JSON.stringify(one)}`);
-            assert(one.to > reach && one.to < width / 2 - 60, `${key}: a little past the bars, and clear of the plane: ${one.to}`);
-            assert(![...all(3), ...all(4)].some(({ y }) => Math.abs(y - one.y) < 1), `${key}: no dark line with it`);
+            assert(Math.abs(one.to - reach) < 0.01 && one.to < width / 2 - 60, `${key}: as long as the staff, and clear of the plane: ${one.to}`);
+            assert(!all(3).some(({ y }) => Math.abs(y - one.y) < 1), `${key}: no dark line with it`);
             const home = gold[homes.findIndex((it) => it.degree === 1)];
             assert(degree !== 5 || (one.half < home.half && one.strength < home.strength), `${key}: a 5 is the quieter`);
             lengths.add(one.to.toFixed(2));
@@ -150,7 +88,7 @@ test("flight notes: the key's signs stand beside the button at the top left, nev
     assert(signs(-30, null)[1].y > 200, 'off the top: the same letter, an octave lower');
 });
 
-test('flight notes: the staff is at the right: the note to sing the nearest the plane, and the clef on its own short piece at the left, all song long', () => {
+test('flight notes: the staff is at the right with no notes on it, and the clef on its own short piece at the left, all song long', () => {
     const course = song([[0, 2, 60], [2, 1, 67], [3, 1, 64]]);
     const staff = staffOf(course);
     const levelOf = (step) => 600 - step * 40;
@@ -165,10 +103,8 @@ test('flight notes: the staff is at the right: the note to sing the nearest the 
     const begins = width - right - reachFor(width, height, right);
     assert(at(-1).some(({ kind }) => kind === 5), 'a clef while the count goes');
     const early = at(1.5);
-    const bars = early.filter(({ kind }) => kind === 0);
-    const [first] = [...bars].sort((a, b) => a.from - b.from);
-    assert(bars.length > 1 && Math.abs(first.y - levelOf(staff.stepOf(60))) < 1, `the one to sing is the furthest in: ${JSON.stringify(bars)}`);
-    assert(bars.every(({ from }) => from >= begins - 1), 'none past where the staff begins');
+    assert(early.every(({ kind }) => [3, 5, 6].includes(kind)), 'lines, home and a clef, and no notes: those are the words');
+    assert(early.filter(({ kind, from }) => kind === 3 && from > 100).every(({ from }) => from >= begins - 1), 'none past where the staff begins');
     const clef = (beat) => at(beat).find(({ kind }) => kind === 5);
     const held = flight(course);
     held.rings.forEach((ring) => (ring.state = 'through'));

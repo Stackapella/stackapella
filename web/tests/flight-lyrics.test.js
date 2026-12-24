@@ -1,16 +1,31 @@
-// The words of a flight: how they break into rows, and what's lit at a beat (js/flight-lyrics.js, js/flight-words.js; docs/kite-game-plan.md, "The words").
-import { FILM, LOW, lyricLook, lyricSheet, PAGE, strokePath, wordsOf } from '/js/flight-lyrics.js';
-import { nowNext } from '/js/flight-next.js';
-import { paintWords, wordsCard, wordsFor } from '/js/flight-words.js';
-import { courseFrom, flight } from '/js/kite-game.js';
+// The words of a flight, each a stroke that comes in along the staff: what they are, where they are at a beat, and what's painted of them (js/flight-lyrics.js, js/flight-words.js; docs/kite-game-plan.md, "The words").
+import { abreast, asideFor, frameOf, heightIn, heightsOf, staffIn, unitOf, viewOf } from '/js/flight-frame.js';
+import { phrasesOf, strokePath, wordsOf } from '/js/flight-lyrics.js';
+import { planesFor } from '/js/flight-beside.js';
+import { clefTo, startOf as staffFrom, staysAt } from '/js/flight-notes.js';
+import { flightWords, strokesOf, wordsInPicture } from '/js/flight-words.js';
+import { LENS } from '/js/flight-world/passes.js';
+import { courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const wide = (text, size) => text.length * size * 0.52; // every letter alike
 const song = (phrases, notes, tempo = 60) => courseFrom({ id: 'x', tempo, timeSignature: '4/4', sections: [{ phrases }], parts: [{ key: 'soprano', melody: true, guide: { notes: notes.map(([beat, length, lyric, pitch = 60 + (beat % 5)]) => ({ beat, length, pitch, lyric })) }, range: { low: 60, high: 72 } }] });
 /** A phrase of words, a beat each. */
 const said = (text, from = 0) => text.split(' ').map((word, i) => [from + i, 1, word]);
-const text = (row) => row.words.map((word) => word.text).join(' ');
-const rowsOf = (course, options = {}) => lyricSheet(course, { wide, width: 330, ...PAGE, ...options }).rows.map(text);
+/** The picture's own frame on a screen, as the scene gives it (kite-watercolor.js, `framed`). */
+function framed(course, [width, height]) {
+    const frame = frameOf(course);
+    const view = viewOf(frame, { width, height, lens: width < height ? LENS.tall : LENS.wide, top: 64 });
+    const ring = course.tolerance * unitOf(course) * view.pixels;
+    const at = heightsOf(course);
+    // The plane stays at one place across: near the clef on a tall picture, near the middle on a wide one.
+    const x = width < height ? staysAt({ width, height }, staffIn(course), ring) : width / 2 - asideFor({ width, ring, start: staffFrom({ width, height }) });
+    return { width, height, heightOf: (midi) => heightIn(view, frame, at(midi)), xOf: () => x, ring };
+}
+const PHONE = [390, 844];
+const SCREENS = [PHONE, [320, 568], [844, 390], [1280, 720]];
+const sung = (course, options = {}) => flightWords(course, { wide, ...options });
+const written = (shown) => shown.filter(({ patch }) => patch); // the words, without their lines for holding
 let songs = null;
 const json = (path) => fetch(path).then((r) => r.json());
 /** Every song in the library, as the server keeps them, and the free ones, which come with the app. */
@@ -25,81 +40,17 @@ test('flight words: syllables make their word, and a slide is held on the syllab
     assert(lost.syllables.length === 1 && lost.beat === 3 && lost.end === 7, 'to the end of its last note');
 });
 
-test('flight words: a phrase that fits is one row; a longer one breaks at a comma, or evenly, never leaving a word or two alone', () => {
-    const line = 'that saved a wretch like me.';
-    assert(rowsOf(song([[0, 6]], said(line))).join('|') === line, 'whole');
-    const smaller = 'was blind but now I see it all'; // too long at the largest size, not at the smallest
-    const sheet = lyricSheet(song([[0, 8]], said(smaller)), { wide, width: 330, ...PAGE });
-    assert(sheet.rows.length === 1 && sheet.size < PAGE.big && sheet.size >= PAGE.least, `${sheet.size}: a little smaller, and whole`);
-    const comma = rowsOf(song([[0, 12]], said('I once was lost, but now am found at home')));
-    assert(comma[0] === 'I once was lost,', comma.join('|'));
-    const even = rowsOf(song([[0, 12]], said('sing it over and over again until the morning comes at last')));
-    assert(even.length > 1 && even.every((row) => row.split(' ').length > 2), even.join('|'));
-    assert(rowsOf(song([[0, 8], [8, 12]], [...said('with a very sharp and carving knife: Did'), ...said('you ever see it', 8)])).at(-1) === 'Did you ever see it', 'a word left after a full stop goes with the next');
-});
-
-test('flight words: words sung joined are one, and one longer than the card is set smaller, never over its edge', () => {
-    const joined = ['No-', 'tre u-', 'ni-', 'que es-', 'pé-', 'ran-', 'ce,'].map((syllable, i) => [i, 1, syllable]);
-    const course = song([[0, 7], [7, 9]], [...joined, [7, 1, 'Jour'], [8, 1, 'la']]);
-    const wider = (word, size) => word.length * size * 0.6; // a face that isn't ours, as until ours comes
-    const sheet = lyricSheet(course, { wide: wider, width: 264, ...PAGE });
-    assert(text(sheet.rows[0]) === 'Notre unique espérance,', text(sheet.rows[0]));
-    assert(sheet.rows.every((row) => row.wide <= 264) && sheet.size > PAGE.least * 0.85 && sheet.size < PAGE.least, `${sheet.rows[0].wide} at ${sheet.size}`);
-    assert(lyricSheet(course, { wide, width: 264, ...PAGE }).size >= PAGE.least, 'and in ours, no smaller than ever');
-});
-
-test('flight words: over every song in the library, each row fits its card, in order, with every word once', async () => {
-    const all = await library();
-    assert(all.length > 100, `${all.length} songs`);
-    const g = document.createElement('canvas').getContext('2d');
-    for (const template of all) for (const { key } of template.parts) {
-        const course = courseFrom(template, { line: key });
-        const every = wordsOf(course).map((word) => word.text).join(' ');
-        for (const [width, sizes] of [[264, PAGE], [319, PAGE], [334, PAGE], [640, PAGE], [640, LOW], [900, FILM]]) {
-            const sheet = wordsFor(g, course, { width, ...sizes });
-            assert(sheet.rows.map(text).join(' ') === every, `${template.id} ${key} at ${width}: a word lost`);
-            sheet.rows.forEach((row, i) => {
-                assert(row.wide <= width + 0.5, `${template.id} ${key}: "${text(row)}" is ${row.wide} of ${width}`);
-                assert(!i || (row.beat >= sheet.rows[i - 1].end - 0.01 && row.up > sheet.rows[i - 1].up && row.up < row.beat), `${template.id} ${key}: "${text(row)}" out of turn`);
-            });
-            const joined = sheet.rows.some((row) => row.words.length === 1 && row.wide > width * 0.95); // one long word, in a wider face than ours
-            assert(sheet.size >= sizes.least * (joined ? 0.85 : 1) && sheet.height <= 100 * (sizes === FILM ? 2.5 : 1), `${template.id}: ${sheet.size}, ${sheet.height}`);
-        }
-    }
-});
-
-test('flight words: the word being sung is the ring being sung, in every song and part', async () => {
-    for (const template of await library()) for (const { key } of template.parts) {
-        const course = courseFrom(template, { line: key });
-        const sheet = lyricSheet(course, { wide, width: 330, ...PAGE });
-        const state = flight(course);
-        for (let beat = -2.003; beat < course.beats; beat += 0.23) {
-            const look = lyricLook(sheet, beat);
-            const now = look?.rows.flatMap(({ index, words }) => words.flatMap((word, i) => (word.now ? [sheet.rows[index].words[i]] : []))) ?? [];
-            const ring = course.notes.find((note) => beat >= note.beat && beat < note.beat + note.length);
-            assert(now.length <= 1, `${template.id} ${key} ${beat}: ${now.length} words at once`);
-            if (now[0] && ring) assert(ring.beat + ring.length > now[0].beat + 0.01 && ring.beat < now[0].end, `${template.id} ${key} ${beat}: "${now[0].text}"`);
-            if (!ring) assert(!now[0] || now[0].syllables.length > 1, `${template.id} ${key} ${beat}: "${now[0]?.text}" with nothing sounding`);
-            if (ring?.lyric) assert(now[0], `${template.id} ${key} ${beat}: "${ring.lyric}" isn't marked`);
-            const first = nowNext(course).toSing(state, beat)[0];
-            assert(!ring || course.notes[first.index] === ring, 'and the ring is the first to sing');
-        }
-    }
-});
-
-test('flight words: a part that comes in on the middle of a word has the whole word, and only what it sings of it is painted', () => {
+test('flight words: a part that comes in on the middle of a word has the whole word, there on the beat it comes in', () => {
     const notes = (all) => ({ notes: all.map(([beat, length, lyric, pitch = 60]) => ({ beat, length, pitch, lyric })) });
     const tune = [[0, 1, 'A-'], [1, 2, 'maz-'], [3, 1, 'ing'], [4, 2, 'grace,'], [7, 1, 'in-'], [8, 1, 'to']];
     const under = (all) => courseFrom({ id: 'x', tempo: 60, timeSignature: '4/4', sections: [{ phrases: [[0, 10]] }], parts: [{ key: 'soprano', melody: true, guide: notes(tune) }, { key: 'alto', guide: notes(all) }] }, { line: 'alto' });
     const course = under([[1, 2, 'maz-'], [3, 1, 'ing'], [4, 2, 'grace,'], [8, 1, 'to']]);
     assert(wordsOf(course).map(({ text: said, begun }) => `${begun}|${said}`).join(' ') === 'A|Amazing |grace, in|into', JSON.stringify(wordsOf(course)));
-    const sheet = lyricSheet(course, { wide, width: 330, ...PAGE });
-    const [word, next] = sheet.rows[0].words;
-    const plain = wide('A', sheet.size);
-    assert(Math.abs(word.paint.x - word.x - plain) < 1e-6 && Math.abs(word.paint.x + word.paint.w - word.x - word.w - (next.x - next.paint.x)) < 1e-6, 'its paint is from where it comes in to its end');
-    const at = (beat) => lyricLook(sheet, beat).paint.find((paint) => paint.word === 0);
-    assert(at(0.5).coming && at(0.5).to === 0 && at(1).to === 0, 'waited for, while others sing the start of it');
-    assert(Math.abs(at(2.999).to - wide('maz', sheet.size)) < 0.1 && Math.abs(at(3.999).to - word.paint.w) < 0.1, `${at(2.999).to}: along what it sings`);
+    assert(strokesOf(course).find(({ n }) => !n).beat === 1, 'and it comes in where they do');
+    const [words, view] = [sung(course), framed(course, PHONE)];
+    const first = (beat) => { const shown = words.look(beat, view); return { ...shown.find(({ word }) => word.begun), edge: shown.edge }; };
+    const one = first(1);
+    assert(one.skip > 0 && Math.abs(one.x + one.skip - one.edge) < 0.01 && first(0.9).to < one.skip && first(1.2).to > one.skip, `what others sing of it is past by then, and never painted: ${JSON.stringify(one)}`);
     const crossed = under([[1, 1, 'maz-'], [2, 1, 'es']]);
     assert(wordsOf(crossed).map(({ text: said }) => said).join(' ') === 'mazes', 'nor is another word that begins alike');
     const own = under([[0, 1, 'oh'], [1, 2, 'maz-'], [3, 1, 'ing'], [7, 1, 'in'], [8, 1, 'to']]);
@@ -115,87 +66,274 @@ test('flight words: in the library, only the parts that come in on the middle of
     assert(whole.join(', ') === 'amazing-grace alto A|Amazing, amazing-grace tenor A|Amazing', whole.join(', '));
 });
 
-test('flight words: before the song and in a breath a word is waited for, not sung', () => {
-    const sheet = lyricSheet(song([[0, 4], [6, 10]], [...said('one two three four'), ...said('five six seven eight', 6)]), { wide, width: 330, ...PAGE });
-    const before = lyricLook(sheet, -2);
-    assert(before.row === 0 && before.rows.length === 2 && before.rows.every(({ words }) => words.every(({ now, sung }) => !now && !sung)), 'two rows, nothing sung');
-    assert(before.paint.length === 1 && before.paint[0].coming && before.paint[0].to === 0 && before.paint[0].word === 0, JSON.stringify(before.paint));
-    const breath = lyricLook(sheet, 5.5);
-    assert(breath.row === 1 && breath.paint.length === 1 && breath.paint[0].coming && breath.paint[0].row === 1, 'the next row is up, its first word waited for');
-    assert(lyricLook(sheet, 11) === null && lyricLook(sheet, 9.9), 'gone after the last');
+test('flight words: joined words are one, and a word left after a full stop goes with the next phrase', () => {
+    const phrases = phrasesOf(song([[0, 8], [8, 12]], [...said('with a very sharp and carving knife: Did'), ...said('you ever see it', 8)]));
+    assert(phrases.map((words) => words.map(({ text }) => text).join(' ')).join('|') === 'with a very sharp and carving knife:|Did you ever see it', JSON.stringify(phrases));
+    const joined = ['No-', 'tre u-', 'ni-', 'que es-', 'p\u00e9-', 'ran-', 'ce,'].map((syllable, i) => [i, 1, syllable]);
+    assert(wordsOf(song([[0, 7]], joined)).map(({ text }) => text).join('|') === 'Notre unique esp\u00e9rance,', 'one word');
 });
 
-test('flight words: the paint runs along the word as its syllables are held, and is the word whole with reduced motion', () => {
-    const course = song([[0, 8]], [[0, 1, 'A-'], [1, 3, 'maz-'], [4, 1, 'ing'], [5, 1, 'grace,']]);
-    const at = (beat, still = false) => lyricLook(lyricSheet(course, { wide, width: 330, ...PAGE, still }), beat).paint.find(({ word }) => word === 0);
-    const sheet = lyricSheet(course, { wide, width: 330, ...PAGE });
-    const [word] = sheet.rows[0].words;
-    let before = 0;
-    for (let beat = 0; beat < 5; beat += 0.05) {
-        const { to } = at(beat);
-        assert(to >= before, `${beat}: never back`);
-        before = to;
+test('flight words: they all come from the right at one steady speed, the front of each at one place on its beat, and none is ever over the ring', async () => {
+    for (const id of ['twinkle-twinkle-little-star', 'row-row-row', 'amazing-grace', 'happy-birthday']) {
+        const course = courseFrom(await json(`/templates/${id}.json`), { open: 1.5 });
+        const pace = course.secondsPerBeat;
+        for (const screen of SCREENS) {
+            const [words, view] = [sung(course), framed(course, screen)];
+            const { speed } = words.layOut(view);
+            const where = `${id} ${screen}`;
+            let before = new Map();
+            for (let beat = -course.countIn; beat < course.beats; beat += 0.05) {
+                const shown = words.look(beat, view);
+                assert(shown.ends[1] > view.xOf(beat) + view.ring * 1.3, `${where}: gone before the ring`);
+                const keyOf = (one) => `${one.word.beat} ${one.y} ${one.patch} ${one.long}`; // a word may have two lines alike: each was where one of them was
+                for (const one of shown) {
+                    const was = before.get(keyOf(one)) ?? [];
+                    assert(one.x > view.width - 40 || !was.length || was.some((x) => Math.abs(x - one.x - speed * 0.05 * pace) < 0.01), `${where} ${beat}: "${one.word.text}" went from ${was} to ${one.x}`);
+                }
+                before = new Map();
+                for (const one of shown) before.set(keyOf(one), [...(before.get(keyOf(one)) ?? []), one.x]);
+            }
+            for (const word of words.list) {
+                const shown = words.look(word.beat, view);
+                const one = shown.find((it) => it.word === word && it.patch);
+                assert(one && Math.abs(one.x - shown.edge) < 0.01, `${where}: "${word.text}" isn't there on its beat`);
+                assert(Math.abs(one.y - view.heightOf(word.notes[0].midi)) < 0.01, `${where}: "${word.text}" is at its note's height`);
+            }
+        }
     }
-    const pad = word.x - word.paint.x;
-    assert(pad > 0 && Math.abs(at(1).to - pad - word.syllables[0].to) < 1e-6 && Math.abs(at(2.5).to - pad - (word.syllables[0].to + word.syllables[1].to) / 2) < 1e-6, 'half the held syllable, half its letters');
-    assert(at(0.01, true).to === word.w + 2 * pad && at(4.9, true).to === at(0.01, true).to, 'whole at once, and still');
-    const places = [0, 2, 4.5].map((beat) => JSON.stringify(lyricLook(sheet, beat).rows.map(({ y, scale }) => [y, scale])));
-    assert(new Set(places).size === 1, 'the rows stand still');
 });
 
-test('flight words: on a page the card keeps one size, reads as text and is gone with the song', async () => {
-    const place = Object.assign(document.createElement('div'), { style: 'width: 334px;' });
+test('flight words: held on, a line follows the word and is used up just as its note is over; sung on at another height, it goes on there', () => {
+    const course = song([[0, 12]], [[0, 6, 'long', 60], [6, 1, 'A-', 60], [7, 3, 'men', 67]]);
+    const [words, view] = [sung(course), framed(course, PHONE)];
+    const long = (beat) => words.look(beat, view).find(({ word }) => word.text === 'long');
+    const edge = words.look(0, view).edge;
+    assert(long(0).long > 2 * long(0).patch, 'a line after it');
+    for (const beat of [1, 3, 5.9]) assert(Math.abs(long(beat).x + long(beat).long - edge - (6 - beat) * words.layOut(view).speed) < 30, `${beat}: what's left of it is what's left to sing`);
+    const { x, long: all } = long(5.99) ?? { x: 0, long: 0 };
+    assert(!all || x + all - edge < 20, 'gone as it is over');
+    const higher = words.look(6.5, view).filter(({ word }) => word.text === 'Amen');
+    assert(higher.length === 2 && higher.some(({ patch, y }) => !patch && Math.abs(y - view.heightOf(67)) < 0.01), 'the word once, on its first note, and a line at the next height');
+});
+
+test('flight words: in every song of the library, on every screen, none touch, none is late, and each can be read in time', async () => {
+    const all = await library();
+    assert(all.length > 100, `${all.length} songs`);
+    const wrong = [];
+    let [count, slow] = [0, 0];
+    for (const template of all) for (const { key, guide } of template.parts) {
+        if (!guide?.notes?.length) continue;
+        const course = courseFrom(template, { line: key });
+        const said = sung(course).list.filter(({ n, text }) => !n && text).map(({ text }) => text).join(' ');
+        if (said !== wordsOf(course).map(({ text }) => text).join(' ')) wrong.push(`${template.id} ${key}: a word lost`);
+        for (const screen of SCREENS) {
+            const [words, view] = [sung(course), framed(course, screen)];
+            const { strokes, speed } = words.layOut(view);
+            const { edge } = words.look(0, view);
+            const line = written(strokes);
+            line.forEach((one, i) => {
+                const where = `${template.id} ${key} ${screen[0]}: "${one.word.text}" at ${one.word.beat}`;
+                const late = (one.at + one.skip) / speed - one.word.beat * course.secondsPerBeat;
+                if (Math.abs(late) > 0.35) wrong.push(`${where} is ${late.toFixed(2)} s late`);
+                if (one.size < 14.99) wrong.push(`${where} is ${one.size.toFixed(1)} px`);
+                if (line.slice(i + 1, i + 12).some((next) => Math.abs(next.y - one.y) < one.tall * 0.95 && next.at < one.at + one.patch - 0.01)) wrong.push(`${where} touches the next`);
+                if (strokes.some((held) => held !== one && Math.abs(held.y - one.y) < one.tall * 0.95 && held.at + held.long > one.at + 0.01 && held.at + held.patch < one.at + one.patch - 0.01 && held.long > held.patch)) wrong.push(`${where} has a line for holding under it`);
+                if (one.word.n) return;
+                count += 1;
+                slow += Number((screen[0] - edge - one.patch) / speed - late < 0.69);
+            });
+        }
+    }
+    assert(!wrong.length, `${wrong.length}: ${wrong.slice(0, 6).join('; ')}`);
+    assert(slow / count < 0.01, `whole in the picture 0.7 s before its beat, but for ${slow} of ${count}`);
+});
+
+test('flight words: the count comes along the same way, a number a beat, onto the first word, and is never over a flight watched again', () => {
+    const course = song([[0, 4]], said('one two three four'));
+    const [words, view] = [sung(course), framed(course, PHONE)];
+    const numbers = (beat, options) => words.look(beat, view, options).filter(({ word }) => word.n);
+    for (const n of [1, 2, 3, 4]) {
+        const beat = n - 5;
+        const one = numbers(beat).find(({ word }) => word.n === n);
+        assert(one.word.text === String(n) && Math.abs(one.x - words.look(beat, view).edge) < 0.01, `${n} on its beat`);
+        assert(one.y === view.heightOf(course.notes[0].midi), 'along the line of the note to come');
+    }
+    assert(numbers(-0.5).every(({ word }) => word.n === 4) && !numbers(1).length, 'each gone as the next is said');
+    assert([-4, -3, -2, -1, 0].every((beat) => !numbers(beat, { counts: false }).length) && words.look(-1, view, { counts: false }).length, 'watched again: the words alone');
+    const wing = view.xOf(0) + view.ring * 2;
+    assert(words.look(-3.5, { ...view, wing }).ends[1] >= wing && words.look(0.5, { ...view, wing }).ends[1] < wing, 'coming over from the grass, the plane is never on a number');
+});
+
+test('flight words: with planes beside the singer they are gone before the last of them, and can still be read in time', async () => {
+    for (const id of ['twinkle-twinkle-little-star', 'row-row-row', 'amazing-grace', 'happy-birthday']) {
+        const course = courseFrom(await json(`/templates/${id}.json`), { open: 1.5 });
+        for (const screen of SCREENS) for (const count of [1, 2, 3]) {
+            const [width, height] = screen;
+            const alone = framed(course, screen);
+            const from = clefTo({ width, height }, staffIn(course));
+            const { pixels } = viewOf(frameOf(course), { width, height, lens: width < height ? 50 : 46, top: 64 });
+            const row = abreast({ width, height, pixels }, planesFor(count).map(({ side }) => side), { from, start: staffFrom({ width, height }) });
+            const x = width < height ? Math.max(alone.xOf(), from - row.left * pixels) : width / 2;
+            const view = { ...alone, xOf: () => x, row: x + row.right * pixels };
+            const words = sung(course);
+            const { strokes, speed } = words.layOut(view);
+            const { edge, ends } = words.look(0, view);
+            assert(ends[1] > view.row && ends[1] > x + view.ring * 1.3, `${id} ${screen}, ${count} beside: gone at ${ends[1]}, the last wing at ${view.row}`);
+            const least = Math.min(...written(strokes).map((one) => (width - edge - one.patch) / speed - (one.at / speed - one.word.beat * course.secondsPerBeat)));
+            assert(least > 0.6, `${id} ${screen}, ${count} beside: whole ${least.toFixed(2)} s before`);
+        }
+    }
+});
+
+test('flight words: gone on with, the count leads to that line\'s first word, and none before it is there', () => {
+    const course = song([[0, 4], [6, 10]], [...said('one two three four'), ...said('five six seven eight', 6)]);
+    const [words, view] = [sung(course, { line: { beat: 6, sings: 6 } }), framed(course, PHONE)];
+    assert(words.list.map(({ text }) => text).join(' ') === '1 2 3 4 five six seven eight', words.list.map(({ text }) => text).join(' '));
+    for (const n of [1, 2, 3, 4]) {
+        const shown = words.look(n + 1, view);
+        assert(Math.abs(shown.find(({ word }) => word.n === n).x - shown.edge) < 0.01, `${n}: its count`);
+    }
+});
+
+test('flight words: the paint runs along the word as it is sung, never back, and all of it is done with the note', () => {
+    const course = song([[0, 8]], [[0, 1, 'A-', 60], [1, 3, 'maz-', 60], [4, 1, 'ing', 60], [5, 1, 'grace,', 62]]);
+    const [words, view] = [sung(course), framed(course, PHONE)];
+    const at = (beat) => words.look(beat, view).find(({ word }) => word.beat === 0 && !word.n);
+    let before = 0;
+    assert(at(-0.1).to === 0, 'none before its beat');
+    for (let beat = 0; beat < 4.9; beat += 0.05) {
+        const one = at(beat);
+        if (!one) break;
+        assert(one.to >= before && one.to <= one.long, `${beat}: never back`);
+        before = one.to;
+    }
+    assert(!words.look(30, view).length, 'nothing after the song');
+});
+
+test('flight words: painted, there is nothing of a word where the ring and the plane are, with less motion too', () => {
+    const course = song([[0, 8]], said('wonderful wonderful wonderful wonderful').map(([beat, , text]) => [beat * 2, 2, text, 60]));
+    const view = framed(course, PHONE);
+    for (const still of [false, true]) {
+        const words = sung(course, { dpr: 1, still });
+        words.ready(view);
+        const canvas = Object.assign(document.createElement('canvas'), { width: 390, height: 844 });
+        const g = canvas.getContext('2d', { willReadFrequently: true });
+        for (const beat of [0.2, 0.6, 1, 1.4]) {
+            g.clearRect(0, 0, 390, 844);
+            const shown = words.look(beat, view);
+            words.paint(g, shown);
+            const clear = Math.floor(shown.ends[1]) - 1;
+            assert(!g.getImageData(0, 0, clear, 844).data.some((x, i) => i % 4 === 3 && x > 12), `${beat}: nothing left of its end`);
+            assert(g.getImageData(clear, 0, 390 - clear, 844).data.some((x, i) => i % 4 === 3 && x > 200), `${beat}: and the word right of it`);
+        }
+    }
+});
+
+test('flight words: painted all the way, a word held on is gone before the ring and any plane beside it, and shows no seam', () => {
+    // Words shorter than their notes used to stop dissolving once all of them was, and slid on over the plane till their line was done; and a hairline showed where their pieces met (2026-12-24).
+    const course = song([[0, 16]], [[0, 0.5, 'How', 60], [0.5, 3.5, 'I', 60], [4, 4, 'little', 60], [8, 4, 'wonder', 60], [12, 4, 'star', 60]]);
+    for (const [width, height] of [...SCREENS, [1920, 1080]]) {
+        const alone = framed(course, [width, height]);
+        const canvas = Object.assign(document.createElement('canvas'), { width, height });
+        const g = canvas.getContext('2d', { willReadFrequently: true });
+        const y = Math.round(alone.heightOf(60));
+        for (const view of [alone, { ...alone, row: alone.xOf(0) + width * 0.12 }]) { // with others beside, up to there
+            for (const still of [false, true]) {
+                const words = sung(course, { dpr: 1, still });
+                words.ready(view);
+                for (let beat = 0.13; beat < 15.5; beat += 0.17) {
+                    g.clearRect(0, 0, width, height);
+                    const shown = words.look(beat, view);
+                    words.paint(g, shown);
+                    const says = `${width}, ${beat.toFixed(2)}${still ? ', less motion' : ''}`;
+                    const gone = Math.floor(shown.ends[1]) - 1;
+                    assert(!g.getImageData(0, y - 60, gone, 120).data.some((x, i) => i % 4 === 3 && x > 12), `${says}: something left of where words are gone`);
+                    const row = g.getImageData(0, y, width, 1).data;
+                    for (const { word, x, patch, size } of shown.filter((one) => one.patch && one.alpha === 1)) {
+                        const all = shown.ends[0] + size * 0.55 - 1;
+                        for (let at = Math.ceil(Math.max(all, x + size * 0.15)); at < Math.min(width, x + patch - size * 0.15); at += 1) assert(row[at * 4 + 3] > 235, `${says}: a seam in "${word.text}" at ${at}: ${row[at * 4 + 3]}`);
+                    }
+                }
+            }
+        }
+    }
+});
+
+test('flight words: for who reads the staff the notes are the notes, each with its own syllables small under it', () => {
+    const course = song([[0, 8]], [[0, 1, 'Twin-', 60], [1, 1, 'kle,', 60], [2, 1, 'A-', 67], [3, 1, 'men', 64]]);
+    const heads = course.notes.slice(0, 2).map((note, index) => ({ index, x: 260 + index * 60, y: 400, space: 17, spent: index ? 0 : 0.5, strength: 1 }));
+    const view = { ...framed(course, PHONE), written: true, heads };
+    const shown = sung(course).look(0.5, view);
+    assert(shown.map(({ text }) => text).join('|') === 'Twinkle,|A-', shown.map(({ text }) => text).join('|'));
+    assert(shown[0].to > 0 && !shown[1].to && shown.every(({ y, x, long }) => y > 410 && x > 0 && x + long < 390), 'under its head, painted as that is');
+    assert(sung(course).look(-2, view).some(({ word }) => word?.n), 'counted in the same way');
+});
+
+test('flight words: on a page the words stand over the picture, read as text, and are gone with the song', async () => {
+    const place = Object.assign(document.createElement('div'), { style: 'position: fixed; left: 0; top: 0; width: 390px; height: 700px;' });
     document.body.append(place);
     const course = song([[0, 4], [4, 8]], [...said('one two three four'), ...said('five six seven eight', 4)]);
-    const card = wordsCard(place, course, { tall: () => 800 });
+    const words = wordsInPicture(place, course);
+    const canvas = place.querySelector('canvas');
+    const painted = () => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((x, i) => i % 4 === 3 && x > 60);
+    const scene = { framed: () => framed(course, [390, 700]) };
     try {
-        await document.fonts.ready;
-        const sizes = new Set();
-        for (let beat = -1; beat < 8; beat += 0.1) {
-            card.show(beat);
-            const { width, height } = place.firstElementChild.getBoundingClientRect();
-            sizes.add(`${width} ${height}`);
-        }
-        assert(sizes.size === 1, [...sizes].join(', '));
-        card.show(1.5);
+        for (let i = 0; i < 200 && !words.ready(50, scene); i++) await new Promise((r) => setTimeout(r, 5));
+        assert(words.ready(0, scene) && !painted(), 'all of them made before the song, and none of it to be seen');
+        words.show(-1, { scene, counts: true });
+        assert(painted(), 'the count and the first word');
+        words.show(1.5, { scene });
+        const read = place.querySelector('p');
         assert(place.querySelector('[data-word="now"]').textContent === 'two' && place.querySelectorAll('[data-word="now"]').length === 1, 'one word marked');
-        assert(place.firstElementChild.getAttribute('aria-hidden') === 'true' && place.lastElementChild.textContent === 'one two three four five six seven eight' && !place.querySelector('[aria-live], [role="status"]'), 'read as two rows, never announced');
-        const paper = place.firstElementChild;
-        await Promise.all(paper.getAnimations().map((one) => one.finished));
-        card.show(20);
-        assert(!place.lastElementChild.textContent && paper.style.display === 'block' && paper.getAnimations().length === 1, 'nothing left to read, the card fading');
-        card.show(1.5);
-        assert(place.lastElementChild.textContent && paper.style.display === 'block', 'back again meanwhile');
-        card.hide();
-        for (const from = performance.now(); paper.style.display !== 'none' && performance.now() - from < 3000; ) await new Promise((r) => setTimeout(r, 20));
-        assert(paper.style.display === 'none', 'faded out');
-        assert(!paper.getAnimations().length, 'gone after the last');
-        const calm = wordsCard(place, course, { tall: () => 800, still: true });
-        calm.show(1.5);
-        assert(place.firstElementChild.style.display === 'block' && !place.firstElementChild.getAnimations().length, 'with less motion it is there');
-        calm.hide();
-        assert(place.firstElementChild.style.display === 'none' && !place.lastElementChild.textContent, 'and gone, at once');
+        assert(canvas.getAttribute('aria-hidden') === 'true' && read.textContent.trim() === 'one two three four five six seven eight' && read.getAttribute('translate') === 'no' && !place.querySelector('[aria-live], [role="status"]'), 'read as two phrases, never announced');
+        words.show(1.5, {});
+        assert(painted(), 'with no picture they are sung all the same');
+        words.show(20, { scene });
+        assert(!painted() && !read.textContent, 'nothing left, to see or to read');
+        words.show(1.5, { scene });
+        words.hide();
+        assert(!painted() && !read.textContent, 'and hidden, at once');
     } finally {
-        card.away();
+        words.away();
         place.remove();
     }
 });
 
-test('flight words: a song with no words has no card', () => {
-    const hummed = { ...song([[0, 4]], said('one two three four')) };
-    hummed.notes = hummed.notes.map(({ lyric, ...note }) => note);
-    const sheet = lyricSheet(hummed, { wide, width: 330, ...PAGE });
-    assert(sheet.rows.length === 0 && [-2, 0, 1.5, 9].every((beat) => lyricLook(sheet, beat) === null), 'nothing drawn, and nothing breaks');
+test('flight words: once the song has moved to the singer\'s own key, each word is at its note\'s height in it', () => {
+    // They're made while the singer hums, and the key is known only at lift-off, when the course is given its new notes (views/kite.js): they stayed at the old ones' heights (2026-12-24).
+    const place = Object.assign(document.createElement('div'), { style: 'position: relative; width: 390px; height: 844px' });
+    document.body.append(place);
+    try {
+        const written = [0, 1, 2, 3].map((i) => [i * 2, 2, 'la', 72]);
+        const course = song([[0, 8]], written);
+        const words = wordsInPicture(place, course);
+        const heightOf = (midi) => 800 - (midi - 50) * 20;
+        const scene = { framed: () => ({ heightOf, xOf: () => 90, ring: 40 }) };
+        while (!words.ready(50, scene));
+        for (const midi of [72, 65, 60]) {
+            Object.assign(course, song([[0, 8]], written.map(([beat, length, lyric]) => [beat, length, lyric, midi])));
+            words.show(0.1, { scene });
+            const canvas = place.querySelector('canvas');
+            const much = canvas.height / 844;
+            const painted = (at) => canvas.getContext('2d').getImageData(0, Math.round(heightOf(at) * much), canvas.width, 1).data.some((x, i) => i % 4 === 3 && x > 200);
+            for (const at of [72, 65, 60]) assert(painted(at) === (at === midi), `sung at ${midi}: ${painted(at) ? 'a word' : 'nothing'} at ${at}`);
+        }
+        words.away();
+    } finally {
+        place.remove();
+    }
 });
 
-test('flight words: painted for a film, its card is where it is asked for, and nothing is after the song', () => {
-    const g = Object.assign(document.createElement('canvas'), { width: 1080, height: 400 }).getContext('2d');
-    const sheet = wordsFor(g, song([[0, 4]], said('one two three four')), { width: 900 });
-    paintWords(g, sheet, 1.5, { x: 540, top: 100 });
-    const alpha = (x, y) => g.getImageData(x, y, 1, 1).data[3];
-    assert(alpha(540, 100 + sheet.height / 2) > 200 && alpha(540, 390) === 0 && alpha(5, 150) === 0, 'the card alone');
-    g.clearRect(0, 0, 1080, 400);
-    paintWords(g, sheet, 30, { x: 540, top: 100 });
-    assert(alpha(540, 100 + sheet.height / 2) === 0, 'nothing');
-    assert(/^M[\d.\- L]+Z$/.test(strokePath(80, 32, 3)), 'a stroke is a plain path');
+test('flight words: a song with no words has its lines alone, and is counted in all the same', () => {
+    const hummed = { ...song([[0, 4]], said('one two three four')) };
+    hummed.notes = hummed.notes.map(({ lyric, ...note }) => note);
+    const [words, view] = [sung(hummed), framed(hummed, PHONE)];
+    assert(words.list.filter(({ n }) => !n).every(({ text }) => !text) && !written(words.look(1.5, view)).length, 'no words');
+    assert(words.look(1.5, view, { counts: false }).length > 0, 'the lines for holding say what to sing, and how long');
+    assert(words.list.filter(({ n }) => n).map(({ text }) => text).join('') === '1234', 'counted in all the same');
+    assert(!words.look(9, view).length, 'and nothing after');
+});
+
+test('flight words: a stroke is a plain path', () => {
+    assert(/^M[\d.\- L]+Z$/.test(strokePath(80, 32, 3)), strokePath(80, 32, 3).slice(0, 80));
 });
