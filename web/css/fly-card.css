@@ -1,0 +1,12 @@
+/* Fly the Song's card on /tools (server/resources/views/site/tools/_play.blade.php): one across the row, the picture beside the words. */
+.fp-card { grid-column: 1 / -1; }
+.s-th-list > .fp-card > .s-th-card { overflow: hidden; padding: 0; gap: 0; }
+.fp-card img { display: block; width: 100%; height: auto; }
+.fp-card-words { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px 18px; }
+@media (min-width: 640px) {
+    .s-th-list > .fp-card > .s-th-card { flex-direction: row; }
+    .fp-card img { width: 46%; height: auto; object-fit: cover; }
+    .fp-card-words { padding: 20px 24px; }
+}
+/* Game mode squares the site's pictures, so what holds one is square there too. */
+[data-skin='game'] .fp-card .s-th-card { border-radius: 0; }

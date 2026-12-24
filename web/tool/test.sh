@@ -34,6 +34,7 @@ python3 -I tool/counts_check.py
 python3 -I tool/plus_from_check.py
 python3 -I tool/component_keys_check.py
 python3 -I tool/template_names_check.py
+python3 -I tool/lost_imports_check.py
 python3 -I tool/template_attrs_check.py
 python3 -I tool/attr_clash_check.py
 python3 -I tool/public_imports_check.py
@@ -44,6 +45,7 @@ python3 -I tool/flags_check.py
 python3 -I tool/skin_check.py
 python3 -I tool/preload_list.py --check
 python3 -I tool/tool_preloads.py --check
+python3 -I tool/torn_edges.py --check
 python3 -I tool/cdn_pins_check.py
 python3 -I tool/lesson_ui_check.py
 

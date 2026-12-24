@@ -73,6 +73,12 @@ def journey(f):
     # One video, the flight, with nothing to choose. The first is free, and says so, with no Plus mark; once it was another flight's, it's Plus's.
     f.wait("document.querySelector('[data-film-free]')", what="their first one is free")
     assert t(f, "home.plus") not in f.js("document.querySelector('[data-save-video]').textContent"), "the free one has no Plus mark"
+    # The address is read from its start, the site's name, also when it's in focus, all of it chosen to copy.
+    # So it is as the window opens, whether or not the page is in focus: with no focus there's no focus event.
+    assert f.js("document.querySelector('[data-share-address]').scrollLeft") == 0, "the link opens at its address's end"
+    f.chrome.send("Emulation.setFocusEmulationEnabled", {"enabled": True})
+    field = f.js("(async () => { const e = document.querySelector('[data-share-address]'); e.blur(); e.focus(); await new Promise((r) => setTimeout(r, 200)); return [e.scrollLeft, e.selectionEnd - e.selectionStart === e.value.length, e.value]; })()")
+    assert field[0] == 0 and field[1] and not field[2].startswith("http"), f"the link's address: {field}"
     f.run("document.querySelector('[data-share-film]').scrollIntoView({ block: 'center' })")
     f.shot("video-free")
     f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightVideo: {{ take: '00000000-0000-4000-8000-000000000001', limit: 1 }} }};")

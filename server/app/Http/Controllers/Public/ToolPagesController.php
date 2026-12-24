@@ -47,7 +47,7 @@ final class ToolPagesController extends Controller
             'groups' => SitePages::directory()['groups'],
             'most' => self::mostUsed(),
             // The singing game's card, in a group of its own, only while the game is open to everyone.
-            'game' => FlyPage::live() ? FlyPage::PATH : null,
+            'game' => FlyPage::live() ? FlyPage::path() : null,
             // Tagged even for a visitor with no ?ref= (one from search), so the brand row's Open the app is counted.
             'links' => Landing::links(Landing::ref($request->query('ref')) ?? 'tools'),
             'try' => self::tryUrl((string) $words['try_to'], 'tools'),

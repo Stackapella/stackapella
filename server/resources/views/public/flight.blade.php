@@ -16,6 +16,8 @@
 @endsection
 
 @php
+    // The one switch: its buttons as the game's own painted rings (2026-12-24, css/flight.css); `false`, and they're the plain ones they were.
+    $ringed = true;
     $flight = $harmony['flight'];
     $stars = substr_count($flight['rings'].($flight['forks'] ?? ''), 'c');
     $face = "font-family: 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none;";
@@ -45,7 +47,11 @@
             <canvas role="img" aria-label="{{ __('sharing.page.flight.sky') }}" style="position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s ease;" data-sky></canvas>
 
             {{-- Held: a big play sign in the middle, as in any video. The whole picture is its button (js/public/flight-page.js); the small one is for keys and screen readers. --}}
-            <div aria-hidden="true" style="{{ $disc }} display: none; position: absolute; top: 50%; left: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; pointer-events: none;" data-held data-shown="grid"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></div>
+            @if ($ringed)
+                <div class="fs-held" aria-hidden="true" style="display: none;" data-held data-shown="grid">@include('public._flight-icon', ['icon' => 'play'])</div>
+            @else
+                <div aria-hidden="true" style="{{ $disc }} display: none; position: absolute; top: 50%; left: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; pointer-events: none;" data-held data-shown="grid"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></div>
+            @endif
             {{-- While it plays: start over and pause, and nothing else over the picture. --}}
             <div class="fs-controls" style="display: none;" data-controls data-shown="flex">
                 <button type="button" style="{{ $disc }}" aria-label="{{ __('sharing.page.flight.over') }}" data-again><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
@@ -65,32 +71,59 @@
                     <p style="{{ $second }} margin-top: 4px;"><span translate="no">@if ($harmony['plusBadge']){{ $harmony['creditParts'][0] }} <span style="padding: 1px 9px; border-radius: 12px; background: #5b3cc4; color: #fffbf3; font-size: 13px; font-weight: 700; white-space: nowrap;" data-plus-badge><span aria-hidden="true">{{ __('sharing.page.plus_badge') }}</span><span class="sr-only">({{ __('sharing.page.has_plus') }})</span></span>{{ $harmony['creditParts'][1] }}@else{{ $harmony['creditLine'] }}@endif</span>@if ($harmony['song'])<br><span>{{ $harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']]) }}</span>@endif</p>
                     <p style="margin: 4px 0 0; font-size: 14px;">{{ __('sharing.page.flight.how') }}</p>
                 </div>
-                <div class="fs-ways">
-                    <button type="button" style="{{ $primary }} display: none;" data-play data-shown="flex"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>{{ __('sharing.page.flight.play') }}</button>
+                @if ($ringed)
+                    <button type="button" class="fs-watch" style="display: none;" data-play data-shown="grid">@include('public._flight-icon', ['icon' => 'play'])<span class="fs-slip" style="{{ $card }}">{{ __('sharing.page.flight.play') }}</span></button>
                     @if ($links['sing'])
-                        <a href="{{ $links['sing'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-sing>{{ $sing }}</a>
+                        <a href="{{ $links['sing'] }}" class="fs-tag" data-sing><span>{{ $sing }}</span></a>
                     @elseif ($links['fly'])
-                        <a href="{{ $links['fly'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
+                        <a href="{{ $links['fly'] }}" class="fs-tag" data-fly><span>{{ __('sharing.page.flight.fly') }}</span></a>
                     @endif
-                </div>
+                @else
+                    <div class="fs-ways">
+                        <button type="button" style="{{ $primary }} display: none;" data-play data-shown="flex"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>{{ __('sharing.page.flight.play') }}</button>
+                        @if ($links['sing'])
+                            <a href="{{ $links['sing'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-sing>{{ $sing }}</a>
+                        @elseif ($links['fly'])
+                            <a href="{{ $links['fly'] }}" style="{{ $secondary }} border: none;{{ $paper }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
+                        @endif
+                    </div>
+                @endif
             </div>
             <div class="fs-end" style="display: none;" data-end data-shown="flex">
                 <div style="{{ $card }} text-align: center;">
                     <p style="{{ $heading }}" translate="no">{{ $harmony['title'] }}</p>
                     <p style="{{ $second }} margin-top: 6px; color: #b4472e;" data-stars data-says="{{ __('sharing.page.flight.stars', ['stars' => '#', 'rings' => strlen($flight['rings'])]) }}">{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
-                    <div class="fs-on">
-                        @if ($links['sing'])
-                            <a href="{{ $links['sing'] }}" style="{{ $primary }}" data-sing>{{ $sing }}</a>
-                            @if ($links['fly'])
-                                <a href="{{ $links['fly'] }}" style="{{ $secondary }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
+                    @if ($ringed)
+                        <div class="fs-rings">
+                            @if ($links['sing'])
+                                <a href="{{ $links['sing'] }}" class="fs-first" data-sing>@include('public._flight-icon', ['icon' => 'pair'])<span>{{ $sing }}</span></a>
+                            @elseif ($links['fly'])
+                                <a href="{{ $links['fly'] }}" class="fs-first" data-fly>@include('public._flight-icon', ['icon' => 'plane'])<span>{{ __('sharing.page.flight.fly') }}</span></a>
+                            @else
+                                <a href="{{ $on }}" class="fs-first" data-learn>@include('public._flight-icon', ['icon' => 'plane'])<span>{{ __($links['learn'] ? 'sharing.page.flight.learn' : 'sharing.page.make') }}</span></a>
                             @endif
-                        @elseif ($links['fly'])
-                            <a href="{{ $links['fly'] }}" style="{{ $primary }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
-                        @else
-                            <a href="{{ $on }}" style="{{ $primary }}" data-learn>{{ __($links['learn'] ? 'sharing.page.flight.learn' : 'sharing.page.make') }}</a>
-                        @endif
-                        <button type="button" style="{{ $secondary }}" data-again>{{ __('sharing.page.flight.again') }}</button>
-                    </div>
+                            <div class="fs-others">
+                                <button type="button" data-again>@include('public._flight-icon', ['icon' => 'again'])<span>{{ __('sharing.page.flight.again') }}</span></button>
+                                @if ($links['sing'] && $links['fly'])
+                                    <a href="{{ $links['fly'] }}" data-fly>@include('public._flight-icon', ['icon' => 'plane'])<span>{{ __('sharing.page.flight.fly') }}</span></a>
+                                @endif
+                            </div>
+                        </div>
+                    @else
+                        <div class="fs-on">
+                            @if ($links['sing'])
+                                <a href="{{ $links['sing'] }}" style="{{ $primary }}" data-sing>{{ $sing }}</a>
+                                @if ($links['fly'])
+                                    <a href="{{ $links['fly'] }}" style="{{ $secondary }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
+                                @endif
+                            @elseif ($links['fly'])
+                                <a href="{{ $links['fly'] }}" style="{{ $primary }}" data-fly>{{ __('sharing.page.flight.fly') }}</a>
+                            @else
+                                <a href="{{ $on }}" style="{{ $primary }}" data-learn>{{ __($links['learn'] ? 'sharing.page.flight.learn' : 'sharing.page.make') }}</a>
+                            @endif
+                            <button type="button" style="{{ $secondary }}" data-again>{{ __('sharing.page.flight.again') }}</button>
+                        </div>
+                    @endif
                 </div>
             </div>
             <p role="status" style="{{ $card }} display: none; position: absolute; top: 45%; left: 50%; transform: translateX(-50%); {{ $second }} padding: 12px 20px; text-align: center;" data-note data-shown="block" data-failed="{{ __('sharing.page.flight.failed') }}" data-painting="{{ __('sharing.page.flight.painting') }}"></p>

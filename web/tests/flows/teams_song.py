@@ -103,7 +103,8 @@ def journey(f):
     f.wait("location.pathname === '/plus' && location.search.includes('from=invite_friend')", what="the Plus page from the sheet")
     assert json.loads(f.js("sessionStorage.getItem('stackapella.plus.next')"))["path"] == f"/p/{own}?sheet=together"
     # The trial on (as Checkout would leave it): Back to your song opens the invite sheet itself.
-    f.run("const { account } = await import('/js/stores/account.js'); account.me.plan = 'plus';")
+    # Once the page has read the plan: the mock's answer, still "free", came after this on a busy machine and put it back (2026-12-24).
+    f.run("await (await import('/js/stores/plan.js')).loadBilling(); const { account } = await import('/js/stores/account.js'); account.me.plan = 'plus';")
     f.wait("document.querySelector('[data-plus-next]')", what="Back to your song")
     f.run("document.querySelector('[data-plus-next]').click()")
     f.wait(f"location.pathname === '/p/{own}'", what="back on the song")

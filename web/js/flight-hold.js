@@ -34,7 +34,7 @@ const smooth = (a, b, x) => {
     return k * k * (3 - 2 * k);
 };
 
-export function flightHold(course) {
+export function flightHold(course, { written = false } = {}) { // `written`: over with the note's own time, as its note at the staff is (flight-hang.js)
     const { notes, forks, secondsPerBeat: pace } = course;
     const seen = new Set(); // the rings already begun or passed over
     let quiet = 0;
@@ -44,6 +44,7 @@ export function flightHold(course) {
     /** When a note's time is over: as the next one is due, or for a line's last, a rest after it, as long as it's sung. */
     const due = (note) => {
         const next = notes.find((one) => one.beat > note.beat + 0.01);
+        if (written && next && next.beat > note.beat + note.length) return note.beat + note.length;
         return next ? next.beat : note.beat + note.length + 2;
     };
     const end = () => {
@@ -88,7 +89,7 @@ export function flightHold(course) {
         if (voiced) hold.astray = good < 0.1 ? hold.astray + dt : 0;
         if (voiced) hold.held += dt * good;
         hold.grown = 0.7 * (1 - Math.exp(-hold.held / SOON)) + 0.3 * (1 - Math.exp(-hold.held / LATER));
-        if (quiet >= LETS_GO || past >= LATE || (past >= 0 && hold.on < 0.25)) end();
+        if (quiet >= LETS_GO || past >= LATE || (past >= 0 && hold.on < 0.25) || (written && past >= LETS_GO)) end();
         return hold;
     };
     /** The flight is back at an earlier beat (js/flight-pause.js), as `state`: the rings caught before it aren't caught again, and those after it may be. */

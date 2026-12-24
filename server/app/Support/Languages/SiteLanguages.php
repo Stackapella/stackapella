@@ -86,7 +86,8 @@ final class SiteLanguages
 
     /**
      * Whether a page whose words are a whole file in each language (a guide: resources/guides/<lang>/<slug>.md) has
-     * its file in this one; any other listed page is in it by its maps.
+     * its file in this one; Fly the Song's own name is a page only on the site's own host; any other listed page is in it
+     * by its maps.
      *
      * @param  array<int|string, string>  $match
      */
@@ -94,6 +95,8 @@ final class SiteLanguages
     {
         return match ($name) {
             'guides.page' => is_string($match['slug'] ?? null) && is_file(config('content.guides').'/'.$language.'/'.$match['slug'].'.md'),
+            // With one host for the site and the app, /fly-the-song is the game, which picks its own language.
+            'games.fly.site' => Hosts::split(),
             default => true,
         };
     }

@@ -65,7 +65,7 @@ final class SitemapPaths
 
         // Fly the Song's page, once the game is open to everyone.
         if (FlyPage::live()) {
-            $paths[] = FlyPage::PATH;
+            $paths[] = FlyPage::path();
         }
 
         // The songs the site may show (Catalogue::open()): one waiting for its Monday isn't listed.

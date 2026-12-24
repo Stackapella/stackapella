@@ -43,6 +43,14 @@ export function sitePageUrl(path, lang = 'en') {
     return `${base}${lang === 'es' ? '/es' : ''}${path}`;
 }
 
+/**
+ * Fly the Song's page on the public site: /fly-the-song on the site's own host. With one host for both, that address is the
+ * game, so the page is under /games (the server's FlyPage::path).
+ */
+export function flyPageUrl(lang = 'en') {
+    return sitePageUrl(publicSiteUrl().startsWith('/') ? '/games/fly-the-song' : '/fly-the-song', lang);
+}
+
 /** Where a link to the site opens: a new tab in a browser; the same window in the installed app, so it doesn't jump out of it. */
 export function siteLinkTarget() {
     const installed = globalThis.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;

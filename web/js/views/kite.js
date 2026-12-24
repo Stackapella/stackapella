@@ -2631,7 +2631,7 @@ export const KiteView = {
                         <button v-if="ui.title && (!ui.friend || ui.friend.own)" type="button" class="pointer-events-auto mt-2 inline-flex items-center gap-2" :style="begin.pill" aria-haspopup="dialog" :disabled="ui.phase === 'starting'" data-flight-choose @click="anotherSong">{{ t('kite.songs.change') }}<Icon name="chevron" :size="18" /></button>
                     </div>
                     <!-- Only when there's something to say, or two ways to choose from: with a friend, or over their own last flight. -->
-                    <div v-if="toSay()" class="pointer-events-auto min-h-0 overflow-y-auto px-5 py-3 text-center" :style="{ ...dress.card, maxWidth: 'min(100%, 24rem)', ...(ui.friend?.parts || ui.friend?.own ? { width: '100%', paddingBottom: '20px' } : {}) }" data-kite-say>
+                    <div v-if="toSay()" class="pointer-events-auto min-h-0 overflow-y-auto px-5 py-3 text-center" :style="{ ...dress.card, maxWidth: ui.low && ui.friend ? 'min(100%, 36rem)' : 'min(100%, 24rem)', ...(ui.friend?.parts || ui.friend?.own ? { width: '100%', paddingBottom: ui.low ? '12px' : '20px' } : {}) }" data-kite-say>
                     <!-- Flown before: over their last flight, in harmony or along with it (docs/fly-replay-plan.md). -->
                     <div v-if="ui.friend?.own && ui.straight && ui.phase === 'starting'" :style="{ fontFamily: dress.font }" data-kite-straight>
                         <p class="text-base font-semibold">{{ ui.way === 'rings' && ui.mine ? t('kite.layers.singPart', { part: partName(ui.mine.part) }) : t('kite.layers.along') }}</p>
@@ -2639,7 +2639,7 @@ export const KiteView = {
                     </div>
                     <template v-else-if="ui.friend?.own && ui.phase !== 'noDrawing'">
                         <p id="kite-over" class="text-base" :style="{ fontFamily: dress.font }" data-kite-over>{{ t('kite.layers.ask') }}</p>
-                        <div class="mt-3 grid gap-2" style="grid-auto-rows: 1fr;" role="group" aria-labelledby="kite-over">
+                        <div class="grid gap-2" :class="ui.low ? 'mt-2 grid-cols-2' : 'mt-3'" style="grid-auto-rows: 1fr;" role="group" aria-labelledby="kite-over">
                             <button v-for="way in overWays()" :key="way.key" type="button" class="flex-col px-4 py-2 text-center" :style="{ ...tile, opacity: ui.phase === 'starting' && ui.way !== way.key ? 0.55 : 1 }" :disabled="ui.phase === 'starting'" :aria-busy="ui.phase === 'starting' && ui.way === way.key" :data-kite-start-button="way.key" @click="play(way.key)"><span class="text-lg leading-tight">{{ ui.phase === 'starting' && ui.way === way.key && ui.painting ? t('kite.painting') : way.name }}</span><span class="text-sm font-normal leading-snug" style="text-wrap: balance;">{{ way.how }}</span></button>
                         </div>
                         <p v-if="onSpeaker()" class="mt-2 text-sm" :style="{ fontFamily: dress.font }" data-kite-over-speaker>{{ t('kite.layers.speaker') }}</p>
@@ -2648,7 +2648,7 @@ export const KiteView = {
                         <p v-if="!ui.friend.parts" class="text-sm" :style="{ fontFamily: dress.font }">{{ t('kite.with.how') }}</p>
                         <p v-else id="kite-ways" class="text-base" style="text-wrap: balance;" :style="{ fontFamily: dress.font }" data-kite-ways>{{ t('kite.with.ask', { name: friendName() }) }}</p>
                         <!-- With a friend's flight, two ways to sing under the question, neither the bigger: a written part by its rings, or whatever sounds good. At the foot they'd cover the plane. -->
-                        <div v-if="ui.friend.parts && ui.phase !== 'noDrawing'" class="mt-3 grid gap-2" style="grid-auto-rows: 1fr;" role="group" aria-labelledby="kite-ways">
+                        <div v-if="ui.friend.parts && ui.phase !== 'noDrawing'" class="grid gap-2" :class="ui.low ? 'mt-2 grid-cols-2' : 'mt-3'" style="grid-auto-rows: 1fr;" role="group" aria-labelledby="kite-ways">
                             <button v-for="way in ways" :key="way.key" type="button" class="flex-col px-4 py-2 text-center" :style="{ ...tile, opacity: ui.phase === 'starting' && ui.way !== way.key ? 0.55 : 1 }" :disabled="ui.phase === 'starting'" :aria-busy="ui.phase === 'starting' && ui.way === way.key" :data-kite-start-button="way.key" @click="play(way.key)"><span class="text-lg leading-tight">{{ t(way.name) }}</span><span class="mt-1 text-sm leading-snug" style="font-weight: 500; text-wrap: balance;">{{ ui.phase === 'starting' && ui.painting && ui.way === way.key ? t('kite.painting') : t(way.how) }}</span></button>
                         </div>
                     </template>
@@ -2665,7 +2665,7 @@ export const KiteView = {
                     <p v-if="ui.phase === 'noDrawing'" class="text-base font-semibold" :style="{ fontFamily: dress.font }" role="alert" data-kite-no-drawing>{{ ui.why === 'load' ? t('common.loadFailed') : t('kite.noDrawing') }}</p>
                 </div>
                 </div>
-                <div class="pointer-events-auto flex w-full shrink-0 flex-col items-center gap-1" style="max-width: 25rem;" data-kite-foot>
+                <div class="pointer-events-auto flex w-full shrink-0 flex-col items-center gap-1" :style="{ maxWidth: ui.low && ui.friend ? '40rem' : '25rem' }" data-kite-foot>
                     <FlightMic v-if="['ready', 'refused'].includes(ui.phase)" :refused="ui.phase === 'refused'" :dress="dress" :button="secondary" :quiet="quiet" @again="play()" />
                     <button v-if="ui.phase === 'noDrawing'" type="button" :style="primary" data-kite-reload @click="reload">{{ t('common.tryAgain') }}</button>
                     <template v-else>

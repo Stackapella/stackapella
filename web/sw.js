@@ -275,6 +275,7 @@ const SHELL = [
     '/js/flight-next.js',
     '/js/flight-hold.js',
     '/js/flight-held.js',
+    '/js/flight-hang.js',
     '/js/flight-again.js',
     '/js/flight-given.js',
     '/js/flight-guide.js',

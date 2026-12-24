@@ -108,7 +108,8 @@ final class HostsTest extends TestCase
                 continue;
             }
             $path = (string) preg_replace('/\{[^}]+\}/', 'x', $route->uri());
-            if (! Str::is(Hosts::PUBLIC_PATHS, $path)) {
+            // Fly the Song's page has the game's own name, which is the app's on the app's host (HostRouting, FlySongSite).
+            if ($path !== 'fly-the-song' && ! Str::is(Hosts::PUBLIC_PATHS, $path)) {
                 $missing[] = $route->uri();
             }
         }

@@ -17,29 +17,33 @@ use App\Support\Templates\FlySong;
 use Illuminate\Support\Facades\Lang;
 
 /**
- * Fly the Song's public page, /games/fly-the-song (docs/fly-the-song-launch-page-plan.md): there only while the game is open
- * to everyone (the fly_song switch), and until then in no list, link or sitemap. Its words are lang/en/games.php, its
+ * Fly the Song's public page, /fly-the-song on the site's own host (docs/fly-the-song-launch-page-plan.md, "Address"): there
+ * only while the game is open to everyone (the fly_song switch), and until then in no list, link or sitemap. Its words are lang/en/games.php, its
  * pictures web/icons/fly/page/ (stills of the game, taken again by coordinator-work/fly-page/retake.sh).
  */
 final class FlyPage
 {
-    public const PATH = '/games/fly-the-song';
+    /** What a link to the game itself asks for: with one of these, /fly-the-song on the site goes on to the app. */
+    public const ASKS = ['song', 'with', 'flown'];
 
     /** The source its links carry into the app (config counts.sources). */
     public const REF = 'games-page';
 
     /**
-     * The songs it offers, each with the picture and the words for the land it flies over (js/flight-world/worlds.js): three
-     * the app carries, which need no account, the game's own first song first, then three from the library. Two rows of three,
-     * the two night skies never one above the other.
+     * The songs it offers, in this order: the four the game itself names first (web/js/flight-songs.js, FOUR_SONGS; a test keeps
+     * the two the same), each with the land it flies over (js/flight-world/worlds.js), whose picture and words are its card's.
      */
-    private const SONGS = [
-        'twinkle-twinkle-little-star' => 'stars', 'amazing-grace' => 'valley', 'are-you-sleeping' => 'balloons',
-        'drunken-sailor' => 'sea', 'silent-night' => 'snow', 'danny-boy' => 'highlands',
+    public const SONGS = [
+        'twinkle-twinkle-little-star' => 'stars',
+        'amazing-grace' => 'valley',
+        'happy-birthday' => 'party',
+        'row-row-row' => 'balloons',
     ];
 
-    /** The song whose harmony it offers to fly, and that part. */
-    private const HARMONY = ['amazing-grace', 'alto'];
+    /** The song whose verse it draws and plays, and whose harmony it offers to fly: these parts, the first shown first. */
+    private const VERSE = 'amazing-grace';
+
+    private const HARMONY = ['alto', 'tenor', 'bass'];
 
     /** How long its clip is (retake.sh cuts it). */
     public const CLIP_SECONDS = 21;
@@ -61,6 +65,15 @@ final class FlyPage
     }
 
     /**
+     * The page's English path. Where one host serves the site and the app, /fly-the-song is the game, so the page is under
+     * /games there; with two (stackapella.com), /games/fly-the-song goes on to it for good.
+     */
+    public static function path(): string
+    {
+        return Hosts::split() ? '/fly-the-song' : '/games/fly-the-song';
+    }
+
+    /**
      * The game's address with these asked for, and where the visitor came from.
      *
      * @param  array<string, string>  $ask
@@ -73,21 +86,34 @@ final class FlyPage
     /**
      * What the page shows.
      *
-     * @return array{page: string, play: string, steps: list<array{0: string, 1: string}>, songs: list<array{slug: string, title: string, land: string, account: bool, fly: string, url: string}>, harmony: array{title: string, fly: string, learn: string}|null, sharing: bool, faq: list<array{0: string, 1: string}>, data: list<array<string, mixed>>}
+     * @return array{page: string, play: string, steps: list<array{0: string, 1: string}>, songs: list<array{slug: string, title: string, land: string, account: bool, fly: string, url: string}>, tune: FlyTune|null, harmony: array{title: string, words: string, parts: array<string, array{fly: string, learn: string}>, rows: array<string, array{bars: list<array{0: float, 1: float, 2: float}>, rings: list<array{0: float, 1: float}>, line: string, at: float}>, tune: string}|null, sharing: bool, faq: list<array{0: string, 1: string}>, data: list<array<string, mixed>>}
      */
     public function view(): array
     {
         $songs = $this->songs();
+        // A flight itself can be shared, or be a video, only while its own switch is on: until then the page says nothing of it.
+        $sharing = $this->flags->on(Flight::FLAG);
         $faq = self::pairs('games.fly.faq');
 
+        if ($sharing && $faq !== []) {
+            [$free] = array_pop($faq);
+            $faq[] = [$free, (string) __('games.fly.faq_free_shared')];
+        }
+        $verse = $this->flown([self::VERSE])[self::VERSE] ?? null;
+        // The page carries its notes and words, so only while they're free in every country.
+        $verse = $verse !== null && ! $this->rights->variesByCountry($verse) ? $verse : null;
+        $tune = $verse === null ? null : FlyTune::of($verse);
+        // Its four pictures are the song's four lines: a song in any other shape is not drawn under them.
+        $tune = $tune !== null && count($tune->lines) === count(self::HOURS) ? $tune : null;
+
         return [
-            'page' => self::PATH,
+            'page' => self::path(),
             'play' => self::game(),
             'steps' => self::pairs('games.fly.how.steps'),
             'songs' => $songs,
-            'harmony' => $this->harmony(),
-            // A flight itself can be shared only while its own switch is on: until then the page says nothing of it.
-            'sharing' => $this->flags->on(Flight::FLAG),
+            'tune' => $tune,
+            'harmony' => $verse === null || $tune === null ? null : self::harmony($verse, $tune),
+            'sharing' => $sharing,
             'faq' => $faq,
             'data' => self::data($faq),
         ];
@@ -110,8 +136,9 @@ final class FlyPage
     }
 
     /**
-     * SONGS that can be flown by anyone, anywhere: open, with a part long enough, and protected in no country, so the page is
-     * the same for everyone and a song that isn't open is never named.
+     * Its songs that are open and have a part long enough to fly, so one that isn't there is never named. The page is the same for
+     * everyone, so a song still protected in some country (Happy Birthday's words) is named there too, as in the site's own list of
+     * songs; where one is withheld the game opens on its other songs.
      *
      * @return list<array{slug: string, title: string, land: string, account: bool, fly: string, url: string}>
      */
@@ -120,29 +147,41 @@ final class FlyPage
         $found = $this->flown(array_keys(self::SONGS));
         $cards = [];
 
-        foreach (self::SONGS as $slug => $land) {
-            if (isset($found[$slug])) {
-                $cards[] = [
-                    'slug' => $slug,
-                    'title' => (string) $found[$slug]->title,
-                    'land' => $land,
-                    'account' => $found[$slug]->access === TemplateAccess::Plus,
-                    'fly' => self::game(['song' => $slug]),
-                    'url' => '/songs/'.$slug,
-                ];
-            }
+        foreach (array_intersect_key(self::SONGS, $found) as $slug => $land) {
+            $cards[] = [
+                'slug' => $slug,
+                // As the game names it (flownTitle, js/flight-songs.js): a flight is one voice, so not that it's a round.
+                'title' => (string) preg_replace('/ \(round\)$/', '', (string) $found[$slug]->title),
+                'land' => $land,
+                'account' => $found[$slug]->access === TemplateAccess::Plus,
+                'fly' => self::game(['song' => $slug]),
+                'url' => '/songs/'.$slug,
+            ];
         }
 
         return $cards;
     }
 
-    /** @return array{title: string, fly: string, learn: string}|null */
-    private function harmony(): ?array
+    /**
+     * The parts the game can fly under this tune, with the last line of words drawn for each, or null when there are none.
+     *
+     * @return array{title: string, words: string, parts: array<string, array{fly: string, learn: string}>, rows: array<string, array{bars: list<array{0: float, 1: float, 2: float}>, rings: list<array{0: float, 1: float}>, line: string, at: float}>, tune: string}|null
+     */
+    private static function harmony(Template $song, FlyTune $tune): ?array
     {
-        [$slug, $part] = self::HARMONY;
-        $song = $this->flown([$slug])[$slug] ?? null;
+        $parts = [];
 
-        return $song === null ? null : ['title' => (string) $song->title, 'fly' => self::game(['song' => $slug, 'part' => $part]), 'learn' => '/songs/'.$slug.'/'.$part];
+        foreach (array_intersect(self::HARMONY, FlySong::parts($song)) as $part) {
+            $parts[$part] = ['fly' => self::game(['song' => self::VERSE, 'part' => $part]), 'learn' => '/songs/'.self::VERSE.'/'.$part];
+        }
+
+        return $parts === [] ? null : [
+            'title' => (string) $song->title,
+            'words' => array_values(self::HOURS)[count(self::HOURS) - 1],
+            'parts' => $parts,
+            'rows' => $tune->rows([$tune->tune, ...array_keys($parts)]),
+            'tune' => $tune->tune,
+        ];
     }
 
     /** @var array<string, Template|null> */
@@ -161,7 +200,7 @@ final class FlyPage
 
             foreach ($new as $slug) {
                 $song = $found->get($slug);
-                $this->read[$slug] = $song !== null && FlySong::flies($song) && ! $this->rights->variesByCountry($song) ? $song : null;
+                $this->read[$slug] = $song !== null && FlySong::flies($song) ? $song : null;
             }
         }
 
@@ -177,7 +216,7 @@ final class FlyPage
     private static function data(array $faq): array
     {
         $name = (string) __('games.fly.headline');
-        $url = Hosts::publicUrl().self::PATH;
+        $url = Hosts::publicUrl().self::path();
 
         return [
             [

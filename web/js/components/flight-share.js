@@ -45,16 +45,30 @@ export const FlightMaking = {
         </div>`,
 };
 
+// The window opens with the name focused, and a browser puts a focused field's caret where it was, the name's end, after the
+// focus event: a long one showed only its end on a phone ("winkle, Little Star"). So it's at the start before that, whenever
+// the field comes (the window can be up before the account is known). After v-model on the field, which writes the name first.
+// A link's field too, or one opened while the page isn't in focus, so with no focus event, shows its address's end.
+// And again when the name (`v-from-its-start="name"`) becomes an earlier link's a moment later, unless they're in the field by then.
+export const fromItsStart = {
+    mounted: (field) => field.setSelectionRange(0, 0),
+    updated: (field, { value, oldValue }) => value !== oldValue && field !== document.activeElement && field.setSelectionRange(0, 0),
+};
+
+/** A link's whole address chosen on focus, from its end back to its start: a field shows the end of a selection that's moving, and it's the site's name that should be seen. */
+export const chosenFromItsStart = ({ target }) => target.setSelectionRange(0, target.value.length, 'backward');
+
 /** The link with its own Copy inside the field, and the ways to send it. */
 export const FlightLink = {
+    directives: { fromItsStart },
     components: { Icon },
     props: { url: { type: String, required: true }, sms: { type: String, required: true }, mail: { type: String, required: true }, x: { type: String, required: true }, bluesky: { type: String, required: true }, canShare: Boolean },
     emits: ['copy', 'more'],
     data: () => ({ HAIR }),
-    methods: { t },
+    methods: { t, chosenFromItsStart },
     template: `
         <div class="flex items-center rounded-full p-1.5 ps-5" :style="{ background: '#fffaf0', boxShadow: HAIR }">
-            <input :value="url.replace(/^https?:\\/\\//, '')" readonly class="min-w-0 flex-1 border-0 bg-transparent text-cream outline-none" style="font-size: 16px; text-overflow: ellipsis;" :aria-label="t('share.link')" @focus="$event.target.select()" />
+            <input v-from-its-start="url" :value="url.replace(/^https?:\\/\\//, '')" readonly class="min-w-0 flex-1 border-0 bg-transparent text-cream outline-none" style="font-size: 16px; text-overflow: ellipsis; margin-inline-end: 6px; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);" :aria-label="t('share.link')" @focus="chosenFromItsStart" data-share-address />
             <button type="button" class="btn-primary shrink-0" data-share-copy @click="$emit('copy')">{{ t('share.copy') }}</button>
         </div>
         <div class="grid grid-cols-2 gap-2.5">

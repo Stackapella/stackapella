@@ -515,7 +515,7 @@ return [
         'part-back',
         // The site's /singing-test page's "Take the test" into the app (ai-choir-page, for ai-voice, 2026-12-03).
         'singing-test-page',
-        // The game's own page, /games/fly-the-song (App\Support\Pages\FlyPage), and its card on /tools.
+        // The game's own page, /fly-the-song on the site (App\Support\Pages\FlyPage), and its card on /tools.
         'games-page',
         // Is this part for me?'s way into the app, from a part page's Sing it (docs/next-features-2026-11-29.md, feature 2).
         'part-fit',

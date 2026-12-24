@@ -169,6 +169,7 @@
         '/js/song-versions.js',
         '/js/flight-camera.js',
         '/js/flight-frame.js',
+        '/js/flight-hang.js',
         '/js/flight-held.js',
         '/js/flight-way.js',
         '/js/flight-sign.js',

@@ -1,6 +1,6 @@
 {{-- The hub's Play group (docs/fly-the-song-launch-page-plan.md, "Address"): the singing game's one card, with its own
      picture, last and only while the game is open to everyone. Not a tool, so it's in no count and no chip; the search finds it. --}}
-            <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url((string) config('app.web_path'), '/css/fly-page.css') }}">
+            <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url((string) config('app.web_path'), '/css/fly-card.css') }}">
             <section class="s-th-grp s-v1" id="play" aria-labelledby="grp-play" data-tools-group="play">
                 <div class="s-th-grp-head">
                     <p class="s-grp-num" aria-hidden="true">{{ str_pad((string) $number, 2, '0', STR_PAD_LEFT) }}</p>

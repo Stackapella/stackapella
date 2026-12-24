@@ -23,7 +23,7 @@ import { defineAsyncComponent, markRaw } from 'vue';
 import { count } from '../usage.js';
 import { filmAccess, filmGiven } from '../flight-given.js';
 import { Switch } from './controls.js';
-import { FlightCard, FlightFilm, FlightGuest, FlightLink, FlightMaking } from './flight-share.js';
+import { chosenFromItsStart, FlightCard, FlightFilm, FlightGuest, FlightLink, FlightMaking, fromItsStart } from './flight-share.js';
 import { Icon } from './icon.js';
 import { Modal, toast } from './ui.js';
 import { Notice } from './form.js';
@@ -99,15 +99,6 @@ const VideoMade = {
             <Notice tone="bad">{{ t('kite.video.failed') }}</Notice>
             <div class="flex flex-wrap gap-3"><button type="button" class="btn-primary btn-sm" data-flight-film-retry @click="$emit('retry')">{{ t('common.tryAgain') }}</button><button type="button" class="btn-ghost btn-sm" @click="$emit('leave')">{{ t('common.back') }}</button></div>
         </div>`,
-};
-
-// The window opens with the name focused, and a browser puts a focused field's caret where it was, the name's end, after the
-// focus event: a long one showed only its end on a phone ("winkle, Little Star"). So it's at the start before that, whenever
-// the field comes (the window can be up before the account is known). After v-model on the field, which writes the name first.
-// And again when the name (`v-from-its-start="name"`) becomes an earlier link's a moment later, unless they're in the field by then.
-const fromItsStart = {
-    mounted: (field) => field.setSelectionRange(0, 0),
-    updated: (field, { value, oldValue }) => value !== oldValue && field !== document.activeElement && field.setSelectionRange(0, 0),
 };
 
 export const ShareSheet = {
@@ -238,7 +229,7 @@ export const ShareSheet = {
                 <p class="font-semibold text-cream">{{ harmony.visibility === 'private' ? t('share.donePrivate') : t('share.done') }}</p>
                 <template v-if="harmony.visibility === 'unlisted'">
                     <!-- The link is the result: big Copy, then the ways to send it -->
-                    <div class="flex gap-2"><div class="relative min-w-0 flex-1"><input :value="harmony.pageUrl" readonly class="input pe-[46px]" :aria-label="t('share.link')" @focus="$event.target.select()" /><Icon name="lock" :size="18" class="input-icon end-4" /></div><button type="button" class="btn-primary" @click="copy(harmony.pageUrl)">{{ t('share.copy') }}</button></div>
+                    <div class="flex gap-2"><div class="relative min-w-0 flex-1"><input v-from-its-start="harmony.pageUrl" :value="harmony.pageUrl" readonly class="input pe-[46px]" :aria-label="t('share.link')" @focus="chosenFromItsStart" /><Icon name="lock" :size="18" class="input-icon end-4" /></div><button type="button" class="btn-primary" @click="copy(harmony.pageUrl)">{{ t('share.copy') }}</button></div>
                     <div class="flex flex-wrap gap-2">
                         <a :href="smsLink" class="btn-secondary btn-sm">{{ t('share.message') }}</a>
                         <a :href="mailLink" class="btn-secondary btn-sm">{{ t('share.email') }}</a>
@@ -427,6 +418,7 @@ export const ShareSheet = {
         this.looked = true;
     },
     methods: {
+        chosenFromItsStart,
         /** The way back to this flight once Plus is on, Share open: named, as the address may no longer say which flight it is; `reason` is what it was for, counted there. */
         backWith(reason) {
             return `${this.flight.back}&share=1&plus=${reason}`;

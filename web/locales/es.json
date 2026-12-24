@@ -3089,8 +3089,8 @@
         },
         "yours": {
             "partsYou": "{mine, plural, one {# de {count} voces es tuya} other {# de {count} voces son tuyas}}",
-            "written": "Escrita por ti",
-            "sheet": "Desde partitura",
+            "written": "Hecha por ti",
+            "sheet": "Partitura",
             "draftTag": "Borrador",
             "earlier": "Anterior",
             "nothingToPlay": "Nada que reproducir aún: añade primero una melodía",
@@ -3119,7 +3119,7 @@
             "first": "Escucha primero una armonía",
             "library": "Biblioteca de canciones",
             "stopNamed": "Parar {title}",
-            "realVoices": "Cantantes reales",
+            "realVoices": "Voz real",
             "browseAll": "Todas las canciones",
             "count": "{count, plural, one {# canción} other {# canciones}}",
             "more": "{count, plural, one {# canción más} other {# canciones más}}",
@@ -4933,7 +4933,7 @@
         "banner": "Canción de {owner}: tú añades y cambias tus propias voces.",
         "noLonger": "Ya no estás en esta canción. Lo que hay aquí se queda en este dispositivo para que lo escuches.",
         "cardWith": "Con {owner}",
-        "cardGone": "Ya no se comparte",
+        "cardGone": "Retirada",
         "with": "Con {names}",
         "updated": "Ya están las últimas voces de tus amigos.",
         "theirPart": "Voz de {name}: solo esa persona la cambia. Tus niveles para ella se quedan en este dispositivo.",
@@ -4974,7 +4974,7 @@
             "noteOther": "{name} compartió este arreglo privado, así que necesita tu propio Plus. Tus tomas se guardan y se abre en cuanto tengas Plus.",
             "noteSong": "Este arreglo privado está compartido, así que necesita tu propio Plus. Tus tomas se guardan y se abre en cuanto tengas Plus.",
             "noteAction": "Hazte Plus",
-            "tag": "Necesita Plus"
+            "tag": "Falta Plus"
         }
     },
     "join": {

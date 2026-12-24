@@ -31,3 +31,56 @@
     .fs-end > div { max-width: 270px; padding: 12px 14px; }
     .fs-on { gap: 6px; margin-top: 8px; }
 }
+
+/* Its buttons as the game's own rings (coordinator, 2026-12-24; Hillel, 2026-12-23: "avoid boring app buttons in the fun game"): a ring of the notes' violet paint
+   (icons/fly/ring.webp) with paper in it, and the words beside it. A true circle, and nothing leans. `$ringed` in the view turns them on. */
+.fs-ring { position: relative; flex: none; display: grid; place-items: center; width: var(--ring); height: var(--ring); background: url('/icons/fly/ring.webp') center / 100% 100% no-repeat; }
+.fs-ring::before { content: ''; position: absolute; inset: 13.5%; border-radius: 50%; background: #f8f1e2; }
+.fs-ring svg { position: relative; width: 40%; height: 40%; }
+.fs-watch, .fs-tag, .fs-rings a, .fs-rings button { box-sizing: border-box; margin: 0; padding: 0; border: none; background: none; color: #3b2c2a; letter-spacing: 0; text-transform: none; text-shadow: none; text-decoration: none; overflow-wrap: anywhere; text-wrap: balance; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fs-watch, .fs-first { font: 800 1.375rem/1.12 'Alegreya', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; }
+.fs-tag, .fs-others a, .fs-others button { font: 700 1.125rem/1.15 'Alegreya Sans', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif; }
+/* Under the title, over the plane: nothing on the page covers it (docs/design-rules.md, the start of a game). */
+.fs-watch { --ring: clamp(104px, 22svh, 176px); justify-items: center; margin: clamp(0px, (100svh - 640px) * 0.25, 48px) 0 auto; max-width: 100%; }
+.fs-watch .fs-ring { z-index: 1; }
+.fs-slip { margin-top: calc(var(--ring) * -0.07); padding: 6px 20px 8px; font-family: inherit !important; } /* the card's own style names another */
+/* A paper tag on the plane's red ribbon. */
+.fs-tag { position: relative; display: grid; align-items: center; min-height: 56px; max-width: min(100%, 350px); text-align: left; filter: drop-shadow(0 3px 4px rgba(50, 30, 40, 0.28)); }
+.fs-tag::after { content: ''; position: absolute; left: -22px; top: 50%; width: 56px; height: 54px; margin-top: -19px; background: url('/icons/fly/ribbon.svg') center / 100% 100% no-repeat; }
+.fs-tag span { display: grid; align-items: center; min-height: 56px; padding: 8px 24px 9px 52px; background: radial-gradient(circle at 28px 50%, #b9956c 7px, #e2cba6 8px, #e2cba6 10px, #f8f1e2 11px); clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 74%, 0 26%); }
+.fs-rings { margin-top: 10px; }
+.fs-first { --ring: 100px; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; text-align: left; }
+.fs-first svg { width: 48%; height: 48%; }
+.fs-others { --ring: 48px; display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 2px 12px; margin-top: 10px; padding-top: 6px; border-top: 1px solid rgba(59, 44, 42, 0.16); }
+.fs-others a, .fs-others button { display: flex; align-items: center; gap: 7px; min-height: 48px; padding-right: 8px; text-align: left; }
+.fs-others svg { width: 46%; height: 46%; }
+.fs-held { --ring: 116px; position: absolute; top: 50%; left: 50%; margin: -58px 0 0 -58px; pointer-events: none; }
+.fs-watch:focus-visible, .fs-tag:focus-visible, .fs-rings a:focus-visible, .fs-rings button:focus-visible { outline: 3px solid #3b2c2a; outline-offset: 3px; box-shadow: 0 0 0 3px #f8f1e2; border-radius: 14px; }
+.fs-others a:focus-visible, .fs-others button:focus-visible { outline-width: 2px; outline-offset: 0; }
+@media (hover: hover) { .fs-watch:hover .fs-ring, .fs-rings a:hover .fs-ring, .fs-rings button:hover .fs-ring { transform: scale(1.04); } }
+.fs-watch:active .fs-ring, .fs-rings a:active .fs-ring, .fs-rings button:active .fs-ring { transform: scale(0.96); }
+@media (prefers-reduced-motion: no-preference) {
+    .fs-ring { transition: transform 0.16s ease; }
+    .fs-watch .fs-ring { animation: fs-breath 1.8s ease-in-out 1.2s 2; } /* as the game's ring does while a note is held; twice, then still */
+}
+@media (prefers-reduced-motion: reduce) { .fs-ring { transform: none !important; } }
+@keyframes fs-breath { 50% { transform: scale(1.045); } }
+
+@media (max-width: 359px), (max-height: 500px) { /* one under the other, their rings in a line under the big one's middle */
+    .fs-first { justify-content: flex-start; }
+    .fs-others { flex-direction: column; align-items: flex-start; padding-left: 26px; }
+}
+@media (max-height: 600px) {
+    .fs-watch .fs-slip { padding-block: 4px 5px; font-size: 1.25rem; }
+    .fs-cover:has(.fs-watch) .fs-name > p:last-child { display: none; } /* the picture says it */
+}
+@media (max-height: 500px) {
+    .fs-watch { --ring: 112px; position: absolute; right: max(16px, env(safe-area-inset-right)); top: 10px; width: min(40%, 280px); margin: 0; font-size: 1.1875rem; }
+    .fs-tag { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); max-width: 280px; }
+    .fs-tag, .fs-tag span { min-height: 48px; }
+    .fs-rings { margin-top: 4px; }
+    .fs-first { --ring: 72px; gap: 8px; font-size: 1.125rem; }
+    .fs-others { gap: 0 8px; margin-top: 4px; padding-top: 2px; }
+    .fs-others a, .fs-others button { min-height: 46px; font-size: 1rem; }
+    .fs-others { --ring: 42px; padding-left: 15px; }
+}

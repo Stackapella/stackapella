@@ -4,6 +4,7 @@ export const FILES = [
     '/js/flight-camera.js',
     '/js/flight-frame.js',
     '/js/flight-pace.js',
+    '/js/flight-hang.js',
     '/js/flight-held.js',
     '/js/flight-way.js',
     '/js/flight-sign.js',

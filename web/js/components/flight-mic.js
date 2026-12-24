@@ -4,7 +4,7 @@
 
 import { micRefusal } from '../flight-take.js';
 import { flySongOn } from '../fly-song.js';
-import { sitePageUrl } from '../hosts.js';
+import { flyPageUrl } from '../hosts.js';
 import { locale, t } from '../i18n.js';
 import { appBrowser, chromeIntent, showMicHelp } from '../mic-help.js';
 import { count } from '../usage.js';
@@ -22,7 +22,7 @@ export const FlightMic = {
         },
         android: (vm) => vm.here?.browser === 'Chrome', // i18n-ignore: a browser's name
         /** The public page's flight, which needs no mic; while it's open to everyone. */
-        flight: () => (flySongOn() ? `${sitePageUrl('/games/fly-the-song', locale.lang)}#watch` : null),
+        flight: () => (flySongOn() ? `${flyPageUrl(locale.lang)}#watch` : null),
     },
     template: `
         <div v-if="here" class="px-4 pb-4 pt-3 text-center" :style="dress.card" data-flight-in-app>

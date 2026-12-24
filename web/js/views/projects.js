@@ -369,13 +369,15 @@ export const ProjectsView = {
                                 </li>
                                 <li v-for="c in shownYours" :key="c.key" class="group relative w-40 shrink-0 snap-start md:w-auto" :data-kind="c.kind">
                                     <!-- Hillel: every song of yours looks the same, like a library song (the picture, its title and details underneath); only its tag differs. A tap opens it. -->
-                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-ui="cartridge" :data-came-for-lead="c.key === cameForCard ? '' : null" :aria-label="t('projects.open', { title: c.title })" @click="c.open()">
+                                    <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-ui="cartridge" :data-came-for-lead="c.key === cameForCard ? '' : null" :aria-label="t('projects.open', { title: c.title })" :aria-describedby="c.warning || c.tag ? 'says-' + c.key : null" @click="c.open()">
                                         <span class="relative block">
                                             <SongCover :class="c.kind === 'draft' ? 'border-dashed' : ''" :song="c.song" :parts="c.parts" :mine="c.mine" :seed="seedOf(c.key)" />
-                                            <span v-if="c.tag" data-ui="tag" :data-tone="c.warn ? 'yellow' : 'cyan'" class="absolute start-3 top-3 rounded-full bg-raised px-2 py-0.5 text-[10px] font-bold" :class="c.warn ? 'text-warn' : 'text-accent-strong'" translate="no">{{ c.tag }}</span>
+                                            <!-- Never under Play, which has the picture's other corner: a longer one (a friend's name) ends in dots. -->
+                                            <span v-if="c.tag" :id="'says-' + c.key" data-ui="tag" :data-tone="c.warn ? 'yellow' : 'cyan'" style="max-width: calc(100% - 4rem);" class="absolute start-3 top-3 truncate rounded-full bg-raised px-2 py-0.5 text-[10px] font-bold" :class="c.warn ? 'text-warn' : 'text-accent-strong'" translate="no">{{ c.tag }}</span>
                                         </span>
                                         <span class="truncate pe-9 ps-1 font-semibold leading-tight" data-ui="cartridge-title" :class="c.named ? 'text-cream' : 'italic text-muted'" :translate="c.named ? 'no' : null">{{ c.title }}</span>
-                                        <span class="t-hint px-1" :class="c.mine ? '' : 'truncate'" :data-parts-you="c.mine ? '' : null">{{ c.meta }}</span>
+                                        <span v-if="c.warning" :id="'says-' + c.key" class="px-1 text-[13px] font-semibold leading-tight text-warn" data-card-warning>{{ c.warning }}</span>
+                                        <span v-else class="t-hint px-1" :class="c.mine ? '' : 'truncate'" :data-parts-you="c.mine ? '' : null">{{ c.meta }}</span>
                                     </button>
                                     <!-- Your concert date, at the start (retention batch 2026-11-30, item 2): the song you came for leads Home,
                                          and its one quiet line asks the day you sing it, opening Ready by rehearsal's date. Not once a plan exists
@@ -669,7 +671,10 @@ export const ProjectsView = {
             return this.yourSongs.map((item) => {
                 if (item.kind === 'project') {
                     const p = item.p;
-                    const tag = p.notSaved && account.me ? [t('cloud.notSaved'), true] : p.readOnly === 'plus_ended' && p.shared && teams.on ? [t('together.paused.tag'), true] : p.readOnly === 'plus_needed' && teams.private ? [t('together.private.tag'), true] : p.readOnly ? [t('cloud.readOnly'), true] : p.shared ? [p.shared.removed ? t('together.cardGone') : t('together.cardWith', { owner: p.shared.owner?.name ?? '' }), false] : p.course ? [t('home.projects.fromCourse'), false] : earlierVersion(p) ? [t('home.yours.earlier'), false] : [null, false];
+                    // What a singer has to know of it takes the line under the title, whole: the tag shares its row with Play, and is for a word or two.
+                    const waits = (p.readOnly === 'plus_ended' && p.shared && teams.on) || (p.readOnly === 'plus_needed' && teams.private);
+                    const warning = p.notSaved && account.me ? t('cloud.notSaved') : p.readOnly && !waits ? t('cloud.readOnly') : null;
+                    const tag = warning ? [null, false] : p.readOnly === 'plus_ended' && p.shared && teams.on ? [t('together.paused.tag'), true] : p.readOnly === 'plus_needed' && teams.private ? [t('together.private.tag'), true] : p.shared ? [p.shared.removed ? t('together.cardGone') : t('together.cardWith', { owner: p.shared.owner?.name ?? '' }), false] : p.course ? [t('home.projects.fromCourse'), false] : earlierVersion(p) ? [t('home.yours.earlier'), false] : [null, false];
                     // A unit's song (retention row 8) with a take kept says how much of it is you: "1 of 4 parts is you"; in game
                     // mode its cover's rows for your parts are lit, the others hollow.
                     const yours = p.course?.unitSong && p.recordedCount > 0 && p.template;
@@ -677,7 +682,7 @@ export const ProjectsView = {
                     // Your first harmony line (first week, change 5): Michael, Row's tune kept, its alto's first line not yet sung.
                     const h1 = this.offersRoom && tuneKept(p) && !lineSung(p) && offerAllowed('home', { record: this.h1Record });
                     const np = !h1 && !this.onePick && this.nextUp?.projectId === p.id ? this.nextUp : null;
-                    return { key: 'p-' + p.id, kind: 'project', h1, np, projectId: p.id, title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
+                    return { key: 'p-' + p.id, kind: 'project', h1, np, projectId: p.id, title: shownTitle(p), named: !!p.title?.trim(), tag: tag[0], warn: tag[1], warning, meta, mine: yours ? p.yourParts : null, parts: Math.max(1, p.partCount), song: p.template ?? null, open: () => this.open(p), play: () => this.playProject(p), menu: this.projectActions(p) };
                 }
                 if (item.kind === 'written') {
                     const r = item.r;

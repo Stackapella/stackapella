@@ -3088,8 +3088,8 @@
         },
         "yours": {
             "partsYou": "{mine, plural, one {# of {count} parts is you} other {# of {count} parts are you}}",
-            "written": "Written by you",
-            "sheet": "From sheet music",
+            "written": "You wrote it",
+            "sheet": "Sheet music",
             "draftTag": "Draft",
             "earlier": "Earlier",
             "nothingToPlay": "Nothing to play yet: add a tune first",
@@ -3153,7 +3153,7 @@
             "emptyMerged": "You have no songs yet. Start your own, or learn one from the library."
         },
         "projects": {
-            "fromCourse": "From the course"
+            "fromCourse": "Course"
         },
         "today": {
             "gap": "Good to see you. Ease back in: today's workout starts with a warm-up.",
@@ -4920,7 +4920,7 @@
         "banner": "{owner}'s song: you add and change your own parts.",
         "noLonger": "You're no longer in this song. What's here stays on this device for you to listen to.",
         "cardWith": "With {owner}",
-        "cardGone": "No longer shared",
+        "cardGone": "Unshared",
         "with": "With {names}",
         "updated": "Your friends' latest parts are in.",
         "theirPart": "{name}'s part: only they change it. Your levels for it stay on this device.",

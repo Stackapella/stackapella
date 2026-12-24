@@ -9,7 +9,7 @@
 //   plane.fly({ x, y, beat, dt, state, aim, wanted, near, rest, lean, keel, camera, distance })    where it's sung to; `aim`: where its nose is going, `near`: how close a ring is
 //   plane.trail({ beat, dt, count, glow, pull, full, weave, wave, camera, view })      its streamer, after `fly`: a little longer with each catch; all of it in a `view`
 //   plane.mesh, .ribbon, .links (each { p }), .length (0 to 1), .glow, .height, .pitch   to read
-//   plane.caught(), .tint(color or null), .side, .show(on), .reset(), .dispose()
+//   plane.caught(), .tint(color or null), .side, .back, .show(on), .reset(), .dispose()
 
 import * as THREE from 'three';
 import { flightAir, give } from './flight-air.js';
@@ -295,6 +295,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
             ribbon,
             links,
             side,
+            back: 0,
             get length() {
                 return ribbonMat.uniforms.uLength.value;
             },
@@ -319,7 +320,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 const shake = (state?.shake ?? 0) * (1 - (state?.wave?.on ?? 0)); // a vibrato isn't a wobble: the plane holds still, and the streamer waves
                 if (drawn.y === null) drawn.y = { x: y, v: 0 };
                 spring(drawn.y, Math.max(y, keel), state ? AFTER : 5, dt);
-                mesh.position.set(x + plane.side, drawn.y.x, -beat * BEAT);
+                mesh.position.set(x + plane.side, drawn.y.x, -beat * BEAT - plane.back);
                 const seen = Math.atan2(mesh.position.y - camera.position.y, distance);
                 const turn = pathX(beat + 0.6) - 2 * pathX(beat) + pathX(beat - 0.6);
                 const bend = (pathX(beat + 0.5) - pathX(beat - 0.5)) * -0.2;

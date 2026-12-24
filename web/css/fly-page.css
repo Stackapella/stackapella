@@ -1,119 +1,196 @@
-/* Fly the Song's public page, /games/fly-the-song (server/resources/views/site/fly-the-song.blade.php), and the game's card on
-   /tools: a sheet of their own, written by hand like css/landing.css, so no other page carries a rule of it and css/input.css
-   isn't in it. Every color is the site's own token, so each theme, dark and game mode repaint the page; the pictures and the
-   sheet of paper over the first keep the game's own paint in all of them, as the game does (docs/design-rules.md: "one look for
-   both", "Titles over a picture sit on paper"). */
+/* Fly the Song's public page, /fly-the-song on the site (server/resources/views/site/fly-the-song.blade.php; its card on /tools is
+   css/fly-card.css): a sheet of its own, written by hand like css/landing.css, so no other page carries a rule of it and css/input.css
+   isn't in it. Hillel's own design (2026-12-23; docs/design-rules.md, "The page's paper, torn edges and bands"): the game's cream
+   paper, a deep violet and a night blue, the same in every theme and in game mode, as the game's own pictures are; the harmony and
+   the questions stand on the site's own ground. */
 .fp {
     --fp-paper: #f7f0e1;
     --fp-ink: #3b2c2a;
-    --fp-ink-soft: #5c4a46;
-    --fp-red: #a83f28;
-    --fp-r: 28px;
+    --fp-ink-soft: #5e4a45;
+    --fp-red: #a33a22;
+    --fp-violet: #5b3cc4;
+    --fp-day: #38214f;
+    --fp-night: #141a3a;
     overflow-x: clip;
 }
+/* Torn edges: written by tool/torn_edges.py. */
+.fp {
+    --fp-tear-hero: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 500' preserveAspectRatio='none' fill-rule='evenodd'%3E%3Cpath opacity='.38' d='M30 -5l-3 11 1 12-4 6 1 15-4 3 3 7 14 11-7 6 3 6-5 12 1 2 3-2 0-2 3 0 1 2-3 9-4 3 0 6-3 1-2 5 8 6 6 12 1 9-6 12 1 9 14 6-15 6-1 8 10 4-7 8-4 1-2 5-3-5-3-1-6 4 3 7 6 5-3 4-6 0-3-5-3-2-2 3 2 8 11 7 0 6-5 11-8 4 2 3 6-2 7-4 5-5 1 8-7 6 0 6 3 3 6 1 0 2-3 3-6-2-6 5-1 3-5 1-3 2 1 3 2 1 6-4 3 6-3 12 3 6 11 12 0 6-3 6 7 2 3 4-3 2-2 4 0 6-10-1-3 1 5 3 1 3-3 2-6-2-4 3 1 6 6 9 0 3 3 1 3-1 3-7 0 10-6 1-2-1-1-3-3 1-8 8 8 7 6 1 6 4 3 8 5 4-4 6 4 6-1 6-4 10-6 5-1 6 1 6 6 3 1 3-1 12 3 2 12-6 12 18 6-5 3 4 5 2 4 6 12 8 3-1 5-7 0-3-3-3 1-3 3 6 6 0 9 5 3-1 2-1 1-7 9-2 9-10 3-1 1-4 2-2 8-1 10-8 6 3 6-1 6-6 6 6 6 12 6 0 2 3-5 6 6 3 3 4 6 1 6 4 5-6-1-6 2-3 4 3-3 6 5 2 3-8 3-2 15 2 1 6 5 3 1-3 8-5 5 2 1 3 6 2 1-2-2-6-8-4 0-3 3-2 9 6 3 0 6-3 6 8 7 4 5 7 6-10 5 3-1 6 1 3 6 3 7 1 6-7 6 13 2-4 6-3-4-3-1-3 3-6 0-6 6 2 1-2 11-4 6-5 6 3 9-1 3-3 6 4 6 0 9-2 1-4 8-9 3 1 9 7 6-3 4 4 2 6 3-5 4-4 8-3 3-8 7 11 5 2 6 0 3-2 2-3 1-7 1 4 2 1 9 3 5-1 1-6-9-6 3-4 6 3 6 0 2 1-2 3-3 0-3 3 3 2 6 1 6 7 6 4 3 1 4-9-2-6-5-9 0-3 3-3 6-1 3 4-7 6 1 2 4 1 1 9 3 6 7 2 9 0 3-2-7-3-2-3 3-4 12 1 6-3 6 11 6-1 0 2-6 1-1 5 7 9 7 0 2 3-4 6 9 6 4 0 6-5 12 2 3-3-3-2-6 1-6-2-3-5-4-1-2-3 2-3 4 2 3 4 6 0 6-7 6 1 6-5 9 3 5-1 1-12 0-453-3-3zM12 324l-1 3 4 6 4 0 1-3-2-3zM508 420l2-2 8 2-8 7-3-1zM545 435l8 0 3 3-1 3-3 1-6-2-2-2zM594 453l6 3-6 7-2-1zM162 458l-2 4 2 6 4-6-1-5zM417 459l-4 3 7 8 6-8-4-3zM27 462l3 8 5-8-2-3zM636 462l-9 9-1 3 1 3 3 1 3-1 5-6 1-6zM378 466l0 8-3 1-3 1-6-4-6 0-3 2 6 3 3 10 6-4 6 1 3-4-3-6z'/%3E%3Cpath d='M33 -5l-3 4-2 7 1 9 1 3 1 0-1 6-3 1-2 5 3 9 2 3 2 12 7 4 2 2-7 6 2 6-1 6 2 3 1 3-2 9-5 6 0 3-4 3-1 3 7 5 3 4 6 16 6 2 4 3-4 1-6-1-4 3-2 12 1 3 11 3 2 3-2 2-13 4 0 6 7 4 2 2-8 9-4 3-1 6-1 2-3 1 1 3-4 8-4 1 1 0 3 4 3-2 3 0 3 7-2 3-4 1-1 2 1 2 3 0 1 1 1 9-5 6-1 6 4 2 3-1 3-4 2 3-1 3-7 8-6-3-4 4-1 6 2 6-1 12 2 6 5 4 5 8 1 10 3 1 3 5 3 2-6 4-1 2 1 4 2 2-8 3-3 4-3 1-6 0-3 4 3 6 3 3 3 5 2-2 2-6 2-1 1 1 2 12-3 2-6 1-6-3-7 6 7 6 6 1 6 4 3 1 0 6 6 6-4 6 4 6-1 6-2 8-2 4-5 3-2 6 0 3 2 3 7 3-1 9 1 5 6-1 6-3 3 3 2 5 4 3 3 7 6-4 3 3 6 3 5 6 5 3 5 5 3-2 4-6-3-6-1-6 3 0 3 7 8 2 7 4 4-1 0-6 2-3 6 0 3-2 15-16 6 0 9-6 3-3 3 2 3 1 6-1 6-6 3 2 5 5 2 6 2 5 6-1 2 2 1 3-4 6 4 2 5 4 10 3 3-3 0-6 3-4 5 4 0 6 1 1 1-7 5-3 6 1 9 0 3-1-2-9 2-3 1 3 0 6-3 6 1 6 1 1 12-7 1-6-1-7 3 2 3 0 9 6 3 1 6-4 6 8 8 6 4 5 4-8 2-2 7 5-2 6 1 2 3-4 3 0 2 2 0 3 1 2 3 1 6-7 3 2 2 5 1 5 1-2 2-2 4-1-4-2-1-4 3-6 0-6 1-1 6 0 6-3 6-1 6-4 6 1 6 1 3-1 3-4 3 3 3 2 6-2 6 0 3-2 6-9 3-2 6 2 3 4 3 2 3-1 3-3 6 7 5-4 1-3 3 1 4-1 5-9 3 2 2 4 5 6 5 1 3-1 3-3 1-6 2-3 3 4 3 2 6 2 2-2 1-3-5-3-2-3 1-3 3-3 6 3 6 1 3 2-1 3-5 3 3 1 12-4 3-3-1-3 1-4 3-3 6-2 6 6-2 3-5 3 3 3 3 12 1 2 2 1 10 1 3-1-6-3 0-3 3-6 2 0-8-3-3-2-1-1 0-3 1-1 3-1 9 2 4 9 5 2 8-5 1-6 3-1 2 4-2 3-3 1 0 2 2 6 1 3 6-2 2 2 0 3-2 2-4 1-2 3 3 2 3 6 6-1 3 2 1 3-1 3-3 3 9 5 3 1 6-6-3-5-6-4-3-6-6-3 3-3 1-6 2-3 6 3 1 3-4 6 6 3 3 4 3 1 3 0 3-2 0-3-5-3 2-1 2 1 1 3 3-2 6 1 6-4 12 1 3-2 0-462-3-3zM21 191l1 7 2 3 3 0 2-3-2-6-3-3zM12 203l-1 1 0 6 1 1 3 1 2-2-3-6zM43 204l5-1 1 1-1 2-3 1-2 0zM37 207l2-1 2 1-2 3-3 0 0-2zM24 230l-2 4 2 2 2-2 0-3zM15 329l0 2 3 1 1-2-1-2zM509 417l7 1 3 2-5 6 5 6-3 2-2-2 2-3-3-1-3 0-4-2 1-6zM478 420l6 0-4 2zM462 432l0-1 7 1-4 1-3 0zM195 435l3 0 1 3-1 2-3 1-1-3zM560 438l4-2 2 2-2 3-3 0zM528 443l-3 2-7 2-1 3 2 3 6 4 3 1 1-2 1-9zM30 461l-2 1 2 6 3-6zM162 460l-1 2 1 5 2-5zM417 460l-2 2 5 6 4-6-4-3zM328 465l2-1 5 4-5 3-6-1-1-2zM636 465l-9 8 2 4 1 1 3-3 2-4 3-3zM360 474l3 1 2 2 1 6 9-1 3-1 1-1-1-3-7 0-5-4z'/%3E%3C/svg%3E");
+    --fp-tear-hero-tall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 433' preserveAspectRatio='none' fill-rule='evenodd'%3E%3Cpath opacity='.38' d='M144 -5l-3 8-9 7-12-6-3 2-1 6-8 4-18-3-6-3-6 11-6 1-9-4 5-6-2-2-6 1-6 4-6 0-6-4-12 6-3 0-2-2-1-4-3-1-6 0-3 1-6-4-11 2-1 105 1 276 8 1 3 5 9 5 9 9 6-1 6-5 4 4 2 4 7-4-2-6 1-3 2 6 4 0 4 3-7 6-2 6 5 2 9-1 3-8 6 5 9 0 1 8 5 3 3 0 4-9-3-3-7 0-2-3-2-9-2-3 3-3 6 0 3 0 9 12 9 6 6-1 2-2-9-6 7-8 3 2 5 6 2 6-6 6 5 3 3 5 9-1 8-4 1-4 1 7 5 7 6-9 3 0 2 2 8 0-1-5-3 1-1-2 4-1 4-5-1-6 3-5 3 2 3 6 5 3-2 6 1 6 2 1 6-9 6 9 4-13 8-1 6 3 2-2 2-6 7-3-1-3 2-5 6 7 12-3 9 5 15 3 6 4 6-6 6 7 6-4 8-2 2-6 0-6 2-2 12 9 12-8 6-1 4 5 14 9-4 6 2 3 11 2 12-2 9 2 1-5-2-6 1-3 9 1 3 4 3-2 6-9 0-381-2-3-16-1-3-4-6 3-9-3-3-5-3 6-3 1-5-6 2-4 4-2-1-1-7 1-1 6-10 3 1 3-1 1 2-10-2-5-3 4-6 2-3 3-1-1-3-9-5-2-3 2 3 3-6 1-3 8-6 8-12-7-1 5 2 3-1 1-6-2-4 7-2 1-6-4-6 4-5-7-4-2-3-6-18 6-2-4 5-6-3-6-11 3-7 13-4-10-8-6-3 2-12-1-3 2-1 6-2 3 4 3 1 3-2 2-6-6-9 4-1-6-8-8-6 2-9-5-3-6zM359 15l1-3 6 1 6 5-12 0zM72 384l6 15-1 3-5 2-3-2-4-6 4-1 2-2zM22 390l5 0 6 6-9 2-3-2zM173 390l4-1 6 1-3 4-3 0zM380 396l10-3 2 3-8 3zM146 399l4-2 7 2 1 3-4 6 1 3 4 2 3-2-1-3 2 0-3 9-4 0-3-4-6 0-2-2z'/%3E%3Cpath d='M144 -4l-2 10-4 0-3 5-3 1-8-3-1-3-3-1-1 1 0 6-4 3-13 4-3-3-6-1-3 3-1-3-5-2-3 8-9 3-6-4-6-1-6-2-6-1-6-2-9 4-9 1-3-5-3-1-6 1-6 0-6 0-3-4-2 2 0 372 1 3 4 2 3-1 3 3 3-1 9 0 6-2 3-1 2-3 3 0-2 6 5 6-2 2-9 1-2 0-3-3-1-6-3 0-6 2-1 4 7 3 3 4 3 1 3 4 6-1 6-6 6 7 3-1 3-12 3 7 6 3 3 3-2 3-6 3 1 3 1 2 6 0 2-2 2-6 2-2 9 6 3 1 2-2-1-6-1-3-10 0-5-7-3-2 6-2 2-1 2-3 1-6 1-1 3 5 4 2 4 6 10 3 1 3 8 10 3-1 0-3 6-6 3-2 3 0 3 4 3-2 3-1 3 1-5 3-1 3 2 6-1 3-1 3-3 0 3 0 2 3 1 3 3 1 5-1 3-3 0-3-2-6 3-2 3-1 2-3 2-12 8 0 3 0 2 3 2 6 5 3 0 3 3 3 3-11 5-7-5-3 0-3 6-3 6 0 2 3 0 3-2 3-1 6-2 3-1 3 9 6 1 3 3-1 1 1 5 9 1-6 0-6 5-2 6 0 6 3 1-1 1-6 5-3 2-3 3-8 6 6 2-1 1-6 5-3-1-3-1 0-1-3 1-1 2 1 1 2 2 1 7 1 2 2-2 3-6-1-2 1-1 3 1 3 8 2 3 4 3 1 3-1 3-4 3-1 3-2 0 4-1 6 7 4 6-6 6 7 6-4 6-1 3-6-2-6 5-5 3 2 3 4 3-1 3-2 3 3 3 0 2-1-1-3-2-3 1-2 3 3 3 2 6 0 12 10 6 3 1 2-4 6 3 3 3 1 6 0 6-1 3-2 12-1-2-3 0-3 2-6-2-3-5-3 5-3 8-3 3 2 1 4-1 1-6 2-3 3 3 2 6 1 3 3 4-6 5-3 0-3 0-336-1-42-2-1-6-2-6 1-6 3-2-1-1-3-3-1-3 2-3 5-6-2-6 0-3-1 1-6-4-5-6 3-6 4-2-2 0-6-4-1-6 3-3 0-1 1 0 3-2 2-4-2 5-6-1-2-3-2-3 0-2 1-1 1 0 11-3-2-3 6-3 1-3-2-3-2-2 2 4 3 1 3-3 2-3 1-3 6-4-3-2-5-1 2-2 2-3 0-4-5-2-1-3 1-3 3-6-7-3 1-3 2-3-8-9 0-6 3-5 0 2-6 5-6-2-3-3 0-3 0-3 2-5 7 2 5 6 1-6 0-3 2-3 6-3-2-2 3 1 3-2 2-5-2-8-6 1-1 6 0 6 3 3-2 2-6-5-10-12-4-6 1-2 1 3 3 0 3-5 9-2 2-4-2-2-3-4 3-2 3-2-3-5-3 2-6-7-6-6 1-6-3-3 0-3 3-3-1 1-3 0-6-1-1zM131 15l1-2 3 5-10 0 1-1zM314 27l4 0 2 3-2 3-3 1-3 2 0-6zM179 375l1-2 2 5-2 2-4-2zM89 387l1-1 1 1 2 3-1 3-2 1-3 0-1-4zM196 396l2-2 3 2-3 3zM255 396l3-2 2 2-2 2zM130 405l2-1 2 4 0 3-2 1-2-4zM192 405l2 3-2 3-1 0-1-3zM156 407l-1 1 1 2 3-2zM108 412l-2 2 2 1 6-1zM150 414l-3 3 2 3-2 3-1 3 4 6 4-6-1-5-2-1 1-3zM186 416l-1 4 1 4 3-7zM84 419l-1 1 0 6 1 1 3 0 2-1 2-6-4-2z'/%3E%3C/svg%3E");
+    --fp-tear-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 460' preserveAspectRatio='none' fill-rule='evenodd'%3E%3Cpath opacity='.38' d='M-3 -6l-3 3 1 432 5 3 6-2 6 2 1 3 8 3 3 4 9-2 3-6 2 4-4 3 0 3 2 6 6 2 3 0 5-5 4-7 6-3 3 4 3 1 6-11 6 4 6-5 6 5 6 0 3 4 6 2 3 4 6 2 3 0 3-4 12-2 5 3 1 2 6 0 3-9 6-3 3-3 12 5 6 5 9 1 5-4 1-6 3-2 3 2 5 6-2 5-7 1 1 6 6-5 6 6 2-4 7-2 3-4 9 6 3 5 6 3 8-2 10-10 3 4 15 5 12-3 2-5-3-6 4-2 9 0 1 2-5 6 4 7 3-1 10-12 5-4 6 0 6 6 12-9 1 1 1 3 4 1 3 5 3 2 2-5-3-6 1-6 8 3 4 3 6 0 6-3 6 0 7 12 8 2 2-2 1-8 4 5-6 6 2 1 12 0 12-2 6 1 6-3 3 0 11 6 4 6 2-3 0-12-2-3-6 4-2-7 7-3 1-4 12 10 6 1 6 5 6 2 9-6 9 0 6 2 6-4 6 0 0-4 0 4 6 1 3 2 3 12 2-3 4-2 12 7 6-7 6-1 6-3 9 1 3-3 6 3 5-4-1-6 5-1 3-8 6 5 2-2 1-6-1-3-10-9 4-6-2-6 1-3 7-3-1-6 2-6-5-6 1-6-7-12-4-12 3-4 7-2-7-3-1-3 4-6 6 2 3-2 1-6-4-6 0-2 4-7 8-1 1-2-7-3-2-3 14-11 4 2 2 4 1-1 2-8 9-9 3-7-6-6 3-4 3 1 3 4 2-1 0-3-8-5-2-4-1-14-5-4-4-7-6 6-3 0-4-2 0-9 1-2 6-1 1-12-1-2-6 1-3-2 3-6-3-2-9 3-1-1 3-6-4-6 2-6 6 7 3-1-2-6-5-3-2-6-1 6-5 3-3 6-3 3-3 0-4-3 4-6 0-3-3-3 6-3 0-3 6 1 6-2 9-5 5-6 0-6-3-6 3-6 1-6-2-6 2-6-1-3-4-3 2-4 3 0 3 5 2-1-1-6-3-6 2-2 6-2 4-8-12-6 1-3 4-3-1-6-2-3-6 1-3-3-6-1 5-6-2-6 6-8 6 2 7 0-3-6-6-6 2-3 8-3-4-3-1-6 3-5 3 1 1-2 0-3 4-9-2-3zM630 10l-3 2 3 7 3-1 0-6zM618 249l3 7 3 2-6 3-1-6z'/%3E%3Cpath d='M-3 -6l-3 3 0 423 0 6 3 3 3 1 12-1 3 4 9 5 6 0 4-6 2-1 1 1 3 6 5 3 3 5 2-2 2-6-7-3 0-3 3-3 6 2 3 3 3 1 6 5 6-12 2 1 1 3 3 2 2-2 1-3 3-1 6 5 6 0 3 2 1 3 5 1 5 5 4 1 6-3 3-1 3-3 12 4 6-2 3-5 3-1 6-5 13 6 5 5 6 1 5-3 2-6 5-3 3 1 9 8-1 6 1 1 7-1 2-2 3-4 3 1 3 5 3 1 3 4 6 0 3 2 3 0 6-7 6-3 6 6 6 1 6 3 2-1 4-3 6-3-2-6 2-2 9-2 3-2 3 6-5 6 2 4 3-1 7-9 8-6 6 0 6 5 7-5 5-2 3 1 3 3 3-2-2-6 5-1 6 1 6 4 6-3 12 1 3 2 4 8 2 2 3 1 3-2 3-9 6 6 3-6 3-2 2 4 0 6 2 3 14 0 12-3 0-6 8-3 4-5 12 8 6 1 6-1-1 3 1 3 6 3 4-3 0-6 2-3 6 6 6-1 6 3 9-4 3-3 9 7 3 6 6-1 3 2 3 1 6 6 3-5 3-3 6 0 6-4 6 2 3-1 3-3 6 4 3-3-3-6 8-3 2-6 2-1 6 5 1-1 1-6-2-3-9-9 5-6-3-6 0-6 1-1 5-2 3-9-5-6-2-12-4-6-3-9-1-6-2-2-2-1 0-3-1 0 0-3 1 0 2 3 3 2 1-5 5-8 6 3 1-1 2-6-4-6 2-6-2-6 1-1 6 2 4-1-4-1-2-2 0-3 2-3 4-3 2-3 5-3 1-1 6 5 3-8 3-4 6-4 1-6-1-2-2 2-2 3-2 1-3 3-3 1-3-2 3-2 3-1 2-6 3-3 4-6-3-6 0-3-3-3-3 1-2 5-4 2-1 1 0 3 1 2 5 4-5 3-3 3-3-3 0-6 3-9 3-1 1-2-1-9 6-6-3-4-3 3-6 1-5-3 0-9 1-3 4-3 3-6-3-3-6-2-1-1-1-6-1 0-3 2-3 0-2-2 3-6-3-3-2-6-2-2-4 8-5 1-4-1-1-3 4-6-4-6 5-6 3-1 6 1 12-5 2-1 1-3 4-3-4-14-6-4 2-6 1-2 5-1 0-3 2-3 1-3-5-6 1-3 5-6 2-6 7-2 1-7-10-5-1-4-5-3 3-6-3-3-9-3-3 0 3 0 6-5-1-7 6-9 8 0 1-3-3-3-2-3 1-3 2-2 6-1-3-3 0-9-3-3-2 0-1-2 0-2 1-2 2-1 6 7 3-3 3-6 1-3-1-2-24-1zM611 12l1-2 2 2-1 6 0 6-1 0zM615 65l-2 1 3 6 2 1 1-1 0-6-1-2zM612 84l2 6-2 1-2-1zM627 228l-3 3 3 7 3 2 3-3 0-3zM606 276l6-1 2 1-2 2-3 1-3 4-1-1zM467 426l1-2 1 2-1 4zM105 432l3-2 1 2-1 4zM447 443l-3 1 3 1 3 5 1-3-1-5z'/%3E%3C/svg%3E");
+    --fp-tear-end-tall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 433' preserveAspectRatio='none' fill-rule='evenodd'%3E%3Cpath opacity='.38' d='M-3 -6l-3 3 0 405 2 6-1 6 5 2 18-5 6 4 4-1 2-7 3 3 18 5 1-1-4-2-2-4 2-1 12 2 6-13 3 6 0 7 9 11-2 3-5 3 1 6 3 0 9-5 6 1 3-1 3-3 9-3 3-3 6 3 5-4 0-3-2-6 3-4 9 4-2 6 2 2 3 0 6 4 3-9 9-2 10 5 5 5 3-3 6-1 6-4 3 1 3 8 6-2 3-4 8-6 1-7 4 1 0 6 2 1 3-4 15-5 4 2-2 6 10 2 6 4 7-3 5-5 5 5 7 2 12-6 6 5 24 1 3 10 9 2 12-1 6 4 12-6 3-7 6 1 9 7 25-3 3-6 5-6 0-12 0-399-3-3zM84 402l6-2 2 2-4 6-4 3-5-3z'/%3E%3Cpath d='M-3 -6l-3 3 0 363 0 45 6 3-3 6 3 1 3-1 6-3 9-1 4 1 2 2 6-9 4 4 8 3 6-6 6 1 4-1 2-3 6-8 3 2 3 6-2 6 2 3 3-1 9-10 6-2 3-3 12-1 3-3 1 5-1 3-6 0-6 1-2 2 0 3-1 1-6 5-9 3 5 9 4 3 3 1 2-1 1-6 2-3 1-5 9-2 3-3 6-1 6-5 3 3 6 2 2 2 1 6 6 3 1-3-1-3-3-3 3-1 8 1 3-3 0-3 1-1 3 1-1 6 10 6 3 0 3-2 6 2 3-4 3-1 3 0 2 2 1 4 6 1 3-4 6-4 1-6 2-3 12 4 5-4 4-1 3 0 6 4 0 6 9 2 3 1 6-1 2-2 1-2 3-1 6 5 6 2 9-4 3-2 7 5 5 1 18 0 3 2 0 6 3 3 6 0 12-1 6 5 3-1 2-3 6-3 0-12 1-2 2 5 4 2 6 1 6 7 13-1-3-3-1-3 3-3 3 1 2 5 7 2 3-8 5-3 1-12 0-399-3-3zM111 411l-2 3 2 3 3 2 2-2 2-3-4-4zM99 417l-1 3 1 1 3 1 3-2-1-3-2-1z'/%3E%3C/svg%3E");
+}
+/* End of the torn edges. */
+.fp :is(p, figcaption) { text-wrap: pretty; }
 .fp picture { display: block; }
-.fp picture img { display: block; width: 100%; height: auto; background: color-mix(in srgb, var(--color-raised) 70%, #b9c9d6); }
+.fp picture img { display: block; width: 100%; height: auto; }
+.fp h2 { font-size: clamp(36px, 4vw, 54px); font-weight: 800; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.fp h3 { font-weight: 800; letter-spacing: -.015em; }
 
-/* The first picture: a flight, with the words on the game's paper at its left. On a phone the paper overlaps its foot. */
-.fp-hero { padding-top: 12px; }
-.fp-scene { position: relative; margin-top: 4px; }
-.fp-scene picture img { border-radius: var(--fp-r); }
-.fp-paper { position: relative; margin: -72px 12px 0; padding: 26px 24px 24px; border-radius: 20px; background: var(--fp-paper); color: var(--fp-ink); box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 18px 40px -18px rgb(40 24 16 / .5); }
-.fp-kick { font-size: 15px; font-weight: 700; color: var(--fp-red); }
-.fp-paper h1 { margin-top: 4px; font-size: clamp(44px, 5vw, 64px); font-weight: 800; line-height: 1.02; letter-spacing: -.04em; color: var(--fp-ink); }
-.fp-lead { text-wrap: pretty; margin-top: 14px; font-size: 17.5px; line-height: 1.5; color: var(--fp-ink); }
-/* The paper is light in every theme, so its button is the game's own dark one in every theme too. */
-.fp-paper .fp-play { display: inline-flex; margin-top: 20px; background: var(--fp-ink); color: var(--fp-paper); }
-.fp-paper .fp-play:hover { background: #55403c; }
-.fp-paper .fp-play:focus-visible { outline: 3px solid var(--fp-red); outline-offset: 3px; }
-.fp-meta { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--fp-ink-soft); }
+/* The page's one button, in the color its ground asks for. */
+.fp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 26px; border: 0; border-radius: 999px; font-size: 16.5px; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; transition: background-color .15s; }
+.fp-btn[hidden] { display: none; }
+.fp-btn-ink { background: var(--fp-ink); color: var(--fp-paper); }
+.fp-btn-ink:hover { background: #55403c; }
+.fp-btn-paper { background: var(--fp-paper); color: var(--fp-ink); }
+.fp-btn-paper:hover { background: #fff; }
+.fp-btn-theme { background: var(--color-cream); color: var(--color-ink); }
+.fp-btn-theme:hover { background: color-mix(in srgb, var(--color-cream) 86%, var(--color-ink)); }
+.fp-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15.5px; font-weight: 700; color: inherit; text-decoration: underline 1.5px; text-underline-offset: 6px; }
+.fp-link:hover { text-decoration-thickness: 2.5px; }
+.fp .fp-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+.fp .fp-ways[hidden] { display: none; }
+.fp :is(.fp-top, .fp-paper) :focus-visible { outline: 3px solid var(--fp-red); outline-offset: 3px; }
+.fp :is(.fp-day, .fp-night) :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* The top: the name on paper, and the painting torn off at its edges and running off the page. */
+.fp :is(.fp-top, .fp-paper) { background: var(--fp-paper); color: var(--fp-ink); }
+.fp-top { display: grid; }
+.fp-top-words { padding: 12px 16px 28px; }
+.fp-top .s-crumb, .fp-top .s-crumb a { color: var(--fp-ink-soft); }
+.fp-top .s-crumb a:hover, .fp-top .s-crumb a:focus-visible { color: var(--fp-ink); text-decoration-color: var(--fp-red); }
+.fp-top h1 { margin: 10px 0 0 -.03em; font-family: 'Alegreya', var(--font-sans); font-size: clamp(60px, 19vw, 92px); font-weight: 800; line-height: .88; letter-spacing: -.02em; text-wrap: balance; color: var(--fp-ink); }
+.fp-lead { margin-top: 22px; max-width: 34ch; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; text-wrap: pretty; }
+.fp-play { margin-top: 26px; min-height: 60px; padding-inline: 34px; font-size: 18px; }
+.fp-meta { margin-top: 18px; font-size: 15px; font-weight: 700; color: var(--fp-red); }
+.fp-top picture img { aspect-ratio: 400 / 433; object-fit: cover; mask: var(--fp-tear-hero-tall) 0 0 / 100% 100% no-repeat; }
 @media (min-width: 768px) {
-    .fp-paper { position: absolute; left: clamp(20px, 3.4vw, 44px); top: 50%; translate: 0 -50%; width: min(400px, 44%); margin: 0; padding: 32px 32px 28px; }
+    .fp-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; padding-left: 16px; }
+    .fp-top-words { padding: 20px 24px 40px 0; }
+    .fp-top h1 { font-size: clamp(60px, 8.4vw, 124px); }
+    .fp-top picture img { height: clamp(460px, 44vw, 700px); aspect-ratio: auto; object-position: 62% 50%; mask-image: var(--fp-tear-hero); }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-    .fp-scene picture img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 70% 50%; }
-}
+@media (min-width: 900px) { .fp-top { padding-left: max(40px, 50% - 560px); } }
+@media (min-width: 1100px) { .fp-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); } .fp-top-words { padding-top: 32px; } }
 
-.fp-sec { padding-block: clamp(64px, 7vw, 96px) 0; }
-.fp-sec h2, .fp-end h2 { font-size: clamp(30px, 3.5vw, 46px); font-weight: 800; line-height: 1.08; letter-spacing: -.033em; text-wrap: balance; color: var(--color-cream); }
-.fp-head { display: grid; gap: 12px 48px; margin-bottom: 28px; }
-.fp-head p { max-width: 54ch; font-size: 17.5px; line-height: 1.55; color: var(--color-muted); }
-@media (min-width: 900px) { .fp-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; } }
-
-/* How it flies: the steps, and the clip beside them. */
-.fp-how { display: grid; gap: 36px 56px; align-items: center; }
-@media (min-width: 900px) { .fp-how { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
-.fp-steps { display: grid; gap: 22px; margin-top: 26px; }
-.fp-steps li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 16px; }
-.fp-num { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 99px; background: #6546c4; color: #fff; font-size: 16px; font-weight: 800; }
-.fp-steps h3 { font-size: 19px; font-weight: 800; line-height: 1.3; letter-spacing: -.015em; padding-top: 6px; }
-.fp-steps p { margin-top: 5px; font-size: 16px; line-height: 1.55; color: var(--color-muted); }
-.fp-clip-row { display: flex; justify-content: center; margin-bottom: 14px; }
-.fp-stage { position: relative; overflow: hidden; border-radius: 20px; background: #20304a; }
+/* How it flies: three violet rings, and the film in its frame. */
+.fp-how { display: grid; gap: 40px 64px; align-items: center; padding-block: 48px clamp(72px, 8vw, 112px); }
+.fp-steps { display: grid; gap: 26px; margin-top: 30px; }
+.fp-steps li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 20px; }
+.fp-num { display: grid; place-items: center; width: 46px; height: 46px; border: 5px solid var(--fp-violet); border-radius: 99px; font-size: 17px; font-weight: 800; color: var(--fp-violet); }
+.fp-steps h3 { font-size: 20px; line-height: 1.3; }
+.fp-steps p { margin-top: 4px; font-size: 16.5px; line-height: 1.55; color: var(--fp-ink-soft); }
+.fp-stage { position: relative; overflow: hidden; border-radius: 22px; background: #20304a; box-shadow: 0 24px 60px -28px rgb(59 44 42 / .6), 0 2px 10px rgb(59 44 42 / .12); }
 .fp-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.fp-clip figcaption { margin-top: 10px; font-size: 14px; line-height: 1.45; text-align: center; color: var(--color-subtle); }
-.fp-clip [aria-busy="true"] { opacity: .7; }
+.fp-watch { position: absolute; right: 5%; bottom: 7%; z-index: 1; box-shadow: 0 8px 24px -8px rgb(0 0 0 / .5); }
+.fp-watch[aria-busy='true'] { opacity: .75; }
+/* The silent clip's still has the song's words along its foot. */
+.fp-clip:not([data-sound]) .fp-watch { top: 7%; bottom: auto; }
+/* While it plays the picture is the film's own. */
+.fp-stage[data-playing] .fp-watch { visibility: hidden; }
+.fp-clip figcaption { margin-top: 14px; font-size: 14.5px; line-height: 1.45; color: var(--fp-ink-soft); }
+@media (min-width: 900px) { .fp-how { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+@media (max-width: 767px) { .fp-clip { width: min(100%, 420px); } }
 
-/* The song's day: four in a row. On a phone these and the songs scroll across, the next one always in sight. */
-.fp-day { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.fp-day picture img { border-radius: 16px; }
-.fp-day p { margin-top: 12px; font-size: 15px; line-height: 1.4; }
-.fp-day b { display: block; font-weight: 800; }
-.fp-day span { color: var(--color-muted); }
-.fp-day:focus-visible, .fp-songs:focus-visible { outline: 2px solid var(--color-cream); outline-offset: 6px; border-radius: 16px; }
-@media (max-width: 767px) {
-    .fp-day, .fp .fp-songs { grid-template-columns: none; grid-auto-flow: column; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
-    .fp-day { grid-auto-columns: 68%; }
-    .fp .fp-songs { grid-auto-columns: 82%; gap: 14px; }
-    .fp-day::-webkit-scrollbar, .fp-songs::-webkit-scrollbar { display: none; }
-    .fp-day li, .fp-songs > li { scroll-snap-align: start; }
+/* One song, one day: the day's four pictures as one, the tune's own line under them, each line of the words under its stretch. */
+.fp .fp-day { padding-block: clamp(72px, 8vw, 112px); background: var(--fp-day); color: var(--fp-paper); }
+.fp-day-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 40px; margin-bottom: 36px; }
+.fp-day-head > div { flex: 1 1 320px; }
+.fp .fp-day h2 { font-size: clamp(42px, 5.4vw, 76px); line-height: 1; }
+.fp-day-head p { margin-top: 14px; font-size: 18.5px; line-height: 1.5; color: #dccbea; }
+.fp-hear { min-width: 176px; }
+.fp-sign { width: 0; height: 0; border-block: 8px solid transparent; border-left: 13px solid currentColor; }
+.fp-hear[data-on] .fp-sign { width: 14px; height: 14px; border: 0; background: currentColor; }
+.fp-scroll { overflow-x: auto; scrollbar-width: none; }
+.fp-scroll::-webkit-scrollbar { display: none; }
+.fp-run { position: relative; min-width: 880px; }
+.fp-run ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border-radius: 18px 18px 0 0; }
+.fp-run li { transition: opacity .3s; }
+.fp-run li p { padding: 0 14px 0 4px; }
+.fp-run b { display: block; font-size: 14.5px; font-weight: 700; color: #dccbea; }
+.fp-run li span { display: block; margin-top: 2px; font-family: 'Alegreya', var(--font-sans); font-size: clamp(21px, 1.9vw, 25px); font-weight: 800; line-height: 1.2; text-wrap: balance; }
+/* The line lies between the pictures (4 to 5, a quarter of the width each) and the words: both know its height from the width alone. */
+.fp-run:has(.fp-line) li p { padding-top: calc(42.6% + 40px); }
+.fp-run:not(:has(.fp-line)) li p { padding-top: 18px; }
+.fp-line { position: absolute; inset: 0 0 auto; padding-top: calc(31.25% + 22px); pointer-events: none; }
+.fp-line svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* By their own classes alone: the flown copy (<use>) knows nothing of what it stands in. */
+.fp-tune-ring { fill: none; stroke: var(--fp-ring, #b79cff); stroke-width: 4; }
+.fp-tune-line { fill: none; stroke: #f0563c; stroke-width: 3.5; stroke-linecap: round; }
+.fp-flown { --fp-ring: #ffe9b0; }
+.fp-day[data-now] li:not([data-now]) { opacity: .42; }
+@media (max-width: 899px) {
+    /* It runs on past the edge, and scrolls with the plane while the verse plays. */
+    .fp-scroll { margin-inline: -16px; padding-inline: 16px; }
+    .fp-run { width: 880px; }
 }
+@media (max-width: 639px) { .fp-run { width: max(880px, 268vw); } }
 
-/* The fireworks: the night sky itself, its words in the dark water's place beside or under it. */
-.fp-end { padding-top: clamp(64px, 7vw, 96px); }
-.fp-end-in { overflow: hidden; border-radius: var(--fp-r); background: #141a3a; color: #f4eee6; }
-.fp-end-words { padding: 26px 24px 30px; }
-.fp-end-words h2 { color: #fff; }
-.fp-end-words p { margin-top: 14px; max-width: 46ch; font-size: 17px; line-height: 1.55; color: #dcdcf0; }
-.fp-end-words ul { display: grid; gap: 10px; margin-top: 20px; }
-.fp-end-words li { font-size: 16px; line-height: 1.5; color: #dcdcf0; }
+/* Night: the fireworks run off the page's left, and the songs' lands lie under the same sky. */
+.fp .fp-night { background: var(--fp-night); color: var(--fp-paper); padding-bottom: clamp(72px, 8vw, 112px); }
+.fp-end picture img { aspect-ratio: 400 / 433; object-fit: cover; mask: var(--fp-tear-end-tall) 0 0 / 100% 100% no-repeat; }
+.fp-end-words { padding: 32px 16px 0; }
+.fp-end-words p { margin-top: 18px; max-width: 42ch; font-size: 18px; line-height: 1.55; color: #d3d7f0; }
+.fp-end-words ul { display: grid; gap: 12px; margin-top: 22px; }
+.fp-end-words li { font-size: 16.5px; line-height: 1.5; color: #d3d7f0; }
 .fp-end-words b { font-weight: 700; color: #fff; }
-@media (min-width: 900px) {
-    .fp-end-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; }
-    .fp-end-in picture { height: 100%; }
-    .fp-end-in picture img { height: 100%; min-height: 460px; object-fit: cover; }
-    .fp-end-words { padding: 44px 48px 44px 44px; }
+@media (min-width: 768px) {
+    .fp-end { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); align-items: center; }
+    .fp-end picture img { height: clamp(420px, 41vw, 680px); aspect-ratio: auto; mask-image: var(--fp-tear-end); }
+    .fp-end-words { padding: 32px 16px 32px clamp(32px, 5vw, 80px); }
+}
+@media (min-width: 900px) { .fp-end-words { padding-right: max(40px, 111.11% - 560px); } /* half the page less half the row, in shares of its own 45% */ }
+.fp-lands { padding-top: clamp(72px, 7vw, 96px); }
+.fp-lands > p { margin-top: 16px; max-width: 58ch; font-size: 17.5px; line-height: 1.55; color: #d3d7f0; }
+.fp-songs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; margin-top: 36px; }
+.fp-songs > li { display: flex; flex-direction: column; }
+.fp-songs picture img { aspect-ratio: 5 / 4; object-fit: cover; border-radius: 16px; }
+.fp-songs h3 { margin-top: 16px; font-size: 20px; line-height: 1.2; text-wrap: balance; }
+.fp-songs p { margin-top: 6px; font-size: 14.5px; line-height: 1.6; color: #c3c9ea; }
+.fp .fp-songs .fp-ways { margin-top: auto; padding-top: 16px; gap: 4px 16px; color: var(--fp-paper); }
+.fp-songs .fp-btn { min-height: 46px; padding-inline: 24px; }
+.fp-more { color: var(--fp-paper); }
+.fp-more .fp-link { font-size: inherit; }
+@media (min-width: 640px) and (max-width: 1023px) { .fp-songs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; } }
+/* On a phone the songs go across, the next one always in sight. */
+@media (max-width: 639px) {
+    .fp-songs { grid-auto-columns: 76%; gap: 16px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
+    .fp-songs::-webkit-scrollbar { display: none; }
+    .fp-songs > li { scroll-snap-align: start; }
 }
 
-/* The songs: three across, each its land, its name and its two ways. */
-.fp-songs { display: grid; gap: 20px; }
-@media (min-width: 768px) { .fp-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 960px) { .fp-songs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.fp-songs > li { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-edge); border-radius: 20px; background: var(--color-panel); }
-.fp-song { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 18px; }
-.fp-song h3 { font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
-.fp-song p { margin-top: 5px; font-size: 14.5px; line-height: 1.45; color: var(--color-muted); }
-.fp .fp-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: auto; padding-top: 16px; }
-.fp-ways a { min-height: 44px; }
-.fp-ways .s-lk { display: inline-flex; align-items: center; }
-/* Game mode squares the site's pictures, so everything that holds one is square there too, and the paper's title has no neon. */
-[data-skin='game'] :is(.fp-paper, .fp-stage, .fp-end-in, .fp-songs > li, .fp-card .s-th-card) { border-radius: 0; }
-:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp .fp-paper h1 { text-shadow: none; }
+/* The harmony: each part's notes at their own height, the chosen one as rings. */
+.fp-harmony { display: grid; gap: 40px 64px; align-items: center; padding-block: clamp(72px, 8vw, 112px); }
+.fp-harmony-words > p:not(.fp-ways) { margin-top: 18px; max-width: 46ch; font-size: 17.5px; line-height: 1.55; color: var(--color-muted); }
+.fp-harmony .fp-ways { margin-top: 24px; }
+.fp-pick { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.fp-pick[hidden] { display: none; }
+.fp-pick button { min-height: 46px; padding: 0 22px; border: 2px solid color-mix(in srgb, var(--color-muted) 55%, transparent); border-radius: 999px; font-size: 16px; font-weight: 700; color: var(--color-cream); cursor: pointer; }
+.fp-pick button:hover { border-color: var(--color-muted); }
+.fp-pick button[aria-pressed='true'] { border-color: var(--fp-pick, #a78bfa); background: color-mix(in srgb, var(--fp-pick, #a78bfa) 16%, transparent); }
+.fp-pick button:focus-visible { outline: 2px solid var(--color-cream); outline-offset: 3px; }
+.fp-rows { display: grid; max-width: 620px; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; }
+.fp-names { position: relative; min-width: 76px; }
+.fp-names span { position: absolute; left: 0; translate: 0 -50%; font-size: 15px; font-weight: 700; line-height: 1; }
+.fp-rows svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fp-rows p { grid-column: 2; margin-top: 18px; font-family: 'Alegreya', var(--font-sans); font-size: clamp(21px, 1.9vw, 25px); font-weight: 800; line-height: 1.2; }
+.fp-row rect { fill: var(--fp-part); }
+.fp-row-1 { --fp-part: var(--color-part-1); }
+.fp-row-2 { --fp-part: var(--color-part-2); }
+.fp-row-3 { --fp-part: var(--color-part-3); }
+.fp-row-4 { --fp-part: var(--color-part-4); }
+.fp-row circle { fill: none; stroke: var(--fp-pick, #a78bfa); stroke-width: 4; }
+.fp-row path { fill: none; stroke: #e2432f; stroke-width: 3; stroke-linecap: round; }
+.fp-row :is(rect, g) { transition: opacity .2s; }
+.fp-row:not([data-chosen]) > g, .fp-row[data-chosen] > rect { opacity: 0; }
+:root[data-theme$='-light'] .fp { --fp-pick: #5b3cc4; }
+@media (min-width: 900px) { .fp-harmony { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
-.fp-more .s-lk { white-space: nowrap; }
-.fp-more { margin-top: 22px; font-size: 16px; color: var(--color-muted); }
+.fp .sx-faq { padding-block: 0 clamp(72px, 8vw, 112px); background: none; }
+.fp .sx-faq > h2 { font-size: clamp(32px, 3.4vw, 44px); letter-spacing: -.035em; text-transform: none; color: var(--color-cream); }
 
-.fp-harmony { display: grid; gap: 14px 48px; padding-bottom: clamp(64px, 7vw, 96px); }
-.fp-harmony p { max-width: 54ch; font-size: 17.5px; line-height: 1.55; color: var(--color-muted); }
-@media (min-width: 900px) { .fp-harmony { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+/* The last word, on paper again. */
+.fp-close { display: grid; gap: 32px 64px; align-items: center; padding-block: clamp(72px, 8vw, 104px); }
+.fp-close p { margin: 18px 0 28px; max-width: 46ch; font-size: 18px; line-height: 1.55; color: var(--fp-ink-soft); }
+.fp-close svg { width: 100%; max-width: 460px; height: auto; }
+@media (min-width: 900px) { .fp-close { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .fp-close svg { justify-self: end; } }
+.fp + .s-footer { margin-top: 0; }
 
-/* Its card on /tools: one across the row, the picture beside the words. */
-.fp-card { grid-column: 1 / -1; }
-.s-th-list > .fp-card > .s-th-card { overflow: hidden; padding: 0; gap: 0; }
-.fp-card img { display: block; width: 100%; height: auto; }
-.fp-card-words { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px 18px; }
-@media (min-width: 640px) {
-    .s-th-list > .fp-card > .s-th-card { flex-direction: row; }
-    .fp-card img { width: 46%; height: auto; object-fit: cover; }
-    .fp-card-words { padding: 20px 24px; }
-}
+@media (prefers-reduced-motion: reduce) { .fp-run li, .fp-row :is(rect, g) { transition: none; } }
+
+/* Game mode squares the site's pictures and buttons, so everything that holds one is square there too, and the paper's words have no neon. */
+[data-skin='game'] :is(.fp-stage, .fp-btn, .fp-pick button, .fp-run ol, .fp-songs picture img) { border-radius: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp :is(.fp-top, .fp-paper) :is(h1, h2, h3) { text-shadow: none; }
+/* The game's name is the game's own lettering in both. */
+:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp .fp-top h1 { font: 800 clamp(60px, 19vw, 92px)/.88 'Alegreya', var(--font-sans); font-size-adjust: none; letter-spacing: -.02em; text-transform: none; }
+@media (min-width: 768px) { :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp .fp-top h1 { font-size: clamp(60px, 8.4vw, 124px); } }

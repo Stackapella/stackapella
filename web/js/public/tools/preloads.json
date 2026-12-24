@@ -402,7 +402,9 @@
     "/js/pitchtrack.js"
   ],
   "/js/public/fly-page.js": [
-    "/js/public/fly-page.js"
+    "/js/public/fly-page.js",
+    "/js/public/fly-verse.js",
+    "/js/public/voices.js"
   ],
   "/js/public/fly-pitch.js": [
     "/js/public/fly-pitch.js",

@@ -14,6 +14,9 @@
 // read them. A note past the five has its own short line.
 // `written` (flight-written.js), for whoever has the Staff view in Sing: real notes in the bars' paint.
 //
+// `hang` (flight-hang.js, Hillel, 2026-12-23): the one to sing stays at the staff's tip for as long as it's sung, filling with gold, and goes when it's over.
+// Without it, a note leaves as it's caught.
+//
 // Home is shown on it by a line of gold (Hillel, 2026-12-23: "showing the 1/5/8 but with visual, not numbers", then of a gold thread, "for the whole
 // line"): at the key's own note, on a line of the staff, in a space or past the five, and a thinner, paler one at its fifth (flight-staff.js, homesOf).
 //
@@ -27,6 +30,7 @@ import * as THREE from 'three';
 import { GLYPHS } from './engrave-glyphs.js';
 import { OVER } from './flight-world/paint.js';
 import { byRank, nowNext } from './flight-next.js';
+import { hangsAt, WAITS as WAITS_AT } from './flight-hang.js';
 import { homesOf, LINES } from './flight-staff.js';
 import { level, midiAt } from './kite-game.js';
 
@@ -51,8 +55,10 @@ const HALF = 12; // half the next one's height, px on a phone
 const GAP = 5; // of bare picture between the same note and itself again
 const EDGE = 3; // and at least this between the first two and the picture's edge, px on a phone
 const STEP = 20; // and each one's head at least this far behind the one before
+const POPS = 0.2; // seconds a note that hung there takes to go
 const GONE = 0.28; // seconds to wash out, or dry up
 const [AT_LEFT, CLEF, SIGNED, FADES] = [6, 33, 41, 1.6]; // px on a phone: the clef from the left edge, its own room, and with a signature beside it; and how much longer its lines are, to run dry past them
+const LONG = 38; // a hanging note, px long on a phone
 const [SPACE, APART, SPARE] = [17.5, 7, 4]; // written notes: a space of the biggest, what's between two and kept at the edge, px on a phone
 const CLOSE = 4; // px on a phone: how near its first line anything of the plane's may come
 const QUADS = 300; // a line or a dab is one
@@ -162,7 +168,7 @@ function signSheet(signs) {
     return sheet;
 }
 
-export function flightNotes(U, course, { keep, still = false, ink = 0.5, shown: drawn = true, written = null }) { // `shown: false`, none of it: a picture nobody sings along to
+export function flightNotes(U, course, { keep, still = false, ink = 0.5, shown: drawn = true, written = null, hang = false }) { // `shown: false`, none of it: a picture nobody sings along to
     const signs = { ...SIGNS, ...written?.signs };
     const names = Object.keys(signs);
     const geometry = keep(new THREE.BufferGeometry());
@@ -172,15 +178,17 @@ export function flightNotes(U, course, { keep, still = false, ink = 0.5, shown: 
     geometry.setAttribute('position', new THREE.BufferAttribute(places, 3));
     geometry.setAttribute('aSpot', new THREE.BufferAttribute(spots, 4));
     geometry.setAttribute('aLook', new THREE.BufferAttribute(looks, 4));
+    const holds = new Float32Array(QUADS * 8); // a note's that hangs: how gold it is, and how much of it is filled; a written one's: px from here to where the filling ends
+    geometry.setAttribute('aHold', new THREE.BufferAttribute(holds, 2));
     geometry.setIndex(Array.from({ length: QUADS }, (_, i) => [0, 1, 2, 2, 1, 3].map((j) => i * 4 + j)).flat());
     const material = keep(new THREE.ShaderMaterial({
         ...OVER,
         depthTest: false,
         side: THREE.DoubleSide,
         uniforms: { ...U, uSigns: { value: keep(signSheet(signs)) } },
-        vertexShader: /* glsl */ `attribute vec4 aSpot, aLook; varying vec4 vSpot, vLook; void main() { vSpot = aSpot; vLook = aLook; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+        vertexShader: /* glsl */ `attribute vec4 aSpot, aLook; attribute vec2 aHold; varying vec4 vSpot, vLook; varying vec2 vHold; void main() { vSpot = aSpot; vLook = aLook; vHold = aHold; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D uNoise, uSigns; uniform float uNight, uDusk; uniform vec3 uLightColor; varying vec4 vSpot, vLook;
+uniform sampler2D uNoise, uSigns; uniform float uNight, uDusk; uniform vec3 uLightColor; varying vec4 vSpot, vLook; varying vec2 vHold;
 ${VIOLET}
 void main() {
     vec2 p = vSpot.xy, h = vSpot.zw;
@@ -189,6 +197,7 @@ void main() {
     vec4 n = texture2D(uNoise, p * 0.011 + seed);
     vec4 w = textureLod(uNoise, vec2(p.x * 0.0016 + seed * 1.7, seed), 2.0); // how the hand went
     vec3 bare = mix(vec3(1.0, 0.98, 0.92), vec3(0.93, 0.89, 0.84), night); // left round it, so it stands off grass, stone, snow and lit windows alike
+    vec3 gilt = mix(vec3(0.98, 0.68, 0.12), vec3(1.0, 0.79, 0.38), night) * (0.9 + 0.2 * n.g); // the held ring's own gold
     vec3 c; float a;
     if (vLook.x > 6.5) {
         // A written note, in the bars' own violet: its bare paper (or by night its ink) first, the paint over it.
@@ -210,6 +219,9 @@ void main() {
         vec4 g = texture2D(uNoise, gl_FragCoord.xy * 0.006 + 0.3);
         vec3 paint = mix(violet(vec3(0.337, 0.212, 0.635), uDusk) * mix(vec3(1.0), uLightColor, 0.15), LILAC, night) * (0.86 + 0.28 * g.g);
         if (vLook.w > 2.5) paint = mix(vec3(0.05, 0.46, 0.47), vec3(0.56, 0.94, 0.86), night) * (0.86 + 0.28 * g.g); // the harmony's own
+        float full = smoothstep(-1.0, 1.0, vHold.y);
+        paint = mix(paint, mix(mix(paint, bare, 0.4), gilt * mix(0.86, 1.0, night), vHold.x), full);
+        paint = mix(paint, vec3(1.0, 0.95, 0.80), 1.2 * vHold.x * (1.0 - vHold.x) * full);
         paint = mix(paint, vec3(1.0, 0.96, 0.8), vLook.z);
         if (vLook.w > 1.5 && vLook.w < 2.5) { c = mix(vec3(1.0, 0.98, 0.92), vec3(0.17, 0.12, 0.22), shape); a = max(shape, halo * 0.6); }
         else if (vLook.w > 0.5) { c = paint; a = shape; }
@@ -264,6 +276,11 @@ void main() {
         c = mix(mix(violet(vec3(0.337, 0.212, 0.635), uDusk), vec3(0.06, 0.52, 0.53), fork) * mix(vec3(1.0), uLightColor, 0.15), mix(LILAC, vec3(0.56, 0.94, 0.86), fork), night);
         c *= 0.88 + 0.26 * texture2D(uNoise, p * vec2(0.004, 0.05) + seed * 3.0).g;
         vec3 ink = mix(c * 0.4, NIGHT_INK, night * 0.8);
+        // Filled from the tip back, as it's held: gold for a voice in tune, else the same paint thinned.
+        float full = vHold.y < 0.001 ? 1.0 : 1.0 - smoothstep(-0.03, 0.03, (1.0 - along) - vHold.y * 0.86 + (bristle - 0.5) * 0.08); // full only as it goes: the brush runs dry over its last part
+        c = mix(c, mix(mix(c, bare, vHold.y < 0.001 ? 0.0 : 0.45), gilt, vHold.x), full);
+        c = mix(c, vec3(1.0, 0.95, 0.80), 1.8 * vHold.x * (1.0 - vHold.x) * full); // through light, never through the brown between violet and gold
+        ink = mix(ink, vec3(0.42, 0.20, 0.08), vHold.x * (1.0 - night * 0.6));
         c = mix(c, vec3(1.0, 0.96, 0.8), vLook.z);
         c = mix(c, ink, rim * mix(0.6, 0.85, night) * (1.0 - fork));
         a = body * mix(1.0, max(rim, 0.3), fork);
@@ -288,9 +305,23 @@ void main() {
     const ends = course.free ? course.beats : Math.max(0, ...course.notes.map(({ beat, length }) => beat + length)); // the last note's end
     let laid = 0; // how much of the staff is in: all of it till then
     let count = 0;
+    const tone = [0, 0]; // of what's being put: how gold, and how much of it is filled (a written one: to where, px from the left)
     let squeeze = 1; // how much smaller written notes are, to fit
     let homes = { staff: null, at: [] }; // where home is, in the key it's sung in
     let size = { width: 1, height: 1 };
+
+    /** Where a note that hangs is, how big and how full (flight-hang.js). */
+    function hung(one, place, { reach, unit, still: quiet, signOf }) {
+        const { index, note, brief, held } = one;
+        const at = quiet ? (held >= 0 ? 1 : place ? [1, 0.5, 0.12][Math.min(2, place)] : 0.5) : one.in;
+        const near = Math.max(0, (at - 0.12) / 0.88);
+        const lands = Math.max(0, (near - 0.43) / 0.57); // from where it waits its turn to the tip
+        const mine = SIZE[2] + (SIZE[1] - SIZE[2]) * Math.min(1, near / 0.43) + (SIZE[0] - SIZE[1]) * lands;
+        const full = (LONG - 14 * brief) * unit; // every note's at the tip, whatever its length
+        const long = (longFor(note.length * course.secondsPerBeat) * unit * (1 - lands) + full * lands) * mine; // waiting, a long one is seen to be long; it gathers as it lands
+        const head = Math.min(reach * at, reach - (signOf(note) ? signRoom(mine) * unit : 0));
+        return { index, head, long, size: mine, rank: Math.max(0, 1 - lands) + (place > 1 ? 1 : 0), wait: Math.max(0, -held), at: one, spent: held > 0 ? one.spent * (1 - brief) : 0 };
+    }
 
     /** One dab or line, `x` its head, px from the right edge, and `y` its middle, `long` and `half` its own. */
     function put(kind, x, y, long, half, strength, light, seed) {
@@ -326,6 +357,8 @@ void main() {
             looks[at * 4 + 1] = strength * shown;
             looks[at * 4 + 2] = light;
             looks[at * 4 + 3] = how;
+            holds[at * 2] = tone[0];
+            holds[at * 2 + 1] = kind > 6.5 ? tone[1] - (far ? toX : x) : tone[1];
         }
         count += 1;
     }
@@ -395,9 +428,14 @@ void main() {
                 dab.from = range.from;
             }
             const ease = held ? 1 : Math.min(1, dt * 9);
-            dab.x += (at - dab.x) * ease;
+            // One that hangs is at the staff's start on its beat, from its place in the row, while the one before is still going.
+            const lands = hang ? Math.max(0, (want.at.in - WAITS_AT) / (1 - WAITS_AT)) : 0;
+            const row = hang && !place ? from + (to - from) * 0.24 : at;
+            if (hang && !held) dab.x = row + (from - row) * lands;
+            else dab.x += (at - dab.x) * ease;
             dab.to = dab.to > range.to ? range.to : dab.to + (range.to - dab.to) * ease;
             dab.whole = place < 2 ? 1 : Math.max(0, Math.min(1, (to - at - wide) / 6));
+            dab.span = wide;
             at += wide + APART * unit;
         });
         for (const [i, dab] of dabs) {
@@ -405,13 +443,20 @@ void main() {
             const gone = dab.gone ?? 0;
             const caught = { true: state.rings[i].state === 'other', false: state.rings[i].state === 'through' };
             const { heads } = about(i);
+            // Of one shortened to fit, only the heads that are there fill (`fitted`).
+            const [one, last] = [heads[dab.from], heads[Math.max(dab.from, Math.min(heads.length, Math.ceil(dab.to)) - 1)]];
+            const filled = one === heads[0] && last === heads.at(-1) ? dab.spent : Math.min(1, Math.max(0, (beat - one.beat) / (last.until - one.beat)));
             for (const { note, turned, share, harmony = false } of waysOf(i)) {
                 const lit = forks.has(i) && state.lane > 0.5 === harmony ? dab.light : forks.has(i) ? 0 : dab.light;
                 const part = written.partOf(written.headsOf(note), { from: dab.from, to: dab.to > heads.length - 0.02 ? heads.length : dab.to }, heads);
+                const mine = !forks.has(i) || state.lane > 0.5 === harmony; // of two ways, the one being sung
+                tone[0] = mine ? (dab.gold ?? 0) : 0;
+                tone[1] = mine && dab.spent ? dab.x + dab.span * share * filled : -1e3;
                 written.draw(pen, note, dab.x - (held ? 0 : gone * 8 * unit), {
-                    space: space * sizeOf(dab) * share * squeeze, staff, heightOf, levelOf, turned, harmony, ...part,
+                    space: space * sizeOf(dab) * share * squeeze * (dab.swell ?? 1), staff, heightOf, levelOf, turned, harmony, ...part,
                     strength: dab.strength * (1 - gone) * dab.whole, light: gone && caught[harmony] ? 0.8 : lit,
                 });
+                tone[0] = tone[1] = 0;
             }
         }
     }
@@ -427,7 +472,7 @@ void main() {
          * notch. `back`: the corner of the button at the top left, `{ right, bottom }`, for the signature to stand beside. `staff`: the course's,
          * and `levelOf(step)` where a place on it is.
          */
-        update({ state, beat, width, height, left = 0, right = 0, back = null, heightOf, levelOf, staff, on = 1, dt = 0 }) {
+        update({ state, beat, width, height, left = 0, right = 0, back = null, heightOf, levelOf, staff, hold = null, on = 1, dt = 0 }) {
             size = { width, height };
             shown = still ? on : shown + (on - shown) * Math.min(1, dt * 6);
             count = 0;
@@ -435,31 +480,41 @@ void main() {
             const unit = unitFor(width, height, right);
             const onFork = state.lane > 0.5;
             const early = beat < 0 ? 1 : still ? 0 : Math.max(0, 1 - (beat * course.secondsPerBeat) / 2);
-            const coming = written ? nowNext(course).toSing(state, beat) : toCome(state, course, beat);
-            const line = inLine(coming, course, { reach, unit, still, signOf: staff.signOf }).map((want, i) => ({ ...want, wait: coming[i].wait }));
+            const coming = hang ? hangsAt(course, beat) : written ? nowNext(course).toSing(state, beat) : toCome(state, course, beat);
+            const line = hang ? coming.map((one, place) => hung(one, place, { reach, unit, still, signOf: staff.signOf })) : inLine(coming, course, { reach, unit, still, signOf: staff.signOf }).map((want, i) => ({ ...want, wait: coming[i].wait }));
             if (homes.staff !== staff) homes = { staff, at: homesOf(course, staff) };
             const isHome = (step) => homes.at.some((one) => one.step === step); // its line is gold, so no other is drawn there
             const signed = (dab) => signRoom(dab.size) * unit;
-            const mark = (kind, note, x, dab, scale, ...how) => {
+            const mark = (kind, index, note, x, dab, scale, ...how) => {
                 const px = unit * dab.size * scale;
-                const long = levelFor(note, course) * px;
+                const long = hang ? dab.long * scale : levelFor(note, course) * px;
                 for (const step of staff.ledgers(note.midi)) if (!isHome(step)) put(4, x + 9 * unit, levelOf(step), long + 18 * unit, 0.8, how[0] * 0.75, 0, 0.3);
                 sign(staff.signOf(note), width - x - signed(dab), heightOf(note.midi), 11 * unit * Math.max(0.75, dab.size), how[0]);
-                put(kind, x, heightOf(note.midi), long, HALF * px, ...how);
+                const at = hang && note.slide && beat > note.beat ? midiAt(note, Math.min(beat, note.beat + note.length)) : note.midi;
+                const mine = !forks.has(index) || onFork === (kind === 1); // of two ways, the one being sung
+                [tone[0], tone[1]] = mine ? [dab.gold ?? 0, dab.spent ?? 0] : [0, 0];
+                put(kind, x, heightOf(at), long, HALF * px * (dab.swell ?? 1), ...how);
+                tone[0] = tone[1] = 0;
             };
             line.forEach((want, place) => {
                 let dab = dabs.get(want.index);
                 if (!dab) dabs.set(want.index, (dab = { head: want.head - (still ? 0 : 16 * unit), size: want.size, strength: 0, light: 0 }));
                 const ease = Math.min(1, dt * 9);
-                dab.head += (want.head - dab.head) * (still ? 1 : ease);
-                dab.size += (want.size - dab.size) * (still ? 1 : ease);
+                dab.head += (want.head - dab.head) * (still || hang ? 1 : ease);
+                dab.size += (want.size - dab.size) * (still || hang ? 1 : ease);
+                if (hang) {
+                    const mine = hold?.note && (hold.note === course.notes[want.index] || hold.note === forks.get(want.index));
+                    const gold = mine ? hold.on * (1 - want.at.brief) : 0;
+                    dab.gold = (dab.gold ?? 0) + (gold - (dab.gold ?? 0)) * Math.min(1, dt * (gold > (dab.gold ?? 0) ? 10 : 2.5)); // slow to leave: a voice that wavers isn't told so twice
+                    Object.assign(dab, { long: want.long * (1 - 0.14 * want.at.press), spent: want.spent, swell: 1 + (written ? 0.1 : 0.2) * want.at.press, quick: want.at.again });
+                }
                 dab.strength += (byRank(STRENGTH, want.rank) - dab.strength) * ease;
                 const near = place === 0 && (onFork && forks.has(want.index) ? Math.abs(state.y - midiAt(forks.get(want.index), beat)) <= course.tolerance : level(state, course, want.index, beat));
                 dab.light += ((near ? 0.35 : 0) - dab.light) * Math.min(1, dt * 10); // level with it: it warms, as the ring fills
             });
             for (const [i, dab] of dabs) {
                 if (line.some((want) => want.index === i)) continue;
-                dab.gone = (dab.gone ?? 0) + dt / GONE;
+                dab.gone = (dab.gone ?? 0) + dt / (hang ? POPS * (dab.quick ? 0.6 : 1) : GONE);
                 if (dab.gone >= 1) dabs.delete(i);
             }
             // The lines first, under them all. They hold still, and go once the last note is over, caught or not.
@@ -503,15 +558,15 @@ void main() {
                         // Two ways to fly: the one the plane is on is the big one.
                         const other = (lane) => 1 - (1 - OTHER) * lane;
                         const [tune, harmony] = fork ? [other(state.lane), other(1 - state.lane)] : [1, 0];
-                        if (fork) mark(1, fork, x, dab, harmony, dab.strength, onFork ? dab.light : 0, seed);
-                        mark(0, course.notes[i], x, dab, tune, dab.strength, fork && onFork ? 0 : dab.light, seed);
+                        if (fork) mark(1, i, fork, x, dab, harmony, dab.strength, onFork ? dab.light : 0, seed);
+                        mark(0, i, course.notes[i], x, dab, tune, dab.strength, fork && onFork ? 0 : dab.light, seed);
                         continue;
                     }
                     const harmony = fork && state.rings[i].state === 'other';
                     const note = harmony ? fork : course.notes[i];
                     const caught = harmony || state.rings[i].state === 'through';
-                    if (caught || state.rings[i].state === 'ahead') mark(harmony ? 1 : 0, note, x + (still ? 0 : 8 * dab.gone * unit), dab, still ? 1 : 1 + 0.2 * dab.gone, dab.strength * (1 - dab.gone), caught ? 0.85 : dab.light, seed); // or its slide has moved on, its ring still to catch
-                    else put(2, x, heightOf(note.midi), levelFor(note, course) * unit * dab.size, 1.3, 1 - dab.gone, 0, seed);
+                    if (caught || state.rings[i].state === 'ahead') mark(harmony ? 1 : 0, i, note, x + (still ? 0 : 8 * dab.gone * unit), dab, still ? 1 : 1 + 0.2 * dab.gone, dab.strength * (1 - dab.gone), caught ? 0.85 : dab.light, seed); // or its slide has moved on, its ring still to catch
+                    else put(2, x, heightOf(note.midi), hang ? dab.long : levelFor(note, course) * unit * dab.size, 1.3, 1 - dab.gone, 0, seed);
                 }
                 // Where the bar to sing ends, px from the right edge, for the voice's own mark beside it (flight-way.js); `past`, what a sign before it takes; `full`, where one ends when it's sung.
                 const sung = first && (onFork ? forks.get(first.index) ?? course.notes[first.index] : course.notes[first.index]);
