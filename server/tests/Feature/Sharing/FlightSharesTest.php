@@ -17,6 +17,7 @@ use App\Models\Flag;
 use App\Models\FlagUser;
 use App\Models\FlightVoice;
 use App\Models\Harmony;
+use App\Models\Project;
 use App\Models\Take;
 use App\Models\Template;
 use App\Models\TemplateGuide;
@@ -350,6 +351,56 @@ final class FlightSharesTest extends TestCase
         $this->assertMatchesContract($given, 'harmonies.flight', 200);
         $this->assertSame(['alto', 'tenor', null], array_column((array) $given->json('data.flights'), 'part'));
         $this->assertStringNotContainsString($free, (string) $given->getContent());
+    }
+
+    /** The test project made of another of our songs, at its newest version. */
+    private function rowing(string $slug = 'row-row-row'): string
+    {
+        [$project] = $this->recordedProject();
+        $version = TemplateVersion::query()->whereHas('template', static fn ($query) => $query->where('slug', $slug))->orderByDesc('version')->firstOrFail();
+        Project::query()->where('uuid', $project)->update(['template_slug' => $slug, 'template_version' => $version->version]);
+
+        return $project;
+    }
+
+    public function test_a_flight_heard_as_a_round_says_which_part_its_voice_comes_in_as(): void
+    {
+        $this->flyer();
+        $round = $this->shareHarmony($this->rowing(), with: ['flight' => self::flight(['part' => 'soprano', 'round' => 'alto'])]);
+
+        $this->assertSame('alto', $this->onThePage($round)['round'] ?? null);
+        $given = $this->getJson('/api/harmonies/'.$round->public_id.'/flight');
+        $this->assertMatchesContract($given, 'harmonies.flight', 200);
+        $given->assertJsonPath('data.round', 'alto')->assertJsonCount(1, 'data.flights'); // one voice, twice
+    }
+
+    /** From an app that doesn't know of rounds, or a flight that isn't heard as one: kept and given as it always was. */
+    public function test_a_flight_that_says_nothing_of_a_round_is_as_it_was(): void
+    {
+        $this->flyer();
+        $project = $this->rowing();
+
+        foreach ([[], ['round' => null]] as $with) {
+            $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['part' => 'soprano', ...$with])]);
+            $this->assertArrayNotHasKey('round', (array) $harmony->flight);
+            $this->assertArrayNotHasKey('round', (array) $this->onThePage($harmony));
+            $this->getJson('/api/harmonies/'.$harmony->public_id.'/flight')->assertOk()->assertJsonMissingPath('data.round');
+        }
+    }
+
+    public function test_only_a_round_is_heard_as_one(): void
+    {
+        $this->flyer();
+        $project = $this->rowing();
+        $refused = fn (string $project, array $with): TestResponse => $this->startHarmony($project, Wav::stereo(2.0), ['flight' => self::flight($with)])->assertUnprocessable()->assertJsonValidationErrors('flight.round');
+
+        $refused($project, ['part' => 'soprano', 'round' => 'kazoo']);
+        $refused($project, ['part' => 'soprano', 'round' => 'soprano']);
+        $refused($project, ['part' => 'alto', 'round' => 'soprano']); // it comes in first
+        $refused($project, ['part' => 'soprano', 'round' => ['alto']]);
+        $refused($project, ['part' => 'soprano', 'round' => 'alto', 'with' => [self::beside((string) Str::uuid())]]);
+        $refused($this->rowing('amazing-grace'), ['part' => 'soprano', 'round' => 'alto']);
+        $this->assertSame(0, Harmony::query()->count());
     }
 
     /** Whichever of its voices is deleted, all of the link goes: the mix holds them together. */

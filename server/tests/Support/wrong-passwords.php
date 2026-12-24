@@ -9,6 +9,7 @@ declare(strict_types=1);
  *     php tests/Support/wrong-passwords.php <how many addresses> <ip>
  */
 
+use App\Exceptions\Refusal;
 use App\Support\Accounts\PasswordFailures;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Cache;
@@ -34,5 +35,10 @@ for ($i = 0; $i < (int) $addresses; $i++) {
         usleep(50);
     }
 
-    $failures->failed("at-once-{$i}@example.com", $ip);
+    try {
+        $failures->count("at-once-{$i}@example.com", $ip);
+        echo "answered {$i}\n";
+    } catch (Refusal) {
+        echo "refused {$i}\n";
+    }
 }

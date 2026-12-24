@@ -227,8 +227,9 @@ Our storage is in DigitalOcean's New York region, so your data is held in the Un
 - **sa_mudeo:** Remembers you came from mudeo, to show its welcome. Kept until you close the browser.
 - **sa_mudeo_used:** Set once someone who came from mudeo starts singing, so our daily count of how
   many did counts them once. Holds nothing about you. Kept until you close the browser.
-- **sa_signup:** Set when you sign up with a password, so the confirm link keeps your sign-up only
-  in the browser you used. Holds a random code, nothing about you. Kept two days.
+- **sa_signup:** Set when you sign up with a password, so the link in our email keeps your sign-up only
+  in the browser you used, and the six-digit code works only there. Holds a random secret, nothing
+  about you. Kept two days.
 - **sa_link:** Set when you ask for a sign-in link, so opening it in another browser asks you first
   whose account it is. Holds a random code, nothing about you. Kept an hour.
 - **sa_staff (our own staff only):** Set on a device when one of our admins signs in to Admin, so our

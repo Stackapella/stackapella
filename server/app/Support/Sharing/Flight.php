@@ -141,10 +141,44 @@ final class Flight
     }
 
     /**
+     * Whether it can be heard as the round it says: a round, in which the part it names comes in with the notes of the one flown, all of them the same time
+     * later. The page draws its second plane by that alone (web/js/flight-round.js).
+     *
+     * @param  array{part: string, round?: string|null, ...}  $flight
+     */
+    public static function goesRound(array $flight, ?TemplateVersion $version): bool
+    {
+        $data = (array) ($version->data ?? []);
+        $notes = [];
+
+        foreach ((array) ($data['parts'] ?? []) as $part) {
+            if (is_array($part) && is_string($part['key'] ?? null)) {
+                $notes[$part['key']] = array_values(array_filter((array) ($part['guide']['notes'] ?? []), static fn (mixed $note): bool => is_array($note) && is_numeric($note['pitch'] ?? null) && is_numeric($note['beat'] ?? null)));
+            }
+        }
+
+        [$first, $second] = [$notes[$flight['part']] ?? [], $notes[$flight['round'] ?? ''] ?? []];
+
+        if (! in_array('round', (array) ($data['genre'] ?? []), true) || $first === [] || count($first) !== count($second)) {
+            return false;
+        }
+
+        $after = $second[0]['beat'] - $first[0]['beat'];
+
+        foreach ($first as $i => $note) {
+            if ((float) $note['pitch'] !== (float) $second[$i]['pitch'] || abs($second[$i]['beat'] - $note['beat'] - $after) > 0.01) {
+                return false;
+            }
+        }
+
+        return $after > 0;
+    }
+
+    /**
      * As it's kept: every field, in its own type, whatever was left out.
      *
-     * @param  array{v: int, land: int, octave: int, shift: int, open?: float|int|null, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, moment?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}  $flight
-     * @return array{v: int, land: int, octave: int, shift: int, open: float|null, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null, moment: string|null, with?: list<array{v: int, octave: int, open: float|null, part: string|null, fork: string|null, from: float, line: string, rings: string, forks: string|null}>}
+     * @param  array{v: int, land: int, octave: int, shift: int, open?: float|int|null, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, moment?: string|null, round?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}  $flight
+     * @return array{v: int, land: int, octave: int, shift: int, open: float|null, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null, moment: string|null, round?: string, with?: list<array{v: int, octave: int, open: float|null, part: string|null, fork: string|null, from: float, line: string, rings: string, forks: string|null}>}
      */
     public static function kept(array $flight): array
     {
@@ -161,6 +195,8 @@ final class Flight
             'rings' => $flight['rings'],
             'forks' => $flight['forks'] ?? null,
             'moment' => FlightPainting::known($flight['moment'] ?? null),
+            // Only when it's heard as one.
+            ...(($flight['round'] ?? null) !== null ? ['round' => $flight['round']] : []),
             // Only when there are some: a flight sung alone is kept as it always was.
             ...(($flight['with'] ?? null) ? ['with' => array_map(static fn (array $other): array => [
                 'v' => (int) $other['v'],

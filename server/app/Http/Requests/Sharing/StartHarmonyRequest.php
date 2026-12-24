@@ -65,12 +65,14 @@ final class StartHarmonyRequest extends FormRequest
             'sha256' => ['required', 'string', 'regex:/^[0-9a-fA-F]{64}$/'],
             'beatZeroSeconds' => ['nullable', 'numeric', 'between:0,60'],
             // A flight of Fly the Song (App\Support\Sharing\Flight): its lengths are checked before anything in it is read.
-            'flight' => ['sometimes', 'nullable', 'array:v,land,octave,shift,open,part,fork,from,line,rings,forks,moment,with'],
+            'flight' => ['sometimes', 'nullable', 'array:v,land,octave,shift,open,part,fork,from,line,rings,forks,moment,with,round'],
             'flight.land' => ['required_with:flight', 'integer', 'between:0,'.Flight::MOST_LAND],
             'flight.shift' => ['required_with:flight', 'integer', 'between:-24,24'],
             ...self::flown('flight', 'required_with:flight', 'required_with:flight'),
             // The rare moment it had, for the link's picture: one the game doesn't have is left out (Flight::kept), never a reason not to share.
             'flight.moment' => ['nullable', 'string', 'max:40'],
+            // Heard as a round: the part their own voice comes in again as. One voice twice, so never beside others (StartHarmony checks the song).
+            'flight.round' => ['nullable', 'string', 'max:40', Rule::prohibitedIf(((array) $this->input('flight.with')) !== [])],
             // Their own other flights in the mix, each a part of the project and checked as the first is, and all their lines together.
             'flight.with' => ['bail', 'sometimes', 'nullable', 'array', 'list', 'max:'.Flight::MOST_WITH, function (string $attribute, mixed $value, Closure $fail): void {
                 $lines = [$this->input('flight.line'), ...array_map(static fn (mixed $other): mixed => is_array($other) ? ($other['line'] ?? null) : null, (array) $value)];

@@ -32,7 +32,7 @@ final class FlightResource extends JsonResource
         return [
             'id' => $harmony->public_id,
             'title' => $facts->title($harmony),
-            ...Arr::only($flight, ['template', 'song', 'land', 'shift', 'beatZeroSeconds']),
+            ...Arr::only($flight, ['template', 'song', 'land', 'shift', 'beatZeroSeconds', 'round']),
             'audio' => [
                 'url' => Storage::disk('media')->url((string) $harmony->media_audio_key),
                 'type' => 'audio/mp4',

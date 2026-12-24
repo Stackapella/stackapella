@@ -67,8 +67,9 @@ PY
 # 404, as production answers; those two are expected, any other page error fails the run.
 # When no report comes (Chrome never started, or the tests never finished: a load of 25, 2026-11-17), the last line says
 # why in cdp.py's own words, as a caller shows only the run's last lines.
+# 480 s a page: on GitHub's machines the game's page took about 240 (2026-12-24, twice over it, nothing wrong).
 page() { # the page, its report, what cdp.py said
-  python3 -I tool/cdp.py eval "http://127.0.0.1:$PORT/tests/$1" "JSON.stringify(window.testReport)" --wait "window.testReport" --timeout 240 \
+  python3 -I tool/cdp.py eval "http://127.0.0.1:$PORT/tests/$1" "JSON.stringify(window.testReport)" --wait "window.testReport" --timeout 480 \
     --expect "/locales/xx" --expect "/tests/fixtures/missing.m4a" > "$2" 2> "$3"
 }
 CDP=0; FLIGHT_CDP=0

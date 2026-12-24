@@ -23,13 +23,13 @@ final class Reauthentication
         if ($password !== null && $password !== '') {
             // The same count as signing in, so a borrowed session can't guess the password here.
             $counted = $user->email ?? 'user:'.$user->id;
-            $this->failures->ensureAllowed($counted, $request->ip());
+            $this->failures->count($counted, $request->ip());
 
             if ($user->password === null || ! Hash::check($password, $user->password)) {
-                $this->failures->failed($counted, $request->ip());
-
                 throw ValidationException::withMessages([$field => __('validation.current_password')]);
             }
+
+            $this->failures->right($counted, $request->ip());
 
             return;
         }

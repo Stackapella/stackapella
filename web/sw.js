@@ -282,6 +282,7 @@ const SHELL = [
     '/js/flight-harmony.js',
     '/js/flight-mics.js',
     '/js/flight-reach.js',
+    '/js/flight-round.js',
     '/js/flight-notes.js',
     '/js/flight-written.js',
     '/js/flight-staff.js',

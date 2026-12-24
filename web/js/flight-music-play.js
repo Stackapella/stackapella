@@ -20,6 +20,8 @@ const BETWEEN = 3.5; // and how far it comes up in their breaths, and before and
 const ALONE = 4.5;
 const HERS = 7; // dB, a real singer's harmony under the voice (flight-harmony.js): heard as a second singer, never as the one flying
 const ASIDE = 0.3; // and how far to the right she stands
+const AGAIN = 3; // dB, their own voice coming in again in a round (flight-round.js) under the first: near its equal, and the first still leads
+const BREATH = 0.12; // seconds of it before its first note: a consonant, and never the count-in
 const LIVE = -26; // LUFS, under a flight as it's sung: what plays it sets its volume by this
 const PEAK = -3; // dB, for the voice: the room and the music are still to come on top
 const RUBATO = 0.72; // a player gives up the notes between the beats when the time is this slow
@@ -209,8 +211,30 @@ export function player() {
         return { her: { samples: sides, sampleRate: placed.sampleRate, at: placed.at }, why: null };
     }
 
+    /**
+     * Their own voice again, for a round: `job` as `make` takes it, `again` the voice as it's heard (`{ samples, sampleRate, at }`, make's own `voice`), `round` flight-round.js's. It comes in
+     * `after` beats behind itself, each beat of it sung where the first voice is by then, and stops with the first. Answers as `sing` does.
+     */
+    function twice(job) {
+        const { heard, time, tuning } = timeOf(job);
+        const { ok, why } = sitsWith(heard, time, tuning);
+        if (!ok && !['tuning', 'time'].includes(why)) return { her: null, why }; // how far they are from the song is nothing here: it's themself they sing with
+        const { again, round: { after, ends }, secondsPerBeat, sung } = job;
+        const { samples, sampleRate, at } = beside(again, {
+            time, tuning: (beat) => tuning(beat) - tuning(beat - after), sungAt: (beat) => time(beat - after), secondsPerBeat, from: sung[0].beat + after - BREATH / secondsPerBeat, to: ends,
+        });
+        for (const [seconds, place] of [[0.05, (i) => i], [0.1, (i) => samples.length - 1 - i]]) {
+            const most = Math.min(samples.length, Math.round(seconds * sampleRate));
+            for (let i = 0; i < most; i++) samples[place(i)] *= Math.sin((Math.PI * i) / (2 * most)) ** 2;
+        }
+        const sides = [Math.cos(((ASIDE + 1) * Math.PI) / 4), Math.sin(((ASIDE + 1) * Math.PI) / 4)].map((side) => samples.map((v) => v * linear(-AGAIN) * Math.SQRT2 * side));
+        limit(sides, sampleRate, PEAK);
+        return { her: { samples: sides, sampleRate, at }, why: null };
+    }
+
     function make(job) {
         if (job.her) return sing(job);
+        if (job.round) return twice(job);
         const { notes, secondsPerBeat, sung, recording = null, rate } = job;
         const { heard, time, tempo, tuning } = timeOf(job);
         const sits = !!heard && !!time.tempo && sitsWith(heard, time, tuning).ok;

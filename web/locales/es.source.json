@@ -8383,6 +8383,11 @@
             "parts": "Choose a part",
             "endPart": "You sang the {part} of {song} with {name}"
         },
+        "round": {
+            "name": "As a round",
+            "sing": "Sing it as a round",
+            "singHow": "Your first voice starts, then you come in."
+        },
         "hers": {
             "me": "Just me",
             "with": "With {name}",

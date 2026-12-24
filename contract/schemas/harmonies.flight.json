@@ -117,6 +117,10 @@
                         }
                     }
                 },
+                "round": {
+                    "type": "string",
+                    "description": "Only for a flight heard as a round (since 2026-12-24): the key of the part its one voice comes in again as, behind itself. The audio has it twice, and the game draws a second plane."
+                },
                 "flights": {
                     "type": "array",
                     "items": {
@@ -185,7 +189,7 @@
                             }
                         }
                     },
-                    "description": "One for each voice in the audio."
+                    "description": "One for each voice in the audio, but for a round, whose one voice is heard twice."
                 },
                 "addsOpen": {
                     "type": "boolean",

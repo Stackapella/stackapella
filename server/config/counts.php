@@ -314,7 +314,7 @@ return [
         // A guest invited to keep a flight, and tapping it; Share open with a video to make, or none this browser can; a link made.
         'flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link',
         // The AI choir behind a flight watched again: heard, asked for, the flight lent as its recording, begun on the choir's page.
-        'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on', 'flight_hers_on',
+        'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on', 'flight_hers_on', 'flight_round_on',
         // Hear yourself as a choir (track B): a song in your own voice heard, gone on into Sing, shared, and a real part
         // recorded that replaced an AI one in it.
         'own_choir_heard', 'own_choir_sing', 'own_choir_shared', 'own_choir_replaced', 'own_choir_download',
@@ -701,7 +701,7 @@ return [
                 'note' => 'singing with yourself comes to Fly the Song: a flight flown to the end over the singer\'s own last one, and the Plus sheet for a third voice, begin; 24 December is the first whole day'],
         ],
         '2026-12-24' => [
-            ['kinds' => ['flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_hers_on', 'flight_video_free_used', 'plus_sheet_shown:flight_friends', 'plus_sheet_tap:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'],
+            ['kinds' => ['flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_hers_on', 'flight_round_on', 'flight_video_free_used', 'plus_sheet_shown:flight_friends', 'plus_sheet_tap:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'],
                 'note' => 'Fly the Song\'s new start and end screens: keeping a guest\'s flight, a link made, the film offered, an account\'s first flight video free, friends singing with a flight on Plus and the way back from paying begin; 25 December is the first whole day'],
         ],
     ],

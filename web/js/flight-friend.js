@@ -3,6 +3,7 @@
 
 import { api } from './api.js';
 import { ensemble } from './flight-beside.js';
+import { inAll } from './flight-round.js';
 import { sungBy } from './flight-together.js';
 import { singsAs } from './group-songs.js';
 import { trimDecoded } from './recorded-guides.js';
@@ -11,7 +12,8 @@ import { trimDecoded } from './recorded-guides.js';
 export async function meetFlight(id) {
     const { data } = await api.harmonies.flight(id);
     const [theirs] = data.flights;
-    const met = ensemble(data.song, data.shift, data.flights); // one sung over itself has more planes than one
+    const flights = inAll(data.song, data.shift, data.flights, data.round); // one sung over itself has more planes than one, and so has a round
+    const met = ensemble(data.song, data.shift, flights);
     let bytes = null;
     let voice = null;
     const load = () => {
@@ -36,7 +38,7 @@ export async function meetFlight(id) {
         tempo: data.song.tempo,
         country: data.land,
         ...met,
-        planes: data.flights.length,
+        planes: flights.length,
         sungBy: sungBy(met.line),
         /** What's heard of them, as soundtrack() takes it (flight-replay.js): their voice over the song's chords, one sound. */
         async voices(ctx) {

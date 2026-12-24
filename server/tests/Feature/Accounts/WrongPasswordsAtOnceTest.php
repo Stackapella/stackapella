@@ -17,14 +17,15 @@ use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
- * Wrong passwords that come at the same moment are each counted (AtomicRateLimiter): Laravel's own limiter may write the
- * count back to 1. Real processes, each with its own database connection, so nothing here is in a transaction.
+ * Passwords tried at the same moment are each counted, before they're checked (PasswordFailures, AtomicRateLimiter): no more
+ * of them than the limit are answered, and Laravel's own limiter may write the count back to 1. Real processes, each with its own database connection, so nothing here is in a transaction.
  */
 final class WrongPasswordsAtOnceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const REQUESTS = 8;
+    /** More than the ten a network gets, so some of each burst have to be refused. */
+    private const REQUESTS = 14;
 
     private const ADDRESSES = 40;
 
@@ -40,7 +41,7 @@ final class WrongPasswordsAtOnceTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_every_wrong_password_is_counted_however_many_come_at_once(): void
+    public function test_of_a_burst_no_more_than_the_limit_are_answered_and_one_network_cant_use_up_everyones(): void
     {
         $running = [];
 
@@ -73,14 +74,26 @@ final class WrongPasswordsAtOnceTest extends TestCase
             $this->assertSame(0, $process->wait(), $process->getErrorOutput().$process->getOutput());
         }
 
+        $answered = array_fill(0, self::ADDRESSES, 0);
+
+        foreach ($running as [$process]) {
+            preg_match_all('/^answered (\d+)$/m', $process->getOutput(), $found);
+
+            foreach ($found[1] as $address) {
+                $answered[(int) $address]++;
+            }
+        }
+
+        $this->assertSame([PasswordFailures::MAX => self::ADDRESSES], array_count_values($answered));
+
         $counts = [];
 
         for ($i = 0; $i < self::ADDRESSES; $i++) {
             $key = 'password-failures:'.IpHash::email("at-once-{$i}@example.com");
-            array_push($counts, (int) app(RateLimiter::class)->attempts($key.':'.IpHash::of(self::IP)), (int) app(RateLimiter::class)->attempts($key));
+            $counts[] = (int) app(RateLimiter::class)->attempts($key);
         }
 
-        $this->assertSame([self::REQUESTS => self::ADDRESSES * 2], array_count_values($counts));
+        $this->assertSame([PasswordFailures::MAX => self::ADDRESSES], array_count_values($counts));
     }
 
     /** The same, its worst moment made to happen: ours is counted first, and others before we've finished. */
@@ -112,8 +125,7 @@ final class WrongPasswordsAtOnceTest extends TestCase
         $failures = app(PasswordFailures::class);
 
         for ($i = 0; $i < PasswordFailures::MAX; $i++) {
-            $failures->ensureAllowed('wait@example.com', self::IP);
-            $failures->failed('wait@example.com', self::IP);
+            $failures->count('wait@example.com', self::IP);
         }
 
         $key = 'password-failures:'.IpHash::email('wait@example.com');
@@ -122,7 +134,7 @@ final class WrongPasswordsAtOnceTest extends TestCase
         $this->assertSame([PasswordFailures::MINUTES * 60, 3600], [$limiter->availableIn($key.':'.IpHash::of(self::IP)), $limiter->availableIn($key)]);
 
         $this->travel(PasswordFailures::MINUTES * 60 + 1)->seconds();
-        $failures->ensureAllowed('wait@example.com', self::IP);
+        $failures->count('wait@example.com', self::IP);
         $this->assertFalse($limiter->tooManyAttempts($key.':'.IpHash::of(self::IP), PasswordFailures::MAX));
     }
 }

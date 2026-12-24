@@ -8429,6 +8429,11 @@
             "parts": "Elige una voz",
             "endPart": "Cantaste la voz de {part} de {song} con {name}"
         },
+        "round": {
+            "name": "En canon",
+            "sing": "Cantarla en canon",
+            "singHow": "Empieza tu primera voz y luego entras tú."
+        },
         "hers": {
             "me": "Solo yo",
             "with": "Con {name}",

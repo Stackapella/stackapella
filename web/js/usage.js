@@ -30,7 +30,7 @@ for (const kind of ['bv_sung', 'bv_shown', 'bv_later', 'bv_share_tap:guest', 'bv
 // Fly the Song (views/kite.js, a staff-only prototype; kite_ its legacy names): a flight started, one flown to the end, its
 // song or part page opened, its rings shared, and a flight that flew a harmony ring. Its AI choir
 // (components/flight-choir.js): offered at a flight's end, asked for, and heard behind it.
-for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video', 'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on', 'flight_hers_on', 'flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link']) KINDS.add(kind);
+for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_harmony', 'flight_video', 'flight_choir_offered', 'flight_choir_asked', 'flight_choir_on', 'flight_hers_on', 'flight_round_on', 'flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link']) KINDS.add(kind);
 // The game's page opened, the mic allowed there (once an opening), a flight watched again by a tap, and one flown to the end with
 // a friend's or with their own (js/flight-layers.js). (A shared flight's page counts itself, js/public/flight-page.js.)
 for (const kind of ['flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_own']) KINDS.add(kind);

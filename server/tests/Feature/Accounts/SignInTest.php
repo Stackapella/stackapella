@@ -80,6 +80,29 @@ final class SignInTest extends TestCase
         $this->assertMatchesContract($this->signIn(), 'auth.signin', 200);
     }
 
+    public function test_the_right_password_costs_no_try(): void
+    {
+        User::factory()->withPassword()->create(['email' => 'ada@example.com']);
+        User::factory()->withPassword()->unverified()->create(['email' => 'new@example.com']);
+        config(['limits.sign-in.ip_and_email.max' => 1000, 'limits.sign-in.ip.max' => 1000]);
+
+        for ($i = 0; $i < PasswordFailures::MAX_EVERYWHERE + 5; $i++) {
+            $this->app['auth']->forgetGuards();
+            $this->signIn()->assertOk();
+            // Told to confirm the address first, which needs the right password too.
+            $this->app['auth']->forgetGuards();
+            $this->signIn('new@example.com')->assertStatus(403);
+        }
+
+        // The tenth try is still one: nine wrong, then the right one.
+        for ($i = 0; $i < PasswordFailures::MAX - 1; $i++) {
+            $this->signIn(password: 'wrong-password-'.$i)->assertStatus(401);
+        }
+
+        $this->app['auth']->forgetGuards();
+        $this->signIn()->assertOk();
+    }
+
     public function test_one_network_failing_on_purpose_doesnt_keep_the_owner_out(): void
     {
         User::factory()->withPassword()->create(['email' => 'ada@example.com']);

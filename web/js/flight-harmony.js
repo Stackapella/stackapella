@@ -57,11 +57,13 @@ export function sitsWith(heard, time, tuning) {
 
 /**
  * Her recording (`{ samples, sampleRate, at }`, `at` where in the song it starts) in the singer's time: `time(beat)` the second of theirs a beat is at, `tuning(beat)` semitones,
- * `secondsPerBeat` hers, `to` the last beat. Answers the same shape, `cuts` how many places were joined.
+ * `secondsPerBeat` hers, `to` the last beat. Answers the same shape, `cuts` how many places were joined. `sungAt(beat)`: the second of the recording a beat is sung at, when that isn't
+ * the song's own (their own voice again, in a round), and then `from` and `to` are all of it that's wanted.
  */
-export function beside({ samples, sampleRate, at = 0 }, { time, tuning, secondsPerBeat, from, to }) {
-    const begins = Math.max(from, at / secondsPerBeat);
-    const ends = Math.min(to, (at + samples.length / sampleRate) / secondsPerBeat);
+export function beside({ samples, sampleRate, at = 0 }, { time, tuning, secondsPerBeat, from, to, sungAt = null }) {
+    const begins = sungAt ? from : Math.max(from, at / secondsPerBeat);
+    const ends = sungAt ? to : Math.min(to, (at + samples.length / sampleRate) / secondsPerBeat);
+    sungAt ??= (beat) => beat * secondsPerBeat;
     // Where in the song they are at each hundredth of a second of theirs, from the beats' own times.
     const start = time(begins);
     const length = Math.max(0, Math.ceil((time(ends) - start) * sampleRate));
@@ -91,12 +93,12 @@ export function beside({ samples, sampleRate, at = 0 }, { time, tuning, secondsP
         return Math.sqrt((sum * 8) / (2 * look));
     };
     const loud = Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / Math.max(1, samples.length));
-    let place = (begins * secondsPerBeat - at) * sampleRate; // where her recording is being read
+    let place = (sungAt(begins) - at) * sampleRate; // where her recording is being read
     let going = null; // the place she's leaving, while two sound: { place, left }
     let cuts = 0;
     for (let n = 0; n < length; n += hop) {
         const beat = beatAt(start + n / sampleRate);
-        const due = (beat * secondsPerBeat - at) * sampleRate;
+        const due = (sungAt(beat) - at) * sampleRate;
         const pace = 2 ** (Math.max(-STEPS, Math.min(STEPS, tuning(beat))) / 12);
         const off = place - due;
         const still = quiet(Math.round(place)) < loud * 0.05;

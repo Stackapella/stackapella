@@ -23,7 +23,7 @@ final class SignInWithPassword
     public function handle(string $email, string $password, ?string $ip): User
     {
         $email = strtolower(trim($email));
-        $this->failures->ensureAllowed($email, $ip);
+        $this->failures->count($email, $ip);
         $user = User::query()->where('email', $email)->first();
 
         // The same work whether or not the account exists, so timing doesn't tell either.
@@ -32,12 +32,12 @@ final class SignInWithPassword
         $ok = Hash::check($password, $hash) && $user !== null && $user->password !== null;
 
         if (! $ok) {
-            $this->failures->failed($email, $ip);
-
             $this->securityLog->record(SecurityEventType::SignInRefused, $user, $ip, ['reason' => 'invalid_credentials']);
 
             throw new Refusal(401, 'invalid_credentials');
         }
+
+        $this->failures->right($email, $ip);
 
         if ($user->isSuspended()) {
             throw new Refusal(403, 'suspended');

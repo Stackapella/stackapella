@@ -9,6 +9,7 @@
 import { fly, LEAD, unpackLine } from '../flight-line.js';
 import { wordsCard, wordsRoom } from '../flight-words.js';
 import { ensemble, planesFor } from '../flight-beside.js';
+import { inAll } from '../flight-round.js';
 import { courseFlown, flight, result } from '../kite-game.js';
 import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
 import { lifted, washed } from '../flight-wash.js';
@@ -32,7 +33,8 @@ function setUp(root) {
     const data = JSON.parse(find('flown').textContent);
     const line = unpackLine(data);
     // Their own voices over one another (`with`): the plane whose rings count, and the others beside it.
-    const sungWith = data.with?.length ? ensemble(data.song, data.shift, [data, ...data.with]) : null;
+    const all = inAll(data.song, data.shift, [data, ...(data.with ?? [])], data.round); // one heard as a round has its own second plane
+    const sungWith = all.length > 1 ? ensemble(data.song, data.shift, all) : null;
     const course = sungWith ? { ...sungWith.course, free: false } : courseFlown(data.song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, rules: data.v ?? null, open: data.open ?? null }, data.rings);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const show = (el, on) => (el.style.display = on ? el.dataset.shown : 'none');
@@ -154,7 +156,7 @@ function setUp(root) {
             waits.here();
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
-            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, way: null, friends: planesFor(data.with?.length ?? 0), room };
+            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, way: null, friends: planesFor(all.length - 1), room };
             const made = await brushes.watercolorSceneSoon(canvas, course, options, { signal: stop.signal, told: (k) => making === stop && waits.making(k) });
             if (stop.signal.aborted || lost) return made.dispose();
             scene = made;

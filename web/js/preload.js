@@ -117,6 +117,7 @@
         '/js/flight-harmony.js',
         '/js/flight-line.js',
         '/js/flight-music.js',
+        '/js/flight-round.js',
         '/js/flight-pause.js',
         '/js/flight-replay.js',
         '/js/flight-share.js',

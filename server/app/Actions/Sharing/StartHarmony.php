@@ -177,6 +177,10 @@ final class StartHarmony
             }
         }
 
+        if (($flight['round'] ?? null) !== null && ! Flight::goesRound($flight, $version)) {
+            throw ValidationException::withMessages(['flight.round' => __('validation.in', ['attribute' => 'flight.round'])]);
+        }
+
         $title = trim((string) ($data['title'] ?? ''));
 
         $harmony = new Harmony([

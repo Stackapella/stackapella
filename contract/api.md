@@ -3710,6 +3710,9 @@ sung, beside the mix it's heard with. `{ "v": 2, "land": 3141592653, "octave": -
   They're shown as sent and never judged again;
 - `moment` (optional, since 2026-12-22, at most 40 characters), the rare moment the flight had, by the game's name for it, or null: the link's picture is then our
   own painting of it, where there is one. A name the server doesn't know is kept as null, never a `422`. No words of the page or the card say it.
+- `round` (optional, since 2026-12-24, at most 40 characters), for a flight heard as a round: the key of the part the singer's own voice comes in again as, behind itself, or null. The mix
+  has the one voice twice, and a page draws the second plane from `line`, later by as many beats as that part comes in after `part`. `422` when the song isn't a round, when
+  that part hasn't the notes of the one flown some beats later, or beside `with`. `harmonies.flight` gives it back as `round`, only when it's set. A page or an app from before it was known plays the same mix with one plane;
 - `with` (optional, since 2026-12-23), the singer's own other flights in the mix, sung over this one: at most 3, each `{ "partId", "v", "octave", "open", "part", "fork",
   "from", "line", "rings", "forks" }`, checked as this one is, and all the lines together at most 201,600 characters. `partId` is the project's part each was
   recorded on, never kept, and `partId` beside `flight` is then this one's. `part` is null for one sung freely, with no rings. The share holds every

@@ -8,7 +8,10 @@
 import { chordsFor } from './flight-replay.js';
 import { RUN_UP } from './flight-line.js';
 import { arrange, lineOf, openingOf } from './flight-music-score.js';
+import { ensemble } from './flight-beside.js';
 import { harmonyFor } from './flight-harmony.js';
+import { planeBehind, roundIn } from './flight-round.js';
+import { flightData } from './flight-share.js';
 import { keysOf } from './instruments.js';
 import { guideKey, loadRecordedGuide } from './recorded-guides.js';
 
@@ -199,6 +202,34 @@ export function harmonyBehind(template, flown) {
 }
 
 /**
+ * How this flight goes as a round (flight-round.js), its second plane with it: `{ part, after, ends, met }`, `met` as a friend's flight has its planes. Null where it can't be one, or
+ * wouldn't sound better for it. Its voice is `roundBehind`'s, made when it's first asked for.
+ */
+export async function roundOf(template, flown) {
+    const round = !flown.friend && roundIn(template, flown.part);
+    if (!round || !flown.course || !(await soundOf(flown))?.singer?.ready) return null;
+    const data = flightData(flown);
+    const met = ensemble(template, data.shift, [data, planeBehind(template, data, round)]);
+    return { ...round, met: { planes: 1, order: [0], lifts: met.lifts, setOut: () => met.setOut(met.lifts, 1) } };
+}
+/** Their own voice coming in again behind itself, as `soundtrack` takes it; null when it can't. Asked for once a flight. */
+export function roundBehind(template, flown) {
+    const { round } = flown;
+    round.voice ??= (async () => {
+        const { take, line } = flown;
+        const { singer } = await soundOf(flown);
+        const { her, why } = await handsOf().make({
+            ...jobOf(template, flown, scoreOf(template, flown), false), notes: [], recording: { samples: take.samples, sampleRate: take.sampleRate, at: take.at ?? 0 },
+            line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS, again: { samples: singer.samples, sampleRate: singer.sampleRate, at: singer.at ?? 0 }, round: { after: round.after, ends: round.ends },
+        });
+        if (!her) console.info('This flight does not go as a round', why);
+        return her && played(her);
+    })();
+    round.voice.catch(() => (round.voice = null)); // asked for again another time
+    return round.voice;
+}
+
+/**
  * The music under a flight still to be sung, on headphones: on the song's own beats exactly, its opening as long as the count-in, all of it made before the flight begins. Null when it isn't
  * ready soon enough (a slow phone, a long song, a slow line), and the chords play as before.
  */
@@ -238,13 +269,13 @@ const soundOf = (flown) => flown.heard?.catch(() => null) ?? null;
 
 /**
  * What plays behind the singer, as `soundtrack`, its `behind` and `flightMix` take it: 'music', with a real singer's harmony while `flown.harmony` (the piano then on the chords her part
- * was written on), or 'choir', the AI choir's voices in its place. A flight sung with others has theirs, and what was under them.
+ * was written on) or their own voice again while `flown.inRound`, or 'choir', the AI choir's voices in its place. A flight sung with others has theirs, and what was under them.
  */
 export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx = null) {
     if (flown.friend) return flown.friend.voices(ctx);
     if (which === 'choir' && flown.choir) return flown.choir.voices;
-    const hers = flown.harmony ? await flown.hers?.voice : null;
-    const music = ((hers && (await flown.joined)) || (await soundOf(flown)))?.music;
+    const hers = await (flown.inRound ? flown.round?.voice : flown.harmony ? flown.hers?.voice : null);
+    const music = ((hers && !flown.inRound && (await flown.joined)) || (await soundOf(flown)))?.music;
     return [music, hers].filter(Boolean);
 }
 
@@ -269,7 +300,7 @@ async function joinedMusic(template, flown) {
  */
 export async function voicesToJoin(template, flown, ctx = null) {
     const heard = await voicesOf(flown, undefined, ctx);
-    if (flown.friend || flown.choir || flown.harmony) return heard; // with her behind them it's on those chords already
+    if (flown.friend || flown.choir || flown.harmony || flown.inRound) return heard; // with her behind them it's on those chords already, and a round's are its own
     const made = await joinedMusic(template, flown);
     return made?.music ? [made.singer, made.music] : heard;
 }
