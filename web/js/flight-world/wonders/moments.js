@@ -8,6 +8,7 @@
 // of the ending. From the day flights can be shared, a change to what a number means is a new book of chances (../books.js).
 
 import { after, bookOf, numbered } from '../books.js';
+import { sceneryFor } from '../scenery.js';
 import { fartherOf, wanderFor } from '../wander.js';
 import { dice, hourAt, journeyFor, seedOf, worldFor, worldsOf } from '../worlds.js';
 import { MOMENTS as GUESTS } from './rare-guests.js';
@@ -171,12 +172,12 @@ const drawings = new Map();
 /** What a flight's moments are painted by, here before its picture is made. One that can't be fetched is only missed. */
 export async function drawingsFor(course, flight, world = worldFor(course.song, flight)) {
     const all = momentsOf(flight);
-    await Promise.all(momentsFor(world, course, flight).filter(({ name }) => all[name].draw && !drawings.has(name)).map(async ({ name }) => {
+    await Promise.all([sceneryFor(course.song), ...momentsFor(world, course, flight).filter(({ name }) => all[name].draw && !drawings.has(name)).map(async ({ name }) => {
         try {
             drawings.set(name, await all[name].draw());
         } catch (error) {
             console.info(`A moment stays away this time: ${name}`, error?.message ?? error);
         }
-    }));
+    })]);
 }
 export const drawingOf = (name) => drawings.get(name) ?? null;

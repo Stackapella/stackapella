@@ -108,14 +108,14 @@ final class SongPaintingsTest extends TestCase
 
     public function test_a_wide_frame_gets_the_wide_painting_with_its_own_centre(): void
     {
-        $harp = SongPictures::featured('all-through-the-night');
-        $this->assertStringContainsString('2-wc-wide-960.webp', $harp['src'] ?? '');
-        $this->assertSame(SongPaintings::all()['all-through-the-night']['wide'], $harp['focus'] ?? null);
+        $church = SongPictures::featured('amazing-grace');
+        $this->assertStringContainsString('2-wc-wide-960.webp', $church['src'] ?? '');
+        $this->assertSame(SongPaintings::all()['amazing-grace']['wide'], $church['focus'] ?? null);
         // A frame that isn't wide gets the ordinary one.
-        $snapshot = SongPictures::featured('all-through-the-night', wide: false);
+        $snapshot = SongPictures::featured('amazing-grace', wide: false);
         $this->assertStringContainsString('2-wc-960.webp', $snapshot['src'] ?? '');
-        $this->assertSame(SongPaintings::all()['all-through-the-night']['focus'], $snapshot['focus'] ?? null);
-        $this->assertStringContainsString('5-wc-480.webp', SongPictures::featured('row-row-row')['srcset'] ?? '');
+        $this->assertSame(SongPaintings::all()['amazing-grace']['focus'], $snapshot['focus'] ?? null);
+        $this->assertStringContainsString('6-wc-480.webp', SongPictures::featured('row-row-row')['srcset'] ?? '');
     }
 
     public function test_a_narrow_strip_is_its_own_small_file_where_there_is_one(): void

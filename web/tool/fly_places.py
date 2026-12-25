@@ -1,4 +1,4 @@
-"""The countries painted for songs whose own painting is a thing or a room (docs/design-rules.md, "In Fly the Song a song's picture is a place"): the game's own
+"""The countries painted for songs whose page keeps a thing (a rose, holly, a lamp) (docs/design-rules.md, "In Fly the Song a song's picture is a place"): the game's own
 land, with no plane and no words, wide for a computer and a link's picture, tall for a phone. Each song's is described in the content's stories/places.json:
 
     "jingle-bells": {"focus": "50% 35%", "world": "winter", "opening": "brook", "flight": 14, "hour": 0.4}

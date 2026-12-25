@@ -23,8 +23,9 @@ test('song painting: the songs offered first have one, with its focus and name, 
     }
     assert(paintingOf('amazing-grace').wide === '50% 20%' && paintingOf('amazing-grace-uk').name === 'Amazing Grace', 'the wide one, and a version\'s is its song\'s');
     assert(FOUR_SONGS.every((id) => paintingOf(id).credit === null) && /ECetc Church Photos, CC BY 4\.0$/.test(paintingOf('come-thou-fount').credit) && paintingOf('come-thou-fount').name === 'Come, Thou Fount of Every Blessing', 'a credit where the license asks for one');
-    const cake = paintingOf('happy-birthday'); // its own painting is a thing: in the game it has a place, with a tall one for a phone
-    assert(cake.tall && cake.src('tall-480').startsWith('/song-media/happy-birthday/place-wc-tall-480.webp?v=') && !paintingOf('amazing-grace').tall, 'a place painted for the game');
+    const rose = paintingOf('red-red-rose'); // its page keeps the rose: in the game it has a place, with a tall one for a phone
+    assert(rose.tall && rose.src('tall-480').startsWith('/song-media/red-red-rose/place-wc-tall-480.webp?v=') && !paintingOf('amazing-grace').tall, 'a place painted for the game');
+    assert(/\/row-row-row\/6-wc-480/.test(paintingOf('row-row-row').src(480)) && !paintingOf('happy-birthday').tall, 'every other song shows its own page\'s picture');
     assert(paintingOf('nobody-knows-this-one') === null && paintingOf('constructor') === null && paintingOf(null) === null, 'none');
 });
 

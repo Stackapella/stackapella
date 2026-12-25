@@ -47,7 +47,6 @@ import { LANDS, NATURE, seasoned } from './places.js';
 import { lineLights } from './line-lights.js';
 import { ALONE, northernLights } from './northern.js';
 import { openingFor } from './opening.js';
-import { hasLandmark, landmark, rise } from './landmark.js';
 import { greatRange } from './range.js';
 import { awayPose, banksFor, RESTS } from './home.js';
 import { AZIMUTH, GARDEN, gardenAt, morningFor } from './mornings.js';
@@ -57,6 +56,7 @@ import { fartherOf, SAME, wanderFor } from './wander.js';
 import { mist, weather } from './weather.js';
 import { wonders, wonderUniforms } from './wonders/index.js';
 import { stageFor } from './wonders/moments.js';
+import { scenery } from './scenery.js';
 import { tideLevel } from './wonders/when.js';
 import { dice, journeyFor, pictureSeed, seedOf, worldFor, worldsOf } from './worlds.js';
 
@@ -153,9 +153,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         works.raise({ ...leg, start, stop }, dice(leg.seed), leg.build);
     });
     const home = works.settle();
-    const stands = hasLandmark(song) ? rise({ lay, course, aspect, BEAT, clear }) : null; // the song's own landmark
-    if (stands) [[stands.x, stands.beat, 5], ...stands.glade].forEach((place) => taken(...place));
-    const distant = landmark(scene, U, { song, place: stands, BEAT, keep });
+    const far = scenery(scene, U, { song, aspect, beats: course.beats, snow, still, keep }); // the song's own place, beyond the hills
     yield;
     const alive = life(scene, U, { lay: seen, journey, opening, course, world, phone, still, afar, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home || stage.dawn ? null : morning.cross, homely: !!home, today, busy: stage.busy }); // one thing comes home at a time
     yield;
@@ -284,7 +282,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         listen.update(state, dt);
         const floor = lay.now(beat + 9).floor;
         range.update(beat / course.beats);
-        distant?.update(beat, dt);
+        far?.update(beat, dt);
         if (sea) {
             clouding(beat, time);
             U.uSeaShown.value = ease((left - 0.3) / 0.6);
@@ -466,7 +464,6 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         height: lay.height,
         /** How far from the water a place is, under 0 in it; and whether something stands within `r` of it, or, once `rests` or `homeward` has been asked, a tree before it. */
         shore: lay.shore,
-        landmark: stands,
         clear: (x, beat, r) => clear(x, beat, r) || (!!place && grow.between(place.from, x, lay.height(x, beat), -beat * BEAT, r)),
         floor: (beat) => lay.now(beat).floor,
         pixels,

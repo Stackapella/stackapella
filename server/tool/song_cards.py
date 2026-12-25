@@ -5,7 +5,7 @@ watercolor, the game's plane in the free part of it with a ring it has caught, a
     python3 tool/song_cards.py plane                                # the plane and ring alone, web/icons/fly/cover-plane.webp, for a video's first picture
 
 The server writes the rest once for each flight: the song's name, who sang it, and the stars won, on the paper's top edge. A painting whose license asks for a
-credit (CC BY) gets no sheet, since a picture on its own can't carry one: its flights keep the land's picture. A song whose painting is a thing or a room has a
+credit (CC BY) gets no sheet, since a picture on its own can't carry one: its flights keep the land's picture. A song whose page keeps a thing has a
 place painted for the game (places.json, web/tool/fly_places.py), and the sheet is that one's, place-wc-card.jpg. Needs Pillow, no browser.
 """
 import json
@@ -26,9 +26,9 @@ SHEET = (300, 344, 600, 270)  # left, top, width, height: SongCard writes in it
 SUBJECT = (715, 165)  # where the painting's own middle goes: over the paper, beside the plane
 PLANE = (448, 146, 0.78)  # where the plane is, and its size
 # Where a painting's middle isn't what to show over the paper: a spire's tip, a cake's candles.
-OVER = {"amazing-grace": "62% 15%", "blow-the-man-down": "40% 64%", "drunken-sailor": "52% 74%", "it-is-well": "55% 64%", "the-twelve-days-of-christmas": "58% 66%", "haul-away-joe": "60% 72%", "three-blind-mice": "60% 60%"}
+OVER = {"amazing-grace": "62% 15%", "blow-the-man-down": "40% 64%", "drunken-sailor": "52% 74%", "it-is-well": "55% 64%", "the-twelve-days-of-christmas": "58% 66%", "haul-away-joe": "60% 72%", "three-blind-mice": "60% 60%", "row-row-row": "66% 72%"}
 # Where what's to show lies too low to clear the paper: this much more water or snow under it (of the painting's height), its own lowest part turned round.
-UNDER = {"blow-the-man-down": 0.16, "drunken-sailor": 0.05, "it-is-well": 0.06, "the-twelve-days-of-christmas": 0.09}
+UNDER = {"blow-the-man-down": 0.16, "drunken-sailor": 0.05, "it-is-well": 0.06, "the-twelve-days-of-christmas": 0.09, "row-row-row": 0.14}
 PAPER, INK, SHADE = "#fbf5e8", "#3A2B28", (52, 38, 50)
 MOST = 105  # KB: there are over a hundred of them, and the server saves it once more
 

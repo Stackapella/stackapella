@@ -1,6 +1,6 @@
 """A song's own watercolor as Fly the Song opens (js/fly-song-painting.js; docs/design-rules.md, "A song has one picture, and the game
 shows it"): a link from a song's page or a part's opens on that song's painting and no other's, for a guest and for a member, whatever was
-open before. With the pictures missing, every song whose picture is a country made for the game opens on its land, with nothing said and no
+open before. With the pictures missing, a song whose picture is a country made for the game opens on its land, and so do others, with nothing said and no
 error, and the cards that choose a song keep their land.
 """
 import re
@@ -39,11 +39,11 @@ def journey(f):
             assert sent[0][1] == first or not upright, f"{who}, {link}: {sent}, not the {first} first"
 
     # The pictures missing.
-    assert len(PLACES) == 34, f"{len(PLACES)} countries made for the game"
+    assert sorted(PLACES) == ["maoz-tzur", "red-red-rose", "the-holly-and-the-ivy"], f"the countries made for the game: {PLACES}"
     f.expected_errors += ["ERR_BLOCKED_BY_CLIENT"]
     f.chrome.send("Network.enable")
     f.chrome.send("Network.setBlockedURLs", {"urls": ["*/song-media/*"]})
-    without = PLACES if upright else PLACES[::11]
+    without = [*PLACES, "amazing-grace", "greensleeves", "silent-night"]
     for song in without:
         ready(f, f"/fly-the-song?song={song}")
         f.wait(LAND, timeout=5, what=f"{song}: its land, with nothing said")

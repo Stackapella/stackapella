@@ -69,20 +69,20 @@ final class SongPicturesTest extends TestCase
     {
         $choose = new ReflectionMethod(SongPictures::class, 'choose');
         $image = static fn (string $n, string $licence = 'PD-old'): array => ['src' => "/song-media/x/$n-960.webp", 'srcset' => "/song-media/x/$n-480.webp 480w, /song-media/x/$n-960.webp 960w, /song-media/x/$n-1440.webp 1440w", 'width' => 960, 'height' => 640, 'alt' => "Picture $n", 'licence' => $licence, 'credit' => "Credit $n", 'licenceName' => 'CC BY 4.0', 'licenceUrl' => 'https://creativecommons.org/licenses/by/4.0/'];
-        // Simple Gifts: 1 is a page of music; 2, 3 and 4 are scenes, 3 the pick.
-        $images = ['1' => $image('1'), '2' => $image('2'), '3' => $image('3'), '4' => $image('4', 'CC-BY-4.0')];
+        // Danny Boy: 1 is a page of music; 3 and 4 are scenes, 4 the pick.
+        $images = ['1' => $image('1'), '3' => $image('3'), '4' => $image('4')];
 
-        $this->assertSame('4', $choose->invoke(null, 'simple-gifts', '4', $images)['name']);
-        $this->assertSame('3', $choose->invoke(null, 'simple-gifts', '1', $images)['name'], 'a hero that is a page is passed over');
-        $this->assertSame('3', $choose->invoke(null, 'simple-gifts', null, $images)['name']);
-        $this->assertSame('2', $choose->invoke(null, 'simple-gifts', null, ['1' => $image('1'), '2' => $image('2')])['name']);
+        $this->assertSame('3', $choose->invoke(null, 'danny-boy', '3', $images)['name']);
+        $this->assertSame('4', $choose->invoke(null, 'danny-boy', '1', $images)['name'], 'a hero that is a page is passed over');
+        $this->assertSame('4', $choose->invoke(null, 'danny-boy', null, $images)['name']);
+        $this->assertSame('3', $choose->invoke(null, 'danny-boy', null, ['1' => $image('1'), '3' => $image('3')])['name']);
         // A song with only pages, or none listed, has none.
-        $this->assertNull($choose->invoke(null, 'simple-gifts', null, ['1' => $image('1')]));
+        $this->assertNull($choose->invoke(null, 'danny-boy', null, ['1' => $image('1')]));
         $this->assertNull($choose->invoke(null, 'no-such-song', null, $images));
         // A public-domain picture carries no credit on its card (the song's page credits it); a CC BY one does.
-        $this->assertNull($choose->invoke(null, 'simple-gifts', null, $images)['credit']);
-        $this->assertSame('Credit 4', $choose->invoke(null, 'simple-gifts', '4', $images)['credit']);
-        $this->assertNull($choose->invoke(null, 'simple-gifts', null, []));
+        $this->assertNull($choose->invoke(null, 'danny-boy', '3', $images)['credit']);
+        $this->assertSame('Credit 3', $choose->invoke(null, 'danny-boy', '3', ['3' => $image('3', 'CC-BY-4.0')])['credit']);
+        $this->assertNull($choose->invoke(null, 'danny-boy', null, []));
     }
 
     public function test_each_card_on_a_collection_page_leads_with_its_picture(): void

@@ -30,52 +30,52 @@ final class SongPictures
      * music, words, a title page, a manuscript, a letter or telegram, a map or chart; and the portraits and group
      * photographs of people are left out too. A new picture is a page until it's listed here. The song photos found for
      * the songs that had none (2026-11-18, Hillel: "can you find a nice photo for each song") are each song's card
-     * picture ("placement": "card" in its media.json), every one a place or a thing.
+     * picture ("placement": "card" in its media.json), every one a place or a thing. A song's main picture is a place
+     * (Hillel, 2026-12-25), so where a song has one it's listed first, and a thing its story tells of comes after it.
      */
     public const SCENES = [
-        'abide-with-me' => ['4'], 'adir-hu' => ['5'], 'adon-olam' => ['5'], 'all-glory-laud-and-honour' => ['5'], 'all-through-the-night' => ['2'],
-        'amazing-grace' => ['2'], 'and-the-glory-of-the-lord' => ['1'], 'angels-from-the-realms-of-glory' => ['1'],
+        'abide-with-me' => ['4'], 'adir-hu' => ['5'], 'adon-olam' => ['6', '5'], 'all-glory-laud-and-honour' => ['5'], 'all-through-the-night' => ['3', '2'],
+        'amazing-grace' => ['2'], 'and-the-glory-of-the-lord' => ['2', '1'], 'angels-from-the-realms-of-glory' => ['1'],
         'angels-we-have-heard-on-high' => ['4'], 'are-you-sleeping' => ['5'], 'asleep-in-the-deep' => ['4'],
-        'auld-lang-syne' => ['1'], 'ave-verum-corpus' => ['4'], 'away-in-a-manger' => ['4'], 'balm-in-gilead' => ['4'],
-        'be-thou-my-vision' => ['4'], 'befiehl-du-deine-wege' => ['4'], 'blow-boys-blow' => ['1'], 'blow-the-man-down' => ['3'],
-        'brahms-lullaby' => ['4'], 'bully-in-the-alley' => ['5'], 'cantique-de-jean-racine' => ['1'], 'christ-the-lord-is-risen-today' => ['5'], 'christians-awake' => ['1'],
-        'come-thou-fount' => ['5'], 'come-ye-thankful-people' => ['3'], 'comin-thro-the-rye' => ['5'],
-        'coventry-carol' => ['4'], 'daisy-bell' => ['4'], 'danny-boy' => ['3', '4'], 'deck-the-halls' => ['2'],
-        'deep-river' => ['4'], 'didnt-my-lord-deliver-daniel' => ['2'], 'dies-irae-mozart' => ['4'], 'ding-dong-merrily-on-high' => ['1'], 'down-by-the-old-mill-stream' => ['3'],
+        'auld-lang-syne' => ['1'], 'ave-verum-corpus' => ['4'], 'away-in-a-manger' => ['5', '4'], 'balm-in-gilead' => ['4'],
+        'be-thou-my-vision' => ['4'], 'befiehl-du-deine-wege' => ['4'], 'blow-boys-blow' => ['5', '1'], 'blow-the-man-down' => ['3'],
+        'brahms-lullaby' => ['5', '4'], 'bully-in-the-alley' => ['5'], 'cantique-de-jean-racine' => ['1'], 'christ-the-lord-is-risen-today' => ['5'], 'christians-awake' => ['2', '1'],
+        'come-thou-fount' => ['5'], 'come-ye-thankful-people' => ['4', '3'], 'comin-thro-the-rye' => ['5'],
+        'coventry-carol' => ['4'], 'daisy-bell' => ['5', '4'], 'danny-boy' => ['3', '4'], 'deck-the-halls' => ['5', '2'],
+        'deep-river' => ['4'], 'didnt-my-lord-deliver-daniel' => ['2'], 'dies-irae-mozart' => ['4'], 'ding-dong-merrily-on-high' => ['2', '1'], 'down-by-the-old-mill-stream' => ['3'],
         'drunken-sailor' => ['1'], 'echad-mi-yodea' => ['4'], 'ein-keloheinu' => ['1'], 'el-cant-dels-ocells' => ['4'],
-        'eliyahu-hanavi' => ['3'], 'every-time-i-feel-the-spirit' => ['1'], 'ezekiel-saw-the-wheel' => ['3'],
+        'eliyahu-hanavi' => ['4', '3'], 'every-time-i-feel-the-spirit' => ['1'], 'ezekiel-saw-the-wheel' => ['3'],
         'for-unto-us-a-child-is-born' => ['1'], 'go-down-moses' => ['3'], 'god-rest-ye' => ['4'], 'god-so-loved-the-world-stainer' => ['5'],
-        'good-christian-men-rejoice' => ['1'], 'good-king-wenceslas' => ['1'], 'greensleeves' => ['5'],
-        'hallelujah-chorus' => ['1'], 'happy-birthday' => ['3'], 'hark-the-herald' => ['3'], 'haul-away-joe' => ['2'],
-        'haul-on-the-bowline' => ['5'], 'heavenly-treasures' => ['2'], 'hey-ho-nobody-home' => ['4'],
+        'good-christian-men-rejoice' => ['1'], 'good-king-wenceslas' => ['1'], 'greensleeves' => ['6'],
+        'hallelujah-chorus' => ['1'], 'happy-birthday' => ['4', '3'], 'hark-the-herald' => ['3'], 'haul-away-joe' => ['2'],
+        'haul-on-the-bowline' => ['5'], 'heavenly-treasures' => ['4', '2'], 'hey-ho-nobody-home' => ['5', '4'],
         'holy-holy-holy' => ['4'], 'home-on-the-range' => ['1', '2'], 'i-saw-three-ships' => ['4'],
         'i-will-bow-and-be-simple' => ['1'], 'in-dulci-jubilo' => ['1'], 'in-the-bleak-midwinter' => ['1'],
-        'it-came-upon-the-midnight-clear' => ['5'], 'it-is-well' => ['5'], 'jerusalem' => ['4'],
-        'jingle-bells' => ['4'], 'joy-to-the-world' => ['4'], 'keep-on-the-sunny-side' => ['4'], 'ki-lo-naeh' => ['5'],
-        'la-paloma' => ['1'], 'lacrimosa-mozart' => ['5'], 'las-mananitas' => ['5'], 'leave-her-johnny' => ['1'], 'lecha-dodi' => ['1'],
+        'it-came-upon-the-midnight-clear' => ['5'], 'it-is-well' => ['5'], 'jerusalem' => ['5', '4'],
+        'jingle-bells' => ['5', '4'], 'joy-to-the-world' => ['4'], 'keep-on-the-sunny-side' => ['4'], 'ki-lo-naeh' => ['6'],
+        'la-paloma' => ['1'], 'lacrimosa-mozart' => ['6'], 'las-mananitas' => ['5'], 'leave-her-johnny' => ['1'], 'lecha-dodi' => ['1'],
         'let-me-call-you-sweetheart' => ['5'], 'lift-every-voice' => ['5'], 'loch-lomond' => ['3', '4'],
-        'locus-iste' => ['1'], 'londons-burning' => ['5'], 'maoz-tzur' => ['1'], 'michael-row' => ['4'],
-        'nearer-my-god' => ['5'], 'noche-de-paz' => ['5'], 'now-is-the-month-of-maying' => ['5'],
+        'locus-iste' => ['1'], 'londons-burning' => ['5'], 'maoz-tzur' => ['4', '1'], 'michael-row' => ['4'],
+        'nearer-my-god' => ['5'], 'noche-de-paz' => ['5'], 'now-is-the-month-of-maying' => ['6', '5'],
         'now-thank-we-all-our-god' => ['4'], 'o-come-all-ye-faithful' => ['3'], 'o-come-o-come-emmanuel' => ['1'],
-        'o-holy-night' => ['4'], 'o-little-town-of-bethlehem' => ['2'], 'o-sacred-head-now-wounded' => ['4'], 'o-the-beautiful-treasure' => ['3'],
-        'ode-to-joy' => ['5'], 'oh-how-lovely' => ['3'], 'once-in-royal-davids-city' => ['1'],
+        'o-holy-night' => ['4'], 'o-little-town-of-bethlehem' => ['2'], 'o-sacred-head-now-wounded' => ['4'], 'o-the-beautiful-treasure' => ['4', '3'],
+        'ode-to-joy' => ['5'], 'oh-how-lovely' => ['5', '3'], 'once-in-royal-davids-city' => ['1'],
         'oy-chanukah' => ['2', '3'], 'pastores-a-belen' => ['4'], 'praise-to-the-lord' => ['5'],
-        'red-red-rose' => ['5'], 'riu-riu-chiu' => ['3'], 'row-row-row' => ['3', '5'], 'sakura-sakura' => ['1'], 'see-amid-the-winters-snow' => ['1'],
-        'shall-we-gather' => ['1'], 'shchedryk' => ['1'], 'shema-yisrael' => ['1', '2'], 'shenandoah' => ['3'], 'shoshanat-yaakov' => ['5'],
-        'silent-night' => ['1'], 'simple-gifts' => ['2', '3', '4'], 'skye-boat-song' => ['2'],
+        'red-red-rose' => ['5'], 'riu-riu-chiu' => ['4', '3'], 'row-row-row' => ['6', '3', '5'], 'sakura-sakura' => ['1'], 'see-amid-the-winters-snow' => ['1'],
+        'shall-we-gather' => ['5', '1'], 'shchedryk' => ['1'], 'shema-yisrael' => ['3', '1', '2'], 'shenandoah' => ['3'], 'shoshanat-yaakov' => ['5'],
+        'silent-night' => ['1'], 'simple-gifts' => ['5', '2', '3', '4'], 'skye-boat-song' => ['2'],
         'spanish-ladies' => ['4'], 'steal-away' => ['2'], 'sweet-adeline' => ['4'], 'swing-low' => ['3'],
-        'the-first-noel' => ['4'], 'the-holly-and-the-ivy' => ['1', '3'], 'the-lord-bless-you' => ['4'], 'the-strife-is-oer' => ['5'], 'the-twelve-days-of-christmas' => ['1'], 'thine-be-the-glory' => ['4'],
-        'the-water-is-wide' => ['3'], 'three-blind-mice' => ['5'], 'twinkle-twinkle-little-star' => ['1'], 'tzur-mishelo' => ['5'], 'unto-us-is-born-a-son' => ['1'],
-        'wade-in-the-water' => ['3'], 'we-gather-together' => ['3'], 'we-three-kings' => ['3', '4'], 'wenn-ich-einmal-soll-scheiden' => ['4'], 'wer-hat-dich-so-geschlagen' => ['3'],
-        'were-you-there' => ['3'], 'what-child-is-this' => ['1'], 'when-i-survey-the-wondrous-cross' => ['5'], 'while-shepherds-watched' => ['1'], 'white-coral-bells' => ['3'],
-        'who-will-bow-and-bend' => ['1'], 'wie-lieblich-sind-deine-wohnungen' => ['4'], 'will-ye-no-come-back-again' => ['1'], 'with-cat-like-tread' => ['5'],
+        'the-first-noel' => ['4'], 'the-holly-and-the-ivy' => ['1', '3'], 'the-lord-bless-you' => ['5', '4'], 'the-strife-is-oer' => ['5'], 'the-twelve-days-of-christmas' => ['1'], 'thine-be-the-glory' => ['4'],
+        'the-water-is-wide' => ['3'], 'three-blind-mice' => ['5'], 'twinkle-twinkle-little-star' => ['1'], 'tzur-mishelo' => ['6', '5'], 'unto-us-is-born-a-son' => ['1'],
+        'wade-in-the-water' => ['3'], 'we-gather-together' => ['3'], 'we-three-kings' => ['5', '3', '4'], 'wenn-ich-einmal-soll-scheiden' => ['4'], 'wer-hat-dich-so-geschlagen' => ['3'],
+        'were-you-there' => ['3'], 'what-child-is-this' => ['1'], 'when-i-survey-the-wondrous-cross' => ['5'], 'while-shepherds-watched' => ['1'], 'white-coral-bells' => ['5', '3'],
+        'who-will-bow-and-bend' => ['3', '1'], 'wie-lieblich-sind-deine-wohnungen' => ['4'], 'will-ye-no-come-back-again' => ['5', '1'], 'with-cat-like-tread' => ['5'],
         'ye-banks-and-braes' => ['1'],
     ];
 
     /** The scene a song's card shows where it has more than one and the first isn't the best: by name, from SCENES. */
     public const FEATURED = [
-        'danny-boy' => '4', 'home-on-the-range' => '2', 'loch-lomond' => '4', 'oy-chanukah' => '3', 'row-row-row' => '5', 'simple-gifts' => '3',
-        'the-holly-and-the-ivy' => '3',
+        'danny-boy' => '4', 'home-on-the-range' => '2', 'loch-lomond' => '4', 'the-holly-and-the-ivy' => '3',
     ];
 
     /** Where a frame centres a picture, as CSS object-position, when nothing says better: the middle of its top half. */

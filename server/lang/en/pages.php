@@ -167,14 +167,11 @@ return [
         // The credits of the songs' watercolors whose photo's licence asks for one wherever it's shown (CC BY), as
         // stories/paintings.json has them (SongPaintings).
         'painted' => [
-            'and-the-glory-of-the-lord' => 'Painted from an etching by John Sanders, 1774, Wellcome Collection, CC BY 4.0',
             'are-you-sleeping' => 'Painted from a photo by AlSepPhoenix, CC BY 4.0',
-            'away-in-a-manger' => 'Painted from a print after a painting by J. F. Herring senior, Wellcome Collection, CC BY 4.0',
             'come-thou-fount' => 'Painted from a photo by ECetc Church Photos, CC BY 4.0',
             'for-unto-us-a-child-is-born' => 'Painted from an engraving by J. Henshall after Thomas Hosmer Shepherd, Wellcome Collection, CC BY 4.0',
             'o-come-all-ye-faithful' => 'Painted from a wood engraving, Wellcome Collection, CC BY 4.0',
             'red-red-rose' => 'Painted from a photo by Юрий Д.К., CC BY 4.0',
-            'riu-riu-chiu' => 'Painted from a photo by Magnus Hjalmarsson / Uppsala University Library, CC BY 4.0',
             'shoshanat-yaakov' => 'Painted from Ludvig Messmann\'s watercolor, 1890, Göteborgs stadsmuseum, CC BY 4.0',
         ],
         // The songbook's title and meta, saying what people search for (the SEO audit, 2026-11-13).
