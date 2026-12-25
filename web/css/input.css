@@ -409,21 +409,21 @@
     --color-part-3: #2cdcaf;
     --color-part-text-3: #151617;
     --color-part-ink-3: #2cdcaf;
-    --color-part-4: #4f91f2;
+    --color-part-4: #b3a5ff;
     --color-part-text-4: #151617;
-    --color-part-ink-4: #4f91f2;
+    --color-part-ink-4: #b3a5ff;
     --color-part-5: #09b4bb;
     --color-part-text-5: #151617;
     --color-part-ink-5: #09b4bb;
     --color-part-6: #3cb5fe;
     --color-part-text-6: #151617;
     --color-part-ink-6: #3cb5fe;
-    --color-part-7: #8e71d6;
+    --color-part-7: #4f91f2;
     --color-part-text-7: #151617;
-    --color-part-ink-7: #9175d7;
-    --color-part-8: #b761b1;
+    --color-part-ink-7: #4f91f2;
+    --color-part-8: #ad8979;
     --color-part-text-8: #151617;
-    --color-part-ink-8: #ba68b4;    /* theme:end */
+    --color-part-ink-8: #ad8979;    /* theme:end */
     /* Admin's up and down (Growth's fair comparisons, docs/growth-compare-spec.md 4.3): blue and orange, not green and red,
        so they part for every common colour blindness and an ordinary dip doesn't read as an alarm. Always with an arrow
        and a word. Checked with the dataviz validator against each theme's panel (dark pair on #0e0e0e, #141b2d, #1d1e20,
@@ -545,26 +545,6 @@
     }
 }
 
-/* "Nice!" over a note just found: up and away (still with reduced motion; the template skips the class). */
-.cheer-pop {
-    animation: cheer-pop 0.9s ease-out forwards;
-}
-
-@keyframes cheer-pop {
-    from {
-        transform: translate(-50%, 6px) scale(0.85);
-        opacity: 0;
-    }
-    25% {
-        transform: translate(-50%, 0) scale(1);
-        opacity: 1;
-    }
-    to {
-        transform: translate(-50%, -10px);
-        opacity: 0;
-    }
-}
-
 /* A lesson's stars appear one after another (each with its chime). */
 .star-in {
     animation: star-in 0.45s ease-out both;
@@ -651,27 +631,6 @@
     transform: rotate(-12deg);
     pointer-events: none;
 }
-/* Your voice in a lesson: Sing's dot (js/lane-painter.js drawHead), so it's one thing everywhere. Your colour in a ring of the
-   text's colour and one of the page's, bigger the louder you sing (--bead-level, 0 to 1). */
-.voice-bead {
-    --bead-size: calc(28px * (1 + 0.4 * var(--bead-level, 0)) - 6px); /* the rim round it makes up the 6 */
-    width: var(--bead-size);
-    height: var(--bead-size);
-    border-radius: 999px;
-    background: var(--bead, var(--color-accent));
-    border: calc(var(--bead-size) * 0.14) solid var(--color-cream);
-    box-shadow: 0 0 0 calc(6px - 2px * var(--bead-level, 0)) var(--color-ink); /* its rim, and the gap that keeps it off the note under it */
-    pointer-events: none;
-}
-/* Calm mode's glow, outside the gap. */
-:root:not([data-skin='game']) .voice-bead::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: calc(-28px - 0.14 * var(--bead-size));
-    border-radius: 999px;
-    background: radial-gradient(closest-side, transparent calc(100% - 22px), color-mix(in srgb, var(--bead, var(--color-accent)) 35%, transparent) calc(100% - 21px), transparent);
-}
 /* A bar (a note): the crescent becomes a gloss along the top. */
 .gem-bar::before {
     left: 6px;
@@ -717,12 +676,7 @@
     background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.35));
 }
 :root[data-theme$="-light"] .lane-stage::after { background: radial-gradient(120% 90% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.06)); }
-.lane-speck { position: absolute; border-radius: 999px; background: var(--color-accent); opacity: 0.25; animation: lane-drift 18s linear infinite; }
-@keyframes lane-drift { from { transform: translateX(0); } to { transform: translateX(-60px); } }
 .lane-beam { background: var(--beam, var(--color-cream)); box-shadow: 0 0 10px 2px color-mix(in oklab, var(--beam, var(--color-cream)) 55%, transparent); }
-@media (prefers-reduced-motion: reduce) {
-    .lane-speck { animation: none; }
-}
 
 /* The keyboard round your note (components/results.js): a piano is a piano in every theme. */
 .key-white { background: linear-gradient(180deg, #ffffff, #e9e9e6); color: #4a4a4a; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.3); }
@@ -15716,33 +15670,8 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* The week's days: 32 px rings, their letters 8 px under, 6 px between. */
 #app [data-plan-grid] > [data-week-rail] [data-week-day] { gap: 0.5rem; }
 #app [data-plan-grid] > [data-week-rail] [data-week-day] > [data-day-mark] { max-width: 2rem; }
-/* Your voice: the range bar 6 px with its span 10 px under; from 900 px the singing test is its right-hand column (2 to its
-   3), its result, its bars and Take it spread down the panel's height. */
+/* Your voice: the range bar 6 px with its span 10 px under. */
 #app [data-plan-grid] [data-voice-span] { margin-top: 0.625rem; }
-#app [data-plan-grid] [data-voice-test-half] { margin-top: 1.5rem; border-top: 1px solid var(--color-line); padding-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
-@media (min-width: 900px) {
-    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto auto auto 1fr; column-gap: 1.75rem; }
-    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) > :not([data-plan-foot]) { grid-column: 1; }
-    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) > [data-plan-text] { align-self: end; }
-    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-half]) > [data-plan-foot] { grid-column: 2; grid-row: 1 / -1; margin: 0; padding: 0; display: flex; }
-    #app [data-plan-grid] [data-voice-test-half] { flex: 1; margin: 0; border: 0; padding: 0; gap: 0; }
-    #app [data-plan-grid] [data-voice-test-half] [data-voice-trend] { margin-top: 1.5rem; }
-    #app [data-plan-grid] [data-voice-test-half] [data-voice-test-take] { margin-top: auto; padding-top: 1.5rem; align-self: start; }
-}
-#app [data-plan-grid] [data-voice-test-half] [data-voice-test-link] > :first-child { font-size: 1.0625rem; }
-/* Its title on Your voice's label line (that label is a 44 px link). */
-@media (min-width: 900px) {
-    #app [data-plan-grid] [data-voice-test-half] [data-voice-test-link] > :first-child { display: flex; align-items: center; min-height: 2.75rem; }
-}
-#app [data-plan-grid] [data-voice-test-half] [data-voice-test] { margin-top: -0.25rem; font-size: 0.9375rem; }
-#app [data-plan-grid] [data-voice-test-take] { margin-top: 0; font-size: 0.9375rem; }
-/* The trend: 15 px bars 11 px apart, up to 36 px tall, the newest the brightest. */
-#app [data-plan-grid] [data-voice-trend] { gap: 0.6875rem; margin: 0; }
-#app [data-plan-grid] [data-voice-trend] > span { gap: 0.375rem; }
-#app [data-plan-grid] [data-trend-bar] { width: 15px; border-radius: 2px; background-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-panel)); }
-#app [data-plan-grid] [data-voice-trend] > span:last-child [data-trend-bar] { background-color: var(--color-accent); }
-/* Its height from its share of the best of the three (--v, set by home.js), steep so the change reads. */
-#app [data-plan-grid] [data-trend-bar] { height: max(6px, calc(36px * pow(var(--v, 1), 3))); }
 
 /* The featured band, from 900 px: one row across the foot, 20 px by 28 px in, its eyebrow, title and line on one baseline
    and its action at the right. */
@@ -15846,11 +15775,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     #app [data-plan-grid] > [data-voice-tile] > [data-plan-figure] { grid-column: 2 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: end; }
     /* The test not taken yet (its link goes to the test): Take it stays at the row's end, a 44 px link (Hillel: "I can't
        click it to take the test"); once taken, the row's words say the result. */
-    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-link][href='/voice/test']) > [data-plan-figure] { grid-column: 2; }
-    #app [data-plan-grid] > [data-voice-tile]:has([data-voice-test-link][href='/voice/test']) > [data-plan-foot] { display: block; grid-column: 3; grid-row: 1; margin: 0; padding: 0; }
-    #app [data-plan-grid] > [data-voice-tile] [data-voice-test-half] { margin: 0; border: 0; padding: 0; }
-    #app [data-plan-grid] > [data-voice-tile] [data-voice-test-half] > :not([data-voice-test-take]) { display: none; }
-    #app [data-plan-grid] > [data-voice-tile] [data-voice-test-take] { display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0; white-space: nowrap; }
 }
 /* Phones: the plan's eyebrows track tighter, so "Unit 1 · Find your voice" keeps to one line beside its number. */
 @media (max-width: 399.98px) {
@@ -15871,17 +15795,11 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 #app [data-voice-pair] > [data-plan-quiet] { --voice-card: var(--color-panel); display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius-stage); padding: 1.25rem; background-color: var(--voice-card); color: inherit; text-decoration: none; }
 :root[data-theme$='-light'] #app [data-voice-pair] > [data-plan-quiet] { --voice-card: color-mix(in srgb, var(--color-raised) 70%, var(--color-ink)); }
 /* No hover fill on any quiet panel of the plan (Hillel, 2026-12-04: "remove it so it's like the others"): the featured band,
-   This week, Your voice and the singing test alike; the link, its pointer and its focus ring stay, and Details, the
+   This week and Your voice alike; the link, its pointer and its focus ring stay, and Details, the
    arrows and the pills keep their own hover. */
-@media (min-width: 600px) {
-    #app [data-plan-grid] > [data-voice-pair]:has(> [data-test-card]) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
-}
 @media (min-width: 900px) {
     #app [data-plan-grid] > [data-voice-pair] { grid-row: two; grid-column: 2 / -1; margin-top: 1.25rem; }
     #app [data-voice-pair] > [data-plan-quiet] { padding: 1.5rem; }
-}
-@media (min-width: 900px) and (max-width: 1023.98px) {
-    #app [data-voice-pair] > [data-test-card] { padding-inline: 1.25rem; }
 }
 /* Your voice. */
 #app [data-voice-card] [data-voice-head] { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); }
@@ -15901,15 +15819,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 #app [data-voice-card] [data-voice-range='none'] [data-voice-home]::before { display: none; }
 #app [data-voice-card] [data-voice-range='none'] [data-voice-home] { font-size: 0.875rem; font-weight: 600; color: var(--color-accent-strong); }
 /* The singing test. */
-#app [data-test-card] > :is([data-test-label], [data-test-result], [data-test-sub]) { display: block; }
-#app [data-test-card] [data-test-label] { font-size: 0.875rem; line-height: 1.4; color: var(--color-muted); }
-#app [data-test-card] [data-test-result] { margin-top: 0.625rem; font-size: 1.25rem; font-weight: 600; line-height: 1.25; color: var(--color-cream); }
-#app [data-test-card] [data-test-sub] { margin-top: 0.125rem; font-size: 0.875rem; color: var(--color-muted); }
-#app [data-test-card] [data-voice-trend] { display: flex; align-items: flex-end; gap: 0.625rem; margin-top: 0.875rem; }
-#app [data-test-card] [data-voice-trend] > span { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: var(--color-muted); }
-#app [data-test-card] [data-voice-trend] [data-trend-bar] { display: block; }
-#app [data-test-card] > :nth-last-child(2) { margin-bottom: 1.25rem; }
-#app [data-test-card] [data-test-take] { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 2.75rem; margin-top: auto; padding-inline: 1rem; font-size: 0.9375rem; white-space: nowrap; }
 @media (max-width: 599.98px) {
     #app [data-voice-pair] > [data-plan-quiet] { padding: 1.25rem; }
 }
@@ -15932,7 +15841,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 #app [data-skel='line'] { height: 1.5rem; margin-top: 0.5rem; --skel-w: 48%; --skel-y: 0.375rem; }
 #app [data-skel='button'] { height: 3.25rem; margin-top: 1rem; --skel-w: min(11rem, 100%); --skel-y: 0px; --skel-r: 999px; }
 #app [data-skel='pill'] { height: 2.75rem; --skel-w: min(8rem, 100%); --skel-y: 0px; --skel-r: 999px; }
-#app [data-test-card] [data-skel='pill'] { --skel-w: 100%; }
 #app [data-skel='range'] { height: 2.25rem; --skel-y: 0px; --skel-r: 4px; --skel-paint: linear-gradient(var(--skel-c), var(--skel-c)) 0 3px / 100% 2px no-repeat, linear-gradient(var(--skel-c), var(--skel-c)) 30% 0 / 36% 8px no-repeat; }
 /* The gems: four round marks along the row; the lanes: four rows of bars; the week: seven rings. */
 #app [data-skel='gems'] { height: 3.25rem; --skel-y: 0px; --skel-r: 0; --skel-paint: radial-gradient(circle closest-side, var(--skel-c) 96%, transparent) 0 50% / 25% 100% repeat-x; }
@@ -15959,7 +15867,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 #app :is([data-plan-skel] [data-plan-featured], [data-plan-featured][data-loading]) { min-height: var(--skel-featured); }
 #app :is([data-plan-skel] [data-week-rail]) { min-height: var(--skel-week); }
 #app :is([data-plan-skel] [data-voice-card]) { min-height: var(--skel-voice); }
-#app :is([data-plan-skel] [data-test-card], [data-test-card][data-loading]) { min-height: var(--skel-test); }
 /* Phones (serious, then game). */
 #app { --skel-lesson: 22rem; --skel-pick: 10.1875rem; --skel-featured: 9.375rem; --skel-week: 3.75rem; --skel-voice: 10.375rem; --skel-test: 15.875rem; }
 :root[data-skin='game'][data-gs] #app { --skel-lesson: 23.3125rem; --skel-pick: 12.25rem; --skel-featured: 10.3125rem; --skel-week: 7.375rem; --skel-test: 17.1875rem; }
@@ -15991,15 +15898,13 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* The placeholders kept short: a button right after the gems only; the cards' labels at their 14 px line; the featured band
    one line from 900 px (its eyebrow, title and line side by side), as the band it becomes. */
 #app [data-plan-foot] > [data-skel='button']:first-child { margin-top: 0; }
-#app :is([data-voice-card], [data-test-card]) [data-skel='eyebrow'] { height: 1.25rem; --skel-y: 0.375rem; }
-#app :is([data-voice-card], [data-test-card]) [data-skel='title'] { height: 2.125rem; margin-top: 0; }
-#app [data-test-card] [data-skel='line'] { margin-top: 0; }
+#app [data-voice-card] [data-skel='eyebrow'] { height: 1.25rem; --skel-y: 0.375rem; }
+#app [data-voice-card] [data-skel='title'] { height: 2.125rem; margin-top: 0; }
 #app [data-skel='meta'] { width: 8.5rem; }
 /* Placeholders in a flex row take a width of their own. */
 #app :is([data-voice-head], [data-voice-type]) > [data-skel] { flex: 0 1 auto; width: 100%; }
 #app [data-voice-head] > [data-skel] { --skel-w: 6rem; }
 #app [data-voice-type] > [data-skel] { --skel-w: 70%; }
-#app [data-test-take] > [data-skel] { flex: 1 1 auto; width: 100%; }
 @media (max-width: 599.98px) {
     #app [data-plan-row='2'] > :is([data-plan-label], [data-plan-figure]) > [data-skel] { width: 5.5rem; --skel-w: 100%; }
 }

@@ -34,7 +34,7 @@ def journey(f):
     assert f.js(NEXT) == second, f"next is {f.js(NEXT)}, not {second}"
     title = f.js(f"(await import('/js/i18n.js')).localized((await import('/js/stores/learning.js')).learning.course.units[1].lessons[0].title)")
     f.wait(f"document.querySelector('main').textContent.includes({json.dumps(title)})", what=f"Home names {title}")
-    f.go("/learn?api=mock&scenario=&as=member", f"document.querySelector('[data-unit=\"{units[1]['id']}\"] [data-picked-lesson]')")
+    f.go("/learn?api=mock&scenario=&as=member", f"document.querySelector('[data-unit=\"{units[1]['id']}\"] [data-lesson-path]')")
     assert not f.js("document.querySelector('[data-lesson-locked]')"), "unit 2 still says it's locked"
     f.shot("map-open")
     f.run(f"(await import('/js/router.js')).navigate('/learn/{second}')")

@@ -20,9 +20,7 @@ import { rangeFor, trackFrame, trackInWorker, WHISTLE_RANGE } from '../pitchtrac
 import { foldLive, foldTrack, sayFoldOnce } from '../whistle.js';
 import { scoreTake, STRICTNESS } from '../scoring.js';
 import { renderBacking, renderPart } from '../synth.js';
-import { Gems, gemInk, solidColor } from './gems.js';
-import { mixColor } from '../glass.js';
-import { token } from '../colors.js';
+import { Gems, gemInk } from './gems.js';
 import { Icon } from './icon.js';
 import { showMicHelp } from '../mic-help.js';
 import { LISTEN_CLARITY } from '../listen.js';
@@ -48,12 +46,13 @@ import { onTheBeat } from '../turns.js';
 const TURN_SUNG = 'stackapella.turnSung'; // this device has sung a turn: the line that only they hear it has been said
 // With turns on a phone, the room the lane leaves under it: the row under it, the one button with its words and the
 // line under them, and the footer (the lane takes the rest, so they're never under the footer).
-const TURN_BELOW = 355;
+const TURN_BELOW = 375;
 const BREATH = 1.2; // seconds from the tap to their turn, at least
 const PHASE = { listen: tk('course.phase.listen'), turn: tk('course.phase.turn'), wait: tk('course.phase.wait') };
 const HELD_BEATS = 24; // a note in Wait for me holds this long, at most (with headphones)
 const WEAK_TAKE = 70; // a take under this percent (or unheard) is weak: after two, Sing it with the guide
 const MIN_BEAT_PX = 48; // a beat is never narrower: a brick stays its note's length
+const NAME_H = 23; // a pitch's name at the lane's start (css/painted.css .pa-air-name)
 const LABELLED_BEAT_PX = 22; // a labelled lane's beat (the warm-up's pattern), scrolling past this
 const LABELLED_SQUEEZE_PX = 16; // narrower still, only when the whole pass then fits
 const LABEL_CHAR_PX = 9; // a syllable or name shows only when all of it fits its brick (never a cut-off "l…"), as Sing's lane
@@ -230,6 +229,18 @@ export function droneSpan(laid, exercise, under, leadBeats = 0) {
     return { from: 0, to: Math.min(under, laid.turnFrom) };
 }
 
+/** A trail's points as an SVG path: `place` a point to [x, y], or null to leave it out; a point with no pitch lifts the pen. */
+export function trailPath(points, place) {
+    let d = '';
+    let down = false;
+    for (const point of points) {
+        const at = point.midi === null ? null : place(point);
+        if (at) d += `${down ? 'L' : 'M'}${at[0].toFixed(1)} ${at[1].toFixed(1)}`;
+        down = !!at;
+    }
+    return d;
+}
+
 /** Whether a sung pitch (MIDI) is on `target` within `cents`, in any octave (a man singing an alto line). */
 export function onNote(midi, target, cents) {
     const off = ((((midi - target) % 12) + 18) % 12) - 6; // the nearest octave, in semitones
@@ -301,6 +312,8 @@ export const Exercise = {
         // and what the status line says through them: on the audio clock, like the notes.
         restBeats: { type: Number, default: 0 },
         restLabel: { type: String, default: '' },
+        // The host says the status itself, beside its own button (`status`): never said twice.
+        statusBeside: { type: Boolean, default: false },
         // A Plus course's lesson (views/learn.js): an earlier step's take to sing over (`exercise.under`),
         // and the course's own values for a registered scorer (js/lesson-scores.js).
         // Earlier takes of this visit beneath this one (`exercise.under`, js/under-mix.js underLayers): each
@@ -319,7 +332,7 @@ export const Exercise = {
     },
     // done: { percent, word, tips, sung } after a run (sung: the target notes lit, for the range);
     // practised: the seconds of a run with the mic, for the weekly goal.
-    emits: ['done', 'practised', 'lower', 'higher', 'lit', 'stage'], // stage: with turns, whose turn it is now
+    emits: ['done', 'practised', 'lower', 'higher', 'lit', 'stage', 'status'], // stage: with turns, whose turn it is now
     // stage, with turns: 'idle' (nothing heard yet), 'listen', 'ready' (heard), 'sing' or 'done'; matched: the notes the score says were.
     data: () => ({ laneTop: 0, stage: 'idle', matched: null, ticked: new Set(), unheard: false, firstGo: local.get(TURN_SUNG) !== '1', width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, combo: 0, bonus: 0, chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
     template: `
@@ -338,48 +351,51 @@ export const Exercise = {
                  bead with a dashed guide to it; the waiting chip and Slide up or Come down when
                  you're off; a big line under it; Hear the note and Start over. -->
             <template v-if="mode === 'try'">
-                <ol class="flex flex-wrap gap-2" :aria-label="t('course.wait.notes')" data-wait-pills>
+                <ol v-if="laid.guide.length > 1" class="flex flex-wrap gap-2" :aria-label="t('course.wait.notes')" data-wait-pills>
                     <li v-for="(n, i) in laid.guide" :key="i" class="flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold" :class="pillDone(i) ? 'border-transparent' : i === waitIndex && running ? 'border-accent text-cream' : 'border-edge text-muted'" :style="pillDone(i) ? { background: color, color: paintText(color) } : null" translate="no">
                         <Icon v-if="pillDone(i)" name="check" :size="12" />{{ name(n.pitch) }}
                     </li>
                 </ol>
-                <div class="lane-stage relative overflow-hidden rounded-2xl border border-line bg-ink" style="height: 200px" role="img" :aria-label="waitLabel" data-wait-lane>
+                <!-- The note to find is a ring in the sky, and your voice a red line that ends in a dot: level with it, you're on it, and the ring fills
+                     with gold (Hillel's learning screens, 2026-12-24). The dot stays on the ring's left, so it never covers the note. -->
+                <div class="pa-air-sheet"><div class="lane-stage pa-air relative overflow-hidden" :style="{ height: waitHeight + 'px' }" role="img" :aria-label="waitLabel" data-wait-lane>
                     <template v-if="waitNote && !waitDone">
-                        <!-- The dashed guide from your voice to the note. -->
-                        <svg v-if="running && liveWait !== null" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true"><line :x1="beadX + '%'" :x2="beadX + '%'" :y1="waitY(liveWait)" :y2="waitY(waitNote.pitch)" stroke="var(--color-cream)" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="4 4" /></svg>
-                        <Gems :bricks="waitBricks" />
-                        <div class="absolute flex items-center px-4 text-base font-bold" :style="{ left: '8%', width: '84%', top: (waitY(waitNote.pitch) - 24) + 'px', height: '48px', color: fill > 0.12 ? gemInk(color) : 'var(--color-cream)' }">
-                            <span class="relative" translate="no">{{ name(waitNote.pitch) }}</span>
-                        </div>
-                        <div v-if="running && liveWait !== null" class="voice-bead absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: beadX + '%', top: waitY(liveWait) + 'px', '--bead': color, ...bead.style }" aria-hidden="true"></div>
+                        <svg v-if="heardWait" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true"><path v-if="trailWait" class="pa-trail" :d="trailWait" /><line class="pa-air-guide" :x1="beadX + '%'" x2="32%" :y1="waitY(liveWait)" :y2="waitY(waitNote.pitch)" /></svg>
+                        <div class="pa-ring-long" :data-on="onNote ? '' : null" :style="{ top: waitY(waitNote.pitch) + 'px', '--fill': fill }"><span translate="no">{{ name(waitNote.pitch) }}</span></div>
+                        <i v-if="heardWait" class="pa-voice" :style="{ left: beadX + '%', top: waitY(liveWait) + 'px', opacity: bead.style.opacity }" aria-hidden="true" data-voice-dot></i>
                         <p v-if="running && !onNote" data-ui="facts" class="absolute start-3 top-3 flex items-center gap-2 rounded-full bg-raised px-3 py-1 text-xs font-bold text-cream" role="status">
                             {{ t('course.wait.waiting') }}<span v-if="waiting?.direction" class="text-accent-strong">· {{ waiting.direction === 'higher' ? t('course.wait.slideUp') : t('course.wait.comeDown') }}</span>
                         </p>
                     </template>
                     <div v-else-if="waitDone" class="absolute inset-0 grid place-items-center text-center" role="status" data-wait-done>
-                        <div><p class="text-2xl font-bold text-cream">{{ t('course.wait.allMatched', { count: laid.guide.length }) }}</p><p class="mt-1 text-sm text-muted">{{ t('course.wait.next', { count: laid.guide.length }) }}</p></div>
+                        <div class="pa-air-said"><p class="text-2xl font-bold text-cream">{{ t('course.wait.allMatched', { count: laid.guide.length }) }}</p><p class="mt-1 text-sm text-muted">{{ t('course.wait.next', { count: laid.guide.length }) }}</p></div>
                     </div>
-                </div>
+                </div></div>
                 <!-- Matched, the stage above says so: the result said once (design rules). -->
-                <div v-if="!waitDone" class="text-center" aria-live="polite">
-                    <p class="text-xl font-bold text-cream">{{ waitHeadline }}</p>
-                    <p class="text-sm text-muted">{{ waitLine }}</p>
+                <div v-if="!waitDone" class="pa-air-row">
+                    <div class="min-w-0" aria-live="polite">
+                        <p class="pa-air-title">{{ waitHeadline }}</p>
+                        <p class="text-base text-muted">{{ waitLine }}</p>
+                    </div>
+                    <button v-if="!bare && !running" type="button" class="group pa-go" :disabled="scoring" @click="start()"><span data-play-disc><Icon :name="startIcon" :size="26" /></span><span>{{ startLabel }}</span></button>
                 </div>
+                <KeyControl v-if="musicKey && !running && !scoring && !waitDone" class="pa-row" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" />
             </template>
             <!-- Sight-singing (docs/sight-singing-plan.md): a step with \`staff\` is read from a stave, not the lane -->
             <ReadStave v-else-if="staffStep" :notes="laid.target" :home="base" :tempo="exercise.tempo ?? 72" :time="exercise.staff.time ?? '4/4'" :pickup="exercise.staff.pickup ?? 0" :music-key="exercise.song || exercise.staff.pickup !== undefined ? musicKey : null" :names="exercise.staff.names ?? 'on'" :lit="staffLit" :look="running && lookLeft > 0 ? lookLeft : null" :counting="running && lookLeft <= 0 && lead > 0 ? countBeat : null" :color="color" />
-            <div v-else class="lane-stage relative overflow-hidden border-line" :class="turns ? 'rounded-3xl bg-panel min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1' : 'rounded-2xl border bg-ink'" :style="{ height: height + 'px' }" role="img" :aria-label="label">
+            <div v-else class="pa-air-sheet" :class="turns ? 'min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1' : ''"><div class="lane-stage pa-air relative overflow-hidden" :style="{ height: height + 'px' }" role="img" :aria-label="label">
                 <template v-if="labelled">
                     <template v-for="p in pitchesUsed" :key="'l' + p">
-                        <span class="absolute end-0 h-px bg-cream/10" :style="{ top: y(p) + 'px', left: edge - 6 + 'px' }" aria-hidden="true"></span>
-                        <span class="absolute start-2 -translate-y-1/2 text-[11px] font-semibold tabular-nums text-muted" :style="{ top: y(p) + 'px' }" aria-hidden="true" translate="no">{{ name(p) }}</span>
+                        <span class="pa-air-line" :style="{ top: y(p) + 'px' }" aria-hidden="true"></span>
+                        <span class="pa-air-name" :style="nameStyle.get(p)" :data-close="nameStyle.get(p)['--h'] ? '' : null" aria-hidden="true" translate="no">{{ name(p) }}</span>
                     </template>
                 </template>
                 <span v-for="p in labelled ? [] : rows" :key="'r' + p" class="absolute inset-x-0 h-px" :class="p % 12 === 0 ? 'bg-cream/10' : 'bg-cream/[0.04]'" :style="{ top: y(p - 0.5) + 'px' }" aria-hidden="true"></span>
-                <span v-for="(s, i) in specks" :key="'s' + i" class="lane-speck" :style="s" aria-hidden="true"></span>
-                <Gems :bricks="laneBricks" />
+                <!-- A few notes on a sound are rings on one dotted path, a held one a long ring; a line with words, or with another voice, is bars. -->
+                <svg v-if="ringed" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true"><path class="pa-way" :d="ringWay" /></svg>
+                <Gems v-else :bricks="laneBricks" />
                 <template v-if="numbered"><div v-for="(n, i) in shown" :key="'n' + i" class="absolute flex items-center justify-end gap-[5px] whitespace-nowrap pe-[8px] text-[14px] font-extrabold tabular-nums min-[900px]:text-[16px]" :style="bar(n, i)" :data-lane-note="'sung'" :data-matched="litNow(i) ? '' : null"><Icon v-if="litNow(i)" name="check" :size="16" class="shrink-0" /><span translate="no">{{ litNow(i) ? formatNumber(i + 1) : numberWord(n, i) }}</span></div></template>
-                <template v-for="(n, i) in numbered ? [] : shown" :key="i"><div v-if="drawn(n, i) === 'full'" class="absolute flex items-center gap-1 font-bold" :class="turns ? 'justify-end whitespace-nowrap pe-2.5 text-[14px] min-[900px]:text-[16px]' : wide(n) ? 'px-3 text-sm' : labelled ? 'justify-center px-0 text-xs' : 'justify-center px-1 text-sm'" :style="bar(n, i)" :data-lane-note="brickState(n, i).ghost ? 'guide' : 'sung'" :data-matched="turns && litNow(i) ? '' : null">
+                <template v-for="(n, i) in numbered ? [] : shown" :key="i"><div v-if="ringed" class="pa-note-ring" :style="ringStyle(n, i)" :data-lane-note="brickState(n, i).ghost ? 'guide' : 'sung'" :data-now="brickState(n, i).rim ? '' : null" :data-lit="litNow(i) ? '' : null" :data-missed="brickState(n, i).settle ? '' : null"><span v-if="labelFits(n)" translate="no">{{ noteWord(n) }}</span></div><div v-else-if="drawn(n, i) === 'full'" class="absolute flex items-center gap-1 font-bold" :class="turns ? 'justify-end whitespace-nowrap pe-2.5 text-[14px] min-[900px]:text-[16px]' : wide(n) ? 'px-3 text-sm' : labelled ? 'justify-center px-0 text-xs' : 'justify-center px-1 text-sm'" :style="bar(n, i)" :data-lane-note="brickState(n, i).ghost ? 'guide' : 'sung'" :data-matched="turns && litNow(i) ? '' : null">
                     <span v-if="labelFits(n)" class="truncate" translate="no">{{ noteWord(n) }}</span>
                     <Icon v-if="litNow(i) && wide(n)" name="check" :size="14" class="ms-auto shrink-0" />
                     <!-- With turns, a short note keeps its word and has its tick at the corner: never colour alone. -->
@@ -389,14 +405,18 @@ export const Exercise = {
                      width (the first song's walk, 2026-12-09); never a note's name, and never over the word before it. -->
                 <span v-for="w in wordsAbove" :key="'w' + w.key" class="pointer-events-none absolute whitespace-nowrap rounded px-0.5 text-xs font-semibold leading-4 text-cream" :style="{ left: w.x + 'px', top: w.y + 'px', font: w.font }" aria-hidden="true" translate="no" data-word-above>{{ w.text }}</span>
                 <!-- More of the exercise to the right (it scrolls into view as it plays): the edge fades, so nothing looks cut off. -->
-                <span v-if="moreRight" class="pointer-events-none absolute inset-y-0 end-0 w-20" style="background: linear-gradient(to left, var(--color-ink) 15%, transparent)" aria-hidden="true" data-lane-more></span>
+                <span v-if="moreRight" class="pa-air-more pointer-events-none absolute inset-y-0 end-0 w-16" aria-hidden="true" data-lane-more></span>
                 <div v-if="running" class="lane-beam absolute inset-y-0 w-[3px] -translate-x-1/2" :style="{ left: x(beatNow) + 'px', '--beam': turns || phaseKey === 'listen' ? 'var(--color-cream)' : color }"></div>
-                <div v-if="running && bead && !coldTurn" class="voice-bead absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: x(beatNow) + 'px', top: y(liveShown) + 'px', '--bead': color, ...bead.style }"></div>
-            </div>
+                <!-- Your voice: one red line, ending in a dot on the playhead at the pitch you sing. -->
+                <template v-if="running && !coldTurn">
+                    <svg v-if="trailRun" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true"><path class="pa-trail" :d="trailRun" /></svg>
+                    <i v-if="bead" class="pa-voice" :style="{ left: x(beatNow) + 'px', top: y(liveShown) + 'px', opacity: bead.style.opacity }" aria-hidden="true" data-voice-dot></i>
+                </template>
+            </div></div>
             <!-- Tune the chord (exercise.tuning, ux-spec 5.10c): a held chord note against its pure tuning, a view only, never scored; hidden through a speaker -->
             <RingMeter v-if="running && ring" class="mx-auto w-full max-w-md" :reading="ring" :color="color" data-lesson-ring />
             <!-- Bare (the host has its own Start): at rest the empty line takes no room, so no gap sits under the lane (the finish-line audit); it stays a live region. -->
-            <p v-if="mode !== 'try'" class="text-center text-sm font-semibold" :style="{ color: phaseKey === 'listen' ? null : color }" :class="[phaseKey === 'listen' ? 'text-muted' : '', turns || (bare && !running && !scoring) ? 'sr-only' : 'min-h-6']" aria-live="polite" data-lane-status>{{ running ? (restLabel && beatNow < restBeats ? restLabel : t(PHASE[phaseKey])) : scoring ? t('course.scoring') : turns && stage === 'ready' ? t('course.turns.ready') : turns && stage === 'done' ? said : '' }}</p>
+            <p v-if="mode !== 'try' && !statusBeside" class="text-center text-sm font-semibold" :style="{ color: phaseKey === 'listen' ? null : color }" :class="[phaseKey === 'listen' ? 'text-muted' : '', turns || (bare && !running && !scoring) ? 'sr-only' : 'min-h-6']" aria-live="polite" data-lane-status>{{ statusWords }}</p>
             <!-- Under the lane, one row: the key, or that it starts from a typical note (views/learn.js). -->
             <div v-if="turns" class="min-[900px]:col-start-1 min-[900px]:row-start-3" :class="running || scoring ? 'invisible' : ''" data-turn-row><KeyControl v-if="musicKey" class="w-full" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" /><slot name="under" /></div>
             <div v-if="running && waiting" class="flex flex-wrap justify-center gap-3">
@@ -410,9 +430,9 @@ export const Exercise = {
                 <button v-if="waitNote && !waitDone" type="button" class="btn-secondary" data-wait-hear @click="playNote(waitIndex)"><Icon name="play" :size="16" /> {{ t('course.wait.hear', { note: name(waitNote.pitch) }) }}</button>
                 <button type="button" :class="waitDone ? 'link-quiet min-h-11 text-sm' : 'btn-secondary'" @click="startOver">{{ t('course.wait.startOver') }}</button>
             </div>
-            <!-- 128.png: the key with Lower and Higher, then the big round play with what it does under it. -->
-            <div v-else-if="!bare" class="flex flex-col items-center gap-5" :class="turns ? 'pt-1 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-2 min-[900px]:pt-2' : ''">
-                <KeyControl v-if="musicKey && !running && !scoring && !turns" class="w-full" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" />
+            <!-- 128.png: the key with Lower and Higher, then the one button, which says what it does. What's left to do is said beside the way on (views/learn.js). -->
+            <div v-else-if="!bare && mode !== 'try'" class="flex flex-col items-center gap-5" :class="turns ? 'pt-1 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-2 min-[900px]:pt-2' : ''">
+                <KeyControl v-if="musicKey && !running && !scoring && !turns" class="pa-row w-full" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" />
                 <!-- One button, which always says what it does (8a). -->
                 <button v-if="turns" type="button" class="group flex max-w-full flex-col items-center gap-2.5 disabled:opacity-50" :disabled="scoring || (noMore && stage === 'done')" data-turn-go @click="go">
                     <span class="grid size-20 place-items-center transition group-hover:scale-105 bubble bubble-lg bubble-ringed [@media(max-height:45rem)]:size-16 min-[900px]:size-24" :class="listening ? 'bubble-primary' : 'bubble-record'" data-play-disc aria-hidden="true"><span v-if="scoring" class="spinner size-6"></span><Icon v-else :name="goIcon" :size="30" /></span>
@@ -421,9 +441,9 @@ export const Exercise = {
                 <p v-if="turns && stage === 'ready' && firstGo && !onBeat" class="-mt-3 text-center text-sm text-muted" data-turn-private>{{ t('course.turns.onlyYou') }}</p>
                 <p v-if="turns && stage === 'done' && unheard && !running" class="-mt-2 max-w-xs text-center text-sm text-muted [text-wrap:balance]" role="status" data-turn-unheard>{{ t('course.turns.closer') }}</p>
                 <button v-if="turns && stage === 'done' && !running && !scoring && !noMore && !unheard && (matched?.size ?? 0) < laid.target.length" type="button" class="link -mt-3 inline-flex min-h-11 items-center text-[15px]" data-turn-hear @click="hearTurn">{{ t('course.turns.hearAgain', { count: laid.target.length }) }}</button>
-                <button v-if="!turns" type="button" class="group flex flex-col items-center gap-2 disabled:opacity-50" :disabled="scoring" @click="running ? stop() : start()">
-                    <span class="grid size-20 place-items-center transition group-hover:scale-105 bubble bubble-lg bubble-primary bubble-ringed" data-play-disc><Icon :name="running ? 'stop' : startIcon" :size="30" /></span>
-                    <span class="text-sm font-semibold text-cream">{{ running ? t('studio.stop') : startLabel }}</span>
+                <button v-if="!turns" type="button" class="group pa-go" :disabled="scoring" @click="running ? stop() : start()">
+                    <span data-play-disc><Icon :name="running ? 'stop' : startIcon" :size="26" /></span>
+                    <span>{{ running ? t('studio.stop') : startLabel }}</span>
                 </button>
                 <!-- After two weak takes, a take with the guide singing too, unscored (the pitch course's review). -->
                 <button v-if="mode === 'play' && weakTakes >= 2 && !running && !scoring" type="button" class="btn-ghost btn-sm" data-sing-with-guide @click="singWithGuide">{{ t('course.withGuide') }}</button>
@@ -438,6 +458,13 @@ export const Exercise = {
     computed: {
         /** What the live reading listens for: a whistle's range (pitchtrack.js WHISTLE_RANGE), else a voice's, at the lane's bar. */
         liveRange: (vm) => ({ ...(vm.exercise.whistle ? WHISTLE_RANGE : {}), minClarity: LISTEN_CLARITY }),
+        /** What's happening now, in a word or two: a rest's own words, Listen, Your turn, Listening back. */
+        statusWords() {
+            if (this.running) return this.restLabel && this.beatNow < this.restBeats ? this.restLabel : t(PHASE[this.phaseKey]);
+            if (this.scoring) return t('course.scoring');
+            if (!this.turns) return '';
+            return this.stage === 'ready' ? t('course.turns.ready') : this.stage === 'done' ? this.said : '';
+        },
         /** The lane's notes as bricks (js/glass.js), one canvas for all of them. */
         laneBricks() {
             const bricks = this.shown.flatMap((n, i) => {
@@ -454,15 +481,6 @@ export const Exercise = {
          */
         partnerBricks() {
             return this.partnerNotes.map((n) => ({ ...this.place(n), color: PARTNER_COLOR, ghost: true }));
-        },
-        /** Wait for me's note: a quiet brick that fills with your colour while you're on it. */
-        waitBricks() {
-            const note = this.waitNote;
-            const y = note ? this.waitY(note.pitch) - 24 : 0;
-            const color = mixColor(solidColor(this.color), token('raised', '#2a2a2a'), 0.65);
-            const fill = this.fill;
-            const on = this.onNote;
-            return ({ width }) => (note && !this.waitDone ? [{ x: width * 0.08, y, w: width * 0.84, h: 48, color, rim: on, glow: on ? 0.8 : 0, fill, fillColor: this.color }] : []);
         },
         // ---- Listen, then your turn (`turns`) ----
         onBeat: (vm) => onTheBeat(vm.exercise),
@@ -579,7 +597,7 @@ export const Exercise = {
         },
         low: (vm) => vm.camFrame.centre - vm.camFrame.span / 2,
         high: (vm) => vm.camFrame.centre + vm.camFrame.span / 2,
-        height: (vm) => (vm.turns ? (vm.width >= 560 ? Math.max(300, Math.min(460, Math.round(innerHeight * 0.46))) : Math.max(112, Math.min(270, innerHeight - (vm.laneTop || 200) - TURN_BELOW))) : Math.round(Math.min(300, Math.max(200, vm.camFrame.span * 26)))),
+        height: (vm) => (vm.turns ? (vm.width >= 560 ? Math.max(300, Math.min(460, Math.round(innerHeight * 0.46))) : Math.max(112, Math.min(270, innerHeight - (vm.laneTop || 200) - TURN_BELOW))) : Math.round(Math.min(300, Math.max(200, vm.camFrame.span * (vm.width >= 560 && vm.labelled ? 30 : 26))))),
         rowH: (vm) => (vm.height - 2 * vm.pad) / vm.camFrame.span,
         /** Room above and below the rows (labelled: half a brick, so none is cut off), and before them (the names). */
         pad: (vm) => (vm.labelled ? 26 : 8),
@@ -592,6 +610,54 @@ export const Exercise = {
         pitchesUsed() {
             return [...new Set(this.framed.map((n) => n.pitch).filter(Number.isFinite))];
         },
+        /** Each name on its line; where two lines are nearer than a name is tall, both lower and moved just clear of each other. */
+        nameStyle(vm) {
+            const at = vm.pitchesUsed.map((p) => ({ p, y: vm.y(p) })).sort((a, b) => a.y - b.y);
+            const nearest = Math.min(Infinity, ...at.slice(1).map((n, i) => n.y - at[i].y));
+            if (nearest >= NAME_H + 1) return new Map(at.map(({ p, y }) => [p, { top: `${y}px` }]));
+            const h = Math.max(18, Math.floor(nearest) - 1);
+            const tops = at.map((n) => n.y);
+            // Two that touch give way equally, a few times over for a run of half steps.
+            for (let turn = 0; turn < 8; turn++) {
+                for (let i = 1; i < tops.length; i++) {
+                    const over = h + 1 - (tops[i] - tops[i - 1]);
+                    if (over > 0) { tops[i - 1] -= over / 2; tops[i] += over / 2; }
+                }
+            }
+            return new Map(at.map(({ p }, i) => [p, { top: `${tops[i].toFixed(1)}px`, '--h': `${h}px` }]));
+        },
+        /** The notes as rings on a dotted path: a few short sounds or note names, and no other voice (else bars, as Sing's). */
+        ringed(vm) {
+            if (!vm.labelled || vm.turns || vm.laid.partners?.length || vm.shown.length > 40) return false;
+            return !vm.shown.some((n) => n.choices || !Number.isFinite(n.pitch) || (n.lyric ?? '').length > 3) && (!vm.exercise.lights || vm.exercise.lights === 'on');
+        },
+        ringSize: (vm) => Math.round(Math.max(20, Math.min(38, vm.pxPerBeat * Math.min(1, ...vm.shown.map((n) => n.length)) + 2))),
+        ringWay(vm) {
+            // In the order they're heard, and a call and its answer each a path of its own (`shown` has a call's notes first).
+            const notes = [...vm.shown].sort((a, b) => a.beat - b.beat);
+            return notes.map((n, i) => {
+                const x = vm.x(n.beat) + Math.min(vm.ringSize, vm.x(n.beat + n.length) - vm.x(n.beat)) / 2;
+                return `${i && !!n.listenOnly === !!notes[i - 1].listenOnly ? 'L' : 'M'}${x.toFixed(1)} ${vm.y(n.pitch).toFixed(1)}`;
+            }).join(' ');
+        },
+        /** Your voice so far, as its red line: only what's on the lane now. */
+        trailRun(vm) {
+            void vm.bead;
+            return trailPath(vm.trail ?? [], (p) => {
+                const beat = p.at / vm.beatSeconds;
+                const x = beat < vm.passStart ? -99 : vm.x(beat);
+                return x < -20 ? null : [x, vm.y(vm.inFrame(p.midi))];
+            });
+        },
+        passStart: (vm) => (vm.onePass && vm.beatNow >= vm.laid.turnFrom - 1e-6 ? vm.laid.turnFrom : 0),
+        /** Wait for me's: the last second and a half, running back from the dot. */
+        trailWait(vm) {
+            void vm.bead;
+            const now = performance.now() / 1000;
+            return trailPath(vm.trail ?? [], (p) => (now - p.at > 1.5 ? null : [(vm.beadX / 100) * vm.width - (now - p.at) * 90, vm.waitY(vm.inWaitOctave(p.midi))]));
+        },
+        heardWait: (vm) => vm.running && vm.liveWait !== null,
+        waitHeight: () => 232,
         /** The bricks: big and chunky, as in the arcade lanes (Hillel), taller as the frame zooms in. */
         barH: (vm) => Math.round(Math.max(34, Math.min(48, vm.rowH * 1.5))),
         /**
@@ -640,6 +706,9 @@ export const Exercise = {
             const at = (w, y) => {
                 const before = kept.filter((k) => Math.abs(y - k.y) < 16).at(-1);
                 const x = before ? Math.max(w.x, before.x + before.width + 10) : w.x;
+                // Nor over another note's ring: the one a half step above is close by.
+                const r = this.ringSize / 2;
+                if (this.ringed && this.shown.some((n) => { const left = this.x(n.beat); const mid = this.y(n.pitch); return left > w.x - 2 * r && left < w.x && x < left + 2 * r && y + 16 > mid - r + 3 && y < mid + r - 3; })) return null;
                 return x - w.x > w.room ? null : { ...w, x, y };
             };
             // A dense run (the shantyman's "What shall we do"): a word with no room above its note goes just under it, so
@@ -650,8 +719,6 @@ export const Exercise = {
             }
             return kept;
         },
-        /** The specks drifting on the stage (none with reduced motion: the CSS stops them). */
-        specks: (vm) => (vm.labelled ? [] : Array.from({ length: 9 }, (_, i) => ({ left: `${(i * 37 + 11) % 100}%`, top: `${(i * 53 + 7) % 100}%`, width: `${2 + (i % 3)}px`, height: `${2 + (i % 3)}px`, animationDelay: `${-i * 2}s` }))),
         // ---- Wait for me's view ----
         waitIndex: (vm) => vm.waiting?.index ?? 0,
         waitNote: (vm) => vm.laid.guide[vm.waiting?.index ?? 0] ?? null,
@@ -665,7 +732,7 @@ export const Exercise = {
         },
         /** The bar fills only while you're on the note. */
         fill: (vm) => (vm.waiting ? Math.min(1, vm.waiting.held / HOLD_TO_LIGHT) : vm.waitDone ? 1 : 0),
-        beadX: () => 50,
+        beadX: () => 25,
         waitHeadline() {
             if (this.waitDone) return t('course.wait.done');
             if (!this.running) return t('course.wait.ready');
@@ -687,9 +754,7 @@ export const Exercise = {
         /** The live voice, folded into the frame's octave (a man on a treble line sits on its notes). */
         liveShown() {
             if (!this.bead) return null;
-            const c = this.camFrame.centre;
-            const folded = this.bead.midi + 12 * Math.round((c - this.bead.midi) / 12);
-            return Math.max(this.low + 0.3, Math.min(this.high - 0.3, folded)); // kept in the frame: at its edge when far off
+            return this.inFrame(this.bead.midi);
         },
         phaseKey() {
             if (this.mode === 'try') return 'wait';
@@ -717,6 +782,9 @@ export const Exercise = {
         },
     },
     watch: {
+        statusWords(words) {
+            this.$emit('status', words);
+        },
         litTargets(count) {
             this.$emit('lit', count);
         },
@@ -733,10 +801,10 @@ export const Exercise = {
         // laid out yet), so the notes sat squashed in a corner until something redrew them.
         // With turns the lane is one column of it, on a wide screen.
         const measure = () => {
-            const lane = this.turns ? this.$el?.querySelector?.('.lane-stage') : null;
+            const lane = this.$el?.querySelector?.('.lane-stage');
             this.width = (lane ?? this.$el)?.clientWidth ?? 0;
             // Where the lane starts on the page: a title of two lines, or a long Spanish one, leaves it less room.
-            if (lane) this.laneTop = Math.round(lane.getBoundingClientRect().top + scrollY);
+            if (lane && this.turns) this.laneTop = Math.round(lane.getBoundingClientRect().top + scrollY);
         };
         this.resize = new ResizeObserver(measure);
         this.resize.observe(this.$el);
@@ -754,6 +822,7 @@ export const Exercise = {
         answered: () => listening() !== null,
         /** Whether a brick's whole word (its syllable or its note's name) fits it. */
         labelFits(n) {
+            if (this.ringed) return this.ringSize >= 30;
             return n.length * this.pxPerBeat - 2 >= String(this.noteWord(n)).length * (this.labelled ? 7 : LABEL_CHAR_PX) + LABEL_PAD_PX;
         },
         /** A note's name as the singer reads it; a solfège step's own syllable in a fixed-Do language (solfaAt). */
@@ -777,6 +846,16 @@ export const Exercise = {
         /** A beat's place in the pass drawn: one pass, the turn's beats fold back onto the notes heard. */
         passBeat(beat) {
             return this.onePass && beat >= this.laid.turnFrom - 1e-6 ? beat - this.laid.turnFrom : beat;
+        },
+        /** A voice's pitch as the lane shows it: in the frame's octave, and at its edge when far off. */
+        inFrame(midi) {
+            return Math.max(this.low + 0.3, Math.min(this.high - 0.3, midi + 12 * Math.round((this.camFrame.centre - midi) / 12)));
+        },
+        ringStyle(n, i) {
+            const left = this.x(n.beat);
+            const wide = this.x(n.beat + n.length) - left - BRICK_GAP;
+            const size = this.ringSize;
+            return { left: `${left}px`, top: `${this.y(n.pitch)}px`, width: `${wide > size * 1.5 ? wide : size}px`, height: `${size}px`, '--ring': `${Math.max(3, Math.round(size / 6.3))}px` };
         },
         y(pitch) {
             return this.pad + (this.high - pitch) * this.rowH;
@@ -893,7 +972,7 @@ export const Exercise = {
         /** Wait for me's lane: a pitch's height, the note in the middle and six semitones either way. */
         waitY(midi) {
             const off = Math.max(-6, Math.min(6, midi - this.waitNote.pitch));
-            return 100 - off * 13;
+            return this.waitHeight / 2 - off * 13;
         },
         /** Wait for me again, from the first note. */
         async startOver() {
@@ -1023,6 +1102,9 @@ export const Exercise = {
             this.beadAt = now;
             this.beadLine = stepDisplay(this.beadLine ?? pitchDisplay(), { midi: this.live, dt });
             this.beadLoud = loudnessStep(this.beadLoud ?? {}, reading?.loudness, this.live !== null, dt);
+            // The trail: where your voice has been, a point every sixteenth of a second (a gap where nothing was heard).
+            const at = this.waiting ? now / 1000 : this.position;
+            if (!this.trail?.length || at - this.trail.at(-1).at >= 0.06 || at < this.trail.at(-1).at) this.trail = [...(this.trail ?? []).slice(-400), { at, midi: this.live === null ? null : this.beadLine.shown }];
             this.bead = this.beadLine.shown === null ? null : { midi: this.beadLine.shown, style: { opacity: this.beadLine.alpha, '--bead-level': this.beadLoud.level.toFixed(2) } };
         },
         startWaiting() {
@@ -1361,7 +1443,7 @@ export const Exercise = {
                 console.warn('Stopped before the recording began', error);
             }
             this.live = null;
-            this.bead = this.beadAt = this.beadLine = null;
+            this.bead = this.beadAt = this.beadLine = this.trail = null;
             const seconds = (performance.now() - this.startedAt) / 1000 + (this.listened ?? 0);
             this.listened = 0;
             const alone = this.only === 'sing'; // your turn on its own

@@ -26,21 +26,21 @@
     --color-part-3: #9ad081;
     --color-part-text-3: #17120f;
     --color-part-ink-3: #9ad081;
-    --color-part-4: #01967b;
+    --color-part-4: #b1a3f8;
     --color-part-text-4: #17120f;
-    --color-part-ink-4: #01967b;
+    --color-part-ink-4: #b1a3f8;
     --color-part-5: #4cd1ee;
     --color-part-text-5: #17120f;
     --color-part-ink-5: #4cd1ee;
     --color-part-6: #5896d9;
     --color-part-text-6: #17120f;
     --color-part-ink-6: #5896d9;
-    --color-part-7: #b1a3f8;
+    --color-part-7: #01967b;
     --color-part-text-7: #17120f;
-    --color-part-ink-7: #b1a3f8;
-    --color-part-8: #f8a5de;
+    --color-part-ink-7: #01967b;
+    --color-part-8: #b77f39;
     --color-part-text-8: #17120f;
-    --color-part-ink-8: #f8a5de;
+    --color-part-ink-8: #b77f39;
 }
 
 :root[data-theme="warm-light"] {
@@ -52,7 +52,7 @@
     --color-edge: #e6ddd1;
     --color-cream: #211a15;
     --color-muted: #564c44;
-    --color-accent: #b2357a;
+    --color-accent: #5a3ec8;
     --color-good: #2c7d3a;
     --color-warn: #945f0e;
     --color-bad: #cf3626;
@@ -70,21 +70,21 @@
     --color-part-3: #04785d;
     --color-part-text-3: #ffffff;
     --color-part-ink-3: #04785d;
-    --color-part-4: #034554;
+    --color-part-4: #5a3ec8;
     --color-part-text-4: #ffffff;
-    --color-part-ink-4: #034554;
+    --color-part-ink-4: #5a3ec8;
     --color-part-5: #057f9f;
     --color-part-text-5: #ffffff;
     --color-part-ink-5: #087a97;
     --color-part-6: #2e52a5;
     --color-part-text-6: #ffffff;
     --color-part-ink-6: #2e52a5;
-    --color-part-7: #6c6ac4;
+    --color-part-7: #034554;
     --color-part-text-7: #ffffff;
-    --color-part-ink-7: #6a67bd;
-    --color-part-8: #81347c;
+    --color-part-ink-7: #034554;
+    --color-part-8: #5d240e;
     --color-part-text-8: #ffffff;
-    --color-part-ink-8: #81347c;
+    --color-part-ink-8: #5d240e;
 }
 
 :root[data-theme="midnight-dark"] {
@@ -126,9 +126,9 @@
     --color-part-7: #9e9ffe;
     --color-part-text-7: #0d1220;
     --color-part-ink-7: #9e9ffe;
-    --color-part-8: #b761b1;
+    --color-part-8: #ac8a77;
     --color-part-text-8: #0d1220;
-    --color-part-ink-8: #b965b3;
+    --color-part-ink-8: #ac8a77;
 }
 
 :root[data-theme="midnight-light"] {
@@ -158,21 +158,21 @@
     --color-part-3: #046e55;
     --color-part-text-3: #ffffff;
     --color-part-ink-3: #046e55;
-    --color-part-4: #45257d;
+    --color-part-4: #5a3ec8;
     --color-part-text-4: #ffffff;
-    --color-part-ink-4: #45257d;
+    --color-part-ink-4: #5a3ec8;
     --color-part-5: #007d8e;
     --color-part-text-5: #ffffff;
     --color-part-ink-5: #007b8c;
     --color-part-6: #2f77c0;
     --color-part-text-6: #ffffff;
     --color-part-ink-6: #2d72b9;
-    --color-part-7: #4e49a3;
+    --color-part-7: #1f3f8f;
     --color-part-text-7: #ffffff;
-    --color-part-ink-7: #4e49a3;
-    --color-part-8: #81347c;
+    --color-part-ink-7: #1f3f8f;
+    --color-part-8: #512e1a;
     --color-part-text-8: #ffffff;
-    --color-part-ink-8: #81347c;
+    --color-part-ink-8: #512e1a;
 }
 
 :root[data-theme="graphite-dark"] {
@@ -202,21 +202,21 @@
     --color-part-3: #2cdcaf;
     --color-part-text-3: #151617;
     --color-part-ink-3: #2cdcaf;
-    --color-part-4: #4f91f2;
+    --color-part-4: #b3a5ff;
     --color-part-text-4: #151617;
-    --color-part-ink-4: #4f91f2;
+    --color-part-ink-4: #b3a5ff;
     --color-part-5: #09b4bb;
     --color-part-text-5: #151617;
     --color-part-ink-5: #09b4bb;
     --color-part-6: #3cb5fe;
     --color-part-text-6: #151617;
     --color-part-ink-6: #3cb5fe;
-    --color-part-7: #8e71d6;
+    --color-part-7: #4f91f2;
     --color-part-text-7: #151617;
-    --color-part-ink-7: #9175d7;
-    --color-part-8: #b761b1;
+    --color-part-ink-7: #4f91f2;
+    --color-part-8: #ad8979;
     --color-part-text-8: #151617;
-    --color-part-ink-8: #ba68b4;
+    --color-part-ink-8: #ad8979;
 }
 
 :root[data-theme="graphite-light"] {
@@ -246,21 +246,21 @@
     --color-part-3: #046e55;
     --color-part-text-3: #ffffff;
     --color-part-ink-3: #046e55;
-    --color-part-4: #01477d;
+    --color-part-4: #5a3ec8;
     --color-part-text-4: #ffffff;
-    --color-part-ink-4: #01477d;
+    --color-part-ink-4: #5a3ec8;
     --color-part-5: #048187;
     --color-part-text-5: #ffffff;
     --color-part-ink-5: #077b80;
     --color-part-6: #446abf;
     --color-part-text-6: #ffffff;
     --color-part-ink-6: #446abf;
-    --color-part-7: #4e49a3;
+    --color-part-7: #01477d;
     --color-part-text-7: #ffffff;
-    --color-part-ink-7: #4e49a3;
-    --color-part-8: #7c2462;
+    --color-part-ink-7: #01477d;
+    --color-part-8: #552b17;
     --color-part-text-8: #ffffff;
-    --color-part-ink-8: #7c2462;
+    --color-part-ink-8: #552b17;
 }
 
 :root[data-theme="stage-dark"] {
@@ -272,7 +272,7 @@
     --color-edge: #303030;
     --color-cream: #ffffff;
     --color-muted: #cfcfcf;
-    --color-accent: #ff79da;
+    --color-accent: #b3a5ff;
     --color-good: #62f07c;
     --color-warn: #ffc762;
     --color-bad: #ff5a52;
@@ -302,9 +302,9 @@
     --color-part-7: #9f6acb;
     --color-part-text-7: #000000;
     --color-part-ink-7: #9f6acb;
-    --color-part-8: #d66798;
+    --color-part-8: #bb7146;
     --color-part-text-8: #000000;
-    --color-part-ink-8: #d66798;
+    --color-part-ink-8: #bb7146;
 }
 
 :root[data-theme="stage-light"] {
@@ -316,7 +316,7 @@
     --color-edge: #8d8d8d;
     --color-cream: #000000;
     --color-muted: #3a3a3a;
-    --color-accent: #950183;
+    --color-accent: #5a3ec8;
     --color-good: #146720;
     --color-warn: #825100;
     --color-bad: #b2000a;
@@ -334,21 +334,21 @@
     --color-part-3: #03654e;
     --color-part-text-3: #ffffff;
     --color-part-ink-3: #03654e;
-    --color-part-4: #2c2f84;
+    --color-part-4: #5a3ec8;
     --color-part-text-4: #ffffff;
-    --color-part-ink-4: #2c2f84;
+    --color-part-ink-4: #5a3ec8;
     --color-part-5: #007d8e;
     --color-part-text-5: #ffffff;
     --color-part-ink-5: #007c8d;
     --color-part-6: #395eb2;
     --color-part-text-6: #ffffff;
     --color-part-ink-6: #395eb2;
-    --color-part-7: #8065c1;
+    --color-part-7: #2c2f84;
     --color-part-text-7: #ffffff;
-    --color-part-ink-7: #7b61b9;
-    --color-part-8: #681c65;
+    --color-part-ink-7: #2c2f84;
+    --color-part-8: #58290a;
     --color-part-text-8: #ffffff;
-    --color-part-ink-8: #681c65;
+    --color-part-ink-8: #58290a;
 }
 
 :root[data-theme="warm-light"] .s-ink {
@@ -376,21 +376,21 @@
     --color-part-3: #9ad081;
     --color-part-text-3: #17120f;
     --color-part-ink-3: #9ad081;
-    --color-part-4: #01967b;
+    --color-part-4: #b1a3f8;
     --color-part-text-4: #17120f;
-    --color-part-ink-4: #01967b;
+    --color-part-ink-4: #b1a3f8;
     --color-part-5: #4cd1ee;
     --color-part-text-5: #17120f;
     --color-part-ink-5: #4cd1ee;
     --color-part-6: #5896d9;
     --color-part-text-6: #17120f;
     --color-part-ink-6: #5896d9;
-    --color-part-7: #b1a3f8;
+    --color-part-7: #01967b;
     --color-part-text-7: #17120f;
-    --color-part-ink-7: #b1a3f8;
-    --color-part-8: #f8a5de;
+    --color-part-ink-7: #01967b;
+    --color-part-8: #b77f39;
     --color-part-text-8: #17120f;
-    --color-part-ink-8: #f8a5de;
+    --color-part-ink-8: #b77f39;
 }
 
 :root[data-theme="midnight-light"] .s-ink {
@@ -430,9 +430,9 @@
     --color-part-7: #9e9ffe;
     --color-part-text-7: #0d1220;
     --color-part-ink-7: #9e9ffe;
-    --color-part-8: #b761b1;
+    --color-part-8: #ac8a77;
     --color-part-text-8: #0d1220;
-    --color-part-ink-8: #b965b3;
+    --color-part-ink-8: #ac8a77;
 }
 
 :root[data-theme="graphite-light"] .s-ink {
@@ -460,21 +460,21 @@
     --color-part-3: #2cdcaf;
     --color-part-text-3: #151617;
     --color-part-ink-3: #2cdcaf;
-    --color-part-4: #4f91f2;
+    --color-part-4: #b3a5ff;
     --color-part-text-4: #151617;
-    --color-part-ink-4: #4f91f2;
+    --color-part-ink-4: #b3a5ff;
     --color-part-5: #09b4bb;
     --color-part-text-5: #151617;
     --color-part-ink-5: #09b4bb;
     --color-part-6: #3cb5fe;
     --color-part-text-6: #151617;
     --color-part-ink-6: #3cb5fe;
-    --color-part-7: #8e71d6;
+    --color-part-7: #4f91f2;
     --color-part-text-7: #151617;
-    --color-part-ink-7: #9175d7;
-    --color-part-8: #b761b1;
+    --color-part-ink-7: #4f91f2;
+    --color-part-8: #ad8979;
     --color-part-text-8: #151617;
-    --color-part-ink-8: #ba68b4;
+    --color-part-ink-8: #ad8979;
 }
 
 :root[data-theme="stage-light"] .s-ink {
@@ -514,7 +514,7 @@
     --color-part-7: #9f6acb;
     --color-part-text-7: #000000;
     --color-part-ink-7: #9f6acb;
-    --color-part-8: #d66798;
+    --color-part-8: #bb7146;
     --color-part-text-8: #000000;
-    --color-part-ink-8: #d66798;
+    --color-part-ink-8: #bb7146;
 }

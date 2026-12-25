@@ -13,6 +13,7 @@
 // nothing here; the app reads `skin` once, for whether its rewards start on (js/stores/appearance.js).
 (function () {
     const COLOURS = {"warm-dark": "#17120f", "warm-light": "#faf5ee", "midnight-dark": "#0d1220", "midnight-light": "#f1f5fb", "graphite-dark": "#151617", "graphite-light": "#f3f3f1", "stage-dark": "#000000", "stage-light": "#f0f0f0"};
+    const PAINTED = { 'warm-light': '#f8f1e3', 'graphite-dark': '#141a40' }; // the app's own paper and night (css/painted.css), in the app only
     const FAMILIES = ['stage', 'warm', 'midnight', 'graphite']; // Plum went: a choice of it shows as the mode's own
     const ACCENTS = ['coral', 'amber', 'green', 'teal', 'sky', 'indigo', 'violet', 'rose']; // tool/accents.py; else the palette's own
     // Each theme's surfaces [ink, panel, raised, mode], written by tool/accents.py, for a custom accent.
@@ -146,9 +147,11 @@
         // A page on its own stage (the home, /your-choir) names its ground for each mode, so the browser bar matches the page
         // rather than the theme (graphite's bar over the home's night was a seam on a phone: ai-choir-page, 2026-11-23).
         // The home opens on the night in the light theme too, for who comes at night (<html data-hour>, App\Support\Site\GamePreload).
+        // Fly the Song names its paper the same way, over the app's own painted ground (js/fly-boot.js).
         const atNight = root.dataset.hour === 'night' && meta?.dataset.calmNight;
         const own = (mode === 'light' ? atNight || meta?.dataset.calmLight : meta?.dataset.calmDark) || meta?.dataset[mode === 'light' ? 'light' : 'dark'];
-        if (meta && (own || COLOURS[id])) meta.setAttribute('content', own || COLOURS[id]);
+        const ground = (document.querySelector('meta[name="stackapella-app"]') && PAINTED[id]) || COLOURS[id];
+        if (meta && (own || ground)) meta.setAttribute('content', own || ground);
         // An installed app on iPhone: dark status bar text on a light theme.
         const bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
         if (bar) bar.setAttribute('content', mode === 'light' ? 'default' : 'black-translucent');

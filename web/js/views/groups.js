@@ -25,7 +25,8 @@ import { loadMine, mine } from '../stores/templates.js';
 import { listTemplates, loadTemplate, templatePartName } from '../templates.js';
 import { EmptyState, Field } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
-import { paint } from '../colors.js';
+import { paint, paintInk } from '../colors.js';
+import { initials } from '../initials.js';
 import { PART_COLORS } from '../theme.js';
 import { markRaw } from 'vue';
 import { Modal, toast } from '../components/ui.js';
@@ -93,11 +94,11 @@ function activeWhen(time, now = Date.now()) {
 /** The page's frame: the shared page header (back, title, the page's actions), and the page. */
 const Frame = {
     components: { AppScreen },
-    props: { title: { type: String, required: true }, back: { type: String, default: '/' }, titleIsContent: Boolean },
+    props: { title: { type: String, required: true }, back: { type: String, default: '/' }, titleIsContent: Boolean, bare: Boolean, scene: { type: String, default: '' } },
     template: `
         <!-- The site's full row (Hillel's width design, 2026-11-11: "apply these changes to all pages which will benefit"):
              the groups as cards across, a group's songs beside its singers. A phone stacks the same order. -->
-        <AppScreen :title="title" :back="back" :title-is-content="titleIsContent" measure="" data-ui="groups">
+        <AppScreen :title="title" :back="back" :title-is-content="titleIsContent" measure="" data-ui="groups" :bare="bare" :scene="scene">
             <template #aside><slot name="aside" /></template>
             <slot />
         </AppScreen>`,
@@ -268,22 +269,25 @@ export const GroupView = {
     components: { Frame, Field, Icon, Modal, PausedNote, PlanPanel, PlanSheet },
     props: { id: { type: String, required: true } },
     data: () => ({ offer: null, planRefused: [], justMade: false, settingRehearsal: false, rehearsalDate: '', rehearsalWeekly: true, rehearsalError: null, asking: false, tracks: { piece: '', composer: '', voicing: '', note: '', rights: '' }, scores: [], requests: null, tracksErrors: null, tracksError: null, tracksSent: false, directorImport: null, group: null, failed: null, link: null, inviting: false, sharing: false, songs: [], pick: '', busy: false, editing: null, starting: null, renaming: false, newName: '', renameError: null, templates: {} }),
-    setup: () => ({ account, STATUS, RIGHTS, SCORE_ACCEPT, SCORE_FILES, REQUEST_STATUS, templatePartName, formatDate, navigate, paint, PART_COLORS, songTitle }),
+    setup: () => ({ account, STATUS, RIGHTS, SCORE_ACCEPT, SCORE_FILES, REQUEST_STATUS, templatePartName, formatDate, navigate, paint, paintInk, initials, PART_COLORS, songTitle }),
     template: `
-        <Frame :title="group?.name ?? t('groups.title')" back="/groups" title-is-content>
+        <Frame :title="group?.name ?? t('groups.title')" back="/groups" title-is-content :bare="!!group" :scene="group ? 'dusk' : ''">
             <p v-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
             <p v-else-if="!group" class="text-muted" role="status">{{ t('create.loading') }}</p>
-            <div v-else class="space-y-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[900px]:items-start min-[900px]:gap-x-8 min-[900px]:gap-y-8 min-[900px]:space-y-0">
+            <div v-else class="space-y-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[900px]:items-start min-[900px]:gap-x-8 min-[900px]:gap-y-8 min-[900px]:space-y-0" data-pa-group>
                 <!-- Paused (its leader's Plus ended; docs/pricing-plan.md, top): one calm note for everyone, the way back to
                      Plus for the leader only; nothing to buy for a member. Listening and their takes stay; nothing new. -->
                 <PausedNote v-if="paused" class="min-[900px]:col-span-2" :title="t('groups.paused.title')" :text="director ? t('groups.paused.leader') : t('groups.paused.member', { name: group.director.name })" :action="director ? t('groups.paused.action') : ''" from="group_start" />
                 <!-- Invite singers sits by the count, not in the header, so a group's name keeps the width (a long one ran under it in the game skin). -->
-                <div class="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[900px]:col-span-2">
-                    <p class="text-muted">{{ director ? t('groups.youDirectCount', { count: singers.length }) : t('groups.directedBy', { name: group.director.name }) + ' · ' + t('groups.memberCount', { count: group.memberCount }) }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 min-[900px]:col-span-2" data-group-head>
+                    <div class="min-w-0 flex-1 basis-60">
+                    <h1 class="t-title-lg break-words text-cream" translate="no">{{ group.name }}</h1>
+                    <p class="mt-1 text-muted">{{ director ? t('groups.youDirectCount', { count: singers.length }) : t('groups.directedBy', { name: group.director.name }) + ' · ' + t('groups.memberCount', { count: group.memberCount }) }}</p>
+                    </div>
                     <!-- A paused choir (no plan after its trial): a member sees the group, its songs and their part, and one calm line; nothing to buy. -->
                     <p v-if="planAsk" class="basis-full text-cream" data-plan-ask>{{ t('groups.plan.ask', { name: group.director.name }) }}</p>
                     <p v-if="noPartYet && !paused" class="basis-full text-cream" data-no-part-yet>{{ t('groups.noPartYet', { name: group.director.name }) }}</p>
-                    <button v-if="director && !paused && !justMade" type="button" class="btn-sm" :class="group.songs.length ? 'btn-primary' : 'btn-secondary'" :aria-expanded="inviting ? 'true' : 'false'" aria-controls="group-link" data-invite @click="invite">{{ t('groups.invite') }}</button>
+                    <button v-if="director && !paused && !justMade" type="button" :class="group.songs.length ? 'btn-primary' : 'btn-secondary'" :aria-expanded="inviting ? 'true' : 'false'" aria-controls="group-link" data-invite @click="invite"><Icon name="plus" :size="16" />{{ t('groups.invite') }}</button>
                     <!-- The next rehearsal, when the director has set one (nothing at all otherwise): information, never a nag. -->
                     <p v-if="rehearsalLine" class="basis-full text-cream" data-rehearsal>{{ rehearsalLine }}</p>
                 </div>
@@ -316,15 +320,15 @@ export const GroupView = {
                         <button v-if="director && !paused" type="button" class="btn-sm" :class="group.songs.length || justMade ? 'btn-secondary' : 'btn-primary'" data-share-song @click="openShare"><Icon name="plus" :size="16" /> {{ t('groups.shareSong') }}</button>
                     </div>
                     <p v-if="!group.songs.length" class="text-muted">{{ director ? t('groups.noSongsDirector') : t('groups.noSongs') }}</p>
-                    <ul class="space-y-3">
-                        <li v-for="song in group.songs" :key="song.templateId" class="card space-y-4 p-4 md:p-5">
+                    <ul v-if="group.songs.length" class="space-y-3" data-group-songs>
+                        <li v-for="song in group.songs" :key="song.templateId" class="space-y-4">
                             <!-- The title and its line take the card's width; on a phone the buttons go under them, full width (beside them they squeezed the title to a word a line). -->
                             <div class="flex flex-col gap-3 sm:flex-row sm:items-start" data-group-song>
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-[17px] font-semibold text-cream" translate="no">{{ songTitle({ id: song.templateId, title: song.title }) }}</p>
+                                    <p class="flex items-center gap-3 text-[17px] font-semibold text-cream" data-song-name><span translate="no">{{ songTitle({ id: song.templateId, title: song.title }) }}</span><span v-if="partsOf(song).length" class="pa-marks" aria-hidden="true"><i v-for="(p, i) in partsOf(song).slice(0, 8)" :key="p.key" :data-covered="coverOf(song, p.key).length ? '' : null" :style="{ '--v': paint(p.color ?? PART_COLORS[i % PART_COLORS.length]) }"></i></span></p>
                                     <p v-if="director && !anyAssigned(song)" class="text-sm text-warn">{{ t('groups.nobodyYet') }}</p>
                                     <!-- Assigning a choir song by song is one dropdown per singer: the parts they have in the group's last song, in one tap. -->
-                                    <button v-if="director && copyPlan(song).length && (editing === song.templateId || !anyAssigned(song))" type="button" class="btn-secondary btn-sm mt-2 h-auto max-w-full whitespace-normal py-2 text-start" :disabled="busy" data-same-parts @click="copyParts(song)">{{ t('groups.sameParts', { title: copySource(song).title }) }}</button>
+                                    <button v-if="director && copyPlan(song).length && (editing === song.templateId || !anyAssigned(song))" type="button" class="btn-secondary btn-sm mt-2 h-auto max-w-full whitespace-normal py-2 text-start" :disabled="busy" data-same-parts @click="copyParts(song)"><Icon name="again" :size="16" class="shrink-0" /> {{ t('groups.sameParts', { title: copySource(song).title }) }}</button>
                                     <!-- Two lines (the whole-app UX review, item 11): who's covered, then how far they've got. -->
                                     <template v-else-if="director"><p class="text-sm text-subtle" data-song-cover>{{ summary(song).cover }}</p><p class="text-sm text-subtle" data-song-progress>{{ summary(song).progress }}</p></template>
                                     <p v-else-if="myPart(song)" class="text-sm text-cream" data-my-part>{{ t('groups.yourPart', { part: partName(song, myPart(song).partKey) }) }} · <span class="font-semibold" :class="STATUS[myPart(song).status]?.tone ?? STATUS.none.tone">{{ t(STATUS[myPart(song).status]?.label ?? STATUS.none.label) }}</span><span v-if="soon(myPart(song))" data-rehearsal-soon> · {{ soon(myPart(song)) }}</span></p>
@@ -338,11 +342,11 @@ export const GroupView = {
                             </div>
                             <!-- The part strip: each of the song's own parts, who covers it and how far they've got. -->
                             <ul v-if="partsOf(song).length" class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]" :aria-label="t('groups.whoSings')">
-                                <li v-for="(p, i) in partsOf(song)" :key="p.key" class="rounded-tile bg-(--fill) p-3 text-sm" :class="myPart(song)?.partKey === p.key ? 'ring-2 ring-cream' : ''" :data-mine="myPart(song)?.partKey === p.key ? '' : null">
+                                <li v-for="(p, i) in partsOf(song)" :key="p.key" class="rounded-tile bg-(--fill) p-3 text-sm" :class="myPart(song)?.partKey === p.key ? 'ring-2 ring-cream' : ''" :style="{ '--v': paint(p.color ?? PART_COLORS[i % PART_COLORS.length]), '--v-ink': paintInk(p.color ?? PART_COLORS[i % PART_COLORS.length]) }" data-part-tile :data-covered="coverOf(song, p.key).length ? '' : null" :data-mine="myPart(song)?.partKey === p.key ? '' : null">
                                     <span class="flex items-center gap-2 font-semibold text-cream"><span class="size-2.5 shrink-0 rounded-full" :style="{ background: paint(p.color ?? PART_COLORS[i % PART_COLORS.length]) }" aria-hidden="true"></span><span class="truncate">{{ templatePartName(p) }}</span></span>
                                     <span v-for="m in coverOf(song, p.key)" :key="m.id" class="mt-1.5 block">
                                         <span class="block truncate font-semibold text-cream"><span translate="no">{{ m.name }}</span><span v-if="m.id === account.me?.id" class="ms-1 font-normal text-muted">{{ t('together.you') }}</span></span>
-                                        <span class="block text-xs font-semibold" :class="STATUS[assignmentOf(m, song).status]?.tone ?? STATUS.none.tone">{{ t(STATUS[assignmentOf(m, song).status]?.label ?? STATUS.none.label) }}</span>
+                                        <span class="flex items-center gap-1.5 text-xs font-semibold" :class="STATUS[assignmentOf(m, song).status]?.tone ?? STATUS.none.tone" data-part-status><span v-if="assignmentOf(m, song).status === 'recorded'" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span><span v-else-if="assignmentOf(m, song).status === 'started'" class="pa-learning" aria-hidden="true"></span>{{ t(STATUS[assignmentOf(m, song).status]?.label ?? STATUS.none.label) }}</span>
                                     </span>
                                     <span v-if="!coverOf(song, p.key).length" class="mt-1.5 block text-muted">{{ t('groups.nobody') }}</span>
                                 </li>
@@ -370,13 +374,14 @@ export const GroupView = {
                 <!-- The songs the director sent us, newest first, with where each has got to; a delivered one is in the group, ready to open (the director's in-app note: no email). -->
                 <section v-if="director && requests?.length" class="space-y-3" aria-labelledby="group-requests" data-tracks-requests>
                     <h2 id="group-requests" class="t-section">{{ t('groups.tracks.requestsTitle') }}</h2>
-                    <ul class="card divide-y divide-line">
+                    <ul class="divide-y divide-line" data-group-list>
                         <li v-for="r in requests" :key="r.id" class="flex flex-wrap items-center gap-3 px-4 py-3" :data-tracks-request="r.status">
+                            <span class="pa-mark" :data-done="r.status === 'delivered' ? '' : null" aria-hidden="true"><Icon :name="r.status === 'delivered' ? 'check' : 'timing'" :size="18" /></span>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-semibold text-cream" translate="no">{{ r.piece }}</span>
                                 <span class="block text-sm" :class="r.status === 'delivered' ? 'font-semibold text-good' : 'text-muted'">{{ t(REQUEST_STATUS[r.status] ?? REQUEST_STATUS.received) }}</span>
                             </span>
-                            <button v-if="r.status === 'delivered' && r.song" type="button" class="btn-primary btn-sm" data-tracks-open @click="openRequest(r)">{{ t('groups.tracks.open') }}</button>
+                            <button v-if="r.status === 'delivered' && r.song" type="button" class="btn-secondary btn-sm" data-tracks-open @click="openRequest(r)">{{ t('groups.tracks.open') }}</button>
                         </li>
                     </ul>
                 </section>
@@ -390,15 +395,15 @@ export const GroupView = {
 
                 <section class="space-y-3" aria-labelledby="group-singers">
                     <h2 id="group-singers" class="t-section">{{ t('groups.membersTitle') }}</h2>
-                    <ul class="card divide-y divide-line">
+                    <ul class="divide-y divide-line" data-group-list>
                         <li v-for="m in members" :key="m.id" class="flex items-center gap-3 px-4 py-3">
                             <img v-if="m.avatarUrl" :src="m.avatarUrl" alt="" class="size-10 shrink-0 rounded-full object-cover" data-avatar />
-                            <span v-else class="bubble grid size-10 shrink-0 place-items-center font-bold" :class="m.role === 'director' ? '' : 'bubble-clear'" :style="m.role === 'director' ? { '--bubble': 'var(--color-part-1)', '--bubble-ink': 'var(--color-part-text-1)' } : { '--bubble-ink': 'var(--color-cream)' }" data-avatar aria-hidden="true">{{ m.name.slice(0, 1) }}</span>
+                            <span v-else class="bubble grid size-10 shrink-0 place-items-center font-bold" :style="discOf(m)" data-avatar aria-hidden="true">{{ initials(m.name) }}</span>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-semibold text-cream"><span translate="no">{{ m.name }}</span><span v-if="m.id === account.me?.id" class="ms-1 font-normal text-muted">{{ t('together.you') }}</span></span>
                                 <span class="block text-sm text-subtle">{{ aboutMember(m) }}</span>
                             </span>
-                            <span v-if="m.role === 'director'" class="chip-tag">{{ t('groups.director') }}</span>
+                            <span v-if="m.role === 'director'" class="chip-tag" data-director-tag>{{ t('groups.director') }}</span>
                             <button v-else-if="director" type="button" class="btn-secondary btn-sm" @click="remove(m)">{{ t('together.remove') }}</button>
                         </li>
                     </ul>
@@ -406,7 +411,7 @@ export const GroupView = {
 
                 <section class="space-y-3" aria-labelledby="group-group">
                     <h2 id="group-group" class="t-section">{{ t('groups.groupTitle') }}</h2>
-                    <div class="card divide-y divide-line">
+                    <div class="divide-y divide-line" data-group-list>
                         <button v-if="director" type="button" class="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-start font-semibold text-cream hover:bg-raised/60" @click="rename">{{ t('groups.renameRow') }} <Icon name="chevron" :size="18" class="-rotate-90 text-muted rtl:rotate-90" /></button>
                         <!-- The next rehearsal: tucked in here, never a step in starting a group (the coordinator, 2026-11-08). -->
                         <button v-if="director" type="button" class="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-start font-semibold text-cream hover:bg-raised/60" data-rehearsal-row @click="openRehearsal">{{ t('groups.rehearsal.row') }} <span class="ms-auto text-sm font-normal text-muted">{{ rehearsalNext ? shortDate(rehearsalNext) : t('groups.rehearsal.notSet') }}</span><Icon name="chevron" :size="18" class="-rotate-90 text-muted rtl:rotate-90" /></button>
@@ -754,6 +759,16 @@ export const GroupView = {
             const assigned = this.singers.filter((m) => this.assignmentOf(m, song)).length;
             if (song.sinceRehearsal && previous && assigned) progress.push(t('groups.rehearsal.since', { started: song.sinceRehearsal.started, count: assigned, date: this.shortDate(previous) }));
             return { cover: cover.join(' · '), progress: progress.join(' · ') };
+        },
+        /** A singer's disc in the tint of the part they sing first; plain paper for anyone with none yet. */
+        discOf(member) {
+            const a = member.assignments?.[0];
+            const song = a && this.group.songs.find((s) => s.templateId === a.templateId);
+            const parts = song ? this.partsOf(song) : [];
+            const i = parts.findIndex((p) => p.key === a?.partKey);
+            if (i < 0) return { '--bubble': 'var(--color-raised)', '--bubble-ink': 'var(--color-cream)' };
+            const color = parts[i].color ?? PART_COLORS[i % PART_COLORS.length];
+            return { '--bubble': `color-mix(in srgb, ${paint(color)} 16%, var(--color-panel))`, '--bubble-ink': paintInk(color) };
         },
         /** Under a singer's name: their parts and when they last worked on one, or when they joined. */
         aboutMember(m) {

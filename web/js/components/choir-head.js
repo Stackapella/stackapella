@@ -32,8 +32,8 @@ export const ChoirHead = {
     },
     template: `
         <div class="flex items-center gap-3.5" data-choir-head :data-choir-head-step="done ? 'done' : step">
-            <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn :aria-label="t('common.back')" @click="$emit('back')"><Icon name="back" :size="20" /></button>
+            <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn data-pa-back :aria-label="t('common.back')" @click="$emit('back')"><Icon name="back" :size="20" /><span class="hidden">{{ t('common.back') }}</span></button>
             <span class="grid flex-1 grid-cols-3 gap-1.5" aria-hidden="true"><span v-for="i in CHOIR_STEPS" :key="i" class="h-1 rounded-sm" :class="bar(i)" :data-bar="done || i < step ? 'done' : i === step ? 'now' : 'ahead'"></span></span>
-            <p class="shrink-0 text-sm text-subtle tabular-nums">{{ of }}</p>
+            <p class="flex shrink-0 items-center gap-2 text-sm text-subtle tabular-nums" data-choir-of><span v-if="done" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span>{{ of }}</p>
         </div>`,
 };

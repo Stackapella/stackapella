@@ -84,7 +84,7 @@ export function weekOnePick({ stopped = false, phrases = false, song = false, da
 /**
  * Home v2's plan for today (home-v2-spec.md section 2): its steps in order and which holds the one primary. `pick`: the
  * Today line's case (onePick or weekOnePick) or null; `lessonDone`: a lesson finished today; `pickDone`: the pick's own
- * record says done today; `finished`: no lesson waits; `director`: Your choir leads, so nothing here is primary.
+ * record says done today; `finished`: no lesson waits; `director`: something else holds the page's one primary (your first song under way), so nothing here does.
  * Step 1 is the lesson and Step 2 the pick; back after days away (gap) the workout comes first. resume and stuck are
  * the lesson itself, so they ride inside its step (`carried`) and the plan is one step. The primary is the first step
  * not done today; both done, the lesson's (Next lesson). Pure.

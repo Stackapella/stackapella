@@ -8,6 +8,7 @@
 import { formatNumber, t } from '../i18n.js';
 import { Switch } from './controls.js';
 import { Icon } from './icon.js';
+import { PartBadge } from './painted.js';
 import { AiVoiceLabel } from '../ai-voices.js';
 import { MicLevel } from './sing/frame.js';
 import { dismissToast, toasts } from './ui.js';
@@ -31,9 +32,9 @@ export const SetupChoices = {
     },
     template: `
         <!-- Compact (the transport, 53.png): each a chip with a small switch in it, on in the accent. -->
-        <div v-if="compact" class="flex flex-wrap gap-2">
+        <div v-if="compact" class="flex flex-wrap gap-2" data-setup-chips>
             <button v-for="c in chips" :key="c.key" type="button" role="switch" :aria-checked="c.on ? 'true' : 'false'" class="tap-44 flex items-center gap-2 rounded-full border border-edge bg-raised py-1.5 pe-3 ps-1.5 text-sm font-semibold transition hover:bg-raised" :class="c.on ? 'text-cream' : 'text-muted'" @click="c.flip()">
-                <span class="relative h-4 w-7 shrink-0 rounded-full transition" :class="c.on ? 'bg-accent' : 'bg-line'" aria-hidden="true"><span class="absolute top-0.5 size-3 rounded-full bg-cream transition-[inset-inline-start]" :style="{ insetInlineStart: c.on ? '0.875rem' : '0.125rem' }"></span></span>{{ c.label }}
+                <span class="switch-track" :class="c.on ? 'is-on' : ''" aria-hidden="true"><span class="switch-knob"></span></span>{{ c.label }}
             </button>
         </div>
         <div v-else class="space-y-3">
@@ -60,10 +61,11 @@ let rows = 0;
  * controls shown when it's open in the `open` slot; the row draws its own playhead.
  */
 export const VoiceRow = {
-    components: { AiVoiceLabel, Icon },
+    components: { AiVoiceLabel, Icon, PartBadge },
     props: {
         name: { type: String, required: true },
         letter: { type: String, required: true },
+        voice: { type: String, default: null }, // which of a song's parts it is ('soprano2'), for its badge
         color: { type: String, required: true },
         // Hillel's 85.png: one line under the name, in plain words ("Your take · 1 hour ago", "Guide · up next").
         status: { type: Object, default: null }, // { text, tone: 'take' | 'guide' | 'rec', ai: an AI voice sings it (its tag leads) }
@@ -85,17 +87,17 @@ export const VoiceRow = {
     emits: ['toggle', 'solo', 'mute', 'volume', 'pan', 'seek', 'pick'],
     data: () => ({ nameId: `voice-${++rows}` }),
     template: `
-        <section class="flex flex-col rounded-2xl border bg-raised/30 p-2 transition md:flex-row md:items-stretch md:gap-3" :class="recording ? 'border-record ring-2 ring-record/40' : picked ? 'border-record ring-2 ring-record/25' : open ? 'border-cream/30 bg-raised/60' : 'border-line'" :aria-labelledby="nameId" data-track>
+        <section class="flex flex-col rounded-2xl border bg-raised/30 p-2 transition md:flex-row md:items-stretch md:gap-3" :class="recording ? 'border-record ring-2 ring-record/40' : picked ? 'border-record ring-2 ring-record/25' : open ? 'border-cream/30 bg-raised/60' : 'border-line'" :style="{ '--v': color, '--v-ink': paintInk(color), '--v-on': paintText(color) }" :aria-labelledby="nameId" data-track :data-armed-row="picked || recording ? '' : null">
             <!-- A container: Solo and Mute say their names wherever the row has room (Hillel), S and M only when it's narrow. -->
             <div class="@container flex flex-col justify-center gap-2 md:w-[352px] md:shrink-0">
                 <div class="flex items-center gap-2.5">
                     <!-- The armed ring (Hillel's studio redesign): tap to choose the track that records; red when it's armed. -->
-                    <button v-if="pickable" type="button" class="tap-44 grid size-8 shrink-0 place-items-center rounded-full border-2 transition" :class="picked ? 'border-record' : 'border-line hover:border-record/70'" :aria-pressed="picked ? 'true' : 'false'" :aria-label="t('studio.pickNamed', { name })" :title="t('studio.pickHint')" @click="$emit('pick')" data-pick>
+                    <button v-if="pickable" type="button" class="pa-arm tap-44 grid size-8 shrink-0 place-items-center rounded-full border-2 transition" :class="picked ? 'border-record' : 'border-line hover:border-record/70'" :aria-pressed="picked ? 'true' : 'false'" :aria-label="t('studio.pickNamed', { name })" :title="t('studio.pickHint')" @click="$emit('pick')" data-pick>
                         <span class="size-3.5 rounded-full transition" :class="picked ? 'bg-record' : 'bg-transparent'" aria-hidden="true"></span>
                     </button>
-                    <button type="button" class="flex min-w-0 flex-1 items-center gap-2 text-start" :aria-expanded="open" @click="$emit('toggle')">
-                        <span class="size-2.5 shrink-0 rounded-full" :style="{ background: color }" aria-hidden="true"></span>
-                        <span :id="nameId" class="truncate font-bold text-cream" translate="no" data-track-name>{{ name }}</span>
+                    <button type="button" class="tap-44 flex min-w-0 flex-1 items-center gap-2 text-start" :aria-expanded="open" @click="$emit('toggle')">
+                        <PartBadge :part="voice ?? name" />
+                        <span :id="nameId" class="pa-track-name truncate font-bold text-cream" translate="no" data-track-name>{{ name }}</span>
                         <span v-if="muted" class="shrink-0 text-xs text-muted">{{ t('studio.muted') }}</span>
                     </button>
                     <slot name="meter" />
@@ -103,7 +105,7 @@ export const VoiceRow = {
                     <button type="button" class="tap-44 grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1.5 text-xs font-bold transition @[19rem]:px-2.5" :class="muted ? 'bg-cream text-ink' : !audible ? 'border border-cream/60 bg-cream/25 text-cream' : 'bg-raised text-cream hover:bg-line'" :aria-pressed="muted" :aria-label="t('studio.muteNamed', { name })" :aria-describedby="!muted && !audible ? nameId + '-solo' : null" :data-implied-mute="!muted && !audible ? '' : null" data-mute @click="$emit('mute')"><span class="@[19rem]:hidden" aria-hidden="true">{{ t('studio.row.muteShort') }}</span><span class="hidden @[19rem]:inline" aria-hidden="true">{{ t('studio.row.mute') }}</span></button>
                     <span v-if="!muted && !audible" :id="nameId + '-solo'" class="sr-only">{{ t('studio.silentBySolo') }}</span>
                 </div>
-                <p v-if="status" class="-mt-1.5 truncate text-xs" :class="[pickable ? 'ps-[2.625rem]' : 'ps-5', status.tone === 'take' ? 'text-good' : status.tone === 'rec' ? 'text-record' : 'text-muted']" translate="no" data-status><template v-if="status.ai"><AiVoiceLabel tag class="align-middle" /> · </template>{{ status.text }}</p>
+                <p v-if="status" class="-mt-1.5 truncate text-xs" :class="[pickable ? 'pa-status-in' : 'pa-status-out', status.tone === 'take' ? 'text-good' : status.tone === 'rec' ? 'text-record' : 'text-muted']" translate="no" data-status><span v-if="status.tone === 'take'" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span><template v-if="status.ai"><AiVoiceLabel tag class="align-middle" /> · </template>{{ status.text }}</p>
             </div>
             <div class="flex min-w-0 flex-1 flex-col">
                 <!-- Time runs left to right in every language, as on a staff. -->
@@ -111,8 +113,8 @@ export const VoiceRow = {
                     <span v-for="at in bars" :key="at" class="pointer-events-none absolute inset-y-0 w-px bg-cream/10" :style="{ left: at + '%' }" aria-hidden="true"></span>
                     <slot name="lane" />
                     <!-- A guide's lane, dimmed (the Waveform's dim) and said: what plays until there's a take. -->
-                    <span v-if="guide && !recording" class="pointer-events-none absolute bottom-1 start-2 hidden text-[10px] md:block font-semibold uppercase tracking-[0.14em] text-muted" aria-hidden="true" data-guide-label>{{ t('studio.guideLabel') }}</span>
-                    <span v-if="picked && !recording" class="pointer-events-none absolute end-2 top-2 flex items-center gap-1.5 rounded-full bg-record px-2.5 py-1 text-[11px] font-bold text-record-label" data-ready><span class="size-1.5 rounded-full bg-record-label" aria-hidden="true"></span>{{ t('studio.armed') }}</span>
+                    <span v-if="guide && !recording" class="pointer-events-none absolute bottom-1 start-2 hidden text-[13px] md:block font-bold uppercase tracking-[0.14em] text-muted" aria-hidden="true" data-guide-label>{{ t('studio.guideLabel') }}</span>
+                    <span v-if="picked && !recording" class="pointer-events-none absolute end-2 top-2 flex items-center gap-1.5 rounded-full bg-record px-2.5 py-1 text-[13px] font-bold text-record-label" data-ready><span class="size-1.5 rounded-full bg-record-label" aria-hidden="true"></span>{{ t('studio.armed') }}</span>
                     <!-- A phone's playhead, per lane (wider screens draw one line across every track). -->
                     <span class="pointer-events-none absolute inset-y-0 w-0.5 md:hidden" :class="recording ? 'bg-record' : 'bg-cream'" :style="{ left: playhead + '%' }" aria-hidden="true"></span>
                 </div>
@@ -127,13 +129,18 @@ export const VoiceRow = {
 };
 
 /**
- * The parts' progress over the tracks (Hillel's 85.png): "Parts", one segment a part in its colour
- * once it has a take, and "2 of 4 recorded". `parts`: [{ id, color, recorded }].
+ * The parts' progress over the tracks (Hillel's designs, 2026-12-25): each part's letter in its color with a gold coin once
+ * it has a take, dashed until then (past six parts, one thin segment each), and "2 of 4 recorded". `parts`: [{ id, name, voice, color, recorded }].
  */
 export const PartsProgress = {
+    components: { Icon, PartBadge },
     props: { parts: { type: Array, required: true } },
     template: `
-        <div data-parts-progress>
+        <div v-if="parts.length <= 6" class="flex items-center justify-between gap-3" data-parts-progress>
+            <span class="flex gap-2.5" aria-hidden="true"><span v-for="p in parts" :key="p.id" class="pa-got" :data-recorded="p.recorded ? '' : null" :style="{ '--v': p.color, '--v-ink': paintInk(p.color), '--v-on': paintText(p.color) }"><PartBadge :part="p.voice ?? p.name" /><span v-if="p.recorded" class="pa-coin"><Icon name="check" :size="9" /></span></span></span>
+            <span class="text-[15px] font-bold tabular-nums text-cream">{{ t('studio.progress.recorded', { done, total: parts.length }) }}</span>
+        </div>
+        <div v-else data-parts-progress>
             <p data-ui="facts" class="flex items-baseline justify-between gap-3 text-xs text-muted"><span>{{ t('studio.progress.label') }}</span><span class="tabular-nums">{{ t('studio.progress.recorded', { done, total: parts.length }) }}</span></p>
             <div class="mt-1.5 flex gap-1" aria-hidden="true"><span v-for="p in parts" :key="p.id" class="h-1 flex-1 rounded-full" :style="{ background: p.recorded ? p.color : 'var(--fill-2)' }"></span></div>
         </div>`,

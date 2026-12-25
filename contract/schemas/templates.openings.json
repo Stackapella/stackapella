@@ -1,0 +1,82 @@
+{
+    "$id": "templates.openings.json",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "data"
+    ],
+    "properties": {
+        "data": {
+            "type": "array",
+            "description": "One for each song asked for that has an opening for this caller, in no promised order: go by id.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "version",
+                    "tune",
+                    "beats",
+                    "parts"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The song, as templates.catalogue names it."
+                    },
+                    "version": {
+                        "type": "integer",
+                        "description": "The song's current version, the catalogue's: an answer may be kept by id and version."
+                    },
+                    "tune": {
+                        "type": "string",
+                        "description": "The key of the part with the tune."
+                    },
+                    "beats": {
+                        "type": "number",
+                        "description": "The opening's length in beats, from the tune's first note to the end of the last one shown."
+                    },
+                    "parts": {
+                        "type": "array",
+                        "description": "Every part, in the song's order.",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "key",
+                                "notes"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "enum": [
+                                        "soprano",
+                                        "alto",
+                                        "tenor",
+                                        "bass",
+                                        "lead",
+                                        "baritone"
+                                    ]
+                                },
+                                "notes": {
+                                    "type": "array",
+                                    "description": "In time order, each `[start, length, pitch, word]`: beats from the tune's first note, a MIDI number, and the syllable as written (a trailing \"-\" where the word goes on) or null. Empty when the part isn't in yet.",
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": [
+                                                "number",
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -163,6 +163,42 @@ final class Catalogue
         return Cache::remember($key.'@'.(string) config('app.build'), now()->addDay(), $build);
     }
 
+    /**
+     * self::kept() for several keys with one read of the cache: `$build` gets the keys not kept yet and answers a value for
+     * each.
+     *
+     * @template T
+     *
+     * @param  list<string>  $keys
+     * @param  \Closure(list<string>): array<string, T>  $build
+     * @return array<string, T>
+     */
+    public static function keptMany(array $keys, \Closure $build): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+        if (app()->isLocal() && (string) config('app.build') === '') {
+            return $build($keys);
+        }
+
+        $suffix = '@'.(string) config('app.build');
+        $found = [];
+        foreach (Cache::many(array_map(static fn (string $key): string => $key.$suffix, $keys)) as $key => $value) {
+            if ($value !== null) {
+                $found[substr((string) $key, 0, -strlen($suffix))] = $value;
+            }
+        }
+        $missing = array_values(array_diff($keys, array_keys($found)));
+        if ($missing === []) {
+            return $found;
+        }
+        $built = $build($missing);
+        Cache::putMany(collect($built)->mapWithKeys(static fn (mixed $value, string $key): array => [$key.$suffix => $value])->all(), now()->addDay());
+
+        return [...$found, ...$built];
+    }
+
     /** What self::open() and self::songs() are made of, in one cheap row: which versions are current (a version never changes), reviewed and live. Once a request. */
     public function fingerprint(): string
     {

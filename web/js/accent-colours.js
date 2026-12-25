@@ -14,7 +14,7 @@ export const ACCENT_COLOURS = {
         "rose": "#fb78b0"
     },
     "warm-light": {
-        "own": "#b2357a",
+        "own": "#5a3ec8",
         "coral": "#bd3b26",
         "amber": "#925d0b",
         "green": "#037a2f",
@@ -69,7 +69,7 @@ export const ACCENT_COLOURS = {
         "rose": "#b53874"
     },
     "stage-dark": {
-        "own": "#ff79da",
+        "own": "#b3a5ff",
         "coral": "#fd826a",
         "amber": "#e69825",
         "green": "#58c66e",
@@ -80,7 +80,7 @@ export const ACCENT_COLOURS = {
         "rose": "#fb78b0"
     },
     "stage-light": {
-        "own": "#950183",
+        "own": "#5a3ec8",
         "coral": "#ba3822",
         "amber": "#8f5a04",
         "green": "#09762e",
@@ -98,7 +98,7 @@ export const SURFACES = {
         "raised": "#2a221d",
         "line": "#352c26",
         "cream": "#f4eee6",
-        "muted": "#a1968b"
+        "muted": "#b6aca2"
     },
     "warm-light": {
         "ink": "#faf5ee",
@@ -106,7 +106,7 @@ export const SURFACES = {
         "raised": "#f1e9de",
         "line": "#e0d5c6",
         "cream": "#211a15",
-        "muted": "#685d53"
+        "muted": "#564c44"
     },
     "midnight-dark": {
         "ink": "#0d1220",
@@ -114,7 +114,7 @@ export const SURFACES = {
         "raised": "#1d263c",
         "line": "#2a3550",
         "cream": "#eef2fb",
-        "muted": "#97a3bd"
+        "muted": "#adb7cc"
     },
     "midnight-light": {
         "ink": "#f1f5fb",
@@ -122,7 +122,7 @@ export const SURFACES = {
         "raised": "#e4ebf5",
         "line": "#d0d9e8",
         "cream": "#111a2e",
-        "muted": "#536079"
+        "muted": "#424e66"
     },
     "graphite-dark": {
         "ink": "#151617",
@@ -130,7 +130,7 @@ export const SURFACES = {
         "raised": "#27292c",
         "line": "#34363a",
         "cream": "#f1f1ef",
-        "muted": "#a0a2a6"
+        "muted": "#b4b6b8"
     },
     "graphite-light": {
         "ink": "#f3f3f1",
@@ -138,7 +138,7 @@ export const SURFACES = {
         "raised": "#e8e8e5",
         "line": "#d5d5d1",
         "cream": "#17181a",
-        "muted": "#5a5c60"
+        "muted": "#494b4e"
     },
     "stage-dark": {
         "ink": "#000000",

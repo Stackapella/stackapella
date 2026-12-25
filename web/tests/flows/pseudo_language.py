@@ -55,7 +55,7 @@ def journey(f):
     f.go("/tests/seed.html?title=Pseudo", "location.pathname.startsWith('/p/')")
     f.go(f.js("location.pathname") + "?lang=pseudo", "document.querySelectorAll('canvas').length > 3")
     check(f, "studio")
-    f.js("document.querySelector('#song-name').nextElementSibling.click()")
+    f.song_settings()
     f.wait("document.querySelector('[role=dialog]')", what="project settings")
     check(f, "settings")
     close_dialog(f)

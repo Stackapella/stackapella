@@ -38,7 +38,7 @@ import { WelcomeBack } from '../components/welcome-back.js';
 import { welcomeBackOn } from '../welcome-back.js';
 import { songLeads, songThread } from '../song-thread.js';
 import { yourSongOn } from '../your-song-on.js';
-import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip } from '../components/home.js';
+import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip, welcomeBefore } from '../components/home.js';
 import { HomeExplore } from '../components/home-explore.js';
 import { onePathOn } from '../one-path-on.js';
 import { YourChoir, directed } from '../components/director-choir.js';
@@ -81,6 +81,7 @@ import { teams } from '../teams.js';
 import { countVoice, voicelessParts } from '../be-the-voice.js';
 import { sungYet } from '../first-song.js';
 import { flyCardShown } from '../fly-song.js';
+import { PaintedBand } from '../components/painted.js';
 import { FlyCard } from '../components/fly-card.js'; // on Home's first screen, so it comes with the view
 
 const DIFFICULTY = { beginner: tk('templates.difficulty.beginner'), intermediate: tk('templates.difficulty.intermediate'), advanced: tk('templates.difficulty.advanced') };
@@ -129,17 +130,18 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { ArcadeRetired, FlyCard, WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
+    components: { ArcadeRetired, FlyCard, PaintedBand, WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ saysKey, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale }),
-    data: () => ({ retired: retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
+    data: () => ({ retired: retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, welcomed: welcomeBefore(), storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
-        <div class="min-h-dvh">
+        <div class="relative min-h-dvh" data-pa-home :data-pa-first="welcomeLeads ? '' : null">
+            <PaintedBand :scene="welcomeLeads ? 'morning' : learning.loaded ? 'golden' : ''" />
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
-            <header class="app-wrap app-top justify-between">
+            <header class="app-wrap app-top relative justify-between" data-pa-top>
                 <!-- The logo goes to the website, in the app's language (Hillel, 2026-11-26: "remove '< Stackapella website' from
                      top of app, users can just click the app logo"); this page is the home. -->
                 <div class="flex min-w-0 items-center gap-1 sm:gap-3">
-                <a :href="siteHomeUrl(locale.lang)" class="-m-2 flex shrink-0 rounded-xl p-2" :aria-label="t('home.siteHome')" data-logo-site><Logo /></a>
+                <a :href="siteHomeUrl(locale.lang)" class="-m-2 flex shrink-0 rounded-xl p-2" :aria-label="t('home.siteHome')" data-logo-site><Logo :size="36" /></a>
                 </div>
                 <div class="flex min-w-0 items-center gap-2 sm:gap-3">
                 <ThemeSwitch v-if="account.loaded" />
@@ -164,7 +166,7 @@ export const ProjectsView = {
             <!-- The content on the same row as the bar and the site's header (app-wrap, in px), so the logo, the controls and
                  the cards share their edges at any width and any browser text size (Hillel, 2026-11-09: "the whole header is
                  narrower"; a 72rem column grew past the 1200 px bar with Chrome's text set larger). -->
-            <div class="app-wrap pb-16 pt-4">
+            <div class="app-wrap relative pb-16 pt-4">
 
                         <!-- Hillel's Home design: the course card, the workout and your songs share one width, so their edges line up. -->
             <div class="mt-2 space-y-5">
@@ -189,11 +191,11 @@ export const ProjectsView = {
                 <!-- Over the lead when there's no plan; with the plan it's the chip in the plan's header row (option B, 2026-12-20). -->
                 <WelcomeBack v-if="learning.loaded && welcomeBackOn() && !homeToday.planShown && !onPath" />
                 <!-- Your first song under way leads, over the plan (docs/first-song-plan.md). -->
-                <HomeSong :quiet="directs || !!cameFor" />
+                <HomeSong :quiet="!!cameFor" />
                 <!-- One path past week one (js/one-path.js, behind its switch): the six weeks are Home's one lead card, in the plan's
                      place, with This week and Your voice in its grid as the plan has them. -->
-                <OnePathHome v-if="onPath" :quiet="directs"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template><template #word><WelcomeBack v-if="learning.loaded && welcomeBackOn()" chip /></template></OnePathHome>
-                <HomeLead v-else :compact="order.compactCourse" :slim="!!cameFor" :quiet="directs || songLeads()" :song-first="songLeads()">
+                <OnePathHome v-if="onPath"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template><template #word><WelcomeBack v-if="learning.loaded && welcomeBackOn()" chip /></template></OnePathHome>
+                <HomeLead v-else :compact="order.compactCourse" :slim="!!cameFor" :quiet="songLeads()" :song-first="songLeads()">
                     <template #word><WelcomeBack v-if="learning.loaded && welcomeBackOn() && homeToday.planShown" chip /></template>
                     <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
                     <template #week><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></template>
@@ -590,6 +592,8 @@ export const ProjectsView = {
             const songs = projects.all.filter((p) => p.recorded && !p.course && !p.beta && !p.deleted);
             return { songs: songs.length, takes: songs.reduce((sum, p) => sum + (p.recordedCount ?? 0), 0) };
         },
+        /** The first visit's Home, from its first frame where this device had it last (components/home.js). */
+        welcomeLeads: (vm) => (learning.loaded ? !vm.courseStarted : vm.welcomed),
         courseStarted: () => Object.keys(learning.progress.lessons).length > 0 || !!learning.progress.startedAt,
         /** One path leads Home (js/one-path.js): its offer, a day of it, or week 6's end; never for someone who came for a song. */
         onPath() {

@@ -47,8 +47,9 @@ def journey(f):
         assert dressed["markIsSvgBox"], "the mark isn't the name's previous sibling any more"
         assert dressed["mark"] == plain["mark"] and dressed["word"] == plain["word"], f"the hat moved the logo: {dressed} against {plain}"
         hat, mark = dressed["hat"], dressed["mark"]
-        # The site's box (.s-brand > .s-hat): 9 px out and 12 px above the 30 px mark's top-left, 39 by 42.
-        want = [mark[0] - 9, mark[1] - 12, 39, 42]
+        # The site's box (.s-brand > .s-hat: 9 px out and 12 px above a 30 px mark's top-left, 39 by 42), at this mark's size.
+        k = mark[2] / 30
+        want = [mark[0] - 9 * k, mark[1] - 12 * k, 39 * k, 42 * k]
         assert all(abs(a - b) <= 1 for a, b in zip(hat, want)), f"the hat isn't in the site's box: {hat}, want {want}"
         # The site's own drawing of it.
         drawing = "/icons/santa-hat.svg"

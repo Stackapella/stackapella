@@ -15,6 +15,7 @@ import { chooseLanguage, coverage, formatDate, formatNumber, formatWait, locale,
 import { chooseNaming, naming, NAMINGS, namingSample, nameNote, noteNames } from '../note-names.js';
 import { RangeDialog } from '../components/dialogs.js';
 import { navigate } from '../router.js';
+import { initials } from '../initials.js';
 import { account, loadAccount, loadAuthConfig, providerSignIn, selfHosted, signOut } from '../stores/account.js';
 import { Field, Notice, StatusChip } from '../components/form.js';
 import { AppScreen } from '../components/page.js';
@@ -133,18 +134,21 @@ export const SettingsView = {
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, rewards, setRewards }),
+    setup: () => ({ initials, badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, rewards, setRewards }),
     template: `
-        <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink">
+        <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink" bare scene="sky" data-pa-settings>
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
             <template #aside><ThemeSwitch /></template>
-                <div class="mt-4 flex gap-8 md:mt-6">
+                <div class="mt-4 flex flex-col gap-6 md:mt-6 md:flex-row md:gap-8">
                     <!-- The sections (87.png): on a wide screen, beside them; the one in view marked -->
-                    <nav v-if="account.me && profile" class="sticky top-6 hidden w-56 shrink-0 self-start md:block" :aria-label="t('settings.title')">
+                    <div class="shrink-0 self-start md:sticky md:top-6 md:w-56" data-settings-side>
+                    <h1 class="t-title-lg text-cream">{{ t('settings.title') }}</h1>
+                    <nav v-if="account.me && profile" class="mt-4 hidden md:block" :aria-label="t('settings.title')">
                         <ul class="space-y-1">
                             <li v-for="key in navSections" :key="key"><a :href="'#' + key" class="block rounded-xl px-3 py-2 text-sm font-semibold transition" :class="section === key ? 'bg-raised text-cream' : 'text-muted hover:text-cream'" :aria-current="section === key ? 'true' : null" @click.prevent="jump(key)">{{ t(SECTION_WORDS[key]) }}</a></li>
                         </ul>
                     </nav>
+                    </div>
                     <!-- From 900 px the sections fill the row beside their nav (Hillel's width design), not a column with the right
                          left empty; below it, as before. -->
                     <div class="flex min-w-0 max-w-2xl flex-1 flex-col gap-8 min-[900px]:max-w-none" data-settings-sections>
@@ -286,7 +290,7 @@ export const SettingsView = {
                         <div class="flex items-center gap-4">
                             <!-- A photo that won't load (offline, or gone from the store) shows the letter, as Home does. -->
                             <img v-if="account.me.avatarUrl && avatarFailed !== account.me.avatarUrl" :src="account.me.avatarUrl" alt="" class="size-14 rounded-full object-cover" data-avatar @error="avatarFailed = account.me.avatarUrl" />
-                            <span v-else class="bubble bubble-lg grid size-14 place-items-center text-xl font-bold" style="--bubble: var(--color-part-1); --bubble-ink: var(--color-part-text-1)" aria-hidden="true" data-avatar>{{ (account.me.name || '?').slice(0, 1) }}</span>
+                            <span v-else class="bubble bubble-lg grid size-14 place-items-center text-xl font-bold" aria-hidden="true" data-avatar>{{ initials(account.me.name) }}</span>
                             <div class="min-w-0 space-y-1.5">
                                 <p class="truncate font-semibold text-cream" translate="no">{{ account.me.name }}</p>
                                 <div class="flex flex-wrap gap-2">
@@ -317,7 +321,7 @@ export const SettingsView = {
                         <p class="t-hint">{{ t('settings.profileNote') }}</p>
                         <Notice v-if="notice.profile" tone="bad">{{ notice.profile }}</Notice>
                         <!-- The worldwide boards (components/boards.js): 18 and over, saved at once -->
-                        <div class="divide-y divide-line rounded-2xl border border-line">
+                        <div class="divide-y divide-line rounded-2xl border border-line" data-profile-rows>
                             <!-- Hide profile (contract: account.update hideProfile): saved at once; it never stops sharing or recording. -->
                             <div class="py-2 pe-2 ps-4" data-hide-profile><Switch :on="!!account.me.hideProfile" :label="t('settings.hide.title')" :hint="t('settings.hide.hint')" :disabled="busy === 'hide'" @change="setHidden" /></div>
                             <!-- Show my Plus badge (docs/plus-value-plan.md, feature 11): on by default, saved at once; only for Plus, 18 and
@@ -335,7 +339,7 @@ export const SettingsView = {
                         <h3 id="account-heading" class="text-lg font-semibold text-cream">{{ t('settings.nav.account') }}</h3>
                         <div class="card divide-y divide-line overflow-hidden">
                             <div class="p-5" data-row="email">
-                                <div class="flex items-center justify-between gap-4">
+                                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                                     <div class="min-w-0"><p class="t-hint">{{ t('auth.email') }}</p><p class="truncate font-semibold text-cream" translate="no">{{ account.me.email }}</p></div>
                                     <button type="button" class="btn-secondary btn-sm" :aria-expanded="editing === 'email' ? 'true' : 'false'" @click="editing = editing === 'email' ? null : 'email'">{{ t('settings.change') }}</button>
                                 </div>
@@ -372,7 +376,7 @@ export const SettingsView = {
                                 <p class="t-hint">{{ t('settings.methods.title') }}</p>
                                 <ul class="mt-2 space-y-1">
                                     <li v-for="(label, method) in METHODS" :key="method" class="flex min-h-11 items-center justify-between gap-3">
-                                        <span class="flex items-center gap-2.5" :class="account.me.methods[method] ? 'font-semibold text-cream' : 'text-muted'"><span class="size-2 rounded-full" :class="account.me.methods[method] ? 'bg-good' : 'bg-line'" aria-hidden="true"></span>{{ t(label) }}<span class="sr-only"> · {{ account.me.methods[method] ? t('settings.methods.on') : t('settings.methods.off') }}</span></span>
+                                        <span class="flex items-center gap-2.5" :class="account.me.methods[method] ? 'font-semibold text-cream' : 'text-muted'"><span v-if="account.me.methods[method]" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span><span v-else class="pa-coin-off" aria-hidden="true"></span>{{ t(label) }}<span class="sr-only"> · {{ account.me.methods[method] ? t('settings.methods.on') : t('settings.methods.off') }}</span></span>
                                         <button v-if="account.me.methods[method]" type="button" class="btn-secondary btn-sm" :disabled="busy === 'methods'" @click="removeMethod(method)">{{ t('settings.methods.remove') }}</button>
                                         <button v-else-if="method !== 'password'" type="button" class="btn-secondary btn-sm" @click="addMethod(method)">{{ t('settings.methods.add') }}</button>
                                     </li>
@@ -400,11 +404,11 @@ export const SettingsView = {
                     <!-- Plan and storage: the songs as slots, the space as a bar -->
                     <section id="plan" class="scroll-mt-6 space-y-3" aria-labelledby="plan-heading">
                         <h3 id="plan-heading" class="text-lg font-semibold text-cream">{{ t('settings.nav.plan') }}</h3>
-                        <div class="card space-y-5 p-5">
+                        <div class="card pa-gold space-y-5 p-5">
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div class="min-w-0"><p class="font-semibold text-cream">{{ account.me.plan === 'plus' ? t('settings.plan.plusName') : t('settings.plan.freeName') }}</p><p class="text-sm text-muted">{{ selfHosted() ? t('settings.plan.included') : schoolUntil ? t('school.settings.plusUntil', { date: formatDate(schoolUntil) }) : account.me.plan === 'plus' ? t('settings.plan.plus') : t('settings.plan.freeLine') }}</p>
                                     <a v-if="config?.schools && account.me.plan !== 'plus' && !selfHosted()" href="/class" class="link mt-1 inline-flex min-h-6 items-center text-sm" data-have-code @click.prevent="navigate('/class')">{{ t('school.settings.haveCode') }}</a></div>
-                                <a v-if="!selfHosted() && !schoolUntil" href="/plus?from=settings" class="btn-sm shrink-0" :class="account.me.plan === 'plus' ? 'btn-secondary' : 'btn-primary'" @click.prevent="navigate('/plus?from=settings')">{{ account.me.plan === 'plus' ? t('plus.manage') : t('settings.plan.seePlus') }}</a>
+                                <a v-if="!selfHosted() && !schoolUntil" href="/plus?from=settings" class="btn-secondary btn-sm shrink-0" @click.prevent="navigate('/plus?from=settings')"><Icon v-if="account.me.plan !== 'plus'" name="starFilled" :size="16" class="pa-star" />{{ account.me.plan === 'plus' ? t('plus.manage') : t('settings.plan.seePlus') }}</a>
                             </div>
                             <!-- Try new features early (docs/plus-value-plan.md, feature 11): only while there's one to try, or to turn it off. -->
                             <EarlyAccessRow v-if="earlyOffered()" />
@@ -415,7 +419,7 @@ export const SettingsView = {
                                 <dl class="divide-y divide-line">
                                     <div v-for="row in freeRows" :key="row.key" class="flex min-h-11 flex-wrap items-center justify-between gap-x-4 py-2 text-sm" :data-free-row="row.key">
                                         <dt class="font-semibold text-cream">{{ row.label }}</dt>
-                                        <dd class="tabular-nums text-muted">{{ row.value }}</dd>
+                                        <dd class="tabular-nums text-muted"><span v-for="i in row.dots?.limit ?? 0" :key="i" class="pa-used" :data-on="i <= row.dots.used ? '' : null" aria-hidden="true"></span><span class="pa-used-words">{{ row.value }}</span></dd>
                                     </div>
                                 </dl>
                             </div>
@@ -575,18 +579,19 @@ export const SettingsView = {
             if (!a || account.me?.plan === 'plus' || selfHosted()) return [];
             // "1 of 3 used" (the UX check): says used, never left to be guessed.
             const of = (x) => t('settings.free.used', { used: x.used, limit: x.limit });
+            const dots = (x) => (x.limit <= 5 ? { used: x.used, limit: x.limit } : null); // each one drawn, a few at most
             const rows = [];
             if (a.tracks) {
                 const song = a.tracks.freeSong ? songTitle(catalogue.list.find((s) => s.id === a.tracks.freeSong) ?? { id: a.tracks.freeSong, title: a.tracks.freeSong }) : null;
                 rows.push({ key: 'tracks', label: t('settings.free.tracks'), value: song ? t('settings.free.tracksSong', { song }) : t('settings.free.tracksNone') });
             }
-            if (a.mixes?.limit != null) rows.push({ key: 'mixes', label: t('settings.free.mixes'), value: of(a.mixes) });
-            if (a.flightVideo?.limit != null) rows.push({ key: 'flightVideo', label: t('settings.free.flightVideo'), value: of(a.flightVideo) });
-            if (a.songs?.limit != null) rows.push({ key: 'songs', label: t('settings.free.songs'), value: of(a.songs) });
+            if (a.mixes?.limit != null) rows.push({ key: 'mixes', label: t('settings.free.mixes'), value: of(a.mixes), dots: dots(a.mixes) });
+            if (a.flightVideo?.limit != null) rows.push({ key: 'flightVideo', label: t('settings.free.flightVideo'), value: of(a.flightVideo), dots: dots(a.flightVideo) });
+            if (a.songs?.limit != null) rows.push({ key: 'songs', label: t('settings.free.songs'), value: of(a.songs), dots: dots(a.songs) });
             // Parts on your own songs, 2 on each (part_limit): an allowance per song, so no count of used.
             if (a.parts?.limit != null) rows.push({ key: 'parts', label: t('settings.free.parts'), value: t('settings.free.partsEach', { limit: formatNumber(a.parts.limit) }) });
             if (a.choir) rows.push({ key: 'choir', label: t('settings.free.choir'), value: a.choir.freeLeft > 0 ? t('settings.free.choirLeft', { count: a.choir.freeLeft }) : t('settings.free.choirUsed') });
-            if (a.privateSongs?.limit != null) rows.push({ key: 'private', label: t('settings.free.private'), value: of(a.privateSongs) });
+            if (a.privateSongs?.limit != null) rows.push({ key: 'private', label: t('settings.free.private'), value: of(a.privateSongs), dots: dots(a.privateSongs) });
             return rows;
         },
         songsLeftLine() {
@@ -758,14 +763,16 @@ export const SettingsView = {
                 this.restarting = false;
             }
         },
-        /** The sidebar marks the section nearest the top of the screen. */
+        /** The sidebar marks the first section on the screen, the end of the one before it left out. */
         watchSections() {
             this.sections?.disconnect();
+            const all = [...(this.$el.querySelectorAll?.('[data-section]') ?? [])];
+            const seen = new Set();
             this.sections = new IntersectionObserver((entries) => {
-                const seen = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-                if (seen) this.section = seen.target.id;
-            }, { rootMargin: '0px 0px -60% 0px' });
-            this.$el.querySelectorAll?.('[data-section]').forEach((el) => this.sections.observe(el));
+                for (const e of entries) seen[e.isIntersecting ? 'add' : 'delete'](e.target);
+                this.section = all.find((el) => seen.has(el))?.id ?? this.section;
+            }, { rootMargin: '-80px 0px -60% 0px' });
+            all.forEach((el) => this.sections.observe(el));
         },
         jump(key) {
             this.section = key;

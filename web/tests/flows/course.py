@@ -166,8 +166,8 @@ def journey(f):
     f.js(f"{AUDIO}.engine.setLoopback(true)")
     # The lane before anything is pressed: its notes spread across it (they once sat squashed in a
     # corner until Play redrew them).
-    f.wait("document.querySelector('[role=img] .absolute.flex')", what="the lane's notes")
-    spread = f.js("(() => { const lane = document.querySelector('[role=img] .absolute.flex').parentElement; const box = lane.getBoundingClientRect(); const right = Math.max(...[...lane.querySelectorAll('.absolute.flex')].map((n) => n.getBoundingClientRect().right)); return (right - box.left) / box.width; })()")
+    f.wait("document.querySelector('[role=img] [data-lane-note]')", what="the lane's notes")
+    spread = f.js("(() => { const lane = document.querySelector('[role=img] [data-lane-note]').parentElement; const box = lane.getBoundingClientRect(); const right = Math.max(...[...lane.querySelectorAll('[data-lane-note]')].map((n) => n.getBoundingClientRect().right)); return (right - box.left) / box.width; })()")
     assert spread > 0.8, f"the lane's notes are squashed: they reach {spread:.0%} across"
     f.shot("lane-first-load")
     f.click_t("course.tap.listen")
@@ -179,14 +179,15 @@ def journey(f):
     # sounds under you, onboarding review 2, 8): unanswered, each note plays a moment then goes quiet.
     f.js("new Promise((r) => setTimeout(r, 800))")
     assert not f.js("!!document.querySelector('[data-headphones]')"), "no headphones question in Wait for me"
-    # The Wait for me view (80.png): the note's pills, its bar, and no Stop.
-    f.wait("document.querySelector('[data-wait-lane]') && document.querySelector('[data-wait-pills]')", what="Wait for me's lane and pills")
+    # The Wait for me view (80.png): the note's lane, and no Stop.
+    f.wait("document.querySelector('[data-wait-lane]')", what="Wait for me's lane")
+    # This lesson waits on one note, named in its ring: the row of pills is for a line of notes (the painted app).
+    assert not f.js("!!document.querySelector('[data-wait-pills]')"), "a row of pills over one note"
     # Its line names the note's own sound, never an "ah" the guide doesn't sing (the courses lead's first-week read).
     assert "'ah'" not in f.js("document.querySelector('[data-wait-lane]').closest('section, main').innerText"), "Hum or sing 'ah' under an 'oo'"
     # The app's own note is the voice here, and it sounds for a beat at most: if the page is held up just then it's never
     # found, so it's heard again, as a singer would, until it is.
     f.run("window.hearAgain = setInterval(() => document.querySelector('[data-wait-hear]')?.click(), 3000)")
-    f.wait("document.querySelectorAll('[data-wait-pills] li svg').length >= 1", what="a note found (its pill ticked)")
     f.shot("wait-for-me")
     f.wait("document.querySelector('[data-wait-done]')", timeout=30, what="every note found")  # it ends by itself
     f.run("clearInterval(window.hearAgain)")
@@ -210,8 +211,8 @@ def journey(f):
     places = f.js("""(() => {
         const lane = document.querySelector('.lane-stage'); const box = lane.getBoundingClientRect();
         return [...lane.querySelectorAll(':scope > [data-lane-note]')].filter((e) => e.style.top).map((e) => {
-            const r = e.getBoundingClientRect();
-            return { gem: e.dataset.laneNote === 'sung', position: getComputedStyle(e).position, top: Math.round(r.top - box.top - parseFloat(e.style.top)), left: Math.round(r.left - box.left - parseFloat(e.style.left)), y: Math.round(r.top - box.top) };
+            const r = e.getBoundingClientRect(); const mid = e.matches('.pa-note-ring') ? r.height / 2 : 0; // a ring hangs on its row by its middle
+            return { gem: e.dataset.laneNote === 'sung', position: getComputedStyle(e).position, top: Math.round(r.top + mid - box.top - parseFloat(e.style.top)), left: Math.round(r.left - box.left - parseFloat(e.style.left)), y: Math.round(r.top - box.top) };
         });
     })()""")
     assert all(p["position"] == "absolute" and abs(p["top"]) <= 1 and abs(p["left"]) <= 1 for p in places), f"a note isn't where it's drawn: {places}"

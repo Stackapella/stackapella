@@ -65,11 +65,13 @@ def journey(f):
         const step = lesson.steps.find((s) => s.kind === 'play');
         step.exercise = seventh.exercise; step.text = seventh.text;""")
     f.wait("document.querySelector('main h1')?.textContent.includes('fa')", what="the held seventh's step")
+    # What the meter says is kept the moment it rings: on a busy machine the take is over, and the meter gone, by the time a picture is made.
+    f.run("window.__rang = ''; setInterval(() => { const ring = document.querySelector('[data-lesson-ring]'); if (ring?.dataset.ringState === 'ringing') window.__rang ||= ring.innerText; }, 50);")
     sing(f, pitch=57 + 5 - 0.31, beats=12)
     f.wait("document.querySelector('[data-lesson-ring]')", timeout=20, what="the ring meter on the held seventh")
-    f.wait("document.querySelector('[data-lesson-ring]')?.dataset.ringState === 'ringing'", timeout=10, what="the seventh ringing")
+    f.wait("window.__rang", timeout=20, what="the seventh ringing")
     f.shot("seventh")
-    words = f.js("document.querySelector('[data-lesson-ring]')?.innerText ?? ''")
+    words = f.js("window.__rang")
     assert "The seventh" in words and "31" in words and "E7" not in words, f"the seventh's pure target, no chord name: {words!r}"
 
 if __name__ == "__main__":

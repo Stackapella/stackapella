@@ -83,13 +83,13 @@ def journey(f):
             f.wait_text("Is the second voice singing a harmony")
             f.click_t("course.skip")
             f.wait_text("the lights fade")
-            f.wait("document.querySelector('canvas')", what="the fading lane")
+            f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the fading lane")
             picture(f, "improvising-fade-lane")
         if lesson == "imp-4-free":
             # Lights off: no bricks of yours on the lane, the tune faint, the rows still named.
             f.click_t("course.continue")
             f.wait_text("lights off")
-            f.wait("document.querySelector('canvas')", what="the lights-off lane")
+            f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the lights-off lane")
             picture(f, "improvising-lights-off")
 
     # Lesson 1's part above, over loopback: the tune sounds as a partner line, with the chords.
@@ -105,7 +105,7 @@ def journey(f):
     f.wait_text("Now the part above")
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
-    f.wait("document.querySelector('canvas')", what="the part above's lane")
+    f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the part above's lane")
     picture(f, "improvising-part-lane")
     f.click_t("course.tap.sing")
     f.click_t("headphones.on")

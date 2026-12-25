@@ -405,6 +405,12 @@ async function stateful(operation, params, body, cases, query = {}) {
             return respond(200, { data: { ...data, grant: 'phrase', voices: [], boards: false, freeUntil: null, template: firstPhrase({ ...data.template, id: params.id }) } });
         }
     }
+    // Only the example song's notes are here: any other song asked for is missing, as one the server withholds is.
+    if (operation === 'templates.openings') {
+        const { data } = await example('templates.show.200.json');
+        const { openingFrom } = await import('./opening.js');
+        return respond(200, { data: String(query?.songs ?? '').split(',').includes(data.template.id) ? [openingFrom(data.template)] : [] });
+    }
     if (operation === 'templates.catalogue') {
         // The examples' real voices live on a CDN the mock can't reach: they play a local fixture
         // (3 seconds of chirps, made as the server makes a guide) instead.

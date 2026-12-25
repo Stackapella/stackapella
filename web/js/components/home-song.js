@@ -12,7 +12,7 @@ import { t } from '../i18n.js';
 const SONG = 'Amazing Grace'; // i18n-ignore: the song's name, the same in every language
 
 export const HomeSong = {
-    props: { quiet: Boolean }, // something else is Home's one primary (a director's choir, what they came for)
+    props: { quiet: Boolean }, // something else is Home's one primary (what they came for)
     setup: () => ({ SONG, songThread, songLeads }),
     template: `
         <component :is="songThread.Card" v-if="songThread.song" :sung="songThread.song.sung" :song="songThread.song.title ?? SONG" v-bind="songThread.song.parts ? { parts: songThread.song.parts.map((p) => ({ ...p, color: paint(p.color) })), next: songThread.song.next, came: songThread.song.came ?? null } : {}" :quiet="quiet" @sing="sing" />

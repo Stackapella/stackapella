@@ -26,6 +26,7 @@ def theme(f):
 # What the page shows as <body> first arrives (before any of it can paint): the theme and the browser bar's colour.
 FIRST_PAINT = "new MutationObserver((_, o) => { if (document.body) { window.__firstPaint = [document.documentElement.dataset.theme, document.querySelector('meta[name=theme-color]')?.content]; o.disconnect(); } }).observe(document, { childList: true, subtree: true });"
 BAR = {"stage-dark": "#000000", "graphite-dark": "#151617", "warm-light": "#faf5ee"}  # theme-boot.js COLOURS
+PAINTED = {**BAR, "graphite-dark": "#141a40", "warm-light": "#f8f1e3"}  # calm's own paper and night (theme-boot.js PAINTED, css/painted.css)
 
 
 def unchosen(device):
@@ -59,7 +60,7 @@ def journey(f):
         f.scheme(other)
         f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
         want = unchosen(other)
-        assert f.js("window.__firstPaint") == [want, BAR[want]], f"a {other} device, nothing chosen: {f.js('window.__firstPaint')}, not {want}"
+        assert f.js("window.__firstPaint") == [want, PAINTED[want]], f"a {other} device, nothing chosen: {f.js('window.__firstPaint')}, not {want}"
         f.shot(f"unchosen-{other}")
     f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": first})
     f.scheme(device)

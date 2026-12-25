@@ -124,7 +124,7 @@ def journey(f):
         lesson.steps[2].exercise = {{ tempo: 120, notes: [{{ beat: 1, length: 2, step: 4, lyric: 'oo' }}], turn: false, drone: {{ step: 0 }}, score: 'lock' }};
     """)
     f.run(f"{ROUTER}.navigate('/learn/pp-3-chords')")
-    f.wait("document.querySelector('[data-exercise]') || document.querySelector('canvas')", what="the play step")
+    f.wait("document.querySelector('[data-exercise]') || document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the play step")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
     f.run("document.querySelector('[data-play-disc]').closest('button').click()")
     f.wait(f"{AUDIO}.engine.playing?.recording", what="weak take 1")

@@ -6,9 +6,11 @@
 // the marketing site"; docs/design-rules.md, "One grid"): the site header's row and height (app-wrap app-bar,
 // css/input.css), so Back is where the site's and Home's logo is, at every width. AppScreen puts a screen under it.
 
+import { backWord } from '../back-word.js';
 import { goBack } from '../router.js';
 import { Icon } from './icon.js';
 import { ChoirBanner } from './choir-banner.js';
+import { PaintedBand } from './painted.js';
 
 export const PageHeader = {
     components: { Icon },
@@ -26,12 +28,20 @@ export const PageHeader = {
         // The bar's compact title (17 px/600, as Sing's header): for a screen whose own large title is its one h1 (the
         // coordinator's review, 2026-11-23: two big titles stacked). The tab is named from that h1 instead.
         compact: Boolean,
+        backSongs: Boolean, // a song's page: Home is where the songs are, so the way back says Songs
+        bare: Boolean, // the way back and the actions alone: the screen says its own title (its one h1) lower down
     },
     setup: () => ({ goBack }),
+    methods: {
+        /** The way back's word, as the page before this one is now (a screen that asks before it leaves says Back). */
+        way() {
+            return backWord(this.leave ? null : this.back, { songs: this.backSongs });
+        },
+    },
     template: `
         <header v-if="column" class="app-wrap pt-[calc(28px+env(safe-area-inset-top))]" data-ui="page-header" data-header-column>
             <div class="mx-auto flex w-full flex-col gap-5" :class="column">
-                <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn :aria-label="backLabel ?? t('common.back')" @click="leave ? leave() : goBack(back)"><Icon name="back" :size="20" /></button>
+                <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn data-pa-back :aria-label="backLabel ?? t(way().label)" @click="leave ? leave() : goBack(back)"><Icon name="back" :size="20" /><span class="hidden">{{ t(way().word) }}</span></button>
                 <div class="flex flex-col gap-2">
                     <p v-if="eyebrow" class="text-[13px] font-semibold uppercase tracking-[0.14em] text-accent" :translate="eyebrowIsContent ? 'no' : null" data-header-eyebrow>{{ eyebrow }}</p>
                     <h1 class="text-[34px] font-bold leading-[1.1] tracking-[-0.01em] text-cream" :translate="titleIsContent ? 'no' : null"><slot name="title">{{ title }}</slot></h1>
@@ -39,8 +49,9 @@ export const PageHeader = {
             </div>
         </header>
         <header v-else class="app-wrap app-bar" data-ui="page-header">
-            <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn :aria-label="backLabel ?? t('common.back')" @click="leave ? leave() : goBack(back)"><Icon name="back" :size="20" /></button>
-            <div v-if="eyebrow" class="min-w-min flex-1">
+            <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn data-pa-back :aria-label="backLabel ?? t(way().label)" @click="leave ? leave() : goBack(back)"><Icon name="back" :size="20" /><span class="hidden">{{ t(way().word) }}</span></button>
+            <span v-if="bare" class="flex-1"></span>
+            <div v-else-if="eyebrow" class="min-w-min flex-1">
                 <p class="text-sm text-subtle">{{ eyebrow }}</p>
                 <p v-if="compact" class="text-[17px] font-semibold leading-tight text-cream" :translate="titleIsContent ? 'no' : null" data-header-compact><slot name="title">{{ title }}</slot></p>
                 <h1 v-else class="text-xl font-bold leading-tight text-cream" :translate="titleIsContent ? 'no' : null"><slot name="title">{{ title }}</slot></h1>
@@ -59,7 +70,7 @@ export const PageHeader = {
  * a screen of cards takes the whole row (''). Attributes (data-ui, a data hook, a class) go on the screen itself.
  */
 export const AppScreen = {
-    components: { PageHeader, ChoirBanner },
+    components: { PageHeader, ChoirBanner, PaintedBand },
     props: {
         title: { type: String, required: true },
         back: { type: String, default: '/' },
@@ -70,6 +81,9 @@ export const AppScreen = {
         eyebrowIsContent: Boolean,
         column: { type: String, default: null }, // PageHeader's one-column header, at this width
         compact: Boolean, // PageHeader's compact bar title: the screen's own title is its h1
+        backSongs: Boolean, // PageHeader's: the way back says Songs
+        bare: Boolean, // PageHeader's: no title in the bar
+        scene: { type: String, default: '' }, // the painting it opens on (components/painted.js PaintedBand)
         measure: { type: String, default: 'max-w-3xl' },
         contentClass: { type: [String, Array, Object], default: '' },
         foot: { type: String, default: 'pb-16' }, // the space under the content (a screen with a pinned foot has its own)
@@ -78,8 +92,9 @@ export const AppScreen = {
         sideClass: { type: [String, Array, Object], default: 'mt-6' },
     },
     template: `
-        <div class="flex min-h-dvh flex-col">
-            <PageHeader :title="title" :back="back" :title-is-content="titleIsContent" :leave="leave" :back-label="backLabel" :eyebrow="eyebrow" :eyebrow-is-content="eyebrowIsContent" :column="column" :compact="compact">
+        <div class="flex min-h-dvh flex-col" :data-pa-scene="scene || null">
+            <PaintedBand v-if="scene" :scene="scene" />
+            <PageHeader :title="title" :back="back" :title-is-content="titleIsContent" :leave="leave" :back-label="backLabel" :eyebrow="eyebrow" :eyebrow-is-content="eyebrowIsContent" :column="column" :compact="compact" :back-songs="backSongs" :bare="bare">
                 <template v-if="$slots.title" #title><slot name="title" /></template>
                 <template #aside><slot name="aside" /></template>
             </PageHeader>

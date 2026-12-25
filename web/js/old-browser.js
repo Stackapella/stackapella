@@ -16,7 +16,7 @@
     var ink = dark ? '#151617' : '#faf6f0';
     var text = dark ? '#f1f1ef' : '#211a15';
     var muted = dark ? '#b4b6b8' : '#5c5249';
-    var accent = dark ? '#c99bff' : '#a3236f';
+    var accent = dark ? '#c99bff' : '#5a3ec8';
 
     // The public site: the app host without its "app." (app.stackapella.com), else this host's landing.
     var host = location.hostname;

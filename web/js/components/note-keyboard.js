@@ -36,15 +36,19 @@ const BLACK = new Set([1, 3, 6, 8, 10]);
 export const KeyStrip = {
     props: { note: { type: Number, required: true }, label: { type: String, default: '' } },
     template: `
-        <svg :viewBox="'0 ' + (label ? -34 : 0) + ' ' + whites.length * 20 + ' ' + (label ? 134 : 100)" class="w-full" aria-hidden="true" data-key-strip>
-            <rect v-for="(w, i) in whites" :key="'w' + w" :x="i * 20 + 1" y="0" width="18" height="100" rx="2" :fill="w === note ? 'var(--color-accent)' : 'var(--color-cream)'" :opacity="w === note ? 1 : 0.9" :data-lit="w === note ? '' : null" />
-            <rect v-for="b in blacks" :key="'b' + b.pitch" :x="b.x" y="0" width="12" height="60" rx="2" :fill="b.pitch === note ? 'var(--color-accent)' : 'var(--color-ink)'" :data-lit="b.pitch === note ? '' : null" />
-            <g v-if="label"><rect :x="litX - 22" y="-32" width="44" height="24" rx="12" fill="var(--color-accent)" /><text :x="litX" y="-15" text-anchor="middle" fill="var(--color-ink)" font-size="13" font-weight="700">{{ label }}</text></g>
+        <svg :viewBox="'-1 ' + (label ? -21 : 0) + ' ' + (whites.length * 20 + 2) + ' ' + (label ? (middleX === null ? 101 : 113) : 80)" class="w-full" aria-hidden="true" data-key-strip>
+            <path v-for="(w, i) in whites" :key="'w' + w" :d="'M' + i * 20 + ' .5h20v74a4 4 0 0 1-4 4h-12a4 4 0 0 1-4-4z'" data-key="white" :data-lit="w === note ? '' : null" />
+            <path v-for="b in blacks" :key="'b' + b.pitch" :d="'M' + b.x + ' 0h12v46a2.5 2.5 0 0 1-2.5 2.5h-7a2.5 2.5 0 0 1-2.5-2.5z'" data-key="black" :data-lit="b.pitch === note ? '' : null" />
+            <g v-if="label" data-key-name><rect :x="litX - 13" y="-20.5" width="26" height="16.5" rx="8.25" /><text :x="litX" y="-8.8" text-anchor="middle" font-size="9.5" font-weight="800">{{ label }}</text></g>
+            <!-- Middle C named under its key, the one landmark (Hillel's learning screens, 2026-12-24). -->
+            <text v-if="label && middleX !== null" :x="middleX" y="89.5" text-anchor="middle" font-size="9" font-weight="600" data-key-middle>{{ t('capture.keys.middleCLabel') }}</text>
         </svg>`,
     computed: {
         /** About an octave and a half of white keys, the note's in the middle. */
         whites: (vm) => Array.from({ length: 30 }, (_, i) => vm.note - 13 + i).filter((p) => !BLACK.has(((p % 12) + 12) % 12)).slice(0, 15),
         blacks: (vm) => vm.whites.flatMap((w, i) => (BLACK.has((w + 1) % 12) && i < vm.whites.length - 1 ? [{ pitch: w + 1, x: i * 20 + 14 }] : [])),
+        /** Middle C's place, where it's on these keys and isn't the note itself (whose name is over it). */
+        middleX: (vm) => (vm.whites.includes(60) && vm.note !== 60 ? vm.whites.indexOf(60) * 20 + 10 : null),
         litX: (vm) => {
             const i = vm.whites.indexOf(vm.note);
             if (i >= 0) return i * 20 + 10;

@@ -45,8 +45,8 @@
     --color-accent-ink: #17120f;
 }
 :root[data-theme="warm-light"] {
-    --color-accent: #b2357a;
-    --color-accent-strong: #971663;
+    --color-accent: #5a3ec8;
+    --color-accent-strong: #4720ad;
     --color-accent-ink: #faf5ee;
 }
 :root[data-theme="warm-light"][data-accent="coral"] {
@@ -270,8 +270,8 @@
     --color-accent-ink: #f3f3f1;
 }
 :root[data-theme="stage-dark"] {
-    --color-accent: #ff79da;
-    --color-accent-strong: #feade4;
+    --color-accent: #b3a5ff;
+    --color-accent-strong: #ccc5fd;
     --color-accent-ink: #000000;
 }
 :root[data-theme="stage-dark"][data-accent="coral"] {
@@ -315,8 +315,8 @@
     --color-accent-ink: #000000;
 }
 :root[data-theme="stage-light"] {
-    --color-accent: #950183;
-    --color-accent-strong: #720064;
+    --color-accent: #5a3ec8;
+    --color-accent-strong: #4720ad;
     --color-accent-ink: #f0f0f0;
 }
 :root[data-theme="stage-light"][data-accent="coral"] {

@@ -26,9 +26,9 @@ export const BADGES = [
     { id: 'firstHarmony', name: tk('badges.firstHarmony.name'), line: tk('badges.firstHarmony.line'), group: 'firsts', icon: 'headphones', earned: (p) => count(p, 'harmonies') >= 1, goal: (p) => [count(p, 'harmonies'), 1] },
     { id: 'firstWorkout', name: tk('badges.firstWorkout.name'), line: tk('badges.firstWorkout.line'), group: 'firsts', icon: 'timing', earned: (p) => count(p, 'workouts') >= 1, goal: (p) => [count(p, 'workouts'), 1] },
     // Range
-    { id: 'octave', name: tk('badges.octave.name'), line: tk('badges.octave.line'), group: 'range', icon: 'sliders', earned: (p) => span(p) >= 12, goal: (p) => [span(p), 12] },
-    { id: 'octaveAndHalf', name: tk('badges.octaveAndHalf.name'), line: tk('badges.octaveAndHalf.line'), group: 'range', icon: 'sliders', earned: (p) => span(p) >= 18, goal: (p) => [span(p), 18] },
-    { id: 'twoOctaves', name: tk('badges.twoOctaves.name'), line: tk('badges.twoOctaves.line'), group: 'range', icon: 'sliders', earned: (p) => span(p) >= 24, goal: (p) => [span(p), 24] },
+    { id: 'octave', name: tk('badges.octave.name'), line: tk('badges.octave.line'), group: 'range', icon: 'octave', earned: (p) => span(p) >= 12, goal: (p) => [span(p), 12] },
+    { id: 'octaveAndHalf', name: tk('badges.octaveAndHalf.name'), line: tk('badges.octaveAndHalf.line'), group: 'range', icon: 'octaveHalf', earned: (p) => span(p) >= 18, goal: (p) => [span(p), 18] },
+    { id: 'twoOctaves', name: tk('badges.twoOctaves.name'), line: tk('badges.twoOctaves.line'), group: 'range', icon: 'octaveTwo', earned: (p) => span(p) >= 24, goal: (p) => [span(p), 24] },
     { id: 'highG', name: tk('badges.highG.name'), line: tk('badges.highG.line'), group: 'range', icon: 'arrow', earned: (p) => (ownRange(p)?.high ?? 0) >= 79 }, // G5
     { id: 'lowAndSteady', name: tk('badges.lowAndSteady.name'), line: tk('badges.lowAndSteady.line'), group: 'range', icon: 'arrow', earned: (p) => (ownRange(p)?.low ?? 999) <= 43 }, // G2
     // Skill

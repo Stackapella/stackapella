@@ -46,7 +46,7 @@ so neither side can drift without a test failing.
   person's language. The one exception is a `422`'s field messages, which Laravel translates on
   the server.
 - **Caching.** Answers are `Cache-Control: no-store`, except the public, read-mostly reads
-  (`templates.catalogue`, `explore.list`, `profiles.show`, `profiles.harmonies`, `comments.list`,
+  (`templates.catalogue`, `templates.openings`, `explore.list`, `profiles.show`, `profiles.harmonies`, `comments.list`,
   `harmonies.fills.list`, `harmonies.flight`, `ideas.list`, `ideas.show`, `choirs.show`, `choirs.voices.list`,
   `billing.prices`): those are `private, no-cache` with an `ETag`, and a request with
   `If-None-Match` set to it answers `304 Not Modified` with no body when nothing changed. Browsers
@@ -169,6 +169,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `admin.storeTesters.list` | `GET /api/admin/store-testers` | An admin | Apps |
 | `admin.people.recover` | `POST /api/admin/people/{id}/recover` | An admin, in sudo | M3 |
 | `templates.catalogue` | `GET /api/templates` | Anyone | M2 |
+| `templates.openings` | `GET /api/templates/openings` | Anyone | Song tiles |
 | `rights.here` | `GET /api/rights/here` | Anyone | Geo rights |
 | `courses.clips.list` | `GET /api/courses/{courseId}/clips` | Anyone | L |
 | `beta.invite.show` | `GET /api/beta/invites/{token}` | Anyone with an invite link | M2 |
@@ -1004,6 +1005,30 @@ guide, `source: "ai"` in its `guide` and `versions`. `hasRealGuide` counts recor
 | Status | Code | Schema | Example |
 |---|---|---|---|
 | 200 |  | `templates.catalogue.json` | `templates.catalogue.200.json` |
+
+#### `templates.openings`
+
+How a few songs open, for the app's song tiles (since 2026-12-25): the tune's first notes, 8 to 12 of them as a rule,
+and what every other part sings under them, as arranged. **Request:** `?songs=` the songs' ids with commas between, 1 to
+24 of them; ask only for the tiles in view, and keep an answer by `id` and `version`.
+
+- **Notes** are `[start, length, pitch, word]`. `start` counts beats from the tune's first note, so a pickup starts at 0.
+  `word` is the syllable as written, with a trailing "-" where the word goes on, or null.
+- **A part that rests first** simply has a later first note, and one that isn't in yet has no notes. What a part sings
+  before the tune is left out, and a note already sounding at 0, or still sounding at the end, is cut there.
+- **A round** shows its voices where they really come in, and goes on until the second one has.
+- **A song missing from the answer** has no opening for this caller, and nothing says why: withheld where they are (as
+  `templates.catalogue`, behind `geo_rights`), not open yet (its current version unreviewed, or not public domain), or
+  unknown. Admins and editors get every song's. The order of the songs means nothing.
+
+The exact rule, and the cases the server and the app are both tested against, are `openings/openings-v1.json`; the app
+works out the songs it carries, and people's own, by the same rule, without a request. Limited (`public-pages`, per IP).
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 200 |  | `templates.openings.json` | `templates.openings.200.json` |
+| 422 | `validation_failed` | `error.json` | `templates.openings.validation_failed.json` |
+| 429 | `rate_limited` | `error.json` | `templates.openings.rate_limited.json` |
 
 #### `rights.here`
 

@@ -2,7 +2,7 @@
 the next lesson offers Michael, Row the Boat Ashore's tune; it opens that part straight in Sing along with the other
 voices, made once and kept. Counted once a device a place (us_shown, us_tap). A unit that sings on "oo" gets the
 singer's part on it, the other parts with their words. With a take kept, Home's card for the song says "1 of 4 parts
-is you", and game mode's cover lights your part's row.
+is you", its cover the song's opening in lanes.
 """
 import json
 import sys
@@ -88,8 +88,7 @@ def journey(f):
     f.wait("(async () => { const { session } = await import('/js/stores/session.js'); return session.project?.template?.id === 'michael-row' && session.focusPart?.templatePartKey === session.project.course.partKey; })()", what="unit 1's song on its tune")
     assert f.js(COUNTED).get("us_tap:wall"), f.js(COUNTED)
 
-    # A take kept in it: Home's own card for the song says how much of it is you (plan idea 4); game mode lights the
-    # cover's row for your part and leaves the others hollow.
+    # A take kept in it: Home's own card for the song says how much of it is you (plan idea 4), under the song's own lanes.
     counts = f.js("""(async () => { const { projects, openProject, savePart, loadProjects } = await import('/js/stores/projects.js');
         await loadProjects();
         const p = projects.all.find((x) => x.course?.unitSong && x.template?.id === 'michael-row');
@@ -100,10 +99,10 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-parts-you]')")
     line = f.js("document.querySelector('[data-parts-you]').textContent.trim()")
     assert line == t(f, "home.yours.partsYou", {"mine": 1, "count": counts["count"]}), line
-    rows = f.js("[...document.querySelector('[data-parts-you]').closest('li').querySelectorAll('[data-cover-row]')].map((r) => [r.dataset.part, r.dataset.mine])")
-    assert [r for r in rows if r[1] == "yes"] == [[counts["key"], "yes"]] and all(r[1] == "no" for r in rows if r[0] != counts["key"]), rows
-    hollow = f.js("getComputedStyle(document.querySelector('[data-mine=no] [data-cover-dash]')).backgroundColor")
-    assert hollow != "rgba(0, 0, 0, 0)", "the other parts' rows are filled"
+    f.run("document.querySelector('[data-parts-you]').closest('li').scrollIntoView({ block: 'center', inline: 'center' })")  # a cover asks for its lanes once it's near
+    f.wait("document.querySelector('[data-parts-you]').closest('li').querySelector('[data-cover=lanes][data-song-lanes=song]')", what="the song's lanes on its card")
+    lanes = f.js("[...document.querySelector('[data-parts-you]').closest('li').querySelectorAll('[data-song-lanes] [data-part]')].map((r) => r.dataset.part)")
+    assert counts["key"] in lanes and len(lanes) == counts["count"], f"a lane a part, yours among them: {lanes}"
     # Home settles (its bands load in turn) before it's scrolled to the card.
     f.wait("document.fonts.status === 'loaded' && !document.querySelector('[data-screen-loading]')", what="Home settled")
     f.run("await new Promise((r) => setTimeout(r, 600)); document.querySelector('[data-parts-you]').closest('li').scrollIntoView({ block: 'center', inline: 'center' })")

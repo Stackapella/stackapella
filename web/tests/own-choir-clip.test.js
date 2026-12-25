@@ -1,7 +1,7 @@
 // The slow tune offered once for a voice made from a quick one (js/own-choir.js betterClip): only a listed clip tune
 // the server doesn't mark slow; never held notes, a slow tune, or a song's own tune.
 import { choirSample, rollRow } from '/js/choir-sample.js';
-import { laneBars } from '/js/components/choir-player.js';
+import { laneNotes, lanePages } from '/js/components/choir-player.js';
 import { waveBars } from '/js/components/sing/choir-review.js';
 import { pitchWord } from '/js/components/sing/choir-take.js';
 import { isChoirTake, otherSingersTake, waitingTake } from '/js/choir-take-state.js';
@@ -73,12 +73,24 @@ test('own choir: the pitch is said only where it is so: on, a little high or low
     assert(pitchWord('higher', -300) === null && pitchWord(null, null) === null, 'another key, or nothing heard');
 });
 
-test("own choir: a take's wave fills its bars, the loudest full; a lane joins the notes that follow on", () => {
+test("own choir: a take's wave fills its bars, the loudest full; a lane has each note at its height with its word", () => {
     const bars = waveBars(Float32Array.from([0.1, 0.4, 0, 0.2]), 4);
     assert(bars[1] === 1 && bars[2] === 0 && bars[3] > bars[0], String(bars));
     assert(waveBars(null, 3).join() === '0,0,0' && waveBars(Float32Array.from([0.5]), 4)[0] === 1, 'no take, or one too short for its bars');
-    const lane = laneBars([{ from: 0.2, to: 0.3 }, { from: 0, to: 0.1 }, { from: 0.1, to: 0.15 }]);
-    assert(JSON.stringify(lane) === '[{"from":0,"to":0.15},{"from":0.2,"to":0.3}]', JSON.stringify(lane));
+    const sung = [{ from: 0, to: 0.1, pitch: 67, word: 'Si-' }, { from: 0.2, to: 0.3, pitch: 55, word: 'lent' }];
+    const lane = laneNotes(sung);
+    assert(lane[0].y === 0 && lane[1].y === 1 && lane[0].word === 'Si' && lane[1].word === 'lent', JSON.stringify(lane));
+    assert(laneNotes(sung, { words: false }).every((n) => n.word === '') && laneNotes(null).length === 1, 'on "oo" its notes alone, and one long bar with no notes known');
+});
+
+test('own choir: a page of the lanes holds as many bars as leave every word whole, and the pages are the whole song', () => {
+    const bars = Array.from({ length: 16 }, (_, i) => ({ from: i / 16, to: (i + 1) / 16, y: 0, word: i >= 4 && i < 8 ? 'wonderful' : 'so' })); // 4 bars of 4 beats
+    const pages = (room, lanes = [{ bars }]) => lanePages(lanes, { bar: 0.25, beats: 4, most: 0.75, room }).map((p) => [p.from, p.size].map((n) => Math.round(n * 1000) / 1000));
+    assert(JSON.stringify(pages(1200)) === '[[0,0.75],[0.75,0.25]]', `a wide lane has the most: ${JSON.stringify(pages(1200))}`);
+    assert(JSON.stringify(pages(330)) === '[[0,0.25],[0.25,0.25],[0.5,0.5]]', `a bar with a long word has the page alone: ${JSON.stringify(pages(330))}`);
+    assert(JSON.stringify(pages(217)) === '[[0,0.25],[0.25,0.125],[0.375,0.125],[0.5,0.5]]', `half a bar where one is too long: ${JSON.stringify(pages(217))}`);
+    for (const room of [0, 40, 180, 500]) assert(Math.abs(pages(room).reduce((sum, p) => sum + p[1], 0) - 1) < 0.01, `the whole song at ${room} px`);
+    assert(JSON.stringify(lanePages([{ bars: [] }], { bar: 1, beats: 4, most: 1, room: 200 })) === '[{"from":0,"size":1}]', 'a song shorter than a bar');
 });
 
 test("own choir: a take not sent is whoever sang it's, and found again for its song", () => {

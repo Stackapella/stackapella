@@ -47,6 +47,8 @@ export const LessonComplete = {
                     <p id="lc-chip" data-lc-chip><span data-lc-tick aria-hidden="true"><Icon name="check" :size="12" /></span><span data-end-place>{{ chip }}</span></p>
                     <StarDiscs v-if="rewards() && done.stars > 0" ref="stars" :stars="done.stars" end :fresh="done.fresh" data-lc-stars />
                 </div>
+                <!-- In the red over the headline, as a unit's end has its own words there: which lesson this was. -->
+                <p v-if="end.kind === 'lesson' && sungNow" data-lc-lead translate="no">{{ localized(sungNow.title) }}</p>
                 <h1 ref="heading" tabindex="-1" class="text-cream outline-none" aria-describedby="lc-chip lc-line"><template v-if="headline[1]"><span data-lc-lead>{{ headline[0] }}</span><span class="block" translate="no">{{ headline[1] }}{{ headline[2] }}</span></template><template v-else>{{ headline[0] }}</template></h1>
                 <p id="lc-line" data-lc-line>{{ praise }}{{ sentence[0] }}<strong v-if="sentence[1]" translate="no">{{ sentence[1] }}</strong>{{ sentence[2] }}</p>
                 <RewardLine />
@@ -58,7 +60,8 @@ export const LessonComplete = {
                     <h2 v-if="ahead.title" class="text-cream" translate="no">{{ ahead.title }}</h2>
                     <p v-if="ahead.line" data-lc-about :translate="ahead.title ? 'no' : null">{{ ahead.line }}</p>
                 </div>
-                <div v-if="ahead.visual && !$slots.song" data-lc-art aria-hidden="true"><LearnVisual :type="ahead.visual" held /></div>
+                <!-- What's next has a picture of the country in the morning, and nothing on it: the plane and its rings are the game's (Hillel, 2026-12-25). -->
+                <div v-if="ahead.title && !$slots.song" data-lc-art aria-hidden="true"></div>
                 <div data-lc-go>
                     <button type="button" class="btn-primary btn-lg w-full" :data-end-course="!next && course ? course.entry.id : null" :data-end-back="!next && !course ? '' : null" @click="$emit(!next && course ? 'course' : 'next')">{{ ahead.button }} <Icon v-if="next || course" name="arrow" :size="18" class="rtl:-scale-x-100" /></button>
                     <div v-if="next || course || $slots.share" data-lc-ways>
@@ -136,6 +139,8 @@ export const LessonComplete = {
             const from = Math.max(0, Math.min(this.path.findIndex((stop) => stop.state === 'now') - 2, this.path.length - SHOWN));
             return this.path.slice(from, from + SHOWN);
         },
+        /** This lesson's own stop on the unit's path. */
+        sungNow: (vm) => vm.path.find((stop) => stop.state === 'now') ?? null,
         sungCount: (vm) => vm.path.filter((stop) => stop.state === 'done' || stop.state === 'now').length,
         /** The right panel: the next lesson, the next unit, the next course, or nothing more to open here. */
         ahead() {

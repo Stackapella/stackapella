@@ -12,7 +12,7 @@
 //   other parts, name and save.
 // The steps are in js/components/create/; the plain parts in js/creator.js.
 
-import { locale, t, tk } from '../i18n.js';
+import { formatNumber, locale, t, tk } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { harmonize } from '../arrange.js';
 import { copyOf, finishParts, LICENCE, melodyFromLines, newTemplate, partOf, problemsOf, sectionFrom, MELODY_KEY } from '../creator.js';
@@ -104,9 +104,9 @@ export const CreateView = {
     components: { AppScreen, Icon, TempoStep, WordsStep, SingStep, CheckStep, PartsStep, SaveStep, EditorStep, ChordsStep, ChordsKeyStep, HumStep, HumTuneStep },
     props: { draftId: { type: String, default: null } },
     data: () => ({ draft: null, savedAt: null, failed: null, saving: false, unclear: null }),
-    setup: () => ({ STEP_NAMES, goBack, account }),
+    setup: () => ({ STEP_NAMES, formatNumber, goBack, account }),
     template: `
-        <AppScreen :title="draft ? t(STEP_NAMES[draft.step]) : t('create.title')" :eyebrow="draft ? t('create.frame.stepOf', { step: stepIndex + 1, total: steps.length }) : t('create.title')" :leave="leave" :back-label="t('create.leave')" :measure="wide ? '' : 'max-w-4xl'" foot="">
+        <AppScreen :title="draft ? t(STEP_NAMES[draft.step]) : t('create.title')" :eyebrow="draft ? t('create.frame.stepOf', { step: stepIndex + 1, total: steps.length }) : t('create.title')" :leave="leave" :back-label="t('create.leave')" :measure="wide ? '' : 'max-w-4xl'" foot="" data-pa-create>
             <template #aside><p v-if="savedAt" data-ui="facts" class="flex shrink-0 items-center gap-2 text-sm text-muted" role="status"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>{{ t('create.draftSaved') }}</p></template>
             <p v-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
             <section v-else-if="unclear" class="card space-y-4 p-6" role="status">
@@ -119,9 +119,9 @@ export const CreateView = {
             </section>
             <p v-else-if="!draft" class="text-muted" role="status">{{ t('create.loading') }}</p>
             <template v-else>
-                <ol class="mb-8 flex gap-1.5" :aria-label="t('create.progress', { step: stepIndex + 1, total: steps.length })">
-                    <li v-for="(s, i) in steps" :key="s" class="min-w-0 flex-1">
-                        <span class="block h-1 rounded-full" :class="i <= stepIndex ? 'bg-accent' : 'bg-line'" aria-hidden="true"></span>
+                <ol class="mb-8 flex gap-1.5" data-create-steps :aria-label="t('create.progress', { step: stepIndex + 1, total: steps.length })">
+                    <li v-for="(s, i) in steps" :key="s" class="min-w-0 flex-1" :data-step-state="i < stepIndex ? 'done' : i === stepIndex ? 'now' : 'next'">
+                        <span class="pa-step-ring" aria-hidden="true"><Icon v-if="i < stepIndex" name="check" :size="16" /><template v-else-if="i > stepIndex">{{ formatNumber(i + 1) }}</template></span>
                         <span class="mt-1.5 line-clamp-2 block text-[11px] leading-tight break-words sm:text-xs" :class="i === stepIndex ? 'font-semibold text-cream' : 'text-muted'" :aria-current="i === stepIndex ? 'step' : null">{{ t(STEP_NAMES[s]) }}</span>
                     </li>
                 </ol>
@@ -138,7 +138,7 @@ export const CreateView = {
                     <EditorStep v-else-if="draft.step === 'edit'" :draft="draft" @change="change" @template="setTemplate" />
                     <SaveStep v-else-if="draft.step === 'save'" :draft="draft" :finished="finished" :problems="problems" :saving="saving" @change="change" @save="save" @goto="goto" />
                 </div>
-                <nav class="sticky bottom-0 z-20 -mx-4 mt-10 border-t border-line bg-ink/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur min-[900px]:-mx-10 min-[900px]:px-10" :aria-label="t('create.frame.nav')">
+                <nav data-create-foot class="sticky bottom-0 z-20 -mx-4 mt-10 border-t border-line bg-ink/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur min-[900px]:-mx-10 min-[900px]:px-10" :aria-label="t('create.frame.nav')">
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <button v-if="stepIndex > 0" type="button" class="btn-secondary" :aria-label="t('create.frame.backTo', { step: t(STEP_NAMES[steps[stepIndex - 1]]) })" @click="goto(steps[stepIndex - 1])"><Icon name="back" :size="18" /> {{ t(STEP_NAMES[steps[stepIndex - 1]]) }}</button>
                         <p v-if="footerNote" class="order-first basis-full text-sm text-muted sm:order-none sm:ms-auto sm:basis-auto sm:text-end" :role="canGoOn ? null : 'status'"><b v-if="footerHead" class="block font-semibold text-cream">{{ footerHead }}</b>{{ footerNote }}</p>

@@ -99,7 +99,7 @@ export const ChoirBanner = {
         <div v-if="shown" :class="inline ? 'w-full basis-full' : 'app-wrap'" role="status" :aria-label="t('choirWait.banner.label')" data-choir-banner :data-state="state">
             <div class="flex min-h-11 items-center gap-3 rounded-[14px] border border-edge bg-panel ps-4 pe-1" data-ui="choir-banner">
                 <span class="size-2 shrink-0 rounded-full" :class="dot" aria-hidden="true"></span>
-                <p class="min-w-0 flex-1 py-2 text-sm leading-snug text-cream line-clamp-2" data-choir-banner-words>{{ words }}</p>
+                <p class="my-2 min-w-0 flex-1 text-sm leading-snug text-cream line-clamp-2" data-choir-banner-words>{{ words }}</p>
                 <button type="button" class="link tap-44 shrink-0 text-sm font-semibold" data-choir-banner-open @click="open">{{ action }}</button>
                 <button type="button" class="icon-btn-quiet shrink-0" :aria-label="t('choirWait.banner.close')" data-choir-banner-close @click="close"><Icon name="close" :size="18" /></button>
             </div>

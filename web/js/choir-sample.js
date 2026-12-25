@@ -31,14 +31,14 @@ export function choirSample() {
 
 /**
  * A part's notes as the roll draws them: where each starts and ends in the audio, as shares (0 to 1) of its length. Only
- * what's heard; null when the song has no such part. Pure.
+ * what's heard; null when the song has no such part. With `sung`, each one's pitch and word too. Pure.
  */
-export function rollRow(template, partKey, { seconds, startBeat = 0, startSeconds = 0 }) {
+export function rollRow(template, partKey, { seconds, startBeat = 0, startSeconds = 0, sung = false }) {
     const part = template?.parts?.find((p) => p.key === partKey);
     if (!part?.guide?.notes?.length || !(template.tempo > 0) || !(seconds > 0)) return null;
     const at = (beat) => ((beat - startBeat) * 60) / template.tempo + startSeconds;
     return part.guide.notes
-        .map((n) => ({ from: Math.max(startSeconds, at(n.beat)) / seconds, to: Math.min(seconds, at(n.beat + n.length)) / seconds }))
+        .map((n) => ({ from: Math.max(startSeconds, at(n.beat)) / seconds, to: Math.min(seconds, at(n.beat + n.length)) / seconds, ...(sung ? { pitch: n.pitch, word: n.lyric ?? '' } : null) }))
         .filter((n) => n.to - n.from > 0.002);
 }
 

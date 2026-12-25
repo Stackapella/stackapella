@@ -94,7 +94,7 @@ def lit_views(f):
                     shown = f.js(f"[...{STAGE}.querySelectorAll('div[translate=no] > span[style*=color]')].map((e) => e.textContent.trim()).find((x) => x) ?? ''")
                     ok = (shown == word.strip()) == lit
                 elif view == "notes":
-                    shown = f.js(f"{STAGE}.querySelector('.tabular-nums')?.firstChild?.textContent?.trim() ?? ''")
+                    shown = f.js(f"{STAGE}.querySelector('[data-now-tile] [translate=no]')?.textContent?.trim() ?? ''")
                     ok = (shown == name) == lit or not lit  # the card names the note now (before it, the one before may share its name)
                 else:
                     shown = f.js(f"[...{STAGE}.querySelectorAll('svg g')].filter((g) => g.getAttribute('fill') && g.getAttribute('fill') !== 'currentColor').length")

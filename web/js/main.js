@@ -281,10 +281,9 @@ document.documentElement.dataset.firstRoute = location.pathname; // the page the
 const app = createApp(App);
 app.directive('fill', fill);
 watchErrors(app); // to Sentry through /log/errors, once auth.config gives the DSN
-// A part's colour as the chosen theme paints it (and the words on it, and small words in it): read
-// through `appearance.version`, so every screen repaints when the theme changes.
-const themed = (fn) => (color) => (appearance.version, fn(color));
-Object.assign(app.config.globalProperties, { t, formatNumber, formatDate, timeAgo, paint: themed(paint), paintText: themed(paintText), paintInk: themed(paintInk) });
+// A part's colour as the chosen theme paints it (and the words on it, and small words in it): every screen repaints when the
+// theme changes (js/colors.js's onRead, given by stores/appearance.js).
+Object.assign(app.config.globalProperties, { t, formatNumber, formatDate, timeAgo, paint, paintText, paintInk });
 app.mount('#app');
 nameScreens(); // each screen's heading as the tab's title, and focus on it after a move
 count('app_open'); // each time the app is opened (a load): anonymous, with no ID (js/usage.js)

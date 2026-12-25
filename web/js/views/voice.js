@@ -19,8 +19,10 @@ import { learning, loadLearning, setRange } from '../stores/learning.js';
 import { Modal } from '../components/ui.js';
 import { CourseStats } from '../components/home.js';
 import { AppScreen } from '../components/page.js';
-import { SingingTestCard } from '../components/singing-test-card.js';
+import { SingingTestCard, lastTest } from '../components/singing-test-card.js';
+import { singingTestOn } from '../singing-test/store.js';
 import { Icon, Logo } from '../components/icon.js';
+import { PartBadge } from '../components/painted.js';
 import { rewards } from '../stores/appearance.js';
 import { BadgesCard } from '../components/badges.js';
 import { change, rangeChange, rolling } from '../progress-measures.js';
@@ -43,7 +45,11 @@ const SAMPLE = [52, 58, 55, 63, 61, 67, 70, 66, 72, 75, 74, 79, 81, 78, 84].map(
  * phone it scrolls sideways rather than squeeze four octaves into the width.
  */
 const IVORY = '#f4efe6';
-const EBONY = '#1a1614';
+const EBONY = '#3a2b28';
+// Your range is tinted in the red of your voice's line, your note is gold (Hillel's learning screens, 2026-12-24): a piano is a piano in every theme.
+const KEY_LIT = '#f3c6b9';
+const KEY_LIT_BLACK = '#a8361f';
+const GOLD = '#e9a93b';
 /**
  * Your voice's Change it (Hillel, 2026-10-28): a voice type, or your lowest and highest notes set a
  * semitone at a time (with Hear it). Saved as your range, "chosen by you", used everywhere from then on.
@@ -106,33 +112,36 @@ const ChangeRange = {
 };
 
 const RangeKeyboard = {
-    setup: () => ({ IVORY, EBONY, PARTS, PART_WORDS, VOICE_TYPES }),
+    components: { Icon, PartBadge },
+    setup: () => ({ IVORY, EBONY, KEY_LIT, KEY_LIT_BLACK, GOLD, PARTS, PART_WORDS, VOICE_TYPES }),
     props: { range: { type: Object, default: null }, home: { type: Number, default: null }, type: { type: String, default: null } },
     emits: ['key'],
     template: `
         <div ref="scroller" class="overflow-x-auto [scrollbar-width:thin]">
-            <div class="min-w-[38rem] space-y-3">
+            <div class="min-w-[30rem] space-y-2.5">
                 <!-- The side columns hold the parts' names and percents under it: with no range there are none, so the keys
                      take the width (the finish-line audit: an empty third at the left). -->
-                <div :class="range ? 'grid grid-cols-[4.5rem_1fr_2.75rem] gap-3' : ''">
-                <span v-if="range" class="sticky start-0 z-10 bg-panel" aria-hidden="true"></span>
-                <svg :viewBox="'0 0 ' + width + ' 64'" class="block w-full" role="img" :aria-label="label">
-                    <rect v-for="key in whites" :key="'w' + key.midi" :x="key.x" y="0" width="13" height="62" rx="2" class="cursor-pointer" :style="{ fill: lit(key.midi) ? 'var(--color-accent)' : IVORY }" @click="$emit('key', key.midi)" />
-                    <rect v-for="key in blacks" :key="'b' + key.midi" :x="key.x" y="0" width="9" height="38" rx="2" class="cursor-pointer" :style="{ fill: lit(key.midi) ? 'color-mix(in oklab, var(--color-accent) 70%, black)' : EBONY }" @click="$emit('key', key.midi)" />
-                    <circle v-if="homeX !== null" :cx="homeX" cy="54" r="3.5" :fill="EBONY" />
-                    <text v-for="key in whites.filter((k) => k.midi % 12 === 0)" :key="'c' + key.midi" :x="key.x + 2" y="60" :fill="EBONY" fill-opacity="0.6" class="pointer-events-none text-[7px]">{{ name(key.midi) }}</text>
+                <div :class="range ? 'pa-keys grid gap-3' : 'pa-keys-only'">
+                <span v-if="range" class="pa-keys-side sticky start-0 z-10 bg-panel" aria-hidden="true"></span>
+                <div class="relative" :class="homeX !== null ? 'pt-[30px]' : ''">
+                <span v-if="homeX !== null" class="pa-key-star" :style="{ insetInlineStart: (homeX / width) * 100 + '%' }" aria-hidden="true" translate="no"><Icon name="starFilled" :size="13" />{{ name(home) }}</span>
+                <svg :viewBox="'0 0 ' + width + ' 94'" class="block w-full" role="img" :aria-label="label">
+                    <rect v-for="key in whites" :key="'w' + key.midi" :x="key.x" y="0" width="13" height="92" rx="2.5" class="cursor-pointer" :style="{ fill: key.midi === home ? GOLD : lit(key.midi) ? KEY_LIT : IVORY }" @click="$emit('key', key.midi)" />
+                    <rect v-for="key in blacks" :key="'b' + key.midi" :x="key.x" y="0" width="9" height="56" rx="1.5" class="cursor-pointer" :style="{ fill: key.midi === home ? GOLD : lit(key.midi) ? KEY_LIT_BLACK : EBONY }" @click="$emit('key', key.midi)" />
                 </svg>
+                <span class="relative mt-1 block h-4 text-xs font-semibold text-muted" aria-hidden="true" translate="no"><span v-for="key in whites.filter((k) => k.midi % 12 === 0)" :key="'c' + key.midi" class="pa-key-name" :style="{ insetInlineStart: (key.x / width) * 100 + '%' }">{{ key.midi === 60 ? t('capture.keys.middleCLabel') : name(key.midi) }}</span></span>
+                </div>
                 <span v-if="range" aria-hidden="true"></span>
                 </div>
                 <!-- Each part's usual range (outlined) and the part of it you can sing (filled), on the keyboard's scale. -->
                 <ul v-if="range" class="space-y-2">
-                    <li v-for="(part, i) in PARTS" :key="part" class="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-xs">
-                        <span class="sticky start-0 z-10 bg-panel py-0.5" :class="part === type ? 'font-bold text-cream' : 'text-muted'">{{ t(PART_WORDS[part]) }}</span>
-                        <span class="relative block h-2.5 rounded-full bg-raised">
-                            <span class="absolute inset-y-0 rounded-full border-2" :style="{ insetInlineStart: x(VOICE_TYPES[part].low) + '%', width: (x(VOICE_TYPES[part].high) - x(VOICE_TYPES[part].low)) + '%', borderColor: 'var(--color-part-' + (i + 1) + ')' }"></span>
-                            <span v-if="fit(part).have" class="absolute inset-y-0 rounded-full" :style="{ insetInlineStart: x(fit(part).low) + '%', width: (x(fit(part).high) - x(fit(part).low)) + '%', background: 'var(--color-part-' + (i + 1) + ')' }"></span>
+                    <li v-for="part in PARTS" :key="part" class="pa-keys grid items-center gap-3" :data-part-voice="part" :data-best="part === type ? '' : null">
+                        <span class="pa-keys-part sticky start-0 z-10 bg-panel"><PartBadge :part="part" /><span>{{ t(PART_WORDS[part]) }}</span></span>
+                        <span class="relative block h-3.5 rounded-full bg-raised">
+                            <span class="absolute inset-y-0 rounded-full border-2" :style="{ insetInlineStart: x(VOICE_TYPES[part].low) + '%', width: (x(VOICE_TYPES[part].high) - x(VOICE_TYPES[part].low)) + '%', borderColor: 'var(--v)' }"></span>
+                            <span v-if="fit(part).have" class="absolute inset-y-0 rounded-full" :style="{ insetInlineStart: x(fit(part).low) + '%', width: (x(fit(part).high) - x(fit(part).low)) + '%', background: 'var(--v)' }"></span>
                         </span>
-                        <span class="text-end tabular-nums" :class="part === type ? 'font-bold text-cream' : 'text-muted'">{{ fit(part).percent }}%</span>
+                        <span class="flex items-center justify-end gap-1 tabular-nums text-cream" :class="part === type ? 'font-extrabold' : 'font-semibold'"><Icon v-if="part === type" name="starFilled" :size="15" class="pa-star" />{{ fit(part).percent }}%</span>
                     </li>
                 </ul>
             </div>
@@ -191,13 +200,19 @@ const RangeKeyboard = {
             const have = high > low;
             return { have, low, high, percent: have ? Math.round(((high - low) / (r.high - r.low)) * 100) : 0 };
         },
-        /** On a phone the keyboard scrolls: it opens on your range, or with none yet on your note or middle C. */
+        /** On a phone the keyboard scrolls: it opens on your range, or with none yet on your note or middle C, and always from a whole C with its name. */
         toRange() {
             const box = this.$refs.scroller;
             if (!box || box.scrollWidth <= box.clientWidth) return;
             const centre = this.range ? (this.x(this.range.low) + this.x(this.range.high)) / 2 : this.x(this.home ?? 60);
-            const middle = (centre / 100) * box.scrollWidth;
-            box.scrollLeft = Math.max(0, middle - box.clientWidth / 2);
+            const keys = box.querySelector('svg[role=img]').getBoundingClientRect();
+            const names = keys.left + box.scrollLeft - box.getBoundingClientRect().left; // the parts' names stay put over the keys' left
+            const left = (centre / 100) * keys.width - (box.clientWidth - names) / 2;
+            const flag = this.homeX === null ? Infinity : (this.homeX / this.width) * keys.width - 36; // your note's flag is read whole, not half under the names
+            const at = (percent) => (percent / 100) * keys.width;
+            const starts = this.whites.filter((k) => k.midi % 12 === 0).map((k) => (k.x / this.width) * keys.width).filter((px) => px === 0 || (px <= flag && px <= box.scrollWidth - box.clientWidth));
+            const whole = this.range ? starts.filter((px) => px <= at(this.x(this.range.low)) && px + box.clientWidth - names >= at(this.x(this.range.high))) : [];
+            box.scrollLeft = (whole.length ? whole : starts).reduce((best, px) => (Math.abs(px - left) < Math.abs(best - left) ? px : best));
         },
     },
 };
@@ -289,40 +304,58 @@ const RangeBand = {
 };
 
 /**
- * On pitch over time: the percents oldest to newest, on a scale from 0 to 100% marked at the left, with the first and
+ * On pitch over time: the percents oldest to newest, on a scale marked at the left: from 60% where every score is over
+ * that, else from the ten below the lowest, so a climb is seen (Hillel's designs, 2026-12-25). The first and latest take are named, with the first and
  * last dates under it (the finish-line audit: a lone line with no scale read as nothing). Made honest (Brief F): the
  * line is the rolling average of the last 5 takes, each take a faint dot behind it, and a change is said in words only
  * when it's large and well counted (js/progress-measures.js change).
  */
-const PLOT = { left: 34, right: 316, top: 6, bottom: 96 }; // in the 320 by 116 drawing
+const PLOT = { left: 40, right: 316, top: 16, bottom: 92 }; // in the 320 by 116 drawing
 const HistoryChart = {
     props: { scores: { type: Array, required: true }, sample: Boolean },
     setup: () => ({ PLOT }),
     template: `
         <svg viewBox="0 0 320 116" class="block w-full" :class="sample ? 'opacity-60' : ''" role="img" :aria-label="label" data-history-chart>
-            <g v-for="y in [0, 50, 100]" :key="y">
+            <g v-for="y in [floor, (floor + 100) / 2, 100]" :key="y">
                 <line :x1="PLOT.left" :x2="PLOT.right" :y1="yOf(y)" :y2="yOf(y)" class="stroke-line" stroke-width="0.5" />
-                <text :x="PLOT.left - 6" :y="yOf(y) + 3" text-anchor="end" class="fill-muted text-[9px] tabular-nums" aria-hidden="true">{{ y }}%</text>
+                <text :x="PLOT.left - 6" :y="yOf(y) + 3" text-anchor="end" class="fill-muted tabular-nums" aria-hidden="true">{{ y }}%</text>
             </g>
-            <circle v-for="(p, i) in dots" :key="i" :cx="p.x" :cy="p.y" r="2.5" class="fill-part-4" opacity="0.3" data-history-dot />
-            <polyline v-if="ordered.length > 1" :points="points" fill="none" class="stroke-part-4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" data-history-line />
+            <circle v-for="(p, i) in dots" :key="i" :cx="p.x" :cy="p.y" :r="i ? 2.2 : 3.6" class="pa-trail-dot" :data-first="i ? null : ''" data-history-dot />
+            <polyline v-if="ordered.length > 1" :points="points" fill="none" class="pa-trail pa-trail-chart" data-history-line />
+            <!-- Your singing is one red line that ends in a round dot, as in Sing. -->
+            <circle v-if="dots.length > 1" :cx="line.at(-1).x" :cy="line.at(-1).y" r="5" class="pa-chart-dot" aria-hidden="true" data-history-latest />
+            <g v-for="tag in tags" :key="tag.x" class="pa-chart-tag" aria-hidden="true"><rect :x="tag.x - 17" :y="tag.y - 8" width="34" height="16" rx="8" /><text :x="tag.x" :y="tag.y" text-anchor="middle" dominant-baseline="central">{{ tag.percent }}%</text></g>
             <template v-if="ordered.length">
-                <text :x="PLOT.left" y="112" class="fill-muted text-[9px]" aria-hidden="true">{{ dateOf(ordered[0]) }}</text>
-                <text v-if="ordered.length > 1" :x="PLOT.right" y="112" text-anchor="end" class="fill-muted text-[9px]" aria-hidden="true">{{ dateOf(ordered.at(-1)) }}</text>
+                <text :x="PLOT.left" y="112" class="fill-muted" aria-hidden="true">{{ dateOf(ordered[0]) }}</text>
+                <text v-if="ordered.length > 1" :x="PLOT.right" y="112" text-anchor="end" class="fill-muted" aria-hidden="true">{{ dateOf(ordered.at(-1)) }}</text>
             </template>
         </svg>`,
     computed: {
         ordered() {
             return [...this.scores].reverse().filter((s) => s.summary?.pitchPercent !== null && s.summary?.pitchPercent !== undefined);
         },
+        floor() {
+            const lowest = Math.min(100, ...this.ordered.map((s) => s.summary.pitchPercent));
+            return lowest >= 60 ? 60 : Math.max(0, Math.floor((lowest - 10) / 10) * 10);
+        },
+        /** The first take's percent and the latest's, over their dots: under them near the top, or where the line's end is over it. */
+        tags() {
+            const ends = this.dots.length > 1 ? [this.dots[0], this.dots.at(-1)] : this.dots;
+            const under = (p, i) => p.y <= PLOT.top + 14 || (i > 0 && this.line.at(-1).y < p.y - 2 && p.y < PLOT.bottom - 24);
+            return ends.map((p, i) => ({ x: Math.min(PLOT.right - 17, Math.max(PLOT.left + 14, p.x)), y: under(p, i) ? Math.max(p.y, i ? this.line.at(-1).y : p.y) + 17 : Math.min(p.y, i ? this.line.at(-1).y : p.y) - 15, percent: (i ? this.ordered.at(-1) : this.ordered[0]).summary.pitchPercent }));
+        },
         dots() {
             const n = this.ordered.length;
             const span = PLOT.right - PLOT.left - 6;
             return this.ordered.map((s, i) => ({ x: PLOT.left + 3 + (n > 1 ? (i / (n - 1)) * span : span / 2), y: this.yOf(s.summary.pitchPercent) }));
         },
-        points() {
+        /** The line itself: the average of the takes around each. */
+        line() {
             const average = rolling(this.ordered.map((s) => s.summary.pitchPercent));
-            return this.dots.map((p, i) => `${p.x.toFixed(1)},${this.yOf(average[i]).toFixed(1)}`).join(' ');
+            return this.dots.map((p, i) => ({ x: p.x, y: this.yOf(average[i]) }));
+        },
+        points() {
+            return this.line.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
         },
         label() {
             const list = this.ordered;
@@ -331,7 +364,9 @@ const HistoryChart = {
         },
     },
     methods: {
-        yOf: (percent) => PLOT.bottom - (percent / 100) * (PLOT.bottom - PLOT.top),
+        yOf(percent) {
+            return PLOT.bottom - ((percent - this.floor) / (100 - this.floor)) * (PLOT.bottom - PLOT.top);
+        },
         dateOf: (score) => (score.recordedAt ? formatDate(score.recordedAt, { month: 'short', day: 'numeric' }) : ''),
     },
 };
@@ -341,7 +376,10 @@ export const VoiceView = {
     data: () => ({ history: null, failed: false, titles: {}, measuring: false, changing: false }),
     setup: () => ({ learning, account, navigate, goBack, SUITS, FIND, SAMPLE, formatDate, rewards }),
     template: `
-        <AppScreen :title="t('voice.title')" back="/learn" measure="" content-class="gap-6 pt-4 md:gap-8" data-ui="screen" class="bg-ink">
+        <AppScreen :title="t('voice.title')" back="/learn" measure="" content-class="gap-6 pt-4 md:gap-8" data-ui="screen" class="bg-ink" data-voice-page>
+                <!-- The singing test is found from the top of the page, with its last result (it left Home, 2026-12-25); on a phone its
+                     card comes before the history instead. -->
+                <template #aside><button v-if="testOn" type="button" class="hidden h-11 shrink-0 items-center gap-2 rounded-full glass-bubble px-4 text-sm font-semibold text-cream hover:bg-raised min-[900px]:flex" data-voice-test-jump @click="toTest">{{ t('home.voice.test') }}<span v-if="testLast" class="font-normal text-muted">{{ testLast }}</span></button></template>
                 <!-- Progress you can see (Brief F): a beginner (week one) sees the singing line first; the range, the badges and the
                      course's numbers wait under one fold. Everyone else sees the page as it was. -->
                 <component :is="beginner ? 'details' : 'div'" :class="beginner ? 'group order-last rounded-2xl border border-line [&[open]]:space-y-6 [&[open]]:px-4 [&[open]]:pb-4' : 'contents'" data-all-measures @toggle="measuresToggled">
@@ -351,8 +389,8 @@ export const VoiceView = {
                 <section class="app-split space-y-4 min-[900px]:gap-y-4 min-[900px]:space-y-0" aria-labelledby="range-heading" data-voice-range>
                     <div class="flex flex-wrap items-end justify-between gap-4 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:flex-col min-[900px]:items-start min-[900px]:justify-start">
                         <div class="min-w-0 max-w-xl">
-                            <p id="range-heading" class="t-section">{{ t('voice.range') }}</p>
-                            <p v-if="range" class="mt-1 text-5xl font-bold tracking-tight text-cream">{{ t('voice.rangeBig', { low: name(range.low), high: name(range.high) }) }}</p>
+                            <p id="range-heading" class="t-section" data-ui="eyebrow">{{ t('voice.range') }}</p>
+                            <p v-if="range" class="pa-range" translate="no">{{ name(range.low) }} <span class="pa-red">{{ t('voice.rangeTo') }}</span> {{ name(range.high) }}</p>
                             <p v-if="range && rangeFrom" class="mt-1 text-sm text-muted" data-range-source>{{ rangeFrom }}</p>
                             <p v-if="type" class="mt-2 text-muted">{{ t(SUITS[type]) }} {{ t('voice.suitsNote') }}</p>
                             <p v-else-if="!range" class="mt-2 text-muted">{{ t('voice.noRangeHint') }}</p>
@@ -363,17 +401,17 @@ export const VoiceView = {
                             <button type="button" class="btn-secondary" @click="changing = true">{{ range ? t('voice.change.open') : t('voice.change.choose') }}</button>
                         </div>
                     </div>
-                    <div class="card space-y-3 p-4 md:p-5 min-[900px]:col-start-1 min-[900px]:row-span-3 min-[900px]:row-start-1">
+                    <div class="card space-y-3 p-4 md:p-5 min-[900px]:col-start-1 min-[900px]:row-span-3 min-[900px]:row-start-1" data-voice-keys>
                         <RangeKeyboard :range="range" :home="learning.progress.home" :type="type" @key="hear" />
                         <p class="text-xs text-muted">{{ range ? t('voice.keyboardNote') : t('voice.keyboardTap') }}</p>
                     </div>
-                    <dl v-if="range" class="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4 min-[900px]:col-start-2 min-[900px]:grid-cols-2">
-                        <div v-for="tile in tiles" :key="tile.label" class="card p-4">
-                            <dt class="text-xs text-muted">{{ tile.label }}</dt>
-                            <dd class="mt-1 text-xl font-bold text-cream">{{ tile.value }}</dd>
+                    <dl v-if="range" class="pa-facts" data-voice-facts>
+                        <div v-for="tile in tiles" :key="tile.label">
+                            <dt>{{ tile.label }}</dt>
+                            <dd :class="tile.words ? 'pa-facts-words' : ''"><span v-if="tile.home" class="pa-ring-gold" aria-hidden="true"></span>{{ tile.value }}</dd>
                         </div>
                     </dl>
-                    <button v-if="type" type="button" class="btn-primary self-start min-[900px]:col-start-2 min-[900px]:justify-self-start" @click="navigate('/')">{{ t(FIND[type]) }} <Icon name="arrow" :size="16" /></button>
+                    <button v-if="type" type="button" class="btn-primary btn-lg self-start min-[900px]:col-start-2 min-[900px]:justify-self-start" @click="navigate('/')">{{ t(FIND[type]) }} <Icon name="arrow" :size="16" /></button>
                 </section>
 
                 <RangeBand v-if="rangeHistory.length >= 2" :history="rangeHistory" />
@@ -384,11 +422,9 @@ export const VoiceView = {
                 <BadgesCard v-if="beginner && rewards()" />
                 </component>
 
-                <!-- The singing test (docs/singing-test-v1.md): take it, the latest result, its history; after the first week. -->
-                <SingingTestCard />
-
                 <!-- Your history and Your progress side by side from 900 px. -->
                 <div class="flex flex-col gap-6 md:gap-8 min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:items-start min-[900px]:gap-6" data-voice-pair>
+                <div class="flex flex-col gap-6 md:gap-8 min-[900px]:gap-6">
                 <section class="card space-y-4 p-6" aria-labelledby="history-heading">
                     <h2 id="history-heading" class="text-lg font-bold text-cream">{{ t('voice.history.title') }}</h2>
                     <!-- Free with an account (Hillel, 2026-11-07: "it's free to learn to sing and become a better singer"). -->
@@ -398,9 +434,9 @@ export const VoiceView = {
                             <HistoryChart :scores="history" />
                             <p v-if="pitchChange" class="text-sm text-cream" data-pitch-change :data-dir="pitchChange.dir">{{ pitchChange.dir === 'up' ? t('voice.history.changeUp', { from: pitchChange.from, to: pitchChange.to }) : t('voice.history.changeDown', { from: pitchChange.from, to: pitchChange.to }) }}</p>
                             <p v-if="lean" class="text-sm text-cream">{{ lean }}</p>
-                            <h3 class="text-sm font-semibold text-muted">{{ t('voice.history.highlights') }}</h3>
-                            <ul class="space-y-1 text-sm text-cream">
-                                <li v-for="s in highlights" :key="s.id">{{ t('voice.history.highlight', { percent: s.summary.pitchPercent, what: what(s), date: formatDate(s.recordedAt) }) }}</li>
+                            <h3 class="font-bold text-cream">{{ t('voice.history.highlights') }}</h3>
+                            <ul class="pa-highlights">
+                                <li v-for="s in highlights" :key="s.id"><Icon name="starFilled" :size="17" class="pa-star" /><span>{{ t('voice.history.highlight', { percent: s.summary.pitchPercent, what: what(s), date: formatDate(s.recordedAt) }) }}</span></li>
                             </ul>
                         </template>
                     </template>
@@ -413,6 +449,9 @@ export const VoiceView = {
                         <p class="text-sm text-cream">{{ t('voice.history.withAccount') }} <a href="/signin?mode=signup&for=progress&next=/voice" class="link" @click.prevent="navigate('/signin?mode=signup&for=progress&next=/voice')">{{ t('wrap.makeAccount') }}</a></p>
                     </template>
                 </section>
+                <!-- The singing test (docs/singing-test-v1.md): take it, the latest result, its history; after the first week. -->
+                <SingingTestCard />
+                </div>
 
                 <div v-if="!beginner" class="flex flex-col gap-6 md:gap-8 min-[900px]:gap-6">
                     <section class="card p-6" aria-labelledby="progress-heading">
@@ -426,6 +465,8 @@ export const VoiceView = {
             <ChangeRange v-if="changing" :range="range" @close="changing = false" @save="changeRange" />
         </AppScreen>`,
     computed: {
+        testOn: () => singingTestOn(),
+        testLast: () => lastTest(),
         range: () => learning.progress.range,
         /** A beginner (the first week): the singing line first, the rest under All your measures. */
         beginner: () => inFirstWeek(),
@@ -442,8 +483,8 @@ export const VoiceView = {
             return [
                 { label: t('voice.lowest'), value: midiName(r.low) },
                 { label: t('voice.highest'), value: midiName(r.high) },
-                { label: t('voice.comfortable'), value: learning.progress.home !== null && learning.progress.home !== undefined ? midiName(learning.progress.home) : t('voice.notYetShort') },
-                { label: t('voice.span'), value: spanWords(r.high - r.low) }, // plain words, never "semitones" (the UX review)
+                { label: t('voice.comfortable'), value: learning.progress.home !== null && learning.progress.home !== undefined ? midiName(learning.progress.home) : t('voice.notYetShort'), home: learning.progress.home != null, words: learning.progress.home == null },
+                { label: t('voice.span'), value: spanWords(r.high - r.low), words: true }, // plain words, never "semitones" (the UX review)
             ];
         },
         signedIn: () => !!account.me,
@@ -484,6 +525,15 @@ export const VoiceView = {
         if (new URLSearchParams(location.search).get('measure') === '1') this.measuring = true;
     },
     methods: {
+        /** Down to the test's card, its title focused (inside a beginner's fold, opened first). */
+        toTest() {
+            const title = document.getElementById('st-card-heading');
+            if (!title) return;
+            const fold = title.closest('details');
+            if (fold) fold.open = true;
+            title.focus({ preventScroll: true });
+            title.closest('section').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        },
         /** All your measures opened (a beginner's fold): counted each time it opens. */
         measuresToggled(event) {
             if (event.target?.open) count('prog_all_open');

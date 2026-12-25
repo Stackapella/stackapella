@@ -7,10 +7,19 @@ import { account } from '../stores/account.js';
 import { rewards } from '../stores/appearance.js';
 import { SingingTestBoard } from './singing-test-board.js';
 import { formatDate, formatNumber, t, tk } from '../i18n.js';
+import { count } from '../usage.js';
 import { loadTests, readyToDecide, singingTestOn, singingTests, syncTests } from '../singing-test/store.js';
 
 const BANDS = { finding: tk('singingTest.band.finding'), closer: tk('singingTest.band.closer'), nearly: tk('singingTest.band.nearly'), inTune: tk('singingTest.band.inTune'), precise: tk('singingTest.band.precise') };
 const SHOWN = 6;
+
+/** The last finished test in a few words, "In tune, 72", or '' without one: Your voice's way down to its card. */
+export function lastTest() {
+    const last = singingTests.tests.find((x) => (x.status === 'counted' || x.status === 'warmup') && x.band);
+    if (!last) return '';
+    const band = t(BANDS[last.band]);
+    return last.band === 'finding' ? band : t('home.voice.testLast', { band, total: formatNumber(last.total) });
+}
 
 export const SingingTestCard = {
     components: { SingingTestBoard },
@@ -44,9 +53,15 @@ export const SingingTestCard = {
     created() {
         readyToDecide();
     },
+    methods: {
+        take() {
+            count('st_start:voice');
+            navigate('/voice/test');
+        },
+    },
     template: `
         <section v-if="on" class="card space-y-4 p-6" aria-labelledby="st-card-heading" data-st-card>
-            <h2 id="st-card-heading" class="t-section">{{ t('singingTest.card.title') }}</h2>
+            <h2 id="st-card-heading" class="t-section" tabindex="-1">{{ t('singingTest.card.title') }}</h2>
             <p v-if="latest" class="text-cream" data-st-latest><span class="font-semibold">{{ latest.band }}</span><template v-if="latest.total !== null"> · {{ latest.total }}</template><span class="t-hint"> · {{ latest.date }}</span></p>
             <p v-else class="text-muted">{{ t('singingTest.card.none') }}</p>
             <ol v-if="rows.length > 1" class="space-y-1.5" :aria-label="t('singingTest.card.history')" data-st-history>
@@ -59,7 +74,7 @@ export const SingingTestCard = {
                 </template>
             </ol>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <a href="/voice/test" class="btn-primary btn-sm" data-st-take @click.prevent="navigate('/voice/test')">{{ latest ? t('singingTest.card.again') : t('singingTest.card.take') }}</a>
+                <a href="/voice/test" class="btn-secondary btn-sm" data-st-take @click.prevent="take">{{ latest ? t('singingTest.card.again') : t('singingTest.card.take') }}</a>
                 <a href="/voice/test/how" class="link inline-flex min-h-11 items-center text-sm" @click.prevent="navigate('/voice/test/how')">{{ t('singingTest.how.link') }}</a>
             </div>
             <SingingTestBoard v-if="rewards()" />

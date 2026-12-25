@@ -23,10 +23,15 @@ import { ownChoirSongsOn } from '../own-choir-state.js';
 import { knownRange, learning, loadLearning, pickRange } from '../stores/learning.js';
 import { account } from '../stores/account.js';
 import { confirmAction, UNDO_SECONDS } from '../components/confirm.js';
-import { paint } from '../colors.js';
+import { paint, paintText } from '../colors.js';
 import { PART_COLORS } from '../theme.js';
 import { Field } from '../components/form.js';
 import { Icon } from '../components/icon.js';
+import { SongLanes } from '../components/lanes.js';
+import { PartBadge, voiceOf } from '../components/painted.js';
+import { openingOf } from '../openings.js';
+import { worldFor } from '../flight-world/worlds.js';
+import { paintedImage, paintingOf } from '../song-painting.js';
 import { ShareIdea } from '../components/share-idea.js';
 import { toast } from '../components/ui.js';
 import { lazyComponent } from '../game/modules.js';
@@ -61,12 +66,12 @@ const BOARD_GRANTS = new Set(['free', 'plus', 'month', 'kept', 'beta', 'admin', 
 export const hasBoards = ({ own, grant, visibility, boards = null }) => (own ? visibility === 'public' : typeof boards === 'boolean' ? boards : BOARD_GRANTS.has(grant));
 
 export const TemplateView = {
-    components: { AccountWall, Field, Icon, AppScreen, PartBoard, ShareIdea, PrivateNote, PrivatePlus },
+    components: { AccountWall, Field, Icon, AppScreen, PartBadge, SongLanes, PartBoard, ShareIdea, PrivateNote, PrivatePlus },
     props: { id: { type: String, required: true } },
-    data: () => ({ openBoard: null, directed: null, template: null, grant: null, boards: null, missing: false, failed: false, plusNeeded: false, plusSheet: '', singers: 4, picked: null, player: null, playingPart: null, starting: false, changing: false, details: { description: '', words: '', tune: '' }, backingUp: false }),
-    setup: () => ({ ownChoirSongsOn, STATES, DIFFICULTY, account, signInTo, signUpFor, keyLabel, midiName, templatePartName, singerOptions, formatTime, goBack, paint, PART_COLORS, rewards, songTitle }),
+    data: () => ({ painting: undefined, openBoard: null, directed: null, template: null, grant: null, boards: null, missing: false, failed: false, plusNeeded: false, plusSheet: '', singers: 4, picked: null, player: null, playingPart: null, starting: false, changing: false, details: { description: '', words: '', tune: '' }, backingUp: false }),
+    setup: () => ({ ownChoirSongsOn, STATES, DIFFICULTY, account, signInTo, signUpFor, keyLabel, midiName, templatePartName, singerOptions, formatTime, goBack, paint, voiceOf, PART_COLORS, rewards, songTitle }),
     template: `
-        <AppScreen :title="template ? songTitle(template) : t('template.title')" :title-is-content="!!template" back="/" measure="">
+        <AppScreen :title="template ? songTitle(template) : t('template.title')" :title-is-content="!!template" back="/" back-songs measure="">
             <PrivatePlus v-if="plusSheet" :kind="plusSheet" @close="plusSheet = ''" />
             <!-- Signed out, a private song is a 404 too: a director opening their choir's song from an email, on a device they've never signed in on, signs in and comes back to it (docs/agents/handoff-frontend2.md, choir tracks stage 1) -->
             <div v-if="missing && !account.me" class="card space-y-4 p-6" role="alert" data-template-sign-in>
@@ -81,23 +86,18 @@ export const TemplateView = {
             <p v-else-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
             <p v-else-if="!template" class="text-muted" role="status">{{ t('create.loading') }}</p>
             <!-- From 900 px (Hillel's width design; he agreed for this screen, 2026-11-11): the part picker at left,
-                 60%, with the song's line, its facts and credits (and a choir song's sharing) at right. Placed by the grid,
-                 so the order in the page, and a phone's, is unchanged: new singers reach this screen in their first minutes. -->
-            <div v-else class="space-y-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[900px]:gap-x-8 min-[900px]:gap-y-6 min-[900px]:space-y-0">
-                <div class="-mt-2 space-y-3 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:mt-0 min-[900px]:self-start">
-                    <p v-if="template.description" class="text-cream" translate="no">{{ template.description }}</p>
-                    <p v-else-if="record" class="text-muted">{{ t('template.noDescription') }}</p>
-                    <ul class="flex flex-wrap gap-2 tabular-nums text-xs text-cream">
-                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ t(DIFFICULTY[template.difficulty] ?? DIFFICULTY.beginner) }}</li>
-                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ keyLabel(template.key) }}</li>
-                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ t('studio.meta.bpm', { bpm: template.tempo }) }}</li>
-                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ formatTime(seconds) }}</li>
-                    </ul>
-                    <p v-if="credits" class="text-sm text-muted" translate="no">{{ credits }}</p>
-                </div>
+                 60%, with the song's picture, its line, facts and credits (and a choir song's sharing) at right, placed by the
+                 grid. The page's own order is a phone's: the picture, the parts and Learn, what people came for, then the words
+                 about the song and how it starts (the coordinator, 2026-12-25). -->
+            <div v-else class="space-y-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[900px]:grid-rows-[auto_auto_1fr] min-[900px]:gap-x-8 min-[900px]:gap-y-6 min-[900px]:space-y-0">
+                <!-- The song's face: its own watercolor, as on its page; where there's none, the country it belongs to (js/flight-world/worlds.js). -->
+                <span class="pa-land mt-1 mb-6 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:self-start" aria-hidden="true"><span class="block overflow-hidden" data-song-picture>
+                    <img v-if="painting" :src="painting.src" :srcset="painting.srcset" sizes="412px" alt="" decoding="async" :style="{ objectPosition: painting.focus }" data-song-painting @error="painting = null" />
+                    <picture v-else-if="painting === null"><source :srcset="land + '.avif'" type="image/avif" /><img :src="land + '.webp'" alt="" decoding="async" data-song-land /></picture>
+                </span></span>
 
                 <!-- A choir's own song (an import, private to you and your groups): sharing it with the choir comes first, since that's the only way it reaches the singers (docs/agents/handoff-frontend2.md, choir tracks stage 1) -->
-                <section v-if="choirSong" class="card space-y-3 p-5 md:p-6 min-[900px]:col-start-2 min-[900px]:row-start-2 min-[900px]:self-start" aria-labelledby="choir-heading" data-share-choir>
+                <section v-if="choirSong" class="card space-y-3 p-5 md:p-6 min-[900px]:col-start-2 min-[900px]:row-start-3 min-[900px]:self-start" aria-labelledby="choir-heading" data-share-choir>
                     <h2 id="choir-heading" class="text-xl font-bold tracking-tight text-cream">{{ t('template.choir.title') }}</h2>
                     <p class="text-sm text-muted">{{ t('template.choir.hint') }}</p>
                     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -106,7 +106,7 @@ export const TemplateView = {
                     </div>
                 </section>
 
-                <section class="card space-y-4 p-5 md:p-6 min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:self-start" aria-labelledby="pick-heading">
+                <section class="card space-y-4 p-5 md:p-6 min-[900px]:col-start-1 min-[900px]:row-span-3 min-[900px]:row-start-1 min-[900px]:self-start" aria-labelledby="pick-heading" data-pick-part>
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h2 id="pick-heading" class="text-xl font-bold tracking-tight text-cream">{{ t('template.pick') }}</h2>
                         <div v-if="singerOptions(template).length > 1" class="flex items-center gap-2">
@@ -117,38 +117,56 @@ export const TemplateView = {
                         </div>
                     </div>
                     <ul class="space-y-2" role="radiogroup" aria-labelledby="pick-heading">
-                        <li v-for="(part, i) in shownParts" :key="part.key" class="relative flex flex-wrap items-center gap-3 rounded-tile p-3 transition" :class="picked === part.key ? 'bg-(--sel-wash) shadow-[inset_0_0_0_2px_var(--selected)]' : 'bg-(--fill) hover:bg-(--fill-2)'">
+                        <li v-for="(part, i) in shownParts" :key="part.key" class="pa-part relative flex flex-wrap items-center gap-3 transition" :data-part-voice="voiceOf(part) ?? 'own'" :data-picked="picked === part.key ? '' : null" :style="voiceOf(part) ? null : ownColor(part, i)">
                             <button type="button" role="radio" :aria-checked="picked === part.key ? 'true' : 'false'" class="flex min-w-0 flex-1 items-center gap-3 text-start after:absolute after:inset-0 after:rounded-[inherit]" @click="picked = part.key">
-                                <span class="radio-mark" aria-hidden="true"></span>
-                                <span class="w-28 shrink-0 sm:w-32">
-                                    <span class="flex items-center gap-2 font-bold text-cream">{{ templatePartName(part) }}<span v-if="part.melody" class="tabular-nums text-[10px] font-semibold uppercase tracking-wider text-muted">{{ t('practice.melody') }}</span></span>
-                                    <span class="block tabular-nums text-xs text-muted">{{ t('templates.range', { low: midiName(part.range.low), high: midiName(part.range.high) }) }}</span>
+                                <span class="pa-part-mark" aria-hidden="true"></span><PartBadge :part="part.key" />
+                                <span class="pa-part-words">
+                                    <span class="flex flex-wrap items-baseline gap-x-2.5"><span class="pa-part-name">{{ templatePartName(part) }}</span><span v-if="part.melody" class="pa-part-melody">{{ t('practice.melody') }}</span></span>
+                                    <span class="block tabular-nums text-sm text-cream">{{ t('templates.range', { low: midiName(part.range.low), high: midiName(part.range.high) }) }}</span>
                                 </span>
-                                <span class="relative hidden h-2.5 flex-1 rounded-full bg-ink/60 sm:block" aria-hidden="true">
+                                <span class="pa-part-range relative block h-2.5 flex-1 rounded-full" aria-hidden="true">
+                                    <span v-for="m in marks" :key="m.midi" class="pa-part-tick" :style="{ insetInlineStart: m.at + '%' }"></span>
                                     <span v-if="yourRange" class="absolute -inset-y-1.5 rounded-md border border-dashed border-muted/70" :style="bar(yourRange)"></span>
-                                    <span class="absolute inset-y-0 rounded-full" :style="{ ...bar(part.range), background: paint(part.color ?? PART_COLORS[i % PART_COLORS.length]) }"></span>
+                                    <span class="absolute inset-y-0 rounded-full" :style="{ ...bar(part.range), background: 'var(--v)' }"></span>
                                 </span>
                             </button>
-                            <button type="button" class="glass-bubble relative z-10 grid size-11 shrink-0 place-items-center rounded-full text-cream" :aria-label="playingPart === part.key ? t('studio.stop') : t('template.hearPart', { part: templatePartName(part) })" @click="hearPart(part)"><Icon :name="playingPart === part.key ? 'stop' : 'play'" :size="16" /></button>
+                            <button type="button" class="pa-part-play relative z-10 grid size-11 shrink-0 place-items-center rounded-full" :aria-label="playingPart === part.key ? t('studio.stop') : t('template.hearPart', { part: templatePartName(part) })" @click="hearPart(part)"><Icon :name="playingPart === part.key ? 'stop' : 'play'" :size="16" /></button>
                             <!-- The picked part's leaderboard (components/boards.js; docs/leaderboard-redesign-plan.md: one board, under
                                  the part you picked), above the row's hit area so it never picks the part -->
                             <PartBoard v-if="picked === part.key && rewards() && template.id && !template.course && !imported && onBoards" :key="'board-' + part.key" :start-open="openBoard === part.key" class="relative z-10 min-w-0 basis-full sm:ps-8" :song-title="songTitle(template)" :template-id="template.id" :part-key="part.key" :part-name="templatePartName(part)" :color="paint(part.color ?? PART_COLORS[i % PART_COLORS.length])" />
                         </li>
                     </ul>
-                    <p data-ui="facts" class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <!-- The bars' shared scale: the Cs in it. -->
+                    <div class="pa-part-scale" aria-hidden="true" translate="no"><span v-for="m in marks" :key="m.midi" :style="{ insetInlineStart: m.at + '%' }">{{ m.midi === 60 ? t('capture.keys.middleCLabel') : midiName(m.midi) }}</span></div>
+                    <p data-ui="facts" class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
                         <span>{{ t('template.oneEach') }}</span>
                         <span v-if="yourRange" class="flex items-center gap-1.5"><span class="h-2.5 w-4 rounded border border-dashed border-muted/70" aria-hidden="true"></span>{{ t('template.yourRange') }}</span>
                     </p>
                     <div class="flex flex-wrap gap-3">
-                        <button type="button" :class="choirSong ? 'btn-secondary' : 'btn-primary'" :disabled="starting || !picked" @click="learn">{{ t('template.learnPart', { part: pickedName }) }} <Icon name="arrow" :size="16" /></button>
-                        <button type="button" class="btn-secondary" @click="hear"><Icon :name="player && !playingPart ? 'stop' : 'play'" :size="16" /> {{ player && !playingPart ? t('studio.stop') : t('template.hearAll') }}</button>
+                        <button type="button" :class="choirSong ? 'btn-secondary btn-lg' : 'btn-primary btn-lg'" :disabled="starting || !picked" @click="learn">{{ t('template.learnPart', { part: pickedName }) }} <Icon name="arrow" :size="16" /></button>
+                        <button type="button" class="btn-secondary btn-lg" @click="hear"><Icon :name="player && !playingPart ? 'stop' : 'play'" :size="16" /> {{ player && !playingPart ? t('studio.stop') : t('template.hearAll') }}</button>
                         <!-- Your own song in a voice like yours (js/own-choir.js, own_choir_songs; Hillel: "they could hum it and have
                              their voice replace their humming"): one quiet way in, beside Hear it. -->
                         <button v-if="record && ownChoirSongsOn()" type="button" class="btn-ghost" data-template-choir @click="navigate('/t/' + encodeURIComponent(id) + '/choir')">{{ t('ownChoir.songs.entry') }}</button>
                     </div>
                 </section>
 
-                <section v-if="record" class="space-y-4 min-[900px]:col-span-2 min-[900px]:row-start-3" aria-labelledby="yours-heading">
+                <div class="space-y-3 min-[900px]:col-start-2 min-[900px]:row-start-2 min-[900px]:self-start" data-song-about>
+                    <p v-if="template.description" class="text-cream" translate="no">{{ template.description }}</p>
+                    <p v-else-if="record" class="text-muted">{{ t('template.noDescription') }}</p>
+                    <ul class="flex flex-wrap gap-2 tabular-nums text-xs text-cream" data-song-facts>
+                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ t(DIFFICULTY[template.difficulty] ?? DIFFICULTY.beginner) }}</li>
+                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ keyLabel(template.key) }}</li>
+                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ t('studio.meta.bpm', { bpm: template.tempo }) }}</li>
+                        <li class="rounded-lg bg-raised px-2.5 py-1">{{ formatTime(seconds) }}</li>
+                    </ul>
+                    <p v-if="credits" class="text-sm text-muted" translate="no">{{ credits }}</p>
+                    <p v-if="painting?.credit" class="text-sm text-muted" lang="en" translate="no" data-song-painting-credit>{{ painting.credit }}</p>
+                    <!-- How the song starts, with the part you've picked tall and its words on it (Hillel's designs, 2026-12-25). -->
+                    <div v-if="opening" class="pa-first-line" data-first-line><SongLanes :opening="opening" :tall="picked" quiet /></div>
+                </div>
+
+                <section v-if="record" class="space-y-4 min-[900px]:col-span-2 min-[900px]:row-start-4" aria-labelledby="yours-heading">
                     <h2 id="yours-heading" class="text-xs font-bold uppercase tracking-widest text-muted">{{ imported ? t('template.yoursImported') : t('template.yours') }}</h2>
                     <div class="card space-y-3 p-5" :class="record.state === 'saved' ? '' : 'border-warn/50'">
                         <p class="font-bold text-cream">{{ t(STATES[record.state]?.label ?? STATES.device.label) }}</p>
@@ -239,6 +257,20 @@ export const TemplateView = {
             }
             return { low: Math.min(...lows) - 2, high: Math.max(...highs) + 2 };
         },
+        /** The country this song belongs to (Fly the Song's, painted with nothing of the game in it: tool/app_lands.py). */
+        land: (vm) => `/icons/app/land-${worldFor({ id: vm.id, genre: vm.template?.genre })}`,
+        /** The song's first notes, of the parts for this many singers; null for a song whose notes aren't here. */
+        opening() {
+            const known = openingOf(this.template);
+            if (typeof known !== 'object') return null;
+            const parts = known.parts.filter((p) => this.shownParts.some((s) => s.key === p.key));
+            return parts.some((p) => p.notes.length) ? { ...known, parts } : null;
+        },
+        /** The Cs on the bars' scale, clear of its ends: C3, middle C, C5. */
+        marks() {
+            const { low, high } = this.scale;
+            return Array.from({ length: 9 }, (_, i) => 12 * (i + 1)).filter((m) => m > low + 1 && m < high - 1).map((midi) => ({ midi, at: ((midi - low) / (high - low)) * 100 }));
+        },
         pickedName() {
             const part = this.shownParts.find((p) => p.key === this.picked);
             return part ? templatePartName(part).toLocaleLowerCase() : '';
@@ -276,6 +308,7 @@ export const TemplateView = {
     },
     async created() {
         loadLearning();
+        paintingOf(this.id).then((its) => (this.painting = its && { ...paintedImage(its), credit: its.credit }));
         try {
             await loadMine();
             const own = await ownTemplate(this.id);
@@ -333,6 +366,11 @@ export const TemplateView = {
         setSingers(n) {
             this.singers = n;
             this.player?.stop();
+        },
+        /** A part that isn't one of the four voices: its own color, and words that read on it. */
+        ownColor(part, i) {
+            const color = paint(part.color ?? PART_COLORS[i % PART_COLORS.length]);
+            return { '--v': color, '--v-ink': 'var(--color-cream)', '--v-on': paintText(color) };
         },
         bar(range) {
             const { low, high } = this.scale;

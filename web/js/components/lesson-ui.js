@@ -6,6 +6,7 @@
 // fall through to each piece's root, so a screen's data- hooks and clicks stay where they were.
 
 import { Icon } from './icon.js';
+import { RedEnd } from './painted.js';
 
 /** The small capitals over a title: the accent, muted for a quieter label, or plain (the screen colours it: a unit's paint). */
 export const Eyebrow = {
@@ -18,13 +19,14 @@ export const Eyebrow = {
  * translation). Focus lands on the title (focus()), as the screen's h1 did.
  */
 export const ScreenTitle = {
-    components: { Eyebrow },
+    components: { Eyebrow, RedEnd },
+    // end: the title's last words, in the deep red (components/painted.js RedEnd).
     // center: the finder's, over its ring; plain: a step whose only words are its instruction (smaller, not a headline).
-    props: { eyebrow: { type: String, default: '' }, title: { type: String, required: true }, own: Boolean, center: Boolean, plain: Boolean },
+    props: { eyebrow: { type: String, default: '' }, title: { type: String, required: true }, end: { type: String, default: '' }, own: Boolean, center: Boolean, plain: Boolean },
     template: `
         <div class="flex flex-col" :class="center ? 'items-center text-center' : ''" data-ui="screen-title">
             <Eyebrow v-if="eyebrow" class="mb-2" :translate="own ? 'no' : null">{{ eyebrow }}</Eyebrow>
-            <h1 ref="h" tabindex="-1" class="text-cream outline-none [text-wrap:balance]" :class="long ? 'text-[17px] leading-normal' : plain ? 'text-2xl font-semibold leading-snug' : center ? 'text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-4xl' : 't-title'" :translate="own ? 'no' : null" data-step-line>{{ title }}</h1>
+            <h1 ref="h" tabindex="-1" class="text-cream outline-none [text-wrap:balance]" :class="long ? 'text-[17px] leading-normal' : plain ? 'text-2xl font-semibold leading-snug' : center ? 'text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-4xl' : 't-title'" :translate="own ? 'no' : null" data-step-line><RedEnd v-if="end" :title="title" :end="end" /><template v-else>{{ title }}</template></h1>
             <p v-if="$slots.default" class="text-[17px] leading-normal text-muted [text-wrap:pretty]" :class="center ? 'mt-2' : 'mt-3'" data-ui="screen-line"><slot /></p>
         </div>`,
     computed: {
@@ -108,18 +110,21 @@ export const StepHeader = {
 };
 
 /**
- * A note in a lit disc. Large (the note found): inside a ring, "your note" under it, with the capture's hooks; small (the
- * wall's list): the disc alone.
+ * A note in a disc. Large (the note found): in the sky, inside a ring turned gold that your voice's red line has come to (Hillel's
+ * learning screens, 2026-12-24; css/painted.css), "your note" under it, with the capture's hooks; small (the wall's list): the disc alone.
  */
 export const NoteDisc = {
-    props: { note: { type: String, required: true }, label: { type: String, default: '' }, small: Boolean, color: { type: String, default: 'var(--color-accent)' } }, // color: the capture's token, which game mode re-points
+    props: { note: { type: String, required: true }, label: { type: String, default: '' }, small: Boolean },
     template: `
         <span v-if="small" class="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-[13px] font-extrabold text-ink" translate="no" aria-hidden="true" data-ui="note-disc">{{ note }}</span>
-        <div v-else class="relative grid size-[13.5rem] place-items-center rounded-full border-[3px]" :style="{ borderColor: color }" data-ui="capture-found">
-            <div class="flex size-[8.5rem] flex-col items-center justify-center rounded-full" :style="{ background: color, boxShadow: '0 0 48px color-mix(in srgb, ' + color + ' 35%, transparent)' }">
-                <span class="text-[2.75rem] font-extrabold leading-none text-ink" translate="no" data-note data-ui="capture-note">{{ note }}</span>
-                <span v-if="label" class="mt-1 text-sm font-medium text-ink/75">{{ label }}</span>
+        <div v-else class="pa-sky" data-ui="capture-found">
+            <svg viewBox="0 0 512 290" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 262 C 60 250, 110 232, 168 196" /><path d="M-10 262 C 60 250, 110 232, 168 196" /></svg>
+            <span class="pa-sky-ring" aria-hidden="true"></span>
+            <div class="pa-sky-disc">
+                <span translate="no" data-note data-ui="capture-note">{{ note }}</span>
+                <span v-if="label">{{ label }}</span>
             </div>
+            <i class="pa-voice" aria-hidden="true"></i>
         </div>`,
 };
 

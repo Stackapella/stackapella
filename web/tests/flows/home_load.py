@@ -86,6 +86,8 @@ def prepare(f, case):
             localStorage.removeItem('stackapella.homeQuestion');""")
     else:
         f.run("localStorage.removeItem('stackapella.homeQuestion'); localStorage.removeItem('stackapella.funnel');")
+    if not case["data"]:
+        f.run("localStorage.removeItem('stackapella.homePlanSeen');")  # a device whose Home hasn't had a plan yet
     if case["data"]:
         # A returning singer: this device has had their plan, and (the mock member directs a choir) their Your choir card.
         f.go(HOME.format(as_=case["as"]), "document.querySelector('#app header')")

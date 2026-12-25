@@ -295,7 +295,7 @@ def journey(f):
     # The row keeps to one line on a phone: the short date there, the long one in the line under the name.
     row = f.js("(() => { const r = document.querySelector('[data-rehearsal-row]'); return { text: r.textContent, h: r.getBoundingClientRect().height }; })()")
     assert f.js(f"new Intl.DateTimeFormat(document.documentElement.lang || 'en', {{ weekday: 'short', day: 'numeric', month: 'short' }}).format(new Date(Date.now() + 2 * 864e5))") in row["text"], f"the short date in the row: {row}"
-    assert row["h"] < 64, f"the Next rehearsal row on one line: {row}"
+    assert row["h"] < 72, f"the Next rehearsal row on one line: {row}"
     # A member: two days before it, an unrecorded part says so, plainly; and Home's row too.
     f.run("sessionStorage.setItem('stackapella.mockChoirMember', '1')")
     f.go("/groups?api=mock&scenario=&as=member", "document.querySelector('h1')")

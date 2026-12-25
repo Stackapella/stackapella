@@ -62,6 +62,7 @@ def journey(f):
     f.wait("document.querySelectorAll('[data-unit-skipped]').length === 2", what="units 1 and 2 skipped")
     f.shot("map")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-lead]')")
+    f.wait("(await import('/js/stores/learning.js')).learning.course?.units", what="the course on Home")
     nxt = f.js("(await import('/js/course.js')).nextLesson((await import('/js/stores/learning.js')).learning.course.units, (await import('/js/stores/learning.js')).learning.progress)?.lesson.id")
     assert nxt == "3-steps-up", nxt
     assert not f.js("document.querySelector('[data-ias-link]')"), "offered again"

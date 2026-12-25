@@ -127,8 +127,13 @@ class Flow:
             time.sleep(0.1)
         raise AssertionError(f"[{self.name}, {self.size}] timed out waiting for {what or condition}")
 
+    def song_settings(self):
+        """The studio's song settings: the gear, or the phone's More menu."""
+        self.run("const words = (await import('/js/i18n.js')).t('studio.menu.settings'); [...document.querySelectorAll('#app header button')].find((b) => [b.textContent.trim(), b.getAttribute('aria-label')].includes(words)).click()")
+
     def wait_text(self, text, timeout=20):
-        return self.wait(f"document.body.innerText.includes({json.dumps(text)})", timeout, f'the text "{text}"')
+        # A title may stand on two lines (its last words apart): any run of white space reads as one space.
+        return self.wait(f"document.body.innerText.replace(/\\s+/g, ' ').includes({json.dumps(' '.join(text.split()))})", timeout, f'the text "{text}"')
 
     def click(self, text, selector="button, a, [role=button], [role=radio], summary, label", timeout=5):
         """Clicks the first visible, enabled element of `selector` whose text or aria-label is `text`,

@@ -27,7 +27,7 @@ export const AlreadySingView = {
     setup: () => ({ START_UNIT }),
     data: () => ({ step: 'start', phase: null, at: 0, items: [], said: '', leaving: false, part: arrivalPart(), result: null }),
     template: `
-        <AppScreen :title="t('ias.title')" back="/" :back-label="t('home.back')">
+        <AppScreen :title="t('ias.title')" back="/">
             <p class="sr-only" role="status" aria-live="polite" data-ias-said>{{ said }}</p>
             <!-- What it is: about a minute, nothing scored, then Start. -->
             <section v-if="step === 'start'" class="flex max-w-prose flex-col gap-5" data-ias-start>

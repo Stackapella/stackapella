@@ -14,6 +14,8 @@ GUEST = "signedOut"
 LOCKED = "it-came-upon-the-midnight-clear"  # open, and its notes only with an account
 CARD = "document.querySelector('[data-fly-card]')"
 ROW = "document.querySelector('[data-song-fly]')"
+# In light the day's painting; in dark the night's, on the frame, and the day's never loads.
+PICTURE = "(document.documentElement.dataset.theme.endsWith('-dark') ? getComputedStyle(document.querySelector('[data-fly-picture]')?.closest('.pa-fly-in') ?? document.body).backgroundImage.includes('/fly-night') : document.querySelector('[data-fly-picture]')?.naturalWidth > 0)"
 SETTLED = "new Promise((r) => setTimeout(() => r(true), 1500))"
 TOP = "(el) => el.getBoundingClientRect().top + scrollY"
 
@@ -55,7 +57,7 @@ def journey(f):
     f.js(SETTLED)
     f.shot("home-first-visit")
     f.run(f"{CARD}.scrollIntoView({{ block: 'center' }})")
-    f.wait("document.querySelector('[data-fly-picture]')?.naturalWidth > 0", what="its picture")
+    f.wait(PICTURE, what="its picture")
     f.shot("home-first-visit-card")
 
     # A first lesson finished: the same card, the same place.
@@ -64,7 +66,7 @@ def journey(f):
     f.wait(CARD, what="the card")
     f.wait("document.querySelector('#home-songs [data-song-card]')", what="Home's songs")
     f.run(f"{CARD}.scrollIntoView({{ block: 'center' }})")
-    f.wait("document.querySelector('[data-fly-picture]')?.naturalWidth > 0", what="its picture")
+    f.wait(PICTURE, what="its picture")
     assert f.js("document.querySelectorAll('[data-fly-card]').length") == 1
     above = f.js(f"""(() => {{ const top = {TOP}; const card = top({CARD}); const under = [...document.querySelectorAll('#home-songs, #home-yours')];
         return [...document.querySelectorAll('section[aria-labelledby=band-course], [data-home-lead], [data-up-next]')].every((e) => top(e) < card) && under.length && under.every((e) => top(e) > card); }})()""")

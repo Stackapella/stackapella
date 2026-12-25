@@ -105,6 +105,9 @@ export function goBack(fallback = '/') {
     else navigate(fallback, { replace: true });
 }
 
+/** The page goBack() opens: the one this page was opened from, or `fallback` when it was opened cold. */
+export const backPath = (fallback = '/') => (history.state?.from ?? fallback).split(/[?#]/)[0];
+
 /**
  * Back to `path` when that's where this page was opened from (the browser's own Back, so the history
  * doesn't grow a loop), else to `path` itself.

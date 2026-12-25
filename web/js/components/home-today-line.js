@@ -10,7 +10,8 @@
 // phrases, else the last song's next phrase, else today's song, else the day's workout once the day's minutes are sung (js/home-today.js weekOnePick).
 
 import { localized, t, tk } from '../i18n.js';
-import { PartLanes } from './home.js';
+import { PartLanes, SongCover } from './home.js';
+import { PartBadge } from './painted.js';
 import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
 import { findLesson, learning, loadPlusCourses } from '../stores/learning.js';
@@ -67,6 +68,10 @@ export const TodayLine = {
     // component, whose one empty frame dropped step 2's row 10 px as Home settled (2026-12-04).
     components: {
         DailySheet,
+        PartBadge,
+        get SongCover() {
+            return SongCover;
+        },
         get PartLanes() {
             return PartLanes;
         },
@@ -93,11 +98,11 @@ export const TodayLine = {
             <p class="min-w-0 text-cream" :class="plan === 'step' ? 'text-xl font-semibold leading-tight md:text-2xl' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line><span v-if="dailyStep" translate="no">{{ dailySong.title }}</span><template v-else>{{ line }}</template></p>
             <!-- Today's song as a step (layout 1b): the song its own title, its part under it, never the eyebrow's words again
                  (the same part for everyone that day, so never "fits your range"). -->
-            <p v-if="dailyStep" class="mt-1.5 text-muted" data-today-sub>{{ t('home.plan.dailyPart', { part: dailyPart }) }}</p>
+            <p v-if="dailyStep" class="mt-1.5 text-muted" :data-part-voice="mineParts?.[0]" data-today-sub><PartBadge v-if="mineParts" :part="mineParts[0]" />{{ t('home.plan.dailyPart', { part: dailyPart }) }}</p>
             </div>
             </div>
             <!-- The band: a song's part lanes, yours lit (today's song's own shape; any other song a steady pattern). -->
-            <div v-if="plan === 'step'" data-plan-band><PartLanes v-if="songStep" :parts="kase === 'daily' ? dailySong?.parts.map((p) => p.key) : null" :mine="mineParts" /></div>
+            <div v-if="plan === 'step'" data-plan-band><SongCover v-if="dailyStep" :song="dailySong" :voices="dailySong.parts.map((p) => p.key)" :mine="mineParts" :tall="mineParts?.[0]" /><PartLanes v-else-if="songStep" :parts="kase === 'daily' ? dailySong?.parts.map((p) => p.key) : null" :mine="mineParts" /></div>
             <div :class="plan === 'step' ? '' : 'contents'" :data-plan-foot="plan === 'step' ? '' : null">
             <div class="flex flex-wrap gap-2" :class="leads && plan !== 'step' ? 'mt-5' : ''">
                 <button v-if="kase === 'gap'" type="button" :class="button" @click="go('/workout')">{{ t('home.today.gapGo') }}</button>
@@ -108,7 +113,7 @@ export const TodayLine = {
                 </template>
                 <template v-else-if="kase === 'daily'">
                     <button type="button" :class="button" :disabled="starting || !dailySong" data-today-daily-sing @click="sing">{{ t('home.today.dailySing') }}</button>
-                    <button v-if="board" type="button" class="btn-go" data-today-board @click="sheet = true">{{ t('home.today.board') }}</button>
+                    <button v-if="board" type="button" class="link inline-flex items-center whitespace-nowrap" data-today-board @click="sheet = true">{{ t('home.today.board') }}</button>
                 </template>
                 <!-- The next part of a song, and today's workout when nothing else is due (the UX review's item 14). -->
                 <button v-else-if="kase === 'phrases'" type="button" :class="button" data-two-phrases-open @click="openPhrases">{{ t('home.today.nextGo') }}</button>

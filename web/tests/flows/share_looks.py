@@ -1,7 +1,7 @@
 """The Share window's two looks (docs/design-rules.md, "The game's lettering"; Hillel, 2026-12-22: "go with font A, the paper cards, and the matching
-Share window"). In the studio it's the app's own sheet, in calm and game mode alike as they were. What opens from Fly the Song is on the game's paper in
+Share window"). In the studio it's the app's own window: torn paper from a tablet up, night paper at night (the painted app). What opens from Fly the Song is on the game's paper in
 both skins: here a new badge's notice and a question, and in kite_share the Share window itself (paper_sheet, below). Leaving the game leaves the paper
-there, and no page but the game's fetches its two faces.
+there, and no page but the game's fetches its second face.
 """
 import json
 import sys
@@ -17,7 +17,7 @@ PAPER = "rgb(248, 241, 226)"  # a notice's
 SHEET = "rgb(254, 250, 242)"  # a window's, the torn white one
 LOOK = """((el) => { const s = getComputedStyle(el); const h = el.querySelector('h2'); const b = el.querySelector('.btn-primary') && getComputedStyle(el.querySelector('.btn-primary'));
     return { paper: s.backgroundColor, edge: s.borderImageSource, head: h && getComputedStyle(h).fontFamily.split(',')[0].replace(/["']/g, ''), button: b?.backgroundColor ?? null, words: b?.fontFamily.split(',')[0].replace(/["']/g, '') ?? null }; })"""
-FACES = "[...document.fonts].filter((face) => /Alegreya/.test(face.family) && face.status !== 'unloaded').length"
+FACES = "[...document.fonts].filter((face) => /Alegreya Sans/.test(face.family) && face.status !== 'unloaded').length"
 # Every word on the paper against what's really behind it (the nearest solid ground), 4.5 to 1 or better; a control that's off is let be.
 FAINT = r"""((root) => { const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const over = (layers) => { g.clearRect(0, 0, 1, 1); for (const c of layers) { g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
@@ -64,17 +64,17 @@ def journey(f):
     open_share(f)
     f.wait("document.querySelector('form[data-share]')", what="the share form")
     here = f.js(f"{LOOK}(document.querySelector('[role=dialog]'))")
-    panel = f.js("(() => { const el = Object.assign(document.createElement('i'), { className: 'bg-panel' }); document.body.append(el); const c = getComputedStyle(el).backgroundColor; el.remove(); return c; })()")
-    assert here["edge"] == "none" and here["paper"] != PAPER and here["head"] != "Alegreya", f"the studio's own sheet: {here}"
-    assert here["paper"] == panel, f"{here}, {panel}"
-    assert f.js("document.documentElement.dataset.paper === undefined") and f.js(FACES) == 0, "the studio has the game's paper or faces"
+    night = f.js("document.documentElement.dataset.theme.endsWith('-dark')")
+    torn = ("sheet-night" if night else "sheet-white") if f.size == "desktop" else "none"
+    assert torn in here["edge"] and here["head"] == "Alegreya" and here["paper"] != PAPER, f"the studio's own window: {here}"
+    assert f.js("document.documentElement.dataset.paper === undefined") and f.js(FACES) == 0, "the studio has the game's paper or its second face"
     f.shot("studio")
 
     f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
     assert f.js("document.documentElement.dataset.gs === undefined"), "no arcade layer over the game"
     f.run("(await import('/js/components/ui.js')).toast('New badge: Lift off', { tone: 'badge', seconds: 60 })")
     f.wait("document.querySelector('[data-toast-tone=badge]')", what="the badge's notice")
-    f.wait(f"{FACES} === 2", what="the game's two faces")
+    f.wait(f"{FACES} >= 1", what="the game's second face")
     notice = f.js("(() => { const s = getComputedStyle(document.querySelector('[data-toast-tone=badge]')); return [s.backgroundColor, s.borderImageSource, s.fontFamily.split(',')[0].replace(/[\"']/g, '')]; })()")
     assert notice[0] == PAPER and "paper-edge" in notice[1] and notice[2] == "Alegreya Sans", str(notice)
     assert not f.js(f"{FAINT}(document.querySelector('[data-toast-tone=badge]'))")

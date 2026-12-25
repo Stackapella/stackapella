@@ -89,7 +89,7 @@ def journey(f):
         f.wait(f"{POINTS}[0] === 'flights'", what=f"Fly the Song first, from {came}")
         points = f.js(POINTS)
         assert len(points) == 4 and "video" not in points, points
-        rows = f.js("[...document.querySelectorAll('[data-plus-table] tbody tr')].slice(0, 2).map((r) => [...r.children].map((c) => c.firstChild.textContent.trim()))")
+        rows = f.js("[...document.querySelectorAll('[data-plus-table] tbody tr')].slice(0, 2).map((r) => [...r.children].map((c) => (c.tagName === 'TH' ? c.firstChild : c).textContent.trim()))")
         assert rows == [[t(f, "plus.row.flightVideo"), t(f, "plus.free.flightVideo"), t(f, "plus.plus.flightVideo")], [t(f, "plus.row.flightFriends"), t(f, "plus.notIncluded"), t(f, "plus.yes")]], rows
         assert f"plus_page_shown:{came}" in f.js(SENT), f.js(SENT)
     f.no_sideways("the Plus page from a flight")

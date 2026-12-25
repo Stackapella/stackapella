@@ -28,7 +28,7 @@ const SOUND_NAMES = { ah: tk('warmup.sound.ah'), ee: tk('warmup.sound.ee'), oo: 
 
 export const WarmupView = {
     components: { AppScreen, Exercise, Icon, WarmupBuilder, Eyebrow },
-    data: () => ({ code: null, warmup: null, round: 0, running: false, previewing: false, shift: 0, results: [], finished: false, kept: false }),
+    data: () => ({ code: null, warmup: null, round: 0, running: false, previewing: false, status: '', shift: 0, results: [], finished: false, kept: false }),
     setup: () => ({ REST, SHIFT_LIMIT, SOUND_NAMES }),
     template: `
         <AppScreen :title="learning.loaded && !code ? t('warmup.make.title') : t('warmup.title')" :back="code ? '/' : '/settings'" :measure="learning.loaded && !code ? '' : 'max-w-2xl'" foot="pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -49,20 +49,24 @@ export const WarmupView = {
                 <section class="mt-5 space-y-5" aria-labelledby="warmup-run">
                     <h2 id="warmup-run" class="sr-only">{{ t('warmup.title') }}</h2>
                     <Exercise ref="exercise" bare :key="shift + ':' + round + (previewing ? ':hear' : '')" :exercise="previewing ? preview : roundExercise" :base="base"
-                        :mode="previewing ? 'listen' : 'play'" strictness="relaxed" :color="paint('#4ccfb0')" :rest-beats="previewing ? 0 : REST" :rest-label="round === 0 ? t('workout.getReady') : t('workout.breathe')" @done="roundDone" />
-                    <p v-if="running && !previewing" class="-mt-2 text-center text-xs text-muted" data-round-status>{{ t('workout.roundStatus', { number: round + 1, count: rounds.length }) }}</p>
+                        :mode="previewing ? 'listen' : 'play'" strictness="relaxed" :color="paint('#4ccfb0')" :rest-beats="previewing ? 0 : REST" :rest-label="round === 0 ? t('workout.getReady') : t('workout.breathe')" status-beside @status="status = $event" @done="roundDone" />
                     <ul v-if="results.length" class="space-y-1 text-sm text-cream" aria-live="polite" data-warmup-results>
                         <li v-for="r in results" :key="r.round">{{ r.lit === null ? t('warmup.roundUnheard', { number: r.round }) : t('warmup.roundResult', { number: r.round, lit: r.lit, count: r.count }) }}</li>
                     </ul>
                     <p v-if="finished" class="font-bold text-cream" role="status" data-warmup-done>{{ t('warmup.done') }}</p>
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <p class="min-w-0 flex-1 text-sm text-muted">{{ t('warmup.ready', { note: startingNote }) }}</p>
+                        <!-- While it runs: which round it is and what to do now, in place of how it starts. -->
+                        <div v-if="running" class="min-w-0 flex-1">
+                            <p class="pa-air-title" :data-round-status="previewing ? null : ''">{{ previewing ? t('course.phase.listen') : t('workout.roundStatus', { number: round + 1, count: rounds.length }) }}</p>
+                            <p class="min-h-6 text-base text-muted" aria-live="polite" data-run-line>{{ previewing ? t('workout.startsOn', { note: startingNote }) : status || t('workout.getReady') }}</p>
+                        </div>
+                        <p v-else class="min-w-0 flex-1 text-sm text-muted">{{ t('warmup.ready', { note: startingNote }) }}</p>
                         <div class="flex gap-3">
-                            <button v-if="!running || previewing" type="button" class="btn-secondary flex-1 sm:flex-none" @click="hear">{{ previewing ? t('studio.stop') : t('workout.hearFirst') }}</button>
-                            <button type="button" class="btn-primary flex flex-1 items-center justify-center gap-2 sm:flex-none" :disabled="previewing" data-warmup-sing @click="running ? stop() : begin()"><Icon :name="running ? 'stop' : 'play'" :size="16" />{{ running ? t('studio.stop') : finished ? t('warmup.again') : t('warmup.sing') }}</button>
+                            <button v-if="!running || previewing" type="button" class="btn-secondary btn-lg flex-1 sm:flex-none" @click="hear">{{ previewing ? t('studio.stop') : t('workout.hearFirst') }}</button>
+                            <button type="button" class="btn-primary btn-lg flex flex-1 items-center justify-center gap-2 sm:flex-none" :disabled="previewing" data-warmup-sing @click="running ? stop() : begin()"><Icon :name="running ? 'stop' : 'play'" :size="16" />{{ running ? t('studio.stop') : finished ? t('warmup.again') : t('warmup.sing') }}</button>
                         </div>
                     </div>
-                    <div class="card flex items-center gap-3 p-4">
+                    <div class="pa-row flex items-center gap-3">
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-cream">{{ t('workout.startingNoteTitle') }}</p>
                             <p class="text-sm text-muted">{{ t('warmup.startingHint') }}</p>

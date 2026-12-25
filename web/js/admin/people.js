@@ -320,7 +320,7 @@ const PersonPage = {
 
                 <!-- Their numbers by area (Hillel, 2026-11-23: "easy to glance/parse"): Learning, Singing, AI choir, Groups, each
                      a small caps label over its tiles; a zero or a no isn't shown, nor an area with nothing in it. -->
-                <section v-if="statAreas.length || lastLine" class="space-y-4" aria-labelledby="activity-h" data-person-stats>
+                <section v-if="statAreas.length || lastLine" class="space-y-3" aria-labelledby="activity-h" data-person-stats>
                     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                         <h2 id="activity-h" class="text-lg font-bold text-cream">{{ t('admin.people.activityTitle') }}</h2>
                         <p v-if="lastLine" class="text-sm text-muted" data-person-last>{{ lastLine }}</p>

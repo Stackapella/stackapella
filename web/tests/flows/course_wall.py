@@ -80,17 +80,17 @@ def journey(f):
     f.wait("location.pathname === '/signin'", what="sign-in from the wall")
     query = f.js("Object.fromEntries(new URLSearchParams(location.search))")
     assert query == {"next": "/learn/1-match"}, json.dumps(query)
-    # The map's face of the same wall: lesson 1 starred, the map picks lesson 2, and its card asks for the
+    # The map's face of the same wall: lesson 1 starred, lesson 2 is up next, and its sheet asks for the
     # account, counted shown (this device's first shown reset to see it), and its button counted yes.
     f.run("""const { emptyProgress } = await import('/js/course.js'); const db = await import('/js/db.js');
         await db.put('learning', { ...emptyProgress(), startedAt: Date.now(), home: 57, lessons: { '1-comfortable': { stars: 3, bestPercent: 95, at: Date.now() } } }, 'progress');
         const kept = JSON.parse(localStorage.getItem('stackapella.funnel')); delete kept.firsts.ask_acct_course_shown; delete kept.firsts.ask_acct_course_yes;
         localStorage.setItem('stackapella.funnel', JSON.stringify(kept));""")
-    f.go("/learn", "document.querySelector('[data-picked-lesson] [data-needs-account]')")
+    f.go("/learn", "document.querySelector('[data-up-next] [data-needs-account]')")
     f.wait(f"({FIRSTS}).ask_acct_course_shown && ({FIRSTS}).ask_acct_course_map_shown", what="the map's wall counted shown, as the map's")
     # What it keeps: lesson 1's stars, or with stars and badges off its lessons, never stars (the retention walk, 2026-11-11:
     # it said "Your 3 stars from this course so far" to someone who sees none).
-    wall = "document.querySelector('[data-picked-lesson] [data-needs-account]').innerText"
+    wall = "document.querySelector('[data-up-next] [data-needs-account]').innerText"
     keep = t(f, "courses.wall.keepStars", {"count": 3})
     assert keep in f.js(wall), f"the map's wall keeps lesson 1's stars: {keep} in {f.js(wall)}"
     f.run("await (await import('/js/stores/appearance.js')).setRewards(false)")
@@ -98,7 +98,7 @@ def journey(f):
     f.wait(f"{wall}.includes({json.dumps(keep)})", what="with stars off, the wall keeps the lesson")
     assert not re.search(r"\bstars?\b", f.js(wall), re.I), f"stars off, and the wall says stars: {f.js(wall)}"
     f.shot("map-wall")
-    f.run("document.querySelector('[data-picked-lesson] [data-needs-account-yes]').click()")
+    f.run("document.querySelector('[data-up-next] [data-needs-account-yes]').click()")
     f.wait("location.pathname === '/signin'", what="sign-up from the map")
     assert f.js(f"({FIRSTS}).ask_acct_course_yes") is True, "the map's Make a free account not counted yes"
     assert f.js(f"({FIRSTS}).ask_acct_course_map_yes") is True, "the map's yes not counted as the map's"

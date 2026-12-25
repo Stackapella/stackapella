@@ -173,7 +173,7 @@ export const SingView = {
             </RecordingStage>
             <template v-else>
                 <!-- Your turn is a band in your colour; otherwise the song, and your part with what's happening -->
-                <TurnBand v-if="bandShown" :color="paint(focusPart.color)" :others="otherNames" :marked="hearingChanged" @settings="dialog = 'settings'" />
+                <TurnBand v-if="bandShown" :color="paint(focusPart.color)" :others="otherNames" :marked="hearingChanged" :title="shownTitle(project)" :part-name="clipTake ? '' : partName" :voice="focusPart.templatePartKey || null" @back="leave" @settings="dialog = 'settings'" />
                 <SingHeader v-else :banner-quiet="recording || countIn !== null || playing" :title="shownTitle(project)" :named="!!project.title?.trim()" :info="songInfo" :part-name="partName" :color="paint(focusPart.color)" :chip="chip"
                     :recording="recording" :recorded-seconds="recordedSeconds" :count-in="countIn" :about="about" :badge="settingsBadge"
                     @back="leave" @part="dialog = 'part'" @settings="dialog = 'settings'" :marked="hearingChanged" :view="recorded && clipTake ? '' : view" @view="setView" :any-part="clipTake" :no-settings="clipTake" />
@@ -264,7 +264,7 @@ export const SingView = {
                                 :staff="view === 'staff' || !hasWords ? staffNow : null" :current="staffCurrent" :words="hasWords && !wordsHidden" :line-chords="stripShown ? chordPlaces?.get(currentLine) ?? null : null" :tuning="stageTuning" :hint="turn ? hintState.hint : null">
                                 <RingMeter v-if="shownRing" class="w-full max-w-md" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />
                                 <!-- Option D: a slim strip of the same lane over the big words, on your turn. -->
-                                <div v-if="turn" class="h-32 w-full shrink-0"><Lane :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
+                                <div v-if="turn" class="h-32 w-full shrink-0"><Lane flat :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
                                     :color="paint(focusPart.color)" :state="recording ? 'recording' : 'turn'" :note-name="laneName" :keyboard="false" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :hint="hintState.hint" /></div>
                             </Stage>
                         </div>
@@ -578,15 +578,15 @@ export const SingView = {
         },
         /** The now card: the note now (or your next), its word, and what comes after. */
         nowCard() {
-            const word = (note) => this.laneWords.find((w) => Math.abs(w.beat - note.beat) < 1e-6)?.text.replace(/-$/, '') ?? '';
+            const word = (note) => this.laneWords.find((w) => Math.abs(w.beat - note.beat) < 1e-6)?.text.replace(/[-,.;:!?]+$/, '') ?? '';
             if (this.now.state === 'singing') {
                 const [next, then] = this.now.next;
                 const say = (n) => (word(n) ? t('sing.card.noteOn', { note: this.noteName(n), word: word(n) }) : this.noteName(n));
-                const text = !next ? t('sing.card.last') : !then ? t('sing.card.next', { next: say(next) }) : t('sing.card.nextThen', { next: say(next), then: say(then) });
+                const text = !next ? [t('sing.card.last')] : [...(then ? [t('sing.card.nextThen', { next: say(next), then: say(then) })] : []), t('sing.card.next', { next: say(next) }), t('sing.card.next', { next: this.noteName(next) })];
                 return { note: this.noteName(this.now.note), word: word(this.now.note), next: text };
             }
             const coming = this.notes.find((n) => n.beat >= this.beat - 1e-6);
-            return { note: coming ? this.noteName(coming) : '', word: coming ? word(coming) : '', next: this.comingUp };
+            return { note: coming ? this.noteName(coming) : '', word: coming ? word(coming) : '', next: [this.comingUp] };
         },
         /** Part by part on a phone, between phrases: the coach has the screen (the transport comes back while a phrase plays). */
         coaching() {

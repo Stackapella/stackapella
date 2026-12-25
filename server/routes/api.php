@@ -131,6 +131,7 @@ use App\Http\Controllers\Api\Support\SupportController;
 use App\Http\Controllers\Api\Templates\FinishersController;
 use App\Http\Controllers\Api\Templates\FlightVoicesController;
 use App\Http\Controllers\Api\Templates\OwnTemplatesController;
+use App\Http\Controllers\Api\Templates\SongOpeningsController;
 use App\Http\Controllers\Api\Templates\TemplateCheckController;
 use App\Http\Controllers\Api\TemplatesController;
 use App\Http\Controllers\Api\Tracks\TracksController;
@@ -464,6 +465,8 @@ Route::middleware('auth')->group(function (): void {
 
 // The catalogue: every song, for anyone.
 Route::get('/templates', [TemplatesController::class, 'index'])->middleware('revalidate')->name('templates.catalogue');
+// How a few songs open, for the app's song tiles in view.
+Route::get('/templates/openings', SongOpeningsController::class)->middleware(['throttle:public-pages', 'revalidate'])->name('templates.openings');
 // The songs withheld where the visitor is (docs/geo-rights-plan.md, step 3).
 Route::get('/rights/here', RightsHereController::class)->middleware('throttle:public-pages')->name('rights.here');
 // A course's real-voice clips (CourseClips), for its steps.

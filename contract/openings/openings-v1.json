@@ -1,0 +1,127 @@
+{
+  "title": "How a song opens, on the app's song tiles: the rule, and cases the server (SongOpening) and the app are both tested against",
+  "rule": [
+    "The tune is the first part with melody: true, else the first part. No tune note, no opening.",
+    "A note counts when its beat, length and pitch are numbers and its length is over 0. Notes are taken in beat order.",
+    "Count the tune's notes that start before the end of each phrase (sections[].phrases, in order) and take the first count that is 8 or more; all of its notes when no phrase brings it to 8. Never more than 12.",
+    "If any part sings nothing before the end of the last note taken, take the tune's first 12 notes instead (all of them when there are fewer).",
+    "Then drop notes from the end while the opening is longer than 16 beats, always keeping one.",
+    "Then, only when genre holds \"round\" and there is more than one part: while fewer than two parts sing in the opening, take one more of the tune's notes, past 12 notes and 16 beats if need be.",
+    "The opening runs from the tune's first note to the end of the last tune note taken. That span is `beats`.",
+    "Every part, in the song's order, has the notes that sound in the span as [start, length, pitch, word], start counted from the tune's first note. One that sounds over either edge is cut there and keeps its word. One outside is left out, so a voice that isn't in yet has no notes.",
+    "word is the note's lyric as written, with a trailing \"-\" where the word goes on; null when it has none or an empty one.",
+    "Beats closer than 0.001 are the same beat: a phrase holds a note that starts more than 0.001 before its end, a note is kept when more than 0.001 of it is left, and the 16 beats allow 0.001 over.",
+    "Numbers are rounded last, to a thousandth: floor(x * 1000 + 0.5) / 1000."
+  ],
+  "cases": [
+    {
+      "name": "A pickup: beats count from the tune's first note, and a voice that sings only later has a later first note",
+      "song": { "sections": [{"phrases": [[0, 14], [14, 26]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": [{"beat": 2, "length": 1, "pitch": 62, "lyric": "A-"}, {"beat": 3, "length": 2, "pitch": 67, "lyric": "maz-"}, {"beat": 5, "length": 0.5, "pitch": 71, "lyric": "ing"}, {"beat": 5.5, "length": 0.5, "pitch": 67}, {"beat": 6, "length": 2, "pitch": 71, "lyric": "grace,"}, {"beat": 8, "length": 1, "pitch": 69, "lyric": "how"}, {"beat": 9, "length": 2, "pitch": 67, "lyric": "sweet"}, {"beat": 11, "length": 1, "pitch": 64, "lyric": "the"}, {"beat": 12, "length": 2, "pitch": 62, "lyric": "sound"}, {"beat": 15, "length": 1, "pitch": 62, "lyric": "that"}]}},
+        {"key": "alto", "guide": {"notes": [{"beat": 3, "length": 2, "pitch": 62, "lyric": "maz-"}, {"beat": 5, "length": 1, "pitch": 62, "lyric": "ing"}, {"beat": 6, "length": 2, "pitch": 62, "lyric": "grace"}]}}
+      ] },
+      "opening": { "tune": "soprano", "beats": 12, "parts": [
+        {"key": "soprano", "notes": [[0, 1, 62, "A-"], [1, 2, 67, "maz-"], [3, 0.5, 71, "ing"], [3.5, 0.5, 67, null], [4, 2, 71, "grace,"], [6, 1, 69, "how"], [7, 2, 67, "sweet"], [9, 1, 64, "the"], [10, 2, 62, "sound"]]},
+        {"key": "alto", "notes": [[1, 2, 62, "maz-"], [3, 1, 62, "ing"], [4, 2, 62, "grace"]]}
+      ] }
+    },
+    {
+      "name": "A short first phrase goes on to the next, so there are at least 8 notes",
+      "song": { "sections": [{"phrases": [[0, 6], [6, 12], [12, 18]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": [{"beat": 0, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 1, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 2, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 3, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 4, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 6, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 7, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 8, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 9, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 10, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 12, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 13, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 14, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 15, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 16, "length": 1, "pitch": 64, "lyric": "la"}]}}
+      ] },
+      "opening": { "tune": "soprano", "beats": 11, "parts": [
+        {"key": "soprano", "notes": [[0, 1, 60, "la"], [1, 1, 61, "la"], [2, 1, 62, "la"], [3, 1, 63, "la"], [4, 1, 64, "la"], [6, 1, 60, "la"], [7, 1, 61, "la"], [8, 1, 62, "la"], [9, 1, 63, "la"], [10, 1, 64, "la"]]}
+      ] }
+    },
+    {
+      "name": "A long phrase stops at 12 notes, and another part's note that runs on is cut at the end",
+      "song": { "sections": [{"phrases": [[0, 16]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": [{"beat": 0, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 1, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 2, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 3, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 4, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 5, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 6, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 7, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 8, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 9, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 10, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 11, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 12, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 13, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 14, "length": 1, "pitch": 64, "lyric": "la"}]}},
+        {"key": "bass", "guide": {"notes": [{"beat": 0, "length": 10, "pitch": 48, "lyric": "oo"}, {"beat": 10, "length": 6, "pitch": 43, "lyric": "oo"}, {"beat": 16, "length": 2, "pitch": 48, "lyric": "ah"}]}}
+      ] },
+      "opening": { "tune": "soprano", "beats": 12, "parts": [
+        {"key": "soprano", "notes": [[0, 1, 60, "la"], [1, 1, 61, "la"], [2, 1, 62, "la"], [3, 1, 63, "la"], [4, 1, 64, "la"], [5, 1, 60, "la"], [6, 1, 61, "la"], [7, 1, 62, "la"], [8, 1, 63, "la"], [9, 1, 64, "la"], [10, 1, 60, "la"], [11, 1, 61, "la"]]},
+        {"key": "bass", "notes": [[0, 10, 48, "oo"], [10, 2, 43, "oo"]]}
+      ] }
+    },
+    {
+      "name": "A slow song stops at 16 beats, at the end of a whole note of the tune",
+      "song": { "sections": [{"phrases": [[0, 30]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": [{"beat": 0, "length": 3, "pitch": 60, "lyric": "la"}, {"beat": 3, "length": 3, "pitch": 61, "lyric": "la"}, {"beat": 6, "length": 3, "pitch": 62, "lyric": "la"}, {"beat": 9, "length": 3, "pitch": 63, "lyric": "la"}, {"beat": 12, "length": 3, "pitch": 64, "lyric": "la"}, {"beat": 15, "length": 3, "pitch": 60, "lyric": "la"}, {"beat": 18, "length": 3, "pitch": 61, "lyric": "la"}, {"beat": 21, "length": 3, "pitch": 62, "lyric": "la"}, {"beat": 24, "length": 3, "pitch": 63, "lyric": "la"}, {"beat": 27, "length": 3, "pitch": 64, "lyric": "la"}]}}
+      ] },
+      "opening": { "tune": "soprano", "beats": 15, "parts": [
+        {"key": "soprano", "notes": [[0, 3, 60, "la"], [3, 3, 61, "la"], [6, 3, 62, "la"], [9, 3, 63, "la"], [12, 3, 64, "la"]]}
+      ] }
+    },
+    {
+      "name": "The tune is the part marked melody, and a voice before it is left out, or cut to start with the tune",
+      "song": { "sections": [{"phrases": [[0, 4], [4, 12]]}], "parts": [
+        {"key": "tenor", "guide": {"notes": [{"beat": 0, "length": 2, "pitch": 60, "lyric": "Ooh"}, {"beat": 2, "length": 4, "pitch": 62, "lyric": "ooh"}, {"beat": 6, "length": 6, "pitch": 60, "lyric": "ooh"}]}},
+        {"key": "lead", "melody": true, "guide": {"notes": [{"beat": 4, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 5, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 6, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 7, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 8, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 9, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 10, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 11, "length": 1, "pitch": 62, "lyric": "la"}]}}
+      ] },
+      "opening": { "tune": "lead", "beats": 8, "parts": [
+        {"key": "tenor", "notes": [[0, 2, 62, "ooh"], [2, 6, 60, "ooh"]]},
+        {"key": "lead", "notes": [[0, 1, 60, "la"], [1, 1, 61, "la"], [2, 1, 62, "la"], [3, 1, 63, "la"], [4, 1, 64, "la"], [5, 1, 60, "la"], [6, 1, 61, "la"], [7, 1, 62, "la"]]}
+      ] }
+    },
+    {
+      "name": "A solo start: the tune goes on to 12 notes, and voices not in by then stay empty",
+      "song": { "sections": [{"phrases": [[0, 8], [8, 20]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": [{"beat": 0, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 1, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 2, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 3, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 4, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 5, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 6, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 7, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 8, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 9, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 10, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 11, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 12, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 13, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 14, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 15, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 16, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 17, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 18, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 19, "length": 1, "pitch": 64, "lyric": "la"}]}},
+        {"key": "alto", "guide": {"notes": [{"beat": 10, "length": 4, "pitch": 57, "lyric": "oh"}]}},
+        {"key": "tenor", "guide": {"notes": [{"beat": 16, "length": 4, "pitch": 52, "lyric": "oh"}]}}
+      ] },
+      "opening": { "tune": "soprano", "beats": 12, "parts": [
+        {"key": "soprano", "notes": [[0, 1, 60, "la"], [1, 1, 61, "la"], [2, 1, 62, "la"], [3, 1, 63, "la"], [4, 1, 64, "la"], [5, 1, 60, "la"], [6, 1, 61, "la"], [7, 1, 62, "la"], [8, 1, 63, "la"], [9, 1, 64, "la"], [10, 1, 60, "la"], [11, 1, 61, "la"]]},
+        {"key": "alto", "notes": [[10, 2, 57, "oh"]]},
+        {"key": "tenor", "notes": []}
+      ] }
+    },
+    {
+      "name": "A round goes on past 12 notes and 16 beats until its second voice has come in",
+      "song": { "genre": ["round", "folk"], "sections": [{"phrases": [[0, 18]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": [{"beat": 0, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 1.5, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 3, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 4.5, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 6, "length": 1.5, "pitch": 64, "lyric": "la"}, {"beat": 7.5, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 9, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 10.5, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 12, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 13.5, "length": 1.5, "pitch": 64, "lyric": "la"}, {"beat": 15, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 16.5, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 18, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 19.5, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 21, "length": 1.5, "pitch": 64, "lyric": "la"}, {"beat": 22.5, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 24, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 25.5, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 27, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 28.5, "length": 1.5, "pitch": 64, "lyric": "la"}]}},
+        {"key": "alto", "guide": {"notes": [{"beat": 18, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 19.5, "length": 1.5, "pitch": 61, "lyric": "la"}]}},
+        {"key": "tenor", "guide": {"notes": [{"beat": 36, "length": 1.5, "pitch": 60, "lyric": "la"}]}}
+      ] },
+      "opening": { "tune": "soprano", "beats": 19.5, "parts": [
+        {"key": "soprano", "notes": [[0, 1.5, 60, "la"], [1.5, 1.5, 61, "la"], [3, 1.5, 62, "la"], [4.5, 1.5, 63, "la"], [6, 1.5, 64, "la"], [7.5, 1.5, 60, "la"], [9, 1.5, 61, "la"], [10.5, 1.5, 62, "la"], [12, 1.5, 63, "la"], [13.5, 1.5, 64, "la"], [15, 1.5, 60, "la"], [16.5, 1.5, 61, "la"], [18, 1.5, 62, "la"]]},
+        {"key": "alto", "notes": [[18, 1.5, 60, "la"]]},
+        {"key": "tenor", "notes": []}
+      ] }
+    },
+    {
+      "name": "The same notes when it isn't a round: no longer than 16 beats",
+      "song": { "genre": ["folk"], "sections": [{"phrases": [[0, 18]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": [{"beat": 0, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 1.5, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 3, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 4.5, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 6, "length": 1.5, "pitch": 64, "lyric": "la"}, {"beat": 7.5, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 9, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 10.5, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 12, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 13.5, "length": 1.5, "pitch": 64, "lyric": "la"}, {"beat": 15, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 16.5, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 18, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 19.5, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 21, "length": 1.5, "pitch": 64, "lyric": "la"}, {"beat": 22.5, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 24, "length": 1.5, "pitch": 61, "lyric": "la"}, {"beat": 25.5, "length": 1.5, "pitch": 62, "lyric": "la"}, {"beat": 27, "length": 1.5, "pitch": 63, "lyric": "la"}, {"beat": 28.5, "length": 1.5, "pitch": 64, "lyric": "la"}]}},
+        {"key": "alto", "guide": {"notes": [{"beat": 18, "length": 1.5, "pitch": 60, "lyric": "la"}, {"beat": 19.5, "length": 1.5, "pitch": 61, "lyric": "la"}]}},
+        {"key": "tenor", "guide": {"notes": [{"beat": 36, "length": 1.5, "pitch": 60, "lyric": "la"}]}}
+      ] },
+      "opening": { "tune": "soprano", "beats": 15, "parts": [
+        {"key": "soprano", "notes": [[0, 1.5, 60, "la"], [1.5, 1.5, 61, "la"], [3, 1.5, 62, "la"], [4.5, 1.5, 63, "la"], [6, 1.5, 64, "la"], [7.5, 1.5, 60, "la"], [9, 1.5, 61, "la"], [10.5, 1.5, 62, "la"], [12, 1.5, 63, "la"], [13.5, 1.5, 64, "la"]]},
+        {"key": "alto", "notes": []},
+        {"key": "tenor", "notes": []}
+      ] }
+    },
+    {
+      "name": "A singer's own song: no words, no phrases and no part marked melody, and notes out of order",
+      "song": { "parts": [
+        {"key": "alto", "guide": {"notes": [{"beat": 1.3333, "length": 0.6667, "pitch": 64}, {"beat": 0, "length": 1.3333, "pitch": 62}, {"beat": 2, "length": 0.33333, "pitch": 65, "lyric": ""}, {"beat": 2.5, "length": 0, "pitch": 65}]}},
+        {"key": "bass", "guide": {"notes": [{"beat": 0, "length": 4, "pitch": 48}]}}
+      ] },
+      "opening": { "tune": "alto", "beats": 2.333, "parts": [
+        {"key": "alto", "notes": [[0, 1.333, 62, null], [1.333, 0.667, 64, null], [2, 0.333, 65, null]]},
+        {"key": "bass", "notes": [[0, 2.333, 48, null]]}
+      ] }
+    },
+    {
+      "name": "A tune with no notes has no opening",
+      "song": { "sections": [{"phrases": [[0, 8]]}], "parts": [
+        {"key": "soprano", "guide": {"notes": []}},
+        {"key": "alto", "guide": {"notes": [{"beat": 0, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 1, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 2, "length": 1, "pitch": 62, "lyric": "la"}, {"beat": 3, "length": 1, "pitch": 63, "lyric": "la"}, {"beat": 4, "length": 1, "pitch": 64, "lyric": "la"}, {"beat": 5, "length": 1, "pitch": 60, "lyric": "la"}, {"beat": 6, "length": 1, "pitch": 61, "lyric": "la"}, {"beat": 7, "length": 1, "pitch": 62, "lyric": "la"}]}}
+      ] },
+      "opening": null
+    }
+  ]
+}

@@ -12,7 +12,12 @@ const paths = {
     back: '<path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     close: '<path d="m6.5 6.5 11 11m0-11-11 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    // How far a voice reaches: one octave as an arch over its two notes, an octave and a half with the start of the next, two octaves with both.
+    octave: '<path d="M5.5 14.5a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.5" cy="17" r="2.2" fill="currentColor"/><circle cx="18.5" cy="17" r="2.2" fill="currentColor"/>',
+    octaveHalf: '<path d="M4 14.5a4.6 4.6 0 0 1 9.2 0M13.2 14.5a4.6 4.6 0 0 1 4.6-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="17" r="2" fill="currentColor"/><circle cx="13.2" cy="17" r="2" fill="currentColor"/><circle cx="20" cy="10.6" r="2" fill="currentColor"/>',
+    octaveTwo: '<path d="M3.8 14.5a4.1 4.1 0 0 1 8.2 0M12 14.5a4.1 4.1 0 0 1 8.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.8" cy="17" r="2" fill="currentColor"/><circle cx="12" cy="17" r="2" fill="currentColor"/><circle cx="20.2" cy="17" r="2" fill="currentColor"/>',
     sliders: '<path d="M4 8h9m4 0h3M4 16h3m4 0h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="16" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
     chevron: '<path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-3.9 5.6-.8L12 3.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
@@ -27,6 +32,7 @@ const paths = {
     sparkle: '<path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" fill="currentColor"/><path d="M19 15.5c.25 1.6 1 2.3 2.5 2.5-1.5.25-2.25 1-2.5 2.5-.25-1.5-1-2.25-2.5-2.5 1.5-.2 2.25-.9 2.5-2.5Z" fill="currentColor"/>',
     headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.8" fill="currentColor"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.8" fill="currentColor"/>',
     mic: '<rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    volumeOff: '<path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path d="m16 9.500 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/>',
     volume: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     download: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     timing: '<circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4.5l2.5 1.5M10 3.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -104,12 +110,13 @@ export const Logo = {
     computed: {
         // The site's box exactly (.s-brand > .s-hat: the drawing's -9 -12 39 42 over the 30 px mark), at this mark's size:
         // 0.3 of it out to the left and 0.4 above, 1.3 by 1.4 of it, the mark centred in the row as the site's is.
-        hatBox: (vm) => ({ left: `${-0.3 * vm.size}px`, top: `calc(50% - ${0.9 * vm.size}px)`, width: `${1.3 * vm.size}px`, height: `${1.4 * vm.size}px` }),
+        // The size is --mark, so a page's CSS that draws the mark smaller (css/painted.css, on a phone) has the hat with it.
+        hatBox: () => ({ left: 'calc(var(--mark) * -0.3)', top: 'calc(50% - var(--mark) * 0.9)', width: 'calc(var(--mark) * 1.3)', height: 'calc(var(--mark) * 1.4)' }),
     },
     template: `
-        <span class="relative inline-flex items-center gap-[9px] font-extrabold text-cream" data-ui="logo">
+        <span class="relative inline-flex items-center gap-[9px] font-extrabold text-cream" :style="{ '--mark': size + 'px' }" data-ui="logo">
             <img v-if="hat" src="/icons/santa-hat.svg" alt="" aria-hidden="true" class="pointer-events-none absolute max-w-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)]" :style="hatBox" data-hat-christmas />
-            <span class="block shrink-0 [&>svg]:size-full" :style="{ width: size + 'px', height: size + 'px' }" aria-hidden="true" v-html="LOGO_MARK"></span>
+            <span class="block shrink-0 [&>svg]:size-full" style="width: var(--mark); height: var(--mark)" aria-hidden="true" v-html="LOGO_MARK"></span>
             <span class="text-[18px] tracking-[-0.01em] max-[359px]:sr-only" translate="no" data-ui="wordmark">Stackapella</span>
         </span>`,
 };

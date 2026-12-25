@@ -34,7 +34,7 @@ def seed(f, days):
 
 def course_map(f):
     f.go("/learn?api=mock&scenario=&as=member", "document.querySelector('[data-course-map]')")
-    f.run("const head = document.querySelector('[data-unit=\"steady-notes\"] [data-unit-head]'); if (head.getAttribute('aria-expanded') !== 'true') head.click();")
+    f.run("const head = document.querySelector('[data-unit=\"steady-notes\"] [data-unit-head]'); if (head && head.getAttribute('aria-expanded') !== 'true') head.click();")
 
 
 def sing_round(f, beats, cents):

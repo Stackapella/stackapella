@@ -26,7 +26,7 @@ function theme() {
         panel: read('--color-panel', '#141414'),
         cream: read('--color-cream', '#f4eee6'),
         muted: read('--color-muted', '#a59c92'),
-        accent: read('--color-accent', '#ff79da'),
+        accent: read('--color-accent', '#b3a5ff'),
         yellow: read('--ge-yellow', '#ffd84a'),
         parts: [1, 2, 3, 4].map((i) => read(`--color-part-ink-${i}`, MARK[i - 1][0])), // the parts' ink: readable on the theme's ground
         light: document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches),

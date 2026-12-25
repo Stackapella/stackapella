@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from first_week_real import VIEW, finish_scored, lesson_open, walk_steps  # noqa: E402
-from first_week_a11y import check  # noqa: E402
+from own_choir import checked as check  # noqa: E402  (first_week_a11y's check, asking for less motion)
 
 SENT = "(async () => { (await import('/js/usage.js')).send(); return (globalThis.countsSent ?? []).flatMap((b) => b.events.map((e) => e.kind)); })()"
 CATCH = """window.saved = []; const real = HTMLAnchorElement.prototype.click;

@@ -113,7 +113,7 @@ export const VoiceCapture = {
                             <span class="sr-only" data-note data-ui="capture-note">{{ noteLabel }}</span>
                         </div>
                         <!-- Lesson 1's note found (Hillel's design, 2026-12-14): the note in a lit disc inside a ring, named as theirs. -->
-                        <NoteDisc v-else-if="calm" :note="noteLabel" :label="t('capture.yourNote')" :color="accent" />
+                        <NoteDisc v-else-if="calm" :note="noteLabel" :label="t('capture.yourNote')" />
                         <p v-else class="t-hero" :style="{ color: accent }" translate="no" data-note data-ui="capture-note">{{ noteLabel }}</p>
                     </div>
                     <div v-else class="relative size-[9.5rem]" aria-hidden="true" data-ui="capture-hold">

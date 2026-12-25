@@ -23,6 +23,7 @@ import { earlyFeatures } from '../components/early-access.js';
 import { StripeLink } from '../components/stripe-link.js';
 import { Notice } from '../components/form.js';
 import { Icon } from '../components/icon.js';
+import { PaintedBand } from '../components/painted.js';
 import { keptNext, NEXT_KEY, RESUME_KEY } from '../components/plus-moment.js';
 import { session } from '../storage.js';
 
@@ -129,26 +130,28 @@ const GROUPS = [
     ] },
 ];
 const NOT_INCLUDED = tk('plus.notIncluded');
+const YES = tk('plus.yes');
 const CURRENCIES = ['usd', 'eur', 'gbp'];
 const STATUS = { trialing: tk('plus.status.trialing'), active: tk('plus.status.active'), past_due: tk('plus.status.pastDue'), canceled: tk('plus.status.canceled'), pending: tk('plus.status.pending') };
 
 export const PlusView = {
-    components: { ContactLink, AccountWall, AppScreen, Notice, Icon, StripeLink },
+    components: { ContactLink, AccountWall, AppScreen, Notice, Icon, PaintedBand, StripeLink },
     data: () => ({ interval: new URLSearchParams(location.search).get('plan') === 'month' ? 'month' : 'year', // the plan picked on a flight's sheet (components/flight-plus.js), else yearly
         currency: guessCurrency(), busy: false, notice: null, failed: false, everything: false, next: keptNext(), consent: false, consentAsked: false,
         from: cameFrom(),
         counted: false, // this opening counted (plus_page_shown)
         unpaid: new URLSearchParams(location.search).get('checkout') === 'cancelled', // they say they didn't pay: the price, never Confirming
     }),
-    setup: () => ({ account, selfHosted, plan, stripeLink, navigate, goBack, NEXT_WORDS, CARRY_ON, GROUPS, NOT_INCLUDED, CURRENCIES, STATUS, formatDate, formatNumber }),
+    setup: () => ({ account, selfHosted, plan, stripeLink, navigate, goBack, NEXT_WORDS, CARRY_ON, GROUPS, NOT_INCLUDED, YES, CURRENCIES, STATUS, formatDate, formatNumber }),
     template: `
-        <AppScreen :title="t('plus.title')" back="/" measure="" content-class="gap-12 min-[900px]:gap-14" data-ui="screen" class="bg-ink [&_[data-ui=page-header]_h1]:text-xl">
-                <template #title>{{ t('plus.title').replace(t('plus.plus.title'), '') }}<span class="text-accent">{{ t('plus.plus.title') }}</span></template>
+        <AppScreen :title="t('plus.title')" back="/" measure="" content-class="gap-12 min-[900px]:gap-14" data-ui="screen" class="bg-ink" data-pa-plus :data-pa-scene="selfHosted() ? null : 'golden'">
+                <template #title>{{ t('plus.title').replace(t('plus.plus.title'), '') }}<span>{{ t('plus.plus.title') }}</span><Icon name="starFilled" :size="18" class="pa-star" /></template>
                 <!-- A self-hosted install: everything is included, nothing to buy. -->
                 <p v-if="selfHosted()" class="card p-6 text-cream" role="status" data-self-hosted>{{ t('plus.included') }}</p>
                 <!-- Written headline, price, tiles: a phone's order. From 900 px the price is the second column, beside both. -->
-                <div v-if="!selfHosted()" class="mt-2 grid gap-8 min-[900px]:mt-6 min-[900px]:grid-cols-[minmax(0,1fr)_22rem] min-[900px]:grid-rows-[auto_1fr] min-[900px]:gap-x-12 min-[900px]:gap-y-9 lg:grid-cols-[minmax(0,1fr)_25rem]">
-                    <div class="min-w-0 space-y-4">
+                <div v-if="!selfHosted()" class="mt-2 grid gap-8 min-[900px]:mt-6 min-[900px]:grid-cols-[minmax(0,1fr)_22rem] min-[900px]:grid-rows-[auto_1fr] min-[900px]:gap-x-12 min-[900px]:gap-y-9 lg:grid-cols-[minmax(0,1fr)_25rem]" data-plus-top>
+                    <PaintedBand scene="golden" />
+                    <div class="min-w-0 space-y-4" data-plus-head>
                         <p v-if="line" class="font-semibold text-accent-strong" data-plus-line>{{ line }}</p>
                         <h2 id="plus-heading" class="text-[clamp(1.5rem,8vw,2.25rem)] leading-[1.04] font-bold tracking-[-0.03em] text-balance text-cream sm:text-[clamp(2.25rem,4.6vw,3.25rem)] [[data-skin=game]_&]:text-[clamp(2.25rem,3vw,2.75rem)] max-sm:[[data-skin=game]_&]:!leading-[0.85]"><span class="block">{{ t('plus.page.headline') }}</span><span class="block text-subtle">{{ t('plus.page.headlineMore') }}</span></h2>
                         <p v-if="!onPlus" class="max-w-[33rem] text-lg leading-normal text-pretty text-muted" data-plus-lede>{{ lede }}</p>
@@ -178,15 +181,14 @@ export const PlusView = {
                             <ContactLink v-if="billing && !billing.subscription" :moment="null" topic="account" :label="'contact.title'" />
                         </section>
 
-                        <!-- Not on Plus: the price. Its one button is the accent (Hillel's design), by the primary's own colours, so
-                             Continue to payment in its place is too. -->
-                        <section v-else class="card space-y-4 p-5 [--primary-hover-to:var(--solid-hover-to)] [--primary-ink:var(--selected-ink)] [--primary:var(--selected)]" aria-labelledby="price-heading">
+                        <!-- Not on Plus: the price. Its one button is the screen's dark one, with the gold star. -->
+                        <section v-else class="card space-y-4 p-5 " aria-labelledby="price-heading">
                             <h2 id="price-heading" class="sr-only">{{ t('plus.price') }}</h2>
                             <div class="space-y-2.5" role="radiogroup" :aria-label="t('plus.billing')">
                                 <label v-for="choice in ['year', 'month']" :key="choice" class="radio-card items-center p-4">
                                     <input v-model="interval" type="radio" :value="choice" class="radio" />
                                     <span class="min-w-0 flex-1">
-                                        <span class="flex flex-wrap items-center gap-2 font-semibold text-cream">{{ choice === 'year' ? t('plus.yearly') : t('plus.monthly') }}<span v-if="choice === 'year' && saving" class="rounded-full bg-good/15 px-2 py-0.5 text-xs font-bold text-cream">{{ t('plus.save', { percent: saving }) }}</span></span>
+                                        <span class="flex flex-wrap items-center gap-2 font-semibold text-cream">{{ choice === 'year' ? t('plus.yearly') : t('plus.monthly') }}<span v-if="choice === 'year' && saving" class="rounded-full bg-good/15 px-2 py-0.5 text-xs font-bold text-cream" data-plus-tag>{{ t('plus.save', { percent: saving }) }}</span></span>
                                         <span v-if="priceOf(choice)" class="block text-sm text-muted">{{ choice === 'year' ? t('plus.perMonthYearly', { price: money(priceOf(choice).amountCents / 12) }) : t('plus.billedMonthly') }}</span>
                                     </span>
                                     <span v-if="priceOf(choice)" class="shrink-0 text-end">
@@ -203,11 +205,11 @@ export const PlusView = {
                             <div class="space-y-3 [&_[data-stripe-go]]:min-h-13 [&_[data-stripe-go]]:text-base">
                                 <StripeLink at="plus" />
                                 <button v-if="failed" type="button" class="btn-primary btn-lg w-full" :disabled="busy" data-plus-retry @click="readPrices">{{ t('common.tryAgain') }}</button>
-                                <button v-else-if="stripeLink.at !== 'plus'" type="button" class="btn-primary btn-lg w-full" :disabled="busy || (!!account.me && !plan.loaded)" @click="start">{{ buyLabel }}</button>
+                                <button v-else-if="stripeLink.at !== 'plus'" type="button" class="btn-primary btn-lg w-full" :disabled="busy || (!!account.me && !plan.loaded)" @click="start"><Icon name="starFilled" :size="18" class="pa-star" />{{ buyLabel }}</button>
                                 <!-- What they agree to by pressing it, so always right under it. -->
                                 <p class="text-sm text-pretty text-muted" data-plus-renews>{{ interval === 'year' ? t('plus.renewsYear') : t('plus.renewsMonth') }} {{ priceOf(interval)?.taxInclusive ? t('plus.taxIncluded') : t('plus.taxAdded') }}</p>
                             </div>
-                            <p class="flex items-start gap-2.5 rounded-xl bg-accent/10 px-3.5 py-3 text-sm text-cream" data-plus-launch><Icon name="sparkle" :size="16" class="mt-0.5 shrink-0 text-accent" /><span><strong class="font-semibold">{{ t('plus.launchPrice') }}</strong> {{ t('plus.launchPriceWhy') }}</span></p>
+                            <p class="flex items-start gap-2.5 rounded-xl bg-accent/10 px-3.5 py-3 text-sm text-cream" data-plus-launch><Icon name="starFilled" :size="16" class="pa-star mt-0.5 shrink-0" /><span><strong class="font-semibold">{{ t('plus.launchPrice') }}</strong> {{ t('plus.launchPriceWhy') }}</span></p>
                             <label class="flex items-center gap-2.5 border-t border-line pt-4 text-sm text-muted">{{ t('plus.currency') }}
                                 <select v-model="currency" class="input w-auto py-1.5"><option v-for="c in CURRENCIES" :key="c" :value="c" translate="no">{{ c.toUpperCase() }}</option></select>
                             </label>
@@ -218,7 +220,7 @@ export const PlusView = {
                          for first. Hairlines between the tiles are the list's own ground; a last one alone takes the row. -->
                     <ul class="card grid gap-px self-start overflow-hidden bg-line sm:grid-cols-2 min-[900px]:grid-cols-1 lg:grid-cols-2" :class="onPlus ? 'min-[900px]:col-span-2 min-[900px]:!grid-cols-2' : ''" aria-labelledby="plus-heading" data-plus-points>
                         <li v-for="p in points" :key="p.key" class="space-y-1.5 bg-panel p-5 sm:last:odd:col-span-2 min-[900px]:last:odd:col-span-1 lg:p-[22px] lg:last:odd:col-span-2" :data-plus-point="p.key">
-                            <p class="t-section !text-xs !text-accent">{{ p.label }}</p>
+                            <p class="t-section">{{ p.label }}</p>
                             <p class="text-[1.0625rem] leading-snug font-semibold text-cream">{{ p.title }}</p>
                             <p class="text-[0.9375rem] leading-normal text-pretty text-muted">{{ p.text }}</p>
                         </li>
@@ -232,17 +234,17 @@ export const PlusView = {
                             <button v-for="all in [false, true]" :key="String(all)" type="button" role="radio" :aria-checked="everything === all ? 'true' : 'false'" class="seg-option max-md:min-h-11" @click="everything = all">{{ all ? t('plus.everything') : t('plus.differences') }}</button>
                         </div>
                     </div>
-                    <div class="card overflow-hidden">
+                    <div class="card overflow-hidden" data-plus-compare>
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm [hyphenate-limit-chars:12_5_5] max-[379px]:text-[0.8125rem] max-[379px]:[hyphenate-limit-chars:8_3_3] max-[379px]:[&_td]:px-1.5 max-[379px]:[&_th]:px-2 hyphens-auto md:table-fixed md:text-[0.9375rem]" data-plus-table>
-                                <thead><tr><th class="px-3.5 py-4 text-start font-semibold text-muted md:w-[41%] md:px-5" scope="col"><span class="sr-only">{{ t('plus.what') }}</span></th><th class="px-2.5 py-4 text-start font-semibold text-muted md:px-5" scope="col">{{ t('plus.free.title') }}</th><th class="bg-accent/[0.07] px-2.5 py-4 text-start font-bold text-accent md:px-5" scope="col">{{ t('plus.plus.title') }}</th></tr></thead>
+                                <thead><tr><th class="px-3.5 py-4 text-start font-semibold text-muted md:w-[41%] md:px-5" scope="col"><span class="sr-only">{{ t('plus.what') }}</span></th><th class="px-2.5 py-4 text-start font-semibold text-muted md:px-5" scope="col">{{ t('plus.free.title') }}</th><th class="bg-accent/[0.07] px-2.5 py-4 text-start font-bold text-accent md:px-5" scope="col" data-plus-col>{{ t('plus.plus.title') }} <Icon name="starFilled" :size="16" class="pa-star inline align-[-2px]" /></th></tr></thead>
                                 <tbody v-for="group in shownGroups" :key="group.name">
                                     <!-- The groups are named only when there's more than one. -->
                                     <tr v-if="shownGroups.length > 1" class="border-t border-line"><th colspan="3" class="t-section px-3.5 pt-5 pb-2 text-start md:px-5" scope="colgroup">{{ t(group.name) }}</th></tr>
                                     <tr v-for="row in group.rows" :key="row.what" class="border-t border-line">
                                         <th class="px-3.5 py-3.5 text-start font-medium text-cream md:px-5" scope="row">{{ t(row.what) }}<span v-if="row.note" class="t-hint block font-normal">{{ t(row.note, { polished: t('polish.name') }) }}</span></th>
                                         <td class="px-2.5 py-3.5 md:px-5" :class="row.free ? 'text-muted' : 'text-subtle'">{{ t(row.free ?? NOT_INCLUDED) }}</td>
-                                        <td class="bg-accent/[0.07] px-2.5 py-3.5 font-semibold text-cream md:px-5">{{ t(row.plus) }}</td>
+                                        <td class="bg-accent/[0.07] px-2.5 py-3.5 font-semibold text-cream md:px-5" data-plus-col><span v-if="row.plus === YES" class="inline-flex items-center gap-2"><span class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span>{{ t(row.plus) }}</span><template v-else>{{ t(row.plus) }}</template></td>
                                     </tr>
                                 </tbody>
                             </table>

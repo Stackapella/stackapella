@@ -10,6 +10,7 @@
 import { reactive } from 'vue';
 import { api } from '../api.js';
 import { local } from '../storage.js';
+import { onRead } from '../colors.js';
 import { account } from './account.js';
 import { count } from '../usage.js';
 
@@ -50,6 +51,7 @@ document.addEventListener('stackapella:theme', (event) => {
     if ('customAccent' in chosen) appearance.customAccent = chosen.customAccent ?? null;
     appearance.version++;
 });
+onRead(() => appearance.version); // a color painted into a view follows the look too
 
 /**
  * Whether the arcade look is on: never, since 2026-12-24. What still asks goes with the rest of that look

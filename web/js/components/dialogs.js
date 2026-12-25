@@ -533,7 +533,7 @@ export const MicDialog = {
 const SHEET_FORMATS = { musicxml: 'MusicXML', midi: 'MIDI' }; // format names, never translated
 
 export const ExportDialog = {
-    components: { Modal, Switch, Notice },
+    components: { Icon, Modal, Switch, Notice },
     setup: () => ({ formatList, formatTime }),
     // parts: [{ id, name, muted }]; seconds: the song's length, for the size. scoreParts: the song's
     // written parts ([{ key, name }]), for sheet music; none, and it isn't offered.
@@ -551,15 +551,15 @@ export const ExportDialog = {
         return { claimError: null, claimingNow: false, name: this.defaultName, format: start ? 'mp3' : 'wav', chords: false, polish: prefs.polish, room: prefs.room, what: start?.what ?? 'song', partId: start?.partId ?? this.parts[0]?.id ?? null, kind: start?.kind ?? 'without', clicks: true, sheetFormat: 'musicxml', sheetPart: '', field, label, primary, secondary, ROOM_CHOICES, SHEET_FORMATS };
     },
     template: `
-        <Modal :title="title ? t('export.titleOf', { title }) : t('export.title')" :title-is-content="!!title" @close="$emit('close')">
-            <form class="space-y-5" data-export @submit.prevent="send">
+        <Modal wider :title="title ? t('export.titleOf', { title }) : t('export.title')" :end="title" :title-is-content="!!title" @close="$emit('close')">
+            <form class="space-y-5 lg:grid lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-x-8 lg:space-y-0" data-export @submit.prevent="send">
                 <fieldset class="space-y-2">
-                    <legend class="mb-2 text-sm font-semibold text-muted">{{ t('export.what') }}</legend>
+                    <legend class="t-section mb-2">{{ t('export.what') }}</legend>
                     <template v-for="choice in whats" :key="choice.value">
                         <label class="radio-card items-center p-3.5">
                             <input v-model="what" type="radio" name="what" :value="choice.value" class="radio" />
                             <span class="min-w-0 flex-1"><span class="block font-semibold text-cream">{{ choice.name }}</span><span class="block text-sm text-muted">{{ choice.hint }}</span></span>
-                            <span v-if="choice.plus && !plus" class="chip-accent shrink-0">{{ t('home.plus') }}</span>
+                            <span v-if="choice.plus && !plus" class="chip-accent inline-flex shrink-0 items-center gap-1" data-plus-tag><Icon name="starFilled" :size="13" />{{ t('home.plus') }}</span>
                         </label>
                         <!-- Play it locked (the UX review's ★4): under the learning track, the same song played with the phone
                              locked, no file (behind practice_set; its first song free, then Plus). -->
@@ -581,13 +581,14 @@ export const ExportDialog = {
                         </label>
                     </div>
                 </fieldset>
+                <div class="space-y-5">
                 <!-- A part muted in the studio isn't in the mix: said, with a one-tap fix -->
                 <p v-for="p in mutedParts" :key="p.id" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-cream" role="status">
                     <span>{{ t('export.mutedPart', { name: p.name }) }}</span>
                     <button type="button" class="btn-secondary btn-sm" @click="$emit('unmute', p.id)">{{ t('export.includeIt') }}</button>
                 </p>
                 <fieldset v-if="what !== 'sheet'" class="space-y-2">
-                    <legend class="mb-2 text-sm font-semibold text-muted">{{ t('export.sound') }}</legend>
+                    <legend class="t-section mb-2">{{ t('export.sound') }}</legend>
                     <div class="divide-y divide-line rounded-2xl border border-line">
                         <div class="space-y-3 p-4">
                             <Switch :on="polish" :label="t('polish.name')" :hint="t('export.polishedHint')" @change="polish = $event" />
@@ -602,7 +603,7 @@ export const ExportDialog = {
                     </div>
                 </fieldset>
                 <fieldset class="space-y-2">
-                    <legend class="mb-2 text-sm font-semibold text-muted">{{ t('export.file') }}</legend>
+                    <legend class="t-section mb-2">{{ t('export.file') }}</legend>
                     <div class="flex flex-wrap gap-2">
                         <label v-if="!printing" class="relative block w-full min-w-0">
                             <span class="sr-only">{{ t('export.fileName') }}</span>
@@ -636,6 +637,7 @@ export const ExportDialog = {
                     <span class="me-auto text-xs tabular-nums text-muted" translate="no">{{ summary }}</span>
                     <button type="button" :class="secondary" @click="$emit('close')">{{ t('common.cancel') }}</button>
                     <button type="submit" :class="primary" :disabled="busy || claimingNow">{{ progress ? t('export.packMaking', { done: progress.done, total: progress.total }) : busy || claimingNow ? t('export.mixing') : needsAccount ? t('wrap.makeAccount') : locked && freeTrack ? t('tracks.take') : locked ? t('plus.subscribe') : printing ? t('export.printButton') : t('export.exportAs', { format: formatName }) }}</button>
+                </div>
                 </div>
             </form>
         </Modal>`,

@@ -34,7 +34,7 @@ export const PlusCourseView = {
     setup: () => ({ learning, localized, lessonMinutes }),
     data: () => ({ songLooked: false, part: new URLSearchParams(location.search).get('part'), detourShown: false }),
     template: `
-        <AppScreen :title="course ? localized(song ? course.title : entry.title) : t('courses.title')" :eyebrow="song ? t('songCourse.eyebrow') : t('courses.eyebrow')" :back="song ? '/' : '/learn'" :back-label="t('home.back')" title-is-content measure="">
+        <AppScreen :title="course ? localized(song ? course.title : entry.title) : t('courses.title')" :eyebrow="song ? t('songCourse.eyebrow') : t('courses.eyebrow')" :back="song ? '/' : '/learn'" title-is-content measure="">
             <LoadingBlock v-if="!learning.loaded || (!(song ? songLooked : learning.coursesLoaded) && !course)" :failed="learning.failed" @retry="retryLoad" />
             <p v-else-if="!course && song" class="text-cream">{{ t('songCourse.notHere') }} <a href="/" class="link" @click.prevent="navigate('/')">{{ t('songCourse.backToSong') }}</a></p>
             <p v-else-if="!course" class="text-cream">{{ t('courses.notHere') }} <a href="/learn" class="link" @click.prevent="navigate('/learn')">{{ t('course.backToCourse') }}</a></p>
@@ -87,7 +87,7 @@ export const PlusCourseView = {
                 <a v-if="aboutUrl" :href="aboutUrl" target="_blank" rel="noopener" class="link mt-2 inline-flex min-h-6 items-center gap-1 text-sm" data-course-about>{{ t('courses.about') }} <Icon name="arrow" :size="14" /></a>
                 <!-- A course's own safety note (its catalogue entry's safety), where its singing needs one. -->
                 <p v-if="entry.safety" class="mt-2 rounded-2xl border border-line p-3 text-sm text-cream" role="note" translate="no" data-course-safety>{{ localized(entry.safety) }} {{ t('courses.teacher') }}</p>
-                <CourseMap class="mt-6" :course="course" :focus-unit="focusUnit" :up-next="next?.lesson.id ?? null" />
+                <CourseMap class="mt-6" :course="course" :focus-unit="focusUnit" />
                 <div v-if="summary.started" class="mt-8 flex justify-center">
                     <button type="button" class="btn-ghost btn-sm" @click="restart">{{ t('courses.restart') }}</button>
                 </div>

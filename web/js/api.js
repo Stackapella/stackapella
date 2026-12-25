@@ -28,6 +28,7 @@ export const OPERATIONS = {
     'admin.audit.list': ['GET', '/api/admin/audit'],
     // M2: the catalogue and the beta singers.
     'templates.catalogue': ['GET', '/api/templates'],
+    'templates.openings': ['GET', '/api/templates/openings'],
     'beta.invite.show': ['GET', '/api/beta/invites/{token}'],
     'beta.invite.accept': ['POST', '/api/beta/invites/{token}/accept'],
     'beta.me.show': ['GET', '/api/beta/me'],
@@ -1248,6 +1249,7 @@ export const api = {
     },
     templates: {
         catalogue: () => call('templates.catalogue'),
+        openings: (ids) => call('templates.openings', { query: { songs: ids.join(',') } }),
         show: (id, { version } = {}) => call('templates.show', { params: { id }, query: { version } }),
         finishers: (id) => call('templates.finishers', { params: { id } }),
         flightVoices: (id) => call('templates.flightVoices', { params: { id } }),

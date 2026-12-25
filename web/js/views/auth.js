@@ -26,6 +26,7 @@ const REASONS = { flight: tk('auth.reason.flight'), layer: tk('auth.reason.layer
 import { TurnstileBox } from '../turnstile.js';
 import { Field, Notice } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
+import { RedEnd } from '../components/painted.js';
 import { toast } from '../components/ui.js';
 import { InviteAccept } from '../components/invite-card.js';
 import { BirthDate } from '../components/birth.js';
@@ -79,7 +80,7 @@ const PasswordInput = {
 };
 
 export const AuthView = {
-    components: { ContactLink, CreditLine, BirthDate, Field, InviteAccept, Notice, Icon, Logo, PasswordInput, TurnstileBox },
+    components: { ContactLink, CreditLine, BirthDate, Field, InviteAccept, Notice, Icon, Logo, PasswordInput, RedEnd, TurnstileBox },
     data() {
         const q = new URLSearchParams(location.search);
         // A beta invite waits in the tab (the beta page put it there); never in the address bar.
@@ -124,14 +125,14 @@ export const AuthView = {
         };
     },
     template: `
-        <div data-ui="screen" class="min-h-dvh bg-ink">
+        <div data-ui="screen" class="min-h-dvh bg-ink" data-pa-meadow>
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
             <header class="app-wrap app-top justify-between">
-                    <a href="/" class="flex" @click.prevent="navigate('/')"><Logo /></a>
+                    <a href="/" class="flex" @click.prevent="navigate('/')"><Logo :size="36" /></a>
                     <button v-if="!toRecord" type="button" class="btn-secondary btn-sm min-h-11" @click="notNow">{{ t('auth.notNow') }}</button>
             </header>
             <div class="px-4 pb-8 pt-2 md:pb-16 md:pt-8">
-            <div class="mx-auto flex w-full max-w-md flex-col gap-6">
+            <div class="mx-auto flex w-full max-w-md flex-col gap-6" data-pa-paper>
 
                 <!-- Check your email -->
                 <template v-if="sentTo">
@@ -250,7 +251,7 @@ export const AuthView = {
                 <!-- Sign in, or sign up -->
                 <template v-else>
                     <div>
-                        <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : toRecord ? t('auth.singer.title') : t('auth.signInTitle') }}</h1>
+                        <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : toRecord ? t('auth.singer.title') : '' }}<RedEnd v-if="mode !== 'signup' && !toRecord" :title="t('auth.signInTitle')" :end="t('auth.signInEnd')" /></h1>
                         <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t((fromFlight && reason !== 'layer' && INTROS.flight) || INTROS[reason] || INTRO) }}</p>
                     </div>
                     <Notice v-if="config?.signups === 'paused' && mode === 'signup' && !invite && !early" tone="warn">{{ t('auth.error.paused') }}</Notice>

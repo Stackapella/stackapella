@@ -7,16 +7,15 @@ import { formatDate, t } from '../i18n.js';
 import { learning } from '../stores/learning.js';
 import { Icon } from './icon.js';
 
-const GROUP_COLORS = { firsts: 'var(--color-part-2)', range: 'var(--color-part-1)', skill: 'var(--color-part-3)', habit: 'var(--color-part-4)', community: 'var(--color-part-5)' };
 const NEWEST = 6;
 const NEAREST = 3;
 
-/** A badge's picture: a flat disc in its kind's color; one still to earn is an outline. */
+/** A badge's picture: a gold disc, as everything done is gold (never a voice's color); one still to earn is an outline on the paper. */
 export const BadgeGem = {
     components: { Icon },
     props: { badge: { type: Object, required: true }, size: { type: Number, default: 40 }, toEarn: Boolean },
-    template: `<span class="grid shrink-0 place-items-center rounded-full" :class="toEarn ? 'border border-dashed border-line text-muted' : ''" :style="{ width: size + 'px', height: size + 'px', ...(toEarn ? {} : { background: color, color: 'var(--badge-ink, #14151a)' }) }" aria-hidden="true" data-badge-gem><Icon :name="badge.icon" :size="glyph" /></span>`,
-    computed: { color: (vm) => GROUP_COLORS[vm.badge.group], glyph: (vm) => Math.round(vm.size * 0.45) },
+    template: `<span class="grid shrink-0 place-items-center rounded-full" :class="toEarn ? 'pa-gem-off' : 'pa-gem'" :style="{ width: size + 'px', height: size + 'px' }" aria-hidden="true" data-badge-gem><Icon :name="badge.icon" :size="glyph" /></span>`,
+    computed: { glyph: (vm) => Math.round(vm.size * 0.45) },
 };
 
 export const BadgesCard = {

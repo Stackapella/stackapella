@@ -197,6 +197,7 @@ def main() -> None:
             continue
         if name == 'paper':
             Image.open(source / HOME / '947ce4c9.png').convert('RGB').quantize(6, dither=Image.Dither.NONE).save(OUT / 'paper.webp', lossless=True, quality=100, method=6)
+            Image.open(OUT / 'paper.webp').convert('RGB').save(OUT / 'paper.avif', quality=92, speed=2)  # a fifth of its size
         elif name in PAINTINGS or name in hours or name in heads:
             painting(source, name)
         else:

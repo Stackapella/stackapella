@@ -59,7 +59,7 @@ def journey(f):
     f.run("document.querySelector('#song-name').dispatchEvent(new Event('change'))")
     f.wait(f"(await (await import('/js/db.js')).get('projects', '{first}')).title === 'Our first harmony'", what="the name saved")
     # Settings explained, and remembered for the next new project.
-    f.run("document.querySelector('#song-name').nextElementSibling.click()")
+    f.song_settings()
     f.wait_text(t(f, "project.hint.countIn"))
     f.shot("settings")
     # The count-in is On or Off (Hillel's call): turned off, and remembered off.

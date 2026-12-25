@@ -44,10 +44,10 @@ def journey(f):
     f.wait(f"{STATE} === 'offer' && import('/js/components/one-path.js').then((m) => m.pathData.read)", what="the offer")
     assert title(f) == t(f, "onePath.offerTitle"), f"the offer's title: {title(f)}"
     assert not f.js("!!document.querySelector('[data-plan-step=lesson], [data-plan-step=pick]')"), "the plan's lesson and pick beside the offer"
-    # One primary on the screen: this member directs a choir (the mock's), so its Open leads and the plan steps back.
-    f.wait(f"document.querySelector('[data-your-choir] .btn-primary') && {CARD}.querySelector('[data-one-path-start].btn-secondary')", what="Your choir's Open, and the plan stepped back")
+    # One primary on the screen: the offer's, though this member directs a choir (the mock's; Hillel's designs, 2026-12-25).
+    f.wait(f"document.querySelector('[data-your-choir-card]') && {CARD}.querySelector('[data-one-path-start].btn-primary')", what="Your choir's card, and the offer's Start")
     primaries = f.js("[...document.querySelectorAll('.btn-primary')].filter((b) => b.offsetParent).length")
-    assert primaries == 1 and f.js(f"!!{CARD}.querySelector('[data-one-path-start].btn-secondary')"), f"{primaries} primaries beside Your choir's Open"
+    assert primaries == 1, f"{primaries} primaries, not the offer's Start alone"
     f.no_sideways("the offer")
     f.shot("offer")
 

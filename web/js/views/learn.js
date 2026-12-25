@@ -18,6 +18,7 @@ import { signUpFor } from '../components/account-wall.js';
 import { allWords, formatDate, formatNumber, localized, t, tk } from '../i18n.js';
 import { api, ApiError } from '../api.js';
 import { account } from '../stores/account.js';
+import { backWord } from '../back-word.js';
 import { backTo, goBack, navigate } from '../router.js';
 import { renameScreen } from '../screen-name.js';
 import { addXp, cappedWidening, dayOf, nextLesson, strictnessFor, starsFor, unitOpen, voiceType } from '../course.js';
@@ -37,7 +38,8 @@ import { PART_COLORS } from '../theme.js';
 import { midiName } from '../dsp.js';
 import { partKeysFor } from '../listening.js';
 import { KeyStrip } from '../components/note-keyboard.js';
-import { Badge, Chips, Eyebrow, FootAction, ListCard, ListRow, Panel, PillButton, ScreenTitle, StepHeader, StepNumber } from '../components/lesson-ui.js';
+import { PaintedBand, PartChips } from '../components/painted.js';
+import { Badge, Eyebrow, FootAction, ListCard, ListRow, Panel, PillButton, ScreenTitle, StepHeader, StepNumber } from '../components/lesson-ui.js';
 import { local, session as tabStorage } from '../storage.js';
 import { lessonEnded, lessonReached } from '../left-off.js';
 import { chordAgainDue } from '../chord-again.js';
@@ -118,7 +120,7 @@ const LESSON_ONE_END = 'stackapella-course.lesson1-end'; // and at lesson 1's en
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
 
 export const LearnView = {
-    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, VoiceClips, EarRounds, VoiceCapture, KeyStrip, Badge, Chips, Eyebrow, FootAction, ListCard, ListRow, Panel, PillButton, ScreenTitle, StepHeader, StepNumber, BossEnd, BossIntro, VoiceCareLine, LiveChord, SongMoment, SessionWrap, ThenAndNow, TomorrowCalendar, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonComplete, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult },
+    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, VoiceClips, EarRounds, VoiceCapture, KeyStrip, Badge, PaintedBand, PartChips, Eyebrow, FootAction, ListCard, ListRow, Panel, PillButton, ScreenTitle, StepHeader, StepNumber, BossEnd, BossIntro, VoiceCareLine, LiveChord, SongMoment, SessionWrap, ThenAndNow, TomorrowCalendar, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonComplete, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult },
     props: { id: { type: String, required: true } },
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
@@ -130,12 +132,13 @@ export const LearnView = {
     },
     setup: () => ({ partKeysFor, nextUpParts, SING_PART, SONG_TITLE, HARMONY, UNHEARD, LESSON_ONE_END, voiceFits, account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, rewards, askYes, bossResult, bossBeaten, courseRules }),
     template: `
-        <div data-ui="screen" class="flex min-h-dvh flex-col bg-ink">
+        <div data-ui="screen" class="flex min-h-dvh flex-col bg-ink" :data-pa-end="paintedEnd ? '' : null">
+            <PaintedBand v-if="paintedEnd" scene="night" />
             <!-- The bar the window's width, Back near its edge (16 px), never further in than the site's logo (Hillel, 2026-11-10,
                  docs/design-rules.md); the bar's height is every screen's (app-bar), its rule the page's width. -->
             <header class="border-b border-line"><div class="app-bar px-4">
-                <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full glass-bubble text-cream" :aria-label="t('course.backToCourse')" @click="leave"><Icon name="back" :size="22" /></button>
-                <div v-if="entry" class="min-w-0 flex-1">
+                <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full glass-bubble text-cream" :aria-label="t(wayBack().label)" data-pa-back @click="leave"><Icon name="back" :size="22" /><span class="hidden">{{ t(wayBack().word) }}</span></button>
+                <div v-if="entry" class="min-w-0 flex-1" :data-pa-place="lessonOne ? null : ''">
                     <p v-if="sharpen" class="truncate text-xs font-semibold text-accent-strong" data-sharpen-place>{{ t('sharpen.place', { place: sharpen.place, total: sharpen.total }) }}</p>
                     <!-- Lesson 1 (Hillel's design 2, 2026-12-15): Step 1 of 2 and its bars, centred; All set once the note is found (both
                          bars lit); Lesson 1 complete at its end. The page's eyebrow names where you are. -->
@@ -159,7 +162,7 @@ export const LearnView = {
             <!-- A song course opened from a lesson's song piece (js/song-offer.js): the way back to the course, at the top, until they go back or finish. -->
             <div v-if="detourHere" class="border-b border-line px-4 py-2" data-detour-back><button type="button" class="link tap-44 text-sm" @click="backToCourse">{{ t('songCourse.offer.back') }}</button></div>
             <!-- A lesson's end sits in the middle of a desktop's height, not at the top over an empty half (Hillel: "too much bottom space"). -->
-            <div class="mx-auto flex w-full flex-col gap-6 px-4 pb-[max(4rem,calc(env(safe-area-inset-bottom)+2rem))] pt-8 min-[900px]:px-10" :class="needsAccount ? 'max-w-[1100px] md:pt-16' : flipRestAt || capRest ? 'max-w-xl flex-1 justify-center' : entry?.boss && (!bossStarted || done) ? 'max-w-xl md:flex-1 md:justify-center md:pb-16' : split || foundOne ? 'max-w-[1200px] md:pt-16' : turns && !done ? 'max-w-[67.5rem] flex-1 !pb-0 max-[899px]:!pt-6 [@media(max-height:45rem)]:!pt-4' : completeEnd || (done && (songPart || (noteDone && songSung.length))) ? 'max-w-[67.5rem] md:flex-1 md:justify-center md:pb-16' : done && !done.unheard && !noteDone ? 'max-w-5xl md:flex-1 md:justify-center md:pb-16' : done && noteDone ? (lessonOne ? 'max-w-5xl' : 'max-w-3xl') : takeResult && !done ? 'max-w-4xl' : 'max-w-xl'">
+            <div data-pa-lesson class="mx-auto flex w-full flex-col gap-6 px-4 pb-[max(4rem,calc(env(safe-area-inset-bottom)+2rem))] pt-8 min-[900px]:px-10" :class="needsAccount ? 'max-w-[1100px] md:pt-16' : flipRestAt || capRest ? 'max-w-xl flex-1 justify-center' : entry?.boss && (!bossStarted || done) ? 'max-w-xl md:flex-1 md:justify-center md:pb-16' : split || foundOne ? 'max-w-[1200px] md:pt-16' : turns && !done ? 'max-w-[67.5rem] flex-1 !pb-0 max-[899px]:!pt-6 [@media(max-height:45rem)]:!pt-4' : completeEnd || (done && (songPart || (noteDone && songSung.length))) ? 'max-w-[67.5rem] md:flex-1 md:justify-center md:pb-16' : done && !done.unheard && !noteDone ? 'max-w-5xl md:flex-1 md:justify-center md:pb-16' : done && noteDone ? (lessonOne ? 'max-w-5xl' : 'max-w-3xl') : takeResult && !done ? 'max-w-4xl' : 'max-w-xl'">
                 <p v-if="detourLine && !done" class="text-sm font-semibold text-cream" role="status" data-detour-line>{{ t('songCourse.offer.already') }}</p>
                 <LoadingBlock v-if="loadingBlock" :failed="learning.failed" @retry="retryLoad" />
                 <p v-else-if="!entry" class="text-cream">{{ t('course.noLesson') }} <a href="/" class="link" @click.prevent="navigate('/')">{{ t('course.backToCourse') }}</a></p>
@@ -393,7 +396,7 @@ export const LearnView = {
                     <CoursePart v-if="partPickHere" :course="entry.course" class="pt-2" />
                     <p v-if="needsFlip" class="rounded-2xl border border-line p-3 text-sm text-muted" role="status" data-needs-flip>{{ t('courses.flipFirst') }}</p>
                     <p v-if="needsWhistle" class="rounded-2xl border border-line p-3 text-sm text-muted" role="status" data-needs-whistle>{{ t('courses.whistleFirst') }}</p>
-                    <div v-if="!turns && learning.progress.home === null && !entry.lesson.findsHome && !song && !songPart?.sung && (current.kind === 'try' || current.kind === 'play')" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-3 text-sm text-muted"><span>{{ t('course.home.reminder') }}</span><button type="button" class="btn-ghost btn-sm" @click="navigate('/learn/' + homeLesson)">{{ t('course.home.reminderLink') }}</button></div>
+                    <div v-if="!turns && learning.progress.home === null && !entry.lesson.findsHome && !song && !songPart?.sung && (current.kind === 'try' || current.kind === 'play')" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-3 text-sm text-muted" data-find-yours><span>{{ t('course.home.reminder') }}</span><button type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + homeLesson)">{{ t('course.home.reminderLink') }}</button></div>
 
                     <!-- A song course's step (js/song-course.js): its notes come with the song, so it waits for them. -->
                     <p v-if="song && !songStep" class="text-muted" role="status" data-song-step>{{ songError || t('course.loading') }}</p>
@@ -444,13 +447,13 @@ export const LearnView = {
                             <div :class="foundOne ? 'grid gap-7 md:grid-cols-2 md:items-center md:gap-14' : ''" data-found-one>
                                 <VoiceCapture ref="capture" mode="note" :color="color" :calm="lessonOne" :class="foundOne ? 'md:order-2' : ''" @found="foundHome" @no-sound="(now) => (noSound = now)" />
                                 <div v-if="foundOne" class="flex flex-col gap-5 md:order-1">
-                                    <ScreenTitle ref="heading" :eyebrow="t('capture.foundEyebrow')" :title="t('capture.foundTitle')"><span translate="no" data-found-line>{{ t('capture.foundLine', { note: midiName(Math.round(learning.progress.home)) }) }}</span></ScreenTitle>
+                                    <ScreenTitle ref="heading" :eyebrow="t('capture.foundEyebrow')" :title="t('capture.foundTitle')" :end="t('capture.foundEnd')"><span translate="no" data-found-line>{{ t('capture.foundLine', { note: midiName(Math.round(learning.progress.home)) }) }}</span></ScreenTitle>
                                     <div class="flex flex-wrap gap-2.5">
                                         <PillButton translate="no" data-hear-found @click="$refs.capture?.playIt()">{{ t('capture.hear', { note: midiName(Math.round(learning.progress.home)) }) }}</PillButton>
                                         <PillButton v-if="noteClip" :pressed="!!foundChord" data-hear-chord @click="hearFoundChord">{{ t('capture.inChord') }}</PillButton>
                                     </div>
                                     <Panel card data-suits>
-                                        <p class="flex flex-wrap items-center gap-2"><span class="me-1 text-[15px] font-semibold text-cream">{{ t('capture.partsMay') }}</span><Chips :items="partKeysFor(Math.round(learning.progress.home)).map((key) => t(key))" /></p>
+                                        <p class="flex flex-wrap items-center gap-2"><span class="me-1 text-[15px] font-semibold text-cream">{{ t('capture.partsMay') }}</span><PartChips :parts="partKeysFor(Math.round(learning.progress.home))" /></p>
                                         <p class="mt-2 text-[13px] text-muted">{{ t('capture.firstGuess') }}</p>
                                     </Panel>
                                 </div>
@@ -495,7 +498,7 @@ export const LearnView = {
 
                     <!-- The foot, pinned: Back in glass, and the way on (or past) at the end. A sung step (128.png):
                          Skip, quiet, and a wide Continue that waits until it's done. -->
-                    <div v-if="!songLine && !lessonOneSkip" :class="turns ? 'mt-auto flex-nowrap' : 'flex-wrap'" class="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+                    <div v-if="!songLine && !lessonOneSkip" data-lesson-foot :class="turns ? 'mt-auto flex-nowrap' : 'flex-wrap'" class="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
                         <!-- Skip only while there's something to skip: once the step is done, Back (onboarding review 2, 12). -->
                         <button v-if="sungStep && !canGoOn" type="button" class="link-quiet min-h-11 px-2" :class="turns ? 'text-base font-semibold' : 'text-sm'" data-skip @click="skip">{{ t('course.skip') }}</button>
                         <button v-else-if="!noteCard && !foundOne" type="button" class="btn-ghost" @click="step === 0 ? goBack('/') : go(step - 1)">{{ t('common.back') }}</button>
@@ -506,7 +509,7 @@ export const LearnView = {
                         <p v-else-if="current.kind === 'record' && !canGoOn" class="text-sm text-muted">{{ t('course.recordGoOnHint') }}</p>
                         <!-- A sung step (Hillel, as the warm-up): what's left to do beside the way on, which lights up once it's done. -->
                         <div v-else class="ms-auto flex min-w-0 items-center gap-3 max-sm:flex-1 max-sm:justify-end" :class="noteCard || foundOne ? 'w-full' : ''">
-                            <span v-if="sungStep && !canGoOn && !turns" class="text-end text-sm text-muted" data-go-on-hint>{{ registered?.hint ? t(last ? registered.hint.finish : registered.hint.goOn) : last ? t('course.singToFinish') : t('course.singToGoOn') }}</span>
+                            <span v-if="sungStep && !canGoOn && !turns" class="text-end text-sm text-muted" data-go-on-hint>{{ registered?.hint ? t(last ? registered.hint.finish : registered.hint.goOn) : goHint }}</span>
                             <!-- Train your ear open (the UX check, 2026-11-29): its rounds and Sing it tonight lead, so the mic's ask drops to a quiet link. -->
                             <button type="button" :class="earOpen && askMic ? 'link inline-flex min-h-11 items-center gap-1.5 text-sm' : ['btn-primary max-sm:grow', noteCard || foundOne ? 'h-14 w-full grow justify-center text-[17px]' : '', askMic && mic2b && !inApp ? 'h-14 px-7 text-[17px]' : turns ? 'min-h-14 min-w-0 grow whitespace-normal text-lg font-bold leading-tight min-[900px]:w-[340px] min-[900px]:grow-0' : '']" :disabled="!canGoOn" data-go-on :data-ui="turns ? 'turn-go-on' : null" @click="goOn"><Icon v-if="(askMic && !inApp) || noteCard" name="mic" :size="18" /> {{ askMic ? (inApp ? t('course.mic.carryOn') : t('course.mic.turnOn')) : turns && !canGoOn ? (last ? t('course.turns.toFinish') : t('course.turns.toGoOn')) : takesUsed && takeResult ? t('course.goodEnough') : last ? t('course.finish') : noteCard ? t('course.noteCard.go') : goOnWords }}</button>
                         </div>
@@ -534,6 +537,8 @@ export const LearnView = {
             if (!this.done || this.entry?.lesson?.findsHome || this.done.unscored) return false;
             return !yourSongOn() && chordAgainDue(learning.progress) && local.get(CHORD_AGAIN_SKIP) !== new Date().toDateString();
         },
+        /** What's left to do before the way on lights up, said on the exercise's own start button. */
+        goHint: (vm) => (!vm.sungStep || vm.canGoOn || vm.turns ? '' : vm.last ? t('course.singToFinish') : t('course.singToGoOn')),
         /** The friend's note, on the free course's first lesson only (row 4); else null. */
         friendNote() {
             if (this.entry?.course || this.entry?.unitIndex !== 0 || this.entry?.lesson?.id !== this.entry?.unit?.lessons?.[0]?.id) return null;
@@ -578,6 +583,8 @@ export const LearnView = {
         /** The take's Share is due here: two or three stars, and not beside the session wrap. */
         resultShare: (vm) => vm.done?.stars >= 2 && !!vm.takeResult && !vm.wrap && vm.endShare,
         shareBind: (vm) => ({ result: vm.takeResult, record: !!vm.done.newBest, entry: vm.entry, lessonTitle: localized(vm.entry.lesson.title), unitTitle: localized(vm.entry.unit.title), color: vm.color, courseSlug: vm.shareSlug }),
+        /** A lesson's end is a moment: it opens on the painting (Hillel's learning screens, 2026-12-24). */
+        paintedEnd: (vm) => !!vm.done && !vm.done.unheard && !!(vm.completeEnd || vm.songPart || (vm.noteDone && vm.songSung.length)),
         /** What this lesson's end completes (js/results.js endCase), for the new end screen; null keeps the old one (the beginner course's first unit). */
         completeEnd(vm) {
             if (!vm.done || vm.done.unheard || vm.done.unscored || vm.done.boss || vm.noteDone || !newEnd(vm.entry)) return null;
@@ -1345,6 +1352,10 @@ export const LearnView = {
                 if (run.index === 0) count('sharpen_up'); // a session's first lesson: one session
                 this.go(start);
             }
+        },
+        /** The way back's word: the course, or wherever they came from (js/back-word.js). */
+        wayBack() {
+            return backWord(this.sharpen ? '/learn' : '/');
         },
         /** Back, from the header: out of the lesson; out of a Sharpen up session too, to its course page. */
         leave() {

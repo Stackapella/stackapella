@@ -74,7 +74,7 @@ def journey(f):
     assert f.js("[...document.querySelectorAll('[data-who-part]')].every((r) => r.querySelector('[data-ai-voice=tag]'))"), "a part without its AI chip"
     assert t(f, "ownChoir.together.who.high") in f.js("document.querySelector('[data-who-part=soprano]').textContent"), "the soprano sits high for them"
     assert not f.js("document.querySelector('[data-choir-progress]')"), "the really-you line beside Who sings"
-    label = f.js("document.querySelector('[data-choir-invite]').textContent.trim()")
+    label = f.js("document.querySelector('[data-choir-invite] > span:not([aria-hidden])').textContent.trim()")
     # One part sits high (the soprano): it's named, not "the high parts", in both skins.
     assert label == t(f, "ownChoir.together.invite.parts", {"count": 1, "parts": "soprano"}), label
     f.no_sideways("Who sings")

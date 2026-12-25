@@ -7,6 +7,7 @@ import { engine } from '../../audio.js';
 import { MODES } from '../../practice.js';
 import { formatTime } from '../../theme.js';
 import { Icon } from '../icon.js';
+import { PartBadge } from '../painted.js';
 import { ChoirBanner } from '../choir-banner.js';
 import { formatNumber, tk } from '../../i18n.js';
 import { CountIn } from '../count-in.js';
@@ -129,16 +130,19 @@ export const ModeBar = {
 
 /** Your turn: a band in your part's colour at the top, with Settings; the screen stays as it was. */
 export const TurnBand = {
-    components: { Icon },
-    props: { color: { type: String, required: true }, others: { type: String, default: '' }, marked: Boolean },
-    emits: ['settings'],
+    components: { Icon, PartBadge },
+    // title: the song's, for the way back to it; partName: which part you're singing, named in its own chip.
+    props: { color: { type: String, required: true }, others: { type: String, default: '' }, marked: Boolean, title: { type: String, default: '' }, partName: { type: String, default: '' }, voice: { type: String, default: null } },
+    emits: ['settings', 'back'],
     template: `
-        <div class="flex items-center gap-3 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] min-[900px]:px-6" :style="{ background: color, color: paintText(color) }" role="status">
-            <div class="min-w-0 flex-1">
-                <p class="t-title">{{ t('sing.turn.title') }}</p>
-                <p class="text-sm font-semibold">{{ others ? t('sing.turn.band') : t('sing.turn.bandAlone') }}</p>
+        <div class="pa-turn" :style="{ '--v': color, '--v-ink': paintInk(color), '--v-on': paintText(color) }">
+            <button type="button" class="pa-turn-back" :aria-label="t('sing.turn.back', { title })" data-turn-back @click="$emit('back')"><Icon name="back" :size="20" /><span class="max-md:hidden" translate="no">{{ title }}</span></button>
+            <div class="pa-turn-words" role="status">
+                <p class="pa-turn-title">{{ t('sing.turn.title') }}</p>
+                <p class="text-[15px] font-semibold max-sm:text-[13px]">{{ others ? t('sing.turn.band') : t('sing.turn.bandAlone') }}</p>
             </div>
-            <button type="button" class="relative grid size-11 shrink-0 place-items-center rounded-full border-2" :style="{ borderColor: paintText(color) }" :aria-label="t('sing.settings.open')" data-settings-open @click="$emit('settings')">
+            <span v-if="partName" class="pa-turn-part" translate="no" data-turn-part><PartBadge :part="voice ?? partName" /><span class="max-sm:sr-only">{{ partName }}</span></span>
+            <button type="button" class="pa-turn-round relative" :aria-label="t('sing.settings.open')" data-settings-open @click="$emit('settings')">
                 <span v-if="marked" class="absolute end-0 top-0 size-3 rounded-full bg-accent ring-2 ring-ink" data-hearing-changed aria-hidden="true"></span>
                 <Icon name="sliders" :size="20" />
             </button>
@@ -225,11 +229,11 @@ export const LineBar = {
     props: { lines: { type: Array, required: true }, position: { type: Number, default: 0 }, compact: Boolean, color: { type: String, default: 'var(--color-cream)' } }, // [{ label, startSeconds, endSeconds }]; color: the fill (your part's)
     emits: ['seek'],
     template: `
-        <ol class="grid gap-1.5" :class="compact ? '' : 'px-6 pt-3'" :style="{ gridTemplateColumns: 'repeat(' + lines.length + ', minmax(0, 1fr))' }" :aria-label="t('sing.lines')" data-line-bar>
+        <ol class="grid" :class="compact ? 'gap-1.5' : 'pa-lines gap-2 px-6 pb-3 pt-3.5'" :style="{ gridTemplateColumns: 'repeat(' + lines.length + ', minmax(0, 1fr))' }" :aria-label="t('sing.lines')" data-line-bar>
             <li v-for="(line, i) in lines" :key="i">
                 <button type="button" class="block w-full text-start" :class="compact ? 'tap-44 min-h-6 py-2' : ''" :aria-current="i === now ? 'true' : null" :aria-label="compact ? line.label : null" :translate="compact ? 'no' : null" @click="$emit('seek', line.startSeconds)">
                     <span class="block h-1 overflow-hidden rounded-full bg-raised" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: fill(line) + '%', background: color }"></span></span>
-                    <span v-if="!compact" class="mt-2 block truncate text-xs" :class="i === now ? 'font-semibold text-cream' : 'text-subtle'" translate="no">{{ line.label }}</span>
+                    <span v-if="!compact" class="mt-2 block truncate text-sm" :class="i === now ? 'font-semibold text-cream' : 'text-subtle'" translate="no">{{ line.label }}</span>
                 </button>
             </li>
         </ol>`,

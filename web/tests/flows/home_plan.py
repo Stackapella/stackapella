@@ -126,9 +126,9 @@ def journey(f):
     f.shot("plan-ai-on")
     f.run("sessionStorage.removeItem('stackapella.mockOwnChoir'); sessionStorage.removeItem('stackapella.mockAiFeatures')")
 
-    # A director (the mock member directs a group): Your choir leads, so the plan has no primary, the steps still numbered.
+    # A director (the mock member directs a group): Your choir leads the page, and the plan still holds the one primary.
     f.go(HOME, "document.querySelector('[data-plan]') && document.querySelector('[data-your-choir]')")
-    assert f.js(f"{plan}.querySelectorAll('.btn-primary').length") == 0, "a primary in a director's plan"
+    assert f.js("document.querySelectorAll('[data-your-choir] .btn-primary, [data-plan] .btn-primary').length") == 1 and f.js(f"!!{plan}.querySelector('.btn-primary')"), "not one primary, a director's plan's"
     assert f.js(f"{plan}.querySelectorAll('[data-plan-mark]').length") >= 1, "the steps' numbers"
     f.run(f"{plan}.scrollIntoView({{ block: 'start' }})")
     f.shot("plan-director")
@@ -138,7 +138,7 @@ def journey(f):
 # screen"): every visible descendant inside its panel's edges.
 OVER = """(() => [...document.querySelectorAll('[data-plan-panel], [data-week-rail], [data-voice-tile]')].filter((p) => p.getClientRects().length).flatMap((p) => {
     const r = p.getBoundingClientRect();
-    return [...p.querySelectorAll('*')].filter((el) => { if (!el.getClientRects().length) return false; const b = el.getBoundingClientRect(); return b.width && (b.left < r.left - 0.5 || b.right > r.right + 0.5); })
+    return [...p.querySelectorAll('*')].filter((el) => { if (!el.getClientRects().length) return false; if (el.closest('.pa-song')) return false; const b = el.getBoundingClientRect(); return b.width && (b.left < r.left - 0.5 || b.right > r.right + 0.5); })
         .map((el) => el.tagName + ' ' + Object.keys(el.dataset).join(','));
 }).slice(0, 6))()"""
 

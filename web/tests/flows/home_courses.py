@@ -294,21 +294,27 @@ def journey(f):
     f.shot("explore-ai")
     f.run("sessionStorage.removeItem('stackapella.mockOwnChoir'); sessionStorage.removeItem('stackapella.mockAiFeatures')")
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-explore]')")
-    # The singing test in Your voice (Hillel, live: "I can't click it to take the test"): on and not taken yet, its row is
-    # a link that opens the test, at 44 px (the phone strip's Take the test beside the row, the side column's row).
+    # The singing test (its card left Home with Hillel's drawing, 2026-12-25): Home's Your voice opens the page, and the test
+    # is there with its way in at 44 px; on a computer the top of the page has a way down to it.
     f.run("sessionStorage.setItem('stackapella.mockSingingTest', '1'); localStorage.removeItem('stackapella.singingTests')")
-    # A found note, for Your voice's row (a phone's strip shows once there's a note).
     f.run("""const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js');
         const p = (await db.get('learning', 'progress')) ?? emptyProgress(); await db.put('learning', { ...p, home: 57 }, 'progress'); await db.get('learning', 'progress');""")
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('[data-home-courses]')")
-    # The plan's Your voice: its test half's link, or on a phone the row's Take it (Hillel: "I can't click it to take the test").
-    link = "[...document.querySelectorAll('[data-voice-test-link], [data-voice-test-take]')].find((a) => a.getClientRects().length)"
-    f.wait(f"{link}", what="the singing test's link in Your voice")
-    assert f.js(f"{link}.getAttribute('href')") == "/voice/test"
-    assert f.js(f"{link}.getBoundingClientRect().height") >= 43.5, "the test's link under 44 px"
-    f.run(f"{link}.scrollIntoView({{ block: 'center' }})")
-    f.shot("voice-test-link")
-    f.run(f"{link}.click()")
+    voice = "[...document.querySelectorAll('[data-voice-tile], [data-voice-strip] a')].find((a) => a.getClientRects().length)"
+    f.wait(f"{voice}", what="Your voice on Home")
+    assert not f.js("document.querySelector('[data-voice-pair] a[href=\"/voice/test\"], [data-voice-strip] a[href=\"/voice/test\"]')"), "the singing test is on Home's Your voice"
+    f.run(f"{voice}.click()")
+    take = "document.querySelector('[data-st-take]')"
+    f.wait(f"location.pathname === '/voice' && {take}", what="the singing test's card on Your voice")
+    if f.size == "desktop":
+        f.run("document.querySelector('[data-voice-test-jump]').click()")
+        f.wait("document.activeElement?.id === 'st-card-heading'", what="the way down to the test")
+    else:
+        assert f.js("document.querySelector('[data-st-card]').getBoundingClientRect().top < document.querySelector('[aria-labelledby=history-heading]').getBoundingClientRect().top"), "the test comes after the history on a phone"
+    assert f.js(f"{take}.getBoundingClientRect().height") >= 43.5, "the test's way in under 44 px"
+    f.run(f"{take}.scrollIntoView({{ block: 'center' }})")
+    f.shot("voice-test")
+    f.run(f"{take}.click()")
     f.wait("location.pathname === '/voice/test'", what="the singing test")
     f.run("sessionStorage.removeItem('stackapella.mockSingingTest')")
     first = f"document.querySelector('[data-course-card={FIRST[0]}] a')"

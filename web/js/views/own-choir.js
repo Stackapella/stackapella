@@ -9,7 +9,7 @@ import { aiOn, aiUse } from '../ai-choice.js';
 import { AiOffNotice } from '../components/ai-off.js';
 import { ChoirGuest } from '../components/choir-guest.js';
 import { choirColor, ChoirHead } from '../components/choir-head.js';
-import { ChoirPlayer, laneBars } from '../components/choir-player.js';
+import { ChoirPlayer, laneNotes } from '../components/choir-player.js';
 import { ChoirWaiting } from '../components/choir-waiting.js';
 import { rollRow } from '../choir-sample.js';
 import { keptTake, waitingTake } from '../choir-take-state.js';
@@ -49,6 +49,8 @@ import { ChoirSettings } from '../components/choir-settings.js';
 import { isPlus } from '../stores/plan.js';
 import { inviteLine, inviteText, nameList, partList, togetherOn, whoSings, whoseList } from '../own-choir.js';
 import { Icon } from '../components/icon.js';
+import { PaintedBand, PartBadge, RedEnd, voiceOf } from '../components/painted.js';
+import { beatsPerBar } from '../theory.js';
 import { ChoirGalleryRow } from '../components/choir-gallery-row.js';
 import { galleryConfig } from '../choir-gallery.js';
 import { openSession } from '../stores/session.js';
@@ -100,10 +102,10 @@ const NEXT_FIX = { headphones: tk('ownChoir.failed.next.headphones'), tune: tk('
 const FAILURES = { clip_unusable: tk('ownChoir.failed.clip_unusable'), bad_clip: tk('ownChoir.failed.bad_clip'), gates_failed: tk('ownChoir.failed.gates_failed'), render_failed: tk('ownChoir.failed.render_failed'), expired: tk('ownChoir.failed.expired'), reference_gone: tk('ownChoir.failed.reference_gone') };
 
 export const OwnChoirView = {
-    components: { ChoirGuest, ChoirHead, ChoirPlayer, ChoirWaiting, Switch, PlusHighCard, AiOffNotice, ChoirGalleryRow, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox, GuidedNotes, RangeDialog },
+    components: { PaintedBand, PartBadge, RedEnd, ChoirGuest, ChoirHead, ChoirPlayer, ChoirWaiting, Switch, PlusHighCard, AiOffNotice, ChoirGalleryRow, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox, GuidedNotes, RangeDialog },
     props: { id: { type: String, required: true } },
     data: () => ({ better: null, at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', heard: null, youFailed: false, settingsShown: false, emailStopped: false, clipSeconds: 0, plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false, captureWay: 'song', guiding: false, otherSongs: false, rangeOpen: false }),
-    setup: () => ({ recordingFits, clipPick, pickedClip, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
+    setup: () => ({ voiceOf, recordingFits, clipPick, pickedClip, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
     computed: {
         /** Back here from the Plus page, once Plus is on. */
         here: () => location.pathname,
@@ -168,10 +170,17 @@ export const OwnChoirView = {
         lanes() {
             void appearance.version;
             const seconds = this.trackSeconds;
-            const bars = (key) => laneBars(rollRow(this.template, key.replace(/-low$/, ''), { seconds }) ?? [{ from: 0, to: 1 }]);
+            const bars = (key) => laneNotes(rollRow(this.template, key.replace(/-low$/, ''), { seconds, sung: true }), { words: !this.notEnglish }); // one on "oo" shows its notes alone
             const rows = this.partKeys.map((key, i) => ({ key, name: this.laneName(key), color: paint(choirColor(key.replace(/-low$/, ''), i)), you: false, on: this.laneOn(key), bars: bars(key) }));
             if (!this.youSource) return rows;
             return [{ key: 'you', name: t('ownChoir.review.you'), color: 'var(--color-cream)', you: true, on: this.laneOn('you'), bars: bars(this.request.leadTake?.partKey ?? tunePart(this.template) ?? this.partKeys[0]) }, ...rows];
+        },
+        /** A bar and the most the lanes show at once, as shares of the song: whole bars, about six seconds, so its words can be read. */
+        lanePage() {
+            const beats = beatsPerBar(this.template?.timeSignature ?? '4/4');
+            const bar = (beats * 60) / (this.template?.tempo || 90);
+            const share = (seconds) => (this.trackSeconds > 0 ? Math.min(1, seconds / this.trackSeconds) : 1);
+            return { bar: share(bar), beats, most: share(Math.max(1, Math.round(6 / bar)) * bar) };
         },
         /** The start: nothing made yet, or it failed (not on its way, not ready). */
         intro() {
@@ -515,15 +524,16 @@ export const OwnChoirView = {
         <!-- A guest: Hillel's own screen for it (components/choir-guest.js). -->
         <ChoirGuest v-if="state === 'off' && offReason === 'signedOut' && account.config?.ownChoir === true" :back="'/?song=' + encodeURIComponent(id)" :here="here" />
         <!-- A song on its way, or ready (Hillel's choir design, 2026-12-08, screen 6a): the three steps' own head, no app bar. -->
-        <div v-else-if="staged" class="flex min-h-dvh flex-col" data-choir-page :data-choir-state="request.status" data-choir-stage data-choir-screen>
+        <div v-else-if="staged" class="flex min-h-dvh flex-col" data-choir-page :data-choir-state="request.status" data-choir-stage data-choir-screen :data-pa-scene="isOpen(request) ? null : 'night'">
             <div class="app-wrap w-full shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] min-[900px]:pt-6"><ChoirHead class="mx-auto w-full max-w-[480px] min-[900px]:max-w-[1160px]" :step="3" :done="request.status === 'ready'" @back="leave" /></div>
             <div class="app-wrap flex w-full flex-1 flex-col">
                 <ChoirWaiting v-if="isOpen(request)" :song="song" :parts="waitingParts" :minutes="request.etaMinutes ?? null" :tomorrow="!!request.startsAfter" :email="waitEmail" :email-off="emailStopped" :busy="busy" :plus="!!ownChoir.data?.quota?.plus" :begun="!!request.claimedAt || request.status === 'rendering' || progress.some((p) => p.status !== 'waiting')" @email-off="stopEmail" @app="navigate('/')" @again="singInstead" />
                 <div v-else class="mx-auto w-full max-w-[480px] pb-16 min-[900px]:max-w-[1160px]">
-                    <div class="flex min-h-[calc(100dvh-5.5rem)] flex-col min-[900px]:grid min-[900px]:min-h-0 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] min-[900px]:items-start min-[900px]:gap-x-16 min-[900px]:gap-y-7 min-[900px]:pt-10">
+                    <div class="flex min-h-[calc(100dvh-5.5rem)] flex-col min-[900px]:grid min-[900px]:min-h-0 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] min-[900px]:items-start min-[900px]:gap-x-8 min-[900px]:gap-y-7 min-[900px]:pt-10" data-choir-ready>
+                        <PaintedBand scene="night" />
                         <header class="pt-6 [@media(max-height:44rem)]:pt-3 min-[900px]:col-span-2 min-[900px]:pt-0">
                             <p class="choir-kick text-[13px] font-semibold uppercase tracking-[0.06em] text-subtle" data-ai-voice="tag">{{ t('ownChoir.result.eyebrow', { song }) }}</p>
-                            <h1 tabindex="-1" class="mt-1.5 text-[32px] font-extrabold leading-[1.1] tracking-[-0.02em] text-cream outline-none [text-wrap:balance] min-[900px]:text-[48px]" data-choir-ready-title>{{ t('ownChoir.record.readyNow') }}</h1>
+                            <h1 tabindex="-1" class="mt-1.5 text-[32px] font-extrabold leading-[1.1] tracking-[-0.02em] text-cream outline-none [text-wrap:balance] min-[900px]:text-[48px]" data-choir-ready-title><RedEnd :title="t('ownChoir.record.readyNow')" :end="t('ownChoir.record.readyNowEnd')" /></h1>
                             <!-- What's so about this choir, each rare and said once: a friend who left, a low voice's arrangement, whose voices
                                  are in it, words sung on "oo", the earlier voice used (and the new one theirs to take for later songs). -->
                             <p v-for="name in leftNames" :key="name" class="mt-2 text-[15px] text-cream" role="status" data-choir-left>{{ t('ownChoir.together.friendLeft', { name, song }) }}</p>
@@ -536,31 +546,74 @@ export const OwnChoirView = {
                             </div>
                         </header>
                         <div class="mt-5 min-[900px]:mt-0">
-                            <ChoirPlayer :lanes="lanes" :presets="viewOptions" :chosen="view" :playing="playing || hearingClip" :loading="loadingTrack" :at="at" :seconds="clipOnly ? clipSeconds : trackSeconds" @preset="chooseView" @lane="toggleLane" @play="togglePlay" />
+                            <ChoirPlayer :page="lanePage" :lanes="lanes" :presets="viewOptions" :chosen="view" :playing="playing || hearingClip" :loading="loadingTrack" :at="at" :seconds="clipOnly ? clipSeconds : trackSeconds" @preset="chooseView" @lane="toggleLane" @play="togglePlay" />
                         </div>
-                        <div class="flex flex-1 flex-col [@media(max-height:46rem)]:flex-none [@media(max-height:46rem)]:flex-col-reverse min-[900px]:flex-none min-[900px]:flex-col-reverse min-[900px]:gap-5">
-                            <div>
+                        <div class="flex flex-1 flex-col [@media(max-height:46rem)]:flex-none [@media(max-height:46rem)]:flex-col-reverse min-[900px]:flex-none min-[900px]:flex-col-reverse min-[900px]:gap-5" data-choir-side>
+                            <div data-choir-extra>
                                 <!-- Plus, in one card: volumes, the room, how it's sung and the download are its members' (Hillel, 2026-12-08). -->
                                 <div v-if="toolsOpen" class="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5 min-[900px]:mt-0" data-choir-tools>
                                     <button v-if="isPlus()" type="button" class="btn-secondary min-h-12 justify-center gap-2" :aria-expanded="settingsShown ? 'true' : 'false'" aria-controls="choir-settings" data-choir-tune @click="settingsShown = !settingsShown"><Icon name="sliders" :size="18" />{{ t('ownChoir.settings.title') }}</button>
                                     <button type="button" class="btn-secondary min-h-12 justify-center gap-2" :disabled="loadingTrack" data-choir-download @click="download"><Icon name="download" :size="18" />{{ t('ownChoir.result.download') }}</button>
                                 </div>
                                 <PlusHighCard v-else-if="choirFirst && !askShown" class="mt-3.5 min-[900px]:mt-0" surface="choir_first" :next="here" @close="choirFirst = false" />
-                                <div v-else class="mt-3.5 flex items-center gap-3 rounded-[20px] border border-line px-4 py-3.5 min-[900px]:mt-0" data-ui="choir-box" data-choir-plus-card>
-                                    <div class="min-w-0 flex-1"><p class="text-[15px] font-bold text-cream">{{ t('ownChoir.result.plusTitle') }}</p><p class="mt-0.5 text-[13px] leading-snug text-subtle">{{ t('ownChoir.result.plusLine') }}</p></div>
-                                    <button type="button" class="tap-44 inline-flex min-h-9 shrink-0 items-center rounded-full bg-accent/20 px-3.5 text-sm font-bold text-accent-strong transition hover:bg-accent/30" data-ui="choir-plus" data-choir-see-plus @click="seePlus">{{ t('ownChoir.result.seePlus') }}</button>
+                                <div v-else class="pa-gold mt-3.5 flex items-center gap-3 px-4 py-3.5 min-[900px]:mt-0" data-ui="choir-box" data-choir-plus-card>
+                                    <div class="min-w-0 flex-1"><p class="text-[15px] font-bold text-cream" data-choir-plus-title><Icon name="starFilled" :size="20" class="pa-star me-2 inline align-[-3px]" />{{ t('ownChoir.result.plusTitle') }}</p><p class="mt-0.5 text-[13px] leading-snug text-subtle">{{ t('ownChoir.result.plusLine') }}</p></div>
+                                    <button type="button" class="btn-secondary btn-sm shrink-0" data-ui="choir-plus" data-choir-see-plus @click="seePlus">{{ t('ownChoir.result.seePlus') }}</button>
                                 </div>
                             </div>
                             <div class="min-h-5 flex-1 [@media(max-height:46rem)]:hidden min-[900px]:hidden"></div>
                             <div class="flex flex-col items-center gap-1.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [@media(max-height:46rem)]:pb-0 [@media(max-height:46rem)]:pt-4 min-[900px]:pb-0 min-[900px]:pt-0" data-choir-foot>
                                 <p v-if="view !== 'choir' && view !== 'withChoir'" class="text-center text-[13px] text-subtle" data-share-full>{{ view === 'recording' ? t('ownChoir.share.fullOnly') : t('ownChoir.share.full') }}</p>
                                 <!-- Share (the share page credits each part as AI made from their singing): the studio's share sheet. -->
-                                <button type="button" class="btn-primary min-h-14 w-full text-lg font-bold" :disabled="busy" data-choir-share @click="share">{{ t('ownChoir.share.button') }}</button>
+                                <button type="button" class="btn-secondary min-h-14 w-full text-lg font-bold" :disabled="busy" data-choir-share @click="share"><Icon name="share" :size="18" />{{ t('ownChoir.share.button') }}</button>
                                 <!-- Another song, only where there's one to make: with the free choir had, their own part in this one, which is free. -->
-                                <button v-if="!freeHad" type="button" class="inline-flex min-h-11 items-center px-3 text-center text-base font-semibold text-cream" data-choir-another @click="navigate('/')">{{ t('ownChoir.result.another') }}</button>
+                                <button v-if="!freeHad" type="button" class="btn-go min-h-11 w-full justify-center text-base" data-choir-another @click="navigate('/')">{{ t('ownChoir.result.another') }}</button>
                                 <button v-else-if="nextPart" type="button" class="inline-flex min-h-11 items-center px-3 text-center text-base font-semibold text-cream" :disabled="busy" data-choir-learn-part @click="learn(nextPart)">{{ t('ownChoir.learn.button', { part: lower(templatePartName(nextPart)) }) }}</button>
                             </div>
+                            <!-- Beside the player too: a friend for the part that doesn't suit you, and the part to learn next. -->
+                            <div class="mt-4 min-[900px]:mt-0" data-choir-invites>
+                                <template v-if="together">
+                                <template v-if="inviteShown && !sentInvite">
+                                    <button type="button" class="pa-way-row" :disabled="busy" data-choir-invite @click="invite"><PartBadge v-if="request.invite?.parts?.length" :part="request.invite.parts[0]" /><span>{{ inviteLabel }}</span><Icon name="arrow" :size="18" /></button>
+                                    <p class="text-sm text-muted" data-choir-invite-why>{{ inviteWhy }}</p>
+                                </template>
+                                <!-- The link, once (it works once, for 14 days): read-only with its lock, Copy link, or cancel. -->
+                                <div v-if="sentInvite" class="space-y-2" data-choir-invite-sent>
+                                    <p class="flex min-h-11 items-center text-sm text-cream" role="status">{{ t('ownChoir.together.invite.sent') }}</p>
+                                    <div class="flex gap-2">
+                                        <div class="relative min-w-0 flex-1"><input ref="inviteLink" :value="sentInvite.url" readonly class="input truncate pe-[46px] text-start" :aria-label="inviteLabel" @focus="$event.target.select()" /><Icon name="lock" :size="18" class="input-icon end-4" /></div>
+                                        <button type="button" class="btn-secondary" data-choir-invite-copy @click="copyInvite">{{ t('ownChoir.together.invite.copy') }}</button>
+                                    </div>
+                                    <!-- Said here, by the link (a toast would sit over the song's heading). -->
+                                    <p v-if="copied" class="text-sm text-muted" data-choir-invite-copied>{{ t('ownChoir.together.invite.copied') }}</p>
+                                    <button type="button" class="link inline-flex min-h-11 items-center text-sm" data-choir-invite-cancel @click="cancelInvite">{{ t('ownChoir.together.invite.cancel') }}</button>
+                                </div>
+                                </template>
+                                <p v-if="!together && realCount" class="text-sm text-muted" data-choir-progress>{{ t('ownChoir.learn.progress', { n: realCount, total: parts.length }) }}</p>
+                                <div v-if="nextPart && !freeHad" data-choir-learn><button type="button" class="pa-way-row" :disabled="busy" data-choir-learn-part @click="learn(nextPart)"><PartBadge :part="nextPart.key" /><span>{{ t('ownChoir.learn.button', { part: lower(templatePartName(nextPart)) }) }}</span><Icon name="arrow" :size="18" /></button></div>
+                            </div>
                         </div>
+                        <!-- A choir with friends (behind own_choir_together): Who sings, one row a part, each with its AI label (or their real
+                             take's), and the parts that sit high or low for them. -->
+                        <section v-if="together" class="space-y-2" data-choir-who aria-labelledby="choir-who-h">
+                            <h2 id="choir-who-h" class="t-section">{{ t('ownChoir.together.who.title') }}</h2>
+                            <ul class="card divide-y divide-line px-4" data-ui="who-sings" data-choir-who-list>
+                                <li v-for="row in who" :key="row.part.key" class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2" :data-who-part="row.part.key" :data-who-friend="row.friend ? row.friend.id : null">
+                                    <span class="flex w-40 shrink-0 items-center gap-3 font-semibold" data-ui="part-chip" :data-part-voice="voiceOf(row.part)"><PartBadge :part="row.part.key" /><span class="pa-voice-name">{{ templatePartName(row.part) }}</span></span>
+                                    <!-- The name and its AI chip never part (a narrow row moves Remove under them instead). -->
+                                    <span class="flex-1 text-sm" :class="game && row.friend ? 'text-part-2' : 'text-cream'">
+                                        <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                            <span class="inline-flex items-center gap-2 whitespace-nowrap"><span>{{ row.label }}</span><span v-if="row.ai" class="chip-tag" data-ai-voice="tag">{{ t('ownChoir.together.who.ai') }}</span></span>
+                                            <span v-if="row.note" class="chip-tag" data-who-fit>{{ row.note }}</span>
+                                        </span>
+                                        <span v-if="row.sub" class="t-hint block" data-who-until>{{ row.sub }}</span>
+                                    </span>
+                                    <button v-if="row.friend" type="button" class="ms-auto" :class="game ? 'inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-cream' : 'btn-secondary btn-sm min-h-11'" :aria-label="t('ownChoir.together.remove.button', { name: row.friend.name })" data-who-remove @click="removeFriend(row.friend)">{{ t('ownChoir.together.remove.short') }}</button>
+                                </li>
+                            </ul>
+                            <p v-if="minutesLine" class="mt-4 text-sm text-cream" role="status" data-choir-minutes>{{ minutesLine }}</p>
+                            <PlusMoment v-if="plusFriends" :title="inviteLabel" :text="plusFriendsText" from="choir_friends" :next="here" price @close="plusFriends = false" />
+                        </section>
                     </div>
                     <div class="flex flex-col gap-6 min-[900px]:mt-10" data-choir-more>
                         <ChoirSettings v-if="isPlus() && settingsOpen" id="choir-settings" :sound-now="sound" :who="who" :invitable="inviteShown && !sentInvite ? (request.invite?.parts ?? []) : []" @invite="invite" :request="request" :template="template" plus :busy="busy" :minutes-left="ownChoir.data?.quota?.minutesLeft ?? null" :monthly="ownChoir.data?.quota?.minutesPerMonth ?? null" :has-lead="!!request.leadTake" :has-recording="recordingFits(request)" @sound="saveSound" @remake="remake" @plus="plusSettings = true" />
@@ -579,44 +632,7 @@ export const OwnChoirView = {
                         </section>
                         <!-- The choir gallery (docs/choir-gallery-plan.md, behind choir_gallery): one quiet row, heard by staff first. -->
                         <ChoirGalleryRow :request="request" :song="song" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (request.gallery = item)" />
-                        <!-- A choir with friends (behind own_choir_together): Who sings, one row a part, each with its AI label (or their real
-                             take's), the parts that sit high or low for them, and one invite line. -->
-                    <section v-if="together" class="space-y-2" data-choir-who aria-labelledby="choir-who-h">
-                        <h2 id="choir-who-h" class="t-section">{{ t('ownChoir.together.who.title') }}</h2>
-                        <ul class="card divide-y divide-line px-4" data-ui="who-sings">
-                            <li v-for="row in who" :key="row.part.key" class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2" :data-who-part="row.part.key" :data-who-friend="row.friend ? row.friend.id : null">
-                                <span :class="game ? 'chip w-28 shrink-0 justify-center' : 'w-28 shrink-0 font-semibold text-cream'" data-ui="part-chip">{{ templatePartName(row.part) }}</span>
-                                <!-- The name and its AI chip never part (a narrow row moves Remove under them instead). -->
-                                <span class="flex-1 text-sm" :class="game && row.friend ? 'text-part-2' : 'text-cream'">
-                                    <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                        <span class="inline-flex items-center gap-2 whitespace-nowrap"><span>{{ row.label }}</span><span v-if="row.ai" class="chip-tag" data-ai-voice="tag">{{ t('ownChoir.together.who.ai') }}</span></span>
-                                        <span v-if="row.note" class="text-muted" data-who-fit>{{ row.note }}</span>
-                                    </span>
-                                    <span v-if="row.sub" class="t-hint block" data-who-until>{{ row.sub }}</span>
-                                </span>
-                                <button v-if="row.friend" type="button" class="ms-auto" :class="game ? 'inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-cream' : 'btn-secondary btn-sm min-h-11'" :aria-label="t('ownChoir.together.remove.button', { name: row.friend.name })" data-who-remove @click="removeFriend(row.friend)">{{ t('ownChoir.together.remove.short') }}</button>
-                            </li>
-                        </ul>
-                        <p v-if="minutesLine" class="mt-4 text-sm text-cream" role="status" data-choir-minutes>{{ minutesLine }}</p>
-                        <template v-if="inviteShown && !sentInvite">
-                            <button type="button" class="link inline-flex min-h-11 items-center gap-1.5 font-semibold" :disabled="busy" data-choir-invite @click="invite">{{ inviteLabel }}</button>
-                            <p class="text-sm text-muted" data-choir-invite-why>{{ inviteWhy }}</p>
-                        </template>
-                        <!-- The link, once (it works once, for 14 days): read-only with its lock, Copy link, or cancel. -->
-                        <div v-if="sentInvite" class="space-y-2" data-choir-invite-sent>
-                            <p class="flex min-h-11 items-center text-sm text-cream" role="status">{{ t('ownChoir.together.invite.sent') }}</p>
-                            <div class="flex gap-2">
-                                <div class="relative min-w-0 flex-1"><input ref="inviteLink" :value="sentInvite.url" readonly class="input truncate pe-[46px] text-start" :aria-label="inviteLabel" @focus="$event.target.select()" /><Icon name="lock" :size="18" class="input-icon end-4" /></div>
-                                <button type="button" class="btn-secondary" data-choir-invite-copy @click="copyInvite">{{ t('ownChoir.together.invite.copy') }}</button>
-                            </div>
-                            <!-- Said here, by the link (a toast would sit over the song's heading). -->
-                            <p v-if="copied" class="text-sm text-muted" data-choir-invite-copied>{{ t('ownChoir.together.invite.copied') }}</p>
-                            <button type="button" class="link inline-flex min-h-11 items-center text-sm" data-choir-invite-cancel @click="cancelInvite">{{ t('ownChoir.together.invite.cancel') }}</button>
-                        </div>
-                        <PlusMoment v-if="plusFriends" :title="inviteLabel" :text="plusFriendsText" from="choir_friends" :next="here" price @close="plusFriends = false" />
-                    </section>
-                    <p class="text-sm text-muted" data-choir-learn><span v-if="!together && realCount" data-choir-progress>{{ t('ownChoir.learn.progress', { n: realCount, total: parts.length }) }}</span><template v-if="nextPart && !freeHad"><template v-if="!together && realCount"> · </template><button type="button" class="link inline-flex min-h-11 items-center font-semibold" :disabled="busy" data-choir-learn-part @click="learn(nextPart)">{{ t('ownChoir.learn.button', { part: lower(templatePartName(nextPart)) }) }}</button></template></p>
-                        <button type="button" class="link-quiet inline-flex min-h-11 items-center self-start text-sm" data-choir-delete @click="remove">{{ t('ownChoir.delete.button') }}</button>
+                        <button type="button" class="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-bad" data-choir-delete @click="remove"><Icon name="trash" :size="16" />{{ t('ownChoir.delete.button') }}</button>
                     </div>
                     <!-- Downloading and shaping it are Plus's (Hillel, 2026-11-21); listening, muting and sharing stay free. The server says who may. -->
                     <PlusMoment v-if="plusFor" :title="t('ownChoir.ready.download')" :text="t('plus.moment.choirDownload')" from="choir_download" :next="here" price @close="plusFor = false" />

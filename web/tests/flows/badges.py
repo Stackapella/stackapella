@@ -24,6 +24,8 @@ def badges_fit(f, where):
 
 def journey(f):
     f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('#app header')")
+    # The page has read what it keeps on this device, so nothing reads it while it's cleared.
+    f.wait("(await import('/js/stores/learning.js')).loadLearning().then((l) => l.loaded)", what="the device's own progress read")
     f.run("await new Promise((r) => { const q = indexedDB.deleteDatabase('stackapella'); q.onsuccess = q.onerror = q.onblocked = r; });")
     f.go("/learn/1-comfortable?api=mock&scenario=&as=signedOut", "document.querySelector('main h1')")
     f.js(f"{AUDIO}.unlock()")

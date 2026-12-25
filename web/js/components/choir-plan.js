@@ -398,7 +398,7 @@ export const PlanPanel = {
     template: `
         <section class="space-y-3" aria-labelledby="group-plan" data-plan :data-plan-status="status">
             <h2 id="group-plan" class="t-section">{{ t('groups.plan.title') }}</h2>
-            <div class="card space-y-4 p-5">
+            <div class="card pa-gold space-y-4 p-5">
                 <p v-if="settingUp" class="text-cream" role="status" data-plan-setting-up>{{ t('groups.plan.settingUp') }}</p>
                 <!-- The trial: the whole choir free until its end, said with why that date; the plans, quietly. -->
                 <template v-else-if="status === 'trial'">
@@ -421,7 +421,7 @@ export const PlanPanel = {
                         <p v-if="p.trialUsedWith" class="text-sm text-muted" data-plan-used-with>{{ t('groups.plan.usedWith', { name: p.trialUsedWith }) }}</p>
                         <p class="text-sm text-muted">{{ t('groups.plan.pausedLead') }}</p>
                     </div>
-                    <button type="button" class="btn-primary btn-sm" data-plan-choose @click="choosing = true">{{ t('groups.plan.chooseButton') }}</button>
+                    <button type="button" class="btn-secondary btn-sm" data-plan-choose @click="choosing = true">{{ t('groups.plan.chooseButton') }}</button>
                 </template>
                 <!-- A plan: which, how full, and its state. -->
                 <template v-else>

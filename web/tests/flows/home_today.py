@@ -68,13 +68,9 @@ def journey(f):
     assert f.js("document.querySelector('[data-today-eyebrow] > span:last-child').textContent.trim()") == t(f, "home.plan.kind.workout")
     assert not f.js("!!document.querySelector('[data-today-eyebrow] [aria-hidden]:not([data-plan-mark])')"), "the eyebrow hidden from a screen reader"
     assert f.js("document.querySelector('[data-plan-step-label] .sr-only').textContent.trim()") == t(f, "home.plan.stepNumber", {"n": 2})
-    # One primary on the screen: the pick's, or with a director's Your choir leading (this member directs Thursday Singers),
-    # Your choir's Open and the course card's buttons all outline.
+    # One primary on the screen: the pick's, a director's too (this member directs Thursday Singers; Hillel's designs, 2026-12-25).
     primaries = f.js("document.querySelectorAll('[data-your-choir] .btn-primary, [data-lead] .btn-primary').length")
-    if f.js("!!document.querySelector('[data-your-choir-card]')"):
-        assert primaries == 1 and f.js("!!document.querySelector('[data-your-choir] .btn-primary')"), f"{primaries} primaries, not Your choir's Open alone"
-    else:
-        assert primaries == 1 and f.js(f"!!{LINE}.querySelector('.btn-primary')"), "not one primary, the pick's"
+    assert primaries == 1 and f.js(f"!!{LINE}.querySelector('.btn-primary')"), "not one primary, the pick's"
     f.shot("home-today-gap")
     f.wait("document.querySelector('[data-workout-card], #band-workout')", what="the workout band, the gap's pick")
     f.click_t("home.today.gapGo")

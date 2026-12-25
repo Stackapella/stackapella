@@ -73,7 +73,7 @@ def journey(f):
         if lesson == "folk-1-crew":
             picture(f, "folk-lesson-1")
             f.click_t("course.continue")
-            f.wait("document.querySelector('canvas')", what="lesson 1's try, the lane")
+            f.wait("document.querySelector('[data-wait-lane]')", what="lesson 1's try, the lane")
             f.wait_text("The first line, at your own pace")
             f.no_sideways("lesson 1's lane")
             picture(f, "folk-lesson-1-lane")

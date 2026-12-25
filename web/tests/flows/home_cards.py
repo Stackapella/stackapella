@@ -136,16 +136,16 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-new-song]')")
     f.run("localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install'] }));")
     # Your choir (the Home redesign, section 3 (d)): the member directs Thursday Singers, so its card leads Home, with the
-    # next rehearsal and who has started their part (groups.list progress), Open as its primary and Invite singers.
+    # next rehearsal and who has started their part (groups.list progress), Open as an outline button and Invite singers.
     f.wait("document.querySelector('[data-your-choir-card]')", what="Your choir's card")
     assert f.js("document.querySelectorAll('[data-your-choir-card]').length") == 1, "a card for a group they only sing in"
     line = f.js("document.querySelector('[data-your-choir-line]').textContent.trim()")
     assert t(f, "home.yourChoir.started", {"started": 6, "singers": 14}) in line and line.startswith(t(f, "home.yourChoir.rehearsal", {"date": "~"}).split("~")[0]), line
     assert f.js("document.querySelector('[data-your-choir]').compareDocumentPosition(document.querySelector('[data-lead]')) & Node.DOCUMENT_POSITION_FOLLOWING"), "Your choir isn't above the course"
     assert f.js("document.querySelector('[data-your-choir-invite]').getAttribute('href')").endswith("?invite=1")
-    # One primary with Your choir leading, whichever form the course card takes (the full plan or the compact card).
+    # One dark button, their own lesson's or pick's, whichever form the course card takes (Hillel's designs, 2026-12-25).
     primaries = f.js("document.querySelectorAll('[data-your-choir] .btn-primary, [data-lead] .btn-primary').length")
-    assert primaries == 1 and f.js("!!document.querySelector('[data-your-choir] .btn-primary')"), f"{primaries} primaries beside Your choir's Open"
+    assert primaries == 1 and f.js("!!document.querySelector('[data-lead] .btn-primary')"), f"{primaries} primaries, not the course card's alone"
     f.run("document.querySelector('[data-your-choir]').scrollIntoView({ block: 'start' })")
     f.shot("your-choir")
     clear_projects(f)

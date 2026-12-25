@@ -460,6 +460,10 @@
         "save": "Guardar",
         "done": "Listo",
         "back": "Atrás",
+        "backHome": "Inicio",
+        "backCourse": "Curso",
+        "backSongs": "Canciones",
+        "backToSongs": "Volver a las canciones",
         "ms": "{ms} ms",
         "justNow": "ahora mismo",
         "close": "Cerrar",
@@ -1720,6 +1724,7 @@
             "title": "Tu turno",
             "again": "Otra vez",
             "band": "Tu guía no suena. Las demás siguen.",
+            "back": "Volver a {title}",
             "bandAlone": "Tu guía no suena. Cántala sin ayuda."
         },
         "recorded": {
@@ -2134,6 +2139,7 @@
         "haveAccountQ": "¿Ya tienes una cuenta?",
         "signupsSoon": "Las cuentas nuevas vuelven a abrirse pronto. Mientras tanto, puedes cantar sin cuenta.",
         "signInTitle": "Entra y guarda una copia de tus canciones",
+        "signInEnd": "de tus canciones",
         "signUpTitle": "Crea una cuenta y guarda una copia de tus canciones",
         "notNow": "Ahora no",
         "show": "Mostrar",
@@ -2889,6 +2895,7 @@
             "title": "Aprende a cantar a voces",
             "voiceIs": "Tu voz · {voice}",
             "upNext": "Siguiente",
+            "upNextLesson": "Siguiente · Lección {number}",
             "upNextUnit": "Siguiente · Unidad {number}",
             "workoutLine": "Un calentamiento, algo que trabajar y un repaso rápido, elegidos para ti.",
             "daysOf": "{done} de {goal} días"
@@ -2931,6 +2938,8 @@
             "nextNotes": "Después tus notas se iluminan cuando las aciertas, y verás lo cerca que estuviste."
         },
         "mapLessons": "{done} de {total} lecciones",
+        "otherUnits": "Las demás unidades",
+        "unitLessons": "Las lecciones de la unidad {number}",
         "mapOpensAfter": "Se abre al terminar la unidad {number}",
         "lessonDone": "{title}, completada",
         "then": {
@@ -3148,7 +3157,9 @@
         },
         "lead": {
             "title": "Aprende a cantar a voces, voz por voz.",
+            "titleEnd": "voz por voz.",
             "you": "{part} · tú",
+            "youTag": "tú",
             "body": "Lecciones cortas con una voz guía. Tus notas se iluminan cuando las aciertas.",
             "free": "Gratis, en unos minutos y sin crear una cuenta.",
             "freeMember": "Gratis, en unos minutos.",
@@ -3296,20 +3307,13 @@
             "tenor": "Rango de tenor",
             "bass": "Rango de bajo",
             "test": "La prueba de canto",
-            "testNone": "Aún sin hacer",
             "testLast": "{band}, {total}",
             "testRow": "Prueba: {line}",
             "days": "{count, plural, one {# día} other {# días}} esta semana",
-            "takeIt": "Hacer la prueba",
-            "takeShort": "Hazla",
-            "takeAgain": "Repetirla",
-            "testOn": "{line} · {date}",
             "comfortable": "Nota cómoda: {note}",
-            "testAbout": "Aún sin hacer · unos 4 min",
             "notFound": "Aún sin encontrar",
             "details": "Detalles",
-            "mostComfortable": "Más cómoda en {note}",
-            "about": "Unos 4 min"
+            "mostComfortable": "Más cómoda en {note}"
         },
         "yourChoir": {
             "eyebrow": "Tu coro",
@@ -3679,6 +3683,7 @@
         },
         "levelXp": "Nivel {level} · {xp} XP",
         "rangeBig": "{low} – {high}",
+        "rangeTo": "a",
         "hearIt": "Escuchar",
         "measureAgain": "Medir de nuevo",
         "measuredOn": "Medida el {date}",
@@ -3817,6 +3822,7 @@
             "review": "Un repaso",
             "read": "Leer una frase"
         },
+        "warmUpEnd": "y una nota larga",
         "warmUpTitle": "{climb, plural, =3 {Tres notas arriba y abajo, y una nota larga} =5 {Cinco notas arriba y abajo, y una nota larga} other {# notas arriba y abajo, y una nota larga}}",
         "warmUpHint": "Canta \"ah\" en la escala y \"oo\" en la nota larga. Cada ronda empieza un semitono más arriba.",
         "readHint": "Mira primero y luego cántala sin ensayar: es nueva cada vez, del nivel al que has llegado en Lectura a primera vista.",
@@ -4310,6 +4316,7 @@
         },
         "tempo": {
             "title": "Tempo y compás",
+            "titleEnd": "y compás",
             "hintSing": "Cantarás con un clic a esta velocidad. Elige algo cómodo: cuanto más lento, más fácil es cantar a tiempo.",
             "hintWrite": "Lo rápido que va la canción y cómo se agrupan sus pulsos.",
             "bpm": "Pulsos por minuto",
@@ -5982,6 +5989,7 @@
         "tryAnother": "Probar otra nota",
         "foundEyebrow": "Encontrada",
         "foundTitle": "Esa es tu nota.",
+        "foundEnd": "tu nota.",
         "foundLine": "Prepararemos tus ejercicios en torno a {note}. Puedes cambiarla cuando quieras.",
         "yourNote": "tu nota",
         "hear": "Escuchar {note}",
@@ -5996,6 +6004,7 @@
         "keys": {
             "line": "Así se sitúa en el teclado: {name}, {where}.",
             "middleC": "Así se sitúa en el teclado: es el do central.",
+            "middleCLabel": "do central",
             "name": "{pc, plural, =0 {un do} =1 {un do sostenido} =2 {un re} =3 {un mi bemol} =4 {un mi} =5 {un fa} =6 {un fa sostenido} =7 {un sol} =8 {un la bemol} =9 {un la} =10 {un si bemol} other {un si}}",
             "below": "{band, plural, =1 {justo debajo del do central} =2 {una media octava por debajo del do central} =3 {casi una octava por debajo del do central} =4 {una octava por debajo del do central} =5 {algo más de una octava por debajo del do central} =6 {una octava y media por debajo del do central} =7 {casi dos octavas por debajo del do central} other {dos octavas o más por debajo del do central}}",
             "above": "{band, plural, =1 {justo encima del do central} =2 {una media octava por encima del do central} =3 {casi una octava por encima del do central} =4 {una octava por encima del do central} =5 {algo más de una octava por encima del do central} =6 {una octava y media por encima del do central} =7 {casi dos octavas por encima del do central} other {dos octavas o más por encima del do central}}"
@@ -7047,7 +7056,8 @@
             "sending": "Enviando tu grabación...",
             "again": "Canta otra vez",
             "failed": "Tu grabación no se envió. Inténtalo de nuevo.",
-            "readyNow": "Tu coro está listo"
+            "readyNow": "Tu coro está listo",
+            "readyNowEnd": "está listo"
         },
         "review": {
             "eyebrow": "{song} · {n, plural, one {1 línea} other {# líneas}}",

@@ -114,12 +114,12 @@ def journey(f):
     f.wait(f"(await (await import('/js/db.js')).allBy('parts', 'projectId', '{project}')).every((p) => p.frames === 0)", what="the take undone")
 
     # A new key, then two singers.
-    f.js("document.querySelector('#song-name').nextElementSibling.click()")
+    f.song_settings()
     f.wait("document.querySelector('[role=dialog] form')", what="project settings")
     f.click_t("project.upSemitone")
     f.click(f.js("(await import('/js/i18n.js')).t('common.save')"))
     f.wait(f"(await (await import('/js/db.js')).get('projects', '{project}')).key === 'Ab'", what="the key saved as Ab")
-    f.js("document.querySelector('#song-name').nextElementSibling.click()")
+    f.song_settings()
     f.wait("document.querySelector('[role=dialog] form')", what="project settings")
     f.js("[...document.querySelectorAll('[role=dialog] [role=radio]')].find((b) => b.textContent.trim() === '2').click()")
     f.click(f.js("(await import('/js/i18n.js')).t('common.save')"))

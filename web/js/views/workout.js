@@ -12,7 +12,8 @@ import { VoiceCareLine } from '../components/voice-care.js';
 import { nextTick } from 'vue';
 import { AppScreen } from '../components/page.js';
 import { midiName } from '../dsp.js';
-import { localized, t, tk } from '../i18n.js';
+import { formatNumber, localized, t, tk } from '../i18n.js';
+import { RedEnd } from '../components/painted.js';
 import { goBack, navigate } from '../router.js';
 import { pickWorkout, shifted, stepSeconds, exerciseSeconds } from '../workout.js';
 import { readingToday } from '../reading-lines.js';
@@ -42,19 +43,19 @@ const WHY = {
 };
 
 export const WorkoutView = {
-    components: { VoiceCareLine, AppScreen, Exercise, Icon },
-    data: () => ({ kept: [], choice: null, plan: null, step: 0, round: 0, running: false, previewing: false, previewRound: 0, done: 0, ran: false, sang: false, skippedAll: false, finished: false, xp: 0, warmUpOnly: false }),
+    components: { RedEnd, VoiceCareLine, AppScreen, Exercise, Icon },
+    data: () => ({ kept: [], choice: null, plan: null, step: 0, round: 0, running: false, previewing: false, previewRound: 0, done: 0, ran: false, sang: false, status: '', skippedAll: false, finished: false, xp: 0, warmUpOnly: false }),
     setup: () => ({ learning, navigate, goBack, TITLES, WHY, SHIFT_LIMIT, REST, midiName, rewards }),
     template: `
-        <AppScreen :title="t('workout.title')" :back="warmUpOnly ? '/' : '/learn'" measure="max-w-2xl" foot="pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <AppScreen :title="t('workout.title')" :back="warmUpOnly ? '/' : '/learn'" measure="max-w-[43.75rem]" foot="pb-[max(1rem,env(safe-area-inset-bottom))]">
                 <template #title>
                     <span class="block text-xs font-medium tracking-normal text-muted">{{ t('workout.title') }}</span>
                     <span class="block text-base font-bold tracking-normal">{{ plan && !finished ? t(TITLES[current.kind]) : t('workout.title') }}</span>
                 </template>
                 <template #aside>
                     <div v-if="plan && !finished" class="flex items-center gap-3">
-                        <span class="text-xs text-muted tabular-nums">{{ t('workout.stepOf', { step: step + 1, count: plan.steps.length }) }}</span>
-                        <span class="flex w-16 gap-1" aria-hidden="true"><span v-for="(s, i) in plan.steps" :key="i" class="h-1 flex-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-line'"></span></span>
+                        <span class="text-xs text-muted tabular-nums" data-step-label>{{ t('workout.stepOf', { step: step + 1, count: plan.steps.length }) }}</span>
+                        <span class="flex w-16 gap-1 sm:w-24" aria-hidden="true" data-step-bars><span v-for="(s, i) in plan.steps" :key="i" class="h-1 flex-1 rounded-full" :class="i <= step ? 'bg-accent' : 'bg-line'"></span></span>
                     </div>
                 </template>
 
@@ -70,8 +71,8 @@ export const WorkoutView = {
             <template v-else-if="plan">
                 <section class="mt-2 space-y-5" :aria-labelledby="'workout-step-' + step">
                     <div>
-                        <h2 :id="'workout-step-' + step" class="text-2xl font-bold leading-tight tracking-tight text-cream md:text-3xl">{{ headline }}</h2>
-                        <p v-if="hint" class="mt-1 text-muted">{{ hint }}</p>
+                        <h2 :id="'workout-step-' + step" class="pa-work-title"><RedEnd :title="headline" :end="current.kind === 'warmUp' && !current.roundShifts ? t('workout.warmUpEnd') : ''" /></h2>
+                        <p v-if="hint" class="pa-work-line">{{ hint }}</p>
                     </div>
                     <!-- Only with a teacher's warm-up kept on this device: which warm-up, ours or theirs. -->
                     <label v-if="current.kind === 'warmUp' && kept.length" class="flex flex-wrap items-center gap-3" data-warmup-choice>
@@ -83,29 +84,30 @@ export const WorkoutView = {
                     </label>
                     <!-- Hillel's warm-up design: the rounds as tabs over the notes, each with its starting note,
                          ticked when sung; a tap hears that round. -->
-                    <div v-if="rounds > 1 && !current.roundShifts" class="grid grid-cols-3 overflow-hidden rounded-2xl border border-edge" role="tablist" :aria-label="t('workout.roundsLabel')" data-round-tabs>
-                        <button v-for="r in rounds" :key="r" type="button" role="tab" class="flex min-h-14 flex-col items-start justify-center gap-0.5 border-b-2 px-3 py-2 text-start transition disabled:cursor-default"
-                            :class="[r - 1 === round ? 'border-accent bg-raised/60' : 'border-transparent hover:bg-raised/40', r > 1 ? 'border-s border-s-edge' : '']" :aria-selected="r - 1 === round ? 'true' : 'false'" :disabled="running"
+                    <div v-if="rounds > 1 && !current.roundShifts" class="pa-rounds" role="tablist" :aria-label="t('workout.roundsLabel')" data-round-tabs>
+                        <button v-for="r in rounds" :key="r" type="button" role="tab" class="disabled:cursor-default" :data-sung="r <= done ? '' : null"
+                            :aria-selected="r - 1 === round ? 'true' : 'false'" :disabled="running"
                             :aria-label="t('workout.hearRound', { number: r, note: roundNote(r - 1) })" @click="hearRound(r - 1)">
-                            <span class="flex items-center gap-1 text-xs text-muted">{{ t('workout.round', { number: r }) }}<Icon v-if="r <= done" name="check" :size="12" class="text-good" /></span>
-                            <span class="text-sm font-semibold text-cream" translate="no">{{ t('workout.startsOn', { note: roundNote(r - 1) }) }}</span>
+                            <span class="pa-round-mark" aria-hidden="true"><Icon v-if="r <= done" name="check" :size="14" /><template v-else>{{ formatNumber(r) }}</template></span>
+                            <span class="text-xs text-muted">{{ t('workout.round', { number: r }) }}</span>
+                            <span class="font-bold text-cream" translate="no">{{ t('workout.startsOn', { note: roundNote(r - 1) }) }}</span>
                         </button>
                     </div>
                     <Exercise ref="exercise" bare :key="step + ':' + shift + ':' + round + (previewing ? ':hear' + previewRound : '')" :exercise="previewing ? preview : roundExercise" :base="base"
-                        :mode="previewing ? 'listen' : 'play'" strictness="relaxed" :color="paint('#4ccfb0')" :rest-beats="previewing || current.kind === 'read' ? 0 : REST" :rest-label="round === 0 ? t('workout.getReady') : t('workout.breathe')" @done="roundDone" />
-                    <p v-if="running && !previewing && rounds > 1" class="-mt-2 text-center text-xs text-muted" data-round-status>{{ t('workout.roundStatus', { number: round + 1, count: rounds }) }}</p>
+                        :mode="previewing ? 'listen' : 'play'" strictness="relaxed" :color="paint('#4ccfb0')" :rest-beats="previewing || current.kind === 'read' ? 0 : REST" :rest-label="round === 0 ? t('workout.getReady') : t('workout.breathe')" status-beside @status="status = $event" @done="roundDone" />
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                         <div class="min-w-0 flex-1">
-                            <p class="font-bold text-cream">{{ t('workout.ready') }}</p>
-                            <p class="text-sm text-muted">{{ readyLine }}</p>
+                            <!-- While it runs, the same two lines say which round it is and what to do now. -->
+                            <p class="pa-air-title" :data-round-status="running && !previewing && rounds > 1 ? '' : null">{{ runTitle }}</p>
+                            <p class="min-h-6 text-base text-muted" aria-live="polite" data-run-line>{{ runLine }}</p>
                         </div>
                         <div class="flex gap-3">
-                            <button v-if="!running || previewing" type="button" class="btn-secondary flex-1 sm:flex-none" @click="hear">{{ previewing ? t('studio.stop') : t('workout.hearFirst') }}</button>
-                            <button type="button" class="btn-primary flex flex-1 items-center justify-center gap-2 sm:flex-none" :disabled="previewing" @click="running ? stop() : begin()"><Icon :name="running ? 'stop' : 'play'" :size="16" />{{ running ? t('studio.stop') : t('workout.start') }}</button>
+                            <button v-if="!running || previewing" type="button" class="btn-secondary btn-lg flex-1 sm:flex-none" @click="hear">{{ previewing ? t('studio.stop') : t('workout.hearFirst') }}</button>
+                            <button type="button" class="btn-primary btn-lg flex flex-1 items-center justify-center gap-2 sm:flex-none" :disabled="previewing" @click="running ? stop() : begin()"><Icon :name="running ? 'stop' : 'play'" :size="16" />{{ running ? t('studio.stop') : t('workout.start') }}</button>
                         </div>
                     </div>
                     <!-- The starting note: a compact − and +, held while a round plays (a line to read keeps your do). -->
-                    <div v-if="current.kind !== 'read'" class="card flex items-center gap-3 p-4">
+                    <div v-if="current.kind !== 'read'" class="pa-row flex items-center gap-3">
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-cream">{{ t('workout.startingNoteTitle') }}</p>
                             <p class="text-sm text-muted">{{ t('workout.startingHint') }}</p>
@@ -118,7 +120,7 @@ export const WorkoutView = {
                     </div>
                 </section>
                 <!-- Right after the content (Hillel's design): Skip, what's left to do, and the way on, lit once done. -->
-                <footer class="mt-6 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 border-t border-line py-4 sm:flex">
+                <footer data-workout-foot class="mt-6 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 border-t border-line py-4 sm:flex">
                     <button type="button" class="btn-ghost btn-sm" @click="skip">{{ current.kind === 'warmUp' ? t('workout.skipWarmUp') : t('workout.skipStep') }}</button>
                     <p class="text-end text-sm text-muted sm:ms-auto" :class="ran ? 'invisible' : ''">{{ rounds > 1 ? t('workout.finishRounds', { count: rounds }) : t('workout.singToContinue') }}</p>
                     <button type="button" class="btn-primary col-span-2 w-full sm:w-auto" :disabled="!ran" @click="next">{{ step === plan.steps.length - 1 ? t('workout.finish') : t('workout.continueTo', { step: step + 2 }) }}</button>
@@ -162,6 +164,15 @@ export const WorkoutView = {
         },
         readyLine() {
             return this.rounds > 1 ? t('workout.readyRounds', { rounds: this.rounds, note: this.startingNote, seconds: this.seconds }) : t('workout.readyOnce', { note: this.startingNote, seconds: this.seconds });
+        },
+        runTitle() {
+            if (!this.running) return t('workout.ready');
+            if (this.previewing) return t('course.phase.listen');
+            return this.rounds > 1 ? t('workout.roundStatus', { number: this.round + 1, count: this.rounds }) : this.status || t('workout.getReady');
+        },
+        runLine() {
+            if (this.running && this.previewing) return t('workout.startsOn', { note: this.current.kind === 'read' ? this.startingNote : this.roundNote(this.previewRound) });
+            return this.running && this.rounds > 1 ? this.status || t('workout.getReady') : this.readyLine;
         },
         headline() {
             if (this.current.roundShifts) return this.current.name || t('warmup.from');

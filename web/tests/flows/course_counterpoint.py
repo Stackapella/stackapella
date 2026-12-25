@@ -94,7 +94,7 @@ def journey(f):
             f.wait_text("The canon's line, at your own pace")
             f.click_t("course.skip")
             f.wait_text("You lead.")
-            f.wait("document.querySelector('canvas')", what="the canon's lane")
+            f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the canon's lane")
             picture(f, "counterpoint-canon-lane")
         if lesson == "cp-3-call":
             # The answer first (`answer`), then four calls, each answered in turn (listen-only calls, faint).
@@ -102,20 +102,20 @@ def journey(f):
             f.wait_text("then sing the answer")
             f.click_t("course.skip")
             f.wait_text("Four calls, each with its answer")
-            f.wait("document.querySelector('canvas')", what="the call and response lane")
+            f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the call and response lane")
             picture(f, "counterpoint-call-lane")
         if lesson == "cp-5-yours":
             # Your choice: every smooth note in your range lights at each cantus note.
             f.click_t("course.continue")
             f.wait_text("A practice pass")
-            f.wait("document.querySelector('canvas')", what="the choices lane")
+            f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the choices lane")
             picture(f, "counterpoint-choices-lane")
         if lesson == "cp-1-pedal":
             f.click_t("course.continue")
             f.wait_text("Find your do, and your so below it")
             f.click_t("course.skip")
             f.wait_text("Hold it four times")
-            f.wait("document.querySelector('canvas')", what="the pedal's lane")
+            f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the pedal's lane")
             picture(f, "counterpoint-pedal-lane")
 
     # The round, over loopback (Wait for me skipped),
@@ -130,7 +130,7 @@ def journey(f):
     f.wait_text("sing it twice through")
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
-    f.wait("document.querySelector('canvas')", what="the round's lane")
+    f.wait("document.querySelector('.lane-stage [data-lane-note], .lane-stage canvas')", what="the round's lane")
     f.no_sideways("the round's lane")
     picture(f, "counterpoint-round-lane")
     f.click_t("course.tap.sing")

@@ -8,6 +8,7 @@ import { fitLine, syllables } from '../../lyrics.js';
 import { hearClick, readyToSing } from '../../creator-audio.js';
 import { formatNumber, t, tk } from '../../i18n.js';
 import { Icon } from '../icon.js';
+import { RedEnd } from '../painted.js';
 import { MicPicker, micError } from '../mic.js';
 import { Notice } from '../form.js';
 import { TimingDialog } from '../dialogs.js';
@@ -17,7 +18,7 @@ const COUNTS = { '4/4': tk('create.tempo.counts.four'), '3/4': tk('create.tempo.
 const SIGNATURES = { '4/4': tk('create.tempo.sig.four'), '3/4': tk('create.tempo.sig.three'), '6/8': tk('create.tempo.sig.six'), '12/8': tk('create.tempo.sig.twelve') };
 
 export const TempoStep = {
-    components: { Icon, MicPicker, Notice, TimingDialog },
+    components: { Icon, MicPicker, Notice, RedEnd, TimingDialog },
     props: { draft: { type: Object, required: true } },
     emits: ['change'],
     data: () => ({ taps: [], clicking: null, timing: false, micProblem: null, audio }),
@@ -26,11 +27,12 @@ export const TempoStep = {
         <!-- From 900 px (Hillel's width design), Sing it's tempo and beat at left, with Pickup notes and Before you sing at
              right, beside them rather than under the sticky bar. A phone keeps this order. -->
         <section class="space-y-6" :class="draft.mode === 'sing' ? 'app-split min-[900px]:gap-y-6 min-[900px]:space-y-0' : ''" data-create-tempo>
-            <div class="min-[900px]:col-start-1">
-                <h2 class="text-4xl font-bold tracking-tight text-cream">{{ t('create.tempo.title') }}</h2>
-                <p class="mt-2 text-muted">{{ draft.mode === 'sing' ? t('create.tempo.hintSing') : t('create.tempo.hintWrite') }}</p>
+            <div class="min-[900px]:col-span-2 min-[900px]:flex min-[900px]:items-end min-[900px]:gap-11">
+                <h2 class="t-title-lg text-cream min-[900px]:shrink-0"><RedEnd :title="t('create.tempo.title')" :end="t('create.tempo.titleEnd')" /></h2>
+                <p class="mt-2 max-w-[36rem] text-lg text-cream">{{ draft.mode === 'sing' ? t('create.tempo.hintSing') : t('create.tempo.hintWrite') }}</p>
             </div>
-            <div class="card space-y-6 p-5 md:p-7 min-[900px]:col-start-1">
+            <div class="card space-y-6 p-5 md:p-7 min-[900px]:col-start-1" data-create-sheet>
+                <div class="space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
                         <button type="button" class="glass-bubble grid size-11 place-items-center rounded-full text-cream transition" :aria-label="t('create.tempo.slower')" @click="setTempo(draft.template.tempo - 1)"><Icon name="minus" :size="18" /></button>
@@ -54,8 +56,8 @@ export const TempoStep = {
                     </button>
                 </div>
                 <p v-if="taps.length > 1" class="text-sm text-muted" role="status">{{ t('create.tempo.tapping') }}</p>
-            </div>
-            <fieldset class="card space-y-5 p-5 md:p-7 min-[900px]:col-start-1">
+                </div>
+            <fieldset class="space-y-5" data-create-beats>
                 <legend class="sr-only">{{ t('create.tempo.signature') }}</legend>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <p class="text-lg font-bold text-cream" aria-hidden="true">{{ t('create.tempo.signature') }}</p>
@@ -65,21 +67,21 @@ export const TempoStep = {
                         </label>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" aria-hidden="true">
-                    <span class="flex items-center" :class="beatsShown > 6 ? 'gap-1.5' : 'gap-3'">
-                        <span v-for="n in beatsShown" :key="n" class="rounded-full" :class="n === 1 || (draft.template.timeSignature.endsWith('/8') && n % 3 === 1) ? 'size-5 bg-accent' : 'size-3 bg-line'"></span>
-                    </span>
-                    <span class="text-sm text-muted">{{ t(COUNTS[draft.template.timeSignature] ?? COUNTS['4/4']) }}</span>
+                <!-- One bar across the sheet: a dot on each beat, ONE in the ring with its word, a tick for the eighth between, and the bar line. -->
+                <div aria-hidden="true">
+                    <div class="pa-bar" :data-eighths="eighths ? '' : null"><i v-for="n in beatsShown" :key="n" :data-beat="n === 1 ? 'one' : !eighths || n % 3 === 1 ? 'beat' : 'eighth'"></i></div>
+                    <p class="pa-bar-words"><span v-for="(word, i) in countWords" :key="i">{{ word }}</span></p>
                 </div>
                 <p class="text-sm text-muted">{{ t('create.tempo.straight') }}</p>
             </fieldset>
-            <div v-if="draft.mode === 'sing'" class="grid gap-4 md:grid-cols-2 min-[900px]:sticky min-[900px]:top-6 min-[900px]:col-start-2 min-[900px]:row-span-3 min-[900px]:row-start-2 min-[900px]:!grid-cols-1" data-create-notes>
-                <div class="card space-y-2 p-5">
+            </div>
+            <div v-if="draft.mode === 'sing'" class="pa-sheet p-5 md:grid md:grid-cols-2 md:gap-8 md:p-7 min-[900px]:col-start-2 min-[900px]:row-start-2 min-[900px]:flex min-[900px]:flex-col min-[900px]:gap-0 min-[900px]:self-stretch" data-create-notes>
+                <div class="space-y-2">
                     <p class="t-section">{{ t('create.tempo.pickupEyebrow') }}</p>
                     <p class="font-semibold text-cream">{{ t('create.tempo.pickupTitle') }}</p>
                     <p class="text-sm text-muted">{{ t('create.tempo.pickupHint') }}</p>
                 </div>
-                <div class="card space-y-3 p-5">
+                <div class="space-y-3">
                     <p class="t-section">{{ t('create.tempo.beforeEyebrow') }}</p>
                     <p class="flex items-center gap-2 font-semibold text-cream"><Icon name="headphones" :size="18" /> {{ t('create.tempo.headphonesTitle') }}</p>
                     <p class="text-sm text-muted">{{ t('create.tempo.headphonesHint') }}</p>
@@ -94,6 +96,16 @@ export const TempoStep = {
             <TimingDialog v-if="timing" @done="timing = false" @skip="timing = false" @close="timing = false" />
         </section>`,
     computed: {
+        /** 6/8 and 12/8 are drawn in eighths, three to a beat. */
+        eighths() {
+            return this.draft.template.timeSignature.endsWith('/8');
+        },
+        /** The bar's count said a word a beat ("ONE two three four"), one under each when there's one for each, else as it stands. */
+        countWords() {
+            const said = t(COUNTS[this.draft.template.timeSignature] ?? COUNTS['4/4']);
+            const words = said.split(/\s+/);
+            return words.length === this.beatsShown ? words : [said];
+        },
         /** The beat dots: a big one for each click (ONE, and FOUR in 6/8, which clicks twice a bar; every third eighth in 12/8). */
         beatsShown() {
             return { '3/4': 3, '6/8': 6, '12/8': 12 }[this.draft.template.timeSignature] ?? 4;

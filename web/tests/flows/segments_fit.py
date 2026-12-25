@@ -1,7 +1,7 @@
 """A segmented control never wraps (Hillel's 84.png: the studio's Room, "Chapel" alone on a second row
 inside the pill). At 320 px wide, the narrowest phone, every segmented control on the screens that
 have them sits on one row, or, when its options don't fit, becomes a grid of equal segments
-(seg-stack), with nothing cut off; at 390 px Export's Room is a grid of two by two.
+(seg-stack), with nothing cut off; Export's Room is one row of four or two by two.
 """
 import json
 import sys
@@ -81,8 +81,8 @@ def journey(f):
     f.wait("document.querySelector('[data-session-settings]')", what="Sing's settings")
     check(f, "Sing's settings")
     f.press("Escape")
-    f.go(f"/p/{song}", "document.querySelector('#app header')")
-    f.run("const d = document.querySelector('header details'); if (d) d.open = true;")
+    f.go(f"/p/{song}", "document.querySelector('header details')")
+    f.run("document.querySelector('header details').open = true")
     f.click(f.js("(await import('/js/i18n.js')).t('studio.export')"))
     f.wait("document.querySelector('[data-export]')", what="Export")
     room = "[...document.querySelectorAll('[data-export] .seg')].find((s) => s.getAttribute('aria-label') === " + json.dumps(f.js("(await import('/js/i18n.js')).t('polish.room.label')")) + ")"
@@ -90,7 +90,9 @@ def journey(f):
     check(f, "Export at 320 px")
     f.run(f"{room}.scrollIntoView({{ block: 'center' }})")
     f.shot("room-320")
-    assert f.js(f"{room}.classList.contains('seg-stack') && !{room}.classList.contains('seg-stack-1')"), "Room's four, two by two at 320 px"
+    # On its own line under its name there, the four fit side by side; else two by two, never three and one.
+    rows = f.js(f"Object.values(Object.groupBy([...{room}.children], (c) => Math.round(c.getBoundingClientRect().top))).map((r) => r.length)")
+    assert rows in ([4], [2, 2]), f"Room's four at 320 px: {rows}"
     width(f, 390)
     check(f, "Export at 390 px")
     f.run(f"{room}.scrollIntoView({{ block: 'center' }})")

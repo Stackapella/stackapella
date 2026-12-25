@@ -4,10 +4,10 @@
 // draw; a theme change wants readTokens(). Drawn from `position` (seconds), which the caller reads
 // off the AudioContext clock: nothing here keeps time.
 
-import { token } from './colors.js';
+import { paintInk, token } from './colors.js';
 import { camera, frameFor, moodFor, phraseFrame, stepCamera, viewOf, CAMERA } from './camera.js';
 import { GEM } from './gem-spec.js';
-import { beam, contrast, gemBar, gemTick, gemWords, mixColor, shades, sparkles, stage, tickRoom, vignette, whenWordsReady } from './glass.js';
+import { beam, contrast, gemBar, gemFit, gemTick, gemWords, mixColor, shades, sparkles, stage, tickRoom, vignette, whenWordsReady } from './glass.js';
 import { sungEnd } from './scoring.js';
 
 const NOW_AT = 0.28; // the now line's place across the lane
@@ -70,6 +70,26 @@ const pixelGlow = (colour, n) => keptDrawing(`${colour}|${n}`, 2 * n + 1, (g) =>
         }
     }
 });
+// Sing's own lane is paper (Hillel's learning screens, 2026-12-24): a note held in tune turns gold, and your voice is one red
+// line that ends in a dot on the now line. The paper plane is the game's alone (Hillel, 2026-12-25).
+const GOLD = '#e9a93b';
+const GOLD_EDGE = '#b97a14';
+const PAPER_INK = '#3a2b28'; // words on gold, in any theme
+const TRAIL = { light: '#dd4027', dark: '#ff7a5c' };
+const DOT_RIM = '#fffcf5'; // round the voice's dot, in any theme, so it shows on every color
+/** A note as a strip of paper: its colour, and a darker edge along the foot. */
+function paperBar(g, x, y, w, h, color, edge) {
+    if (w <= 0) return;
+    const r = Math.min(8, h / 3, w / 2);
+    g.fillStyle = edge;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x, y, w, h - Math.max(2, h * 0.09), r);
+    g.fill();
+}
 const quietRadius = (barH) => between(11, 6 + 0.23 * barH, 16);
 const stillMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 /** `color` (a hex, #rgb or #rrggbb, as a theme token or a part colour reads) at `alpha`, as rgba; anything else as it is. */
@@ -195,7 +215,7 @@ export class LanePainter {
         this.muted = token('muted', '#a39a90');
         this.faint = token('faint', '#757678');
         this.record = token('record', '#f0654a');
-        this.accent = token('accent', '#ff79da');
+        this.accent = token('accent', '#b3a5ff');
         this.light = (document.documentElement.dataset.theme ?? '').endsWith('-light');
         this.arcYellow = getComputedStyle(document.documentElement).getPropertyValue('--arc-yellow').trim() || '#ffd84a';
     }
@@ -203,13 +223,13 @@ export class LanePainter {
     /** The flat ground (Hillel's Notes view): the black keys' rows banded, the note now's row tinted, faint row lines, and
      * the bars, each line numbered at its top. */
     flatGround(g, { rows, mid, rowH, left, width, nowNote, x, seconds }) {
-        const band = this.light ? 'rgba(0,0,0,0.04)' : 'rgba(0,0,0,0.22)';
-        const rule = this.light ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.04)';
+        const band = this.light ? 'rgba(96,70,48,0.055)' : 'rgba(0,0,0,0.22)';
+        const rule = this.light ? 'rgba(96,70,48,0.13)' : 'rgba(255,255,255,0.05)';
         const now = nowNote ? nowNote.pitch + this.transpose : null;
         for (const p of rows) {
             const top = mid(p) - rowH / 2;
             if (p === now) {
-                g.fillStyle = withAlpha(this.color, 0.07);
+                g.fillStyle = withAlpha(this.color, this.light ? 0.12 : 0.18);
                 g.fillRect(left, top, width - left, rowH);
             } else if (BLACK.has(((p % 12) + 12) % 12)) {
                 g.fillStyle = band;
@@ -218,16 +238,27 @@ export class LanePainter {
             g.fillStyle = rule;
             g.fillRect(left, top + rowH - 1, width - left, 1);
         }
-        g.font = '500 11px system-ui, sans-serif';
+        const tall = this.canvas.clientHeight - 2 * EDGE;
+        g.font = '700 13.5px Figtree, system-ui, sans-serif';
         g.textBaseline = 'top';
-        for (const { beat, number } of this.barLines) {
+        this.barLines.forEach(({ beat, number }, i) => {
             const bx = x(seconds(beat));
-            if (bx < left || bx > width) continue;
-            g.fillStyle = this.light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.09)';
-            g.fillRect(Math.round(bx), EDGE, 1, rows.length ? mid(rows[0]) + rowH / 2 - EDGE : 0);
-            g.fillStyle = this.muted;
+            const following = this.barLines[i + 1];
+            const half = following ? (bx + x(seconds(following.beat))) / 2 : -1;
+            if (half > left && half < width) {
+                g.fillStyle = this.light ? 'rgba(96,70,48,0.13)' : 'rgba(255,255,255,0.05)';
+                g.fillRect(Math.round(half), EDGE, 1, tall);
+            }
+            if (bx < left || bx > width) return;
+            g.fillStyle = this.light ? 'rgba(58,43,40,0.34)' : 'rgba(255,255,255,0.2)';
+            g.fillRect(Math.round(bx), EDGE, 1, tall);
+            g.fillStyle = this.cream;
             g.fillText(String(number), Math.round(bx) + 6, EDGE + 6);
-        }
+        });
+        // The strips along the top and the foot, where the other parts are named.
+        g.fillStyle = band;
+        g.fillRect(0, 0, width, EDGE);
+        g.fillRect(0, EDGE + tall, width, EDGE);
     }
 
     /** The flat keyboard: a column of its own, black keys darker, each white key named (C stronger), the note now lit in a
@@ -246,15 +277,18 @@ export class LanePainter {
             const black = BLACK.has(pc);
             const lit = nowNote && nowNote.pitch + this.transpose === p;
             const top = mid(p) - rowH / 2;
-            if (lit) gemBar(g, 1, top + 1, keysW - 3, rowH - 2, this.color, { light: this.light });
-            else if (black) {
-                g.fillStyle = this.ink;
-                g.fillRect(0, top, keysW, rowH);
+            if (lit) {
+                g.fillStyle = this.color;
+                const tall = Math.min(rowH - 2, 28);
+                g.beginPath();
+                g.roundRect(4, mid(p) - tall / 2, keysW - 9, tall, Math.min(8, tall / 3));
+                g.fill();
             }
             if ((!black || lit) && rowH >= 11) {
                 g.fillStyle = lit ? ink : pc === 0 ? this.cream : this.muted;
-                g.font = `${lit || pc === 0 ? 600 : 400} ${Math.min(12, rowH * 0.65)}px system-ui, sans-serif`;
-                g.fillText(this.noteName(p) || '', keysW - 10, Math.round(mid(p)) + 0.5);
+                g.font = `${lit || pc === 0 ? 800 : 600} ${Math.min(13.5, rowH * 0.65)}px Figtree, system-ui, sans-serif`;
+                g.textAlign = 'center';
+                g.fillText(this.noteName(p) || '', keysW / 2 - 0.5, Math.round(mid(p)) + 0.5);
             }
         }
         g.fillStyle = this.line;
@@ -351,6 +385,7 @@ export class LanePainter {
         const game = document.documentElement.dataset.skin === 'game';
         const barH = this.barHeight(rowH);
         const head = this.headNow({ x, mid, nowX, barH, top: EDGE, bottom: height - EDGE, dt, still });
+        if (head && this.flat) Object.assign(head, { x: nowX, r: 0.62 * head.r, y: between(EDGE + 0.62 * head.r + 4, head.y, height - EDGE - 0.62 * head.r - 4) }); // the line's end, on the now line itself; a voice out of view waits whole at the lanes' edge
         // Game mode's ghost: under the gems, so it never covers a note to come.
         this.drawGhost(g, { x, mid, left, width });
         // The other parts: ghosts (a dashed outline) at their real pitches, 0.7 of a bar tall.
@@ -362,7 +397,8 @@ export class LanePainter {
                 gemBar(g, x(seconds(n.beat)), mid(pitch) - gh / 2, seconds(n.length) * pps - 3, gh, other.color, { state: 'ghost', light: this.light });
             }
         }
-        if (head) this.drawGlow(g, head, { small: barH < SMALL_BAR, game, still });
+        if (head && this.flat) this.drawTuned(g, head);
+        else if (head) this.drawGlow(g, head, { small: barH < SMALL_BAR, game, still });
         // Your notes as glass gems (docs/glass-spec.md 1): upcoming the full recipe; the next one's glow comes up over its
         // last moment; the note now glows with the ring round it (the theme's text colour between two knockouts in the
         // lane's ground; game mode's yellow, no soft glow); a hit pops and flashes and keeps its tick; a past note not
@@ -409,6 +445,10 @@ export class LanePainter {
         // A ringed gem (the note now, or one letting go) on top of its neighbours.
         for (const d of [...drawn.filter((d) => !d.ringT), ...drawn.filter((d) => d.ringT)]) {
             const { n, from, w, top, sheen } = d;
+            if (this.flat) {
+                this.paperNote(g, d, { x, barH });
+                continue;
+            }
             gemBar(g, from, top, w, barH, d.color, d.options);
             if (sheen) {
                 // Where you were in tune, a light sheen over it, filling as you sing.
@@ -426,7 +466,8 @@ export class LanePainter {
                 }
             }
         }
-        this.drawTrail(g, { x, mid, barH });
+        if (this.flat) this.drawVoiceLine(g, { x, mid, left, head });
+        else this.drawTrail(g, { x, mid, barH });
         // The words after every gem (and your voice's ribbon), so a word above one is never under the next; then a hit's tick, inside at the
         // gem's end, or just above it when the word fills the gem (the word never moves for a hit).
         for (const d of drawn) {
@@ -434,6 +475,10 @@ export class LanePainter {
             const ink = shades(color, { light: this.light }).ink;
             if (fresh) sparkles(g, from + w / 2, mid(pitch), hitAge, color, { seed: index });
             const following = this.notes[index + 1];
+            if (this.flat) {
+                this.paperWords(g, d, { barH, nowX, nextX: following ? x(seconds(following.beat)) : width, width });
+                continue;
+            }
             const fit = gemWords(g, {
                 x: from, y: top, w, h: barH,
                 word: this.wordAt.get(Math.round(n.beat * 1000)) ?? '',
@@ -458,17 +503,14 @@ export class LanePainter {
             this.breathMark(g, bx, mid(n.pitch + this.transpose) - barH / 2 - 10, Math.max(8, Math.min(11, barH * 0.4)));
         });
         g.restore();
-        const nowColour = this.nowLine ? canvasColor(this.nowLine) : this.state === 'recording' ? this.record : this.state === 'turn' ? this.color : this.cream;
+        const nowColour = this.nowLine ? canvasColor(this.nowLine) : this.state === 'recording' ? this.record : this.state === 'turn' && !this.flat ? this.color : this.cream;
         if (this.flat) {
-            // What's sung fades behind the now line; the line itself plain.
-            const fade = g.createLinearGradient(left, 0, nowX, 0);
-            fade.addColorStop(0, withAlpha(this.ink, 0.55));
-            fade.addColorStop(1, withAlpha(this.ink, 0));
-            g.fillStyle = fade;
-            g.fillRect(left, EDGE, nowX - left, inner);
             g.globalAlpha = this.nowLine ? 0.5 : 1;
             g.fillStyle = nowColour;
-            g.fillRect(Math.round(nowX) - 1, EDGE, 2, inner);
+            g.fillRect(Math.round(nowX) - 1, EDGE / 2, 2, inner + EDGE / 2);
+            g.beginPath();
+            g.arc(Math.round(nowX), EDGE / 2, 6.5, 0, 2 * Math.PI);
+            g.fill();
             g.globalAlpha = 1;
         } else {
             vignette(g, { left, top: EDGE, width, bottom: height - EDGE, light: this.light });
@@ -483,7 +525,8 @@ export class LanePainter {
         g.rect(left, 0, width - left, height);
         g.clip();
         this.drawUnheard(g, { mid, nowX, nowNote, barH, dt, still });
-        this.drawHead(g, head, { x, mid, nowPitch: nowNote, seconds, barH });
+        if (this.flat) this.drawVoiceDot(g, head, { mid, nowPitch: nowNote, barH });
+        else this.drawHead(g, head, { x, mid, nowPitch: nowNote, seconds, barH });
         g.restore();
         // The chords along the top, and the other parts' names at the edges.
         g.textBaseline = 'alphabetic';
@@ -493,7 +536,8 @@ export class LanePainter {
             const cx = x(chord.seconds);
             if (cx >= left && cx < width - 20) g.fillText(chord.name, cx + 3, EDGE / 2 + 4);
         }
-        for (const other of this.others) {
+        if (this.flat) this.edgeNames(g, { left, height, nowX });
+        else for (const other of this.others) {
             g.fillText(`${other.above ? '▲' : '▼'} ${other.name}`, left + 6, other.above ? (this.chords?.length ? EDGE + 12 : EDGE / 2 + 4) : height - EDGE / 2 + 4);
         }
         // The keyboard down the side, the note now lit.
@@ -535,6 +579,152 @@ export class LanePainter {
         cancelAnimationFrame(this.again);
         if (moving) this.again = requestAnimationFrame(() => this.draw());
     }
+    /** A paper note: gold once held in tune (the part of it you've held so far, while it's sung), its colour pale once gone by unsung; the note now in a gold ring. */
+    paperNote(g, { n, color, from, w, top, isNow, lit, settle, ringT }, { x, barH }) {
+        const edge = this.kept(`edge${color}`, () => mixColor(color, '#000000', 0.28));
+        if (ringT > 0) {
+            // The ring breathes: a second and a half in and out, still for someone who asked for less motion.
+            const breath = stillMotion() ? 0.5 : 0.5 - 0.5 * Math.cos((performance.now() / 1500) * 2 * Math.PI);
+            for (const [out, colour, alpha] of [[7 + 5 * breath, GOLD, 0.3 - 0.12 * breath], [4.5, GOLD, 1], [2, this.light ? '#fffcf5' : this.ink, 1]]) {
+                g.globalAlpha = ringT * alpha;
+                g.fillStyle = colour;
+                g.beginPath();
+                g.roundRect(from - out, top - out, w + 2 * out, barH + 2 * out, Math.min(8, barH / 3) + out);
+                g.fill();
+            }
+            g.globalAlpha = 1;
+        }
+        if (lit && !isNow) {
+            paperBar(g, from, top, w, barH, GOLD, GOLD_EDGE);
+            return;
+        }
+        g.globalAlpha = 1 - 0.55 * settle;
+        paperBar(g, from, top, w, barH, color, edge);
+        g.globalAlpha = 1;
+        if (!isNow) return;
+        for (const [a, b] of this.hits.get(n.beat) ?? []) {
+            const sx = Math.max(from, x(a));
+            const sw = Math.min(from + w, x(b)) - sx;
+            if (sw <= 0) continue;
+            g.save();
+            g.beginPath();
+            g.rect(sx, top, sw, barH);
+            g.clip();
+            paperBar(g, from, top, w, barH, GOLD, GOLD_EDGE);
+            g.restore();
+        }
+    }
+
+    /** A paper note's word and name, ahead of the now line: as a note is sung its word keeps to the right of your voice's dot, and goes when there's no room left for it. */
+    paperWords(g, { n, color, from, w, top, pitch, isNow, lit, settle, ringT }, { barH, nowX, nextX, width }) {
+        if (lit && !isNow) {
+            if (w <= 18) return;
+            // On a round of the note's own gold, so your red line never runs through the tick.
+            const size = tickRoom(barH) - 4;
+            g.fillStyle = GOLD;
+            g.beginPath();
+            g.roundRect(Math.max(from + 2, from + w - size - 6), top + barH / 2 - size / 2 - 2, Math.min(w - 4, size + 4), size + 3, 6);
+            g.fill();
+            gemTick(g, from, top, w, barH, PAPER_INK);
+            return;
+        }
+        if (settle > 0) return;
+        const words = { y: top, h: barH, word: this.wordAt.get(Math.round(n.beat * 1000)) ?? '', name: this.gemNames ? this.noteName(pitch) : '', nextX, bounds: { top: EDGE, right: width }, quietName: true };
+        const kept = isNow ? Math.max(from, Math.min(nowX + 10, from + w)) : from;
+        if (kept > from && gemFit(g, { ...words, x: from, w }).where === 'in') {
+            const ahead = { ...words, x: kept, w: from + w - kept };
+            if (gemFit(g, ahead).where === 'in') gemWords(g, { ...ahead, ink: shades(color, { light: this.light }).ink, above: this.cream });
+            return;
+        }
+        gemWords(g, { ...words, x: from, w, ink: shades(color, { light: this.light }).ink, above: this.cream, ringed: ringT > 0 });
+    }
+
+    /** In tune: a soft gold light round your voice's dot, behind the notes. */
+    drawTuned(g, { x, y, r, alpha }) {
+        const on = clamp01(this.inTuneFor / 0.2);
+        if (!on) return;
+        const size = r + 34;
+        g.globalAlpha = 0.6 * alpha * on;
+        g.drawImage(softGlow(GOLD), x - size, y - size, 2 * size, 2 * size);
+        g.globalAlpha = 1;
+    }
+
+    /** Where your voice has been: one red line with a paper edge, broken where you breathed and at an octave misheard (never a spike off the lane). One path, drawn twice. */
+    drawVoiceLine(g, { x, mid, left, head }) {
+        const points = this.voice;
+        g.beginPath();
+        let after = null;
+        let any = false;
+        for (let i = points.length - 1; i >= 0; i--) {
+            const p = points[i];
+            if (p.seconds > this.position) continue; // a loop's last time round
+            if (after && p.seconds >= after.seconds) break;
+            const px = x(p.seconds);
+            if (after && after.seconds - p.seconds <= 0.12 && Math.abs(after.midi - p.midi) < 9) g.lineTo(px, mid(p.midi));
+            else {
+                if (!after && head) g.moveTo(head.x, head.y);
+                if (!after && head) g.lineTo(px, mid(p.midi));
+                else g.moveTo(px, mid(p.midi));
+            }
+            any = true;
+            if (px < left - 20) break;
+            after = p;
+        }
+        if (!any) return;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        for (const [colour, thick] of [[this.light ? '#fffcf5' : this.ink, 8], [this.voiceRed(), 4.5]]) {
+            g.strokeStyle = colour;
+            g.lineWidth = thick;
+            g.stroke();
+        }
+    }
+
+    voiceRed() {
+        return this.trail ? canvasColor(this.trail) : this.light ? TRAIL.light : TRAIL.dark;
+    }
+
+    /** Your voice now: the red line's end, a round dot exactly on the now line at the pitch you sing, a little bigger the louder. At a breath there's none: the line ends where you stopped. */
+    drawVoiceDot(g, head, { mid, nowPitch, barH }) {
+        if (!head) return;
+        const { x: hx, y: hy, r, alpha } = head;
+        const rim = 3;
+        const target = nowPitch ? nowPitch.pitch + this.transpose : null;
+        if (target !== null && this.hint) this.drawWay(g, { hx, hy, r: r + rim, to: mid(target) - (this.hint === 'higher' ? -1 : 1) * (barH / 2 + 6) });
+        g.globalAlpha = alpha;
+        for (const [radius, colour] of [[r + rim, DOT_RIM], [r, this.voiceRed()]]) {
+            g.fillStyle = colour;
+            g.beginPath();
+            g.arc(hx, hy, radius, 0, Math.PI * 2);
+            g.fill();
+        }
+        g.globalAlpha = 1;
+    }
+
+    /** The other parts' names in the strips, each in its own colour, with the dashes its notes are drawn in. After the now line where one would run into it (a phone). */
+    edgeNames(g, { left, height, nowX }) {
+        g.font = '700 13px Figtree, system-ui, sans-serif';
+        g.textBaseline = 'middle';
+        const named = (other) => `${other.above ? '\u25b2' : '\u25bc'} ${other.name}`;
+        const from = this.others.some((o) => left + 8 + g.measureText(named(o)).width + (o.notes.length ? 34 : 0) > nowX - 10) ? nowX + 12 : left + 8;
+        for (const other of this.others) {
+            const y = other.above ? (this.chords?.length ? EDGE + 12 : EDGE / 2) : height - EDGE / 2;
+            const name = named(other);
+            g.fillStyle = this.kept(`name${other.color}`, () => paintInk(other.color));
+            g.fillText(name, from, y + 0.5);
+            if (!other.notes.length) continue;
+            const wide = from + g.measureText(name).width + 9;
+            g.strokeStyle = other.color;
+            g.lineWidth = 1.5;
+            g.setLineDash([4, 3]);
+            g.beginPath();
+            g.roundRect(wide, y - 5, 25, 10, 4);
+            g.stroke();
+            g.setLineDash([]);
+        }
+        g.textBaseline = 'alphabetic';
+    }
+
     /** Your best take's line (game mode's ghost), faint and dashed, under the gems and your voice; a gap where it was silent. */
     drawGhost(g, { x, mid, left, width }) {
         if (!this.ghost?.length) return;

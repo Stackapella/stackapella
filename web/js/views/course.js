@@ -4,15 +4,18 @@
 import { localized, t, tk } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { inFirstWeek } from '../components/voice-care.js';
-import { levelFor, nextLesson, voiceType, weekDays, weekRing } from '../course.js';
+import { nextLesson, voiceType, weekDays, weekRing } from '../course.js';
 import { lessonMinutes } from '../results.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning, setGoal } from '../stores/learning.js';
 import { WhatsNext } from '../components/whatsnext.js';
 import { CourseMap } from '../components/course-map.js';
+import { WeekCoins } from '../components/painted.js';
+import { CourseWall } from '../components/course-wall.js';
 import { MoreCourses } from '../components/more-courses.js';
 import { Icon } from '../components/icon.js';
 import { AppScreen } from '../components/page.js';
+import { guestOpen } from '../courses.js';
 import { arrivedToday, askShown } from '../funnel.js';
 import { SessionWrap } from '../components/session-wrap.js';
 import { workoutToday } from '../components/home.js';
@@ -20,18 +23,16 @@ import { workoutToday } from '../components/home.js';
 const VOICES = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
 
 const GOALS = [2, 3, 5];
-const DAY_LETTERS = [tk('course.day.mon'), tk('course.day.tue'), tk('course.day.wed'), tk('course.day.thu'), tk('course.day.fri'), tk('course.day.sat'), tk('course.day.sun')];
-const XP_A_LESSON = 25; // a lesson's XP at three stars: "about two lessons" to the next level
 
 /**
- * The Learn hub (Hillel's 62.png): "Learn / Sing harmony" with your voice as a chip; Up next (the
- * lesson, its line, Start lesson, "~4 min · up to 3 stars") beside Today's workout; This week (the
- * day circles, the goal as 2, 3 or 5 days, Remind me) beside the level ("170 XP to Level 4, about
- * two lessons."); then the units. Current progress and Start in your accent; units in their colours.
+ * The Learn hub (Hillel's 62.png, then his designs of 2026-12-25): "Learn / Learn to sing harmony" with
+ * your voice as a chip. The lesson waiting and its unit's flight are one sheet; Today's workout and This
+ * week (the day coins, the goal as 2, 3 or 5 days, Remind me) stand beside it; then the other units, one
+ * flight of rings.
  */
 export const CourseView = {
-    components: { AppScreen, CourseMap, Icon, MoreCourses, SessionWrap, WhatsNext },
-    setup: () => ({ inFirstWeek, learning, localized, GOALS, DAY_LETTERS, account, lessonMinutes }),
+    components: { AppScreen, CourseMap, CourseWall, Icon, MoreCourses, SessionWrap, WeekCoins, WhatsNext },
+    setup: () => ({ inFirstWeek, learning, localized, GOALS, account, lessonMinutes }),
     computed: {
         /** Today's workout's length, as Home says it. */
         workoutMinutes: () => workoutToday().minutes,
@@ -43,18 +44,23 @@ export const CourseView = {
             if (!learning.course) return true;
             return !!this.next && !learning.progress.lessons[this.next.lesson.id]?.stars;
         },
-        unitNumber() {
-            return this.next ? learning.course.units.indexOf(this.next.unit) + 1 : 1;
+        /** Its number in its unit, as the path below counts it. */
+        lessonNumber() {
+            return this.next.unit.lessons.indexOf(this.next.lesson) + 1;
+        },
+        /** The steps you sing in: every step but the Learn ones. */
+        exercises() {
+            return this.next.lesson.steps.filter((s) => s.kind !== 'learn').length;
+        },
+        /** Signed out, past the course's first lesson: a free account to keep going. */
+        needsAccount() {
+            return !account.me && !guestOpen(learning.course, this.next.lesson.id);
         },
         line() {
             return this.next?.lesson.steps.find((s) => s.headline)?.headline ?? null;
         },
         days: () => weekDays(learning.progress),
         ring: () => weekRing(learning.progress),
-        level: () => levelFor(learning.progress.xp.total),
-        toNext() {
-            return this.level.needed - this.level.into;
-        },
         /** The first session's wrap: on the day this device arrived, two lessons or more with stars. */
         wrap() {
             if (!learning.loaded || !arrivedToday()) return null;
@@ -82,49 +88,53 @@ export const CourseView = {
         },
     },
     template: `
-        <AppScreen :title="t('course.hub.title')" :eyebrow="t('course.hub.eyebrow')" back="/" :back-label="t('home.back')" measure="">
+        <AppScreen :title="t('course.hub.title')" :eyebrow="t('course.hub.eyebrow')" back="/" measure="">
             <template #aside><a href="/voice" class="flex h-11 shrink-0 items-center gap-2 rounded-full glass-bubble px-4 text-sm font-semibold text-cream hover:bg-raised" @click.prevent="navigate('/voice')"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>{{ voice ? t('course.hub.voiceIs', { voice }) : t('voice.title') }}</a></template>
-            <div v-if="learning.loaded && learning.course" class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <section v-if="next" class="card min-w-0 p-6" :aria-label="t('course.hub.upNext')">
-                    <p class="t-section tabular-nums">{{ t('course.hub.upNextUnit', { number: unitNumber }) }}</p>
-                    <h2 class="t-title mt-1 break-words text-cream" translate="no">{{ localized(next.lesson.title) }}</h2>
-                    <p v-if="line" class="mt-1 max-w-md text-muted" translate="no">{{ localized(line) }}</p>
-                    <div class="mt-5 flex flex-wrap items-center gap-4">
-                        <button type="button" class="btn-primary btn-lg" @click="navigate('/learn/' + next.lesson.id)"><Icon name="play" :size="16" /> {{ t('course.startLesson') }}</button>
-                        <span class="tabular-nums text-sm text-muted">{{ t('course.aboutMin', { minutes: lessonMinutes(next.lesson) }) }}</span>
+            <!-- Today in one view (Hillel's designs, 2026-12-25): the lesson with its unit's flight in one sheet; the workout and the week beside it. -->
+            <div v-if="learning.loaded" class="mt-2" data-pa-hub>
+                <section v-if="next" class="card min-w-0" :aria-label="t('course.hub.upNext')" data-up-next>
+                    <div class="pa-next">
+                        <div class="min-w-0">
+                            <p class="t-section tabular-nums">{{ t('course.hub.upNextLesson', { number: lessonNumber }) }}</p>
+                            <h2 class="t-title break-words text-cream" translate="no">{{ localized(next.lesson.title) }}</h2>
+                            <p v-if="line" class="text-muted" translate="no">{{ localized(line) }}</p>
+                            <!-- Signed out past the course's first lesson (Hillel, 2026-11-06): a free account to keep going, never a price. -->
+                            <CourseWall v-if="needsAccount" compact place="map" :lesson-id="next.lesson.id" class="mt-5" />
+                            <div v-else class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                                <button type="button" class="btn-primary" @click="navigate('/learn/' + next.lesson.id)"><Icon name="play" :size="16" /> {{ t('course.startLesson') }}</button>
+                                <span class="tabular-nums text-muted">{{ t('course.aboutMin', { minutes: lessonMinutes(next.lesson) }) }} · {{ t('course.exercises', { count: exercises }) }}</span>
+                            </div>
+                        </div>
+                        <span class="pa-postcard" aria-hidden="true"></span>
                     </div>
+                    <CourseMap show="now" />
                 </section>
-                <section class="card flex min-w-0 flex-col p-6" :aria-label="t('workout.title')">
-                    <p class="t-section tabular-nums">{{ t('workout.title') }}</p>
-                    <!-- Home's words exactly, its length and its verb (the UX check, 2026-11-29: one workout, said one way). -->
-                    <h2 class="mt-1 text-lg font-semibold tabular-nums text-cream" data-map-workout-time>{{ t('home.workout.minutes', { minutes: workoutMinutes }) }}</h2>
-                    <p class="mt-1 text-sm text-muted">{{ t('course.hub.workoutLine') }}</p>
-                    <div class="mt-auto pt-4"><a href="/workout" class="btn-go" @click.prevent="navigate('/workout')" data-map-workout>{{ t('home.workout.start') }}</a></div>
-                </section>
-            </div>
-            <section v-if="learning.loaded" class="card mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-6 md:has-[>*+*]:grid-cols-2" :aria-label="t('home.week.days')">
-                <div class="space-y-4">
-                    <div class="flex flex-wrap items-baseline justify-between gap-x-3"><h2 class="font-bold text-cream">{{ t('home.week.days') }}</h2><span class="text-sm text-muted">{{ t('course.hub.daysOf', { done: ring.done, goal: ring.goal }) }}</span></div>
-                    <ol class="grid grid-cols-7 gap-1 sm:gap-2">
-                        <li v-for="(d, i) in days" :key="d.day" class="flex flex-col items-center gap-1.5">
-                            <span class="grid size-8 place-items-center rounded-full sm:size-9" :class="d.done ? 'bubble bubble-sm' : d.today ? 'border-2 border-cream' : d.future ? 'border border-dashed border-line' : 'border border-line'" :data-node="d.done ? 'done' : d.today ? 'now' : d.future ? 'next' : 'locked'" aria-hidden="true"><Icon v-if="d.done" name="check" :size="14" /></span>
-                            <span class="text-[11px] font-semibold" :class="d.today ? 'text-cream' : 'text-muted'">{{ t(DAY_LETTERS[i]) }}</span>
-                        </li>
-                    </ol>
-                    <div class="flex flex-wrap items-center gap-3">
-                        <span class="text-sm text-muted">{{ t('course.hub.goalWeek') }}</span>
-                        <div class="seg flex w-full sm:w-auto" role="radiogroup" :aria-label="t('course.goal.title')">
-                            <button v-for="g in GOALS" :key="g" type="button" role="radio" :aria-checked="learning.progress.goal === g ? 'true' : 'false'" class="seg-option min-w-0 flex-1 px-4 tabular-nums whitespace-nowrap" :aria-label="t('course.goal.days', { count: g })" @click="setGoal(g)">{{ g }}</button>
+                <div class="pa-side">
+                    <section v-if="learning.course" class="card min-w-0" :aria-label="t('workout.title')">
+                        <p class="t-section">{{ t('workout.title') }}</p>
+                        <!-- Home's words exactly, its length and its verb (the UX check, 2026-11-29: one workout, said one way). -->
+                        <h2 class="t-title tabular-nums text-cream" data-map-workout-time>{{ t('home.workout.minutes', { minutes: workoutMinutes }) }}</h2>
+                        <p class="text-muted">{{ t('course.hub.workoutLine') }}</p>
+                        <a href="/workout" class="btn-secondary btn-sm mt-4" @click.prevent="navigate('/workout')" data-map-workout>{{ t('home.workout.start') }} <Icon name="arrow" :size="16" /></a>
+                    </section>
+                    <section class="card min-w-0" :aria-label="t('home.week.days')" data-pa-week>
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-3"><h2 class="font-bold text-cream">{{ t('home.week.days') }}</h2><span class="text-muted">{{ t('course.hub.daysOf', { done: ring.done, goal: ring.goal }) }}</span></div>
+                        <WeekCoins :days="days" class="mt-3.5" />
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                            <span class="text-muted">{{ t('course.hub.goalWeek') }}</span>
+                            <div class="seg flex" role="radiogroup" :aria-label="t('course.goal.title')">
+                                <button v-for="g in GOALS" :key="g" type="button" role="radio" :aria-checked="learning.progress.goal === g ? 'true' : 'false'" class="seg-option tabular-nums" :aria-label="t('course.goal.days', { count: g })" @click="setGoal(g)">{{ g }}</button>
+                            </div>
                         </div>
                         <!-- A real button, so it reads as one (the finish-line audit: as a quiet ghost it looked like a label missing its control). -->
-                        <button v-if="account.me" type="button" class="btn-secondary btn-sm" data-remind-days @click="navigate('/settings/reminders')">{{ t('reminders.ask') }}</button>
-                    </div>
+                        <button v-if="account.me" type="button" class="btn-secondary btn-sm pa-soft mt-3 w-full" data-remind-days @click="navigate('/settings/reminders')"><Icon name="bell" :size="17" /> {{ t('reminders.ask') }}</button>
+                    </section>
                 </div>
-            </section>
+            </div>
             <!-- Back to the course on day one after two lessons or more (onboarding step 5): the session's wrap here too. -->
             <SessionWrap v-if="wrap" class="mt-4" :lessons="wrap.lessons" :stars="wrap.stars" />
             <WhatsNext v-if="learning.loaded && !waiting" class="mt-6" />
-            <CourseMap class="mt-6" :up-next="next?.lesson.id ?? null" />
+            <section v-if="learning.loaded && learning.course" class="card mt-6" :aria-label="t('course.otherUnits')" data-pa-units><CourseMap show="rest" /></section>
             <!-- Voice care's cool-down (docs/voice-care-plan.md): a quiet way in, never a card. -->
             <p v-if="!inFirstWeek()" class="mt-6 text-sm text-muted" data-cooldown-link>{{ t('voiceCare.mapLine') }} <a href="/cooldown" class="link" @click.prevent="navigate('/cooldown')">{{ t('voiceCare.coolDown') }}</a></p>
             <MoreCourses class="mt-10" />

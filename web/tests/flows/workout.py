@@ -24,7 +24,7 @@ def journey(f):
     # at the right; and "Ready when you are" close under it, no empty line between (the finish-line audit).
     f.go("/workout?api=mock&as=member", "document.querySelector('[data-round-tabs]')")
     assert not f.js("!!document.querySelector('[data-lane-more]')"), "the warm-up runs off the lane's right edge"
-    gap = f.js("Math.round(document.querySelector('[data-lane-status]').closest('.space-y-4').nextElementSibling.getBoundingClientRect().top - document.querySelector('.lane-stage').getBoundingClientRect().bottom)")
+    gap = f.js("Math.round(document.querySelector('.pa-air-sheet').closest('.space-y-4').nextElementSibling.getBoundingClientRect().top - document.querySelector('.pa-air-sheet').getBoundingClientRect().bottom)")
     assert gap <= 32, f"{gap} px between the lane and Ready when you are"
     f.shot("at-rest")
     f.go("/learn", "document.querySelector('h1')")

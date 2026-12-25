@@ -15,6 +15,7 @@ import { KaraokeLine } from '../components/sing/stage.js';
 import { LineBar } from '../components/sing/frame.js';
 import { guideGain, peakDbfs, rmsDbfs } from '../levels.js';
 import { goBack, navigate } from '../router.js';
+import { backWord } from '../back-word.js';
 import * as sessionStore from '../stores/session.js';
 import { FRAMES_PER_PEAK, GUIDE_PEAKS_RATE, session } from '../stores/session.js';
 import { lengthBeats, lyricLines, partsFor, slotName, templatePartName } from '../templates.js';
@@ -120,7 +121,7 @@ export const StudioView = {
     template: `
         <!-- Phones and short screens (docs/studio-words-plan.md, the banner room section): the page scrolls as one, the transport docked at the
              bottom and the ruler, lane and words sticky; taller screens keep the fixed column with its own tracks scroller. -->
-        <div class="flex flex-col bg-ink" :class="pageScroll ? 'min-h-dvh' : 'h-dvh'" :style="pageScroll ? { paddingBottom: dockHeight + 'px' } : null" :data-page-scroll="pageScroll ? '' : null">
+        <div class="flex flex-col bg-ink" data-pa-studio :class="pageScroll ? 'min-h-dvh' : 'h-dvh'" :style="pageScroll ? { paddingBottom: dockHeight + 'px' } : null" :data-page-scroll="pageScroll ? '' : null">
             <div v-if="missing" class="m-auto text-center">
                 <p class="text-cream">{{ t('studio.missing') }}</p>
                 <button type="button" class="mt-4 rounded-full bg-cream px-5 py-2.5 font-semibold text-ink" @click="navigate('/')">{{ t('common.backToProjects') }}</button>
@@ -132,13 +133,13 @@ export const StudioView = {
                      from 1024 px the title is never narrower than 12rem (the buttons take their own row first; app_audit, 2026-11-12). A phone's
                      header is as it was. -->
                 <header class="flex flex-wrap items-center gap-x-3 gap-y-2 overflow-hidden px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] md:py-3 min-[900px]:px-5">
-                    <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full text-cream hover:bg-raised" data-header-btn :aria-label="t('common.backToProjects')" @click="leave"><Icon name="back" :size="20" /></button>
+                    <button type="button" class="pa-bar-pill inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-cream hover:bg-raised" data-header-btn data-pa-back :aria-label="t(way.label)" @click="leave"><Icon name="back" :size="20" /><span class="hidden md:inline">{{ t(way.word) }}</span></button>
                     <div class="min-w-0 flex-1 lg:min-w-48">
                         <label class="sr-only" for="song-name">{{ t('project.nameLabel') }}</label>
                         <input id="song-name" :value="project.title" maxlength="80" autocomplete="off" translate="no" :placeholder="t('project.namePlaceholder')" :readonly="!!project.shared"
-                            class="block w-full truncate rounded-lg border border-transparent bg-transparent px-1 -mx-1 text-[17px] font-semibold text-cream placeholder:text-muted hover:border-line focus:border-accent md:text-xl"
+                            class="-my-1.5 block min-h-11 w-full truncate rounded-lg border border-transparent bg-transparent px-1 -mx-1 text-[17px] font-semibold text-cream placeholder:text-muted hover:border-line focus:border-accent md:text-xl"
                             @change="rename($event.target.value)" @keydown.enter="$event.target.blur()" />
-                        <button type="button" data-song-meta class="block min-h-6 max-w-full truncate text-start text-[13px] text-subtle hover:text-cream" @click="dialog = project.shared ? 'together' : 'settings'">{{ meta }}<span v-if="credit"> · {{ credit }}</span> · <span :class="saving ? 'text-muted' : 'text-good'">{{ saving ? t('common.saving') : t('common.saved') }}</span></button>
+                        <p data-song-meta class="pointer-events-none min-h-6 truncate text-[13px] text-subtle">{{ meta }}<span v-if="credit"> · {{ credit }}</span> · <span class="font-semibold" :class="saving ? 'text-muted' : 'text-good'"><Icon v-if="!saving" name="check" :size="13" class="me-0.5 inline align-[-1px]" />{{ saving ? t('common.saving') : t('common.saved') }}</span></p>
                     </div>
                     <span v-if="recording" class="flex items-center gap-2 rounded-full bg-record px-3 py-1.5 text-sm font-bold text-record-label" role="status"><span class="size-2 animate-pulse rounded-full bg-record-label"></span><span translate="no">{{ t('studio.recordingNamed', { name: liveName }) }}</span><span class="tabular-nums">{{ formatTime(Math.max(0, position - recordFrom)) }}</span></span>
                     <template v-else>
@@ -148,9 +149,9 @@ export const StudioView = {
                             <MicLevel v-if="audio.mic" class="ms-1 shrink-0 text-good" />
                         </button>
                         <button v-if="canTogether" type="button" class="btn-ghost btn-sm hidden items-center gap-2 lg:flex" :class="people.length > 1 ? 'pe-3 ps-1' : ''" data-studio-invite @click="dialog = 'together'">
-                            <span v-if="people.length > 1" class="grid size-7 place-items-center rounded-full bg-part-1 text-xs font-bold text-part-text-1" aria-hidden="true">{{ initial }}</span>{{ people.length > 1 ? togetherLabel : t('studio.inviteSingers') }}
+                            <span v-if="people.length > 1" class="grid size-7 place-items-center rounded-full bg-part-1 text-xs font-bold text-part-text-1" aria-hidden="true">{{ initial }}</span><Icon v-else name="mail" :size="16" />{{ people.length > 1 ? togetherLabel : t('studio.inviteSingers') }}
                         </button>
-                        <button v-if="!project.beta && !fromSheetMusic && sharedParts.length" type="button" class="btn-ghost btn-sm hidden lg:flex" @click="dialog = 'share'">{{ t('share.title') }}</button>
+                        <button v-if="!project.beta && !fromSheetMusic && sharedParts.length" type="button" class="btn-ghost btn-sm hidden items-center gap-1.5 lg:flex" @click="dialog = 'share'"><Icon name="share" :size="16" /> {{ t('share.title') }}</button>
                         <button v-if="!project.beta" type="button" class="btn-ghost btn-sm hidden items-center gap-1.5 lg:flex" :disabled="!parts.length" @click="dialog = 'export'"><Icon name="download" :size="16" /> {{ t('studio.export') }}</button>
                         <button v-if="!project.shared" type="button" class="hidden size-11 place-items-center rounded-full bg-raised text-cream hover:bg-line lg:grid" data-header-btn :aria-label="t('studio.menu.settings')" :title="t('studio.menu.settings')" @click="dialog = 'settings'"><Icon name="sliders" :size="18" /></button>
                         <!-- Share in plain sight on a phone too (a newcomer couldn't find it in the More menu: Hillel's dad, 2026-11-23). -->
@@ -202,23 +203,23 @@ export const StudioView = {
                         <div class="mx-3 mt-2 flex md:mx-5" dir="ltr">
                             <div class="hidden shrink-0 pe-3 ps-1 md:block md:w-[373px]" data-summary><PartsProgress v-if="parts.length" :parts="progressParts" /></div>
                             <div ref="ruler" class="relative mx-2 h-7 flex-1 cursor-pointer md:me-[9px] md:ms-0" @pointerdown="seekFrom($event)">
-                                <span v-for="mark in marks" :key="mark.at" class="absolute top-0 h-full border-s border-line ps-1 pt-1 text-[10px] text-muted md:text-[11px]" :style="{ left: (mark.at / length * 100) + '%' }">{{ mark.label }}</span>
+                                <span v-for="mark in marks" :key="mark.at" class="absolute top-0 h-full border-s border-line ps-1.5 pt-0.5 text-[13px] font-semibold text-cream" :style="{ left: (mark.at / length * 100) + '%' }">{{ mark.label }}</span>
                                 <span class="pointer-events-none absolute -bottom-1 size-3 -translate-x-1/2 rounded-full" :class="recording ? 'bg-record' : 'bg-cream'" :style="{ left: (Math.max(0, position) / length * 100) + '%' }" aria-hidden="true"></span>
                             </div>
                         </div>
                         <!-- The words as a map (81.png; docs/studio-words-plan.md): on a wide screen each line where it's sung, the one
                              now filled; on a phone, where lines are too narrow to read, Sing's line bar. A tap goes there. -->
                         <div v-if="laneLines.length" class="mx-3 mt-1 flex md:mx-5" dir="ltr">
-                            <div class="hidden shrink-0 pe-3 ps-1 pt-1.5 text-xs text-muted md:block md:w-[373px]">{{ t('studio.lyricsLane') }}</div>
+                            <div class="t-section hidden shrink-0 pe-3 ps-1 pt-1.5 md:block md:w-[373px]">{{ t('studio.lyricsLane') }}</div>
                             <LyricsLane class="mx-2 hidden flex-1 md:me-[9px] md:ms-0 md:block" :lines="laneLines" :length-seconds="length" :position="position" @seek="sessionStore.seek" />
                             <LineBar class="mx-2 flex-1 md:hidden" compact :lines="laneLines.map((l) => ({ ...l, label: l.text }))" :position="position" @seek="sessionStore.seek" />
                         </div>
                         <!-- The line at the playhead, read in full (Sing's KaraokeLine), whenever the song has words: stopped, counting in,
                              playing and recording. Its height is kept, so Record moves nothing; quiet for a screen reader while recording. -->
                         <div v-if="wordLines.length" class="mx-3 flex md:mx-5" dir="ltr" :aria-hidden="recording ? 'true' : null" data-studio-words>
-                            <div class="hidden shrink-0 md:block md:w-[373px]"></div>
-                            <div class="mx-2 flex h-[5.5rem] min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden px-2 md:me-[9px] md:ms-0 md:h-[4.5rem]">
-                                <KaraokeLine v-if="wordsNow" :line="wordsNow" :position="position" :color="wordsColor" :pill="recording" small class="line-clamp-2 text-xl font-bold leading-normal md:line-clamp-1 md:text-2xl md:leading-normal" data-now-words />
+                            <div class="hidden shrink-0 items-end pb-2 md:flex md:w-[373px]"><p v-if="pickHint" class="t-hint flex items-start gap-2 pe-6 ps-1"><span class="pa-pick-mark" aria-hidden="true"></span>{{ t('studio.pickHint') }}</p></div>
+                            <div class="pa-words mx-2 flex h-[5.5rem] min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden px-2 md:me-[9px] md:ms-0 md:h-[6.75rem]">
+                                <KaraokeLine v-if="wordsNow" :line="wordsNow" :position="position" :color="wordsColor" :pill="recording" small class="line-clamp-2 text-xl font-bold leading-normal md:line-clamp-1 md:text-[2.125rem] md:leading-tight" data-now-words />
                                 <p class="truncate text-[15px] text-muted md:text-base" translate="no" data-next-words>{{ wordsNext ? joinSyllables(wordsNext.syllables) : '' }}</p>
                             </div>
                         </div>
@@ -226,10 +227,10 @@ export const StudioView = {
                         <div ref="scroller" class="px-3 pb-6 pt-2 min-[900px]:px-5" :class="pageScroll ? 'overflow-x-clip' : 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden'">
                             <div class="flex min-h-full flex-col gap-2">
                                 <!-- The tracks: they share the height on a tall window (88 to 150 px each), with one playhead across them. -->
-                                <p v-if="pickHint" class="t-hint flex items-center gap-2 px-1" data-pick-hint><span class="grid size-4 shrink-0 place-items-center rounded-full border-2 border-record" aria-hidden="true"><span class="size-1.5 rounded-full bg-record"></span></span>{{ t('studio.pickHint') }}</p>
+                                <p v-if="pickHint" class="t-hint flex items-center gap-2 px-1" :class="wordLines.length ? 'md:hidden' : ''" data-pick-hint><span class="pa-pick-mark" aria-hidden="true"></span>{{ t('studio.pickHint') }}</p>
                                 <div v-if="parts.length" class="relative flex flex-col gap-2 md:flex-1" data-tracks>
                                 <template v-for="part in parts" :key="part.id">
-                                    <VoiceRow :name="nameOf(part)" :letter="letterOf(part)" :color="paint(part.color)" :status="statusOf(part)" :bars="barLines" :guide="!hasTake(part) && !['own', 'other'].includes(guideVoices[part.id]?.kind)"
+                                    <VoiceRow :name="nameOf(part)" :voice="part.templatePartKey ?? null" :letter="letterOf(part)" :color="paint(part.color)" :status="statusOf(part)" :bars="barLines" :guide="!hasTake(part) && !['own', 'other'].includes(guideVoices[part.id]?.kind)"
                                         :solo="part.solo" :muted="part.muted" :audible="isAudible(part)" :open="openRow === part.id" :recording="recording && rerecordId === part.id"
                                         :position="position" :length-seconds="length" :volume="part.volume" :pan="part.pan" :tall="rowFocus === part.id || (recording && rerecordId === part.id && !pageScroll)"
                                         :pickable="!project.beta && !recording && sessionStore.mine(part)" :picked="(project.beta ? betaPart?.id === part.id : picked?.id === part.id) && !recording" :data-next-track="picked?.id === part.id && !recording ? '' : null" :data-recording-row="recording && rerecordId === part.id ? '' : null" :data-beta-row="betaPart?.id === part.id ? '' : null" :class="openRow === part.id ? 'md:flex-none' : 'md:max-h-[150px] md:min-h-[88px] md:flex-1'"
@@ -357,7 +358,7 @@ export const StudioView = {
                 <!-- Transport -->
                 <footer class="border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 md:px-6 md:py-4" :class="recording ? 'bg-record/5' : ''">
                     <div class="flex items-center gap-2 md:gap-3">
-                        <div class="w-16 shrink-0 md:w-auto md:min-w-48">
+                        <div class="w-16 shrink-0 md:w-auto md:min-w-48 lg:min-w-[22.5rem]">
                             <p class="t-clock max-md:text-xl" :class="recording ? 'text-record' : 'text-cream'">{{ formatTime(position) }}<span class="t-clock-of hidden md:inline"> / {{ formatTime(contentLength) }}</span></p>
                             <p data-bar-beat class="truncate text-[11px] text-muted md:text-xs">{{ recording ? t('studio.othersPlayOn', { where: barBeat || '' }) : barBeat }}</p>
                         </div>
@@ -518,6 +519,13 @@ export const StudioView = {
             const used = new Set(this.parts.map((p) => p.templatePartKey).filter(Boolean));
             return (this.project.template?.parts ?? []).filter((p) => used.has(p.key) && p.guide?.notes?.length).map((p) => ({ key: p.key, name: templatePartName(p) }));
         },
+        /** Where the way back goes: the recordings to make, a course's lesson, or Home, where the songs are. */
+        cameFrom() {
+            return this.project?.beta ? '/record' : this.project?.course ? `/learn/${this.project.course.lessonId}` : '/';
+        },
+        way() {
+            return backWord(this.cameFrom, { songs: true });
+        },
         meta() {
             const p = this.project;
             return [p.key ? t('studio.meta.key', { key: keyLabel(p.key) }) : null, p.bpm ? t('studio.meta.tempo', { bpm: p.bpm }) : null, p.timeSignature].filter(Boolean).join(' · ');
@@ -580,7 +588,7 @@ export const StudioView = {
         },
         /** The parts' progress (PartsProgress): each in its colour, recorded or not. */
         progressParts() {
-            return this.parts.map((p) => ({ id: p.id, color: this.paint(p.color), recorded: hasTake(p) }));
+            return this.parts.map((p) => ({ id: p.id, name: this.nameOf(p), voice: p.templatePartKey ?? null, color: this.paint(p.color), recorded: hasTake(p) }));
         },
         /** Where every bar starts, as percents of the lanes: the faint lines through each track. */
         barLines() {
@@ -1178,7 +1186,7 @@ export const StudioView = {
          */
         leave() {
             if (this.recording) return;
-            goBack(this.project?.beta ? '/record' : this.project?.course ? `/learn/${this.project.course.lessonId}` : '/');
+            goBack(this.cameFrom);
         },
         async addMine(partKey) {
             const part = await sessionStore.addMySlot(partKey);

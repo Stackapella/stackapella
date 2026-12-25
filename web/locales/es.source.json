@@ -460,6 +460,10 @@
         "save": "Save",
         "done": "Done",
         "back": "Back",
+        "backHome": "Home",
+        "backCourse": "Course",
+        "backSongs": "Songs",
+        "backToSongs": "Back to songs",
         "ms": "{ms} ms",
         "justNow": "just now",
         "close": "Close",
@@ -1720,6 +1724,7 @@
             "title": "Your turn",
             "again": "Again",
             "band": "Your guide is off. The others keep going.",
+            "back": "Back to {title}",
             "bandAlone": "Your guide is off. Sing it on your own."
         },
         "recorded": {
@@ -2134,6 +2139,7 @@
         "haveAccountQ": "Already have an account?",
         "signupsSoon": "New accounts open again soon. You can sing without one meanwhile.",
         "signInTitle": "Sign in to back up your songs",
+        "signInEnd": "back up your songs",
         "signUpTitle": "Create an account to back up your songs",
         "notNow": "Not now",
         "show": "Show",
@@ -2889,6 +2895,7 @@
             "title": "Learn to sing harmony",
             "voiceIs": "Your voice · {voice}",
             "upNext": "Up next",
+            "upNextLesson": "Up next · Lesson {number}",
             "upNextUnit": "Up next · Unit {number}",
             "workoutLine": "A warm-up, one thing to work on, and a quick review, picked for you.",
             "daysOf": "{done} of {goal} days"
@@ -2931,6 +2938,8 @@
             "nextNotes": "Then your notes light up as you match them, and you'll see how close you were."
         },
         "mapLessons": "{done} of {total} lessons",
+        "otherUnits": "The other units",
+        "unitLessons": "The lessons in unit {number}",
         "mapOpensAfter": "Opens as you finish unit {number}",
         "lessonDone": "{title}, done",
         "then": {
@@ -3148,7 +3157,9 @@
         },
         "lead": {
             "title": "Learn to sing harmony, one part at a time.",
+            "titleEnd": "one part at a time.",
             "you": "{part} · you",
+            "youTag": "you",
             "body": "Short lessons with a guide voice. Your notes light up as you hit them.",
             "free": "Free, a few minutes, no account needed.",
             "freeMember": "Free, a few minutes.",
@@ -3296,20 +3307,13 @@
             "tenor": "Tenor range",
             "bass": "Bass range",
             "test": "Singing test",
-            "testNone": "Not taken yet",
             "testLast": "{band}, {total}",
             "testRow": "Test: {line}",
             "days": "{count, plural, one {# day} other {# days}} this week",
-            "takeIt": "Take the test",
-            "takeShort": "Take it",
-            "takeAgain": "Take it again",
-            "testOn": "{line} · {date}",
             "comfortable": "Comfortable {note}",
-            "testAbout": "Not taken yet · about 4 min",
             "notFound": "Not found yet",
             "details": "Details",
-            "mostComfortable": "Most comfortable at {note}",
-            "about": "About 4 min"
+            "mostComfortable": "Most comfortable at {note}"
         },
         "yourChoir": {
             "eyebrow": "Your choir",
@@ -3679,6 +3683,7 @@
         },
         "levelXp": "Level {level} · {xp} XP",
         "rangeBig": "{low} – {high}",
+        "rangeTo": "to",
         "hearIt": "Hear it",
         "measureAgain": "Measure again",
         "measuredOn": "Measured on {date}",
@@ -3817,6 +3822,7 @@
             "review": "A review",
             "read": "Read a line"
         },
+        "warmUpEnd": "then hold",
         "warmUpTitle": "{climb, plural, =3 {Three notes up and down, then hold} =5 {Five notes up and down, then hold} other {# notes up and down, then hold}}",
         "warmUpHint": "Sing \"ah\" for the scale and \"oo\" for the long note. Each round starts a half step higher.",
         "readHint": "Look first, then sing it cold: it's new every time, at the level you've reached in Sight-singing.",
@@ -4310,6 +4316,7 @@
         },
         "tempo": {
             "title": "Tempo and feel",
+            "titleEnd": "and feel",
             "hintSing": "You'll sing to a click at this speed. Pick something comfortable: slower is easier to sing in time.",
             "hintWrite": "How fast the song goes, and how its beats are grouped.",
             "bpm": "Beats a minute",
@@ -5982,6 +5989,7 @@
         "tryAnother": "Try another note",
         "foundEyebrow": "Found it",
         "foundTitle": "That's your note.",
+        "foundEnd": "your note.",
         "foundLine": "We'll build your exercises around {note}. You can change it any time.",
         "yourNote": "your note",
         "hear": "Hear {note}",
@@ -5996,6 +6004,7 @@
         "keys": {
             "line": "Here's where it sits on the keyboard: {name}, {where}.",
             "middleC": "Here's where it sits on the keyboard: middle C itself.",
+            "middleCLabel": "middle C",
             "name": "{pc, plural, =0 {a C} =1 {a C-sharp} =2 {a D} =3 {an E-flat} =4 {an E} =5 {an F} =6 {an F-sharp} =7 {a G} =8 {an A-flat} =9 {an A} =10 {a B-flat} other {a B}}",
             "below": "{band, plural, =1 {just below middle C} =2 {about half an octave below middle C} =3 {almost an octave below middle C} =4 {an octave below middle C} =5 {just over an octave below middle C} =6 {about an octave and a half below middle C} =7 {almost two octaves below middle C} other {two octaves or more below middle C}}",
             "above": "{band, plural, =1 {just above middle C} =2 {about half an octave above middle C} =3 {almost an octave above middle C} =4 {an octave above middle C} =5 {just over an octave above middle C} =6 {about an octave and a half above middle C} =7 {almost two octaves above middle C} other {two octaves or more above middle C}}"
@@ -7014,7 +7023,8 @@
             "sending": "Sending your recording...",
             "again": "Sing again",
             "failed": "Your recording didn't send. Try again.",
-            "readyNow": "Your choir is ready"
+            "readyNow": "Your choir is ready",
+            "readyNowEnd": "is ready"
         },
         "review": {
             "eyebrow": "{song} · {n, plural, one {1 line} other {# lines}}",

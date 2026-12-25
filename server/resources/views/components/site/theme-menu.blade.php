@@ -4,7 +4,7 @@
      light and dark pages with its accent, named as the app names the pair. --}}
 @props(['id' => 'theme-menu'])
 @php($word = static fn (string $key): string => \App\Support\Site\AppWords::get($key))
-@php($swatches = ['warm' => ['#faf5ee', '#17120f', '#b2357a'], 'stage' => ['#f0f0f0', '#000000', '#ff79da'], 'midnight' => ['#f1f5fb', '#0d1220', '#6cc4ff'], 'graphite' => ['#f3f3f1', '#151617', '#c99bff']])
+@php($swatches = ['warm' => ['#faf5ee', '#17120f', '#5a3ec8'], 'stage' => ['#f0f0f0', '#000000', '#b3a5ff'], 'midnight' => ['#f1f5fb', '#0d1220', '#6cc4ff'], 'graphite' => ['#f3f3f1', '#151617', '#c99bff']])
 <div class="s-tmenu">
     <button type="button" class="s-iconbtn" data-theme-menu-button aria-expanded="false" aria-controls="{{ $id }}" aria-label="{{ $word('appearance.theme') }}"><span class="s-light-only"><x-site.icon name="moon" size="18" /></span><span class="s-dark-only"><x-site.icon name="sun" size="18" /></span></button>
     <div id="{{ $id }}" class="s-tmenu-panel" data-theme-menu hidden role="group" aria-label="{{ $word('appearance.theme') }}">

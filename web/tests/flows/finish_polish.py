@@ -1,7 +1,7 @@
 """Four of the finish-line audit's screen items (docs/web-finish-audit-2026-11-13.md), fixed by frontend2:
 - Ideas: each part wears its song colour (soprano, alto, tenor, bass as a song's first four), and a card says its way in.
 - Your voice: with no range yet the keyboard takes the width, with no empty column at its left; the history has a scale
-  (0, 50 and 100%), the first and last dates and a dot for each score.
+  (three marks up to 100%), the first and last dates and a dot for each score.
 - Learn: the weekly goal is three numbers under "Days a week" that never wrap, and the reminder is a real button; a
   course's units count lessons in both skins (game mode adds its stars after).
 - A course with its own safety note says the care line once, the teacher line in the note's box.
@@ -40,8 +40,9 @@ def journey(f):
         gap = f.js("(() => { const svg = document.querySelector('svg[role=img][viewBox^=\"0 0 \"][aria-label]'); const box = svg.parentElement.parentElement.getBoundingClientRect(); return Math.round(svg.getBoundingClientRect().left - box.left); })()")
         assert gap <= 2, f"the keyboard starts {gap} px in, with no range"
     # One check, as the chart redraws when the takes load.
-    scale = "(() => { const l = [...document.querySelectorAll('[data-history-chart] text')].map((x) => x.textContent.trim()); return ['0%', '50%', '100%'].every((p) => l.includes(p)); })()"
-    f.wait(scale, what="the history's scale (0, 50 and 100%)")
+    # Three marks an even step apart, up to 100%: from 60% where every score is over it, else from just under the lowest (js/views/voice.js, HistoryChart).
+    scale = "(() => { const l = [...document.querySelectorAll('[data-history-chart] g:not(.pa-chart-tag) > text')].map((x) => x.textContent.trim()).filter((x) => /^\\d+%$/.test(x)).map((x) => parseInt(x)).sort((a, b) => a - b); return l.length === 3 && l[2] === 100 && l[0] <= 60 && l[1] * 2 === l[0] + 100; })()"
+    f.wait(scale, what="the history's scale (three marks, 100% the highest)")
     assert f.js("document.querySelectorAll('[data-history-chart] circle').length") >= 1, "a dot for each score"
     f.run("document.querySelector('[data-history-chart]').scrollIntoView({ block: 'center' })")
     f.shot("voice")

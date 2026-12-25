@@ -1,12 +1,18 @@
 // Colours in the chosen theme (docs/decisions.md, "themes"). A part keeps its colour as its place in
 // the eight (stored as today's hex, PART_COLORS, so projects and the account stay as they are); each
 // theme paints that place in its own shade (css/themes.css). `paint` gives the shade showing now, for
-// a style or a canvas; `partVar` the CSS variable, which follows a theme change by itself. No Vue
-// here: the server's pages use it too.
+// a style or a canvas. No Vue here: the server's pages use it too; the app says how its views follow a
+// change of look (`onRead`, given by stores/appearance.js).
 
 const PART_COLORS = ['#f2a06b', '#c9b456', '#93c26e', '#4ccfb0', '#3ec5e2', '#7db0f7', '#b9a3f5', '#e58fcb'];
 const cache = new Map();
 let cachedFor = null;
+let read = null;
+
+/** Called at each reading of a color, so a view that painted with one is drawn again when the look changes while it's open. */
+export const onRead = (fn) => {
+    read = fn;
+};
 
 /**
  * The place (0 to 7) of a part colour: a stored one (today's hex), or one the theme showing has
@@ -22,6 +28,7 @@ export function partIndex(color) {
 
 /** A token's value in the theme showing (e.g. 'record', 'part-3'). */
 export function token(name, fallback = '') {
+    read?.();
     const theme = document.documentElement.dataset.theme ?? '';
     if (theme !== cachedFor) {
         cache.clear();
