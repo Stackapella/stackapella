@@ -25,7 +25,6 @@ import { account } from '../stores/account.js';
 import { GIFT_INTENT, giftKind } from '../gift-kind.js';
 import { PLAY_INTENT, playAlongOffered, playerChords, playing, setPlay, suggestCapo } from '../play-along.js';
 import { chordName } from '../notes.js';
-import { sk } from '../skin.js';
 
 // I play's choices on the song sheet's Play along (the same four as Settings).
 const PLAY_CHOICES = [{ id: 'guitar', label: tk('settings.play.guitar') }, { id: 'ukulele', label: tk('settings.play.ukulele') }, { id: 'baritone', label: tk('settings.play.baritone') }, { id: null, label: tk('settings.play.none') }];
@@ -229,11 +228,11 @@ export const ProjectDialog = {
 export const PlayedDialog = {
     components: { Modal },
     emits: ['answer', 'close'],
-    setup: () => ({ primary, secondary, sk }),
+    setup: () => ({ primary, secondary }),
     template: `
         <Modal :title="t('sing.play.whileTitle')" @close="$emit('close')">
             <div class="space-y-5" data-played-ask>
-                <p class="text-cream">{{ sk('sing.play.whileBodySerious', 'sing.play.whileBody') }}</p>
+                <p class="text-cream">{{ t('sing.play.whileBodySerious') }}</p>
                 <div class="grid grid-cols-2 gap-3">
                     <button type="button" :class="secondary" data-played-no @click="$emit('answer', false)">{{ t('sing.play.whileNo') }}</button>
                     <button type="button" :class="primary" data-autofocus data-played-yes @click="$emit('answer', true)">{{ t('sing.play.whileYes') }}</button>

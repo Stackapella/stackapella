@@ -1,7 +1,7 @@
 """The lesson complete screen (Hillel's design, 2026-12-07; js/components/lesson-complete.js): a lesson mid-unit, a unit's
 end and a course's end each say which is complete, with the unit's lessons ticked, Sing again on this one's row, and what's
 next with the one primary (in view on a phone without a scroll), Back to the course and, when it's due, one Share. The beginner
-course's first unit has it since the launch (js/results.js FIRST_UNIT_NEW_END). Both skins.
+course's first unit has it since the launch (js/results.js FIRST_UNIT_NEW_END).
 """
 import json
 import sys
@@ -31,20 +31,19 @@ def lesson_end(f, course, unit, lesson, before=None, percent=82, stars=2, share=
         for (const k of Object.keys(sessionStorage)) if (/share|offer/i.test(k) && !/mock/i.test(k)) sessionStorage.removeItem(k);
         (await import('/js/router.js')).navigate('/learn/{lesson_id}');""")
     f.wait(f"location.pathname === '/learn/{lesson_id}' && !!{FIND}?.proxy.entry", what="the lesson")
-    f.wait("!document.querySelector('[data-game-title]')", timeout=12, what="the title card gone")
     keep = f"learning.progress.courses[{course!r}].lessons" if course else "learning.progress.lessons"
-    f.run(f"""const {{ learning }} = await import('/js/stores/learning.js'); const {{ endLine, levelWord }} = await import('/js/results.js'); const {{ levelFor }} = await import('/js/course.js');
+    f.run(f"""const {{ learning }} = await import('/js/stores/learning.js'); const {{ levelWord }} = await import('/js/results.js'); const {{ levelFor }} = await import('/js/course.js');
         const view = {FIND}.proxy; const unit = view.entry.unit;
         {keep}[{lesson_id!r}] = {{ stars: {stars}, bestPercent: {percent or 'null'}, at: Date.now() }};
         {"view.result = { percent: 82, chart: { dots: [{ at: 0, midi: 60, in: true }, { at: 0.1, midi: 60, in: true }], target: [{ start: 0, end: 2, pitch: 60 }], cents: 50, lit: 4, hold: 3 } };" if share else ''}
-        view.done = {{ stars: {stars}, xp: 30, percent: {'null' if percent is None else percent}, word: levelWord({stars}, {percent or 100}), line: endLine({{ stars: {stars}, before: 0, scored: true }}), label: null, tip: null, first: true, fresh: true, streak: 3, streakNew: false, place: unit.lessons.findIndex((l) => l.id === {lesson_id!r}) + 1, total: unit.lessons.length, unit: view.entry.unitIndex + 1, sharpened: false, levelledUp: false, level: levelFor(340) }};""")
+        view.done = {{ stars: {stars}, xp: 30, percent: {'null' if percent is None else percent}, word: levelWord({stars}, {percent or 100}), label: null, tip: null, first: true, fresh: true, place: unit.lessons.findIndex((l) => l.id === {lesson_id!r}) + 1, total: unit.lessons.length, unit: view.entry.unitIndex + 1, sharpened: false, levelledUp: false, level: levelFor(340) }};""")
     f.wait("document.querySelector('[data-lesson-end]')", what="the lesson's end")
     f.run("window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 2200))")
     return lesson_id
 
 
 def start_unit(f):
-    return t(f, "game.startStage" if f.skin == "game" else "results.startUnit")
+    return t(f, "results.startUnit")
 
 
 def one_screen(f, label, kind, primary, ticked):

@@ -2,7 +2,7 @@
 guest's Home is as it was (no came-for slot, "no account needed" said); a member's own row moves above the course, which
 goes to its compact form: a rehearsal plan, a choir part given in a group, or the song a song link brought them to and
 they kept; the Install card sits below a member's own songs; and a member who hasn't started the course is never told
-"no account needed". Both skins (FLOW_SKINS=game,serious), phone and desktop.
+"no account needed". Phone and desktop.
 """
 import json
 import os

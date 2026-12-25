@@ -340,6 +340,7 @@ async function stateful(operation, params, body, cases, query = {}) {
     const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     // Today's challenge is today's (the example's date is fixed, 2026-10-30): the app counts a challenge sung only on the day
     // it was started (daily-pick.js dailyFor), so a past date would never count (daily_challenge, 2026-11-28).
+    if (operation === 'boards.scores.remove') return respond(204, null); // Take it off
     if (operation === 'boards.daily.show' && !scenarios().some((s) => s.startsWith('boards.daily.show'))) {
         const { data } = await example('boards.daily.show.200.json');
         const today = new Date().toISOString().slice(0, 10);

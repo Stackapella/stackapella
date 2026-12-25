@@ -1,6 +1,6 @@
 // A course exercise (docs/vocal-coaching-plan.md, "A lesson", "The play-along screen"): the notes
 // play (with a drone or chords underneath if it has them), then it's your turn; each note lights
-// up in your colour while you're on it, never red, with "Nice!" or "Perfect!" and a combo of notes
+// up in your colour while you're on it, never red, and counts notes
 // in a row; then it's scored by the shared scorer, on pitch (an exercise's timing isn't judged).
 // Trying, it's Wait for me (js/waitforme.js): each note plays and holds until you find it, then the
 // next is placed on the audio clock. Everything that sounds is scheduled on the audio clock by the
@@ -29,17 +29,14 @@ import { LISTEN_CLARITY } from '../listen.js';
 import { HeadphonesDialog } from './dialogs.js';
 import { KeyControl } from './key-control.js';
 import { local, session as tabStorage } from '../storage.js';
-import { game } from '../skin.js';
-import { courseRules, effect } from '../game/effects.js';
-import { PopupSlot } from '../game/hud.js';
-import { BONUS_FROM, bonusRate, bonusRoom, comboMilestone, popupQueue, rateRaised } from '../game/popups.js';
-import { heardFrame, HINT_AFTER, HOLD_TO_LIGHT, praise, startWaiting } from '../waitforme.js';
+import { courseRules } from '../game/effects.js';
+import { BONUS_FROM, bonusRate } from '../game/combo.js';
+import { heardFrame, HINT_AFTER, HOLD_TO_LIGHT, startWaiting } from '../waitforme.js';
 import { counted, learning } from '../stores/learning.js';
 import { heardTake, PLAY_SCORERS, rhythmOptions, withRhythm } from '../lesson-scores.js';
 import { keepFirstTake } from './then-and-now.js';
 import { GEM } from '../gem-spec.js';
 import { ReadStave } from '../lesson-steps.js'; // loaded when a staff step needs it
-import { chipCountIn } from '../game/modules.js';
 import { styleBend } from '../style-scores.js';
 import { underMix } from '../under-mix.js';
 import { compareLines, openChoices, pitchAt, pulls, resolveChoices, speciesChecks } from '../harmony.js';
@@ -52,12 +49,9 @@ const TURN_SUNG = 'stackapella.turnSung'; // this device has sung a turn: the li
 // With turns on a phone, the room the lane leaves under it: the row under it, the one button with its words and the
 // line under them, and the footer (the lane takes the rest, so they're never under the footer).
 const TURN_BELOW = 355;
-const TURN_BELOW_GAME = 370;
 const BREATH = 1.2; // seconds from the tap to their turn, at least
 const PHASE = { listen: tk('course.phase.listen'), turn: tk('course.phase.turn'), wait: tk('course.phase.wait') };
-const PRAISE = { nice: tk('course.praise.nice'), perfect: tk('course.praise.perfect') };
 const HELD_BEATS = 24; // a note in Wait for me holds this long, at most (with headphones)
-const COMBO_SHOWN = 3; // the combo shows from this many in a row
 const WEAK_TAKE = 70; // a take under this percent (or unheard) is weak: after two, Sing it with the guide
 const MIN_BEAT_PX = 48; // a beat is never narrower: a brick stays its note's length
 const LABELLED_BEAT_PX = 22; // a labelled lane's beat (the warm-up's pattern), scrolling past this
@@ -284,7 +278,7 @@ export function scorePlayTake({ track: heard, laid, exercise, beatSeconds, stric
 }
 
 export const Exercise = {
-    components: { Gems, Icon, HeadphonesDialog, KeyControl, PopupSlot, ReadStave, RingMeter },
+    components: { Gems, Icon, HeadphonesDialog, KeyControl, ReadStave, RingMeter },
     props: {
         exercise: { type: Object, required: true },
         base: { type: Number, required: true }, // the learner's comfortable note (MIDI)
@@ -327,7 +321,7 @@ export const Exercise = {
     // practised: the seconds of a run with the mic, for the weekly goal.
     emits: ['done', 'practised', 'lower', 'higher', 'lit', 'stage'], // stage: with turns, whose turn it is now
     // stage, with turns: 'idle' (nothing heard yet), 'listen', 'ready' (heard), 'sing' or 'done'; matched: the notes the score says were.
-    data: () => ({ laneTop: 0, stage: 'idle', matched: null, ticked: new Set(), unheard: false, firstGo: local.get(TURN_SUNG) !== '1', width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, cheer: null, combo: 0, bonus: 0, hud: popupQueue(), chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
+    data: () => ({ laneTop: 0, stage: 'idle', matched: null, ticked: new Set(), unheard: false, firstGo: local.get(TURN_SUNG) !== '1', width: 0, running: false, starting: false, scoring: false, position: 0, live: null, bead: null, lit: new Set(), hitAt: {}, waitFoundAll: false, error: null, asking: false, speaker: listening() === 'speaker', waiting: null, combo: 0, bonus: 0, chosen: {}, revealed: false, weakTakes: 0, withGuide: false, lead: 0, heardFirst: false, hearing: false, ring: null }),
     template: `
         <div :class="turns ? 'flex flex-col gap-3.5 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_340px] min-[900px]:grid-rows-[1fr_1.4fr_auto] min-[900px]:gap-x-12' : 'space-y-4'" :data-turns="turns ? turnStage : null">
             <!-- With turns, from a wide screen: the lane takes the width, whose turn it is and the button beside it (Hillel: "extrapolate for desktop"). -->
@@ -397,7 +391,6 @@ export const Exercise = {
                 <!-- More of the exercise to the right (it scrolls into view as it plays): the edge fades, so nothing looks cut off. -->
                 <span v-if="moreRight" class="pointer-events-none absolute inset-y-0 end-0 w-20" style="background: linear-gradient(to left, var(--color-ink) 15%, transparent)" aria-hidden="true" data-lane-more></span>
                 <div v-if="running" class="lane-beam absolute inset-y-0 w-[3px] -translate-x-1/2" :style="{ left: x(beatNow) + 'px', '--beam': turns || phaseKey === 'listen' ? 'var(--color-cream)' : color }"></div>
-                <span v-if="cheer" :key="cheer.at" class="pointer-events-none absolute -translate-x-1/2 rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-ink" :class="cheer.still ? '' : 'cheer-pop'" :style="{ left: cheer.x + 'px', top: cheer.y + 'px' }">{{ t(PRAISE[cheer.word]) }}</span>
                 <div v-if="running && bead && !coldTurn" class="voice-bead absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: x(beatNow) + 'px', top: y(liveShown) + 'px', '--bead': color, ...bead.style }"></div>
             </div>
             <!-- Tune the chord (exercise.tuning, ux-spec 5.10c): a held chord note against its pure tuning, a view only, never scored; hidden through a speaker -->
@@ -406,12 +399,6 @@ export const Exercise = {
             <p v-if="mode !== 'try'" class="text-center text-sm font-semibold" :style="{ color: phaseKey === 'listen' ? null : color }" :class="[phaseKey === 'listen' ? 'text-muted' : '', turns || (bare && !running && !scoring) ? 'sr-only' : 'min-h-6']" aria-live="polite" data-lane-status>{{ running ? (restLabel && beatNow < restBeats ? restLabel : t(PHASE[phaseKey])) : scoring ? t('course.scoring') : turns && stage === 'ready' ? t('course.turns.ready') : turns && stage === 'done' ? said : '' }}</p>
             <!-- Under the lane, one row: the key, or that it starts from a typical note (views/learn.js). -->
             <div v-if="turns" class="min-[900px]:col-start-1 min-[900px]:row-start-3" :class="running || scoring ? 'invisible' : ''" data-turn-row><KeyControl v-if="musicKey" class="w-full" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" @lower="$emit('lower')" @higher="$emit('higher')" /><slot name="under" /></div>
-            <div v-if="running && combo >= COMBO_SHOWN && game() && courseRules.combo" class="flex items-center justify-center gap-4 text-sm">
-                <span class="whitespace-nowrap rounded-full bg-raised px-3 py-1 font-semibold text-cream" data-combo>{{ t('course.combo', { count: combo }) }}</span>
-                <span v-if="earnsBonus && bonusRate(combo) >= 2" class="ge-rate whitespace-nowrap" data-bonus-rate><span aria-hidden="true">{{ t('game.popup.rateChip', { count: bonusRate(combo) }) }}</span><span class="sr-only">{{ t('game.popup.rateChipLabel', { count: bonusRate(combo) }) }}</span></span>
-                <!-- Game mode's bonus pop-ups beside the combo, never on the lane (docs/game-elements-plan.md) -->
-                <PopupSlot v-if="effect('popups')" :queue="hud" />
-            </div>
             <div v-if="running && waiting" class="flex flex-wrap justify-center gap-3">
                 <button v-if="waiting.searching > 2 * HINT_AFTER" type="button" class="btn-ghost btn-sm" @click="skipNote">{{ t('course.skipNote') }}</button>
             </div>
@@ -447,7 +434,7 @@ export const Exercise = {
                 <p v-if="withGuide && running" class="text-sm text-muted" role="status">{{ t('course.withGuideNote') }}</p>
             </div>
         </div>`,
-    setup: () => ({ formatNumber, PHASE, PRAISE, COMBO_SHOWN, HINT_AFTER, gemInk, game, effect, bonusRate, courseRules }),
+    setup: () => ({ formatNumber, PHASE, HINT_AFTER, gemInk }),
     computed: {
         /** What the live reading listens for: a whistle's range (pitchtrack.js WHISTLE_RANGE), else a voice's, at the lane's bar. */
         liveRange: (vm) => ({ ...(vm.exercise.whistle ? WHISTLE_RANGE : {}), minClarity: LISTEN_CLARITY }),
@@ -592,7 +579,7 @@ export const Exercise = {
         },
         low: (vm) => vm.camFrame.centre - vm.camFrame.span / 2,
         high: (vm) => vm.camFrame.centre + vm.camFrame.span / 2,
-        height: (vm) => (vm.turns ? (vm.width >= 560 ? Math.max(300, Math.min(460, Math.round(innerHeight * 0.46))) : Math.max(game() ? 96 : 112, Math.min(270, innerHeight - (vm.laneTop || (game() ? 260 : 200)) - (game() ? TURN_BELOW_GAME : TURN_BELOW)))) : Math.round(Math.min(300, Math.max(200, vm.camFrame.span * 26)))),
+        height: (vm) => (vm.turns ? (vm.width >= 560 ? Math.max(300, Math.min(460, Math.round(innerHeight * 0.46))) : Math.max(112, Math.min(270, innerHeight - (vm.laneTop || 200) - TURN_BELOW))) : Math.round(Math.min(300, Math.max(200, vm.camFrame.span * 26)))),
         rowH: (vm) => (vm.height - 2 * vm.pad) / vm.camFrame.span,
         /** Room above and below the rows (labelled: half a brick, so none is cut off), and before them (the names). */
         pad: (vm) => (vm.labelled ? 26 : 8),
@@ -918,29 +905,15 @@ export const Exercise = {
         markHit(i) {
             this.hitAt = { ...this.hitAt, [i]: performance.now() };
         },
-        /** "Nice!" or "Perfect!" over a note just found (still, with reduced motion). */
         /**
-         * The combo bonus (docs/game-elements-plan.md; the coordinator's rule; docs/game-feel-plan.md): each
-         * note lit while a run of 10 or more holds adds the bonus's rate in XP to this exercise's award (1,
-         * then 2 from 20 in a row and 3 from 30), in either skin (XP is the same in both); game mode's
-         * pop-ups say "10 in a row!", "Bonus x2!" as the rate goes up, and "Combo bonus +N". `at`: seconds in.
+         * The bonus for notes in a row (docs/game-elements-plan.md; docs/game-feel-plan.md): each note lit while a run of 10
+         * or more holds adds its rate in XP to this exercise's award (1, then 2 from 20 in a row and 3 from 30). Nothing is said
+         * while singing (docs/one-look-ux.md): the result has the longest run, and the lesson's XP has the bonus inside it.
          */
-        comboStep(at) {
-            const milestone = effect('popups') && comboMilestone(this.combo);
-            // Where the bonus is paid, its rate going up says "Bonus x2!" in the combo's place (20 and 30 in a row).
-            const raised = this.earnsBonus && rateRaised(this.combo);
-            if (milestone) this.hud.offer(raised ? { kind: 'rate', count: bonusRate(this.combo) } : { kind: 'combo', count: this.combo }, at);
+        comboStep() {
             // Only where the bonus is paid (a lesson's own step, `earnsBonus`), never the workout's rounds.
             if (!this.earnsBonus || this.combo < BONUS_FROM) return;
             this.bonus += bonusRate(this.combo);
-            // Said only as far as today's cap still pays it; seen, not announced (its combo was).
-            const shown = Math.min(this.bonus, bonusRoom(learning.progress));
-            if (milestone && shown > 0) this.hud.offer({ kind: 'bonus', count: shown, quiet: true }, at);
-        },
-        cheerAt(i, cents) {
-            if (!game()) return; // praise is game mode's (docs/skins-plan.md); the lit note says it
-            const n = this.shown[i];
-            this.cheer = { at: performance.now(), word: praise(cents), x: this.x(n.beat + n.length / 2), y: Math.max(0, this.y(n.pitch) - 30), still: reducedMotion() };
         },
         // ---- Wait for me: one note at a time, each placed on the audio clock when the last is found ----
         /** Give me my note (`giveNote` on a step sung on your own): the note now or next, quietly, once, over the take; it never costs stars. */
@@ -1019,15 +992,15 @@ export const Exercise = {
         },
         /**
          * Two lines, measured (js/harmony.js): the notes you were pulled onto a partner's (only when
-         * you could hear them: never on a speaker), the line you chose, its checklist against the
-         * first partner, and your longest run of notes on pitch.
+         * you could hear them: never on a speaker), the line you chose, and its checklist against the
+         * first partner.
          */
-        harmonyOf(track, target, ownLine) {
+        harmonyOf(track, target) {
             const partners = (this.laid.partners ?? []).map((line) => line.notes);
             const chose = target.some((n) => n.choices);
             if (!partners.length && !chose) return null;
             const pulled = partners.length && !this.speaker ? pulls(track, target, partners, { beatSeconds: this.beatSeconds, cents: STRICTNESS[this.strictness] ?? STRICTNESS.relaxed }) : null;
-            const result = { pulls: pulled, ownLine, withPartners: partners.length > 0, heardPartners: partners.length > 0 && !this.speaker };
+            const result = { pulls: pulled, withPartners: partners.length > 0, heardPartners: partners.length > 0 && !this.speaker };
             if (chose && partners.length) {
                 const line = target.map((n) => n.pitch);
                 const cantus = target.map((n) => pitchAt(partners[0], n.beat + n.length / 2));
@@ -1073,10 +1046,9 @@ export const Exercise = {
                     const found = state.found.at(-1);
                     this.lit = new Set([...this.lit, found.index]);
                     this.markHit(found.index);
-                    this.cheerAt(found.index, found.cents);
                     this.combo = state.combo;
                     this.bestCombo = Math.max(this.bestCombo ?? 0, this.combo);
-                    this.comboStep((performance.now() - this.startedAt) / 1000);
+                    this.comboStep();
                 }
                 this.waiting = state;
                 if (event === 'done') {
@@ -1113,10 +1085,8 @@ export const Exercise = {
             if (this.turns && guided && !this.onBeat) only = 'sing';
             hush(); // a clip still playing above
             this.error = null;
-            this.cheer = null;
             this.combo = 0;
             this.bonus = 0;
-            this.hud.clear(0);
             this.withGuide = false;
             // Wait for me (try) is never asked: unanswered, it goes as through a speaker, each note playing
             // and then quiet while you sing, which suits any setup (onboarding review 2, 8: lesson 2 asked
@@ -1212,7 +1182,7 @@ export const Exercise = {
             const time = String(this.exercise.staff?.time ?? '4/4').split('/').map(Number);
             const beatsPerBar = time[1] === 8 ? time[0] / 3 : time[0];
             // Your turn on its own starts a breath after the tap.
-            engine.play({ fromSeconds: from, bpm, record, latencyFrames: latencyNow(), leadSeconds: leadSeconds() + (only === 'sing' ? Math.max(BREATH, this.beatSeconds) : look), countInBeats: only === 'sing' ? 0 : this.countBeats, countInSounds: this.countBeats && only !== 'sing' ? chipCountIn() : null, beatsPerBar });
+            engine.play({ fromSeconds: from, bpm, record, latencyFrames: latencyNow(), leadSeconds: leadSeconds() + (only === 'sing' ? Math.max(BREATH, this.beatSeconds) : look), countInBeats: only === 'sing' ? 0 : this.countBeats, beatsPerBar });
             const cents = STRICTNESS[this.strictness] ?? STRICTNESS.relaxed;
             const firstTarget = this.shown.length - target.length;
             const counted = new Set(); // the target notes already gone by
@@ -1221,7 +1191,6 @@ export const Exercise = {
                 if (position === null) return;
                 this.position = Math.max(from, position);
                 this.lead = only !== 'sing' && position < 0 ? -position : 0; // the look before a reading line starts
-                this.hud.tick(this.position);
                 if (this.position >= until * this.beatSeconds) {
                     this.stop();
                     return;
@@ -1249,8 +1218,7 @@ export const Exercise = {
                     this.markHit(firstTarget + at);
                     this.combo++;
                     this.bestCombo = Math.max(this.bestCombo ?? 0, this.combo);
-                    this.comboStep(this.position);
-                    this.cheerAt(firstTarget + at, (this.live - landed) * 100);
+                    this.comboStep();
                 }
                 // A note gone by without lighting starts the combo again, quietly.
                 target.forEach((n, k) => {
@@ -1384,7 +1352,7 @@ export const Exercise = {
                     .then(() => counted('bestCombo', { best: this.bestCombo ?? 0 }))
                     .catch((error) => console.error('Not counted', error));
             }
-            const ownLine = this.bestCombo ?? 0;
+            const inRow = this.bestCombo ?? 0;
             this.bestCombo = 0;
             let take = null;
             try {
@@ -1435,7 +1403,7 @@ export const Exercise = {
                 this.heardFirst = false;
                 // The percent itself is held under the top score, so the number and the score agree in both skins.
                 const shownPercent = heardFirst && percent !== null ? Math.min(percent, HEARD_FIRST_MOST) : percent;
-                this.$emit('done', { maxStars: heardFirst ? 2 : null, heardFirst, offerGuide: this.weakTakes >= 2, percent: shownPercent, heard: sounded, turnFrom: this.laid.turnFrom, word: score.word, tips: sounded !== null ? [] : own?.tip ? [own.tip, ...(score.tips ?? [])] : score.tips ?? [], insights: score.insights ?? [], tendency: score.tendency ?? null, entryMs: score.entryMs ?? null, timingPercent: score.timingPercent ?? null, comboBonus: this.bonus, sung, chart, vibrato, harmony: this.harmonyOf(track, notes, ownLine), take: { samples: take.samples, sampleRate: take.sampleRate }, personal: own?.personal ?? null, line: own?.line ?? timed?.line ?? null, label: own?.label ?? timed?.label ?? null, minStars, foldSaid: sayFoldOnce(whistled) });
+                this.$emit('done', { maxStars: heardFirst ? 2 : null, heardFirst, offerGuide: this.weakTakes >= 2, percent: shownPercent, heard: sounded, turnFrom: this.laid.turnFrom, word: score.word, tips: sounded !== null ? [] : own?.tip ? [own.tip, ...(score.tips ?? [])] : score.tips ?? [], insights: score.insights ?? [], tendency: score.tendency ?? null, entryMs: score.entryMs ?? null, timingPercent: score.timingPercent ?? null, comboBonus: this.bonus, inRow: courseRules.combo ? inRow : 0, sung, chart, vibrato, harmony: this.harmonyOf(track, notes), take: { samples: take.samples, sampleRate: take.sampleRate }, personal: own?.personal ?? null, line: own?.line ?? timed?.line ?? null, label: own?.label ?? timed?.label ?? null, minStars, foldSaid: sayFoldOnce(whistled) });
             } catch (error) {
                 console.error('Scoring failed', error);
                 this.$emit('done', { percent: null, sung });

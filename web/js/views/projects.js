@@ -42,15 +42,13 @@ import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, Week
 import { HomeExplore } from '../components/home-explore.js';
 import { onePathOn } from '../one-path-on.js';
 import { YourChoir, directed } from '../components/director-choir.js';
-import { PlayerChip } from '../game/title-screen.js';
-import { dailyState, lazyComponent, loadDaily } from '../game/modules.js';
 
-const DailyTag = lazyComponent('daily', 'DailyTag'); // game mode's only: loaded with game mode
-import { effect } from '../game/effects.js';
+
 import { dailyOpen, loadPick } from '../daily-pick.js';
-import { game } from '../skin.js';
 import { inFirstWeek } from '../components/voice-care.js';
 import { InstallCard } from '../components/install.js';
+import { ArcadeRetired } from '../components/new-here.js';
+import { retiredDue } from '../new-here.js';
 import { signUpFor } from '../components/account-wall.js';
 import { betaStatus } from '../beta-status.js';
 import { Notice, StatusChip } from '../components/form.js';
@@ -131,9 +129,9 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { FlyCard, WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, PlayerChip, DailyTag, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
-    setup: () => ({ saysKey, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale, effect, dailyState }),
-    data: () => ({ choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
+    components: { ArcadeRetired, FlyCard, WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
+    setup: () => ({ saysKey, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale }),
+    data: () => ({ retired: retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
         <div class="min-h-dvh">
             <!-- The app's top bar on the site header's grid (app-wrap app-top): the logo where the site's is. -->
@@ -150,7 +148,6 @@ export const ProjectsView = {
                     <span v-else class="bubble bubble-sm grid size-8 place-items-center text-[11px] font-bold" aria-hidden="true" data-avatar>{{ initials }}</span>
                     <span class="hidden max-w-32 truncate sm:inline" translate="no">{{ account.me.name }}</span>
                     <!-- Game mode's title screen: you are P1, at your level (docs/game-elements-plan.md) -->
-                    <PlayerChip v-if="effect('title') && learning.loaded && courseStarted" />
                     <span v-if="plus" class="chip-accent hidden sm:inline-flex">{{ t('home.plus') }}</span>
                 </a>
                 <!-- Hillel's way into admin: only when the live account.show says this account passed the full admin
@@ -212,6 +209,8 @@ export const ProjectsView = {
                 <!-- The AI choir under the plan where the side slot isn't shown (a phone): part of the plan, never the one card. -->
                 <ChoirPanel v-if="!choirInLead && !choirLate" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
+                <!-- Once, to someone who had game mode on (js/new-here.js), in the asks' place. -->
+                <ArcadeRetired v-if="retired" @seen="retired = false" />
                 <InstallCard v-if="!account.me" home-card="install" :songs="songsOnlyHere" :here="songsHere" />
                 <RemindAsk v-if="firstWeek" home-card="remind" />
                 <FirstWeek home-card="first_week" :songs="songsOnlyHere" />
@@ -249,7 +248,6 @@ export const ProjectsView = {
                                 <a :href="'/groups/' + g.id" class="flex items-center gap-3 py-3" @click.prevent="navigate('/groups/' + g.id)">
                                     <!-- The arcade screen: each choir in a coloured slot with its initial, a look only (P1 is you, in the
                                          header's chip: the UX check, 2026-11-29) -->
-                                    <span v-if="effect('arcade')" class="gs-slot hidden" :data-slot="(i % 4) + 1" aria-hidden="true" data-group-initial>{{ initialOf(g.name) }}</span>
                                     <span class="min-w-0 flex-1 truncate font-semibold text-cream" translate="no">{{ g.name }}</span>
                                     <span class="text-sm text-muted" data-ui="rows-count">{{ t('groups.songCount', { count: g.songs }) }}</span>
                                     <span class="go-corner" aria-hidden="true"></span>
@@ -307,9 +305,8 @@ export const ProjectsView = {
                                 <template v-for="item in songRows" :key="item.key">
                                 <!-- A category's heading, over its songs, while the whole library shows by category. -->
                                 <li v-if="item.heading" class="col-span-full mt-8 first:mt-0" :data-library-heading="item.group"><h3 class="t-group flex items-baseline gap-2.5"><span>{{ t(GROUP_WORDS[item.group] ?? GROUP_WORDS.more) }}</span> <span class="t-group-count">{{ item.count }}</span></h3></li>
-                                <li v-else class="group relative" :class="songsOpen ? '' : 'w-40 shrink-0 snap-start md:w-auto'" data-song-card :data-daily="dailyShown && dailyState().today?.templateId === item.tpl.id ? '' : null">
+                                <li v-else class="group relative" :class="songsOpen ? '' : 'w-40 shrink-0 snap-start md:w-auto'" data-song-card>
                                     <!-- Game mode's daily challenge: today's song card wears its tag (docs/game-elements-plan.md) -->
-                                    <DailyTag v-if="dailyShown && dailyState().today?.templateId === item.tpl.id" :challenge="dailyState().today" />
                                     <button type="button" class="flex w-full flex-col gap-2 rounded-3xl p-1 text-start hover:bg-raised/50" data-ui="cartridge" @click="songTap(item)">
                                         <span class="relative block">
                                             <SongCover :song="item.tpl" :voices="item.tpl.parts.map((p) => p.key)" :seed="seedOf(item.tpl.id)" />
@@ -570,12 +567,8 @@ export const ProjectsView = {
         sheetMusic() {
             return !this.firstWeek && !!(account.me?.staff || account.config?.sheetImport);
         },
-        /** Game mode's daily challenge on its song's card: not in a new singer's first week (Hillel's rule), like voice care. */
         /** Song requests (N7): while the switch is on, and for staff before. */
         requestsOn: () => !!(account.config?.songRequests || account.me?.songRequests || account.me?.staff),
-        dailyShown() {
-            return effect('daily') && !inFirstWeek(); // the song card's tag: past the first week, as before
-        },
         /**
          * A new singer's first week (Hillel: "Yes, hide in week one"): Plus's courses and the free-song
          * meter with Get Plus wait until a song is made, unit 4 is reached, or the week is over.
@@ -742,9 +735,7 @@ export const ProjectsView = {
             // the library's row is four too, so both rows close; with none of your own, New song leads its row of three.
             const n = this.songsMerged && this.yourSongs.length ? 4 : 3;
             // Game mode's daily challenge: today's song is among them (its TODAY tag is the way in), first when it wasn't.
-            const today = this.dailyItem;
             let picks = sorted.slice(0, n);
-            if (today && !picks.includes(today)) picks = [today, ...picks.slice(0, n - 1)];
             // At most one Carol season song (song-news.js), last, when it isn't among them already.
             if (this.news && !picks.includes(this.news.item)) picks = [...picks.slice(0, n - 1), this.news.item];
             return picks;
@@ -753,16 +744,13 @@ export const ProjectsView = {
         ranked() {
             return [...this.allSongs].sort((a, b) => Number(!canStart(a.tpl, this.signedIn)) - Number(!canStart(b.tpl, this.signedIn)) || this.outside(a.tpl) - this.outside(b.tpl) || a.n - b.n);
         },
-        dailyItem() {
-            return effect('daily') ? this.ranked.find((item) => item.tpl.id === dailyState().today?.templateId) ?? null : null;
-        },
         /**
          * The one pick with news (retention plan, idea 5): a carol in carol season (the New tag went, 2026-11-29). Only once the picks show, only for a known range, only a song that fits it and can
-         * be started, and never today's daily song (which wears its own tag).
+         * be started.
          */
         news() {
             if (!this.trimmed || !learning.progress.range) return null;
-            const fits = (tpl) => this.outside(tpl) === 0 && canStart(tpl, this.signedIn) && tpl.id !== this.dailyItem?.tpl.id;
+            const fits = (tpl) => this.outside(tpl) === 0 && canStart(tpl, this.signedIn);
             return newsPick(this.ranked, { fits });
         },
         newsWords() {
@@ -822,14 +810,12 @@ export const ProjectsView = {
         // Plus's choir_first, decided once the account is known (a visit's offer, kept while Home is up); the day's ask is kept
         // for it from here, before Home's other parts are made (Hillel, 2026-12-07: first on a day it's due).
         choirFirstOnHome(Promise.all([loadAccount(), loadAuthConfig()])).then((due) => (this.choirFirst = due));
-        // Today's challenge (docs/daily-challenge-plan.md): game mode's module with its board and stamps, serious mode the
-        // shared pick only (it never loads game mode's modules); in the first week only once it may be offered.
+        // Today's challenge (docs/daily-challenge-plan.md): the pick, with its board's names; in the first week only once it may be offered.
         // Asked once the progress is known: on a cold start Home is made before it loads, and dailyOpen() read too early
         // said no (game_integration against a real server, 2026-11-24: no challenge on Home at all).
         loadLearning().then(() => {
             if (!dailyOpen()) return;
-            if (effect('daily')) loadDaily();
-            else if (!game()) loadPick();
+            loadPick();
         }).catch((error) => console.warn('Today\'s challenge was not asked for', error));
         loadProjects();
         // The storage meter's numbers, on the free plan only (one read; Plus has room to spare).

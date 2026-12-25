@@ -20,6 +20,8 @@ use App\Models\TemplateVersion;
 use App\Models\User;
 use App\Models\UserBlock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -300,6 +302,69 @@ final class BoardsTest extends TestCase
         // A version with no entries here, and new scores on an old version: neither.
         $this->assertMatchesContract($this->getJson('/api/boards/amazing-grace/alto?scope=friends&version=99'), 'boards.show', 404);
         $this->postJson('/api/boards/scores', $this->score(90, ['templateVersion' => $current - 1]))->assertStatus(409);
+    }
+
+    public function test_your_own_score_comes_off_every_board_it_is_on_and_nobody_elses(): void
+    {
+        $ana = $this->person();
+        $ben = $this->person(name: 'Ben Ode');
+        $row = ['template_id' => $this->song->id, 'template_version_id' => $this->song->current_version_id, 'scoring_version' => (int) config('boards.scoring_version'), 'recorded_at' => now(), 'created_at' => now(), 'updated_at' => now()];
+
+        foreach ([$ana, $ben] as $person) {
+            $this->actingAs($person);
+            $this->postJson('/api/boards/scores', $this->score(80))->assertJsonPath('data.counted', true);
+            $this->postJson('/api/boards/scores', $this->score(70, ['partKey' => 'tenor']))->assertJsonPath('data.counted', true);
+            DB::table('daily_scores')->insert([...$row, 'date' => now('UTC')->toDateString(), 'user_id' => $person->id, 'part_key' => 'alto', 'score' => 80]);
+        }
+
+        $url = '/api/boards/amazing-grace/alto/score';
+        $this->actingAs($ana);
+        $this->deleteJson($url)->assertNoContent();
+        $this->deleteJson($url)->assertNoContent(); // nothing there: no error
+
+        $kept = static fn (string $table): array => DB::table($table)->orderBy('user_id')->orderBy('part_key')->get()->map(static fn (object $r): string => ($r->user_id === $ana->id ? 'ana' : 'ben').' '.$r->part_key)->all();
+        $this->assertSame(['ana tenor', 'ben alto', 'ben tenor'], $kept('part_scores'));
+        $this->assertSame(['ana tenor', 'ben alto', 'ben tenor'], $kept('monthly_scores'));
+        $this->assertSame(['ben alto'], $kept('daily_scores'));
+        $this->getJson('/api/boards/amazing-grace/alto?scope=friends')->assertOk()->assertJsonPath('data.you', null);
+
+        // And it can go back on, by another tap.
+        $this->postJson('/api/boards/scores', $this->score(75))->assertJsonPath('data.best', 75)->assertJsonPath('data.improved', true);
+
+        $missing = $this->deleteJson('/api/boards/no-such-song/alto/score');
+        $this->assertMatchesContract($missing, 'boards.scores.remove', 404);
+        $this->deleteJson('/api/boards/amazing-grace/kazoo/score')->assertNotFound();
+        Auth::logout();
+        $this->app['auth']->forgetGuards();
+        $this->deleteJson($url)->assertUnauthorized();
+    }
+
+    public function test_taking_a_reported_score_off_keeps_its_reports_and_an_admins_removal_stands(): void
+    {
+        $ana = $this->person();
+        $this->actingAs($ana);
+        $this->postJson('/api/boards/scores', $this->score(80))->assertOk();
+        $score = PartScore::query()->sole();
+        $this->actingAs($this->person(name: 'Ben Ode'));
+        $this->postJson('/api/reports', ['boardEntryId' => $score->sqid(), 'reason' => 'offensive', 'note' => '', 'website' => ''])->assertSuccessful();
+
+        $this->actingAs($ana);
+        $this->deleteJson('/api/boards/amazing-grace/alto/score')->assertNoContent();
+        $this->assertNotNull($score->refresh()->hidden_at, 'off every board');
+        $this->assertSame(1, Report::query()->where('reportable_id', $score->id)->where('status', Report::OPEN)->count());
+        $this->getJson('/api/boards/amazing-grace/alto?scope=friends')->assertJsonPath('data.you', null);
+
+        // Added again by a tap, a lower one too: on the board, with its report still open.
+        $this->postJson('/api/boards/scores', $this->score(75))->assertJsonPath('data.best', 75)->assertJsonPath('data.improved', true);
+        $this->assertNull($score->refresh()->hidden_at);
+        $this->getJson('/api/boards/amazing-grace/alto?scope=friends')->assertJsonPath('data.you.score', 75)->assertJsonPath('data.you.rank', 1);
+        $this->assertSame(1, Report::query()->where('reportable_id', $score->id)->where('status', Report::OPEN)->count());
+
+        // One an admin took off (its reports settled) stays: taking it off again doesn't delete it.
+        Report::query()->where('reportable_id', $score->id)->update(['status' => Report::UPHELD]);
+        $score->forceFill(['hidden_at' => now()])->save();
+        $this->deleteJson('/api/boards/amazing-grace/alto/score')->assertNoContent();
+        $this->assertModelExists($score);
     }
 
     public function test_a_friend_whose_score_you_beat_hears_it_in_the_bell_once_a_day(): void

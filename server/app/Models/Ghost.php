@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * The pitch line of a singer's best take on a part, for game mode's Sing lane: their own only.
+ * The pitch line of a singer's best take on a part, kept for the Sing lane (not drawn since
+ * 2026-12-24, docs/one-look-ux.md): their own only.
  * `pitches` is little-endian Int16 (MIDI times 100 a frame, 0 for none), `rate` frames a second.
  *
  * @property int $id

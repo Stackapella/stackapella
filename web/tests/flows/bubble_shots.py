@@ -1,7 +1,7 @@
 """Serious mode's bubbles (docs/bubble-circles-plan.md), shot for Hillel's review: the account chip ("HC"), Home's
 lesson path and the course map, with two lessons done, in Warm light and Stage dark at both sizes:
 
-    OUT=~/Code/shots-review/bubbles OUT_DARK=1 FLOW_SKINS=serious PORT=8410 tool/flows.sh bubble_shots
+    OUT=~/Code/shots-review/bubbles OUT_DARK=1 PORT=8410 tool/flows.sh bubble_shots
 """
 import sys
 from pathlib import Path

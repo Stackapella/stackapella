@@ -36,6 +36,3 @@ export const SHARE_FILES = ['/js/public/tools/share-card.js', '/js/result-card.j
 
 /** A part's ink (1 to 4) as the page's theme has it, for a card's colour: readable on the theme's ground. */
 export const partInk = (part) => getComputedStyle(document.documentElement).getPropertyValue(`--color-part-ink-${part}`).trim() || ['#ff9139', '#ffea6b', '#45eca4', '#968dfd'][part - 1];
-
-/** The card's look: the arcade's in game mode, as the theme menu reads the skin. */
-export const arcade = () => document.documentElement.dataset.skin !== 'serious';

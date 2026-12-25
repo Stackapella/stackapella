@@ -85,7 +85,7 @@ def journey(f):
     f.go(f"/p/{tenor}/sing", "document.querySelector('h1')")
     f.run(f"""const s = {SESSION}; s.session.practice.sing = {{ ...(s.session.practice.sing ?? {{}}), way: 'whole' }};
         s.practise(s.session.parts.find((p) => p.templatePartKey === 'tenor')); s.savePractice();""")  # the whole song, as the chooser sets it
-    f.wait("!document.querySelector('[data-way], [data-game-select]')", what="past the chooser")
+    f.wait("!document.querySelector('[data-way]')", what="past the chooser")
     f.click_t("practice.mode.listen")
     f.js(f"{AUDIO}.unlock()")
     f.click_t("studio.play")

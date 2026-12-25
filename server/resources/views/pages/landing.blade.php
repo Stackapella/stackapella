@@ -2,8 +2,7 @@
      design chosen from the candidates of 2026-11-15 ("combine the 3 into one": the song you can play, the showreel's look
      and the page's story).
      Its own document (not the public layout), its own sheet (css/landing.css, every class .lnf-*; the footer is the
-     site's own component, dressed there) and its own script (js/public/landing.js); calm light and dark, and game mode's
-     dress once its sheet is there (css/landing-game.css, the game agent's: linked only in game mode, only if it exists).
+     site's own component, dressed there) and its own script (js/public/landing.js); light and dark.
      The page scrolls like a page (Hillel, 2026-11-23: "when you scroll, you just scroll like a normal page; avoid what we
      have now where only the text scrolls"): the headline, the first lesson and the three ways in, then the showreel's
      four lanes of Amazing Grace once, played in place by the song page's own player (js/public/mixer.js, through its
@@ -21,9 +20,7 @@
      Its data is the site's (App\Support\Pages\LandingStage, Landing). --}}
 @php($song = $stage['title'] ?? '')
 <!DOCTYPE html>
-{{-- On the app's arcade screen in game mode (data-gs), as the public layout marks the home page. --}}
 @php($web = (string) config('app.web_path'))
-@php($gameSheet = is_file($web.'/css/landing-game.css'))
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('meta.dir') }}" data-gs>
 <head>
     <meta charset="utf-8">
@@ -41,27 +38,16 @@
     @if (config('hosts.pass_domain'))
         <meta name="theme-cookie-domain" content="{{ config('hosts.pass_domain') }}">
     @endif
-    @if ($gameSheet)
-        {{-- Game mode's dress, fetched only in game mode (js/theme-boot.js preloads it, js/game-css.js links it right
-             after the page's own sheet), with its fonts (App\Support\Site\GamePreload; calm asks for Figtree). --}}
-        <meta name="game-css" content="{{ \App\Support\Http\StaticVersions::url($web, '/css/landing-game.css') }}">
-        {{-- The calm look's first painting and its headline's face, fetched at once for the light or dark, and the width, it's
-             shown in (GamePreload reads this; css/landing-paper.css shows them). --}}
-        <meta name="calm-first" data-light="/icons/home/morning.avif" data-light-phone="/icons/home/morning-phone.avif" data-dark="/icons/home/evening.avif" data-dark-phone="/icons/home/evening-phone.avif" data-font="/fonts/alegreya-latin-800.woff2">
-        {{ \App\Support\Site\GamePreload::tag() }}
-    @else
-        <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-    @endif
+    {{-- The first painting and its headline's face, fetched at once for the light or dark, and the width, it's shown in
+         (App\Support\Site\GamePreload reads this; css/landing-paper.css shows them). --}}
+    <meta name="calm-first" data-light="/icons/home/morning.avif" data-light-phone="/icons/home/morning-phone.avif" data-dark="/icons/home/evening.avif" data-dark-phone="/icons/home/evening-phone.avif" data-font="/fonts/alegreya-latin-800.woff2">
+    {{ \App\Support\Site\GamePreload::tag() }}
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
-    {{-- css/landing.css and css/landing-paper.css in one, without their comments (App\Support\Site\HomeCss). The second is the calm
-         look, Hillel's painted home of 2026-12-24: paper, torn edges and the valley from morning to night. Every rule of it
-         stops where game mode starts; .lnf-pa is what only this look shows. --}}
+    {{-- css/landing.css and css/landing-paper.css in one, without their comments (App\Support\Site\HomeCss). The second is
+         Hillel's painted home of 2026-12-24: paper, torn edges and the valley from morning to night. --}}
     <link rel="stylesheet" href="{{ \App\Support\Site\HomeCss::url($web, 'home') }}">
-    @if ($gameSheet)
-        <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/game-css.js') }}"></script>
-    @endif
-    {{-- The Game mode switch's own rules, as the site's sheet has them (css/game-toggle.css, the same way). --}}
-    <link rel="stylesheet" href="{{ \App\Support\Site\HomeCss::url($web, 'toggle') }}">
+    {{-- Language and appearance's own rules, as the site's sheet has them (css/look-menu.css, the same way). --}}
+    <link rel="stylesheet" href="{{ \App\Support\Site\HomeCss::url($web, 'look') }}">
 </head>
 <body>
     <a class="lnf-skip" href="#lnf-s0">{{ __('landing.skip') }}</a>
@@ -94,9 +80,6 @@
                 <a href="{{ $toolsUrl }}">{{ __('pages.nav.tools') }}</a>
                 <a href="/pricing">{{ __('pages.nav.pricing') }}</a>
             </nav>
-            {{-- Game mode on or off: the site header's own switch, where it has it (before Language and appearance); on a
-                 phone it's in that pill's menu, as on every page. --}}
-            <x-site.game-toggle size="pill" class="lnf-game" />
             {{-- Language and appearance, the site header's own pill (Hillel, 2026-11-16: "combine the two buttons"). --}}
             <x-site.look-menu class="lnf-look" />
             <a href="{{ $links['app'] }}" class="lnf-open">{{ __('pages.nav.open_app') }}</a>
@@ -123,7 +106,7 @@
                                 <a href="{{ $links['start'] }}" class="lnf-try" data-funnel-start><span><b>{{ __('landing.hero.try') }}</b><small>{{ __('landing.hero.try_short') }}</small></span> <x-site.icon name="arrow" size="18" /></a>
                                 @if ($stage !== null)
                                     {{-- What a press commits to: the song, how many voices, how long. --}}
-                                    <button type="button" class="lnf-play" data-lnf-play><span class="lnf-orb bubble" aria-hidden="true"><span class="lnf-i-play"><x-site.icon name="play" size="22" /></span><span class="lnf-i-stop"><x-site.icon name="stop" size="22" /></span></span><span class="lnf-play-w"><span class="lnf-i-play">@if ($gameSheet)<x-site.skin :game="__('landing.game.play')" :serious="__('landing.play', ['song' => $song])" />@else{{ __('landing.play', ['song' => $song]) }}@endif</span><span class="lnf-i-stop">{{ __('landing.stop') }}</span><small class="lnf-meta">{{ __('landing.play_meta', ['count' => count($stage['lanes']), 'length' => $stage['seconds']]) }}</small><small class="lnf-load" data-lnf-load data-loading="{{ __('landing.loading') }}" data-failed="{{ __('landing.failed') }}"></small></span></button>
+                                    <button type="button" class="lnf-play" data-lnf-play><span class="lnf-orb bubble" aria-hidden="true"><span class="lnf-i-play"><x-site.icon name="play" size="22" /></span><span class="lnf-i-stop"><x-site.icon name="stop" size="22" /></span></span><span class="lnf-play-w"><span class="lnf-i-play">{{ __('landing.play', ['song' => $song]) }}</span><span class="lnf-i-stop">{{ __('landing.stop') }}</span><small class="lnf-meta">{{ __('landing.play_meta', ['count' => count($stage['lanes']), 'length' => $stage['seconds']]) }}</small><small class="lnf-load" data-lnf-load data-loading="{{ __('landing.loading') }}" data-failed="{{ __('landing.failed') }}"></small></span></button>
                                 @endif
                             </div>
                         </div>
@@ -425,9 +408,6 @@
                     <picture class="lnf-pa lnf-night" aria-hidden="true"><source type="image/avif" srcset="/icons/home/night.avif"><img src="/icons/home/night.webp" alt="" width="1440" height="878" loading="lazy" decoding="async"></picture>
                     <i class="lnf-pa lnf-tear lnf-tear-top" aria-hidden="true"></i><i class="lnf-pa lnf-tear lnf-tear-night" aria-hidden="true"></i>
                     <span class="lnf-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    @if ($gameSheet)
-                        <p class="s-kick s-skin-g s-player">{{ __('pages.landing.game.final_kick') }}</p>
-                    @endif
                 </x-site.close-band>
                 {{-- A mudeo arrival's letter (the email's link leads here). --}}
                 @if ($mudeo)

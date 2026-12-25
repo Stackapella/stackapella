@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A singer's best counted score on a part this calendar month (UTC, "YYYY-MM"), for game mode's
+ * A singer's best counted score on a part this calendar month (UTC, "YYYY-MM"), for the
  * monthly board. Kept for this month and last; older months are pruned.
  *
  * @property int $id

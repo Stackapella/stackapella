@@ -4,7 +4,7 @@ teams.private). Without Plus a shared private song stays listed with every take 
 (private_shared), never an error: a friend's song (readOnly 'plus_needed'), your own once shared, someone's song by its
 link (templates.show's plus_required, reason private_shared), turning your song's link on, and joining by an invite. With
 the switch off nothing changes. Once in Spanish too. Against the mock; the switch is turned on in the page after
-auth.config has loaded. FLOW_SKINS=game,serious runs it in both skins.
+auth.config has loaded. runs it in both skins.
 """
 import json
 import sys

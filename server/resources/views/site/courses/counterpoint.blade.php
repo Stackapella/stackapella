@@ -136,7 +136,7 @@
                     <label class="cp-cp2-slider"><span class="cp-cp2-slider-top"><span>{{ $love['streams']['speed'] }}</span><output data-cp-rate-out data-say="{{ $love['streams']['rate'] }}">{{ str_replace(':n', '4', $love['streams']['rate']) }}</output></span><input type="range" min="2" max="12" step="1" value="4" data-cp-rate><span class="cp-cp2-ends" aria-hidden="true"><span>{{ $love['streams']['slow'] }}</span><span>{{ $love['streams']['fast'] }}</span></span></label>
                     <p class="cp-cp2-btns">
                         <button type="button" class="cp-cp2-play" data-cp-run-play data-play="{{ $love['streams']['play'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['streams']['play'] }}</span></button>
-                        <span class="cp-cp2-readout" aria-live="polite" data-cp-streams data-one="{{ $love['streams']['one'] }}" data-two="{{ $love['streams']['two'] }}" data-one-game="{{ $love['streams']['one_game'] }}" data-two-game="{{ $love['streams']['two_game'] }}"><span class="s-skin-g"></span><span class="s-skin-s"></span></span>
+                        <span class="cp-cp2-readout" aria-live="polite" data-cp-streams data-one="{{ $love['streams']['one'] }}" data-two="{{ $love['streams']['two'] }}"></span>
                     </p>
                 </div>
             </div>
@@ -197,7 +197,7 @@
                     <label class="cp-cp2-slider"><span>{{ $love['fusion']['cents'] }} <output data-cp-cents>0</output></span><input type="range" min="-50" max="50" step="1" value="0" data-cp-detune></label>
                     <p class="cp-cp2-btns">
                         <button type="button" class="cp-cp2-play" data-cp-melt-play data-play="{{ $love['fusion']['hold'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['fusion']['hold'] }}</span></button>
-                        <span class="cp-cp2-readout" aria-live="polite" data-cp-melted data-one="{{ $love['fusion']['merged'] }}" data-two="{{ $love['fusion']['apart'] }}" data-one-game="{{ $love['fusion']['merged_game'] }}" data-two-game="{{ $love['fusion']['apart_game'] }}"><span class="s-skin-g"></span><span class="s-skin-s"></span></span>
+                        <span class="cp-cp2-readout" aria-live="polite" data-cp-melted data-one="{{ $love['fusion']['merged'] }}" data-two="{{ $love['fusion']['apart'] }}"></span>
                     </p>
                 </div>
             </div>
@@ -308,7 +308,7 @@
                                 <button type="button" class="cp-cp2-pick cp-cp2-tap" data-cp-tap disabled>{{ $words['tap'] }}</button>
                             </p>
                             <div aria-live="polite">
-                                <p class="cp-cp2-answer cp-cp2-caught" data-cp-caught data-say="{{ $words['result'] }}" data-say-game="{{ $words['result_game'] }}" hidden><span class="s-skin-g"></span><span class="s-skin-s"></span></p>
+                                <p class="cp-cp2-answer cp-cp2-caught" data-cp-caught data-say="{{ $words['result'] }}" hidden></p>
                                 <p class="cp-cp2-small" data-cp-count-note hidden>{{ $words['note'] }}@include('site.courses._cites', ['keys' => ['mp89']])</p>
                             </div>
                         </li>
@@ -358,7 +358,7 @@
                     <p class="cp-cp2-ticks" aria-hidden="true">@foreach (range(1, 6) as $n)<span data-cp-tick="{{ $n }}">{{ $n }}</span>@endforeach</p>
                     <p class="cp-cp2-btns">
                         <button type="button" class="cp-cp2-play" data-cp-seek-play data-play="{{ $love['seek']['play'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['seek']['play'] }}</span></button>
-                        <span class="cp-cp2-readout" aria-live="polite" data-cp-fit data-smooth="{{ $love['seek']['smooth'] }}" data-one="{{ $love['seek']['rub_one'] }}" data-many="{{ $love['seek']['rub_many'] }}" data-smooth-game="{{ $love['seek']['smooth_game'] }}" data-rub-game="{{ $love['seek']['rub_game'] }}" hidden><span class="s-skin-g"></span><span class="s-skin-s"></span></span>
+                        <span class="cp-cp2-readout" aria-live="polite" data-cp-fit data-smooth="{{ $love['seek']['smooth'] }}" data-one="{{ $love['seek']['rub_one'] }}" data-many="{{ $love['seek']['rub_many'] }}" hidden></span>
                     </p>
                 </div>
             </div>

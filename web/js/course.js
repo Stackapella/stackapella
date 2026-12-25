@@ -3,7 +3,6 @@
 // levels, and the weekly goal. Pure functions over the learner's progress, unit-tested in
 // tests/course.test.js; the progress itself is kept by js/stores/learning.js.
 
-import { tk } from './i18n.js';
 import { mergeRehearsals } from './rehearsal-merge.js';
 import { mergeRangeHistory } from './progress-measures.js';
 import { mergeChordAgain } from './chord-again.js';
@@ -167,19 +166,16 @@ export function addXp(progress, event, at = Date.now()) {
     return { gained, progress: { ...progress, xp: { total: progress.xp.total + gained, days: { ...progress.xp.days, [day]: today + gained } } } };
 }
 
-const LEVEL_NAMES = { 1: tk('course.level.1'), 5: tk('course.level.5'), 10: tk('course.level.10'), 15: tk('course.level.15'), 20: tk('course.level.20') };
-
 /** XP needed to reach `level` (level 1 needs none; each level a little more than the last). */
 export function xpForLevel(level) {
     return level <= 1 ? 0 : 50 * (level - 1) * level;
 }
 
-/** The voice level for `total` XP: `{ level, name, into, needed }` (XP into this level, and to the next). */
+/** The level for `total` XP: `{ level, into, needed }` (XP into this level, and to the next). */
 export function levelFor(total) {
     let level = 1;
     while (total >= xpForLevel(level + 1)) level++;
-    const named = Object.keys(LEVEL_NAMES).map(Number).filter((n) => n <= level).at(-1);
-    return { level, name: LEVEL_NAMES[named], into: total - xpForLevel(level), needed: xpForLevel(level + 1) - xpForLevel(level) };
+    return { level, into: total - xpForLevel(level), needed: xpForLevel(level + 1) - xpForLevel(level) };
 }
 
 // ---- The weekly goal ------------------------------------------------------------------------------

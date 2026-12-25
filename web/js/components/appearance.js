@@ -4,35 +4,21 @@
 // button in the accent); and Accent, the palette's own or one of seven, fitted to every theme so it
 // reads (tool/accents.py), recolouring links, highlights and focus. The chosen one is ringed and
 // ticked. Choosing shows at once and never closes the panel, so themes can be compared. A colour not
-// chosen is the mode's own (Stage in dark, Warm in light). At the top of the home it's one Theme
+// chosen is the mode's own (Graphite in dark, Warm in light). At the top of the home it's one Theme
 // button opening the panel (under the button; a sheet on a phone); in Settings' "How it looks" the
 // same panel is inline. For everyone, signed out too.
 
 import { t, tk } from '../i18n.js';
-import { appearance, FAMILIES, game, modeChosen, setAppearance, setGameMode, setSkin, shownColour, shownMode } from '../stores/appearance.js';
-import { enhance } from '../game-toggle.js';
+import { appearance, FAMILIES, modeChosen, setAppearance, shownColour, shownMode } from '../stores/appearance.js';
 import { ACCENT_COLOURS, ACCENT_NAMES, SURFACES } from '../accent-colours.js';
 import { Icon } from './icon.js';
 import { Modal } from './ui.js';
-import { FAMILY_WORDS, GAME_FAMILY_WORDS, MODE_ICONS, familyWords } from './theme-switch.js';
+import { FAMILY_WORDS, MODE_ICONS } from './theme-switch.js';
 
 export { ThemeSwitch } from './theme-switch.js';
 
 const MODES = ['light', 'dark', 'system'];
 const MODE_WORDS = { light: tk('appearance.mode.light'), dark: tk('appearance.mode.dark'), system: tk('appearance.mode.auto') };
-const familySays = () => (game() ? GAME_FAMILY_SAYS : FAMILY_SAYS);
-// Game mode's arcade versions of the themes (the arcade-tokens theme sets in input.css): their names, and the
-// colours their previews show (screen, panel, frame).
-const GAME_FAMILY_SAYS = {
-    stage: { dark: tk('appearance.arcade.stage.darkSays'), light: tk('appearance.arcade.stage.lightSays') },
-    warm: { dark: tk('appearance.arcade.warm.darkSays'), light: tk('appearance.arcade.warm.lightSays') },
-    midnight: { dark: tk('appearance.arcade.midnight.darkSays'), light: tk('appearance.arcade.midnight.lightSays') },
-    graphite: { dark: tk('appearance.arcade.graphite.darkSays'), light: tk('appearance.arcade.graphite.lightSays') },
-};
-const ARCADE = {
-    'stage-dark': ['#120e24', '#17122f', '#8f84ff'], 'warm-dark': ['#1b110c', '#26170f', '#ffab6b'], 'midnight-dark': ['#071226', '#0d1c38', '#5cb8ff'], 'graphite-dark': ['#141518', '#1e2024', '#a7b0c0'],
-    'warm-light': ['#f6efe3', '#fffaf2', '#5a4ed4'], 'stage-light': ['#f7f7fa', '#ffffff', '#4338ca'], 'midnight-light': ['#eaf2fc', '#ffffff', '#1d5fc2'], 'graphite-light': ['#efefec', '#fbfbf9', '#4b5263'],
-};
 // Each theme in a word or two (73.png): what it looks like.
 const FAMILY_SAYS = {
     stage: { dark: tk('appearance.says.stage.dark'), light: tk('appearance.says.stage.light') },
@@ -54,10 +40,10 @@ const ACCENT_WORDS = {
 
 /** The look in a line, for Settings: "Dark · Stage theme · Teal accent". */
 export function appearanceSummary() {
-    const mode = game() ? appearance.gameMode ?? 'dark' : appearance.mode ?? 'system';
+    const mode = modeChosen();
     const shown = shownMode();
     const colour = shownColour();
-    const theme = t(familyWords()[colour]?.[shown] ?? FAMILY_WORDS.stage.dark);
+    const theme = t(FAMILY_WORDS[colour]?.[shown] ?? FAMILY_WORDS.stage.dark);
     const own = !appearance.accent || appearance.accent === 'own';
     if (own) return t('settings.appearanceOwn', { mode: t(MODE_WORDS[mode]), theme });
     const accent = appearance.accent === 'custom' ? t('appearance.accent.custom') : t(ACCENT_WORDS[appearance.accent] ?? ACCENT_WORDS.own);
@@ -68,14 +54,12 @@ export function appearanceSummary() {
 const MiniScreen = {
     props: { theme: { type: String, required: true }, accent: { type: String, default: null }, custom: { type: Object, default: null } },
     computed: {
-        // In game mode the arcade's own colours (square, framed), so the card shows what choosing it does.
-        s: (vm) => (game() && ARCADE[vm.theme] ? { ...SURFACES[vm.theme], ink: ARCADE[vm.theme][0], panel: ARCADE[vm.theme][1], line: ARCADE[vm.theme][2] } : SURFACES[vm.theme]),
-        arcade: () => game(),
+        s: (vm) => SURFACES[vm.theme],
         button: (vm) => (vm.custom ? vm.custom.accent : ACCENT_COLOURS[vm.theme][vm.accent ?? 'own']),
     },
     template: `
-        <span class="relative block h-14 w-full overflow-hidden rounded-lg" :style="{ background: s.ink, backgroundImage: arcade ? 'radial-gradient(circle, rgb(128 128 128 / 0.18) 1px, transparent 1.6px)' : null, backgroundSize: arcade ? '8px 8px' : null }" aria-hidden="true">
-            <span class="absolute inset-2 rounded-md border px-2 py-1.5" :class="arcade ? 'border-2' : ''" :style="{ background: s.panel, borderColor: s.line, boxShadow: arcade ? '2px 2px 0 rgb(0 0 0 / 0.5)' : null }">
+        <span class="relative block h-14 w-full overflow-hidden rounded-lg" :style="{ background: s.ink }" aria-hidden="true">
+            <span class="absolute inset-2 rounded-md border px-2 py-1.5" :style="{ background: s.panel, borderColor: s.line }">
                 <i class="block h-[3px] w-3/5 rounded-full" :style="{ background: s.cream }"></i>
                 <i class="mt-1.5 block h-[3px] w-2/5 rounded-full" :style="{ background: s.muted }"></i>
                 <i class="absolute bottom-1.5 end-1.5 h-2.5 w-6 rounded-full" :style="{ background: button }"></i>
@@ -119,39 +103,16 @@ function arrowKeys(event, list, current, choose) {
  * A theme is a light and dark pair (Stage and Spotlight, Ember and Warm...): under Auto each card
  * shows both, since one choice covers both modes.
  */
-/**
- * Game mode, on or off (docs/skins-plan.md): in the theme sheet and in Settings. Off is the serious
- * skin, a plain practice tool; what's earned is kept.
- */
-export const GameModeSwitch = {
-    setup: () => ({ appearance, game }),
-    // The design agent's toggle, its calm settings row (no breathing, Figtree): js/game-toggle.js owns
-    // aria-checked and the moments; the hint below stays Vue's. Hillel: "love the game mode toggle".
-    template: `
-        <div data-game-mode>
-            <button ref="toggle" type="button" class="gt gt--row" role="switch" data-game-toggle :aria-labelledby="'gt-' + $.uid + '-label'" :aria-describedby="'gt-' + $.uid + '-hint'"><span class="gt-track" aria-hidden="true"><span class="gt-glow"></span><span class="gt-screen"><span class="gt-picture"><span class="gt-tint"></span><span class="gt-stack"><i></i><i></i><i></i><i></i></span><span class="gt-notes"><i></i><i></i><i></i><i></i></span></span><span class="gt-flash"></span><span class="gt-beam"></span><span class="gt-dot"></span></span><span class="gt-knob"><span class="gt-halo"></span><span class="gt-body"><span class="gt-gem"></span><span class="gt-gem gt-gem--on"></span><span class="gt-glint"></span></span><span class="gt-burst"><i></i><i></i><i></i><i></i></span></span></span><span class="gt-text"><span class="gt-label" :id="'gt-' + $.uid + '-label'">{{ t('appearance.gameMode.label') }}</span><span class="gt-hint" :id="'gt-' + $.uid + '-hint'">{{ t('appearance.gameMode.onHint') }}</span></span></button>
-        </div>`,
-    mounted() {
-        this.gt = enhance(this.$refs.toggle, { set: (on) => setSkin(on ? 'game' : 'serious'), sound: () => false });
-    },
-    unmounted() {
-        this.gt?.destroy?.();
-    },
-};
-
 export const ThemePanel = {
-    components: { Icon, MiniScreen, GameModeSwitch },
+    components: { Icon, MiniScreen },
     props: { wide: Boolean }, // a desktop's popover: two columns (docs/appearance-review.md)
     emits: ['done'],
     data: () => ({ system: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', said: '', trying: null }),
-    setup: () => ({ MODES, MODE_WORDS, MODE_ICONS, FAMILIES, FAMILY_WORDS, FAMILY_SAYS, familyWords, familySays, ACCENT_NAMES, ACCENT_WORDS, ACCENT_COLOURS, SURFACES, appearance, game }),
+    setup: () => ({ MODES, MODE_WORDS, MODE_ICONS, FAMILIES, FAMILY_WORDS, FAMILY_SAYS, ACCENT_NAMES, ACCENT_WORDS, ACCENT_COLOURS, SURFACES, appearance }),
     template: `
         <div class="space-y-5" data-theme-panel>
           <div :class="wide ? 'grid grid-cols-2 gap-x-8 gap-y-5' : 'space-y-5'">
           <div class="space-y-5">
-            <!-- Game mode first (Hillel: "put the game mode toggle back in the theme dropdown"): the biggest change to the look. -->
-            <div class="rounded-2xl border border-edge px-4 py-2" data-theme-game><GameModeSwitch /></div>
-            <!-- Light or dark for the skin showing: game mode keeps its own (dark until chosen). -->
             <div class="space-y-2">
                 <p :id="uid + '-mode'" class="label">{{ t('appearance.mode.title') }}</p>
                 <div class="seg grid grid-cols-3" role="radiogroup" :aria-labelledby="uid + '-mode'" @keydown="arrowKeys($event, MODES, mode, pickMode)">
@@ -171,8 +132,8 @@ export const ThemePanel = {
                         class="min-w-0 rounded-2xl border p-2 text-start transition" :class="colour === f ? 'border-transparent ring-2 ring-accent' : 'border-edge hover:border-line'" @click="pickColour(f)">
                         <span v-if="mode === 'system'" class="grid grid-cols-2 gap-1"><MiniScreen :theme="f + '-light'" :accent="accent" :custom="customFor(f + '-light')" /><MiniScreen :theme="f + '-dark'" :accent="accent" :custom="customFor(f + '-dark')" /></span>
                         <MiniScreen v-else :theme="f + '-' + shown" :accent="accent" :custom="customFor(f + '-' + shown)" />
-                        <span class="mt-2 block truncate px-1 text-sm font-semibold text-cream">{{ mode === 'system' ? t('appearance.colour.pair', { light: t(familyWords()[f].light), dark: t(familyWords()[f].dark) }) : t(familyWords()[f][shown]) }}</span>
-                        <span class="t-hint block truncate px-1 pb-0.5">{{ mode === 'system' ? t('appearance.colour.pair', { light: t(familySays()[f].light), dark: t(familySays()[f].dark) }) : t(familySays()[f][shown]) }}</span>
+                        <span class="mt-2 block truncate px-1 text-sm font-semibold text-cream">{{ mode === 'system' ? t('appearance.colour.pair', { light: t(FAMILY_WORDS[f].light), dark: t(FAMILY_WORDS[f].dark) }) : t(FAMILY_WORDS[f][shown]) }}</span>
+                        <span class="t-hint block truncate px-1 pb-0.5">{{ mode === 'system' ? t('appearance.colour.pair', { light: t(FAMILY_SAYS[f].light), dark: t(FAMILY_SAYS[f].dark) }) : t(FAMILY_SAYS[f][shown]) }}</span>
                     </button>
                 </div>
             </div>
@@ -258,13 +219,12 @@ export const ThemePanel = {
         arrowKeys,
         modeSaid,
         pickMode(mode) {
-            if (game()) setGameMode(mode);
-            else setAppearance({ mode });
+            setAppearance({ mode });
             this.said = t(modeSaid(mode, this.system));
         },
         pickColour(colour) {
             setAppearance({ colour });
-            this.said = t('appearance.colour.now', { colour: t(familyWords()[colour][shownMode()]) });
+            this.said = t('appearance.colour.now', { colour: t(FAMILY_WORDS[colour][shownMode()]) });
         },
         /** A thumbnail's button in your own colour, fitted to that theme (null for the named accents). */
         customFor(theme) {
@@ -272,7 +232,6 @@ export const ThemePanel = {
         },
         /** Back to how it starts: dark, the mode's own theme, its own accent. */
         reset() {
-            if (game()) setGameMode('dark');
             setAppearance({ mode: 'dark', colour: null, accent: null, customAccent: null });
             this.said = t('appearance.resetDone');
         },

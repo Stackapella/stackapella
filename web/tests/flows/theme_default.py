@@ -1,8 +1,8 @@
 """Calm dark's default is Graphite (Hillel, 2026-12-06: "check that for dark mode, the default is graphite"): (a) a fresh
-device in calm dark gets graphite-dark; (b) game mode on then off, with no colour chosen, is Graphite again and stores no
-colour (Stage is only game mode's default, never kept as a choice); (c) signing in brings the account's colour over an
+device in calm dark gets graphite-dark; (b) a device that had game mode on, with no colour chosen, is Graphite too and stores no
+colour; (c) signing in brings the account's colour over an
 older one on the device, and it stays after signing out and in again; (d) the first paint and the browser bar are
-Graphite's, not black. Calm (serious) runs only: game mode's own dark is Stage by design.
+Graphite's, not black.
 """
 import json
 import sys
@@ -24,8 +24,6 @@ def fresh(f):
 
 
 def journey(f):
-    if f.skin != "serious":
-        return
     f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('#app header')")
     fresh(f)
     # (a) and (d): a fresh device, calm dark, from its first paint.
@@ -35,14 +33,11 @@ def journey(f):
     bar = f.js("document.querySelector('meta[name=theme-color]')?.content")
     assert bar and bar.lower() != "#000000", f"the browser bar is black: {bar}"
     print("BAR", bar)
-    # (b) game mode on, then off, no colour chosen: Graphite again, and nothing keeps Stage as a choice.
-    f.run("window.stackapellaTheme.choose({ skin: 'game' })")
-    f.wait(f"{THEME} === 'stage-dark'", what="game mode's own dark")
-    f.run("window.stackapellaTheme.choose({ skin: 'serious' })")
-    f.wait(f"{THEME} === 'graphite-dark'", what="Graphite after game mode")
-    assert f.js(f"{STORED}.colour ?? null") is None, f"a colour kept though none was chosen: {f.js(STORED)}"
+    # (b) a device that had game mode on, no colour chosen: Graphite, and nothing keeps a colour as a choice.
+    f.run("localStorage.setItem('stackapella.appearance', JSON.stringify({ skin: 'game', at: Date.now() }))")
     f.go("/?api=mock&scenario=&as=signedOut", "document.documentElement.dataset.theme")
-    assert f.js(THEME) == "graphite-dark" and f.js(INK) == "rgb(21, 22, 23)", f"after game mode and a reload: {f.js(THEME)}"
+    assert f.js(THEME) == "graphite-dark" and f.js(INK) == "rgb(21, 22, 23)", f"a device that had game mode on: {f.js(THEME)}"
+    assert f.js(f"{STORED}.colour ?? null") is None, f"a colour kept though none was chosen: {f.js(STORED)}"
     # (c) the account's colour over an older one on this device, and still after signing out and in again.
     now = f.js("Date.now()")
     f.run(f"""localStorage.setItem('stackapella.appearance', JSON.stringify({{ mode: 'dark', colour: 'midnight', skin: 'serious', at: {now} - 86400000 }}));

@@ -23,7 +23,7 @@ HUM = """const { engine } = (await import('/js/audio.js')); const bytes = await 
 
 def journey(f):
     f.expected_errors += EXPECTED
-    email = f"hum-{f.size}-{f.skin}-{int(time.time())}@example.com"
+    email = f"hum-{f.size}-{int(time.time())}@example.com"
     make = f'$u = App\\Models\\User::factory()->create(["email" => "{email}", "password" => bcrypt("{PASSWORD}"), "birth_month" => 5, "birth_year" => 1990]); echo $u->id;'
     subprocess.run(["php", "artisan", "tinker", "--execute", make], cwd=SERVER, check=True, capture_output=True)
     sign_in(f, email, PASSWORD)
@@ -41,7 +41,7 @@ def journey(f):
     f.run("document.querySelector('[data-hum-stop]').click()")
     f.wait("document.querySelector('[data-hum-found]')", timeout=60, what="the tune written down")
     found = f.js("document.querySelector('[data-hum-found]').textContent")
-    print(f"    [{f.size}, {f.skin}] found: {found}")
+    print(f"    [{f.size}] found: {found}")
     f.shot("found")
 
     # The notes, then the parts suggested.
@@ -74,7 +74,7 @@ def journey(f):
         f.shot("idea")
         f.go(f"/t/{template_id}?api=real", "document.querySelector('[data-hum-tune], main h1, h1')")
     else:
-        print(f"    [{f.size}, {f.skin}] ideas closed here: Share as an idea not offered")
+        print(f"    [{f.size}] ideas closed here: Share as an idea not offered")
         assert not f.js("!!document.querySelector('[data-share-idea-card]')"), "no Share as an idea while it's closed"
 
     # Sung: Learn the part opens Sing on the new song, then the studio.

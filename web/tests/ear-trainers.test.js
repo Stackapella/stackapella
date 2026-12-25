@@ -68,8 +68,6 @@ const stat = (card) => card.querySelector('[data-ui=tool-stat]').textContent;
 const play = (card) => card.querySelector('[data-ui=tool-primary]').click();
 
 test('ear quiz: a round plays, one answer counts, marked by sign, Yours beside Right, a song to remember', () => {
-    const skin = document.documentElement.dataset.skin;
-    document.documentElement.dataset.skin = 'game';
     const played = [];
     const { el, trainer, card } = mount(mountIntervalTrainer, { words: words(INTERVAL_WORDS), play: (round) => played.push(round), random: seq(0.1, 0.3, 0.7), songs: { up: { M2: 'Happy Birthday', M3: 'Kumbaya', P4: 'Amazing Grace', P5: 'Twinkle', P8: 'Somewhere' } } });
     assert([...card.querySelectorAll('[data-answer]')].filter((b) => !b.hidden).length === 5, 'the five starter intervals');
@@ -83,7 +81,7 @@ test('ear quiz: a round plays, one answer counts, marked by sign, Yours beside R
     const first = trainer.current();
     assert(played.length === 1 && first.way === 'up', 'played, going up');
     card.querySelector(`[data-answer="${first.key}"]`).click();
-    assert(stat(card) === '100% right · 1 in a row', stat(card));
+    assert(stat(card) === '100% right', stat(card));
     assert(pill(card).startsWith('Right') && pill(card).includes(' · '), `right, and its notes: ${pill(card)}`);
     assert(card.querySelector('[data-hero]').textContent === `[${first.key}]`, 'the answer, big');
     assert(card.querySelector('[data-ui=level-segment]').dataset.result === 'right', 'the first segment filled');
@@ -98,7 +96,7 @@ test('ear quiz: a round plays, one answer counts, marked by sign, Yours beside R
     assert(card.querySelector(`[data-answer="${wrong}"] [data-mark]`).textContent === '✗' && card.querySelector(`[data-answer="${second.key}"] [data-mark]`).textContent === '✓', 'both marks');
     assert(pill(card).startsWith(`You said [${wrong}]`), pill(card));
     assert(card.querySelectorAll('[data-ui=level-segment]')[1].dataset.result === 'wrong' && card.querySelectorAll('[data-ui=level-segment]')[1].className.includes('border'), 'a miss hollow, not only red');
-    assert(stat(card) === '50% right · 0 in a row', 'the streak broken');
+    assert(stat(card) === '50% right', stat(card));
     assert(!card.querySelector('[data-compare]').hidden, 'Yours and Right offered');
     card.querySelector('[data-yours]').click();
     const yours = played.at(-1);
@@ -109,25 +107,18 @@ test('ear quiz: a round plays, one answer counts, marked by sign, Yours beside R
     assert(card.querySelector('[data-results-rows]').children.length === 2, 'results by interval');
     trainer.stop();
     el.remove();
-    if (skin) document.documentElement.dataset.skin = skin; else delete document.documentElement.dataset.skin;
 });
 
-test('ear quiz: the streak shows in game mode only (serious mode is calm); chords light a keyboard', async () => {
-    const skin = document.documentElement.dataset.skin;
-    document.documentElement.dataset.skin = 'serious';
+test('ear quiz: the measure alone, no streak; chords light a keyboard', () => {
     const { el, trainer, card } = mount(mountChordTrainer, { words: words(CHORD_WORDS), play: () => {} });
     assert(!card.querySelector('[data-ui=keyboard]').hidden, 'the keyboard');
     trainer.next();
     trainer.answer(trainer.current().key);
-    assert(stat(card) === '100% right', `no streak in serious: ${stat(card)}`);
-    document.documentElement.dataset.skin = 'game';
-    await new Promise((r) => setTimeout(r, 0));
-    assert(stat(card) === '100% right · 1 in a row', `a streak in game mode: ${stat(card)}`);
+    assert(stat(card) === '100% right', `the measure, and no streak: ${stat(card)}`);
     const lit = [...card.querySelectorAll('[data-ui=key][data-lit=true]')];
     assert(lit.length === 3, `the chord's three notes lit: ${lit.length}`);
     trainer.stop();
     el.remove();
-    if (skin) document.documentElement.dataset.skin = skin; else delete document.documentElement.dataset.skin;
 });
 
 test('ear quiz: the next level is offered at 8 of the last 10, the key control steps the ladder, and the keys answer', () => {

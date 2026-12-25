@@ -10,8 +10,8 @@
 // tuner's note), with the status pill under it (the question, then "● Right · C4 · G4" or "You said a
 // Major 3rd"); the readout, Hillel's level bar (the last 10 answers at this level, 8 right opens the next,
 // a miss hollow, not only red) with how close it is, then "Yours" beside "Right", a song to remember it
-// by, and the next level once it's open; the panel, labelled with the level and its stat (accuracy, and
-// the streak in game mode only: the skins plan keeps serious mode calm), the answers as tiles (two columns,
+// by, and the next level once it's open; the panel, labelled with the level and its stat (accuracy),
+// the answers as tiles (two columns,
 // the odd one out across both), over a small keyboard lighting a chord's notes. The pinned bar: Play,
 // then Play it again, then Next; ⋯ opens the sheet (your own set, toggles, the range, results by answer,
 // the keys). Keys: 1 to 9 (then 0, - and =) answer, space plays, A hears it again. The score is for this
@@ -31,7 +31,7 @@ import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
 import { sound } from '../tones.js';
 import { audio } from '../voices.js';
-import { arcade, partInk, shareCard, shareUrl } from './share-card.js';
+import { partInk, shareCard, shareUrl } from './share-card.js';
 
 /** The words every trainer passes (:right, :answer, :n, :name, :need, :level, :song, :accuracy, :streak and :last are filled in here). */
 export const QUIZ_WORDS = ['prompt', 'readySub', 'play', 'again', 'next', 'answers', 'right', 'youSaid', 'yours', 'rightOne',
@@ -53,7 +53,6 @@ export const fill = (text, values) => String(text ?? '').replace(/:(\w+)/g, (mat
 export const noteName = (midi, { octave = false } = {}) => `${NAMES[((midi % 12) + 12) % 12]}${octave ? Math.floor(midi / 12) - 1 : ''}`;
 const crypto01 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const make = (tag, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
-const serious = () => document.documentElement.dataset.skin === 'serious';
 
 let sounding = null;
 
@@ -323,10 +322,10 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         }
         if (visible.length % 2) visible.at(-1).classList.add('col-span-2'); // the odd one out across both columns
         for (const box of $('[data-choose]').querySelectorAll('input')) box.checked = open.includes(box.value);
-        // The level: the key control's number, and the panel's label with its stat (the streak in game mode only).
+        // The level: the key control's number, and the panel's label with its stat.
         levelKey?.set(state.own ? '·' : String(state.level + 1), { atLow: !state.own && state.level === 0, atHigh: !state.own && state.level >= ladder.length - 1 });
         const accuracy = state.total ? `${Math.round((100 * state.right) / state.total)}%` : '';
-        const stat = state.total ? (serious() ? fill(words.statRight, { accuracy }) : fill(words.statStreak, { accuracy, streak: state.streak })) : '';
+        const stat = state.total ? fill(words.statRight, { accuracy }) : '';
         ui.setLabel(state.own ? words.ownSet : fill(words.level, { n: state.level + 1, name: ladder[state.level]?.label ?? '' }), stat);
         // The level bar: the last 10 answers here, right filled and a miss hollow; and how close the next level is.
         [...$('[data-segments]').children].forEach((segment, i) => {
@@ -491,7 +490,7 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
             draw: ({ drawScoreCard }) => drawScoreCard({
                 words: {
                     title: words.cardTitle, score: fill(words.cardScore, { right, total: marks.length }), line: words.cardLine, sub: level,
-                    challenge: words.cardChallenge, tagline: words.cardTagline, site: words.cardSite, arcade: arcade(),
+                    challenge: words.cardChallenge, tagline: words.cardTagline, site: words.cardSite,
                 },
                 marks,
                 color: partInk(share.part),
@@ -518,9 +517,6 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         }
     };
     document.addEventListener('keydown', onKey);
-    // Game mode on or off changes whether the streak shows.
-    const skins = new MutationObserver(() => shown());
-    skins.observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
     hero();
     ui.setStatus({ hint: words.readySub });
     shown();
@@ -536,7 +532,6 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         setLevel,
         stop() {
             silence();
-            skins.disconnect();
             document.removeEventListener('keydown', onKey);
             levelKey?.destroy();
         },

@@ -128,8 +128,7 @@ def journey(f):
     f.js(f"{AUDIO}.engine.setLoopback(true)")
     f.run("document.querySelector('[data-play-disc]').closest('button').click()")
     f.wait(f"{AUDIO}.engine.playing?.recording", what="weak take 1")
-    # Play again's words: "for more stars" in the game skin, plain in the serious one.
-    again = "results.playAgainStars" if f.js("document.documentElement.dataset.skin !== 'serious'") else "course.replay"
+    again = "course.replay"
     f.wait_text(t(f, again), timeout=30)
     assert not f.js("[...document.querySelectorAll('[data-sing-with-guide]')].some((b) => b.offsetParent)"), "not after one weak take"
     f.click_t(again)  # Play again starts the next take itself

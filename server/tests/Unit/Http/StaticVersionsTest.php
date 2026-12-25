@@ -71,25 +71,14 @@ final class StaticVersionsTest extends TestCase
         $this->assertStringContainsString('<script src="'.StaticVersions::url($web, '/js/theme-boot.js').'"></script>', $page);
     }
 
-    public function test_game_modes_sheet_is_named_for_the_boot_script_and_linked_right_after_site_css(): void
+    public function test_no_page_names_or_links_the_arcade_sheet_or_its_switch(): void
     {
-        $web = (string) config('app.web_path');
-        $page = (string) $this->get('/pricing')->assertOk()->getContent();
-
-        // docs/css-split-plan.md, step 3: the address in a meta before theme-boot.js (which preloads it in game mode), and
-        // game-css.js right after the page's sheet (which links it there, so it cascades where its rules stood in the whole
-        // build); step 4: both the page family's (SiteCss).
-        [$sheet, $game] = SiteCss::urls($web, '/pricing', $page);
-        $meta = '<meta name="game-css" content="'.$game.'">';
-        $boot = '<script src="'.StaticVersions::url($web, '/js/theme-boot.js').'"></script>';
-        $site = '<link rel="stylesheet" href="'.$sheet.'">';
-        $link = '<script src="'.StaticVersions::url($web, '/js/game-css.js').'"></script>';
-        foreach ([$meta, $boot, $site, $link] as $tag) {
-            $this->assertStringContainsString($tag, $page);
+        // One look since 2026-12-24 (docs/one-look-plan.md): nothing of the other is asked for, whatever the visitor stored.
+        foreach (['/', '/pricing', '/help', '/songs', '/courses', '/tools', '/es'] as $path) {
+            $page = (string) $this->withUnencryptedCookie('sa_theme', rawurlencode((string) json_encode(['skin' => 'game', 'gameMode' => 'dark', 'at' => 1])))->get($path)->assertOk()->getContent();
+            $this->assertDoesNotMatchRegularExpression('#site-game|landing-game|app-game|game-toggle|game-css|site-css/toggle|vt323|bungee|stackapella-pixel|santa-hat-pixel#i', $page, $path);
+            $this->assertDoesNotMatchRegularExpression('#>[^<]*\\b(?:game mode|arcade|press start|insert coin|stage select|high scores)\\b[^<]*<#i', $page, $path);
         }
-        $this->assertLessThan(strpos($page, $boot), strpos($page, $meta));
-        $this->assertSame(1, preg_match('#'.preg_quote($site, '#').'\s*'.preg_quote($link, '#').'#', $page), 'game-css.js not right after site.css');
-        $this->assertStringNotContainsString('<link rel="stylesheet" href="'.$game, $page);
     }
 
     public function test_the_layout_and_the_build_name_the_same_files(): void

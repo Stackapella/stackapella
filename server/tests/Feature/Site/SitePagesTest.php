@@ -249,9 +249,9 @@ final class SitePagesTest extends TestCase
             ->assertDontSee(':founder')->assertDontSee(':email');
         $this->get('/press')->assertOk()->assertDontSee('Hillel')->assertSee('$4.99')->assertSee('$39.99')->assertDontSee(':founder')->assertSee('href="/icons/icon.svg"', false);
         $this->get('/press', ['CF-IPCountry' => 'GB'])->assertSee('£4.49');
-        // The site's own pages first in the screenshots, each in light, dark and game mode.
+        // The site's own pages first in the screenshots, each in light and dark.
         foreach (['landing', 'song-page', 'courses'] as $id) {
-            foreach (['light', 'dark', 'game'] as $variant) {
+            foreach (['light', 'dark'] as $variant) {
                 $this->get('/press')->assertSee('href="/icons/press/'.$id.'-'.$variant.'.png"', false);
             }
         }
@@ -559,7 +559,7 @@ final class SitePagesTest extends TestCase
             ->assertSee((string) $page['titles']['units'])
             ->assertSee(__('pages.site.course_free'))
             ->assertSee((string) $page['measures'])
-            ->assertSee((string) $page['scoring']['serious'])
+            ->assertSee((string) $page['scoring'])
             ->assertSee((string) $page['safety'][0])
             ->assertSee((string) $page['songs'][0][0]);
         foreach ($outline['units'] as $unit) {

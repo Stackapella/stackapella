@@ -50,8 +50,8 @@ def journey(f):
     shared = json.loads(f.js("JSON.stringify({ files: window.shared.files.map((x) => [x.name, x.type, x.size]), text: window.shared.text, url: window.shared.url })"))
     assert shared["files"][0][1] == "image/png" and shared["files"][0][2] > 10000, shared
     lesson = f.js("(await import('/js/i18n.js')).localized(window.shareEntry.lesson.title)")
-    # Game mode's line says the stars; serious mode's the measure (docs/skins-plan.md row 17).
-    assert lesson in shared["text"] and ("3" in shared["text"] if f.skin == "game" else "%" in shared["text"]), shared["text"]
+    # The line says the measure (docs/one-look-ux.md, section 3).
+    assert lesson in shared["text"] and "%" in shared["text"], shared["text"]
     assert shared["url"].endswith(f"/learn/{f.js('window.shareEntry.lesson.id')}"), f"the link opens the lesson for a newcomer: {shared['url']}"
     # No name or photo on it: the card's words are the result's, the lesson's and the brand's.
     # A desktop that can't share files: the image downloads, and the line can be copied.
@@ -65,14 +65,13 @@ def journey(f):
     assert f.js("window.downloaded").endswith("-post.png"), f.js("window.downloaded")
 
     # Sharing in lessons (docs/design-rules.md): a lesson's card links to its public page with ?ref=share-lesson, so a
-    # friend lands where they can try it free; a unit's end shares the unit, linking to its first lesson's page; a streak
-    # milestone is one more line on the lesson's card.
+    # friend lands where they can try it free; a unit's end shares the unit, linking to its first lesson's page.
     f.go("/?app&api=mock&scenario=&as=member", "document.querySelector('#app header')")
     f.run("navigator.canShare = () => true; window.shared = null; navigator.share = async (data) => { window.shared = data; };")
-    f.run(MOUNT.replace("color: '#c9b456' }", "color: '#c9b456', courseSlug: 'harmony', streak: 7 }"))
+    f.run(MOUNT.replace("color: '#c9b456' }", "color: '#c9b456', courseSlug: 'harmony' }"))
     f.click_t("results.share.button")
-    f.wait("document.querySelector('[data-share-result] img')", what="the lesson card with its streak")
-    f.shot("lesson-streak")
+    f.wait("document.querySelector('[data-share-result] img')", what="the lesson card")
+    f.shot("lesson")
     f.run("[...document.querySelectorAll('[data-share-result] button')].find((b) => b.textContent.trim() === " + json.dumps(t(f, "results.share.share")) + ").click()")
     f.wait("window.shared", what="shared")
     url = f.js("window.shared.url")

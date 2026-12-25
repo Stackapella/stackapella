@@ -166,7 +166,7 @@
             <div>
                 <p class="cp-cl-kick">{{ __('pages.site.course_hears') }}</p>
                 <h2 id="hears-h" class="cp-cl-title">{{ $love['hears_title'] }}</h2>
-                @if (is_array($page['scoring'] ?? null))
+                @if (isset($page['scoring']))
                     <p class="cp-cl-body"><x-site.say :text="$page['scoring']" /></p>
                 @endif
                 <div class="cp-cl-unscored">

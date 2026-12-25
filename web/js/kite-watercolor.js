@@ -533,7 +533,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     const sheet = { x: 0, v: 0 }; // how much of the first picture's paper is flooded
     const feel = flightFeel({ reach: framing.reach, still, strength }); // how the eye and the plane answer the voice (flight-camera.js)
     const cam = { distance: 14, shift: 0, aside: 0, group: null, bank: 0, lane: { x: 0, v: 0 }, wide: { x: 0, v: 0 } };
-    const takeoff = { beat: null, from: null, start: null, k: 1, size: 1 }; // from the grass into the song's own time, with no cut
+    const takeoff = { beat: null, from: null, start: null, k: 1, size: 1, hung: null }; // from the grass into the song's own time, with no cut
     let baseFov = 60;
     let lens = 54; // the first picture's own, that it was composed for
     let finished = false;
@@ -960,12 +960,20 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         return ((spot.x + 1) / 2) * frame.width;
     }
 
+    /** Where it hangs before it comes over, on the screen, px: its wing across, `wing`, half of it as wide as it's seen there, `half`, and its middle down, `y`. */
+    function hungAt() {
+        const wing = wingAt();
+        spot.copy(plane.position).project(camera);
+        return { wing, half: wing - ((spot.x + 1) / 2) * frame.width, y: ((1 - spot.y) / 2) * frame.height };
+    }
+
     /** Where the plane is along the way: off the grass from standing still, in the song's own time by its first beat. */
     function along(beat) {
         if (takeoff.beat === null || beat >= 0) return beat;
         if (takeoff.start === null) {
             takeoff.start = Math.min(beat, -0.5);
             takeoff.size = size;
+            takeoff.hung = hungAt();
             hang(); // the key is found, and the camera is still in the first picture
         }
         const span = -takeoff.start;
@@ -1704,7 +1712,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
          * The frame on this screen: px a semitone, the distance to the plane, and where a pitch is, px from the top. For the words (flight-words.js), px too: where the plane flies at a beat, and
          * half a ring; and with the Staff view (`written`), where its notes are (`heads`). `wing`: how far right the plane is, and `row`, the last of the planes beside it.
          */
-        framed: () => ({ written: !!written, wing: wingAt(), row: beside.length ? (cam.stays ?? 0) + spread.right * view.pixels : 0, heads: notesAhead.heads, xOf: (beat) => cam.stays ?? acrossAt(view, beat, cam), ring: circle * size * view.pixels, step: view.pixels * UNIT, distance: view.distance, heightOf: (midi) => heightIn(view, framing, yOf(midi)), taken: () => takenAtLeft(frame, staffIn(course), (step) => heightIn(view, framing, stepHeight(step)), homesOf(course, staffIn(course)).map(({ step }) => step)) }),
+        framed: () => ({ written: !!written, wing: wingAt(), hung: takeoff.beat === null ? null : takeoff.start === null ? hungAt() : takeoff.hung, row: beside.length ? (cam.stays ?? 0) + spread.right * view.pixels : 0, heads: notesAhead.heads, xOf: (beat) => cam.stays ?? acrossAt(view, beat, cam), ring: circle * size * view.pixels, step: view.pixels * UNIT, distance: view.distance, heightOf: (midi) => heightIn(view, framing, yOf(midi)), taken: () => takenAtLeft(frame, staffIn(course), (step) => heightIn(view, framing, stepHeight(step)), homesOf(course, staffIn(course)).map(({ step }) => step)) }),
         /** All of them at once. */
         compile() {
             compile(scene);

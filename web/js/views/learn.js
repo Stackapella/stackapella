@@ -9,7 +9,7 @@ import { LoadingBlock } from '../components/screen-loading.js';
 import { markUsable } from '../first-screen.js';
 import { VoiceCareLine } from '../components/voice-care.js';
 import { markRaw } from 'vue';
-import { game, sk } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
 import { arrivedToday, askShown, askYes, first, variant } from '../funnel.js';
 import { askDue, askNotNow, askSeen, claimOffer, wrapAsk } from '../asks.js';
 import { openWeekSong, weekSongNow, weekSongWhole } from '../week-song.js';
@@ -43,15 +43,15 @@ import { lessonEnded, lessonReached } from '../left-off.js';
 import { chordAgainDue } from '../chord-again.js';
 import { CoursePart } from '../components/course-part.js';
 import { LearnVisual } from '../components/learn-visual.js';
-import { BossBar, BossEnd, BossIntro, ChordAgain, CourseWall, EarRounds, FactCard, InAppCard, LiveChord, PlusHighCard, SkillLine, SongMoment, TomorrowCalendar, Exercise, KeepSong, LessonComplete, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
+import { BossEnd, BossIntro, ChordAgain, CourseWall, EarRounds, FactCard, InAppCard, LiveChord, PlusHighCard, SkillLine, SongMoment, TomorrowCalendar, Exercise, KeepSong, LessonComplete, LessonEnd, NoteResult, prefetchLesson, TakeResult, ThenAndNow, VoiceCard } from '../components/lazy-lesson.js';
 // The note finder stays with the lesson (measured 2026-11-13: loaded on use, the mic step after Continue opened 1.8 s
 // later on Slow 4G, where most new singers leave; with the lesson, at once).
 import { VoiceCapture } from '../components/voice-capture.js';
-import { daysInARow, easyRange, endCase, endLine, HEARD, lessonMinutes, levelWord, newEnd, noteLine, resultLine, unitPath } from '../results.js';
+import { easyRange, endCase, HEARD, lessonMinutes, levelWord, newEnd, noteLine, resultLine, unitPath } from '../results.js';
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { count, countFor, sangBack } from '../usage.js';
-import { claimShare, streakMilestone } from '../share-moment.js';
+import { claimShare } from '../share-moment.js';
 import { SessionWrap, ShareResult } from '../components/lazy-results.js';
 import { courseGroup, courseLessons, courseStanding, courseView, courseVisible, guestOpen, lessonAccess, lessonAfter, nextInGroup, songCourse, songCourseEnd, songCourseVisible } from '../courses.js';
 import { clipLesson } from '../clip-lessons.js';
@@ -62,9 +62,9 @@ import { realKeyFit } from '../real-key.js';
 import { countUnitSong, unitSongOffer, unitSongProject } from '../unit-song.js';
 import { experiment, lessonFor } from '../experiments.js';
 import { isScored, lastScoredAt, prefetchSteps, stepOf } from '../lesson-steps.js';
-import { anyTitleSeen, clearMs, cue, lazyComponent, load, markTitleSeen, titleSeen } from '../game/modules.js';
+import { quietBadges } from '../game/modules.js';
 import { endSharpen, sharpenAt, sharpenOn, sharpenStart } from '../sharpen.js';
-import { courseRules, effect, setCourseRules } from '../game/effects.js';
+import { courseRules, setCourseRules } from '../game/effects.js';
 import { flipKeyBase } from '../flip-key.js';
 import { flipLesson, flipRest, flipStarted, flipStopped } from '../flip-rest.js';
 import { whistleBase } from '../whistle.js';
@@ -90,7 +90,6 @@ const HOME_WAIT_MS = 20000; // mic2's arm b: Skip shows after this long finding 
 const DEFAULT_HOME = 57; // A3, where most untrained voices are comfortable, until unit 1 finds theirs
 const FLIP_UNTIL_FOUND = 5; // semitones above the comfortable note, until the course finds the singer's flip
 
-const TitleCard = lazyComponent('titleCard', 'TitleCard'); // game mode's only: loaded with game mode
 
 // A friend's note (docs/improvement-log.md, row 4): lesson 1's shared card links here with ?their=<note> (and
 // ?ref=share-note), so the friend is asked for their own note with the sender's beside it. Kept for the tab, only a
@@ -119,21 +118,19 @@ const LESSON_ONE_END = 'stackapella-course.lesson1-end'; // and at lesson 1's en
 const CHORD_AGAIN_SKIP = 'stackapella.chordAgainSkip'; // Not today: the day it was put off
 
 export const LearnView = {
-    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, VoiceClips, EarRounds, VoiceCapture, KeyStrip, Badge, Chips, Eyebrow, FootAction, ListCard, ListRow, Panel, PillButton, ScreenTitle, StepHeader, StepNumber, BossBar, BossEnd, BossIntro, VoiceCareLine, LiveChord, SongMoment, SessionWrap, ThenAndNow, TomorrowCalendar, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonComplete, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult, TitleCard },
+    components: { PlusHighCard, ChordAgain, SkillLine, LoadingBlock, HearFirst, VoiceClips, EarRounds, VoiceCapture, KeyStrip, Badge, Chips, Eyebrow, FootAction, ListCard, ListRow, Panel, PillButton, ScreenTitle, StepHeader, StepNumber, BossEnd, BossIntro, VoiceCareLine, LiveChord, SongMoment, SessionWrap, ThenAndNow, TomorrowCalendar, CoursePart, CourseWall, VoiceCard, FactCard, Exercise, InAppCard, KeepSong, LearnVisual, LessonComplete, LessonEnd, NoteResult, TakeResult, Icon, Logo, ShareResult },
     props: { id: { type: String, required: true } },
     // `kept`: this visit's sung steps, their results and takes by step index (a later step may build on
     // one: js/lesson-steps.js's `earlier`), emptied on replay and gone when the lesson closes.
     // `sharpen`: this lesson's place in a Sharpen up session (`{ place, total, start, nextId }`), or null.
-    data: () => ({ foundChord: null, lineAt: 0, chordPlayed: false, turnNow: 'idle', songAsk: false, mySong: null, mySongRead: !yourSongOn(), songMoving: false, songPart: null, songJust: null, firstSong: null, songLine: null, songSung: [], songPlaying: false, songEmail: null, saved: null, weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, titleCard: null, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, bossLive: 0, bossSaid: '', fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
+    data: () => ({ foundChord: null, lineAt: 0, chordPlayed: false, turnNow: 'idle', songAsk: false, mySong: null, mySongRead: !yourSongOn(), songMoving: false, songPart: null, songJust: null, firstSong: null, songLine: null, songSung: [], songPlaying: false, songEmail: null, saved: null, weekSongHere: false, weekSongOpening: false, endScreen: '', courseEndShown: false, songOfferHere: false, songOfferGone: false, higherHere: false, songOfferOpening: false, detourOpen: detour(), detourLine: false, detourFinished: false, chordAgainAt: 0, chordAgainHere: false, configWaited: false, sharpen: null, guiding: false, step: 0, micAsked: false, result: null, done: null, ran: false, checking: false, error: null, askHeard: false, tip: null, used: false, skippedHome: false, noSound: false, skipped: false, micPermission: null, noteClip: null, kept: { results: {}, takes: {} }, songLooked: false, songStep: null, songError: null, flipRestAt: null, capRest: false, capFrom: null, takesOn: {}, bossStarted: false, bossNotes: null, fitLine: '', unitSongOpening: false, startPending: false, cantSing: false, listening: false, calendarTime: false, homeWaited: false, micFailed: false, slower: new URLSearchParams(location.search).get('slower') === '1' }),
     // A step's Then and now offers its card with the lesson's name and link (docs/design-rules.md, Sharing in lessons).
     provide() {
         return { lessonShare: () => this.thenShareContext };
     },
-    setup: () => ({ partKeysFor, nextUpParts, SING_PART, SONG_TITLE, HARMONY, UNHEARD, LESSON_ONE_END, voiceFits, account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, game, sk, askYes, effect, bossResult, bossBeaten , courseRules, streakMilestone }),
+    setup: () => ({ partKeysFor, nextUpParts, SING_PART, SONG_TITLE, HARMONY, UNHEARD, LESSON_ONE_END, voiceFits, account, learning, nextUpLine, nextUpWhy, STEP_KIND, localized, PART_COLORS, TIP_WORDS, HEARD, rewards, askYes, bossResult, bossBeaten, courseRules }),
     template: `
         <div data-ui="screen" class="flex min-h-dvh flex-col bg-ink">
-            <!-- Game mode's title card, the first time a lesson opens (docs/game-elements-plan.md) -->
-            <TitleCard v-if="titleCard && variant.ready" v-bind="titleCard" @done="titleCard = null" />
             <!-- The bar the window's width, Back near its edge (16 px), never further in than the site's logo (Hillel, 2026-11-10,
                  docs/design-rules.md); the bar's height is every screen's (app-bar), its rule the page's width. -->
             <header class="border-b border-line"><div class="app-bar px-4">
@@ -155,7 +152,7 @@ export const LearnView = {
                 <button v-if="lessonOne && entry && lessonOneSkip" type="button" class="link-quiet min-h-11 shrink-0 px-1 text-sm" data-home-skip @click="skipHome">{{ t('course.home.skip') }}</button>
                 <span v-else-if="lessonOne && entry" class="size-11 shrink-0" aria-hidden="true"></span>
                 <!-- Every other lesson (shared pieces, batch 2): Step 2 of 4 and its bars at the bar's end, as lesson 1's. -->
-                <StepHeader v-if="entry && !lessonOne && !done && needsAccount === false && !flipRestAt && !capRest && !(entry.boss && (!bossStarted || effect('boss')))" class="shrink-0" compact :step="step" :total="entry.lesson.steps.length" :label="t('course.stepOf', { step: step + 1, total: entry.lesson.steps.length })"><span v-if="slower" data-slower> · {{ t('course.slower') }}</span><span class="sr-only"> · {{ t(STEP_KIND[current.kind] ?? STEP_KIND.play) }}</span></StepHeader>
+                <StepHeader v-if="entry && !lessonOne && !done && needsAccount === false && !flipRestAt && !capRest && !(entry.boss && !bossStarted)" class="shrink-0" compact :step="step" :total="entry.lesson.steps.length" :label="t('course.stepOf', { step: step + 1, total: entry.lesson.steps.length })"><span v-if="slower" data-slower> · {{ t('course.slower') }}</span><span class="sr-only"> · {{ t(STEP_KIND[current.kind] ?? STEP_KIND.play) }}</span></StepHeader>
                 <!-- On the wall, the lesson before it finished (Hillel's wall design, 2026-12-14): only where it's true. -->
                 <Badge v-else-if="entry && needsAccount && doneBefore" data-wall-done>{{ t('courses.wall.lessonDoneShort', { n: doneBefore }) }}</Badge>
             </div></header>
@@ -170,7 +167,7 @@ export const LearnView = {
                 <!-- The account still being checked where a guest would meet the wall: the lesson's own wait, never a flash of the wall. -->
                 <p v-else-if="needsAccount === null || (needsAccount && !mySongRead)" class="text-muted" role="status" data-account-checking>{{ t('course.loading') }}</p>
                 <CourseWall v-else-if="needsAccount" place="lesson" :your-song="wallSong" :course="entry.course" :lesson-id="entry.lesson.id" :home="courseHome" :level="1" />
-                <p v-else-if="!open" class="text-cream">{{ entry.boss ? sk('boss.lockedSerious', 'boss.locked') : sk('course.lockedSerious', 'course.locked') }} <a href="/" class="link" @click.prevent="navigate('/')">{{ t('course.backToCourse') }}</a></p>
+                <p v-else-if="!open" class="text-cream">{{ entry.boss ? t('boss.lockedSerious') : t('course.lockedSerious') }} <a href="/" class="link" @click.prevent="navigate('/')">{{ t('course.backToCourse') }}</a></p>
                 <!-- A unit's boss round (docs/boss-round-plan.md): its intro before the first step, and its own end. -->
                 <BossIntro v-else-if="entry.boss && !bossStarted && !done" ref="bossIntro" :unit="entry.unitIndex + 1" :unit-title="localized(entry.unit.title)" :title="localized(entry.lesson.title)" :best="bossResult(learning.progress, entry.unit.id)?.best ?? null" :beaten="bossBeaten(learning.progress, entry.unit.id)" :ready="!!bossNotes" @start="bossStart" @later="goBack('/learn')" />
                 <BossEnd v-else-if="done && done.boss" ref="bossEnd" :done="done" :title="localized(entry.lesson.title)" @again="bossAgain" @back="goBack('/learn')" />
@@ -189,8 +186,8 @@ export const LearnView = {
 
                 <!-- The end screen: couldn't hear (nothing earned, nothing lost) -->
                 <section v-else-if="done && done.unheard" class="flex flex-col items-center gap-5 text-center" aria-labelledby="done-title">
-                    <h1 id="done-title" ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ done.skipped ? t('course.done.skippedTitle') : sk('course.done.unheardTitle', 'game.done.continue') }}</h1>
-                    <p class="max-w-prose text-muted">{{ done.skipped ? sk('course.done.skippedSerious', 'course.done.skipped') : sk('course.done.unheardSerious', 'course.done.unheard') }}</p>
+                    <h1 id="done-title" ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ done.skipped ? t('course.done.skippedTitle') : t('course.done.unheardTitle') }}</h1>
+                    <p class="max-w-prose text-muted">{{ done.skipped ? t('course.done.skippedSerious') : t('course.done.unheardSerious') }}</p>
                     <!-- Our host on it, when it's recorded: a tap, never by itself, as they've just been told it didn't work. -->
                     <VoiceClips v-if="!done.skipped && !voicesHeld" class="text-start" :slots="[UNHEARD]" tap @gone="$refs.heading?.focus({ preventScroll: true })" />
                     <div class="flex flex-wrap justify-center gap-3">
@@ -217,7 +214,7 @@ export const LearnView = {
                 </component>
                 <section v-else-if="done && noteDone" class="flex flex-col items-center gap-6" aria-labelledby="done-title">
                     <h1 id="done-title" ref="heading" tabindex="-1" class="sr-only">{{ t(done.word) }}</h1>
-                    <NoteResult ref="noteResult" :wide="lessonOne" :home="learning.progress.home" :range="easyRange(learning.progress.home, learning.progress.range)" :line="noteLine(learning.progress.home, voiceType(learning.progress.range))" :stars="done.stars" :xp="done.xp" :fresh="done.fresh">
+                    <NoteResult ref="noteResult" :wide="lessonOne" :home="learning.progress.home" :range="easyRange(learning.progress.home, learning.progress.range)" :line="noteLine(learning.progress.home, voiceType(learning.progress.range))" :stars="done.stars" :fresh="done.fresh">
                         <!-- Your note in a chord, live (Hillel, 2026-11-23: lesson 1 must deliver "I just sang harmony"), straight under
                              the note, in view: they hold it and two guide voices fade in around it. Where the mic can't open, the end
                              of the note they held, played back. -->
@@ -250,7 +247,7 @@ export const LearnView = {
                     <div class="flex flex-wrap justify-center gap-3">
                         <!-- Your note, to share (onboarding step 6): the most shareable fact of the first session. -->
                         <ShareResult :label="t('results.share.note')" :note="noteShare" :entry="entry" :lesson-title="localized(entry.lesson.title)" :unit-title="localized(entry.unit.title)" :color="color" />
-                        <button type="button" class="btn-ghost" @click="replay">{{ done.stars < 3 && game() ? t('results.playAgainStars') : t('course.singNoteAgain') }}</button>
+                        <button type="button" class="btn-ghost" @click="replay">{{ t('course.singNoteAgain') }}</button>
                     </div>
                     <FootAction data-end-sticky>
                         <button type="button" class="btn-primary h-14 w-full justify-center text-[17px]" @click="continueOn">{{ next ? t('course.next') : t('course.backToCourse') }}</button>
@@ -271,9 +268,9 @@ export const LearnView = {
                         <template v-if="tomorrowId" #tomorrow><TomorrowCalendar place="l1" :lesson-id="tomorrowId" line center /></template>
                         <template v-if="unitShare" #share><ShareResult :icon="completeEnd ? 'share' : 'arrow'" :label="t('results.share.button')" :milestone="unitMoment" :entry="entry" :course-slug="shareSlug" :color="color" /></template>
                         <!-- Hillel's lesson complete has Share beside Back to the course, whichever moment it shares. -->
-                        <template v-else-if="completeEnd && resultShare" #share><div class="contents" data-end-share><ShareResult v-bind="shareBind" icon="share" :label="game() ? t('boards.challenge.button') : t('results.share.button')" /></div></template>
+                        <template v-else-if="completeEnd && resultShare" #share><div class="contents" data-end-share><ShareResult v-bind="shareBind" icon="share" :label="t('results.share.button')" /></div></template>
                         <!-- The unit's song (retention row 8, unit-song.js): one quiet card under the main button, its part opened
-                             straight in Sing along with the other voices singing. Game mode's words in game mode. -->
+                             straight in Sing along with the other voices singing. -->
                         <template v-if="unitSong" #song>
                             <div class="space-y-2 rounded-2xl border border-line p-4 text-start" data-unit-song :data-place="unitSong.place">
                                 <p class="font-semibold text-cream" translate="no">{{ unitSongLine('title') }}</p>
@@ -302,15 +299,15 @@ export const LearnView = {
                              budget; once every phrase is in, the whole song with the others. -->
                         <template v-else-if="weekSongLine" #song>
                             <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4 text-start" data-week-song-end>
-                                <p class="min-w-0 flex-1 text-sm text-cream" translate="no">{{ weekSongLine.whole ? t('home.weekSong.lessonEndWhole') : effect('title') ? t('game.home.weekSongBonus', { n: weekSongLine.phrase + 1, title: weekSongLine.title }) : t('home.weekSong.lessonEnd', { n: weekSongLine.phrase + 1, title: weekSongLine.title }) }}</p>
+                                <p class="min-w-0 flex-1 text-sm text-cream" translate="no">{{ weekSongLine.whole ? t('home.weekSong.lessonEndWhole') : t('home.weekSong.lessonEnd', { n: weekSongLine.phrase + 1, title: weekSongLine.title }) }}</p>
                                 <button type="button" class="btn-secondary btn-sm" :disabled="weekSongOpening" data-week-song-sing @click="singWeekSong">{{ weekSongLine.whole ? t('rehearse.singThrough') : t('home.weekSong.singPhrase', { n: weekSongLine.phrase + 1 }) }}</button>
                             </div>
                         </template>
                     </component>
                     <!-- The unit's boss, just opened by this challenge (past week one, not tried yet): one quiet line, never a pop-up. -->
                     <div v-if="bossUnlocked" class="mx-auto mt-4 flex max-w-prose flex-wrap items-center justify-center gap-3 text-center" data-boss-unlocked>
-                        <p class="text-sm text-cream" translate="no">{{ effect('boss') ? t('boss.unlocked.game', { title: localized(entry.unit.boss.title) }) : t('boss.unlocked.review', { title: localized(entry.unit.boss.title) }) }}</p>
-                        <button type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + entry.unit.boss.id)">{{ effect('boss') ? t('boss.takeItOn') : t('boss.review.start') }}</button>
+                        <p class="text-sm text-cream" translate="no">{{ t('boss.unlocked.review', { title: localized(entry.unit.boss.title) }) }}</p>
+                        <button type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + entry.unit.boss.id)">{{ t('boss.review.start') }}</button>
                     </div>
                     <!-- Your chord again (docs/first-week-plan.md, change 2): days 2 to 7, the day's first lesson end, once a day,
                          under the way on (never instead of Next lesson). -->
@@ -340,7 +337,7 @@ export const LearnView = {
                     <!-- Not beside the session wrap (one keep-it ask beside the goal): it comes back on the next lesson's end. -->
                     <!-- At most one Share a session (js/share-moment.js; docs/design-rules.md, Sharing in lessons): the first earned moment shows it. -->
                     <div v-if="!completeEnd && resultShare" class="flex justify-center" data-end-share>
-                        <ShareResult v-bind="shareBind" :label="game() ? t('boards.challenge.button') : t('results.share.result')" />
+                        <ShareResult v-bind="shareBind" :label="t('results.share.result')" />
                     </div>
                     <p v-if="done.tip && TIP_WORDS[done.tip]" class="max-w-prose text-sm text-cream">{{ t('course.done.tip') }} {{ t(TIP_WORDS[done.tip]) }}</p>
                 </template>
@@ -356,7 +353,6 @@ export const LearnView = {
                     <div v-if="split && noteCard" class="md:order-2"><Panel class="px-5 py-6 md:px-8 md:py-10" data-note-card-picture-panel><Eyebrow tone="muted" class="mb-6 hidden md:block">{{ t('course.noteCard.see') }}</Eyebrow><svg viewBox="0 0 300 190" class="mx-auto h-36 w-full max-w-sm md:h-44" aria-hidden="true" data-note-card-picture><g class="text-line" fill="none" stroke="currentColor" stroke-width="1.5"><path v-for="i in 5" :key="i" :d="'M0 ' + (30 + (i - 1) * 30) + ' H300'" /></g><g class="text-line" fill="currentColor"><circle cx="38" cy="33" r="6" /><circle cx="256" cy="13" r="6" /><circle cx="202" cy="98" r="6" /><circle cx="92" cy="155" r="6" /><circle cx="147" cy="178" r="6" /></g><rect x="114" y="42" width="64" height="64" rx="22" fill="var(--color-accent)" opacity="0.18" /><rect x="120" y="48" width="52" height="52" rx="18" fill="none" stroke="var(--color-accent)" stroke-opacity="0.55" stroke-width="3" /><circle cx="146" cy="74" r="15" fill="var(--color-accent)" /><rect x="170" y="28" width="54" height="24" rx="12" fill="var(--color-cream)" /><text x="197" y="45" text-anchor="middle" fill="var(--color-ink)" font-size="13" font-weight="700">{{ t('course.noteCard.yours') }}</text></svg><!-- An example: nobody has sung yet, so the lit key has no name. --><div class="mx-auto mt-8 hidden w-full max-w-sm md:block" data-note-card-keys><KeyStrip :note="57" /></div><p class="mt-6 hidden text-[15px] leading-normal text-muted md:block" data-note-card-see>{{ t('course.noteCard.seeLine') }}</p></Panel></div>
                     <div v-else-if="split" class="md:order-2 md:pb-8"><component :is="songPart.Bars" v-if="current.visual === 'parts' && songPart" :sung="songPart.sung ?? []" :song="SONG_TITLE" soon="next" class="mx-auto max-w-[22rem]" data-step-parts /><LearnVisual v-else :key="'v' + step" :type="current.visual" class="max-w-[12rem] md:max-w-[22rem]" /></div>
                     <div class="flex flex-col gap-5" :class="turns ? 'flex-1' : ''">
-                    <BossBar v-if="entry.boss && effect('boss')" :total="bossTotal" :scored="bossScored" :live="result ? 0 : bossLive" :round="bossRound" :rounds="bossRounds" :said="bossSaid" />
                     <p v-if="step === 0 && entry.lesson.findsHome && chordMoment && !hearFirst && !noteCard" class="-mb-2 text-[15px] font-medium text-cream/85" data-chord-promise>{{ song1b || songDay ? t('chordMoment.song.promise') : t('chordMoment.promise') }}</p>
                     <!-- No eyebrow here: the header already names the unit, the lesson and the step (the no-repetition rule). -->
                     <!-- mic2's arm b (docs/improvement-log.md row 11): hear it first, one tip, and the mic ask below; no reading screen. -->
@@ -380,13 +376,13 @@ export const LearnView = {
                         <template v-else-if="!turns && current.kind !== 'learn' && current.headline && current.text" #default><span data-step-sub translate="no">{{ localized(current.text) }}</span></template>
                     </ScreenTitle>
                     <!-- A person's voice here, when one's recorded (docs/human-voice-plan.md): an extra, so without it the step is as it was. -->
-                    <VoiceClips v-if="stepVoices.length" :key="'vc' + id + step" :slots="stepVoices" :hold="!!titleCard" @gone="$refs.heading?.focus({ preventScroll: true })" />
+                    <VoiceClips v-if="stepVoices.length" :key="'vc' + id + step" :slots="stepVoices" @gone="$refs.heading?.focus({ preventScroll: true })" />
                     <!-- The steps in one list card (design 2): the number, the step, and its detail at the end where there's room. -->
                     <ListCard v-if="current.steps?.length && noteCard" tag="ol" data-step-points>
                         <ListRow v-for="(item, i) in current.steps" :key="i" :title="localized(item.title)" :detail="item.detail ? localized(item.detail) : ''" end own><template #lead><StepNumber :n="i + 1" /></template></ListRow>
                     </ListCard>
                     <!-- Her hello, which only Hear it first played: a slim play row under the steps, waiting for a press (the mic ask stays the one primary). -->
-                    <VoiceClips v-if="noteCard && helloVoices.length" :key="'hello' + id" :slots="helloVoices" :hold="!!titleCard" slim data-note-card-hello />
+                    <VoiceClips v-if="noteCard && helloVoices.length" :key="'hello' + id" :slots="helloVoices" slim data-note-card-hello />
                     <ListCard v-else-if="current.steps?.length && !hearFirst" tag="ol" data-step-points>
                         <ListRow v-for="(item, i) in current.steps" :key="i" :title="localized(item.title)" :detail="item.detail ? localized(item.detail) : ''" own><template #lead><StepNumber :n="i + 1" /></template></ListRow>
                     </ListCard>
@@ -411,7 +407,7 @@ export const LearnView = {
                         <!-- The take's result (ux-spec 5.8, 49.png) -->
                         <p v-if="entry.boss && takeResult" class="text-lg font-semibold text-cream" role="status" data-boss-round>{{ t('boss.roundResult', { round: bossRound, percent: formatNumber(takeResult.percent) }) }}</p>
                         <template v-else-if="takeResult && !guiding && !(turns && ['listen', 'sing'].includes(turnNow))">
-                            <TakeResult :result="takeResult" :brief="turns" :xp="takeXp" :together-first="!entry.course && entry.unitIndex === 0" />
+                            <TakeResult :result="takeResult" :brief="turns" :together-first="!entry.course && entry.unitIndex === 0" />
                             <ThenAndNow v-if="current.exercise?.thenAndNow" :id="current.exercise.thenAndNow" :others="current.exercise.thenAndNowOthers ?? []" :now="result?.take ?? null" />
                             <p v-if="vibratoLine" class="text-cream" role="status">{{ vibratoLine }}</p>
                             <!-- A course's own measure, said plainly (a registered scorer's line, js/lesson-scores.js). -->
@@ -422,12 +418,12 @@ export const LearnView = {
                             <p v-if="measuresLine" class="text-sm text-muted">{{ measuresLine }}</p>
                             <div class="flex flex-wrap gap-3">
                                 <!-- Sing it again, quiet after a take (one primary: Continue); Share waits for the lesson's end. -->
-                                <button v-if="!takesUsed && !turns" type="button" class="btn-ghost" @click="playAgain">{{ !takeResult.heard && takeResult.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
+                                <button v-if="!takesUsed && !turns" type="button" class="btn-ghost" @click="playAgain">{{ t('course.replay') }}</button>
                                 <!-- After two weak takes: a take with the guide singing too, unscored (components/exercise.js). -->
                                 <button v-if="result?.offerGuide && !takesUsed && !turns" type="button" class="btn-ghost" data-sing-with-guide @click="singWithGuide">{{ t('course.withGuide') }}</button>
                             </div>
                         </template>
-                        <p v-else-if="result && !turns" class="text-center text-cream" role="status">{{ result.percent === null ? t('course.notHeard') : sk('course.resultSerious', 'course.result', { percent: result.percent, stars: starsOf(result) }) }}</p>
+                        <p v-else-if="result && !turns" class="text-center text-cream" role="status">{{ result.percent === null ? t('course.notHeard') : t('course.resultSerious', { percent: result.percent, stars: starsOf(result) }) }}</p>
                     </template>
                     <!-- A Plus course's own step (js/lesson-steps.js: the trace lane, listen and choose, ...): it shows its own result. -->
                     <component :is="registered.component" v-else-if="registered" :key="'r' + step" :exercise="current.exercise" :base="stepBase" :strictness="strictness" :color="color" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" :higher-shown="higherShown" :earlier="kept" :personal="personal" @lower="moveKey(-1)" @higher="moveKey(1)" @done="registeredDone" @practised="practised" />
@@ -466,7 +462,7 @@ export const LearnView = {
                         <button type="button" class="btn-primary btn-lg self-start" :disabled="checking" @click="openSong"><Icon name="mic" :size="18" /> {{ current.kind === 'record' ? t('course.recordIn') : t('course.openIn') }}</button>
                         <p v-if="fitLine" class="text-sm text-cream" data-fit-line>{{ fitLine }}</p>
                         <p v-if="current.kind === 'use'" class="text-sm text-muted" role="status">{{ used ? t('course.usedIt') : t('course.useFirst') }}</p>
-                        <p v-if="current.kind === 'record' && result" class="text-cream" role="status">{{ result.noTake ? t('course.recordFirst') : result.percent === null ? t('course.notHeard') : sk('course.resultSerious', 'course.result', { percent: result.percent, stars: starsOf(result) }) }}</p>
+                        <p v-if="current.kind === 'record' && result" class="text-cream" role="status">{{ result.noTake ? t('course.recordFirst') : result.percent === null ? t('course.notHeard') : t('course.resultSerious', { percent: result.percent, stars: starsOf(result) }) }}</p>
                         <p v-if="current.kind === 'record' && result && measuresLine" class="text-sm text-muted">{{ measuresLine }}</p>
                         <button v-if="current.kind === 'record'" type="button" class="btn-ghost btn-sm self-start" :disabled="checking" @click="checkRecording">{{ checking ? t('course.checking') : t('course.checkRecording') }}</button>
                     </template>
@@ -581,7 +577,7 @@ export const LearnView = {
         endShare: (vm) => !vm.courseEndShown && !!vm.entry && !vm.unitMoment && !vm.partNext && !vm.songOffer && !vm.weekSongLine && !!vm.endScreen && claimShare(`lesson:${vm.entry.lesson.id}`, vm.endScreen),
         /** The take's Share is due here: two or three stars, and not beside the session wrap. */
         resultShare: (vm) => vm.done?.stars >= 2 && !!vm.takeResult && !vm.wrap && vm.endShare,
-        shareBind: (vm) => ({ result: vm.takeResult, record: !!vm.done.newBest, entry: vm.entry, lessonTitle: localized(vm.entry.lesson.title), unitTitle: localized(vm.entry.unit.title), color: vm.color, courseSlug: vm.shareSlug, streak: vm.done.streakNew ? streakMilestone(vm.done.streak) : null }),
+        shareBind: (vm) => ({ result: vm.takeResult, record: !!vm.done.newBest, entry: vm.entry, lessonTitle: localized(vm.entry.lesson.title), unitTitle: localized(vm.entry.unit.title), color: vm.color, courseSlug: vm.shareSlug }),
         /** What this lesson's end completes (js/results.js endCase), for the new end screen; null keeps the old one (the beginner course's first unit). */
         completeEnd(vm) {
             if (!vm.done || vm.done.unheard || vm.done.unscored || vm.done.boss || vm.noteDone || !newEnd(vm.entry)) return null;
@@ -813,13 +809,13 @@ export const LearnView = {
             if (!r || r.percent === null || !r.chart?.dots?.length) return null;
             const stars = this.starsOf(r);
             // `label`: a course measure's own name for its percent (ring, steadiness), else it's "on pitch".
-            return { ...r.chart, percent: r.percent, stars, word: levelWord(stars, r.percent), line: resultLine({ target: r.chart.target, lit: r.chart.lit, hold: r.chart.hold }), label: r.label ?? null };
+            return { ...r.chart, percent: r.percent, stars, word: levelWord(stars, r.percent), line: resultLine({ target: r.chart.target, lit: r.chart.lit, hold: r.chart.hold }), label: r.label ?? null, inRow: r.inRow ?? 0 };
         },
         /** What the stars measure, when the lesson teaches something else (the review's #16), or holds. */
         measuresLine() {
             const step = this.current;
             if (step?.measures) return localized(step.measures);
-            return step?.exercise?.score === 'hold' ? sk('course.stars.holdSerious', 'course.stars.hold') : '';
+            return step?.exercise?.score === 'hold' ? t('course.stars.holdSerious') : '';
         },
         /** 8-vibrato: what was heard, described, never graded ("a gentle vibrato, about 5.5 a second"). */
         vibratoLine() {
@@ -827,12 +823,11 @@ export const LearnView = {
             const v = this.result.vibrato;
             return v ? t('course.vibrato.heard', { rate: formatNumber(Math.round(v.hz * 2) / 2, { maximumFractionDigits: 1 }) }) : t('course.vibrato.straight');
         },
-        /** Two lines (the Counterpoint course, js/harmony.js): your own line held, any pulls onto a partner, and the rules checklist. */
+        /** The Counterpoint course's lines (js/harmony.js): any pulls onto a partner, and the rules checklist. Notes in a row are the take's own tile. */
         harmonyLines() {
             const h = this.result?.percent === null ? null : this.result?.harmony;
             if (!h) return [];
             const lines = [];
-            if (game() && h.ownLine >= 3 && h.heardPartners) lines.push(t('harmony.ownLine', { count: formatNumber(h.ownLine) })); // a streak: the game skin's
             if (h.pulls) lines.push(h.pulls.length ? t('harmony.pulled', { count: formatNumber(h.pulls.length) }) : t('harmony.pulledNone'));
             else if (h.withPartners && !h.heardPartners) lines.push(t('harmony.speaker'));
             if (h.checks) {
@@ -842,11 +837,6 @@ export const LearnView = {
                 lines.push(h.checks.cadence ? t('harmony.cadence') : t('harmony.noCadence'));
             }
             return lines;
-        },
-        /** The XP finishing on this take would earn (the play step is the lesson's scored one). */
-        takeXp() {
-            if (!this.takeResult || this.takeResult.heard || !this.last) return null;
-            return addXp(learning.progress, { kind: 'exercise', stars: this.takeResult.stars }).gained || null;
         },
         path: (vm) => (vm.entry ? unitPath(vm.entry.unit, vm.courseProgress, vm.entry.lesson.id) : []),
         /** The Up next card: the next lesson, its own Learn picture, a line and about how long. */
@@ -1083,7 +1073,6 @@ export const LearnView = {
         // directly) or comes after a sign-in, it plays as on any first visit.
         needsAccount(now, before) {
             if (now === false && before !== false) {
-                this.showTitle();
                 this.countStart(); // the lesson opens now (the account loaded, or the guest signed up): its start and its step
                 this.reachStep(this.step);
             }
@@ -1096,6 +1085,7 @@ export const LearnView = {
         entry: {
             handler(entry) {
                 setCourseRules(entry?.course ?? null, entry?.lesson ?? null);
+                quietBadges(this.lessonOne); // the first lesson's badges wait on Your voice, unsaid
             },
             immediate: true,
         },
@@ -1122,7 +1112,6 @@ export const LearnView = {
             this.flipOpen({ check: true });
             this.capOpen({ check: true });
             this.beginSharpen();
-            this.showTitle();
         },
         /**
          * A take's result: its stars' sound as the last lands (two or three), and focus on its
@@ -1135,7 +1124,6 @@ export const LearnView = {
         },
         step(now) {
             this.reachStep(now);
-            this.bossLive = 0;
             // The new step's heading takes focus and names the tab: the route stays the lesson's, so screen-name.js
             // wouldn't (the first-week a11y pass, 2026-11-14: the tab kept step 1's words through the lesson).
             this.$nextTick(() => {
@@ -1185,7 +1173,6 @@ export const LearnView = {
             this.startPending = !this.entry.boss;
             if (this.needsAccount === false) this.countStart();
             this.beginSharpen();
-            this.showTitle();
         }
         this.reachStep(this.step);
         // The course's clips, listed once the screen is up, for the steps opened after this one (js/voice-clips.js).
@@ -1208,7 +1195,8 @@ export const LearnView = {
         this.stopSong();
         this.stopFoundChord();
         flipStopped();
-        setCourseRules(); // every other screen keeps game mode's everything
+        setCourseRules();
+        quietBadges(false);
         this.capStop();
         document.removeEventListener('visibilitychange', this.capSeen);
         clearTimeout(this.homeWait);
@@ -1319,20 +1307,6 @@ export const LearnView = {
             const until = check ? flipRest() : null;
             if (until) this.flipRestAt = until;
             else flipStarted();
-        },
-        /** Game mode's title card ("Stage 2-3"), once a lesson on this device, as it begins (its module loaded first: game/modules.js). */
-        async showTitle() {
-            const entry = this.entry;
-            // Never on the cool-down: it's no stage of the game (unscored, outside every course).
-            if (!entry || entry.boss || entry.lesson.unscored || !this.open || this.needsAccount !== false || this.step !== 0 || this.sharpen || !effect('titles')) return; // no fanfare before a wall
-            await load('titleCard');
-            if (this.entry !== entry || this.step !== 0 || titleSeen(entry.lesson.id)) return;
-            // Not over the device's very first lesson (Hillel, 2026-11-15: "Skip it on the first lesson"): no card seen and no
-            // lesson finished here yet. Marked seen all the same, so the card plays from the second lesson on.
-            const firstHere = !anyTitleSeen() && !Object.keys(learning.progress.lessons ?? {}).length;
-            markTitleSeen(entry.lesson.id);
-            if (firstHere) return;
-            this.titleCard = { unit: entry.unitIndex + 1, lesson: entry.index + 1, unitTitle: localized(entry.unit.title), lessonTitle: localized(entry.lesson.title), colour: this.color };
         },
         /** The first step's own mic moment (micFirst): said why, counted as the step before it would be, then the note finder asks. */
         micOn() {
@@ -1535,7 +1509,6 @@ export const LearnView = {
                 const sung = [Math.min(...result.sung), Math.max(...result.sung)];
                 noteSung(...(this.current?.exercise?.score === 'span' ? cappedWidening(learning.progress.range, sung) : sung));
             }
-            if (this.entry?.boss && result.percent !== null) this.bossSaid = t('boss.said', { round: this.bossRound, percent: formatNumber(Math.round((this.bossScored / Math.max(1, this.bossTotal)) * 100)), pass: formatNumber(BOSS_PASS) });
             if (typeof result.heard === 'boolean') return; // nothing measured: no weak spot, no history
             // A song piece (js/song-pieces.js) is a song's line, not the drill: never a weak spot, never in the history.
             if (this.current?.songPiece) {
@@ -1701,12 +1674,10 @@ export const LearnView = {
             const { percent, stars, bonus } = sung;
             // As they were before this lesson: read first, since finishLesson changes the progress at once.
             const before = had ? had.before : this.courseProgress.lessons[this.id]?.stars ?? 0;
-            const firstToday = had ? had.firstToday : !((learning.progress.xp?.days?.[dayOf()] ?? 0) > 0); // no lesson finished yet today (slice 2's Streak!)
             const finished = finishLesson(this.id, { percent, stars: Math.max(stars, had?.sung.stars ?? 0), bonus, again: had ? { stars: had.sung.stars, bonus: had.sung.bonus } : null });
             this.saved = {
                 sung,
                 before,
-                firstToday,
                 outcome: had ? Promise.all([had.outcome, finished]).then(([a, b]) => ({ ...b, xp: a.xp + b.xp, levelledUp: a.levelledUp || b.levelledUp, newBest: a.newBest || b.newBest })) : finished,
             };
             return this.saved;
@@ -1729,7 +1700,7 @@ export const LearnView = {
                 this.$nextTick(() => this.$refs.heading?.focus({ preventScroll: true }));
                 return;
             }
-            const { before, firstToday, sung: { scored, result, percent } } = kept;
+            const { before, sung: { scored, result, percent } } = kept;
             const outcome = await kept.outcome;
             // The detour's song finished (its part's last lesson, the whole song): counted, and its way back stays on this end.
             if (inDetour({ lessonId: this.id }, this.detourOpen) && this.entry.unit.lessons?.at(-1)?.id === this.id) {
@@ -1742,29 +1713,20 @@ export const LearnView = {
                 ...outcome,
                 tip: typeof this.tip === 'string' ? this.tip : null,
                 word: levelWord(outcome.stars, percent ?? 100),
-                line: endLine({ stars: outcome.stars, before, scored }),
                 fresh: outcome.stars >= 2,
-                percent, // serious mode's heading: the measure, not the stars
+                percent, // the heading: the measure
                 first: before === 0, // its first stars: a unit or a course may be finished by it (results.js endCase)
-                streak: courseRules.streak ? daysInARow(learning.progress) : 0, // a course without streaks shows none
-                streakNew: firstToday, // the day's first lesson end: game mode's Streak! bursts over the streak chip, once
                 place: unit.lessons.findIndex((l) => l.id === this.id) + 1,
                 total: unit.lessons.length,
-                unit: this.entry.unitIndex + 1, // game mode's stage clear names the unit and the lesson
+                unit: this.entry.unitIndex + 1,
                 sharpened: !!this.sharpen && !this.sharpen.nextId, // a Sharpen up session's last lesson
             };
             this.chime(outcome.stars);
             // A level, or the unit (or the whole course) finished for the first time: the special sound, after the stars.
             const unitDone = before === 0 && unit.lessons.at(-1)?.id === this.id;
             if (outcome.levelledUp || unitDone) playSound('special');
-            // Game mode: a unit's stage clear (docs/game-feel-plan.md, slice 2), its card over the results and, with Game
-            // sounds, its own chip fanfare; a level that came with it is on the card (its own cue plays in the tally).
-            if (unitDone && effect('titles') && !this.sharpen) {
-                this.titleCard = { unit: this.entry.unitIndex + 1, lesson: this.done.place, unitTitle: localized(unit.title), lessonTitle: localized(this.entry.lesson.title), colour: this.color, clear: true, level: outcome.levelledUp ? outcome.level.level : null, ms: clearMs() };
-                cue('stageClear');
-            }
-            // Earned just now: a small celebration for 2 stars, the full burst for 3, as the stars land.
-            if (outcome.stars >= 2) this.$nextTick(() => celebrateAt(outcome.stars, this.$refs.end?.starsEl() ?? this.$refs.noteResult?.$el ?? null));
+            // Confetti is for a unit or a course just finished (docs/one-look-ux.md), once, as the stars land.
+            if (unitDone && !this.sharpen) this.$nextTick(() => celebrateAt(3, this.$refs.end?.starsEl() ?? this.$refs.noteResult?.$el ?? null));
             // Once, at the end of the first lesson, for a signed-in learner: where they came from.
             this.askHeard = !!account.me && !account.me.heardFrom && this.entry.lesson.findsHome;
             this.$nextTick(() => {
@@ -1818,7 +1780,7 @@ export const LearnView = {
         },
         /**
          * A boss's end: every round's percent, weighted by its notes, as one (none when a round was skipped or not heard:
-         * it doesn't count, and nothing's lost); 80% beats it. Kept with no stars; game mode's fanfare on a win.
+         * it doesn't count, and nothing's lost); 80% passes it. Kept with no stars and no fanfare.
          */
         async finishBossRound() {
             tabStorage.set(`stackapella.lesson.${this.id}`, '');
@@ -1828,11 +1790,6 @@ export const LearnView = {
             else {
                 const outcome = await finishBoss(this.entry.unit.id, percent);
                 this.done = { boss: true, counted: true, percent, ...outcome };
-                // The boss stage's win: its fanfare and the full burst. The calm review has none.
-                if (outcome.beaten && effect('boss')) {
-                    cue('stageClear');
-                    this.$nextTick(() => celebrateAt(3, this.$refs.bossEnd?.$el ?? null));
-                }
             }
             this.$nextTick(() => this.$refs.bossEnd?.focus());
         },
@@ -1929,13 +1886,12 @@ export const LearnView = {
                 console.info('The song step\'s key line was left out', error?.message ?? error);
             }
         },
-        /** The unit song's title or line in the singer's language: game mode's own where it has them. */
-        /** The offer's words: game mode's door to a song stage, the calm line, or a guest's account ask, all in the song's name. */
+        /** The unit song's title or line in the singer's language. */
+        /** The offer's words: its line, or a guest's account ask, all in the song's name. */
         songOfferLine(field) {
             const o = this.songOffer;
             if (!o) return '';
             if (o.guest) return { title: t('songCourse.offer.guest.title', { song: o.title }), text: t('songCourse.offer.guest.text'), button: t('wrap.makeAccount') }[field];
-            if (game()) return { title: t('songCourse.offer.game.title', { song: o.title }), text: t('songCourse.offer.game.text'), button: t('songCourse.offer.game.open') }[field];
             return { title: t('songCourse.offer.title', { song: o.title }), text: t('songCourse.offer.text'), button: t('songCourse.offer.open') }[field];
         },
         /** The detour: the song's course in the part they sang, on the step after their line (a guest makes an account first). */
@@ -1977,7 +1933,7 @@ export const LearnView = {
         },
         unitSongLine(field) {
             const s = this.unitSong;
-            return localized((game() && s.game?.[field]) || s[field]);
+            return localized(s[field]);
         },
         /** Opens the unit's song: its part (the tune, or the part named), in the singer's key, straight in Sing along. */
         async openUnitSong() {

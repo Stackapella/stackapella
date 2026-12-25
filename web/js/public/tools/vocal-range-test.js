@@ -574,7 +574,6 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
                 words: {
                     title: w('cardTitle'), type: w(type).replace(/^./, (c) => c.toLocaleUpperCase()), range: fill(w('rangeValue'), { low: name(lo), high: name(hi) }), span: spanWords(lo, hi, w),
                     lowName: name(lo), highName: name(hi), challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'),
-                    arcade: document.documentElement.dataset.skin !== 'serious', // the skin as the theme menu reads it
                 },
                 low: lo,
                 high: hi,

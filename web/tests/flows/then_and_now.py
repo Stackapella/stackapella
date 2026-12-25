@@ -5,7 +5,7 @@ places read from the course files); only their notes are swapped, in memory, for
 drone's, so over loopback the take is heard and scored. Play steps get js/components/then-and-now.js;
 bullseye finales (Ear, Perfect your pitch) their own "Then: n of n". Phone size, both skins by default:
 
-    FLOW_SKINS=game,serious OUT=~/Code/shots-review/then-and-now PORT=8300 tool/flows.sh then_and_now
+    OUT=~/Code/shots-review/then-and-now PORT=8300 tool/flows.sh then_and_now
 """
 import json
 import os

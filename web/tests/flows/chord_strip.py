@@ -122,10 +122,6 @@ def journey(f):
         assert under == [], f"at 320 px the stage slides under the strip: {under}"
         assert f.js(ON_WORDS) == [], f"at 320 px a chord sits on a word: {f.js(ON_WORDS)}"
         f.shot("strip-320")
-    if f.skin == "game":
-        font = f.js(f"getComputedStyle({STRIP}.querySelector('.cs-name')).fontFamily")
-        assert "Pixel" in font, f"NOW in pixel caps: {font}"
-        assert f.js(f"getComputedStyle({STRIP}.querySelector('[data-strip-next]')).borderTopLeftRadius") == "0px", "NEXT square"
     f.run(f"sessionStorage.removeItem('stackapella.mockPlayAlong'); {PREFS}.play = null;")
     assert not failures, "accessibility:\n" + "\n".join(failures[:12])
 

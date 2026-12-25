@@ -7,14 +7,13 @@
 // - LessonEnd: the end screen: the word, the stars, the chips, the unit's path, the level, the "how
 //   did you hear" chips (once), and the Up next card with the next lesson's own picture.
 
-import { game } from '../skin.js';
-import { effect } from '../game/effects.js';
+import { rewards } from '../stores/appearance.js';
 import { heardTime } from '../../engine/clock.js';
 import { engine } from '../audio.js';
 import { hearNotes } from '../creator-audio.js';
 import { midiName } from '../dsp.js';
 import { partKeysFor } from '../listening.js';
-import { localized, t, tk } from '../i18n.js';
+import { formatNumber, localized, t, tk } from '../i18n.js';
 import { HEARD, spanWords, withGuide } from '../results.js';
 import { prefs } from '../stores/prefs.js';
 import { formatTime } from '../theme.js';
@@ -24,46 +23,41 @@ import { navigate } from '../router.js';
 import { LearnVisual } from './learn-visual.js';
 import { NoteKeyboard } from './note-keyboard.js';
 import { Chips, Eyebrow, Panel, PillButton } from './lesson-ui.js';
-import { lazyComponent, tallyOn } from '../game/modules.js';
+import { RewardLine } from './new-here.js';
 
-// Game mode's only: loaded with game mode.
-const CountUp = lazyComponent('tally', 'CountUp');
-const BadgeLine = lazyComponent('badgeNews', 'BadgeLine');
 
-// The serious heading: the percent on pitch, unless a course's own measure names it (its `label`, "{percent}% ringing").
+// The heading: the percent on pitch, unless a course's own measure names it (its `label`, "{percent}% ringing").
 const ON_PITCH = tk('results.onPitch');
 // The percent tile's caption: "on pitch", unless a course's own measure names its mix (`label.stat`: "on pitch and joined").
 const ON_PITCH_STAT = tk('results.stat.onPitch');
 
-// Stars are game mode's (docs/skins-plan.md): in serious mode they draw nothing, and the screens
-// that show them show the measure instead ("82% on pitch").
+// Stars show while stars and badges are on (js/stores/appearance.js), always beside the measure ("82% on pitch"), never in its place.
 export const StarDiscs = {
     components: { Eyebrow, Icon, Panel },
-    setup: () => ({ game }),
+    setup: () => ({ rewards }),
     props: {
         stars: { type: Number, required: true },
-        big: Boolean, // the end screen's: the middle one bigger
+        end: Boolean, // the lesson complete screen's, on its chip's row: 32 px on a phone, 44 px from md
         small: Boolean, // a reward row's (the first result's): small, so the way on stays in view
         fresh: Boolean, // earned just now: they pop in, one after another, and glint
     },
     template: `
-        <div v-if="game()" class="flex items-center gap-3" role="img" :aria-label="t('course.starsLabel', { count: stars })">
-            <span v-for="i in 3" :key="i" class="gem grid place-items-center rounded-full" :class="[size(i), i <= stars ? '' : 'gem-dim', fresh && i <= stars ? 'gem-pop gem-glint' : '']" :style="fresh ? { animationDelay: (i - 1) * 0.3 + 's' } : null">
-                <Icon :name="i <= stars ? 'starFilled' : 'star'" :size="big ? (i === 2 ? 40 : 28) : small ? 14 : 20" />
+        <div v-if="rewards()" class="flex shrink-0 items-center" :class="small || end ? 'gap-2 md:gap-3' : 'gap-3'" role="img" :aria-label="t('course.starsLabel', { count: stars })">
+            <span v-for="i in 3" :key="i" class="gem grid place-items-center rounded-full" :class="[size(), i <= stars ? '' : 'gem-dim', fresh && i <= stars ? 'gem-pop gem-glint' : '']" :style="fresh ? { animationDelay: (i - 1) * 0.3 + 's' } : null">
+                <Icon :name="i <= stars ? 'starFilled' : 'star'" :size="small ? 14 : 20" :class="end ? 'max-md:size-3.5' : ''" />
             </span>
         </div>`,
     methods: {
-        size(i) {
+        size() {
             if (this.small) return 'size-8';
-            if (!this.big) return 'size-11';
-            return i === 2 ? 'size-24' : 'size-16 self-end';
+            return this.end ? 'size-8 md:size-11' : 'size-11';
         },
     },
 };
 
 export const NoteResult = {
-    components: { BadgeLine, Chips, Eyebrow, Icon, NoteKeyboard, Panel, PillButton, StarDiscs },
-    props: { home: { type: Number, required: true }, range: { type: Object, required: true }, line: { type: Object, required: true }, stars: Number, xp: Number, fresh: Boolean, wide: Boolean },
+    components: { Chips, Eyebrow, Icon, NoteKeyboard, Panel, PillButton, StarDiscs },
+    props: { home: { type: Number, required: true }, range: { type: Object, required: true }, line: { type: Object, required: true }, stars: Number, fresh: Boolean, wide: Boolean },
     template: `
         <!-- Lesson 1's end in Hillel's design (2026-12-14): the note large with Hear it, how it was measured, the keyboard, the easy
              range with its check, the parts that suit, then hearing it in a chord. The measured and the estimated said apart, in
@@ -71,12 +65,8 @@ export const NoteResult = {
         <!-- Design 2 (2026-12-15): on a wide screen, the note, keys and range on the left; the chord and what's next (#side) on the right. -->
         <div class="grid w-full gap-6 text-start" :class="wide ? 'md:grid-cols-2 md:items-start md:gap-12' : ''" data-note-result>
         <div class="flex min-w-0 flex-col gap-5">
-            <!-- One small reward row (the first-15-minutes review, item 20): the stars, the XP and any new badges, so the note and the way on stay in view. -->
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-reward-row>
-                <StarDiscs :stars="stars" :fresh="fresh" small />
-                <span v-if="xp && game()" class="text-sm font-bold text-muted">{{ t('results.xp', { xp }) }}</span>
-                <BadgeLine v-if="game()" />
-            </div>
+            <!-- One small reward row (the first-15-minutes review, item 20): the stars alone, so the note and the way on stay in view. The first badges are on Your voice, dated. -->
+            <div v-if="rewards() && stars > 0" data-reward-row><StarDiscs :stars="stars" :fresh="fresh" small /></div>
             <div>
                 <Eyebrow>{{ t('results.note.eyebrow') }}</Eyebrow>
                 <div class="mt-1 flex items-center gap-4">
@@ -105,7 +95,7 @@ export const NoteResult = {
             <slot name="side" />
         </div>
         </div>`,
-    setup: () => ({ midiName, game, navigate }),
+    setup: () => ({ midiName, rewards, navigate }),
     computed: {
         /** The span in piano keys and against an octave (plain words; the consultant's review: no "semitones"). */
         spanText() {
@@ -134,19 +124,19 @@ export const TakeResult = {
     // heard: a step that only listens for a voice (`score: "heard"`): "We heard you" and the take to listen to, no measure.
     // togetherFirst: the free course's first unit (onboarding step 4), where Listen back is Hear it together until switched off.
     // brief: the notes say how many were matched already (a lesson step in turns): the measure, and the take to listen to.
-    props: { result: { type: Object, required: true }, xp: { type: Number, default: null }, togetherFirst: Boolean, brief: Boolean },
+    props: { result: { type: Object, required: true }, togetherFirst: Boolean, brief: Boolean },
     data: () => ({ playing: false, elapsed: 0 }),
-    setup: () => ({ CHART, midiName, formatTime, prefs, game, ON_PITCH, ON_PITCH_STAT }),
+    setup: () => ({ CHART, midiName, formatTime, prefs, ON_PITCH, ON_PITCH_STAT }),
     template: `
         <section class="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:gap-6" data-take-result :aria-label="t(result.word)" :data-heard="result.heard ? '' : null">
             <!-- The stars always in view at the top: above the word on a phone (a long word never runs under them), beside it wider -->
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 md:col-span-2">
                 <div class="min-w-0">
-                    <!-- Serious mode: the measure, not the praise (docs/skins-plan.md). -->
-                    <h2 tabindex="-1" class="t-title-lg text-cream outline-none" data-result-heading>{{ game() || result.percent == null ? t(result.word) : t(result.label?.key ?? ON_PITCH, { percent: Math.round(result.percent) }) }}</h2>
+                    <!-- The measure, not the praise. -->
+                    <h2 tabindex="-1" class="t-title-lg text-cream outline-none" data-result-heading>{{ result.percent == null ? t(result.word) : t(result.label?.key ?? ON_PITCH, { percent: Math.round(result.percent) }) }}</h2>
                     <p v-if="result.line && !brief" class="mt-1 text-cream">{{ t(result.line.key, result.line.values) }}</p>
                 </div>
-                <StarDiscs v-if="!result.heard" :stars="result.stars" :fresh="result.stars >= 2" class="shrink-0 self-start" />
+                <StarDiscs v-if="!result.heard && result.stars > 0" :stars="result.stars" :fresh="result.stars >= 2" class="shrink-0 self-start" />
             </div>
             <Panel edge class="p-4 md:p-5" :class="result.heard ? 'md:col-span-2' : ''">
                 <div class="flex items-center gap-3">
@@ -177,11 +167,12 @@ export const TakeResult = {
             </div>
             <div v-if="!result.heard" class="space-y-4">
                 <!-- One panel (design rules), each figure on one line -->
-                <dl v-if="!brief || (xp && game())" class="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-edge bg-panel rtl:divide-x-reverse" data-ui="result-stats">
+                <dl v-if="!brief" class="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-edge bg-panel rtl:divide-x-reverse" data-ui="result-stats">
                     <div class="min-w-0 p-3" data-stat-percent><dt class="sr-only">{{ t(result.label?.stat ?? ON_PITCH_STAT) }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.percent', { percent: result.percent }) }}</span><span class="block break-words t-hint">{{ t(result.label?.stat ?? ON_PITCH_STAT) }}</span></dd></div>
                     <div v-if="result.hold && result.target.length === 1" class="min-w-0 p-3"><dt class="sr-only">{{ t('results.stat.hold') }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.seconds', { seconds: result.hold }) }}</span><span class="block break-words t-hint">{{ t('results.stat.hold') }}</span></dd></div>
                     <div v-else-if="result.lit !== undefined && result.target.length > 1" class="min-w-0 p-3"><dt class="sr-only">{{ t('results.stat.lit') }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.litOf', { lit: result.lit, count: result.target.length }) }}</span><span class="block break-words t-hint">{{ t('results.stat.lit') }}</span></dd></div>
-                    <div v-if="xp && game()" class="min-w-0 p-3"><dt class="sr-only">{{ t('results.stat.xpEarned') }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ t('results.stat.plus', { xp }) }}</span><span class="block break-words t-hint">{{ t('results.stat.xpEarned') }}</span></dd></div>
+                    <!-- Notes in a row (docs/one-look-ux.md, row 25): from 3, a plain measure, stars and badges on or off. -->
+                    <div v-if="result.inRow >= 3 && result.target.length > 1" class="min-w-0 p-3" data-stat-row><dt class="sr-only">{{ t('results.stat.inRow') }}</dt><dd><span class="block text-xl font-bold tabular-nums text-cream sm:whitespace-nowrap sm:text-2xl">{{ formatNumber(result.inRow) }}</span><span class="block break-words t-hint">{{ t('results.stat.inRow') }}</span></dd></div>
                 </dl>
                 <p v-if="nextGoal" class="text-sm text-muted">{{ t('results.nextGoal', { seconds: nextGoal }) }}</p>
             </div>
@@ -290,32 +281,25 @@ export const TakeResult = {
 const PATH_WORDS = { done: tk('results.path.done'), now: tk('results.path.now'), next: tk('results.path.next'), later: tk('results.path.later') };
 
 export const LessonEnd = {
-    components: { BadgeLine, Icon, LearnVisual, StarDiscs, CountUp },
-    // done: finishLesson's outcome and more ({ stars, xp, level, levelledUp, word, line, fresh, streak, place, total, sharpened });
+    components: { RewardLine, Icon, LearnVisual, StarDiscs },
+    // done: finishLesson's outcome and more ({ stars, xp, level, levelledUp, word, line, fresh, place, total, sharpened });
     // path: results.js unitPath; next: { lesson, minutes, visual, line } or null; course: a finished course's next one to take ({ entry, started }), or null; askHeard: the chips, once.
     props: { done: { type: Object, required: true }, path: { type: Array, required: true }, next: { type: Object, default: null }, course: { type: Object, default: null }, askHeard: Boolean },
     emits: ['next', 'course', 'replay', 'heard', 'skipHeard'],
-    setup: () => ({ localized, HEARD, PATH_WORDS, game, ON_PITCH, effect }),
+    setup: () => ({ localized, HEARD, PATH_WORDS, rewards, ON_PITCH }),
     template: `
         <!-- One centred panel (Hillel, 2026-10-31: "this screen isn't laid out well"): the result and what's next in the same frame, a line between. -->
         <section class="mx-auto grid w-full max-w-4xl gap-8 rounded-stage border border-edge bg-panel p-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-center md:gap-10 md:p-8" data-lesson-end data-ui="stage">
             <div class="flex min-w-0 flex-col gap-6">
                 <div class="flex flex-col items-center gap-4 text-center md:items-start md:text-start">
-                    <StarDiscs ref="stars" :stars="done.stars" big :fresh="done.fresh" />
-                    <!-- Serious mode (docs/skins-plan.md): the measure, not the stars, the praise or the XP. -->
-                    <h1 ref="heading" tabindex="-1" class="t-title-lg text-cream outline-none">{{ game() ? t(done.word) : done.percent != null ? t(done.label?.key ?? ON_PITCH, { percent: Math.round(done.percent) }) : t('results.lessonDone') }}</h1>
-                    <p v-if="game()" class="text-cream">{{ t(done.line) }}</p>
+                    <StarDiscs v-if="done.stars > 0" ref="stars" :stars="done.stars" :fresh="done.fresh" />
+                    <!-- The measure is the headline; the praise word opens the line under it. -->
+                    <h1 ref="heading" tabindex="-1" class="t-title-lg text-cream outline-none">{{ done.percent != null ? t(done.label?.key ?? ON_PITCH, { percent: Math.round(done.percent) }) : t('results.lessonDone') }}</h1>
+                    <p v-if="rewards() && done.stars > 0" class="text-cream" data-end-praise>{{ t(done.word) }}{{ earned ? ' ' + earned : '' }}</p>
                     <ul class="flex flex-wrap justify-center gap-2 md:justify-start">
-                        <!-- Game mode's stage clear (docs/game-elements-plan.md): the XP counts up to the real number -->
-                        <li v-if="game() && tally" class="chip font-semibold text-cream" data-end-xp><CountUp :to="done.xp || 0" v-slot="{ n }">{{ done.xp ? t('results.xp', { xp: n }) : t('course.done.capped') }}</CountUp></li>
-                        <li v-else-if="game()" class="chip font-semibold text-cream" data-end-xp>{{ done.xp ? t('results.xp', { xp: done.xp }) : t('course.done.capped') }}</li>
-                        <!-- Game feel slice 2: on the day's first lesson end the streak chip is Streak!, popping in once, in the row with the others -->
-                        <li v-if="done.streak >= 2 && game() && done.streakNew && effect('popups')" class="chip ge-streak-chip font-bold" data-end-streak data-game-popup="streak">{{ t('game.popup.streak', { count: done.streak }) }}</li>
-                        <li v-else-if="done.streak >= 2 && game()" class="chip font-semibold text-part-ink-1" data-end-streak>{{ t('results.streak', { count: done.streak }) }}</li>
-                        <li class="chip text-muted" data-end-place>{{ tally && Number.isFinite(done.unit) ? t('game.tally.clear', { unit: done.unit, lesson: done.place }) : t('results.lessonOf', { place: done.place, total: done.total }) }}</li>
+                        <li class="chip text-muted" data-end-place>{{ t('results.lessonOf', { place: done.place, total: done.total }) }}</li>
                     </ul>
-                    <BadgeLine v-if="game()" />
-                    <p v-if="done.levelledUp && game()" class="rounded-full bg-raised px-4 py-2 font-semibold text-cream" data-level-up>{{ t('course.done.level', { level: done.level.level, name: t(done.level.name) }) }}</p>
+                    <RewardLine />
                     <!-- A way back (docs/coming-back-plan.md, Now 1): lesson 1's line for tomorrow and its calendar link, under the result. -->
                     <div v-if="$slots.tomorrow" class="w-full" data-end-tomorrow><slot name="tomorrow" /></div>
                 </div>
@@ -333,12 +317,6 @@ export const LessonEnd = {
                         <span class="sr-only">{{ t(PATH_WORDS[stop.state]) }}</span>
                     </li>
                 </ol>
-                <div v-if="game()" data-end-level>
-                    <div class="flex justify-between text-sm"><span class="text-muted">{{ t('results.level', { level: done.level.level, name: t(done.level.name) }) }}</span><span class="font-semibold text-cream">{{ t('results.levelXp', { into: done.level.into, needed: done.level.needed }) }}</span></div>
-                    <div class="mt-2 h-3 overflow-hidden rounded-full bg-raised" data-level-bar role="progressbar" :aria-valuenow="done.level.into" aria-valuemin="0" :aria-valuemax="done.level.needed" :aria-label="t('results.levelLabel')">
-                        <div class="h-full rounded-full bg-accent" :style="{ width: Math.max(4, (done.level.into / done.level.needed) * 100) + '%' }"></div>
-                    </div>
-                </div>
                 <div v-if="askHeard" class="space-y-3 border-t border-line pt-5 text-center md:text-start">
                     <p class="text-sm text-muted">{{ t('results.heard') }}</p>
                     <div class="flex flex-wrap justify-center gap-2 md:justify-start">
@@ -358,7 +336,7 @@ export const LessonEnd = {
                         <button type="button" class="btn-primary btn-lg w-full" @click="$emit('next')">{{ t('course.next') }}</button>
                         <!-- A unit's challenge done (unit-song.js): its song, quiet, under the next unit's first lesson. -->
                         <div v-if="$slots.song" data-unit-song-slot><slot name="song" /></div>
-                        <button type="button" class="btn-ghost w-full" @click="$emit('replay')">{{ done.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
+                        <button type="button" class="btn-ghost w-full" @click="$emit('replay')">{{ t('course.replay') }}</button>
                     </div>
                 </template>
                 <div v-else class="space-y-3">
@@ -373,25 +351,22 @@ export const LessonEnd = {
                     <button type="button" class="w-full" :class="course ? 'btn-ghost' : 'btn-primary btn-lg'" data-end-back @click="$emit('next')">{{ t('course.backToCourse') }}</button>
                     <!-- The unit's song (unit-song.js): a quiet second way, never instead of Back to the course. -->
                     <div v-if="$slots.song" data-unit-song-slot><slot name="song" /></div>
-                    <button type="button" class="btn-ghost w-full" @click="$emit('replay')">{{ done.stars < 3 && game() ? t('results.playAgainStars') : t('course.replay') }}</button>
+                    <button type="button" class="btn-ghost w-full" @click="$emit('replay')">{{ t('course.replay') }}</button>
                     <!-- A unit or course finished: the lesson's view puts its one quiet Share here (docs/design-rules.md, Sharing in lessons). -->
                     <div v-if="$slots.share" class="flex justify-center pt-1" data-unit-share><slot name="share" /></div>
                 </div>
             </aside>
         </section>`,
     computed: {
-        /** Game mode's stage clear (Celebrations on): the same pieces, counted and dropped in. */
-        tally: () => tallyOn(),
+        /** "+30 XP · Level 4": what this lesson earned, and the level the day it changes. */
+        earned() {
+            const { xp, levelledUp, level } = this.done;
+            return [xp ? t('results.xp', { xp }) : null, levelledUp ? t('results.level', { level: level.level }) : null].filter(Boolean).join(' · ');
+        },
     },
     methods: {
-        /** A stop on the lesson path: game mode's gems; serious mode's bubbles (docs/bubble-circles-plan.md), as Home's and the map's. */
+        /** A stop on the lesson path: bubbles (docs/bubble-circles-plan.md), as Home's and the map's. */
         node(state) {
-            if (game()) {
-                if (state === 'now') return 'gem size-11';
-                if (state === 'done') return 'gem size-8';
-                if (state === 'next') return 'size-8 border-2 border-cream bg-ink';
-                return 'size-8 border-2 border-line bg-ink';
-            }
             if (state === 'now') return 'bubble bubble-now size-11';
             if (state === 'done') return 'bubble bubble-sm size-8';
             if (state === 'next') return 'bubble bubble-sm bubble-clear bubble-challenge size-8';
@@ -402,7 +377,7 @@ export const LessonEnd = {
         },
         starsEl() {
             const el = this.$refs.stars?.$el;
-            return el?.nodeType === 1 ? el : null; // hidden in serious mode: no element to anchor on
+            return el?.nodeType === 1 ? el : null; // hidden with stars off: no element to anchor on
         },
     },
 };

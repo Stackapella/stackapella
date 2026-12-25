@@ -23,6 +23,9 @@ needed = [path for path in needed if not (path.startswith("/locales/") and path.
 # What a rare moment of Fly the Song is painted by is fetched only for a flight that has it, and kept from then on: nobody downloads
 # two dozen of them at their first visit. Without the network a flight goes without (wonders/moments.js, drawingsFor).
 needed = [path for path in needed if not re.fullmatch(r"/js/flight-world/wonders/rare-(sky|guests)-[a-z-]+\.js", path)]
+# The arcade look's modules, which nothing loads since 2026-12-24 (docs/one-look-plan.md): they go with its CSS in step 2.
+RETIRED = {"/js/game-css.js", "/js/game-toggle.js", *(f"/js/game/{name}.js" for name in ("arcade", "chip", "crt", "fonts", "fresh", "hud", "initials", "motion", "part-select", "popups", "record", "settings", "stage-map", "tally", "title-card", "title-screen", "versus"))}
+needed = [path for path in needed if path not in RETIRED]
 missing = sorted(set(needed) - listed)
 # Pinned CDN files (index.html's import map, MP3 export's encoder): precached, or carried over from
 # one version to the next (sw.js CARRIED), so an update never leaves the app without one offline.

@@ -39,7 +39,6 @@
                             @endforeach
                         </select>
                     </label>
-                    <label class="s-emaker-game"><input type="checkbox" data-embed-game> {{ $words['game'] }}</label>
                 </div>
                 <div class="s-emaker-out">
                     <figure class="s-emaker-preview">

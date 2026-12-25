@@ -1,7 +1,7 @@
 """The film (js/public/showreel.js) on /how-it-works's first screen (Hillel, 2026-11-16), where its frame waits for a
 press: the poster and a play button, no video fetched even once the page is scrolled, then the film muted on Play.
-The look's cut shows (game's under data-skin="game", calm's amber one otherwise: Hillel, 2026-11-17), one poster
-only, and a skin switch mid-play hands over to the other look's own cut.
+The amber cut shows, light or dark with the page (Hillel, 2026-11-17), one poster only, and light or dark chosen mid-play hands
+over to that one's own cut.
 Needs the film's files on the server (Showreel::available) and a page that's scrolled, as a visitor's is."""
 import sys
 import time
@@ -35,20 +35,19 @@ def journey(f):
 
 
 ROOT = "document.documentElement"
-LOOK = f"({ROOT}.dataset.skin === 'game' ? '' : 'calm-') + ({ROOT}.dataset.theme.endsWith('-light') ? 'light' : 'dark')"
+LOOK = f"'calm-' + ({ROOT}.dataset.theme.endsWith('-light') ? 'light' : 'dark')"
 POSTERS = "[...document.querySelectorAll('.s-reel-poster')].filter((i) => getComputedStyle(i).display !== 'none').map((i) => i.dataset.cut).join()"
 FILE = f"{VIDEO}.getAttribute('src').split('?')[0].split('/').pop()"
 
 
 def switch_looks(f):
-    """Mid-play, the other skin's cut takes over with its own files, then back."""
-    was = f.js(f"{ROOT}.dataset.skin")
-    for skin in ("serious" if was == "game" else "game", was):
-        f.run(f"{ROOT}.dataset.skin = '{skin}'")
-        f.wait(f"{REEL}.dataset.cut === {LOOK}", timeout=30, what=f"the {skin} cut handed over")
-        f.wait(f"!{VIDEO}.paused", timeout=15, what=f"the {skin} cut playing")
-        calm = f.js(FILE).startswith("stackapella-showreel-calm")
-        assert calm == (skin != "game"), f"the {skin} look plays its own files: {f.js(FILE)}"
+    """Mid-play, light or dark chosen: the other cut takes over with its own files, then back."""
+    was = "light" if f.js(f"{ROOT}.dataset.theme.endsWith('-light')") else "dark"
+    for mode in ("dark" if was == "light" else "light", was):
+        f.run(f"window.stackapellaTheme.choose({{ mode: '{mode}' }})")
+        f.wait(f"{REEL}.dataset.cut === {LOOK}", timeout=30, what=f"the {mode} cut handed over")
+        f.wait(f"!{VIDEO}.paused", timeout=15, what=f"the {mode} cut playing")
+        assert f.js(FILE).startswith("stackapella-showreel-calm"), f"its own files: {f.js(FILE)}"
 
 
 # Media requests rarely show in resource timing, so a video counts as fetched once it has a source.

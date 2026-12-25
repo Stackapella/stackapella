@@ -512,6 +512,7 @@ export const OPERATIONS = {
     'bin.purge': ['DELETE', '/api/bin/{kind}/{id}'],
     'bin.purgeTakes': ['DELETE', '/api/projects/{id}/older-takes'],
     'boards.scores.submit': ['POST', '/api/boards/scores'],
+    'boards.scores.remove': ['DELETE', '/api/boards/{template}/{part}/score'],
     'boards.show': ['GET', '/api/boards/{template}/{part}'],
     'boards.global.update': ['PUT', '/api/boards/global'],
     'boards.challenges.create': ['POST', '/api/boards/challenges'],

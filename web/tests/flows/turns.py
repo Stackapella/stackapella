@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from game_boss import progress  # noqa: E402
+from unit_review import progress  # noqa: E402
 from own_choir import checked as check_theme  # noqa: E402
 
 AUDIO = "(await import('/js/audio.js'))"

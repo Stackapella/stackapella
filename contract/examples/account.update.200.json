@@ -12,7 +12,8 @@
             "colour": "midnight",
             "accent": null,
             "customAccent": null,
-            "skin": "game"
+            "skin": "serious",
+            "rewards": true
         },
         "tried": {},
         "firstDay": "2026-11-20",

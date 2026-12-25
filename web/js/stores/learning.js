@@ -10,7 +10,9 @@ import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { addPractice, addXp, countDay, dayOf, emptyProgress, levelFor, mergeProgress, paysLessonXp, recordLesson, restartedCourse, starsFor, weekRing, xpFor } from '../course.js';
 import { account } from './account.js';
-import { BADGES, newBadges, tally, withBadges } from '../badges.js';
+import { rewards } from './appearance.js';
+import { readStars } from '../new-here.js';
+import { newBadges, tally, withBadges } from '../badges.js';
 import { playSound } from '../sounds.js';
 import { t } from '../i18n.js';
 import { sayBadges } from '../game/modules.js';
@@ -54,6 +56,7 @@ async function readProgress() {
         learning.epoch = reset.epoch ?? 0;
         learning.undoUntil = reset.undoUntil && reset.undoUntil > Date.now() ? reset.undoUntil : null;
         readOk = true;
+        readStars(learning.progress); // whether they're owed the one line about stars and badges (js/new-here.js)
         // Someone who only sings songs has no lesson to be dated by: their earliest song, read only while it could matter.
         if (!pastFirstWeek(progress)) ownSong.at = earliestSong(await db.all('projects'));
     } catch (error) {
@@ -269,13 +272,12 @@ async function save(progress) {
     // Badges earned by this change: kept once each, and said (between exercises, never mid-take).
     const earned = newBadges(progress);
     progress = withBadges(progress, earned);
-    // Several at once (a first lesson often brings three): said together, never stacked over the stars.
-    const names = earned.map((id) => t(BADGES.find((b) => b.id === id).name));
-    // Kept in either skin; said only in game mode (docs/skins-plan.md: serious mode shows no badges).
-    const said = document.documentElement.dataset.skin !== 'serious';
-    if (names.length || (progress.weeks?.streak ?? 0) > (learning.progress?.weeks?.streak ?? 0)) playSound('special');
-    // One celebration at a time (game/badge-news.js): in a lesson, said once at its end; else one short toast.
-    if (said) sayBadges(names);
+    // Kept either way; said, and heard, only while stars and badges are on, and only what this change earned.
+    if (rewards()) {
+        if (earned.length || (progress.weeks?.streak ?? 0) > (learning.progress?.weeks?.streak ?? 0)) playSound('special');
+        // One celebration at a time (game/badge-news.js): in a lesson, said once at its end; else one short toast.
+        sayBadges(earned);
+    }
     goalMet(weekRing(progress).met); // the funnel: the weekly goal met in the first week
     learning.progress = progress;
     try {
@@ -533,7 +535,6 @@ export async function counted(name, amount = {}) {
     await save(tally(learning.progress, name, amount));
 }
 
-export { BADGES };
 
 /** Time spent singing, toward the weekly goal (a day counts at 5 minutes). */
 export async function practised(seconds) {

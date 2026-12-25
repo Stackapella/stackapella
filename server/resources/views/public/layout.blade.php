@@ -25,10 +25,8 @@
     @endif
     <title>{{ $title }}</title>
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-    {{-- Figtree for reading; Bungee (headlines) and Stackapella Pixel (small HUD labels) for the site's arcade look (Hillel,
-         2026-10-29: "love the 90's redesign"), all from our own address (css/input.css). Figtree's Latin half comes with
-         the page; the others load as a page uses them. --}}
-    {{-- Figtree's preload is GamePreload's (below): every page but game mode's arcade screen, which doesn't use it. --}}
+    {{-- Figtree for reading, from our own address (css/input.css). Its Latin half comes with the page (GamePreload, below); the
+         others load as a page uses them. --}}
     <meta name="theme-color" content="#17120f">
     {{-- The theme the person chose anywhere (mode, colour and accent), before the page paints: shared
          with the app's host by a cookie on this domain (hosts.pass_domain; host-only without it). --}}
@@ -39,22 +37,16 @@
          and at the edge, as its bytes can't change under it; a new deploy's file has a new address
          (App\Support\Http\StaticVersions, which also writes nginx's map). --}}
     @php($web = (string) config('app.web_path'))
-    {{-- The page's family's sheets (docs/css-split-plan.md, step 4): site.css and site-game.css less the rules no page of
-         its family can use (the landing, the songs, the tools, the reference pages, the courses, the rest), in their own
-         order, /site-css/<family>.css; the whole site.css and site-game.css when the page shows a class its family's
-         manifest lacks (App\Support\Site\SiteCss). Read from what the page renders, as the course sheet is.
-         Game mode's own sheet (step 3): the game skin's rules, fetched only in game mode (theme-boot.js preloads it) and
-         linked right after the page's sheet by game-css.js, so serious mode never loads them and game mode never paints
-         without them. --}}
+    {{-- The page's family's sheet (docs/css-split-plan.md, step 4): site.css less the rules no page of its family can use (the
+         landing, the songs, the tools, the reference pages, the courses, the rest), in its own order, /site-css/<family>.css;
+         the whole site.css when the page shows a class its family's manifest lacks (App\Support\Site\SiteCss). Read from what
+         the page renders, as the course sheet is. --}}
     @php($siteCss = \App\Support\Site\SiteCss::urls($web, '/'.ltrim(request()->path(), '/'), $__env->yieldContent('content').$__env->yieldContent('head')))
     <meta name="css-family" content="{{ \App\Support\Site\SiteCss::family('/'.ltrim(request()->path(), '/')) }}">
-    <meta name="game-css" content="{{ $siteCss[1] }}">
-    {{-- Game mode's sheet and VT323 start downloading here, before theme-boot.js arrives (App\Support\Site\GamePreload;
-         inline, allowed by its CSP hash; serious mode adds nothing). --}}
+    {{-- What the first screen draws with starts downloading here (App\Support\Site\GamePreload; inline, allowed by its CSP hash). --}}
     {{ \App\Support\Site\GamePreload::tag() }}
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
     <link rel="stylesheet" href="{{ $siteCss[0] }}">
-    <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/game-css.js') }}"></script>
     {{-- The course pages' own rules (.cp-*), only where the page shows one (a course page, or a course demo on a "for",
          guide or feature page) and only the courses it shows: /course-css/<prefixes>.css, courses.css less the other
          courses' rules, in its order (App\Support\Site\CourseCss, docs/css-split-plan.md); the whole css/courses.css if

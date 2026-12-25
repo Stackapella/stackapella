@@ -70,14 +70,14 @@ CONTRAST = r"""((selector) => {
 
 
 def words_contrast(f, selector, what):
-    """The words at AA against what's behind them, in all eight themes (the flow's own skin)."""
+    """The words at AA against what's behind them, in all eight themes."""
     problems = []
-    # The flow's own look comes back afterwards (a serious flow stays serious; removing the choice made it game).
+    # The flow's own look comes back afterwards.
     f.run("window.__wordsLookBefore = localStorage.getItem('stackapella.appearance')")
     f.run("document.head.append(Object.assign(document.createElement('style'), { id: 'words-still', textContent: '*, *::before, *::after { transition: none !important; }' }))")
     for theme in THEMES:
         colour, mode = theme.split("-")
-        choice = {"mode": mode, "gameMode": mode, "colour": colour, "accent": None, "skin": getattr(f, "skin", "game")}
+        choice = {"mode": mode, "gameMode": mode, "colour": colour, "accent": None, "skin": "serious"}
         f.run(f"localStorage.setItem('stackapella.appearance', {json.dumps(json.dumps(choice))}); window.stackapellaTheme.apply();")
         f.wait(f"document.documentElement.dataset.theme === '{theme}'", what=theme)
         problems += [f"{theme}: {p}" for p in f.js(f"{CONTRAST}({json.dumps(selector)})")]

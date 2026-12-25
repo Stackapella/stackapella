@@ -4,7 +4,6 @@
 
 import { PART_COLORS } from '../theme.js';
 import { formatNumber, t } from '../i18n.js';
-import { sk } from '../skin.js';
 import { Icon } from './icon.js';
 
 export const CHOIR_STEPS = 3;
@@ -23,7 +22,7 @@ export const ChoirHead = {
     emits: ['back'],
     setup: () => ({ CHOIR_STEPS }),
     computed: {
-        of: (vm) => (vm.done ? t('ownChoir.steps.done') : sk('ownChoir.steps.of', 'ownChoir.steps.ofGame', { n: formatNumber(vm.step), total: formatNumber(CHOIR_STEPS) })),
+        of: (vm) => (vm.done ? t('ownChoir.steps.done') : t('ownChoir.steps.of', { n: formatNumber(vm.step), total: formatNumber(CHOIR_STEPS) })),
     },
     methods: {
         bar(i) {

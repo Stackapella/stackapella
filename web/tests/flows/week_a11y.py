@@ -7,7 +7,7 @@ it closes (WCAG 2.4.3), and a result is announced (a status region, WCAG 4.1.3).
 and time"), a looping step, the share card's sheet and its alt text, a director's and a member's group page, the
 group's link for a singer, and the learning tracks request.
 
-    FLOW_SKINS=game,serious PORT=8362 tool/flows.sh week_a11y
+    PORT=8362 tool/flows.sh week_a11y
     A11Y_THEMES=stage-dark,warm-light WEEK_SCREENS=wall-a,tracks ...   # some of it
 """
 import json

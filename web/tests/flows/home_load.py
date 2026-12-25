@@ -82,6 +82,7 @@ def prepare(f, case):
             await db.put('learning', { ...p, practice: { [ago(0)]: 240, [ago(2)]: 240, [ago(5)]: 240 } }, 'progress');
             localStorage.setItem('stackapella.funnel', JSON.stringify({ ...JSON.parse(localStorage.getItem('stackapella.funnel') || '{}'), arrived: ago(12) }));
             localStorage.setItem('stackapella.asks', JSON.stringify({ day: null, today: null, nots: 0, notAt: 0, accountAt: 0, riskAt: 0, seenAt: {}, stopped: ['install', 'remind', 'plus_high'] }));
+            localStorage.setItem('stackapella.arcadeRetired', '1'); // Home has already said that the old look is gone
             localStorage.removeItem('stackapella.homeQuestion');""")
     else:
         f.run("localStorage.removeItem('stackapella.homeQuestion'); localStorage.removeItem('stackapella.funnel');")
@@ -120,7 +121,7 @@ def film(f, case_name, case, out):
                     pass
             try:
                 count = f.js("(window.__shifts ?? []).length")
-                ready = f.js("!!document.querySelector('[data-plan] [data-plan-grid], [data-lead] h1, [data-home-songs]') && document.readyState === 'complete'" + (" && !!document.querySelector('[data-home-courses] [data-course-card]')" if case.get("courses") else ""))
+                ready = f.js("!!document.querySelector('[data-plan] [data-plan-grid], [data-lead] h1, [data-home-songs]') && document.readyState === 'complete' && !document.querySelector('[data-plan-featured][data-loading]')" + (" && !!document.querySelector('[data-home-courses] [data-course-card]')" if case.get("courses") else ""))
             except Exception:  # noqa: BLE001 (the page between documents)
                 count, ready = last_count, False
             if ready and drawn is None:
@@ -141,7 +142,7 @@ def film(f, case_name, case, out):
         slow_line(f, False)
     cls = round(sum(s["value"] for s in shifts), 4)
     if out:
-        write_film(out, f"{case_name}-{f.size}-{f.skin}", frames, shifts, cls)
+        write_film(out, f"{case_name}-{f.size}", frames, shifts, cls)
     return cls, shifts
 
 
@@ -165,7 +166,7 @@ def journey(f):
     for case_name, case in CASES.items():
         prepare(f, case)
         cls, shifts = film(f, case_name, case, out)
-        print(f"CLS {case_name} {f.size} {f.skin}: {cls} ({len(shifts)} shifts)")
+        print(f"CLS {case_name} {f.size}: {cls} ({len(shifts)} shifts)")
         if not os.environ.get("BEFORE"):
             assert cls <= LIMIT, f"Home moves as it loads ({case_name}): CLS {cls} over {LIMIT}: {[(s['at'], round(s['value'], 3), [m['el'] for m in s['moved'][:3]]) for s in shifts if s['value'] > 0.005]}"
 

@@ -51,31 +51,10 @@ final class HelpGuideTest extends TestCase
         $this->get('/help/'.end($slugs))->assertDontSee('rel="next"', false);
     }
 
-    public function test_a_shot_has_its_serious_pair_once_all_four_files_are_there(): void
+    public function test_a_shot_is_its_light_and_dark_pair_and_no_picture_of_the_arcade_look_is_left(): void
     {
-        $help = dirname(base_path()).'/web/icons/help/';
-        $made = [];
-        try {
-            foreach (['', '-dark'] as $suffix) {
-                foreach (['png', 'webp'] as $ext) {
-                    copy($help.'course-barbershop--1'.$suffix.'.'.$ext, $made[] = $help.'zz-test-shot'.$suffix.'.'.$ext);
-                }
-            }
-            $this->assertSame(['light', 'dark'], array_keys((array) HelpGuide::shot('zz-test-shot')));
-
-            // Three of the serious pair's four files: not yet.
-            copy($help.'course-barbershop--1.png', $made[] = $help.'zz-test-shot-serious.png');
-            copy($help.'course-barbershop--1.webp', $made[] = $help.'zz-test-shot-serious.webp');
-            copy($help.'course-barbershop--1-dark.png', $made[] = $help.'zz-test-shot-serious-dark.png');
-            $this->assertSame(['light', 'dark'], array_keys((array) HelpGuide::shot('zz-test-shot')));
-
-            copy($help.'course-barbershop--1-dark.webp', $made[] = $help.'zz-test-shot-serious-dark.webp');
-            $shot = (array) HelpGuide::shot('zz-test-shot');
-            $this->assertSame(['light', 'dark', 'serious', 'serious-dark'], array_keys($shot));
-            $this->assertSame('/icons/help/zz-test-shot-serious-dark.webp', $shot['serious-dark']['webp']);
-        } finally {
-            array_map('unlink', array_filter($made, 'is_file'));
-        }
+        $this->assertSame(['light', 'dark'], array_keys((array) HelpGuide::shot('course-barbershop--1')));
+        $this->assertSame([], glob(dirname(base_path()).'/web/icons/help/{,*/}*-serious*', GLOB_BRACE), 'one look, one pair (help_shots writes no other)');
     }
 
     public function test_old_addresses_move_on_and_unwritten_pages_are_not_there(): void

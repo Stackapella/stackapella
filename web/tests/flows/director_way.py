@@ -1,7 +1,7 @@
 """The director's way in and its words (the whole-app UX review, item 11, Hillel's OK 2026-11-29), against the mock: Home's
 one quiet line, "Lead a choir? Start a choir group", for an adult account with no choir group (never a card, never for a
 guest or someone in a group), opening Start a group; and a director's song card in two lines, who's covered and how far
-they've got. Both skins (FLOW_SKINS=game,serious), phone and desktop.
+they've got. Phone and desktop.
 """
 import json
 import sys

@@ -1,7 +1,7 @@
 """The Share window's two looks (docs/design-rules.md, "The game's lettering"; Hillel, 2026-12-22: "go with font A, the paper cards, and the matching
 Share window"). In the studio it's the app's own sheet, in calm and game mode alike as they were. What opens from Fly the Song is on the game's paper in
 both skins: here a new badge's notice and a question, and in kite_share the Share window itself (paper_sheet, below). Leaving the game leaves the paper
-there, and no page but the game's fetches its two faces. Run it with FLOW_SKINS=game,serious.
+there, and no page but the game's fetches its two faces.
 """
 import json
 import sys
@@ -65,7 +65,7 @@ def journey(f):
     here = f.js(f"{LOOK}(document.querySelector('[role=dialog]'))")
     panel = f.js("(() => { const el = Object.assign(document.createElement('i'), { className: 'bg-panel' }); document.body.append(el); const c = getComputedStyle(el).backgroundColor; el.remove(); return c; })()")
     assert here["edge"] == "none" and here["paper"] != PAPER and here["head"] != "Alegreya", f"the studio's own sheet: {here}"
-    assert f.skin == "game" or here["paper"] == panel, f"{here}, {panel}"
+    assert here["paper"] == panel, f"{here}, {panel}"
     assert f.js("document.documentElement.dataset.paper === undefined") and f.js(FACES) == 0, "the studio has the game's paper or faces"
     f.shot("studio")
 
@@ -88,7 +88,7 @@ def journey(f):
     # Away from the game, the paper stays behind.
     f.run("(await import('/js/router.js')).navigate('/')")
     f.wait("!document.querySelector('[data-kite]') && document.querySelector('#app header')", what="Home")
-    left = f.js(f"[document.documentElement.dataset.paper === undefined, (document.documentElement.dataset.gs === '') === {json.dumps(f.skin == 'game')}]")
+    left = f.js(f"[document.documentElement.dataset.paper === undefined, document.documentElement.dataset.gs === undefined]")
     assert left == [True, True], f"left behind: {left}"
     clear_projects(f)
 

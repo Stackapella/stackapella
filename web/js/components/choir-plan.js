@@ -17,7 +17,6 @@ import { Field } from './form.js';
 import { Modal, toast } from './ui.js';
 import { navigate } from '../router.js';
 import { contactPath } from '../feedback.js';
-import { game } from '../skin.js';
 import { POSTAL_REQUIRED, countries, likelyCountry } from '../countries.js';
 
 /** The plans a director can choose here (larger and founding are set by hand). */
@@ -82,7 +81,6 @@ export const BillingFields = {
     components: { Field },
     props: { billingEmail: String, organisation: String, country: String, postalCode: String, line1: String, city: String, po: String, errors: { type: Object, default: () => ({}) } },
     emits: ['update:billingEmail', 'update:organisation', 'update:country', 'update:postalCode', 'update:line1', 'update:city', 'update:po'],
-    setup: () => ({ game }),
     template: `
         <div class="space-y-4" data-billing-fields>
                 <Field :label="t('groups.plan.billingEmail')" required :error="errors.billingEmail" v-slot="f">
@@ -94,9 +92,7 @@ export const BillingFields = {
                     <Field :label="t('groups.plan.organisation')" :help="t('groups.plan.organisationHelp')" :error="errors.organisation" class="sm:col-span-2" v-slot="f">
                         <input :id="f.id" :value="organisation" @input="$emit('update:organisation', $event.target.value)" maxlength="100" class="input" autocomplete="organization" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-organisation />
                     </Field>
-                    <!-- Game mode's wider type clips a country in half a row (the UX check): there it takes the whole row, with
-                         the postal code beside the town and the street after them, in that order for the keyboard too. -->
-                    <Field :label="t('groups.plan.country')" :help="t('groups.plan.countryHelp')" required :error="errors.country" :class="game() ? 'sm:col-span-2' : ''" v-slot="f">
+                    <Field :label="t('groups.plan.country')" :help="t('groups.plan.countryHelp')" required :error="errors.country" v-slot="f">
                         <select :id="f.id" :value="country" @change="$emit('update:country', $event.target.value)" class="input" required autocomplete="country" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-country>
                             <option value="" disabled>{{ t('groups.plan.countryPick') }}</option>
                             <option v-for="c in countryList" :key="c.code" :value="c.code">{{ c.name }}</option>
@@ -105,14 +101,11 @@ export const BillingFields = {
                     <Field :label="t('groups.plan.postalCode')" :help="postalRequired ? t('groups.plan.postalHelp') : null" :required="postalRequired" :error="errors.postalCode" v-slot="f">
                         <input :id="f.id" :value="postalCode" @input="$emit('update:postalCode', $event.target.value)" maxlength="20" class="input" autocomplete="postal-code" translate="no" :required="postalRequired" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-postal />
                     </Field>
-                    <Field v-if="!game()" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
+                    <Field :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
                         <input :id="f.id" :value="line1" @input="$emit('update:line1', $event.target.value)" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
                     </Field>
                     <Field :label="t('groups.plan.city')" :error="errors.city" v-slot="f">
                         <input :id="f.id" :value="city" @input="$emit('update:city', $event.target.value)" maxlength="100" class="input" autocomplete="address-level2" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-city />
-                    </Field>
-                    <Field v-if="game()" class="sm:col-span-2" :label="t('groups.plan.line1')" :error="errors.line1" v-slot="f">
-                        <input :id="f.id" :value="line1" @input="$emit('update:line1', $event.target.value)" maxlength="200" class="input" autocomplete="address-line1" translate="no" :aria-describedby="f.describedby" :aria-invalid="f.invalid" data-plan-line1 />
                     </Field>
                 </div>
                 <Field :label="t('groups.plan.po')" :help="t('groups.plan.poHelp')" :error="errors.po" v-slot="f">
@@ -136,7 +129,7 @@ export const BillingFields = {
 export const PlanSheet = {
     components: { BillingFields, Modal, StripeLink },
     props: { group: { type: Object, required: true }, surface: { type: String, default: null }, pushed: Boolean },
-    setup: () => ({ game, stripeLink }),
+    setup: () => ({ stripeLink }),
     emits: ['close', 'updated'],
     data: () => ({ account, sent: false, chosen: null, step: 'choose', consent: false, busy: false, error: null, po: '', organisation: '', billingEmail: '', country: '', postalCode: '', line1: '', city: '', errors: {} }),
     template: `

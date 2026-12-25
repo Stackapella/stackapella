@@ -4,9 +4,6 @@ the import statements themselves:
 - js/preload.js's module list: every module js/main.js imports, and everything those import,
   nearest first. A first visit fetches them all at once (modulepreload) instead of finding them one
   import at a time, a round trip each level down.
-- js/preload.js's game list: game mode's own modules (js/game/modules.js's import()s) and everything
-  they import that the list above hasn't, so a game screen's own imports (motion, the daily pick)
-  aren't found a round trip late.
 - js/preload.js's lesson list: what a lesson draws once begun (js/components/lazy-lesson.js's import()s: the
   exercise, the results, the lesson's end), the song stores (js/lazy-stores.js's) and everything they import
   that main.js's list hasn't. They're off
@@ -39,8 +36,6 @@ ENGLISH = WEB / "locales" / "en.json"
 # never import() and never a bare specifier (vue, which preload.js preloads on its own).
 STATIC = re.compile(r"""^\s*(?:import|export)\s+(?:[^'"`;()]*?\s+from\s+)?['"](\.{1,2}/[^'"]+|/[^'"]+)['"]""", re.M)
 BEGIN, END = "    // preload_list.py: begin", "    // preload_list.py: end"
-GAME_BEGIN, GAME_END = "    // preload_list.py: game begin", "    // preload_list.py: game end"
-GAME_LOADERS = WEB / "js" / "game" / "modules.js"
 LESSON_BEGIN, LESSON_END = "    // preload_list.py: lesson begin", "    // preload_list.py: lesson end"
 HOME_BEGIN, HOME_END = "    // preload_list.py: home begin", "    // preload_list.py: home end"
 HOME_VIEW = WEB / "js" / "views" / "projects.js"
@@ -49,9 +44,6 @@ FLY_VIEWS = (WEB / "js/views/kite.js", WEB / "js/kite-watercolor.js", WEB / "js/
 LEARN_BEGIN, LEARN_END = "    // preload_list.py: learn begin", "    // preload_list.py: learn end"
 LEARN_VIEW = WEB / "js" / "views" / "learn.js"
 LESSON_LOADERS = (WEB / "js" / "components" / "lazy-lesson.js", WEB / "js" / "lazy-stores.js")
-SING_STORE = (WEB / "js" / "stores" / "session.js").resolve()
-LOADER = re.compile(r"""^\s*(\w+):\s*\(\)\s*=>\s*import\(\s*['"](\.{1,2}/[^'"]+)['"]\s*\)""", re.M)
-WITH_SING = re.compile(r"WITH_SING\s*=\s*new Set\(\[([^\]]*)\]\)")
 DYNAMIC = re.compile(r"""import\(\s*['"](\.{1,2}/[^'"]+)['"]\s*\)""")
 # The words check's own patterns (tool/i18n_check.py): t('key'), tk('key'), sk('serious.key', 'game.key').
 KEY = re.compile(r"""\bt[k]?\(\s*['"]([\w.]+)['"]""")
@@ -83,28 +75,6 @@ def graph(entries=(ENTRY,), known=()):
     return [f"/{p.relative_to(WEB).as_posix()}" for p in order]
 
 
-def game_modules(modules):
-    """Game mode's own modules (modules.js's import()s), then what they import that `modules` (main.js's) haven't. A
-    game module that needs Sing's session store (part-select, Sing's part chooser) comes with Sing, which loads that
-    store anyway: listed here, it brought the store and the studio's pieces back onto a first visit's lesson 1, which
-    never shows them (2026-11-08)."""
-    source = GAME_LOADERS.read_text()
-    named = {name: (GAME_LOADERS.parent / spec).resolve() for name, spec in LOADER.findall(source)}
-    own = [(GAME_LOADERS.parent / spec).resolve() for spec in DYNAMIC.findall(source)]
-    known = {(WEB / m.lstrip("/")).resolve() for m in modules + learn_modules(modules)}
-    resolved = lambda paths: {(WEB / p.lstrip("/")).resolve() for p in paths}
-    # One that reaches the store itself; a module both merely share (scoring.js, once it left lesson 1's first list) isn't it.
-    with_sing = {m for m in own if SING_STORE in ({m} | resolved(graph((m,), known)))}
-    # modules.js's loadGame imports every loader as game mode comes on, but those it names WITH_SING: one that needs
-    # Sing's store and isn't named would bring the store onto lesson 1 anyway, a round trip late.
-    listed = set(re.findall(r"'(\w+)'", (WITH_SING.search(source) or [None, ""])[1]))
-    for name, path in named.items():
-        if path in with_sing and name not in listed:
-            sys.exit(f"FAIL js/game/modules.js: {name} needs Sing's session store; add it to WITH_SING so it loads with Sing")
-    kept = [m for m in own if m not in with_sing]
-    return [f"/{p.relative_to(WEB).as_posix()}" for p in kept] + graph(kept, known)
-
-
 def learn_modules(modules):
     """The lesson's view (views/learn.js, which main.js loads with import()) and what it imports that main.js's haven't."""
     known = {(WEB / m.lstrip("/")).resolve() for m in modules}
@@ -124,17 +94,16 @@ def lesson_modules(modules):
 def home_modules(modules):
     """Home's view (views/projects.js) and what it imports that main.js's and the lesson's lists haven't: a first visit
     that opens the app at "/" asks for them at once instead of after Vue has run (2026-11-12, the speed pass)."""
-    # Never one already listed on the same visit (main.js's or game mode's): console_clean wants each preloaded once. The
+    # Never one already listed on the same visit (main.js's): console_clean wants each preloaded once. The
     # lesson's lists are a lesson visit's, never Home's.
-    known = {(WEB / m.lstrip("/")).resolve() for m in modules + game_modules(modules)}
+    known = {(WEB / m.lstrip("/")).resolve() for m in modules}
     view = HOME_VIEW.resolve()
     return ([] if view in known else [f"/{view.relative_to(WEB).as_posix()}"]) + graph((view,), known)
 
 
 def fly_modules(modules):
     """Fly the Song's view and what it loads for its first picture (its painter, the world, its life: views/kite.js fetchBrushes), with what
-    they import that main.js's list hasn't: a visit that opens on the game asks for them all at once. Some are game mode's too, which
-    leaves out what's already asked for (js/preload.js)."""
+    they import that main.js's list hasn't: a visit that opens on the game asks for them all at once."""
     known = {(WEB / m.lstrip("/")).resolve() for m in modules}
     own = [m.resolve() for m in FLY_VIEWS if m.resolve() not in known]
     return [f"/{p.relative_to(WEB).as_posix()}" for p in own] + graph(own, known)
@@ -153,8 +122,7 @@ def written(modules):
     text = block(text, LEARN_BEGIN, LEARN_END, "LEARN", learn_modules(modules))
     text = block(text, LESSON_BEGIN, LESSON_END, "LESSON", lesson_modules(modules))
     text = block(text, HOME_BEGIN, HOME_END, "HOME", home_modules(modules))
-    text = block(text, FLY_BEGIN, FLY_END, "FLY", fly_modules(modules))
-    return block(text, GAME_BEGIN, GAME_END, "GAME", game_modules(modules))
+    return block(text, FLY_BEGIN, FLY_END, "FLY", fly_modules(modules))
 
 
 # The translated languages (each with its .source.json, as js/i18n.js SOURCED): each first-words bundle in them too, the
@@ -186,10 +154,7 @@ def words(modules, of=ENGLISH):
 
 def bundles(modules):
     """Every first-words file and its text: lesson 1's and Home's, in English and in each translated language."""
-    # Game mode's own words too (its title card, its HUD: loaded with game mode on a first visit, and blank until all the
-    # words came; 2.5 KB gzipped each), so a game-mode first visit has every word its first screen draws.
-    game = game_modules(modules)
-    sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules) + game, "home1": modules + home_modules(modules) + game, "fly1": modules + fly_modules(modules) + game}
+    sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules), "home1": modules + home_modules(modules), "fly1": modules + fly_modules(modules)}
     out = {}
     for folder, used in sets.items():
         for name in ["en", *TRANSLATED]:

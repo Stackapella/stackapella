@@ -3,44 +3,19 @@
 // the look, kept for this host and shared with the app's), and the phone menu, which closes on
 // Escape, a tap outside it, or focus moving out of it.
 
-import { mountGameToggles } from './game-toggle.js';
 import { showHats } from './season.js';
 import { automated, whenHuman } from '../automated.js';
 import { siteBack } from './site-back.js';
-import { watchFace } from '../face-refit.js';
 
 // The logo's Santa hat on the visitor's own Christmas Eve and Day (season.js); the carols page wears it all season.
 showHats();
-watchFace(); // game mode's pixel face sized again once it's in (js/face-refit.js), as the app does
 
-// Each skin keeps its own light or dark (game mode's is `gameMode`), as the app's Theme menu does.
 for (const button of document.querySelectorAll('[data-theme-toggle]')) {
     button.addEventListener('click', () => {
         const light = (document.documentElement.dataset.theme ?? '').endsWith('-light');
-        const game = document.documentElement.dataset.skin !== 'serious';
-        window.stackapellaTheme?.choose(game ? { gameMode: light ? 'dark' : 'light' } : { mode: light ? 'dark' : 'light' });
+        window.stackapellaTheme?.choose({ mode: light ? 'dark' : 'light' });
     });
 }
-
-// Game mode on or off: <html data-skin>, set before paint by theme-boot.js (which holds the default),
-// the same stored choice as the app's. The design agent's toggle (game-toggle.js) owns aria-checked,
-// its own moment and follows outside changes; the page changes skin when it says so. Switching plays
-// the hero's moment too (input.css, data-switching): the screen leaving powers down, the other boots
-// up, and a second press mid-way starts the new one at once.
-let switching = 0;
-mountGameToggles(document, {
-    set(on) {
-        const root = document.documentElement;
-        const skin = on ? 'game' : 'serious';
-        if (root.dataset.skin === skin) return;
-        if (on) document.querySelector('#hero[data-playing] [data-play]')?.click();
-        clearTimeout(switching);
-        root.dataset.switching = `to-${skin}`;
-        switching = setTimeout(() => delete root.dataset.switching, 700);
-        if (window.stackapellaTheme) window.stackapellaTheme.choose({ skin });
-        else root.dataset.skin = skin;
-    },
-});
 
 for (const menu of document.querySelectorAll('.s-menu')) {
     document.addEventListener('click', (event) => {

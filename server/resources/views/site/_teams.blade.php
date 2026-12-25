@@ -8,7 +8,6 @@
 @php($coaching = app(\App\Support\Flags::class)->on('coach_signup') ? 'coaching_open' : 'coaching_soon')
 @php($landing = $landing ?? false)
 <section @class(['s-teams', 's-teams-landing' => $landing]) aria-labelledby="teams-h">
-    <div class="s-teams-pause s-skin-g" aria-hidden="true"><span>{{ __('site.teams.paused') }}</span><b>{{ __('site.teams.intermission') }}</b></div>
     <div class="s-wrap s-teams-body">
         <div class="s-split">
             <div>
@@ -56,5 +55,4 @@
             <p class="s-actions-l s-teams-actions">@unless (request()->is('features/choirs'))<a href="/features/choirs" class="btn-primary btn-lg">{{ __('site.teams.groups') }}</a>@endunless @unless (request()->is('for/choir-directors'))<a href="/for/choir-directors" class="btn-secondary btn-lg">{{ __('site.teams.directors') }}</a>@endunless</p>
         @endif
     </div>
-    <p class="s-teams-continue s-skin-g"><span>{{ __('site.teams.continue') }}</span></p>
 </section>

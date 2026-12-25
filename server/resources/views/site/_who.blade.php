@@ -10,8 +10,7 @@
                     <a href="{{ $page['url'] }}">
                         <span class="s-who-ic s-v{{ $loop->index % 4 + 1 }}" aria-hidden="true"><x-site.icon :name="$page['icon']" size="18" /></span>
                         {{ $page['name'] }}
-                        @php($tag = __('pages.landing.game.who_tags.'.basename($page['url'])))
-                        @if ($page['url'] === '/for/coaches' && \App\Support\Site\SitePages::soon('coaching'))<x-site.soon quiet />@elseif (in_array($tag, ['solo', 'coop'], true))<span class="s-tag s-skin-g">{{ __('pages.landing.game.'.$tag) }}</span>@endif
+                        @if ($page['url'] === '/for/coaches' && \App\Support\Site\SitePages::soon('coaching'))<x-site.soon quiet />@endif
                     </a>
                 </li>
             @endforeach
@@ -41,8 +40,7 @@
                 <a href="{{ $page['url'] }}">
                     <span class="s-who-ic s-v{{ $loop->index % 4 + 1 }}" aria-hidden="true"><x-site.icon :name="$page['icon']" size="18" /></span>
                     {{ $page['name'] }}
-                    @php($tag = __('pages.landing.game.who_tags.'.basename($page['url'])))
-                    @if ($page['url'] === '/for/coaches' && \App\Support\Site\SitePages::soon('coaching'))<x-site.soon quiet />@elseif (in_array($tag, ['solo', 'coop'], true))<span class="s-tag s-skin-g">{{ __('pages.landing.game.'.$tag) }}</span>@endif
+                    @if ($page['url'] === '/for/coaches' && \App\Support\Site\SitePages::soon('coaching'))<x-site.soon quiet />@endif
                 </a>
             </li>
         @endforeach

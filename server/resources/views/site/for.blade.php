@@ -29,10 +29,6 @@
                     @elseif ($page['slug'] === 'coaches' && \App\Support\Site\SitePages::soon('coaching'))
                         <p class="s-soonpill"><x-site.soon quiet /></p>
                     @endif
-                    @if ($page['slug'] === 'choir-directors')
-                        {{-- Game mode's kicker (Hillel's 90s design): a choir group is two players' co-op. --}}
-                        <p class="s-kick s-skin-g">{{ __('site.game.co_op_kick') }}</p>
-                    @endif
                     <h1 id="page-h">{{ $page['headline'] }}</h1>
                     <p class="s-lede">{{ $page['lead'] }}</p>
                     @if (in_array($page['slug'], ['choir-singers', 'choir-directors'], true))

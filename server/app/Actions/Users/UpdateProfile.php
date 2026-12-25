@@ -103,6 +103,7 @@ final class UpdateProfile
             }
 
             $appearance['customAccent'] = $appearance['accent'] === 'custom' ? strtolower((string) $appearance['customAccent']) : null;
+            $appearance['rewards'] = $appearance['rewards'] === null ? null : (bool) $appearance['rewards'];
             $fields['appearance'] = $appearance;
         }
 

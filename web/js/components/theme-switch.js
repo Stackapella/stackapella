@@ -3,7 +3,7 @@
 
 import { defineAsyncComponent } from 'vue';
 import { t, tk } from '../i18n.js';
-import { appearance, game, modeChosen, shownColour, shownMode } from '../stores/appearance.js';
+import { appearance, modeChosen, shownColour, shownMode } from '../stores/appearance.js';
 import { lazyView } from '../lazy.js';
 import { Icon } from './icon.js';
 import { Modal } from './ui.js';
@@ -16,15 +16,6 @@ export const FAMILY_WORDS = {
     midnight: { dark: tk('appearance.colour.midnight.dark'), light: tk('appearance.colour.midnight.light') },
     graphite: { dark: tk('appearance.colour.graphite.dark'), light: tk('appearance.colour.graphite.light') },
 };
-// Game mode's arcade versions of the themes' names.
-export const GAME_FAMILY_WORDS = {
-    stage: { dark: tk('appearance.arcade.stage.dark'), light: tk('appearance.arcade.stage.light') },
-    warm: { dark: tk('appearance.arcade.warm.dark'), light: tk('appearance.arcade.warm.light') },
-    midnight: { dark: tk('appearance.arcade.midnight.dark'), light: tk('appearance.arcade.midnight.light') },
-    graphite: { dark: tk('appearance.arcade.graphite.dark'), light: tk('appearance.arcade.graphite.light') },
-};
-/** The colour themes' names in the skin showing. */
-export const familyWords = () => (game() ? GAME_FAMILY_WORDS : FAMILY_WORDS);
 export const MODE_KEYS = { light: 'appearance.mode.light', dark: 'appearance.mode.dark', system: 'appearance.mode.auto' };
 
 const panelLoader = lazyView(() => import('./appearance.js').then((m) => m.ThemePanel));
@@ -39,10 +30,10 @@ const whenIdle = (run) => ('requestIdleCallback' in window ? requestIdleCallback
 export const ThemeSwitch = {
     components: { Icon, Modal, ThemePanel },
     data: () => ({ open: false, phone: window.matchMedia('(max-width: 767px)').matches }),
-    setup: () => ({ MODE_ICONS, MODE_KEYS, FAMILY_WORDS, familyWords }),
+    setup: () => ({ MODE_ICONS, MODE_KEYS, FAMILY_WORDS }),
     template: `
         <div ref="root" class="relative">
-            <button ref="button" type="button" class="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full glass-bubble px-3 text-sm font-semibold text-cream transition hover:bg-raised" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" :aria-label="t('appearance.button', { colour: t(familyWords()[colour][shown]), mode: t(MODE_KEYS[mode]) })" @click="open = !open">
+            <button ref="button" type="button" class="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full glass-bubble px-3 text-sm font-semibold text-cream transition hover:bg-raised" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="dialog" :aria-label="t('appearance.button', { colour: t(FAMILY_WORDS[colour][shown]), mode: t(MODE_KEYS[mode]) })" @click="open = !open">
                 <Icon :name="MODE_ICONS[mode]" :size="16" />
                 <span>{{ t('appearance.theme') }}</span>
             </button>

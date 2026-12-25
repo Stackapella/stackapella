@@ -5,7 +5,6 @@
 // the first click (nothing shown yet).
 
 import { formatNumber } from '../i18n.js';
-import { effect } from '../game/effects.js';
 
 /** The beat's number as shown ("3"). */
 export function countInText(beat) {
@@ -14,8 +13,6 @@ export function countInText(beat) {
 
 export const CountIn = {
     props: { beat: { type: Number, required: true } },
-    setup: () => ({ countInText, effect }),
-    // Game mode (docs/game-elements-plan.md): READY? before the first click (the mic's settle), then the
-    // beats in HUD digits; still no word after them.
-    template: `<span class="tabular-nums ge-count" :data-count-in="beat"><span aria-hidden="true" :class="!effect('titles') ? '' : beat ? 'ge-count-beat' : 'ge-ready'" :key="beat">{{ beat ? countInText(beat) : effect('titles') ? t('game.hud.ready') : '' }}</span><span class="sr-only">{{ t('countIn.label') }}</span></span>`,
+    setup: () => ({ countInText }),
+    template: `<span class="tabular-nums ge-count" :data-count-in="beat"><span aria-hidden="true" :key="beat">{{ beat ? countInText(beat) : '' }}</span><span class="sr-only">{{ t('countIn.label') }}</span></span>`,
 };

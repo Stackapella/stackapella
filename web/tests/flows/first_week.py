@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from first_week_real import VIEW, dismiss_title, finish_scored, lesson_open, walk_steps  # noqa: E402
+from first_week_real import VIEW, finish_scored, lesson_open, walk_steps  # noqa: E402
 from help_shots import AUDIO, SESSION, clear_projects, sung_takes  # noqa: E402
 from first_week_a11y import check, checked  # noqa: E402
 
@@ -149,7 +149,6 @@ def journey(f):
     f.run("document.querySelector('[data-h1-offer=home]').click()")
     f.wait("/\\/sing$/.test(location.pathname) && document.querySelector('[data-h1-intro]')", timeout=20, what="Sing on the alto's first line")
     f.wait("(async () => { const { session } = await import('/js/stores/session.js'); const focus = session.parts.find((p) => p.id === session.practice?.focus); return focus?.templatePartKey === 'alto' && session.practice?.phrase === 0; })()", what="the alto, phrase 1")
-    dismiss_title(f)
     f.shot("h1-sing")
 
 

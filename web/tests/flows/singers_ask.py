@@ -133,17 +133,13 @@ SESSION = """
 
 def singer(f):
     f.go("/record?api=mock&scenario=&as=singer", "document.querySelector('main h1')")
-    # Calm, with a script to read, unless they chose game mode; and the app's own look again on the way out.
+    # Calm, with a script to read; and the app's own look again on the way out.
     f.run("localStorage.removeItem('stackapella.appearance'); document.cookie = 'sa_theme=; path=/; max-age=0'; window.stackapellaTheme.apply();")
     f.wait("document.documentElement.dataset.skin === 'serious'", what="My parts calm")
-    # A light or dark picked there is calm's, the look showing, and no choice of game mode's.
+    # A light or dark picked there shows at once.
     f.run("window.stackapellaTheme.choose({ mode: 'light' })")
     f.wait("document.documentElement.dataset.theme.endsWith('-light') && document.documentElement.dataset.skin === 'serious'", what="My parts calm and light")
-    assert f.js("window.stackapellaTheme.chosen().gameMode") is None, "game mode's own light or dark untouched"
-    f.run("window.stackapellaTheme.choose({ skin: 'game' })")
-    f.wait("document.documentElement.dataset.skin === 'game'", what="game mode, chosen")
     f.run("localStorage.removeItem('stackapella.appearance'); document.cookie = 'sa_theme=; path=/; max-age=0'; window.stackapellaTheme.apply(); (await import('/js/router.js')).navigate('/');")
-    # The app's own look with nothing chosen is calm too (the calm default, 2026-12-14).
     f.wait("document.documentElement.dataset.skin === 'serious'", what="the app's own look after My parts")
     f.run("(await import('/js/router.js')).navigate('/record')")
     f.wait("document.documentElement.dataset.skin === 'serious'", what="calm again")

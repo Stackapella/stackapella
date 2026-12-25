@@ -56,14 +56,11 @@ def lesson_one_as_before(f):
     f.click_t("course.finish")
     # The note's own end (ux-spec 5.8a): the note big, the keyboard round it, the stars and the XP.
     f.wait("document.querySelector('[data-note-result]')", what="the note result")
-    if f.skin == "game":
-        f.wait("document.querySelector('canvas[data-confetti=\"3\"]')", timeout=2, what="the confetti for three new stars")
-        f.wait_text(t(f, "results.xp", {"xp": 25}))
-    else:
-        # Serious mode (docs/skins-plan.md): no confetti, no stars, no XP: the note itself.
-        f.js("new Promise((r) => setTimeout(r, 800))")
-        assert not f.js("document.querySelector('canvas[data-confetti]')"), "confetti in serious mode"
-        assert t(f, "results.xp", {"xp": 25}) not in f.js("document.body.innerText"), "XP in serious mode"
+    # Its stars, and nothing more (docs/one-look-ux.md, section 4: that screen has one job): no confetti, no XP, no badges.
+    f.wait(f"document.querySelector('[data-note-result] [data-reward-row] [role=img]')?.getAttribute('aria-label') === {json.dumps(t(f, 'course.starsLabel', {'count': 3}))}", what="its three stars")
+    f.js("new Promise((r) => setTimeout(r, 800))")
+    assert not f.js("document.querySelector('canvas[data-confetti], [data-badge-line], [data-toast-tone=badge]')"), "more than the stars on lesson 1's end"
+    assert t(f, "results.xp", {"xp": 25}) not in f.js("document.body.innerText"), "XP on lesson 1's end"
     # The parts that suit A3, as chips (Hillel's lesson 1 design, 2026-12-14): alto and tenor.
     f.wait("document.querySelectorAll('[data-note-parts] span.rounded-full').length === 2", what="the parts that suit, as chips")
     chips = f.js("[...document.querySelectorAll('[data-note-parts] span.rounded-full')].map((s) => s.textContent.trim())")
@@ -235,8 +232,7 @@ def journey(f):
         raise AssertionError(f"[{f.name}, {f.size}] the turn ended without \"{unheard}\": it said {said}") from None
     f.click_t("course.finish")
     # Couldn't hear: no stars and no XP, and nothing lost.
-    # Couldn't hear you (game mode asks "Continue?" instead).
-    f.wait(f"document.body.innerText.includes({t(f, 'course.done.unheardTitle')!r}) || document.body.innerText.includes({t(f, 'game.done.continue')!r})", what="couldn't hear")
+    f.wait(f"document.body.innerText.includes({t(f, 'course.done.unheardTitle')!r})", what="couldn't hear")
     assert not f.js("(await import('/js/stores/learning.js')).learning.progress.lessons['1-match']"), "an unheard lesson was recorded"
     f.click_t("course.next")
     f.wait("location.pathname === '/learn/1-high-low'", what="on to the third lesson")

@@ -1,7 +1,7 @@
 // A lesson's results (js/results.js): the level words, the take as dots against the target band and
 // the longest hold, the line that says what was done, the keyboard around your note, the unit's
 // path, the end screen's line, days in a row, and With the guide's mix.
-import { WORDS, chartDots, daysInARow, easyRange, endCase, endLine, holdPercent, keyboard, lessonMinutes, levelWord, longestHold, newEnd, noteLine, resultLine, unitPath, withGuide } from '/js/results.js';
+import { WORDS, chartDots, easyRange, endCase, holdPercent, keyboard, lessonMinutes, levelWord, longestHold, newEnd, noteLine, resultLine, unitPath, withGuide } from '/js/results.js';
 import { assert, test } from './harness.js';
 
 const hzOf = (midi) => 440 * 2 ** ((midi - 69) / 12);
@@ -79,22 +79,6 @@ test('results: the unit path marks done, now, next and later', () => {
     assert(lessonMinutes({ steps: [{ kind: 'learn' }, { kind: 'try' }, { kind: 'play' }] }) === 3, 'minutes from the steps');
 });
 
-test('results: the end line', () => {
-    assert(endLine({ stars: 3, before: 0, scored: true }) === 'results.end.perfectFirst', 'perfect first try');
-    assert(endLine({ stars: 3, before: 1, scored: true }) === 'results.end.upToThree', 'up to three');
-    assert(endLine({ stars: 2, before: 1, scored: true }) === 'results.end.up', 'a step up');
-    assert(endLine({ stars: 1, before: 0, scored: true }) === 'results.end.one', 'one star');
-    assert(endLine({ stars: 3, before: 0, scored: false }) === 'results.end.done', 'nothing scored');
-});
-
-test('results: days in a row with singing', () => {
-    const at = new Date(2026, 9, 27, 12).getTime();
-    const progress = { practice: { '2026-10-27': 60, '2026-10-26': 300, '2026-10-25': 30, '2026-10-23': 100 }, xp: { days: {} } };
-    assert(daysInARow(progress, at) === 3, `three days: ${daysInARow(progress, at)}`);
-    const notYet = { practice: { '2026-10-26': 60, '2026-10-25': 60 }, xp: { days: {} } };
-    assert(daysInARow(notYet, at) === 2, 'today not yet sung: the run up to yesterday');
-    assert(daysInARow({ practice: {}, xp: { days: {} } }, at) === 0, 'none');
-});
 
 test('results: hold scoring rewards holding the note on pitch in one go, and steadily', () => {
     const target = [{ start: 0, end: 4, pitch: 57 }];

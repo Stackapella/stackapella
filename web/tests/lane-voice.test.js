@@ -124,19 +124,13 @@ test('lane voice: the glow swells as a voice comes in after a silence, and not a
     l.done();
 });
 
-test('lane voice: the dot sits at its own pitch, louder or softer, in both modes', () => {
-    const skin = document.documentElement.dataset.skin;
-    for (const mode of ['game', 'serious']) {
-        document.documentElement.dataset.skin = mode;
-        for (const level of [0, 1]) {
-            const l = lane();
-            const at = { position: 2, voice: [{ seconds: 2, midi: 66.4, alpha: 1, level }] };
-            l.painter.set(at).draw();
-            const head = l.painter.headNow({ x: () => 100, mid: (p) => 10 * (70 - p), nowX: 100, barH: 34, top: 0, bottom: 300, dt: 0, still: true });
-            assert(Math.abs(head.y - 36) < 1e-6 && head.x === 100, `${mode} ${level}: ${head.x}, ${head.y}`);
-            l.done();
-        }
+test('lane voice: the dot sits at its own pitch, louder or softer', () => {
+    for (const level of [0, 1]) {
+        const l = lane();
+        const at = { position: 2, voice: [{ seconds: 2, midi: 66.4, alpha: 1, level }] };
+        l.painter.set(at).draw();
+        const head = l.painter.headNow({ x: () => 100, mid: (p) => 10 * (70 - p), nowX: 100, barH: 34, top: 0, bottom: 300, dt: 0, still: true });
+        assert(Math.abs(head.y - 36) < 1e-6 && head.x === 100, `${level}: ${head.x}, ${head.y}`);
+        l.done();
     }
-    if (skin === undefined) delete document.documentElement.dataset.skin;
-    else document.documentElement.dataset.skin = skin;
 });

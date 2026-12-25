@@ -10,7 +10,7 @@ desktop ones 1440 x 900 at 1x. Singing is a synthesized voice played into the mi
 Each screen is shot in Warm light, then the theme changes in place (the app redraws its canvases
 on a change) and it's shot in Stage dark, so a moment that can't be had twice (a held note, a take
 recording) is the same in both. Such a moment is held still by holding back the page's animation
-frames. FLOW_SKINS=serious shoots serious mode's own set, as <id>-serious and <id>-serious-dark. Pillow compresses the shots at the end, through a plain python3 (this script runs isolated).
+frames.  Pillow compresses the shots at the end, through a plain python3 (this script runs isolated).
 """
 import base64
 import json
@@ -103,11 +103,8 @@ def thaw(f):
 
 
 def theme(f, mode, colour):
-    """The look, as a person's choice (kept here and in the shared cookie), shown at once, in the
-    flow's own skin (FLOW_SKINS): game mode keeps its own light or dark (`gameMode`)."""
-    skin = getattr(f, "skin", "game")
-    # The mock account's skin too: the account's choice wins when it loads.
-    f.run(f"sessionStorage.setItem('stackapella.mockAppearance', JSON.stringify({{ ...JSON.parse(sessionStorage.getItem('stackapella.mockAppearance') || '{{}}'), skin: {json.dumps(skin)} }})); window.stackapellaTheme.choose({{ mode: {json.dumps(mode)}, gameMode: {json.dumps(mode)}, colour: {json.dumps(colour)}, accent: null, customAccent: null, skin: {json.dumps(skin)} }});")
+    """The look, as a person's choice (kept here, in the shared cookie and on the mock account), shown at once."""
+    f.run(f"sessionStorage.setItem('stackapella.mockAppearance', JSON.stringify({{ ...JSON.parse(sessionStorage.getItem('stackapella.mockAppearance') || '{{}}'), mode: {json.dumps(mode)}, colour: {json.dumps(colour)} }})); window.stackapellaTheme.choose({{ mode: {json.dumps(mode)}, colour: {json.dumps(colour)} }});")
 
 
 def capture(f, shot_id, suffix, scroll=None, wait=0.6):
@@ -128,9 +125,7 @@ def capture(f, shot_id, suffix, scroll=None, wait=0.6):
     raw = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
     raw.write(base64.b64decode(data))
     raw.close()
-    # Serious mode's own pair beside game mode's (FLOW_SKINS=serious): <id>-serious and <id>-serious-dark.
-    skin = "-serious" if getattr(f, "skin", "game") == "serious" else ""
-    RAW.append([raw.name, str(OUT / f"{shot_id}-{f.size}{skin}{suffix}" if OUT else HELP / f"{shot_id}{skin}{suffix}"), *PIXELS[f.size]])
+    RAW.append([raw.name, str(OUT / f"{shot_id}-{f.size}{suffix}" if OUT else HELP / f"{shot_id}{suffix}"), *PIXELS[f.size]])
 
 
 def shoot(f, shot_id, scroll=None, wait=0.6):
@@ -406,7 +401,7 @@ def fact_card(f):
     time.sleep(1.5)
     # Down to the fact card, but never past the stars: every gem stays whole, with room above it.
     shoot(f, "your-voice--fact", scroll="""window.scrollTo(0, 0); const card = document.querySelector('[data-fact]').getBoundingClientRect();
-        // Game mode's stars, or serious mode's card (its lesson dots since the 2026-11-23 language): its top stays in view.
+        // The card (its lesson dots since the 2026-11-23 language): its top stays in view.
         const gems = (document.querySelector('[data-lesson-end] .gem')?.parentElement ?? document.querySelector('[data-lesson-end]')).getBoundingClientRect();
         window.scrollBy(0, Math.max(0, Math.min(card.bottom - innerHeight + 24, gems.top - 24)));""")
     f.run("const k = JSON.parse(localStorage.getItem('stackapella.funnel') || '{}'); delete k.arrived; localStorage.setItem('stackapella.funnel', JSON.stringify(k));")
@@ -578,7 +573,7 @@ def settings(f):
         # Match my device, with the theme's own accent: Warm on a light device, Stage on a dark one.
         for index, (mode, colour, suffix, look) in enumerate(THEMES):
             f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": mode}]})
-            f.run(f"window.stackapellaTheme.choose({{ mode: 'system', gameMode: 'system', colour: {json.dumps(colour)}, accent: null, customAccent: null }});")
+            f.run(f"window.stackapellaTheme.choose({{ mode: 'system', colour: {json.dumps(colour)}, accent: null, customAccent: null }});")
             f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('main, #app h1')")
             f.wait_text(t(f, "settings.nav.account"))
             f.run("(await import('/js/stores/account.js')).account.me.avatarUrl = null;")

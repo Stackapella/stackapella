@@ -1,5 +1,5 @@
 """A course page's own stylesheet looks exactly as courses.css whole (docs/css-split-plan.md, step 1; App\\Support\\Site\\CourseCss):
-on every page that shows a course, in both skins, at a phone's and a desktop's width, each element's computed style with
+on every page that shows a course, in light and dark, at a phone's and a desktop's width, each element's computed style with
 the page's /course-css/ sheet is compared with the same page given the whole css/courses.css instead, and so is its box
 (where it sits and its size; horizontal margins aren't compared, as Chrome reads an auto margin as 0 until a fresh layout).
 Not one element may differ. Needs the server's pages:
@@ -54,16 +54,16 @@ def main():
     if len(paths) < 10:
         raise SystemExit(f"course css: only {len(paths)} pages show a course; is this the server's site?")
     failed = []
-    for skin, (colour, mode) in (("serious", ("warm", "light")), ("game", ("stage", "dark"))):
+    for colour, mode in (("warm", "light"), ("graphite", "dark")):
         for size, width in (("phone", 390), ("desktop", 1440)):
-            f = Flow(site, size, "course-css", skin)
+            f = Flow(site, size, "course-css")
             try:
                 f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 1, "mobile": width < 768})
                 for path in paths:
                     f.go(path, "document.querySelector('main')")
                     time.sleep(2)  # the demos mount once their scripts and sounds arrive (a screen hidden till then reads margin 0)
-                    f.run(f"window.stackapellaTheme.choose({{ colour: '{colour}', mode: '{mode}', skin: '{skin}' }})")
-                    time.sleep(1)  # past the skin switch's own transition (about 650 ms), which narrows the page as it plays
+                    f.run(f"window.stackapellaTheme.choose({{ colour: '{colour}', mode: '{mode}' }})")
+                    time.sleep(1)
                     own = f.js(SNAP)
                     f.run(WHOLE)
                     time.sleep(0.3)
@@ -71,14 +71,14 @@ def main():
                     for (tag, a), (_, b) in zip(own, whole):
                         if a != b:
                             changed = [f"{([*PROPS, 'box'])[i]} {x} (whole: {y})" for i, (x, y) in enumerate(zip(a.split("|"), b.split("|"))) if x != y]
-                            failed.append(f"{skin} {width} {path} {tag[:60]}: {', '.join(changed[:3])}")
+                            failed.append(f"{mode} {width} {path} {tag[:60]}: {', '.join(changed[:3])}")
             finally:
                 f.chrome.close()
     if failed:
         print("course css: a page's own sheet styles these differently from courses.css whole:")
         print("\n".join(failed[:40]))
         raise SystemExit(1)
-    print(f"course css: {len(paths)} pages, both skins, 390 and 1440: every element as with courses.css whole")
+    print(f"course css: {len(paths)} pages, light and dark, 390 and 1440: every element as with courses.css whole")
 
 
 if __name__ == "__main__":

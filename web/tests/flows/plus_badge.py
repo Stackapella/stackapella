@@ -3,7 +3,7 @@ have the same Show my Plus badge, on by default, for Plus only: off in one is of
 free plan, under 18 or behind a hidden profile. Try new features early shows only while a feature is in early access: then
 Plus switches it on and sees what's in it with a way to tell us, and a free singer gets the Plus sheet, only when they
 press it. With nothing to try, only someone who has it on sees the row, to turn it off. In Spanish too. Against the mock;
-FLOW_SKINS=game,serious runs it in both skins. The badge itself is on a shared song's page: share_page_integration.
+runs it in both skins. The badge itself is on a shared song's page: share_page_integration.
 """
 import json
 import sys

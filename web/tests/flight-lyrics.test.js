@@ -5,7 +5,7 @@ import { planesFor } from '/js/flight-beside.js';
 import { clefTo, startOf as staffFrom, staysAt } from '/js/flight-notes.js';
 import { flightWords, overNote, sizeFor, strokesOf, wordsInPicture } from '/js/flight-words.js';
 import { LENS } from '/js/flight-world/passes.js';
-import { courseFrom } from '/js/kite-game.js';
+import { courseFrom, flight } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const wide = (text, size) => text.length * size * 0.52; // every letter alike
@@ -162,6 +162,58 @@ test('flight words: the count comes along the same way, a number a beat, onto th
     assert([-4, -3, -2, -1, 0].every((beat) => !numbers(beat, { counts: false }).length) && words.look(-1, view, { counts: false }).length, 'watched again: the words alone');
     const wing = view.xOf(0) + view.ring * 2;
     assert(words.look(-3.5, { ...view, wing }).ends[1] >= wing && words.look(0.5, { ...view, wing }).ends[1] < wing, 'coming over from the grass, the plane is never on a number');
+    const pushed = words.look(-3, { ...view, wing });
+    assert(pushed.find(({ word }) => word.n === 2).x === pushed.edge && pushed.edge > words.look(-3, view).edge, 'and none is lost by it: the row is as much further along, each on its beat');
+    assert(words.look(-1, { ...view, wing }, { counts: false }).edge === words.look(-1, view).edge, 'and with no count nothing is moved');
+});
+
+test('flight words: on a phone held upright every number of the count is there whole until its beat, painted on it, and never under the plane', async () => {
+    const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');
+    // 1 2 3 4, 1 2 3, and two bars of two in 6/8, from the grass to the first note as the game flies them.
+    for (const [id, count] of [['twinkle-twinkle-little-star', 4], ['amazing-grace', 3], ['row-row-row', 4]]) for (const [width, height] of [PHONE, [320, 568]]) {
+        const course = courseFrom(await json(`/templates/${id}.json`), { open: 1.5 });
+        assert(course.countIn === count, `${id} counts ${course.countIn}`);
+        const sky = document.createElement('canvas');
+        Object.assign(sky.style, { position: 'fixed', left: '-2000px', top: '0', width: `${width}px`, height: `${height}px` });
+        document.body.append(sky);
+        let scene = null;
+        try {
+            scene = await watercolorSceneSoon(sky, course, { phone: true, sunrise: true, flight: 2 }, { signal: new AbortController().signal });
+            const [state, words, dt] = [flight(course, { octave: 0 }), sung(course), 1 / 60];
+            for (let t = 0; t < 1.6; t += dt) scene.rest(dt, { progress: Math.min(1, t), voiced: true });
+            const painted = new Set();
+            const steps = []; // how far the row goes by from frame to frame
+            let before = null;
+            for (let beat = -count; beat < 0.5; beat += dt / course.secondsPerBeat) {
+                scene.update(state, beat, dt);
+                const view = { width, height, ...scene.framed() };
+                const shown = words.look(beat, view);
+                const { top, bottom } = scene.inSight().plane;
+                const [whole, gone] = shown.ends;
+                const at = `${id} ${width} px at ${beat.toFixed(2)}`;
+                for (let n = 1; n <= count; n += 1) if (n - 1 - count >= beat) {
+                    const one = shown.find(({ word }) => word.n === n);
+                    assert(one ? one.x >= whole && (one.x + one.patch <= width || n - 1 - count > beat + 0.3) : n - 1 - count > beat + 0.6, `${at}: ${n} isn't whole: ${one?.x} from ${whole}`);
+                }
+                for (const { word: { n }, x, y, long, tall, to, patch } of shown) {
+                    if (n && to >= patch && x >= gone) painted.add(n);
+                    const [from, till] = [Math.max(x, gone), x + long];
+                    const under = from < till && from < view.wing && y - tall / 2 < bottom * height && y + tall / 2 > top * height;
+                    assert(!under, `${at}: the plane is on ${n ?? 'a word'}: its wing at ${view.wing.toFixed(1)}, ${(top * height).toFixed(1)} to ${(bottom * height).toFixed(1)} down, that from ${from.toFixed(1)} at ${y.toFixed(1)}, ${tall.toFixed(1)} high`);
+                }
+                const first = shown.find(({ word, patch }) => patch && word.beat === 0)?.x ?? null;
+                if (before !== null && first !== null) steps.push(before - first);
+                before = first;
+            }
+            const usual = steps.at(-1);
+            assert(Math.min(...steps) > usual * 0.9 && Math.max(...steps) < usual * 2, `${id} ${width} px: the row goes by at ${(Math.min(...steps) / usual).toFixed(2)} to ${(Math.max(...steps) / usual).toFixed(2)} of its speed`);
+            assert(painted.size === count, `${id} ${width} px: painted ${[...painted]}`);
+        } finally {
+            putAway(sky);
+            scene?.dispose();
+            sky.remove();
+        }
+    }
 });
 
 test('flight words: with planes beside the singer they are gone before the last of them, and can still be read in time', async () => {

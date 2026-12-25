@@ -47,7 +47,7 @@ def journey(f):
         f.run("(await import('/js/router.js')).navigate('/learn')")
         f.wait("document.querySelector('[data-course-map] [data-unit-head]')", what="the map")
         head = f"document.querySelector('[data-unit=\"{units[1]['id']}\"] [data-unit-head]')"
-        words = t(f, "course.mapToOpen", {"stars": 4, "need": 10, "number": 1}) if f.skin == "game" else t(f, "course.mapOpensAfter", {"number": 1})
+        words = t(f, "course.mapOpensAfter", {"number": 1})
         f.wait(f"{head}.textContent.includes({json.dumps(words)})", what=words)
         if f.size == "phone":
             for width in (390, 320):
@@ -58,7 +58,7 @@ def journey(f):
             f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": SIZES["phone"][0], "height": SIZES["phone"][1], "deviceScaleFactor": 2, "mobile": True})
         f.run(f"{head}.click()")
         f.wait("document.querySelector('[data-lesson-locked]')", what="the locked line")
-        locked = t(f, "course.locked") if f.skin == "game" else t(f, "course.lockedSerious")
+        locked = t(f, "course.lockedSerious")
         assert f.js("document.querySelector('[data-lesson-locked]').textContent.trim()") == locked
         f.shot(f"map-closed-{lang}")
         f.run("(await import('/js/router.js')).navigate('/settings')")

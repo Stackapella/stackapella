@@ -1,11 +1,11 @@
 """Sharpen up (js/sharpen.js), on Perfect your pitch as staff: with four lessons done, the course
-page offers the three weakest (game: their star dots; serious: "Best 40%"). Start opens the
+page offers the three weakest ("Best 40%"). Start opens the
 weakest at its scored part, "Sharpen up · 1 of 3"; over loopback the take lands dead centre, and
 the lesson's own result rises to three stars. Next lesson goes on to the second; Back ends the
 session on the course page, which now picks again. A lesson opened from the map plays as ever.
 With OUT=<dir> it shoots the card and the session's first lesson:
 
-    OUT=~/Code/shots-review/sharpen FLOW_SKINS=game,serious PORT=8431 tool/flows.sh course_sharpen
+    OUT=~/Code/shots-review/sharpen PORT=8431 tool/flows.sh course_sharpen
 """
 import re
 import sys
@@ -29,7 +29,6 @@ def titles(f, ids):
 
 def journey(f):
     open_pitch(f)
-    serious = f.js("document.documentElement.dataset.skin === 'serious'")
     f.run(f"""
         const store = {STORE};
         store.learning.progress.courses = {{ ...(store.learning.progress.courses ?? {{}}), pitch: {{ lessons: {{
@@ -44,12 +43,9 @@ def journey(f):
     picks = f.js(PICKS)
     assert picks == titles(f, ["pp-1-scoop", "pp-1-leaps", "pp-1-challenge"]), f"the three weakest, weakest first: {picks}"
     card = f.js("document.querySelector('[data-sharpen]').innerText")
-    if serious:
-        assert t(f, "sharpen.best", {"percent": 40}) in card, "serious mode: each lesson's best, as a measure"
-        assert not f.js("document.querySelector('[data-sharpen] [role=img]')"), "serious mode: no star dots"
-        assert not re.search(r"\bstars?\b", card, re.I), f"serious mode: no star words ({card})"
-    else:
-        assert f.js("document.querySelectorAll('[data-sharpen] [role=img]').length") == 3, "game mode: each lesson's star dots"
+    assert t(f, "sharpen.best", {"percent": 40}) in card, "each lesson's best, as a measure"
+    assert f.js("document.querySelectorAll('[data-sharpen-lesson] [role=img]').length") == 3, "each lesson's stars, beside its best"
+    assert not re.search(r"\bstars?\b", card, re.I), f"no star words ({card})"
     f.no_sideways("the course page with Sharpen up")
     picture(f, "sharpen-card", "document.querySelector('[data-sharpen]').scrollIntoView({ block: 'center' })")
 

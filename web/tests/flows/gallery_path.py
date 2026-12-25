@@ -4,7 +4,7 @@ the ready Silent Night's page, Share, the link made, and on that done screen one
 opens in place (never a sheet over the sheet): what goes public, the label, whose voice, a listen first, removing, and
 the rules. Its button adds the link just made (that share's id, the consent's version, the words' hash) and the row says
 it waits for a listen; the choir page's own row reads the same. Admin's review lists it first, with its checklist and
-its mix, and Approve takes it off the waiting list. Run in both skins (FLOW_SKINS=game,serious).
+its mix, and Approve takes it off the waiting list.
 """
 import json
 import sys

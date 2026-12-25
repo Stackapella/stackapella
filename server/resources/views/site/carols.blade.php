@@ -59,7 +59,7 @@
                          phone it's one line. --}}
                     <div class="s-xcountwrap" data-countdown>
                         <aside class="s-xcount" aria-label="{{ __('site.carols.count_label') }}">
-                            <p class="s-xcount-k"><span class="s-skin-g" data-count-label data-count="{{ __('site.carols.game.time_left') }}" data-christmas="{{ __('site.carols.christmas_label') }}">{{ $countdown['christmas'] ? __('site.carols.christmas_label') : __('site.carols.game.time_left') }}</span><span class="s-skin-s" data-count-label data-count="{{ __('site.carols.count_label') }}" data-christmas="{{ __('site.carols.christmas_label') }}">{{ $countdown['christmas'] ? __('site.carols.christmas_label') : __('site.carols.count_label') }}</span></p>
+                            <p class="s-xcount-k"><span data-count-label data-count="{{ __('site.carols.count_label') }}" data-christmas="{{ __('site.carols.christmas_label') }}">{{ $countdown['christmas'] ? __('site.carols.christmas_label') : __('site.carols.count_label') }}</span></p>
                             <p class="s-xcount-n">
                                 <span class="s-xserif" data-days>{{ $countdown['christmas'] ? 25 : $countdown['days'] }}</span>
                                 <span data-days-unit data-one="{{ trans_choice('site.carols.days', 1) }}" data-many="{{ trans_choice('site.carols.days', 2) }}" data-christmas="{{ __('site.carols.christmas') }}">{{ $countdown['christmas'] ? __('site.carols.christmas') : trans_choice('site.carols.days', $countdown['days']) }}</span>
@@ -114,8 +114,6 @@
         <section class="s-wrap s-xchoirs" aria-labelledby="choirs-h">
             <div class="s-xband">
                 <div>
-                    {{-- Game mode's kicker (Hillel's 90s design): the band as two players' co-op. --}}
-                    <p class="s-xband-k s-skin-g">{{ __('site.carols.game.co_op') }}</p>
                     <h2 id="choirs-h">{{ __('site.carols.choirs_title') }} <em class="s-xserif">{{ __('site.carols.choirs_title_em') }}</em></h2>
                     <p>{{ \App\Support\Site\Teams::text('site.carols.choirs_body') }}</p>
                 </div>

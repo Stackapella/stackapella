@@ -91,11 +91,7 @@
                             <p class="s-soonline"><x-site.soon /> {{ $section['soon'] }}</p>
                         @endif
                     </div>
-                    {{-- A row whose picture is a game feature (stars) shows another in serious mode (`serious_pic`). --}}
-                    <div @class(['s-card3d', 's-skin-g' => isset($section['serious_pic'])])><x-site.pic :name="$section['pic']" :hero="$draw['hero']" :pics="$draw['pics']" /></div>
-                    @isset($section['serious_pic'])
-                        <div class="s-card3d s-skin-s"><x-site.pic :name="$section['serious_pic']" :hero="$draw['hero']" :pics="$draw['pics']" /></div>
-                    @endisset
+                    <div class="s-card3d"><x-site.pic :name="$section['pic']" :hero="$draw['hero']" :pics="$draw['pics']" /></div>
                 </div>
             </section>
         @endforeach

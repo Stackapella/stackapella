@@ -4,7 +4,7 @@ current mix, a written song its harmony; one at a time, library previews include
 with what that card can do, the destructive one last: a recording's Share, Invite someone to sing,
 Open in the studio, Rename and Delete; a written song's Edit and Delete; a draft's Resume and
 Discard. Escape and a tap outside close the menu. What a card says of its song (a tag, a warning) is
-never under its Play, in either skin, in English and Spanish, at 320 px. Shot in Warm light for Hillel's review.
+never under its Play, in English and Spanish, at 320 px. Shot in Warm light for Hillel's review.
 """
 import json
 import sys
@@ -26,30 +26,18 @@ def items(f):
     return f.js("[...document.querySelectorAll('[role=menu] [data-menu-item]')].map((b) => b.dataset.menuItem).join(' ')")
 
 
-def wear(f, skin):
-    """The skin from the next page on: this device's choice, and the mock account's."""
-    f.run(f"""for (const [kept, key] of [[localStorage, 'stackapella.appearance'], [sessionStorage, 'stackapella.mockAppearance']]) kept.setItem(key, JSON.stringify({{ ...JSON.parse(kept.getItem(key) || '{{}}'), skin: {json.dumps(skin)}, at: Date.now() }}));""")
-
-
 def library_cards(f):
     """The library's song cards as they are: no fill, padding or edge of their own, and their picture and words the card's whole
     width (on 2026-12-07 another card's styles squashed them)."""
-    # The run's skin is pinned on every page (flow.py): lifted here, so each skin worn below is the one the page reads.
-    if f.skin == "game" and f.skin_pin:
-        f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
-        f.skin_pin = None
-    for skin in ("serious", "game") if f.skin == "game" else (f.skin,):
-        wear(f, skin)
-        f.go("/?api=mock&scenario=&as=member", "document.querySelector('#home-songs [data-song-card]')")
-        f.wait(f"document.documentElement.dataset.skin === {json.dumps(skin)} || ({json.dumps(skin)} !== 'game' && document.documentElement.dataset.skin !== 'game')", what=f"the {skin} skin")
-        cards = f.js("""[...document.querySelectorAll('#home-songs [data-song-card]')].map((card) => { const cs = getComputedStyle(card); const width = (el) => Math.round(el.getBoundingClientRect().width);
-            return { padding: cs.padding, fill: cs.backgroundColor, picture: cs.backgroundImage, border: cs.borderWidth, shadow: cs.boxShadow, width: width(card), inside: width(card.querySelector('button')) }; })""")
-        plain = {"padding": "0px", "fill": "rgba(0, 0, 0, 0)", "picture": "none", "border": "0px", "shadow": "none"}
-        for card in cards:
-            assert {k: card[k] for k in plain} == plain, f"{skin}: a library card with a look of its own: {card}"
-            assert card["inside"] == card["width"] >= 140, f"{skin}: a library card squashed: {card}"
-        f.run("document.querySelector('#home-songs').scrollIntoView({ block: 'center' })")
-        f.shot(f"library-{skin}")
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#home-songs [data-song-card]')")
+    cards = f.js("""[...document.querySelectorAll('#home-songs [data-song-card]')].map((card) => { const cs = getComputedStyle(card); const width = (el) => Math.round(el.getBoundingClientRect().width);
+        return { padding: cs.padding, fill: cs.backgroundColor, picture: cs.backgroundImage, border: cs.borderWidth, shadow: cs.boxShadow, width: width(card), inside: width(card.querySelector('button')) }; })""")
+    plain = {"padding": "0px", "fill": "rgba(0, 0, 0, 0)", "picture": "none", "border": "0px", "shadow": "none"}
+    for card in cards:
+        assert {k: card[k] for k in plain} == plain, f"a library card with a look of its own: {card}"
+        assert card["inside"] == card["width"] >= 140, f"a library card squashed: {card}"
+    f.run("document.querySelector('#home-songs').scrollIntoView({ block: 'center' })")
+    f.shot("library")
 
 
 TAGS = "[...document.querySelectorAll('#app li [data-ui=tag], #app li [data-card-warning]')].filter((el) => el.getClientRects().length && el.closest('li').querySelector('[data-ui=cartridge]'))"
@@ -93,50 +81,45 @@ def in_the_clear(f, where, names=False):
 
 def card_tags(f):
     """What a card says of its song is never under Play (measured 2026-12-24: "Not saved to your account" ran 86 px under it): a
-    warning has the line under the title, whole, a tag keeps off the button, in both skins, in English and Spanish, and at 320 px."""
-    if f.skin == "game" and f.skin_pin:
-        f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
-        f.skin_pin = None
+    warning has the line under the title, whole, a tag keeps off the button, in English and Spanish, and at 320 px."""
     if f.size == "phone":
         f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 320, "height": 568, "deviceScaleFactor": 2, "mobile": True})
-    for skin in ("serious", "game") if f.skin == "game" else (f.skin,):
-        wear(f, skin)
-        for lang in ("en", "es"):
-            where = f"{skin}, {lang}"
-            ids = warned_cards(f, lang)
-            assert f.js("document.documentElement.lang") == lang, where
-            in_the_clear(f, where)
-            for n, key in ((2, "cloud.notSaved"), (1, "cloud.readOnly")):
-                card = f"document.querySelector('[data-card-warning][id=\"says-p-{ids[n]}\"]')"
-                assert f.js(f"{card}.textContent.trim()") == t(f, key), f"{where}: {key}"
-                # Said to a screen reader too: the card's own name is its title, so the warning describes it.
-                assert f.js(f"{card}.closest('button').getAttribute('aria-describedby') === {card}.id"), f"{where}: {key} isn't said"
-            tall = f.js(f"[...document.querySelectorAll('{YOURS} [data-kind=project]')].map((li) => Math.round((document.documentElement.dataset.skin === 'game' ? li.querySelector('[data-ui=cartridge]') : li).getBoundingClientRect().height))")
-            assert max(tall) - min(tall) <= 1, f"{where}: cards of different heights in a row: {tall}"
-            f.shot(f"warnings-{skin}-{lang}")
-            for key, state in SAID.items():
-                f.run(f"""const {{ projects }} = await import('/js/stores/projects.js'); const {{ teams }} = await import('/js/teams.js'); teams.on = teams.private = true;
-                    const p = projects.list.find((q) => q.id === {json.dumps(ids[0])}); for (const k of ['readOnly', 'shared', 'course']) delete p[k]; Object.assign(p, {{ {state} }}); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));""")
-                words = t(f, key, {"owner": "Maximiliana Featherstone"})
-                assert words in [tag["words"] for tag in in_the_clear(f, f"{where}, {key}", names=key == "together.cardWith")], f"{where}: no card says {words}"
-                if key == "together.cardWith":
-                    f.run(f"document.querySelector('[id=\"says-p-{ids[0]}\"]').scrollIntoView({{ block: 'center', inline: 'center' }})")
-                    f.shot(f"long-name-{skin}-{lang}")
-            # The songs you wrote, the sheets you brought and your drafts.
-            f.run("""const { mine } = await import('/js/stores/templates.js'); const { loadTemplate } = await import('/js/templates.js'); const tpl = await loadTemplate('happy-birthday'); const at = Date.now() + 9e6;
-                mine.list.push({ id: 'tag-written', state: 'device', updatedAt: at, template: { ...tpl, id: 'tag-written' } }, { id: 'tag-sheet', imported: true, state: 'device', updatedAt: at, template: { ...tpl, id: 'tag-sheet' } });
-                mine.drafts.push({ id: 'tag-draft', updatedAt: at, template: { title: 'Evening Song' } });""")
-            f.wait(f"document.querySelectorAll('{YOURS} [data-kind=draft], {YOURS} [data-kind=written]').length === 3", what="the written songs and the draft")
-            said = [tag["words"] for tag in in_the_clear(f, f"{where}, your own")]
-            for key in ("home.yours.written", "home.yours.sheet", "home.yours.draftTag"):
-                assert t(f, key) in said, f"{where}: no card says {t(f, key)}: {said}"
-            f.shot(f"your-own-{skin}-{lang}")
-            # The library's own, each put on a card it can be on.
-            for key in ("home.songs.realVoices", "home.songs.news.carols", "projects.draft"):
-                f.run(f"const tag = document.querySelector('#home-songs [data-ui=tag]'); tag.dataset.said ??= tag.textContent; tag.textContent = {json.dumps(t(f, key))};")
-                in_the_clear(f, f"{where}, the library's {key}")
-            f.run("const tag = document.querySelector('#home-songs [data-said]'); tag.textContent = tag.dataset.said;")
-            f.run("const { mine } = await import('/js/stores/templates.js'); mine.list.splice(0); mine.drafts.splice(0);")
+    for lang in ("en", "es"):
+        where = lang
+        ids = warned_cards(f, lang)
+        assert f.js("document.documentElement.lang") == lang, where
+        in_the_clear(f, where)
+        for n, key in ((2, "cloud.notSaved"), (1, "cloud.readOnly")):
+            card = f"document.querySelector('[data-card-warning][id=\"says-p-{ids[n]}\"]')"
+            assert f.js(f"{card}.textContent.trim()") == t(f, key), f"{where}: {key}"
+            # Said to a screen reader too: the card's own name is its title, so the warning describes it.
+            assert f.js(f"{card}.closest('button').getAttribute('aria-describedby') === {card}.id"), f"{where}: {key} isn't said"
+        tall = f.js(f"[...document.querySelectorAll('{YOURS} [data-kind=project]')].map((li) => Math.round(li.getBoundingClientRect().height))")
+        assert max(tall) - min(tall) <= 1, f"{where}: cards of different heights in a row: {tall}"
+        f.shot(f"warnings-{lang}")
+        for key, state in SAID.items():
+            f.run(f"""const {{ projects }} = await import('/js/stores/projects.js'); const {{ teams }} = await import('/js/teams.js'); teams.on = teams.private = true;
+                const p = projects.list.find((q) => q.id === {json.dumps(ids[0])}); for (const k of ['readOnly', 'shared', 'course']) delete p[k]; Object.assign(p, {{ {state} }}); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));""")
+            words = t(f, key, {"owner": "Maximiliana Featherstone"})
+            assert words in [tag["words"] for tag in in_the_clear(f, f"{where}, {key}", names=key == "together.cardWith")], f"{where}: no card says {words}"
+            if key == "together.cardWith":
+                f.run(f"document.querySelector('[id=\"says-p-{ids[0]}\"]').scrollIntoView({{ block: 'center', inline: 'center' }})")
+                f.shot(f"long-name-{lang}")
+        # The songs you wrote, the sheets you brought and your drafts.
+        f.run("""const { mine } = await import('/js/stores/templates.js'); const { loadTemplate } = await import('/js/templates.js'); const tpl = await loadTemplate('happy-birthday'); const at = Date.now() + 9e6;
+            mine.list.push({ id: 'tag-written', state: 'device', updatedAt: at, template: { ...tpl, id: 'tag-written' } }, { id: 'tag-sheet', imported: true, state: 'device', updatedAt: at, template: { ...tpl, id: 'tag-sheet' } });
+            mine.drafts.push({ id: 'tag-draft', updatedAt: at, template: { title: 'Evening Song' } });""")
+        f.wait(f"document.querySelectorAll('{YOURS} [data-kind=draft], {YOURS} [data-kind=written]').length === 3", what="the written songs and the draft")
+        said = [tag["words"] for tag in in_the_clear(f, f"{where}, your own")]
+        for key in ("home.yours.written", "home.yours.sheet", "home.yours.draftTag"):
+            assert t(f, key) in said, f"{where}: no card says {t(f, key)}: {said}"
+        f.shot(f"your-own-{lang}")
+        # The library's own, each put on a card it can be on.
+        for key in ("home.songs.realVoices", "home.songs.news.carols", "projects.draft"):
+            f.run(f"const tag = document.querySelector('#home-songs [data-ui=tag]'); tag.dataset.said ??= tag.textContent; tag.textContent = {json.dumps(t(f, key))};")
+            in_the_clear(f, f"{where}, the library's {key}")
+        f.run("const tag = document.querySelector('#home-songs [data-said]'); tag.textContent = tag.dataset.said;")
+        f.run("const { mine } = await import('/js/stores/templates.js'); mine.list.splice(0); mine.drafts.splice(0);")
     # A warning is the card's own words: a tap on it opens the song, as anywhere on the card.
     f.wait(f"document.querySelectorAll('{YOURS} [data-card-warning]').length === 2", what="the warnings again")
     at = f.js(f"(() => {{ const el = document.querySelector('{YOURS} [data-card-warning]'); el.scrollIntoView({{ block: 'center' }}); const r = el.getBoundingClientRect(); return [r.left + 8, r.top + r.height / 2]; }})()")

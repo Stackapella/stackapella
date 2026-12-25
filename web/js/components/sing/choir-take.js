@@ -9,7 +9,6 @@ import { token } from '../../colors.js';
 import { formatNumber, t } from '../../i18n.js';
 import { appearance } from '../../stores/appearance.js';
 import { renameScreen } from '../../screen-name.js';
-import { sk } from '../../skin.js';
 import { ChoirHead } from '../choir-head.js';
 import { Switch } from '../controls.js';
 import { Icon } from '../icon.js';
@@ -34,7 +33,7 @@ export const ChoirReady = {
         loading: Boolean, // the sound is getting ready: Start recording still takes the press, and waits for it
     },
     emits: ['back', 'record', 'hear', 'tune'],
-    setup: () => ({ formatNumber, formatTime, sk }),
+    setup: () => ({ formatNumber, formatTime }),
     computed: {
         share: (vm) => (vm.hearing && vm.seconds > 0 ? Math.min(1, Math.max(0, vm.position / vm.seconds)) : 0),
     },
@@ -57,10 +56,10 @@ export const ChoirReady = {
                     <div class="min-h-0 flex-1 overflow-y-auto pb-3 pt-6 [@media(max-height:44rem)]:pt-3 min-[900px]:max-h-[82vh] min-[900px]:pt-0" data-choir-scroll>
                         <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
                             <div class="min-w-0">
-                                <p class="choir-kick text-[13px] font-semibold uppercase tracking-[0.06em] text-subtle">{{ owner ? t('ownChoir.take.eyebrowFor', { name: owner }) : sk('ownChoir.take.eyebrow', 'ownChoir.take.eyebrowGame') }}</p>
+                                <p class="choir-kick text-[13px] font-semibold uppercase tracking-[0.06em] text-subtle">{{ owner ? t('ownChoir.take.eyebrowFor', { name: owner }) : t('ownChoir.take.eyebrow') }}</p>
                                 <h1 ref="heading" tabindex="-1" class="mt-1 text-[26px] font-extrabold leading-[1.1] tracking-[-0.02em] text-cream outline-none min-[900px]:text-[48px]" translate="no">{{ song }}</h1>
                             </div>
-                            <button type="button" class="btn-secondary min-h-11 shrink-0 gap-2 px-4 text-[15px]" :disabled="busy" :aria-busy="loading ? 'true' : null" data-choir-hear @click="$emit('hear')"><span v-if="loading && !hearing" class="spinner size-3.5" aria-hidden="true"></span><Icon v-else :name="hearing ? 'stop' : 'play'" :size="14" />{{ hearing ? t('ownChoir.take.stop') : sk('ownChoir.take.hearTune', 'ownChoir.take.tune') }}</button>
+                            <button type="button" class="btn-secondary min-h-11 shrink-0 gap-2 px-4 text-[15px]" :disabled="busy" :aria-busy="loading ? 'true' : null" data-choir-hear @click="$emit('hear')"><span v-if="loading && !hearing" class="spinner size-3.5" aria-hidden="true"></span><Icon v-else :name="hearing ? 'stop' : 'play'" :size="14" />{{ hearing ? t('ownChoir.take.stop') : t('ownChoir.take.hearTune') }}</button>
                         </div>
                         <p v-if="problem" class="alert-inline mt-5" role="alert" data-choir-take-problem><span>{{ problem }}</span></p>
                         <div class="mt-5 flex flex-col gap-3.5 rounded-3xl bg-panel px-[22px] py-6 [@media(max-height:44rem)]:gap-2 [@media(max-height:44rem)]:py-4 min-[900px]:mt-7 min-[900px]:min-h-[min(440px,52vh)] min-[900px]:justify-center min-[900px]:gap-6 min-[900px]:px-10 min-[900px]:py-9" data-choir-words data-ui="choir-words">
@@ -79,7 +78,7 @@ export const ChoirReady = {
                             <span class="mt-1 text-lg font-bold text-cream">{{ t('ownChoir.take.record') }}</span>
                         </button>
                         <p id="choir-count-hint" class="max-w-[280px] text-center text-sm text-subtle [text-wrap:balance]">{{ t('ownChoir.take.countHint', { n: formatNumber(count) }) }}</p>
-                        <div class="mt-5 w-full rounded-2xl bg-panel px-3.5 py-3 [@media(max-height:44rem)]:mt-3" data-ui="choir-tune-switch"><Switch row :on="tune" :label="sk('ownChoir.take.tuneSwitch', 'ownChoir.take.tuneSwitchGame')" :hint="tune ? t('ownChoir.take.tuneOn') : t('ownChoir.take.tuneOff')" :disabled="busy" data-choir-tune-switch @change="$emit('tune', $event)" /></div>
+                        <div class="mt-5 w-full rounded-2xl bg-panel px-3.5 py-3 [@media(max-height:44rem)]:mt-3" data-ui="choir-tune-switch"><Switch row :on="tune" :label="t('ownChoir.take.tuneSwitch')" :hint="tune ? t('ownChoir.take.tuneOn') : t('ownChoir.take.tuneOff')" :disabled="busy" data-choir-tune-switch @change="$emit('tune', $event)" /></div>
                     </div>
                 </div>
             </div>

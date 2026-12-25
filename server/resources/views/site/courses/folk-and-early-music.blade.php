@@ -332,9 +332,9 @@
                     <x-site.appshot :id="'course-'.$page['slug'].'--1'" :alt="$page['shots'][0]" />
                 @endif
                 <div class="cp-fo-said">
-                    <p class="cp-fo-label"><x-site.skin :game="$fo['ear']['game']" :serious="$fo['ear']['said']" /></p>
-                    <p class="cp-fo-said-q"><span class="s-skin-g">{{ $page['scoring']['game'] }}</span><span class="s-skin-s">{{ $fo['ear']['quote'] }}</span></p>
-                    <p class="cp-fo-said-n s-skin-s">{{ $fo['ear']['note'] }}</p>
+                    <p class="cp-fo-label">{{ $fo['ear']['said'] }}</p>
+                    <p class="cp-fo-said-q">{{ $fo['ear']['quote'] }}</p>
+                    <p class="cp-fo-said-n">{{ $fo['ear']['note'] }}</p>
                 </div>
             </div>
         </div>

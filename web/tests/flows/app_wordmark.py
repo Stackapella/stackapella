@@ -14,7 +14,7 @@ WORDS = "[...document.querySelectorAll('#app header [translate=no]')].find((s) =
 
 def journey(f):
     home_page(f, "member")
-    face, weight = ("Stackapella Pixel", "400") if f.skin == "game" else ("Figtree", "800")
+    face, weight = "Figtree", "800"
     f.wait(f"document.fonts.check('{weight} 18px \"{face}\"') && {WORDS}", what=f"the name, in {face}")
     style = f.js(f"(() => {{ const s = getComputedStyle({WORDS}); return {{ text: {WORDS}.textContent.trim(), family: s.fontFamily.split(',')[0].replace(/\"/g, ''), weight: s.fontWeight, size: s.fontSize, tracking: s.letterSpacing }}; }})()")
     assert style == {"text": "Stackapella", "family": face, "weight": weight, "size": "18px", "tracking": "-0.18px"}, style

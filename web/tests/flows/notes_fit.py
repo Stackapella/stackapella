@@ -1,6 +1,6 @@
 """Sing's Notes view on a phone: however long the line saying what's next ("Next: G4 on 'grace,', then F#4 on 'how'"), the
-lane is the screen's width, so its notes aren't cut off and its now line stays put as the song moves on. In game mode,
-whose letters are wide, it was 471 px on a 390 px phone (2026-12-08). In English and Spanish, along the first line.
+lane is the screen's width, so its notes aren't cut off and its now line stays put as the song moves on. In the old game look,
+whose letters were wide, it was 471 px on a 390 px phone (2026-12-08); now it is the smallest phone that cuts it. In English and Spanish, along the first line.
 """
 import sys
 import time
@@ -33,11 +33,11 @@ def journey(f):
             seen.append(f.js(MEASURE))
         wide = [s for s in seen if s["left"] < -0.5 or s["right"] > s["screen"] + 0.5]
         assert not wide, f"{language}: the lane runs off the screen: {wide[:2]}"
-        # The check has something to catch: on a phone in game mode, at least one line is too long and is cut short with dots.
-        if f.size == "phone" and f.skin == "game":
+        # The check has something to catch: on the smallest phone, at least one line is too long and is cut short with dots.
+        if f.size == "se":
             assert any(s["cut"] for s in seen), f"{language}: no line was long enough to test: {sorted({s['next'] for s in seen})[:3]}"
         f.shot(f"notes-{language}")
 
 
 if __name__ == "__main__":
-    run("notes_fit", journey)
+    run("notes_fit", journey, sizes=("phone", "se", "desktop"))

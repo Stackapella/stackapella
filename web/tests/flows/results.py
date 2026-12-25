@@ -133,9 +133,7 @@ def journey(f):
         # The lesson's end: the gems, the chips, the path, the level, Up next.
         f.click_t("course.finish")
         f.wait("document.querySelector('[data-lesson-end]')", what="the lesson's end")
-        # Game mode's stage clear names the stage instead.
-        clear = t(f, "game.tally.clear", {"unit": 1, "lesson": 2}).upper()
-        f.wait(f"document.body.innerText.includes({t(f, 'results.lessonOf', {'place': 2, 'total': 5})!r}) || document.querySelector('[data-end-place]')?.innerText.toUpperCase() === {clear!r}", what="the lesson's place")
+        f.wait(f"document.body.innerText.includes({t(f, 'results.lessonOf', {'place': 2, 'total': 5})!r})", what="the lesson's place")
         assert f.js("document.querySelectorAll('[data-lesson-end] ol li[data-state=done]').length") == 1, "the first lesson done"
         assert f.js("!!document.querySelector('[data-lesson-end] ol li[data-state=now]')"), "this lesson, just done"
         # The old end's Up next card, with the next lesson's own picture (unit 1's end before the launch; lesson_complete checks

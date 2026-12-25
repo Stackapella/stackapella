@@ -85,8 +85,11 @@ test('session: the audio rebuilt under the song (an iPhone\'s mic opening at ano
         selectPhrase(1);
         await listenThenRepeat();
         await engine.rebuild(rate());
+        // It plays on once every guide is rendered at the new rate, which takes as long as the machine needs: waited for, never a fixed time.
+        for (const until = performance.now() + 30000; session.playing && !engine.timeline && performance.now() < until; ) await wait(20);
+        assert(session.playing && engine.timeline, `listen then repeat stopped: ${session.playing} ${!!engine.timeline}`);
         await wait(300);
-        assert(session.playing && engine.timeline, 'listen then repeat stopped');
+        assert(session.playing && engine.timeline, 'listen then repeat stopped again');
         await stopPlayback();
         await closeSession();
     } finally {

@@ -222,15 +222,11 @@ def audit(f):
     visit("song", "/?api=mock&scenario=&as=member", "document.querySelector('#lead-title')", song_dialog)
 
     def part_board():
-        # Game mode's part leaderboard (components/boards.js): closed, it's only its opener; opened, a table or its empty card.
+        # A part's leaderboard (components/boards.js): closed, it's only its opener; opened, a table or its empty card.
         f.run("document.querySelector('[data-part-board] button').click()")
         f.wait("document.querySelector('[data-board-entry], [data-board-empty]')", what="the part's leaderboard")
 
-    # Serious mode has no boards: the song page as it is.
-    if f.skin == "serious":
-        visit("song-page", "/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('#app h1')")
-    else:
-        visit("song-page", "/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('[data-part-board] button')", part_board)
+    visit("song-page", "/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('[data-part-board] button')", part_board)
 
     # New song's Open a file with sheet music (docs/sheet-music-plan.md): the chorale's lines to choose from.
     def sheet_import():
@@ -327,20 +323,16 @@ def main():
     base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8081").rstrip("/")
     flow.SIZES.update(WIDTHS)
     failures = []
-    # FLOW_SKINS=game,serious audits each skin (docs/skins-plan.md); game alone by default.
-    skins = os.environ.get("FLOW_SKINS", "game").split(",")
-    for skin in skins:
-        for size in WIDTHS:
-            f = flow.Flow(base, size, "app_audit", skin)
-            where = f"{size[1:]}px" if skin == "game" else f"{size[1:]}px {skin}"
-            try:
-                failures += [failure if skin == "game" else f"[{skin}] {failure}" for failure in audit(f)]
-            except Exception as error:  # report every width, then fail
-                failures.append(f"{where}: stopped: {error}")
-            finally:
-                f.chrome.errors.clear()
-                f.close()
-    print(f"{'ok  ' if not failures else 'FAIL'} app_audit ({len(WIDTHS)} widths, light and dark, {' and '.join(skins)})")
+    for size in WIDTHS:
+        f = flow.Flow(base, size, "app_audit")
+        try:
+            failures += audit(f)
+        except Exception as error:  # report every width, then fail
+            failures.append(f"{size[1:]}px: stopped: {error}")
+        finally:
+            f.chrome.errors.clear()
+            f.close()
+    print(f"{'ok  ' if not failures else 'FAIL'} app_audit ({len(WIDTHS)} widths, light and dark)")
     for failure in failures[:300]:
         print("     " + failure)
     sys.exit(1 if failures else 0)

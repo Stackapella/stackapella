@@ -138,16 +138,18 @@ final class Boards
             $best = PartScore::query()->where(['user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion']])->lockForUpdate()->first();
 
             $flown = $best !== null && $best->source === self::FLIGHT;
+            // One they took off themselves with a report open is only hidden (takeOff): what they add now takes its place.
+            $takenOff = $best !== null && PartScore::query()->whereKey($best->id)->where(self::takenOff(...))->exists();
 
             if ($flown) {
                 // The month's best can't be over the all-time one, so it was that flight's too: the sung score takes both places.
                 MonthlyScore::query()->where(['month' => MonthlyScore::thisMonth(), 'user_id' => $user->id, 'template_version_id' => $version->id, 'part_key' => $s['partKey'], 'scoring_version' => $s['scoringVersion']])
                     ->update(['score' => $score, 'recorded_at' => now()]);
-            } elseif ($best !== null && $best->score >= $score) {
+            } elseif ($best !== null && ! $takenOff && $best->score >= $score) {
                 return ['counted' => true, 'why' => null, 'best' => $best->score, 'improved' => false, 'before' => $best->score];
             }
 
-            $before = $flown ? null : $best?->score;
+            $before = $flown || $takenOff ? null : $best?->score;
             $flagged = $this->surprising($user, $version->id, $s['partKey'], $s['scoringVersion'], $score, $before);
             $best ??= new PartScore;
             $best->forceFill([
@@ -549,7 +551,7 @@ final class Boards
 
         $ranked = $rows->orderByDesc('score')->orderBy('recorded_at')->orderBy('id')->get()->values();
         $mine = $ranked->search(fn (PartScore $row): bool => $row->user_id === $viewer->id);
-        $own = PartScore::query()->where('user_id', $viewer->id)->where('template_version_id', $version->id)->where('part_key', $part)->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('source')->value('score');
+        $own = PartScore::query()->where('user_id', $viewer->id)->where('template_version_id', $version->id)->where('part_key', $part)->where('scoring_version', (int) config('boards.scoring_version'))->whereNull('source')->whereNot(self::takenOff(...))->value('score');
 
         return [
             'period' => 'all',
@@ -717,6 +719,30 @@ final class Boards
     }
 
     /**
+     * "Take it off" (Hillel's leaderboards by a tap, 2026-12-24): their own score on a part, off every board it's on: each
+     * arrangement's, the days', the months' and so the cup, with its ghost. One an admin took off stays as it is, and one with
+     * reports open is hidden rather than deleted, so putting a score back doesn't shake them off. Nothing there is no error.
+     */
+    public function takeOff(User $user, string $templateId, string $part): void
+    {
+        $template = $this->template($templateId);
+
+        if (! self::hasPart($template->currentVersion ?? throw new Refusal(404, 'not_found'), $part)) {
+            throw new Refusal(404, 'not_found');
+        }
+
+        DB::transaction(static function () use ($user, $template, $part): void {
+            $versions = TemplateVersion::query()->where('template_id', $template->id)->pluck('id');
+            $own = static fn (): Builder => PartScore::query()->where('user_id', $user->id)->where('template_id', $template->id)->where('part_key', $part)->whereNull('hidden_at');
+            $own()->where(self::openReports(), '>', 0)->update(['hidden_at' => now()]);
+            $own()->delete();
+            DailyScore::query()->where('user_id', $user->id)->where('template_id', $template->id)->where('part_key', $part)->delete();
+            MonthlyScore::query()->where('user_id', $user->id)->whereIn('template_version_id', $versions)->where('part_key', $part)->delete();
+            Ghost::query()->where('user_id', $user->id)->whereIn('template_version_id', $versions)->where('part_key', $part)->delete();
+        });
+    }
+
+    /**
      * Who someone's friends' board shows: people connected by a challenge, who sing on a song with
      * them (owner and invited singers), or share a group with them.
      *
@@ -778,7 +804,7 @@ final class Boards
     }
 
     /**
-     * How a board shows someone: their initials when they show initials (game mode's arcade
+     * How a board shows someone: their initials when they show initials (their
      * letters, and always someone under 18), else the name rules of public pages (and on a friends'
      * board, someone under 18 by their first name only). Never an email.
      *
@@ -879,6 +905,16 @@ final class Boards
     private static function openReports(): Closure
     {
         return static fn (QueryBuilder $query): QueryBuilder => $query->from('reports')->selectRaw('count(*)')->where('reportable_type', 'part_score')->whereColumn('reportable_id', 'part_scores.id')->where('status', Report::OPEN);
+    }
+
+    /**
+     * A score its singer took off while a report on it is open: hidden, its reports kept. (An admin's hiding settles them.)
+     *
+     * @param  Builder<PartScore>  $query
+     */
+    private static function takenOff(Builder $query): void
+    {
+        $query->whereNotNull('hidden_at')->where(self::openReports(), '>', 0);
     }
 
     private static function settleReports(PartScore $score, string $status): void

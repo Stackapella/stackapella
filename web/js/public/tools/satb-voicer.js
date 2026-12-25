@@ -30,7 +30,7 @@ import { grandStaff } from '../staff.js';
 import { segmented, sheetRow, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
 import { audio, voice } from '../voices.js';
-import { arcade, partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
+import { partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
 
 /** The words a page passes, each translated. */
 export const WORDS = [
@@ -366,7 +366,7 @@ export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = n
                 words: {
                     title: w('cardTitle'), hero: chords, line: fill(w('inKey'), { key: keyText() }),
                     rows: PARTS.map((p) => [w(p), first(parts[p].map(noteName))]),
-                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'), arcade: arcade(),
+                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'),
                 },
                 color: partInk(4),
             }),

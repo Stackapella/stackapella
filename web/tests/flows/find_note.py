@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from game_frames import every_theme  # noqa: E402
+from eight_themes import every_theme  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
 AUDIO = "(await import('/js/audio.js'))"
@@ -112,8 +112,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-ui=capture-pulse-only] [data-note]')?.offsetHeight > 40"), "the note found, large"
     f.wait_text(t(f, "listening.suits.highMiddle"))
     f.shot("found")
-    if f.skin == "game":
-        every_theme(f, "the note found")  # the capture's arcade look, at AA in all eight themes
+    every_theme(f, "the note found")  # the capture at AA in all eight themes
     assert f.js(f"(await import('/js/stores/learning.js')).learning.progress.home === 57 || Math.round((await import('/js/stores/learning.js')).learning.progress.home) === 57"), "the note isn't kept"
     # A reload straight into the step: no tap yet, so it waits for one anywhere (no button), then
     # listens. The mic was heard here before: no check this time. Only in Chrome: the BiDi drivers

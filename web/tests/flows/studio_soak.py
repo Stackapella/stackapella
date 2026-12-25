@@ -3,7 +3,7 @@ song of 8 recorded tracks and a song from its template, then cycles of play, rec
 looped on the template song, and a switch between the two, all by the app's own router (one page, so whatever leaks
 adds up). After a warm-up cycle, measured on Home with the studio gone each time, the page's elements, the event listeners, the live AudioNodes (created minus collected, by
 a FinalizationRegistry on each), the AudioBuffers' bytes and the AudioContexts made stay where they were through the
-rest, and the JS heap grows by at most 1 MB. Mock API, desktop. A copy of it was run for 20 minutes the same way.
+rest, and the JS heap grows by at most 1 MB. Mock API, desktop, with Plus (a free singer's own song has 2 parts). A copy of it was run for 20 minutes the same way.
 """
 import os
 import sys
@@ -53,7 +53,7 @@ def journey(f):
     c = f.chrome
     c.send("Page.addScriptToEvaluateOnNewDocument", {"source": COUNT})
     c.send("Performance.enable", {"timeDomain": "timeTicks"})
-    home_page(f, "member")
+    home_page(f, "plus")  # 8 tracks on a song of their own: a free singer's third asks for Plus (part_limit.py)
     clear_projects(f)
     f.run(f"""const a = {AUDIO}; await a.unlock(); await a.openMic(); a.engine.setLoopback(true);
         sessionStorage.setItem('stackapella.headphones', '1');

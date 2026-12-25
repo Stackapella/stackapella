@@ -29,7 +29,7 @@ export { capoFor };
 import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
 import { audio, voice } from '../voices.js';
-import { arcade, partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
+import { partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
 
 /** The words a page passes, each translated. */
 export const WORDS = [
@@ -371,7 +371,7 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
                 words: {
                     title: choice ? fill(w('cardTitleSong'), { name: choice.name }) : w('cardTitle'), hero: key, line: shiftWords(r),
                     rows: [[w('theSong'), fill(w('range'), { low: noteName(settings.low), high: noteName(settings.high) })], ['', guitarWords(r)]].filter((row) => row[1]),
-                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'), arcade: arcade(),
+                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'),
                 },
                 color: partInk(3),
             }),

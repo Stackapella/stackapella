@@ -54,17 +54,13 @@ use Symfony\Component\Mime\Email;
 /**
  * Every email the app sends, rendered through the real templates with made-up people, for a
  * look before a change ships: an .html and a .txt per email and an index.md with each one's
- * subject, sender and headers. An account email is rendered in both skins (EmailSkin): serious as
- * <name>.html and game as <name>.game.html. Nothing is sent: everything goes through the array
+ * subject, sender and headers. Nothing is sent: everything goes through the array
  * mailer, and the command refuses to run otherwise. `server/tool/email_shots.py <dir>` then photographs each
  * one on a desktop and a phone, light and dark.
  */
 final class RenderEmails extends Command
 {
-    /** The skin the account emails wear in this pass. */
-    private string $skin = EmailSkin::SERIOUS;
-
-    protected $signature = 'app:emails:render {dir : Where to write them (made if missing)} {--accent= : An accent the account emails wear (coral, violet, ... or #rrggbb), else each skin\'s own}';
+    protected $signature = 'app:emails:render {dir : Where to write them (made if missing)} {--accent= : An accent the account emails wear (coral, violet, ... or #rrggbb), else the app\'s own}';
 
     protected $description = 'Render every email to files, with made-up people, sending nothing';
 
@@ -83,21 +79,10 @@ final class RenderEmails extends Command
         $n = 0;
 
         foreach ($this->emails() as [$name, $heading, $who, $make]) {
-            $this->skin = EmailSkin::SERIOUS;
             $email = $this->capture($make);
-            $this->skin = EmailSkin::GAME;
-            $game = $this->capture($make);
             $file = sprintf('%02d-%s', $n++, $name);
             file_put_contents("{$dir}/{$file}.html", (string) $email->getHtmlBody());
             file_put_contents("{$dir}/{$file}.txt", (string) $email->getTextBody());
-            // Only an account email has a game skin (always dark: its "light" pictures are how a
-            // mail app in light mode shows it); the others render the same either way.
-            $skinned = $game->getHtmlBody() !== $email->getHtmlBody();
-
-            if ($skinned) {
-                file_put_contents("{$dir}/{$file}.game.html", (string) $game->getHtmlBody());
-            }
-
             $index[] = sprintf('## %02d. %s', $n - 1, $heading)."\n";
             $index[] = '- **Subject:** '.$email->getSubject();
             $index[] = '- **To:** '.$who;
@@ -109,12 +94,7 @@ final class RenderEmails extends Command
                 }
             }
 
-            $index[] = "- **Files:** [{$file}.html]({$file}.html), [{$file}.txt]({$file}.txt)".($skinned ? '' : "\n");
-
-            if ($skinned) {
-                $index[] = '- **Game skin:** '.$game->getSubject();
-                $index[] = "- **Files:** [{$file}.game.html]({$file}.game.html)\n";
-            }
+            $index[] = "- **Files:** [{$file}.html]({$file}.html), [{$file}.txt]({$file}.txt)"."\n";
 
             $index[] = "```text\n".trim((string) $email->getTextBody())."\n```\n";
         }
@@ -150,7 +130,7 @@ final class RenderEmails extends Command
     {
         if ($mail instanceof AccountMail) {
             $accent = $this->option('accent');
-            $mail->skinned($this->skin, is_string($accent) && $accent !== '' ? (str_starts_with($accent, '#') ? ['accent' => 'custom', 'customAccent' => $accent] : ['accent' => $accent]) : null);
+            $mail->skinned(EmailSkin::SERIOUS, is_string($accent) && $accent !== '' ? (str_starts_with($accent, '#') ? ['accent' => 'custom', 'customAccent' => $accent] : ['accent' => $accent]) : null);
         }
 
         Mail::mailer('array')->to($to)->sendNow($mail);

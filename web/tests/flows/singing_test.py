@@ -119,15 +119,14 @@ def journey(f):
     f.go("/voice", "document.querySelector('[data-st-card]')")
     f.wait("document.querySelector('[data-st-latest]')", what="the latest result, from the account")
     f.shot("card")
-    # Game mode's boards on the card (the part boards' look), from the contract's example; calm mode has none.
-    if f.skin == "game":
-        f.run("sessionStorage.setItem('stackapella.mockSingingTestBoards', '1')")
-        f.go("/voice", "document.querySelector('[data-st-card]')")
-        f.wait("document.querySelectorAll('[data-st-board] [data-board-entry]').length > 0", what="the boards")
-        f.shot("board")
-        f.run("sessionStorage.removeItem('stackapella.mockSingingTestBoards')")
-    else:
-        assert not f.js("document.querySelector('[data-st-board]')"), "boards in calm mode"
+    # The test's leaderboard on the card (the part boards' look), from the contract's example.
+    f.run("sessionStorage.setItem('stackapella.mockSingingTestBoards', '1')")
+    f.go("/voice", "document.querySelector('[data-st-board-open]')")
+    assert f.js("!document.querySelector('[data-st-board] [data-board-entry]')"), "the leaderboard is closed until asked for"
+    f.run("document.querySelector('[data-st-board-open]').click()")
+    f.wait("document.querySelectorAll('[data-st-board] [data-board-entry]').length > 0", what="the leaderboard")
+    f.shot("board")
+    f.run("sessionStorage.removeItem('stackapella.mockSingingTestBoards')")
 
     # A noisy room: nothing heard, offered again three times, kept as practice.
     take(f, quiet=True)

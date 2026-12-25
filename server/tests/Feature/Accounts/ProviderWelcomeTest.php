@@ -155,9 +155,6 @@ final class ProviderWelcomeTest extends TestCase
         $this->assertStringContainsString('Sing the tune', $html);
         $this->assertStringNotContainsString('Match a note', $html);
 
-        // The game skin names the level.
-        $this->assertStringContainsString('Level 2: the tune', (string) (new WelcomeNextLesson($ada->id, 'Ada'))->to('ada@example.com')->skinned(EmailSkin::GAME)->render());
-
         // The verify email's next step is the song's too, on Home.
         $verify = (string) (new VerifyEmailAddress('token', 'Ada'))->to('ada@example.com')->render();
         $this->assertStringContainsString('Next, sing the tune over your own voice', $verify);

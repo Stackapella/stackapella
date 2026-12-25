@@ -76,7 +76,7 @@ def main():
         f.wait(f"{SESSION}.session.parts.length > 3", timeout=30, what="the song in Sing, offline")
         f.run(f"""const s = {SESSION}; s.session.practice.sing = {{ ...(s.session.practice.sing ?? {{}}), way: 'whole', fitSaid: true, keyChosen: true }};
             s.practise(s.session.parts.find((p) => p.templatePartKey === 'alto')); await s.savePractice();""")
-        f.wait("!document.querySelector('[data-way], [data-game-select]')", what="past the chooser")
+        f.wait("!document.querySelector('[data-way]')", what="past the chooser")
         # Still signed in offline: the account kept on the device (Hillel, "keep it on the device").
         assert f.js(f"(await import('/js/stores/account.js')).account.me?.email") == email, "signed out while offline"
         f.shot("sing-offline")
@@ -88,7 +88,7 @@ def main():
         f.wait(f"{SESSION}.session.parts.length > 3 && !{SESSION}.session.preparing", timeout=30, what="Sing ready offline")
         f.run(f"""const s = {SESSION}; s.session.practice.sing = {{ ...(s.session.practice.sing ?? {{}}), way: 'whole', fitSaid: true, keyChosen: true }};
             s.practise(s.session.parts.find((p) => p.templatePartKey === 'alto')); await s.savePractice();""")
-        f.wait("!document.querySelector('[data-way], [data-game-select]')", what="past the chooser")
+        f.wait("!document.querySelector('[data-way]')", what="past the chooser")
         f.js(f"{AUDIO}.unlock()")
         f.js(f"{AUDIO}.engine.setLoopback(true)")
         f.click(t(f, "sing.recordPart", {"name": t(f, "parts.alto")}))

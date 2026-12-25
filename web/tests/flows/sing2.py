@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from game_boss import progress  # noqa: E402
+from unit_review import progress  # noqa: E402
 from own_choir import checked as check_theme  # noqa: E402
 from turns import AUDIO, DONE, EX, GO, LANG, stage, t  # noqa: E402
 
@@ -37,7 +37,6 @@ def open_lesson(f, lesson, on):
         const first = {steps_for(lesson)};
         if (first && !lesson.variants?.['sing2-b']) lesson.variants = {{ ...lesson.variants, 'sing2-b': {{ steps: [first, ...lesson.steps.filter((s) => s.kind !== 'learn')] }} }};""")
     f.wait(FIRST, what="the lesson's first step")
-    f.wait("!document.querySelector('[data-game-title]')", timeout=10, what="game mode's stage card gone")
     f.js("new Promise((r) => setTimeout(r, 400))")
 
 

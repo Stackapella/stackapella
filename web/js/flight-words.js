@@ -10,7 +10,7 @@
 //   words.paint(g, shown)
 //
 // `view`, CSS px (kite-watercolor.js, `framed`): { width, height, heightOf(midi), xOf(beat), ring }: a pitch's height, where the plane flies and a ring's half; for who reads the staff
-// (`written`) also `heads`, where its notes are: those are the notes then, and each has its own syllables small under it, as in printed music. `wing`: how far right the plane is, and `row`, the last of the planes beside it.
+// (`written`) also `heads`, where its notes are: those are the notes then, and each has its own syllables small under it, as in printed music. `wing`: how far right the plane is, `hung`: where it hung before it came over (`{ wing, half, y }`, null: nowhere), and `row`, the last of the planes beside it.
 
 import { lineWords } from './flight-again.js';
 import { phrasesOf, strokePath } from './flight-lyrics.js';
@@ -34,9 +34,14 @@ const HAIRS = 7; // it dissolves in, each at its own place, so there's never an 
 const UNDER = 0.95; // a word under its written note, to a space of the staff
 const READS = 0.7; // seconds before its beat all of a word is in the picture, or it's written smaller
 const GOES = 0.3; // seconds what's left of one takes to go, once its note is over
+const SOFT = 10; // px over which the row's coming into its own place, further along till the plane is there, eases
+const [NEAR, SPARE] = [1.3, 0.3]; // half the plane's height and some air, to half its width where it hung; and how far short of where words are gone its wing is once it's there, to half a ring
+const SWAYS = 3; // px it sways to a side as it comes
 const COMES = 0.5; // seconds the first ones take to come, before the count
 
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
+/** What's above 0 of it, bending there over `soft` px each way. */
+const above = (x, soft = SOFT) => (x >= soft ? x : x > -soft ? (x + soft) ** 2 / (4 * soft) : 0);
 const ease = (x) => ((k) => k * k * (3 - 2 * k))(clamp(x));
 const random = (seed) => () => {
     seed = (seed * 16807) % 2147483647;
@@ -140,6 +145,7 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
     const pace = course.secondsPerBeat;
     const list = strokesOf(course, line);
     const forks = (course.forks ?? []).filter(({ beat }) => beat >= (line?.sings ?? startOf(course)) - 0.01);
+    const begins = list.find(({ n }) => !n)?.beat ?? 0; // the first word
     let laid = null;
     let left = null; // sheets still to make
     const [masks, lines] = [new Map(), new Map()];
@@ -155,6 +161,22 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
     /** Where the last of a word is gone, px across, right of the ring as it grows, and of any plane beside it; and where they're sung. */
     const goneAt = (view, beat) => Math.max(view.xOf(Math.max(startOf(course), beat)) + view.ring * CLEAR, view.row ?? 0) + GAP;
     const sungAt = (view, size, beat) => goneAt(view, beat) + ZONE[narrow(view) ? 'narrow' : 'wide'] * size;
+    /**
+     * How much further right all of that is, px, while the plane comes over from the grass: on a phone held upright its wing is past there till just before the first word. Each number is
+     * seen and painted on its beat, and the plane is never on one (Hillel, 2026-12-22: "1 2 3 4 or 1 2 3 so it's a music countin"). While they're apart in height a number goes by over or
+     * under it, so the row is only as much further along as it has to be by the time they're level, the same all the while, and comes into its own place with the wing.
+     */
+    const asideOf = (view, size, beat) => {
+        const past = view.wing === undefined || beat >= begins ? -SOFT : view.wing + GAP + SWAYS - goneAt(view, beat);
+        const { hung, ring } = view;
+        const now = above(past);
+        if (!hung) return now;
+        const near = hung.half * NEAR + (size * TALL) / 2; // as close as they come in height with air between them
+        const comes = Math.max(0, hung.wing + GAP + SWAYS - goneAt(view, beat)) + ring * SPARE; // all of its way across, and it's as far along that as on its way up or down
+        const level = Math.min(1, near / Math.max(1, Math.abs(hung.y - view.heightOf(list[0].notes[0].midi))));
+        const most = clamp(comes * level - ring * SPARE, 0, view.width - sungAt(view, size, beat) - size * 1.6); // and the first number is all in the picture
+        return most && most - above(most - now, Math.min(SOFT, most));
+    };
 
     /** Where everything is along the song on this screen, px from its first beat: `{ size, speed, strokes }`. It only ever slides by, all of it as one. */
     function layOut(view) {
@@ -341,11 +363,11 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
         /** `counts`: whether the count is there: for who is singing, never over a flight watched again. `[{ word, x, y, patch, long, to, tall, size, alpha }]`, the last to come first, with `ends`, where they're all there and gone, and `edge`, where they're sung. */
         look(beat, view, { counts = true } = {}) {
             const { strokes, speed, size } = layOut(view);
-            const edge = sungAt(view, size, beat);
-            const gone = goneAt(view, beat);
-            const off = beat < (list.find(({ n }) => !n)?.beat ?? 0) ? Math.max(0, (view.wing ?? 0) + GAP - gone) : 0; // the plane comes over from the grass: a number is gone before it, wherever it is
+            const aside = counts ? asideOf(view, size, beat) : 0;
+            const edge = sungAt(view, size, beat) + aside;
+            const gone = goneAt(view, beat) + aside;
             const now = beat * pace * speed;
-            const shown = Object.assign([], { ends: [edge - size * 0.5 + off, gone + off], edge });
+            const shown = Object.assign([], { ends: [edge - size * 0.5, gone], edge });
             const alpha = list.length ? ease(((beat - list[0].beat) * pace + COMES) / COMES) : 0;
             if (!alpha) return shown;
             for (const { at, word: one, over, ...rest } of strokes) {

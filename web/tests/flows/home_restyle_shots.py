@@ -2,7 +2,7 @@
 first visit, and a member a month into the course with own_choir on (the choir panel, the workout, the picks, Your songs).
 Every size and skin; saved as <OUT>/<label>-<size>-<skin>.png (OUT defaults to the flows' shots folder).
 
-    OUT=~/Code/shots-review/2026-11-23/restyle-home/before FLOW_SKINS=game,serious PORT=8411 tool/flows.sh home_restyle_shots
+    OUT=~/Code/shots-review/2026-11-23/restyle-home/before PORT=8411 tool/flows.sh home_restyle_shots
 """
 import base64
 import os
@@ -19,7 +19,7 @@ def full_page(f, out, label):
     width = f.js("document.documentElement.clientWidth")
     height = f.js("Math.ceil(document.documentElement.scrollHeight)")
     png = f.chrome.send("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True, "clip": {"x": 0, "y": 0, "width": width, "height": min(height, 9000), "scale": 1}})["data"]
-    (out / f"{label}-{f.size}-{f.skin}.png").write_bytes(base64.b64decode(png))
+    (out / f"{label}-{f.size}.png").write_bytes(base64.b64decode(png))
 
 
 def journey(f):

@@ -96,7 +96,6 @@ test('course: XP for effort, within a daily cap', () => {
 test('course: voice levels climb, each a little further', () => {
     assert(levelFor(0).level === 1 && levelFor(99).level === 1 && levelFor(100).level === 2, 'level 2 at 100');
     assert(xpForLevel(5) === 1000 && levelFor(1000).level === 5, 'level 5 at 1000');
-    assert(levelFor(1000).name === 'course.level.5' && levelFor(150).name === 'course.level.1', 'named levels');
     const l = levelFor(130);
     assert(l.into === 30 && l.needed === 200, JSON.stringify(l));
 });

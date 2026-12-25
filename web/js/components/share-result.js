@@ -14,8 +14,7 @@ import { drawMilestoneCard, drawNoteCard, drawResultCard, SIZES } from '../resul
 import { count, countShare, shareRef } from '../usage.js';
 import { utcDay } from '../daily-pick.js';
 import { askShown, askYes, first } from '../funnel.js';
-import { game } from '../skin.js';
-import { effect } from '../game/effects.js';
+import { rewards } from '../stores/appearance.js';
 import { local } from '../storage.js';
 import { account } from '../stores/account.js';
 
@@ -33,8 +32,6 @@ export const ShareResult = {
     props: { icon: { type: String, default: 'arrow' }, label: { type: String, default: null }, note: { type: Object, default: null }, result: { type: Object, default: null }, record: Boolean, entry: { type: Object, default: null }, lessonTitle: { type: String, default: '' }, unitTitle: { type: String, default: '' }, daily: { type: Object, default: null }, color: { type: String, required: true },
         // The course's public slug (catalogue `slug`; the free course's is 'harmony'): the card links to the lesson's public page.
         courseSlug: { type: String, default: null },
-        // A streak milestone that day (js/share-moment.js streakMilestone): a line on the lesson's card.
-        streak: { type: Number, default: null },
         // A lesson moment's card in place of a take's: { kind: 'unit' | 'course' | 'thenNow', title, headline, line, text, lessonId }.
         milestone: { type: Object, default: null } },
     data: () => ({ open: false, size: 'post', preview: null, blob: null, busy: false, failed: false, name: '' }),
@@ -73,17 +70,12 @@ export const ShareResult = {
             if (this.note) return { title: t('results.share.noteTitle'), note: this.note.name, line: this.note.line, word: this.note.name, stats: this.note.line, lesson: '', by: this.name.trim() || null, ask: t('results.share.noteAsk'), tagline: t('results.share.tagline'), site };
             if (this.milestone) {
                 const m = this.milestone;
-                return { title: m.title, headline: m.headline, line: m.line, word: m.headline, stats: m.line, lesson: m.title, by, challenge: t('results.share.yourTurn'), tagline: t('results.share.tagline'), site, arcade: game() && effect('celebrations') };
+                return { title: m.title, headline: m.headline, line: m.line, word: m.headline, stats: m.line, lesson: m.title, by, challenge: t('results.share.yourTurn'), tagline: t('results.share.tagline'), site };
             }
             const r = this.result;
             if (this.daily) return this.dailyWords(site, by);
-            const stats = r.lit !== undefined && r.target?.length > 1 ? t('results.share.statsLit', { percent: r.percent, lit: r.lit, count: r.target.length }) : t('results.share.stats', { percent: r.percent });
-            // Serious mode (docs/skins-plan.md row 17): the measure, with no stars and no dare.
-            const streak = this.streak ? (game() ? t('results.share.streak', { days: this.streak }) : t('results.share.streakSerious', { days: this.streak })) : null;
-            if (!game()) return { word: t('results.onPitch', { percent: Math.round(r.percent) }), stats: r.lit !== undefined && r.target?.length > 1 ? t('results.share.litOf', { lit: r.lit, count: r.target.length }) : '', lesson: `${this.unitTitle} · ${this.lessonTitle}`, streak, by, stars: false, challenge: null, tagline: t('results.share.tagline'), site };
-            // Game mode's arcade card (Celebrations switch): the same words in the game's type, NEW RECORD when it is one.
-            const arcade = effect('celebrations') ? { arcade: true, record: this.record ? t('game.record.title') : null } : {};
-            return { word: t(r.word), stats, lesson: `${this.unitTitle} · ${this.lessonTitle}`, streak, by, challenge: t('results.share.challenge'), tagline: t('results.share.tagline'), site, ...arcade };
+            // The measure, with the stars beside it while they're on; no dare and no streak (docs/one-look-ux.md, section 3).
+            return { word: t('results.onPitch', { percent: Math.round(r.percent) }), stats: r.lit !== undefined && r.target?.length > 1 ? t('results.share.litOf', { lit: r.lit, count: r.target.length }) : '', lesson: `${this.unitTitle} · ${this.lessonTitle}`, by, stars: rewards(), challenge: null, tagline: t('results.share.tagline'), site };
         },
         /**
          * A lesson's, a unit's or Then and now's card: the lesson's public page (/courses/<course>/<lesson id>, which the site
@@ -121,8 +113,8 @@ export const ShareResult = {
             if (this.milestone) return this.milestone.text;
             const percent = Math.round(this.result.percent);
             const day = this.daily && { title: this.daily.title, part: this.daily.part, percent };
-            if (day) return game() ? t('results.share.dailyText', day) : t('results.share.dailyTextSerious', day);
-            return game() ? t('results.share.text', { stars: this.result.stars, lesson: this.lessonTitle }) : t('results.share.textSerious', { percent: Math.round(this.result.percent), lesson: this.lessonTitle });
+            if (day) return t('results.share.dailyTextSerious', day);
+            return t('results.share.textSerious', { percent: Math.round(this.result.percent), lesson: this.lessonTitle });
         },
         file() {
             const name = this.daily ? `today-${this.daily.date}` : this.milestone ? `${this.milestone.kind}-${this.milestone.lessonId ?? (this.milestone.kind === 'week' ? 'first' : 'course')}` : this.entry.lesson.id;
@@ -148,9 +140,7 @@ export const ShareResult = {
             const r = this.result;
             const date = formatDate(`${this.daily.date}T12:00:00Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });
             const what = { date, title: this.daily.title, part: this.daily.part };
-            if (!game()) return { word: t('results.onPitch', { percent: Math.round(r.percent) }), stats: '', lesson: t('results.share.dailySerious', what), by, stars: false, challenge: null, tagline: t('results.share.tagline'), site };
-            const arcade = effect('celebrations') ? { arcade: true, record: null } : {};
-            return { word: t(r.word), stats: t('results.share.stats', { percent: r.percent }), lesson: t('results.share.daily', what), by, challenge: t('results.share.challenge'), tagline: t('results.share.tagline'), site, ...arcade };
+            return { word: t('results.onPitch', { percent: Math.round(r.percent) }), stats: '', lesson: t('results.share.dailySerious', what), by, stars: rewards(), challenge: null, tagline: t('results.share.tagline'), site };
         },
         show() {
             // An adult's account name is offered; a guest's own typed name comes back; never filled in for someone under 18.

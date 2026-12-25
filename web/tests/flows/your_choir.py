@@ -1,7 +1,7 @@
 """Hear yourself as a choir, the AI landing (/ai-harmony-singing, /es/armonias-con-ia; once /your-choir, which 301s here; site/your-choir.blade.php, js/public/your-choir.js, css/your-choir.css; Hillel,
 2026-11-20: "something immersive to experience one real voice becoming 2 fake ones"). On a desktop and a phone:
 
-- the page is its own document with its own sheet (and the Game mode switch's), no photos, no console errors;
+- the page is its own document with its own sheet, no photos, no console errors;
 - with the demo's voices (a consented, credited AI voice and the real guide, VoiceDemo), the stage: one real lane first,
   then the AI lanes, each saying once whether it's real or AI; nothing sounds until a press;
 - the page scrolls like a page (Hillel, 2026-11-23: "when you scroll, you just scroll like a normal page"): nothing
@@ -92,7 +92,7 @@ OPEN = "[...document.querySelectorAll('.yc-ln')].filter((l) => l.getBoundingClie
 def first_frame(f):
     """The server's page: its own sheet, no photos, the stage's lanes in order, each saying once what it is."""
     sheets = f.js("[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname)")
-    assert sheets == ["/css/your-choir.css", "/css/game-toggle.css"], f"its own sheet and the switch's only: {sheets}"
+    assert sheets == ["/css/your-choir.css", "/css/look-menu.css"], f"its own sheet, and Language and appearance's: {sheets}"
     assert f.js("document.querySelectorAll('img').length") == 0, "no photos on this page"
     assert f.js("document.querySelectorAll('.yc-song').length") >= 1, "the library's songs are lanes of their tunes"
     lanes = f.js("[...document.querySelectorAll('.yc-ln')].map((l) => [l.dataset.seg, l.dataset.part, l.querySelectorAll('.yc-chip').length, l.querySelectorAll('.yc-g').length])")

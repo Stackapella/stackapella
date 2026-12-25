@@ -73,7 +73,7 @@ return [
         'guide' => 'Guide',
         'you' => 'You',
         'hear' => 'Hear a chord from :song',
-        // While it plays, the button's own words (short, so nothing wraps in game mode); its accessible name is the same.
+        // While it plays, the button's own words; its accessible name is the same.
         'stop' => 'Stop',
         // What a screen reader is told as it plays: the middle voice alone, then the chord.
         'alone' => 'One voice: the note in the middle.',
@@ -87,8 +87,6 @@ return [
     ],
     // Under the home's first-lesson preview (a still card in the app's own words): it's an example.
     'lesson' => ['caption' => 'An example. In lesson 1, the app finds your own comfortable note as you sing.'],
-    // A small optional card holding the real Game mode switch.
-    'game_mode' => ['title' => 'Game mode', 'body' => 'Like it playful? Turn on Game mode for an arcade look.', 'tag' => 'Optional'],
     'sung_by' => ':parts sung by :name',
     'and' => ' and ',
     'time' => 'Time',

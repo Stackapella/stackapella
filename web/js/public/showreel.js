@@ -32,12 +32,8 @@ if (box) {
     };
     const state = { inView: false, scrolled: false, started: !calm, held: false, sound: false, captions: remembered() };
 
-    /** The look's cut: game's "dark" or "light", or calm's "calm-dark" or "calm-light" (a page without a skin is calm). */
-    const cutNow = () => {
-        const root = document.documentElement;
-        const theme = root.dataset.theme?.endsWith('-light') ? 'light' : 'dark';
-        return root.dataset.skin === 'game' ? theme : `calm-${theme}`;
-    };
+    /** The look's cut: "calm-dark" or "calm-light". */
+    const cutNow = () => `calm-${document.documentElement.dataset.theme?.endsWith('-light') ? 'light' : 'dark'}`;
     let cut = cutNow();
     box.dataset.cut = cut; // the cut shown: the look's, until a switch mid-play hands over
     const active = () => videos[cut];
@@ -158,7 +154,7 @@ if (box) {
     }, { threshold: 0.4 }).observe(box);
     document.addEventListener('visibilitychange', settle);
 
-    // A theme or skin switch: the other cut picks up at the same moment, with the same sound. The one showing
+    // A theme switch: the other cut picks up at the same moment, with the same sound. The one showing
     // keeps playing until the other has its moment ready (its metadata, then the seek a little ahead),
     // then they crossfade and the first pauses. Switched back before that: the other stops instead.
     new MutationObserver(() => {
@@ -196,5 +192,5 @@ if (box) {
             load(to);
             to.load();
         }
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }

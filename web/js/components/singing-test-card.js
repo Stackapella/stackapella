@@ -4,7 +4,7 @@
 
 import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
-import { game } from '../stores/appearance.js';
+import { rewards } from '../stores/appearance.js';
 import { SingingTestBoard } from './singing-test-board.js';
 import { formatDate, formatNumber, t, tk } from '../i18n.js';
 import { loadTests, readyToDecide, singingTestOn, singingTests, syncTests } from '../singing-test/store.js';
@@ -14,7 +14,7 @@ const SHOWN = 6;
 
 export const SingingTestCard = {
     components: { SingingTestBoard },
-    setup: () => ({ navigate, formatNumber, game }),
+    setup: () => ({ navigate, formatNumber, rewards }),
     computed: {
         on: () => singingTestOn(),
         /** Finished tests (practice ones aren't history), newest first, with a seam where the test version changes. */
@@ -62,7 +62,6 @@ export const SingingTestCard = {
                 <a href="/voice/test" class="btn-primary btn-sm" data-st-take @click.prevent="navigate('/voice/test')">{{ latest ? t('singingTest.card.again') : t('singingTest.card.take') }}</a>
                 <a href="/voice/test/how" class="link inline-flex min-h-11 items-center text-sm" @click.prevent="navigate('/voice/test/how')">{{ t('singingTest.how.link') }}</a>
             </div>
-            <!-- Game mode's boards (the part boards' look); calm mode hides them, as it hides badges. -->
-            <SingingTestBoard v-if="game()" />
+            <SingingTestBoard v-if="rewards()" />
         </section>`,
 };

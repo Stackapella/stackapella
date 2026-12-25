@@ -26,12 +26,10 @@
         '/js/stores/plan.js',
         '/js/components/credit.js',
         '/js/components/version.js',
-        '/js/game/fonts.js',
         '/js/version.js',
         '/js/sw-update.js',
         '/js/install-prompt.js',
         '/js/components/controls.js',
-        '/js/face-refit.js',
         '/js/ai-choice.js',
         '/js/stores/account.js',
         '/js/stores/cloud.js',
@@ -63,8 +61,6 @@
         '/js/practice.js',
         '/js/teams.js',
         '/js/audio.js',
-        '/js/game/effects.js',
-        '/js/game/arcade.js',
         '/js/wav.js',
         '/js/automated.js',
         '/js/experiments.js',
@@ -73,6 +69,7 @@
         '/js/daily-cap.js',
         '/js/already-sing.js',
         '/js/course.js',
+        '/js/new-here.js',
         '/js/badges.js',
         '/js/sounds.js',
         '/js/game/modules.js',
@@ -240,6 +237,7 @@
         '/js/quality.js',
         '/js/report.js',
         '/js/scoring.js',
+        '/js/components/badges.js',
         '/js/flight-lyrics.js',
         '/js/flight-sign.js',
         '/js/flight-world/books.js',
@@ -333,7 +331,6 @@
         '/js/views/learn.js',
         '/js/turns.js',
         '/js/components/voice-care.js',
-        '/js/skin.js',
         '/js/week-song.js',
         '/js/song-offer.js',
         '/js/components/account-wall.js',
@@ -355,6 +352,7 @@
         '/js/unit-song.js',
         '/js/lesson-steps.js',
         '/js/sharpen.js',
+        '/js/game/effects.js',
         '/js/flip-key.js',
         '/js/flip-rest.js',
         '/js/whistle.js',
@@ -417,8 +415,7 @@
         '/js/glass.js',
         '/js/components/dialogs.js',
         '/js/components/key-control.js',
-        '/js/game/hud.js',
-        '/js/game/popups.js',
+        '/js/game/combo.js',
         '/js/waitforme.js',
         '/js/lesson-scores.js',
         '/js/gem-spec.js',
@@ -428,6 +425,7 @@
         '/js/ring.js',
         '/js/components/sing/ring-meter.js',
         '/js/creator-audio.js',
+        '/js/components/new-here.js',
         '/js/keep-song.js',
         '/js/components/song-bars.js',
         '/js/day-one-note.js',
@@ -448,7 +446,6 @@
         '/js/be-the-voice.js',
         '/js/own-choir-state.js',
         '/js/song-versions.js',
-        '/js/game/combo.js',
         '/js/vibrato.js',
         '/js/pitch-skills.js',
         '/js/just.js',
@@ -479,6 +476,7 @@
         '/js/own-choir-state.js',
         '/js/components/choir-panel.js',
         '/js/recorded-guides.js',
+        '/js/stores/projects.js',
         '/js/stores/ideas.js',
         '/js/song-versions.js',
         '/js/components/home-song.js',
@@ -488,10 +486,10 @@
         '/js/components/home-explore.js',
         '/js/one-path-on.js',
         '/js/components/director-choir.js',
-        '/js/game/title-screen.js',
-        '/js/skin.js',
+        '/js/daily-pick.js',
         '/js/components/voice-care.js',
         '/js/components/install.js',
+        '/js/components/new-here.js',
         '/js/components/account-wall.js',
         '/js/beta-status.js',
         '/js/components/form.js',
@@ -503,17 +501,21 @@
         '/js/rehearsal.js',
         '/js/components/confirm.js',
         '/js/components/card-menu.js',
+        '/js/song-titles.js',
         '/js/components/library-filters.js',
         '/js/library-filter.js',
         '/js/be-the-voice.js',
+        '/js/first-song.js',
         '/js/fly-song.js',
         '/js/components/fly-card.js',
         '/js/components/plus-moment.js',
+        '/js/project-title.js',
         '/js/components/paused-note.js',
         '/js/components/private-plus.js',
         '/js/home-card-slot.js',
         '/js/components/ai-hide.js',
         '/js/soften-breaths.js',
+        '/js/choir-take-state.js',
         '/js/rehearsal-plan.js',
         '/js/voice-clips.js',
         '/js/components/voice-clips.js',
@@ -568,46 +570,8 @@
     window.stackapellaPreloadLesson = () => {
         if (lessonAsked) return;
         lessonAsked = true;
-        // Never one the page has already asked for (game mode's list, preloaded as the page starts, shares a few).
+        // Never one the page has already asked for.
         const asked = new Set([...document.querySelectorAll('link[rel=modulepreload]')].map((link) => link.getAttribute('href')));
         for (const module of LESSON) if (!asked.has(module)) preload(module);
     };
-})();
-
-// Game mode's own modules (js/game/modules.js imports them; serious mode never does), fetched as the page starts so
-// they're in before the first game screen draws, with what they import (motion and the daily pick came a round trip
-// late, 2026-11-08), and game mode's pixel type, which lesson 1's first screen is set in. Here, after the import map,
-// never in theme-boot.js before it: Firefox ignores an import map that comes after a module load has begun, and the
-// app never started (2026-11-02). With the service worker in control they come from its cache, as above.
-(() => {
-    if (navigator.serviceWorker?.controller) return;
-    if (document.documentElement.dataset.skin !== 'game' || !document.querySelector('meta[name="stackapella-app"]')) return;
-    // Written by tool/preload_list.py from js/game/modules.js and the import graph; tool/test.sh fails when it's stale.
-    // preload_list.py: game begin
-    const GAME = [
-        '/js/game/chip.js',
-        '/js/game/daily.js',
-        '/js/game/ghost.js',
-        '/js/game/title-card.js',
-        '/js/game/tally.js',
-        '/js/game/badge-news.js',
-        '/js/game/stage-map.js',
-        '/js/game/fresh.js',
-        '/js/game/settings.js',
-        '/js/components/boards.js',
-        '/js/daily-pick.js',
-        '/js/game/initials.js',
-        '/js/game/motion.js',
-        '/js/first-song.js',
-        '/js/stores/projects.js',
-        '/js/scoring.js',
-        '/js/game/record.js',
-        '/js/choir-take-state.js',
-        '/js/project-title.js',
-        '/js/song-titles.js',
-    ];
-    // preload_list.py: game end
-    const asked = new Set([...document.querySelectorAll('link[rel=modulepreload]')].map((link) => link.getAttribute('href'))); // Fly the Song's list has a few of them
-    for (const href of GAME) if (!asked.has(href)) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous', href: '/fonts/stackapella-pixel.woff2' }));
 })();

@@ -4,7 +4,7 @@ the low step counts only a note held for a second and keeps the lowest; Done pla
 the step; the high step says "Stop before it hurts" and asks about falsetto; the result is G2 to E4 with its span, the
 baritone guess, the choir part and the honest line, on the keyboard and a staff; More compares every type; Options saves on
 this device; the low step warns that a creak doesn't count; the manual mode picks notes by tapping keys, and its result says
-what changed since the one saved before it. Both skins (FLOW_SKINS=game,serious)."""
+what changed since the one saved before it."""
 import sys
 from pathlib import Path
 

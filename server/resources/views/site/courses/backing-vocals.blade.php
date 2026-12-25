@@ -258,7 +258,7 @@
                 @foreach ((array) $bv['hears'] as $line)
                     <p class="cp-bv-p">{{ $line }}</p>
                 @endforeach
-                @if (is_array($page['scoring'] ?? null))
+                @if (isset($page['scoring']))
                     <p class="cp-bv-p"><x-site.say :text="$page['scoring']" /></p>
                 @endif
             </div>

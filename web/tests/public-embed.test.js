@@ -10,11 +10,11 @@ test('embed: the credit carries the framing site\'s host, lowercase, and nothing
     assert(creditUrl('https://app.stackapella.com/', 'embed-', '') === 'https://app.stackapella.com/', 'no ref without a host');
 });
 
-test('embed: ?theme= and ?skin= set the frame\'s look, and anything else is ignored', () => {
+test('embed: ?theme= sets the frame\'s look; an older link\'s ?skin= and anything else are ignored', () => {
     const el = document.createElement('div');
-    applyLook('?theme=warm-light&skin=serious', el);
-    assert(el.dataset.theme === 'warm-light' && el.dataset.skin === 'serious', 'set');
+    applyLook('?theme=warm-light&skin=game', el);
+    assert(el.dataset.theme === 'warm-light' && el.dataset.skin === undefined, 'the theme, and no skin');
     const other = document.createElement('div');
-    applyLook('?theme=javascript:alert(1)&skin=pink', other);
-    assert(other.dataset.theme === undefined && other.dataset.skin === undefined, 'ignored');
+    applyLook('?theme=javascript:alert(1)', other);
+    assert(other.dataset.theme === undefined, 'ignored');
 });

@@ -1,7 +1,7 @@
 """The free tools embedded in another site (js/public/tools/embed.js, the /embed/tools/<tool> view): on the embed demo page
 framed at 300 and 600 px wide, the tuner and the metronome mount compact (no full-screen height, the bar in the flow),
 take ?theme= and ?skin= for the frame without storing them, keep everything inside the frame's width, and end with the
-credit, which opens a new tab. Both skins (FLOW_SKINS=game,serious)."""
+credit, which opens a new tab."""
 import sys
 from pathlib import Path
 

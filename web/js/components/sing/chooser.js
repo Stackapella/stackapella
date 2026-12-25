@@ -13,10 +13,7 @@ import { Gems } from '../gems.js';
 import { Icon } from '../icon.js';
 import { NoVoiceTag } from '../../be-the-voice.js';
 import { AiVoiceLabel } from '../../ai-voices.js';
-import { lazyComponent } from '../../game/modules.js';
 
-const PartSelect = lazyComponent('partSelect', 'PartSelect'); // game mode's only: loaded as it's first drawn (js/game/modules.js WITH_SING)
-import { effect } from '../../game/effects.js';
 import { renameScreen } from '../../screen-name.js';
 
 const WAYS = ['parts', 'whole', 'studio'];
@@ -24,7 +21,7 @@ const LABELS = { parts: tk('sing.chooser.parts'), whole: tk('sing.chooser.whole'
 const HINTS = { parts: tk('sing.chooser.partsHint'), whole: tk('sing.chooser.wholeHint'), studio: tk('sing.chooser.studioHint') };
 
 export const Chooser = {
-    components: { AiVoiceLabel, Gems, Icon, PartSelect, NoVoiceTag },
+    components: { AiVoiceLabel, Gems, Icon, NoVoiceTag },
     props: {
         parts: { type: Array, required: true }, // [{ slot, name, words, range: { low, high }, recorded }] (words: part-words.js)
         transpose: { type: Number, default: 0 },
@@ -120,9 +117,7 @@ export const Chooser = {
                     <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ t('sing.chooser.yourPart') }}</h1>
                     <p class="t-lead mt-2">{{ t('sing.chooser.yourPartHint') }}</p>
                 </div>
-                <!-- Game mode's character select (docs/game-elements-plan.md): the same parts and the same choice -->
-                <PartSelect v-if="effect('select')" :parts="parts" :transpose="transpose" :suggested="focus?.slot.id ?? suggested" :no-voice="noVoice" :ai-voice="aiVoice" @choose="(slotId) => $emit('choose', { way: picked, slotId })" />
-                <ul v-else class="grid gap-3 md:grid-cols-2">
+                <ul class="grid gap-3 md:grid-cols-2">
                     <li v-for="part in parts" :key="part.slot.id">
                         <button type="button" class="card-interactive flex w-full items-center gap-4 p-4 text-start" @click="$emit('choose', { way: picked, slotId: part.slot.id })">
                             <span class="gem size-4 shrink-0 rounded-full" :style="{ '--gem': paint(part.slot.color) }" aria-hidden="true"></span>
@@ -138,7 +133,7 @@ export const Chooser = {
             </template>
             </div>
 </div></div>`,
-    setup: () => ({ midiName, WAYS, LABELS, HINTS, effect }),
+    setup: () => ({ midiName, WAYS, LABELS, HINTS }),
     computed: {
         /** The ways shown as cards: the studio only when it was the way used last time; else it's under More ways. */
         shownWays() {
@@ -194,9 +189,7 @@ export const Chooser = {
             }
             this.picked = way;
             prefs.singWay = this.always ? way : null;
-            // Game mode's character select is shown even when Sing knows your part, with that part pre-selected: one
-            // tap to confirm or change (Hillel, 2026-11-01). Serious mode goes straight in.
-            if (this.focus && !effect('select')) {
+            if (this.focus) {
                 this.$emit('choose', { way: this.picked, slotId: this.focus.slot.id });
                 return;
             }

@@ -24,9 +24,7 @@ import { Icon } from './icon.js';
 import { courseStanding, courseVisible, nextCourses, guestOpen } from '../courses.js';
 import { CourseCard, CourseGroups } from './course-card.js';
 import { coverShape } from '../song-shape.js';
-import { game, sk } from '../skin.js';
-import { effect } from '../game/effects.js';
-import { stamped } from '../game/modules.js';
+import { rewards } from '../stores/appearance.js';
 import { daysSinceArrival, funnelRecord } from '../funnel.js';
 import { ASK as WEEK_SONG_ASK, openWeekSong, weekSongAskDue, weekSongNow } from '../week-song.js';
 import { phraseAddress, phrasesWords } from '../two-phrases.js';
@@ -62,43 +60,19 @@ const WeekSong = defineAsyncComponent(lazyView(() => import('./week-song.js').th
 // Home's one question (js/home-question.js): its form, loaded only when one is due.
 const questionLoader = lazyView(() => import('./home-question.js').then((m) => m.HomeQuestion));
 // The band's height while a question waits to be drawn, as it's drawn at each width (measured), so nothing under it moves.
-const QUESTION_HOLD = {
-    serious: 'min-h-[13.375rem]! min-[600px]:min-h-[12.5rem]! min-[900px]:min-h-[6.625rem]!',
-    game: 'min-h-[13.375rem]! min-[600px]:min-h-[12.5rem]! min-[900px]:min-h-[8rem]! min-[1024px]:min-h-[6.625rem]!',
-};
+const QUESTION_HOLD = 'min-h-[13.375rem]! min-[600px]:min-h-[12.5rem]! min-[900px]:min-h-[6.625rem]!';
 
-const WELCOME = { yesterday: tk('home.lead.welcomeYesterday'), last: tk('home.lead.welcomeLast'), yesterdaySerious: tk('home.lead.welcomeYesterdaySerious'), lastSerious: tk('home.lead.welcomeLastSerious') };
+const WELCOME = { yesterday: tk('home.lead.welcomeYesterdaySerious'), last: tk('home.lead.welcomeLastSerious') };
 
 export const unitColor = (unit) => PART_COLORS[((unit?.colour ?? 4) - 1) % PART_COLORS.length];
 
-/** The week's ring: one arc toward the goal, with "2/3" in the middle. */
-export const GoalRing = {
-    props: { size: { type: Number, default: 44 }, color: { type: String, default: 'var(--color-accent)' } },
-    setup: () => ({ learning, game }),
+/** The level and the bar to the next one, on Your voice, while stars and badges are on. */
+const LevelBar = {
     template: `
-        <!-- The goal ring is game mode's; serious mode says the week in plain words beside it (docs/skins-plan.md row 7). -->
-        <span v-if="game()" class="relative inline-grid shrink-0 place-items-center" :style="{ width: size + 'px', height: size + 'px' }">
-            <svg viewBox="0 0 36 36" class="absolute inset-0 size-full" role="img" :aria-label="t('course.weekLabel', { done: ring.done, goal: ring.goal })">
-                <circle cx="18" cy="18" r="15" fill="none" stroke="var(--color-line)" stroke-width="3.5" />
-                <circle v-if="ring.done" cx="18" cy="18" r="15" fill="none" :stroke="color" stroke-width="3.5" stroke-linecap="round" :stroke-dasharray="(Math.min(1, ring.done / ring.goal) * 94.2) + ' 94.2'" transform="rotate(-90 18 18)" />
-            </svg>
-            <span class="text-xs font-bold tabular-nums text-cream" aria-hidden="true">{{ ring.done }}/{{ ring.goal }}</span>
-        </span>`,
-    computed: {
-        ring: () => weekRing(learning.progress),
-    },
-};
-
-/** The voice level, its name, the XP and the bar to the next level. */
-export const LevelBar = {
-    props: { color: { type: String, default: 'var(--color-accent)' } },
-    setup: () => ({ learning, game }),
-    template: `
-        <!-- Levels and XP are game mode's (docs/skins-plan.md): serious mode shows none. -->
-        <div v-if="game()" class="min-w-0 flex-1">
-            <p data-ui="facts" class="flex justify-between gap-3 text-sm"><span class="min-w-0 pe-2 font-semibold text-cream">{{ t('course.levelName', { level: level.level, name: t(level.name) }) }}</span><span class="shrink-0 text-muted">{{ t('course.xp', { xp: learning.progress.xp.total }) }}</span></p>
-            <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink" data-level-bar role="progressbar" :aria-valuenow="level.into" aria-valuemin="0" :aria-valuemax="level.needed" :aria-label="t('course.xpLabel', { xp: level.into, needed: level.needed })">
-                <div class="h-full rounded-full" :style="{ width: Math.round((level.into / level.needed) * 100) + '%', background: color }"></div>
+        <div class="min-w-0" data-level>
+            <p data-ui="facts" class="flex justify-between gap-3 text-sm"><span class="font-semibold text-cream">{{ t('results.level', { level: level.level }) }}</span><span class="shrink-0 tabular-nums text-muted">{{ t('results.levelXp', { into: level.into, needed: level.needed }) }}</span></p>
+            <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised" data-level-bar role="progressbar" :aria-valuenow="level.into" aria-valuemin="0" :aria-valuemax="level.needed" :aria-label="t('results.levelLabel')">
+                <div class="h-full rounded-full bg-accent" :style="{ width: Math.round((level.into / level.needed) * 100) + '%' }"></div>
             </div>
         </div>`,
     computed: {
@@ -109,24 +83,20 @@ export const LevelBar = {
 const GOALS = [2, 3, 5];
 
 /**
- * The ring, the level and weeks in a row together: the course page (where the goal can be changed:
- * `editable`), and the home's side on a wide screen. A week missed shows only "New week, fresh start".
+ * Your progress on Your voice: the week's days, then (with stars and badges on) the weeks in a row and the level, then the goal
+ * (`editable`). A week missed shows only "New week, fresh start".
  */
 export const CourseStats = {
-    components: { GoalRing, LevelBar },
+    components: { LevelBar },
     props: { editable: { type: Boolean, default: false } },
-    setup: () => ({ learning, GOALS, account, navigate, game, sk }),
+    setup: () => ({ learning, GOALS, account, navigate, rewards }),
     template: `
         <div class="space-y-4">
-            <div class="flex items-center gap-4">
-                <GoalRing :size="56" />
-                <div>
-                    <p class="font-semibold text-cream">{{ game() ? t('course.week', { done: ring.done, goal: ring.goal }) : t('home.week.daysThisWeek', { count: ring.done }) }}</p>
-                    <p v-if="weeks && game()" class="text-sm text-muted" data-weeks>{{ sk('course.weeksInARow', 'game.home.weeks', { count: weeks }) }}</p>
-                    <p v-else-if="freshStart" class="text-sm text-muted">{{ t('course.freshStart') }}</p>
-                </div>
+            <div>
+                <p class="font-semibold text-cream">{{ t('home.week.daysThisWeek', { count: ring.done }) }}<span v-if="weeks >= 2 && rewards()" data-weeks> · {{ t('course.weeksInARow', { count: weeks }) }}</span></p>
+                <p v-if="freshStart" class="text-sm text-muted">{{ t('course.freshStart') }}</p>
             </div>
-            <LevelBar />
+            <LevelBar v-if="rewards()" />
             <fieldset v-if="editable" class="flex flex-wrap items-center gap-2">
                 <legend class="mb-2 text-sm text-muted">{{ t('course.goal.title') }}</legend>
                 <button v-for="days in GOALS" :key="days" type="button" class="filter-chip" :aria-pressed="learning.progress.goal === days" @click="setGoal(days)">{{ t('course.goal.days', { count: days }) }}</button>
@@ -150,7 +120,7 @@ export const LessonPath = {
     components: { Icon },
     // small: the plan's foot, gems a size down (40 and 32 px).
     props: { unit: { type: Object, required: true }, current: { type: String, default: null }, small: Boolean },
-    setup: () => ({ learning, localized, game }),
+    setup: () => ({ learning, localized }),
     template: `
         <!-- min-w-0: the path never wider than its panel (Hillel's 364 px phone, 2026-12-04: "the steps are too wide for screen"). -->
         <ol class="flex min-w-0 items-center" :aria-label="t('home.lead.path')" data-lesson-path>
@@ -160,9 +130,9 @@ export const LessonPath = {
                     <!-- Game mode: glass gems (2.6a), done and the one now; the rest hollow; the challenge a diamond. Serious
                          mode: bubbles (docs/bubble-circles-plan.md), done and the one now filled (the one now with its halo),
                          the rest clear pearls, the challenge with a cream rim. -->
-                    <button type="button" class="grid place-items-center transition" :class="[lesson.id === current ? (small ? 'size-10' : 'size-12') : small ? 'size-8' : 'size-9', game() ? gameLook(lesson) : bubbleLook(lesson)]" :style="lesson.id === current && game() ? { boxShadow: '0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent)' } : null"
-                        :aria-label="game() ? t('course.lessonLabel', { title: localized(lesson.title), stars: stars(lesson) }) : stars(lesson) ? t('course.lessonDone', { title: localized(lesson.title) }) : localized(lesson.title)" :aria-current="lesson.id === current ? 'step' : null" :data-node="stars(lesson) ? 'done' : lesson.id === current ? 'now' : lesson.challenge ? 'challenge' : 'next'" @click="navigate('/learn/' + lesson.id)">
-                        <Icon :name="stars(lesson) ? 'check' : lesson.id === current ? 'play' : lesson.challenge && game() ? 'starFilled' : 'note'" :size="lesson.id === current ? (small ? 18 : 20) : small ? 14 : 15" :class="lesson.challenge && !stars(lesson) && game() ? '-rotate-45' : ''" />
+                    <button type="button" class="grid place-items-center transition" :class="[lesson.id === current ? (small ? 'size-10' : 'size-12') : small ? 'size-8' : 'size-9', bubbleLook(lesson)]"
+                        :aria-label="stars(lesson) ? t('course.lessonDone', { title: localized(lesson.title) }) : localized(lesson.title)" :aria-current="lesson.id === current ? 'step' : null" :data-node="stars(lesson) ? 'done' : lesson.id === current ? 'now' : lesson.challenge ? 'challenge' : 'next'" @click="navigate('/learn/' + lesson.id)">
+                        <Icon :name="stars(lesson) ? 'check' : lesson.id === current ? 'play' : 'note'" :size="lesson.id === current ? (small ? 18 : 20) : small ? 14 : 15" />
                     </button>
                 </li>
             </template>
@@ -174,12 +144,7 @@ export const LessonPath = {
     methods: {
         navigate,
         stars: (lesson) => learning.progress.lessons[lesson.id]?.stars ?? 0,
-        /** Game mode's node: a gem when done or now, the challenge a diamond, the rest hollow. */
-        gameLook(lesson) {
-            const shape = lesson.challenge && !this.stars(lesson) ? 'rotate-45 rounded-lg' : 'rounded-full';
-            return [shape, this.stars(lesson) || lesson.id === this.current ? 'gem' : 'border-2 border-line bg-ink text-muted'];
-        },
-        /** Serious mode's node: a bubble in the accent when done or now (now with its halo), else a clear pearl. */
+        /** A node: a bubble in the accent when done or now (now with its halo), else a clear pearl. */
         bubbleLook(lesson) {
             if (this.stars(lesson)) return 'bubble';
             if (lesson.id === this.current) return 'bubble bubble-now';
@@ -375,7 +340,7 @@ const testData = {
 /** The singing test as the plan's stand-in panel, top-left when there's no step 2: head, band (its trend), foot. */
 export const TestPanel = {
     mixins: [testData],
-    setup: () => ({ game, formatNumber }),
+    setup: () => ({ formatNumber }),
     template: `
         <a :href="takeIt ? '/voice/test' : '/voice'" class="block" data-plan-head data-voice-test-link @click.prevent="takeIt ? openTest() : openVoice()">
             <span class="block font-semibold text-cream" data-plan-title>{{ t('home.voice.test') }}</span>
@@ -393,13 +358,13 @@ export const TestPanel = {
 const PLAN_SEEN = 'stackapella.homePlanSeen'; // this device's Home last showed the plan (its skeleton next load)
 
 export const HomeLead = {
-    components: { AlsoStarted, ChordAgain, CourseWall, FeaturedBackup, Icon, LessonPath, GoalRing, NameAsk, TestPanel, TodayLine, WeekSong },
+    components: { AlsoStarted, ChordAgain, CourseWall, FeaturedBackup, Icon, LessonPath, NameAsk, TestPanel, TodayLine, WeekSong },
     // slim: what the singer came for leads Home (the whole-app UX review's ★1), so the course is one quiet line: the unit
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     // quiet: a director's Your choir leads Home (its Open the page's one primary), so every button here steps back to outline.
     // songFirst: Your first song's card leads Home (components/home-song.js), so this is what comes after it: no wall, no primary.
     props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean, songFirst: Boolean },
-    setup: () => ({ learning, account, homeQuestion, localized, LANES, PART_COLORS, laneBars, BARS, effect, game, sk, navigate, backupKind }),
+    setup: () => ({ learning, account, homeQuestion, localized, LANES, PART_COLORS, laneBars, BARS, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
     data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1', also: null, weekSongDone: false }),
     template: `
@@ -429,7 +394,7 @@ export const HomeLead = {
 
             <div v-else-if="slim" class="flex flex-wrap items-center gap-x-4 gap-y-3" data-lead-slim>
                 <div class="min-w-0 flex-1">
-                    <h1 id="lead-title" class="font-semibold leading-snug text-cream" translate="no"><template v-if="!started">{{ t('home.lead.title') }}</template><template v-else-if="next">{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }) : t('home.lead.unit', { number: unitNumber, title: finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }) }}</template></h1>
+                    <h1 id="lead-title" class="font-semibold leading-snug text-cream" translate="no"><template v-if="!started">{{ t('home.lead.title') }}</template><template v-else-if="next">{{ t('home.lead.unit', { number: unitNumber, title: finished ? t('home.lead.allDoneTitleSerious') : localized(next.lesson.title) }) }}</template></h1>
                 </div>
                 <button v-if="!started" type="button" class="btn-secondary btn-sm" :disabled="starting || !learning.course" @click="begin">{{ t('course.start') }}</button>
                 <button v-else-if="next && !finished" type="button" class="btn-secondary btn-sm" @click="navigate('/learn/' + next.lesson.id)" :aria-label="t('home.lead.continueLesson')">{{ t('course.continue') }}</button>
@@ -439,8 +404,6 @@ export const HomeLead = {
             <div v-else-if="!started" :class="$slots.side ? 'grid gap-x-10 gap-y-6 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]' : ''">
               <div class="min-w-0">
                 <h1 id="lead-title" class="t-title-lg max-w-md text-cream">{{ t('home.lead.title') }}</h1>
-                <!-- The arcade screen (game/arcade.js): the stage and your real high score, as Hillel's design has them; hidden until its layer's CSS shows it -->
-                <p v-if="effect('arcade')" class="gs-hi hidden"><span class="gs-hi-stage" aria-hidden="true">{{ t('game.arcade.stage', { number: '01' }) }}</span><span class="gs-hi-score" aria-hidden="true">{{ t('game.arcade.hi', { score: String(learning.progress.xp.total).padStart(6, '0') }) }}</span><span class="sr-only">{{ t('game.arcade.hiLabel', { stage: 1, xp: learning.progress.xp.total }) }}</span></p>
                 <ul class="mt-5 space-y-2" aria-hidden="true" data-lead-lanes>
                     <li v-for="lane in LANES" :key="lane.part" class="flex items-center gap-3">
                         <span class="w-28 shrink-0 truncate text-xs font-bold" :class="lane.you ? 'text-cream' : 'text-muted'" :data-you="lane.you ? '' : null">{{ lane.you ? t('home.lead.you', { part: t(lane.part) }) : t(lane.part) }}</span>
@@ -495,10 +458,8 @@ export const HomeLead = {
                             <div data-plan-head>
                             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                                 <p class="flex items-center gap-2.5 t-section" translate="no" data-plan-step-label data-lead-eyebrow><span :class="markClass('lesson')" aria-hidden="true" data-plan-mark>{{ lessonDoneToday ? '✓' : stepNumber('lesson') }}</span><span class="sr-only">{{ t('home.plan.stepNumber', { n: stepNumber('lesson') }) }} </span><span class="min-w-0" data-eyebrow-parts><template v-for="(part, i) in eyebrowParts" :key="i"><span class="whitespace-nowrap">{{ part }}<template v-if="i < eyebrowParts.length - 1"> ·</template></span>{{ i < eyebrowParts.length - 1 ? ' ' : '' }}</template></span></p>
-                                <!-- The arcade screen: your high score, as the first-day hero has it in its corner (the eyebrow already names the stage) -->
-                                <p v-if="effect('arcade')" class="gs-score hidden"><span aria-hidden="true">{{ t('game.arcade.hi', { score: String(learning.progress.xp.total).padStart(6, '0') }) }}</span><span class="sr-only">{{ t('game.arcade.hiLabel', { stage: unitNumber, xp: learning.progress.xp.total }) }}</span></p>
                             </div>
-                            <h1 id="lead-title" class="mt-3 text-cream" :class="plan.steps.length === 2 ? 'text-xl font-semibold leading-tight md:text-2xl' : 't-title'" translate="no">{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
+                            <h1 id="lead-title" class="mt-3 text-cream" :class="plan.steps.length === 2 ? 'text-xl font-semibold leading-tight md:text-2xl' : 't-title'" translate="no">{{ finished ? t('home.lead.allDoneTitleSerious') : localized(next.lesson.title) }}</h1>
                             <p class="mt-1.5 text-muted" data-lesson-line>{{ finished ? t('home.lead.allDone') : t('home.lead.lessonOf', { place: place, total: next.unit.lessons.length, minutes: minutes }) }}</p>
                             </div>
                             <div data-plan-band>
@@ -509,8 +470,7 @@ export const HomeLead = {
                             <div data-plan-foot>
                             <LessonPath :unit="next.unit" :current="finished ? null : next.lesson.id" data-unit-progress />
                             <div v-if="!walled" class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" data-plan-go>
-                                <button v-if="!finished && effect('title') && plan.primary === 'lesson'" type="button" :class="lessonButton" data-press-start :data-resume="resuming ? '' : null" @click="openLesson"><span class="sr-only">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}: </span><span class="ge-press-arrow" aria-hidden="true">▸</span> {{ t('game.home.pressStart') }}</button>
-                                <button v-else-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}</button>
+                                <button v-if="!finished" type="button" :class="lessonButton" :data-resume="resuming ? '' : null" @click="openLesson">{{ resuming ? t('home.today.resumeMain') : t('home.lead.continueLesson') }}</button>
                                 <button v-else type="button" class="btn-secondary w-full sm:w-auto" @click="navigate('/learn')">{{ t('home.lead.seeCourse') }}</button>
                                 <a href="/learn" class="link go inline-flex min-h-11 items-center font-semibold" data-plan-map @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
                             </div>
@@ -560,15 +520,14 @@ export const HomeLead = {
                 <WeekSong v-if="weekSongShows" />
                 <NameAsk v-if="!chordFirst" home-card="name" />
                 <div class="flex items-start justify-between gap-3">
-                    <p class="t-section tabular-nums" translate="no" data-lead-eyebrow>{{ effect('title') ? t('game.home.stage', { number: unitNumber, title: localized(next.unit.title) }) : t('home.lead.unit', { number: unitNumber, title: localized(next.unit.title) }) }}</p>
+                    <p class="t-section tabular-nums" translate="no" data-lead-eyebrow>{{ t('home.lead.unit', { number: unitNumber, title: localized(next.unit.title) }) }}</p>
                     <a href="/learn" class="btn-go" @click.prevent="navigate('/learn')">{{ t('home.lead.map') }}</a>
                 </div>
                 <LessonPath class="mt-4" :unit="next.unit" :current="finished ? null : next.lesson.id" />
                 <div class="mt-4 flex items-center gap-3">
-                    <GoalRing :color="color" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-xs text-muted">{{ finished ? t('home.lead.allDone') : t('home.lead.lessonOf', { place: place, total: next.unit.lessons.length, minutes: minutes }) }}</p>
-                        <h1 id="lead-title" class="truncate text-lg font-semibold text-cream" translate="no" data-lead-title-compact>{{ finished ? sk('home.lead.allDoneTitleSerious', 'home.lead.allDoneTitle') : localized(next.lesson.title) }}</h1>
+                        <h1 id="lead-title" class="truncate text-lg font-semibold text-cream" translate="no" data-lead-title-compact>{{ finished ? t('home.lead.allDoneTitleSerious') : localized(next.lesson.title) }}</h1>
                     </div>
                 </div>
                 <ChordAgain v-if="chordFirst" home screen="home" class="mt-4" :note="learning.progress.home" @skip="skipChord" @done="chordDone = true" />
@@ -680,7 +639,7 @@ export const HomeLead = {
             return learning.loaded && account.loaded && pick && projects.loaded && choir;
         },
         /** The featured band is known and can be drawn: what decides it is in, and the question's form with it, when there's one. */
-        questionHold: () => QUESTION_HOLD[game() ? 'game' : 'serious'],
+        questionHold: () => QUESTION_HOLD,
         bandIn: (vm) => vm.settled && (!vm.question || !!vm.questionForm),
         /**
          * The question has the band: never over an AI choir song that's ready to hear, unless an answer is being typed, and
@@ -722,7 +681,7 @@ export const HomeLead = {
          * of 4" line say it. Each part stays whole; a line breaks only after a " · ".
          */
         eyebrowParts() {
-            const unit = effect('title') ? t('game.home.stage', { number: this.unitNumber, title: localized(this.next.unit.title) }) : t('home.lead.unit', { number: this.unitNumber, title: localized(this.next.unit.title) });
+            const unit = t('home.lead.unit', { number: this.unitNumber, title: localized(this.next.unit.title) });
             const at = unit.indexOf(' · ');
             const parts = at > 0 ? [unit.slice(0, at), unit.slice(at + 3)] : [unit];
             return this.lessonDoneToday ? [...parts, t('home.plan.doneToday')] : parts;
@@ -762,8 +721,8 @@ export const HomeLead = {
             const yesterday = startOfToday - last <= 86400000 * 1.5;
             // Day 2, after lesson 1's chord (first week, change 1): yesterday's note named in its chord, and today's step.
             if (days === 1 && yesterday && funnelRecord().firsts?.f_chord) return t('home.lead.welcomeChord', { note: midiName(Math.round(home)) });
-            // Serious mode counts lessons, never stars (docs/skins-plan.md).
-            const words = game() ? (yesterday ? WELCOME.yesterday : WELCOME.last) : yesterday ? WELCOME.yesterdaySerious : WELCOME.lastSerious;
+            // Lessons counted, never stars.
+            const words = yesterday ? WELCOME.yesterday : WELCOME.last;
             return t(words, { note: midiName(Math.round(home)), stars, lessons: thatDay.length });
         },
         /** Compact only on a phone or tablet: a wide screen has room for the whole card beside the week. */
@@ -922,7 +881,7 @@ export const VoiceStrip = {
     mixins: [testData],
     components: { Icon },
     props: { row: Boolean },
-    setup: () => ({ learning, account, game, midiName, formatNumber }),
+    setup: () => ({ learning, account, midiName, formatNumber }),
     template: `
         <!-- A phone's row opens Your voice; with the test not taken yet, Take it is its own link beside (never one inside another). -->
         <div v-if="row" class="card flex items-center gap-4 px-4 py-3 min-[900px]:hidden" data-voice-strip>
@@ -1023,40 +982,36 @@ export const VoiceStrip = {
 
 /**
  * The plan's week (layout 1b, Hillel: "a week tracker where empty days read as empty"): "This week" and "No days yet" or
- * "2 days", then the seven days, a practised one filled, today ringed and its letter bold, an empty one dashed. Game mode
- * reskins the same days as its bulbs (input.css, [data-week-day]).
+ * "2 days", then the seven days, a practised one filled, today ringed and its letter bold, an empty one dashed.
+ * Weeks in a row are on Your voice (docs/one-look-ux.md, section 3).
  */
 export const WeekCard = {
     components: { Icon },
-    setup: () => ({ DAY_LETTERS, DAY_NAMES, game, stamped, navigate }),
+    setup: () => ({ DAY_LETTERS, DAY_NAMES, navigate }),
     template: `
         <!-- This week in the plan's 2x2 (bottom left; lesson-2x2-design.md): label (opens the course map, where the goal lives),
-             figure ("2 days · 14 min"), band (the seven days), text (today's minutes and when a day counts), foot (game only). -->
+             figure ("2 days · 14 min"), band (the seven days), text (today's minutes and when a day counts), foot. -->
         <div class="min-w-0" data-plan-panel data-plan-quiet data-plan-row="2" data-week-rail style="order: 4">
             <a href="/learn" class="flex min-h-11 items-center justify-between gap-2 font-semibold text-cream hover:text-accent-strong" data-plan-label @click.prevent="navigate('/learn')">{{ t('home.week.thisWeek') }} <span class="go-corner" aria-hidden="true"></span></a>
             <p class="text-sm text-muted" data-plan-figure data-week-summary>{{ summary }}</p>
             <ol class="grid grid-cols-7 gap-1.5" data-plan-band :aria-label="t('home.week.days')">
-                <li v-for="(d, i) in days" :key="d.day" class="flex flex-col items-center gap-1.5" data-week-day :data-day-done="d.done ? '' : null" :data-day-today="d.today ? '' : null" :data-daily-stamp="stamped(d.day) ? '' : null">
-                    <span class="relative aspect-square w-full max-w-[1.625rem] overflow-hidden rounded-full" :class="game() ? '' : mark(d)" data-day-mark>
+                <li v-for="(d, i) in days" :key="d.day" class="flex flex-col items-center gap-1.5" data-week-day :data-day-done="d.done ? '' : null" :data-day-today="d.today ? '' : null">
+                    <span class="relative aspect-square w-full max-w-[1.625rem] overflow-hidden rounded-full" :class="mark(d)" data-day-mark>
                         <!-- Today's part of a day, before it counts, fills from the start. -->
                         <span v-if="!d.done && d.share" class="absolute inset-y-0 start-0 bg-accent/40" :style="{ width: d.share * 100 + '%' }"></span>
                     </span>
                     <span class="text-xs" :class="d.today ? 'font-bold text-cream' : 'font-medium text-muted'" :aria-label="d.done ? t('home.week.dayDone', { day: t(DAY_NAMES[i]) }) : t('home.week.dayNot', { day: t(DAY_NAMES[i]) })">{{ t(DAY_LETTERS[i]) }}</span>
-                    <span v-if="stamped(d.day)" class="sr-only">{{ t('game.daily.stamped') }}</span>
                 </li>
             </ol>
             <!-- Today, which explains today's half-filled ring: its minutes, and when a day counts. -->
             <p class="text-sm text-muted" data-plan-text data-week-today>{{ todayLine }}</p>
-            <!-- Game mode only (skins-plan row 7: serious shows no streak and no goal fraction): the goal, and weeks in a row. -->
-            <div data-plan-foot><p v-if="game()" class="text-sm text-muted" data-week-goal>{{ t('course.week', { done: ring.done, goal: ring.goal }) }}<template v-if="weeks >= 2"> · {{ t('course.weeksInARow', { count: weeks }) }}</template></p></div>
+            <div data-plan-foot></div>
         </div>`,
     computed: {
         days: () => weekDays(learning.progress),
         sungDays: (vm) => vm.days.filter((d) => d.done).length,
         /** Minutes sung this week, from the seconds kept for each day. */
         minutes: (vm) => Math.round(vm.days.reduce((sum, d) => sum + (learning.progress.practice?.[d.day] ?? 0), 0) / 60),
-        weeks: () => weeksInARow(learning.progress),
-        ring: () => weekRing(learning.progress),
         // The week's minutes once a day counts; before that today's line says them (so never "No days yet · 3 min").
         summary: (vm) => (vm.sungDays && vm.minutes ? t('home.week.summaryMinutes', { count: vm.sungDays, minutes: vm.minutes }) : t('home.week.summary', { count: vm.sungDays })),
         /** "Today: 3 min · a day counts at 5", "Today: 12 min" once it counts, or "A day counts after 5 minutes" before any. */
@@ -1069,7 +1024,7 @@ export const WeekCard = {
         },
     },
     methods: {
-        /** Serious mode's day: filled once practised (today's ringed too), today a bold ring, any other a dashed one. */
+        /** A day: filled once practised (today's ringed too), today a bold ring, any other a dashed one. */
         mark(d) {
             if (d.done) return d.today ? 'bg-accent outline-2 outline-offset-2 outline-cream' : 'bg-accent';
             return d.today ? 'border-2 border-cream' : 'border-[1.5px] border-dashed border-muted';
@@ -1110,12 +1065,12 @@ export const WorkoutStrip = {
     // start: false when Home's Today line already offers the workout (Hillel, 2026-11-29: "One button"), so the band
     // keeps its steps and why and the line's button is the one way in.
     props: { compact: Boolean, start: { type: Boolean, default: true } },
-    setup: () => ({ STEP_WORDS, STEP_MINUTES, localized, navigate, sk }),
+    setup: () => ({ STEP_WORDS, STEP_MINUTES, localized, navigate }),
     template: `
         <section v-if="compact" class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center" aria-labelledby="band-workout" data-workout-card>
             <div class="min-w-0 flex-1">
                 <!-- Under the Today line's workout, it says what's in it rather than naming the workout twice (the UX check). -->
-                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ start ? sk('workout.title', 'game.workout.title') : t('home.workout.inIt') }} <span class="font-semibold text-muted">· {{ t('home.workout.minutes', { minutes: total }) }}</span></h2>
+                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ start ? t('workout.title') : t('home.workout.inIt') }} <span class="font-semibold text-muted">· {{ t('home.workout.minutes', { minutes: total }) }}</span></h2>
                 <p class="mt-1 text-sm text-muted" data-workout-line>{{ line }}</p>
                 <!-- How many and why (the consultant's UX review, item 5d): each step's reason, from what the workout was made of. -->
                 <p class="mt-1 text-sm text-cream/80" data-workout-why>{{ why }}</p>
@@ -1125,7 +1080,7 @@ export const WorkoutStrip = {
         </section>
         <section v-else aria-labelledby="band-workout">
             <div class="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ start ? sk('workout.title', 'game.workout.title') : t('home.workout.inIt') }}</h2>
+                <h2 id="band-workout" class="text-lg font-semibold text-cream">{{ start ? t('workout.title') : t('home.workout.inIt') }}</h2>
                 <span class="text-sm text-muted">{{ t('home.workout.total', { minutes: total }) }}</span>
             </div>
             <p class="mt-1 text-sm text-muted" data-workout-why>{{ why }}</p>
@@ -1184,14 +1139,14 @@ const ACROSS = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' }
  */
 export const HomeCourses = {
     components: { CourseCard, CourseGroups },
-    setup: () => ({ sk, ACROSS }),
+    setup: () => ({ ACROSS }),
     // Hillel (2026-10-30, "it feels like we're throwing a lot at the user"): one row of three, the
     // course under way first, and See all.
     template: `
         <section v-if="held" aria-labelledby="band-courses" data-home-courses>
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <h2 id="band-courses" class="text-lg font-semibold text-cream">{{ sk('courses.homeTitle', 'courses.homeTitleGame') }}</h2>
+                    <h2 id="band-courses" class="text-lg font-semibold text-cream">{{ t('courses.homeTitle') }}</h2>
                     <!-- Its room is kept while the lessons it counts come. -->
                     <p v-if="open && size.count" class="mt-1 text-sm text-muted" :class="size.known ? '' : 'invisible'" data-courses-line>{{ t('courses.listLine', size) }}</p>
                 </div>

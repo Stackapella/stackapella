@@ -21,7 +21,7 @@ const TICK_MS = 1000; // how long ago it was updated, counting up
 const AREAS = [
     { key: 'everyday', title: tk('admin.usage.area.everyday'), kinds: ['app_open', 'app_day', 'app_week', 'app_month', 'sign_up', 'lesson_start', 'lesson_done', 'unit_done', 'song_created', 'take_recorded', 'harmonise_used', 'export_done', 'share_created', 'result_shared', 'part_play'] },
     { key: 'fly', title: tk('admin.usage.area.fly'), kinds: ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_keep_shown', 'flight_keep_tap', 'kite_share', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video', 'flight_video_free_used', 'flight_watched', 'flight_with', 'flight_own', 'flight_sign_up', 'plus_sheet_shown:video_flight', 'plus_sheet_shown:flight_friends', 'plus_sheet_shown:flight_voice', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'], songs: true },
-    { key: 'skins', title: tk('admin.usage.area.skins'), kinds: ['open_game', 'open_serious', 'game_on', 'game_off', 'daily_viewed', 'daily_sung'] },
+    { key: 'skins', title: tk('admin.usage.area.skins'), kinds: ['rewards_on', 'rewards_off', 'daily_viewed', 'daily_sung', 'open_game', 'open_serious', 'game_on', 'game_off'] },
     { key: 'plus', title: tk('admin.usage.area.plus'), kinds: ['sharpen_up', 'then_now', 'keep_song', 'fact_source', 'grp_plus_seen', 'grp_paused_seen', 'grp_link_shown', 'grp_link_sent'], courses: true },
     { key: 'free', title: tk('admin.usage.area.free'), kinds: [], lessons: true },
     { key: 'hum', title: tk('admin.usage.area.hum'), kinds: ['hum_start', 'hum_found', 'hum_saved', 'hum_click', 'hum_tap'] },
@@ -45,6 +45,8 @@ export const KINDS = {
     share_created: tk('admin.usage.kind.share_created'),
     result_shared: tk('admin.usage.kind.result_shared'),
     part_play: tk('admin.usage.kind.part_play'),
+    rewards_on: tk('admin.usage.kind.rewards_on'),
+    rewards_off: tk('admin.usage.kind.rewards_off'),
     open_game: tk('admin.usage.kind.open_game'),
     open_serious: tk('admin.usage.kind.open_serious'),
     game_on: tk('admin.usage.kind.game_on'),

@@ -135,7 +135,7 @@ for (const kind of ['song_offer_shown', 'song_offer_open', 'song_offer_ask_shown
 // courses, etc"): the skins, the Plus courses' extras, Hum a tune, the studio, the onboarding's
 // asks and Melody first. Still a number per kind per day; nothing about who.
 for (const kind of [
-    'open_game', 'open_serious', 'game_on', 'game_off',
+    'rewards_on', 'rewards_off',
     'sharpen_up', 'then_now', 'keep_song', 'fact_source',
     'hum_start', 'hum_click', 'hum_tap', 'hum_found', 'hum_saved',
     'take_use', 'take_undo', 'track_add', 'track_rename', 'exp_song', 'exp_practice', 'exp_stems', 'exp_sheet', 'sheet_import',

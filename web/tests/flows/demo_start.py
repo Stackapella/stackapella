@@ -1,7 +1,7 @@
 """A demo's start never covers its preview (Hillel, 2026-12-01; docs/design-rules.md): on every kind of demo page (the
 shared slot, components/site/demo.blade.php), at 320, 390 and 1440 px, the start is its own row above the stage, inside
 the page's width, with nothing over it or under it; the preview waits under its veil (the director's view's board stays
-crisp, as before); in game mode the start is PRESS START, a square key. Pressing it starts the demo, the start goes, and
+crisp, as before). Pressing it starts the demo, the start goes, and
 the stage stays where it was rather than jumping up by the start's height. Needs the real server (site pages):
 
     python3 -I tests/flows/demo_start.py http://127.0.0.1:8552
@@ -40,21 +40,18 @@ ON_TOP = """((slot) => { const start = slot.querySelector('[data-demo-start]'); 
 
 
 def journey(f):
-    game = f.skin == "game"
     for path in PAGES:
         f.go(path, "document.readyState === 'complete' && !!document.querySelector('[data-demo-start]')")
         time.sleep(0.4)
         slots = f.js(PLACE)
         assert slots, f"{path}: no demo"
         for i, slot in enumerate(slots):
-            what = f"{path} ({slot.get('src')}, {f.size}, {f.skin})"
+            what = f"{path} ({slot.get('src')}, {f.size})"
             assert not slot.get("missing"), f"{what}: no start"
             assert slot["above"] and 0 <= slot["gap"] <= 32, f"{what}: the start isn't its own row above the stage: {slot}"
             assert slot["inside"], f"{what}: the start runs off the side: {slot}"
             assert not slot["over"], f"{what}: the preview sits under the start: {slot['over']}"
             assert slot["veil"] != slot["director"], f"{what}: the veil (the director's board crisp, every other preview under it): {slot}"
-            if game:  # PRESS START in English, the language's own words for it elsewhere (pages.site.demo_press_start)
-                assert slot["radius"] == "0px" and slot["upper"] == "uppercase" and slot["words"] and ("PRESS START" in slot["words"].upper() or path.startswith("/es")), f"{what}: game mode's start isn't PRESS START, a square key: {slot}"
             f.run(f"document.querySelectorAll('[data-demo-src]')[{i}].querySelector('[data-demo-start]').scrollIntoView({{ block: 'center' }})")
             time.sleep(0.3)
             covered = f.js(f"({ON_TOP})(document.querySelectorAll('[data-demo-src]')[{i}])")

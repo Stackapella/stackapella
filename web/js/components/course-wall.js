@@ -17,7 +17,7 @@ import { learning } from '../stores/learning.js';
 import { askNot, askShown, askYes } from '../funnel.js';
 import { midiName } from '../dsp.js';
 import { Icon } from './icon.js';
-import { game } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
 import { addTomorrow, nextUpLine, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
 import { easyRange } from '../results.js';
 import { partKeysFor } from '../listening.js';
@@ -256,7 +256,7 @@ export const CourseWall = {
             const home = learning.progress.home;
             return [
                 // Serious mode counts lessons, never stars (docs/skins-plan.md).
-                ...(stars ? [game() ? t('courses.wall.keepStars', { count: stars }) : t('courses.wall.keepLessons', { count: done })] : []),
+                ...(stars ? [rewards() ? t('courses.wall.keepStars', { count: stars }) : t('courses.wall.keepLessons', { count: done })] : []),
                 ...(home != null && !this.course ? [t('courses.wall.keepNote', { note: midiName(home) })] : []),
                 ...(title ? [t('courses.wall.keepPlace', { course: title })] : []),
                 t('courses.wall.keepAll'),

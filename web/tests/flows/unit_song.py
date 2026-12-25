@@ -35,28 +35,21 @@ def journey(f):
     assert song["template"] == "michael-row" and song["part"] == "melody", song
     # Unit 1 sung through, its challenge last, with stars: the lesson's end as finishing it shows it.
     f.wait(f"!!{FIND}", what="the lesson view")
-    if f.skin == "game":
-        # Game mode counts the end's pieces in (Celebrations) once a lesson really ends; set straight here, it shows them at once.
-        f.run("(await import('/js/game/effects.js')).effects.celebrations = false")
     f.run("""const { learning } = await import('/js/stores/learning.js');
         for (const l of learning.course.units[0].lessons) learning.progress.lessons[l.id] = { stars: 3, bestPercent: 92, at: Date.now() };
-        const { endLine, levelWord } = await import('/js/results.js');
+        const { levelWord } = await import('/js/results.js');
         const { levelFor } = await import('/js/course.js');
         const view = """ + FIND + """.proxy;
-        view.done = { stars: 3, xp: 30, percent: 92, word: levelWord(3, 92), line: endLine({ stars: 3, before: 0, scored: true }), label: null, tip: null, fresh: true, streak: 0, streakNew: false, place: 5, total: 5, unit: 1, sharpened: false, levelledUp: false, capped: false, level: levelFor(learning.progress.xp?.total ?? 0) };""")
+        view.done = { stars: 3, xp: 30, percent: 92, word: levelWord(3, 92), label: null, tip: null, fresh: true, place: 5, total: 5, unit: 1, sharpened: false, levelledUp: false, capped: false, level: levelFor(learning.progress.xp?.total ?? 0) };""")
     f.wait("document.querySelector('[data-unit-song][data-place=u1]')", what="unit 1's song at its end")
     card = "document.querySelector('[data-unit-song]')"
-    title = song["game"]["title"]["en"] if f.skin == "game" and song.get("game") else song["title"]["en"]
+    title = song["title"]["en"]
     assert f.js(f"{card}.querySelector('p').textContent.trim()") == title, f.js(f"{card}.innerText")
     # The next lesson (unit 2's first) stays the main button; the song is the quiet second one under it.
     order = f.js(f"(() => {{ const main = document.querySelector('[data-end-next] .btn-primary'); return !!main && !!(main.compareDocumentPosition({card}) & Node.DOCUMENT_POSITION_FOLLOWING); }})()")
     assert order, "the main button first, the song after it"
     assert f.js(f"{card}.querySelector('button').classList.contains('btn-secondary')"), "a quiet button"
     assert f.js(COUNTED).get("us_shown:u1"), f.js(COUNTED)
-    # Game mode's lesson title card ends on a tap (it's over the page while it plays).
-    if f.js("!!document.querySelector('[data-game-title]')"):
-        f.run("document.querySelector('[data-game-title]').click()")
-        f.wait("!document.querySelector('[data-game-title]')", what="the title card gone")
     f.run(f"{card}.scrollIntoView({{ block: 'center' }})")
     f.no_sideways("the lesson end with the unit's song")
     f.shot("unit-song")
@@ -110,10 +103,7 @@ def journey(f):
     rows = f.js("[...document.querySelector('[data-parts-you]').closest('li').querySelectorAll('[data-cover-row]')].map((r) => [r.dataset.part, r.dataset.mine])")
     assert [r for r in rows if r[1] == "yes"] == [[counts["key"], "yes"]] and all(r[1] == "no" for r in rows if r[0] != counts["key"]), rows
     hollow = f.js("getComputedStyle(document.querySelector('[data-mine=no] [data-cover-dash]')).backgroundColor")
-    if f.skin == "game":
-        assert hollow == "rgba(0, 0, 0, 0)", f"the other parts' rows are hollow in game mode: {hollow}"
-    else:
-        assert hollow != "rgba(0, 0, 0, 0)", "serious mode's cover is as it was"
+    assert hollow != "rgba(0, 0, 0, 0)", "the other parts' rows are filled"
     # Home settles (its bands load in turn) before it's scrolled to the card.
     f.wait("document.fonts.status === 'loaded' && !document.querySelector('[data-screen-loading]')", what="Home settled")
     f.run("await new Promise((r) => setTimeout(r, 600)); document.querySelector('[data-parts-you]').closest('li').scrollIntoView({ block: 'center', inline: 'center' })")

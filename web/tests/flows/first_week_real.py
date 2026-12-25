@@ -1,15 +1,15 @@
 """A brand-new guest's first week, end to end against the REAL local server (API=http://127.0.0.1:<port>
 tool/flows.sh first_week_real, with FLOW_SERVER set to that server's folder and its queue worker running): the
-first-week changes of 2026-11-11 and 12 walked as one singer, phone size, in both skins (FLOW_SKINS=game,serious).
+first-week changes of 2026-11-11 and 12 walked as one singer, phone size.
 
 1. Lesson 1 sung (a tone over loopback finds the note): lesson_start, fl_s, fs_r per step, fl_d, ft:lesson counted.
-2. Lesson 2 as a guest: the course wall names what waits ("Next: Lesson 2, ...") and shows its way back at once
-   (Send myself the link where the device can share, beside Add tomorrow to my calendar), counted back_link_tap and
+2. Lesson 2 as a guest: the course wall names what waits ("Next: Lesson 2, ...") and Not right now opens its
+   way back (Send myself the link where the device can share, beside Remind me tomorrow), counted back_link_tap and
    cal_tomorrow_tap:wall.
 3. Make a free account from the wall, verified from the mail in the server's log: lesson 1 comes along to the account.
 4. Lessons 2 and 3 as the new member, the same day: lesson 3's end names the next lesson ("Up next . Lesson 4") and
-   carries the first session's wrap with "Add tomorrow to my calendar", an entry holding the next lesson's link.
-5. A day later (the arrival day moved back, the day's reach and breadth records cleared): app_day, back_d1, back_w1,
+   carries the first session's wrap, which doesn't ask for the calendar again on the day it was added at the wall.
+5. A day later (the arrival day moved back, the day's reach and breadth records cleared): app_day, the account told of the return,
    br:<n> once.
 6. Unit 1's challenge with stars: its end offers Michael, Row the Boat Ashore; Sing opens on the tune; Back to the
    lesson once 20 s are sung; a take kept; Home says "1 of 4 parts is you".
@@ -20,9 +20,9 @@ Scores are not what this walks: where a sung step needs a voice, the lesson's ow
 it, and the lesson finished by its own finish(). Every count the page sends is read off the wire (CDP's Network domain,
 the beacons to /api/counts as the server got them), and every failed request and console error is listed.
 
-Each run makes one new account per skin (sign-ups: 5 an hour from one address). FIRST_WEEK_EMAIL (and the flow's
+Each run makes one new account (sign-ups: 5 an hour from one address). FIRST_WEEK_EMAIL (and the flow's
 password) signs in an existing account instead, to rerun the later steps without spending sign-ups.
-The results, as a table, go to tests/flows/shots/first_week_real-<skin>-results.json and to stdout.
+The results, as a table, go to tests/flows/shots/first_week_real-results.json and to stdout.
 """
 import json
 import os
@@ -52,8 +52,8 @@ VIEW = """(() => { const seen = new Set();
         if (vnode.suspense) { const r = walk(vnode.suspense.activeBranch); if (r) return r; }
         return null; };
     return walk(document.querySelector('#app')?._vnode)?.proxy ?? null; })()"""
-# The wrap's calendar entry, read as the page makes it (the file it saves is the same text).
-CATCH = "window.__ics = null; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((x) => (window.__ics = x)); return make.call(URL, b); }; document.querySelector('[data-wrap-calendar]').click()"
+# The wall's calendar entry, read as the page makes it (the file it saves is the same text).
+CATCH = "window.__ics = null; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((x) => (window.__ics = x)); return make.call(URL, b); }; document.querySelector('[data-wall-back] [data-calendar-at=morning]').click()"
 
 
 def t(f, key, values=None):
@@ -140,21 +140,12 @@ class Report:
     def add(self, item, ok, evidence):
         status = "note" if ok == "note" else "works" if ok is True else "broken" if ok is False else "couldn't check"
         self.rows.append({"item": item, "status": status, "evidence": evidence})
-        print(f"     [{self.f.skin}] {status:14} {item}: {str(evidence)[:400]}")
+        print(f"     {status:14} {item}: {str(evidence)[:400]}")
         return ok
-
-
-def dismiss_title(f):
-    """Game mode's lesson title card (it's over the page while it plays) ends on a tap."""
-    for _ in range(3):
-        if f.js("!!document.querySelector('[data-game-title]')"):
-            f.run("document.querySelector('[data-game-title]').click()")
-            time.sleep(0.4)
 
 
 def lesson_open(f, lesson_id):
     f.wait(f"location.pathname === '/learn/{lesson_id}' && !!{VIEW} && {VIEW}.entry?.lesson.id === {lesson_id!r}", timeout=30, what=f"lesson {lesson_id} open")
-    dismiss_title(f)
 
 
 def walk_steps(f, lesson_id, stop_before_last=True):
@@ -166,7 +157,6 @@ def walk_steps(f, lesson_id, stop_before_last=True):
             return total
         if stop_before_last and step == total - 1:
             return total
-        dismiss_title(f)
         f.wait("document.querySelector('[data-go-on]:not(:disabled), [data-skip]')", what=f"{lesson_id}'s way on at step {step}")
         f.run("const b = document.querySelector('[data-go-on]:not(:disabled)') ?? document.querySelector('[data-skip]'); b.click();")
         f.wait(f"{VIEW}?.step !== {step} || !!{VIEW}?.done", what=f"{lesson_id} past step {step}")
@@ -176,7 +166,7 @@ def walk_steps(f, lesson_id, stop_before_last=True):
 def finish_scored(f, percent=92):
     """The lesson's last scored step given a result as the step would keep it, then the lesson's own finish()."""
     f.run(f"""const view = {VIEW}; const steps = view.entry.lesson.steps;
-        const at = steps.findLastIndex((s) => ['play', 'record', 'use'].includes(s.kind) || s.exercise);
+        const at = steps.findLastIndex((s) => !s.songPiece && (['play', 'record', 'use'].includes(s.kind) || s.exercise)); // a song piece at the end sets no stars
         const result = {{ percent: {percent}, chart: null }};
         if (at >= 0) view.kept.results[at] = result;
         view.result = result;
@@ -237,8 +227,8 @@ def journey(f):
     wire = Wire(f)
     # Errors this walk causes on purpose: signed out (401), a first CSRF token retried (419), optional lookups (404).
     f.expected_errors += ["401 (Unauthorized) http://127.0.0.1", "419 (Unknown Status Code) http://127.0.0.1", "404 (Not Found) http://127.0.0.1"]
-    email = os.environ.get("FIRST_WEEK_EMAIL") or f"e2e-{f.skin}-{int(time.time())}-{random.randint(100, 999)}@example.com"
-    serious = f.skin == "serious"
+    email = os.environ.get("FIRST_WEEK_EMAIL") or f"e2e-{int(time.time())}-{random.randint(100, 999)}@example.com"
+    serious = True
     steps = {}
 
     def counts_since(mark):
@@ -249,11 +239,11 @@ def journey(f):
         _journey(f, report, wire, email, serious, counts_since, steps)
     finally:
         wire.flush()
-        out = {"skin": f.skin, "email": email, "rows": report.rows, "counts_by_step": steps, "all_counts": wire.kinds(),
+        out = {"email": email, "rows": report.rows, "counts_by_step": steps, "all_counts": wire.kinds(),
                "batches": [p for _, p in wire.batches], "failed_requests": wire.failed, "count_batches_unread": wire.unread, "console_errors": list(f.chrome.errors),
                "console_warnings": list(getattr(f.chrome, "warnings", []))[:60]}
         SHOTS.mkdir(exist_ok=True)
-        (SHOTS / f"first_week_real-{f.skin}-results.json").write_text(json.dumps(out, indent=2))
+        (SHOTS / "first_week_real-results.json").write_text(json.dumps(out, indent=2))
     broken = [r for r in report.rows if r["status"] == "broken"]
     if broken:
         raise AssertionError(f"{len(broken)} broken: " + "; ".join(r["item"] for r in broken))
@@ -302,15 +292,16 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     mark = wire.next_mark()
     f.run("(await import('/js/router.js')).navigate('/learn/1-match')")
     f.wait("location.pathname === '/learn/1-match' && document.querySelector('[data-needs-account]')", timeout=20, what="lesson 2's wall")
-    dismiss_title(f)
     expected = f.js("(async () => (await import('/js/next-up.js')).nextUpLine('1-match'))()")
     seen = f.js("document.querySelector('[data-wall-next]')?.textContent.trim() ?? null")
     report.add("wall names what waits ([data-wall-next])", bool(seen) and seen == expected and "Lesson 2" in (seen or ""), {"seen": seen, "expected": expected})
-    f.wait("document.querySelector('[data-wall-foot] [data-wall-back]')", what="the wall's way back, before Not now (docs/coming-back-plan.md, Now 1)")
+    # The way back is under Not right now since the wall's redesign (2026-12-14).
+    f.run("document.querySelector('[data-wall-not-now]').click()")
+    f.wait("document.querySelector('[data-wall-foot] [data-wall-back]')", what="the wall's way back, under Not right now")
     back = f.js("[...document.querySelectorAll('[data-wall-back] button')].map((b) => ({ text: b.textContent.trim(), cls: b.className, data: Object.keys(b.dataset) }))")
     can_share = f.js("typeof navigator.share === 'function'")
     links = bool(back) and all("btn-" not in b["cls"] for b in back) and any("calendar" in b["data"] for b in back)
-    report.add("wall: text links in [data-wall-back], the calendar beside the link", links, {"navigator.share": can_share, "links": back})
+    report.add("wall: quiet cards in [data-wall-back], the calendar beside the link", links, {"navigator.share": can_share, "links": back})
     f.shot("wall")
     if can_share:
         f.run("window.__shared = null; navigator.share = (data) => { window.__shared = data; return Promise.resolve(); }")
@@ -323,14 +314,20 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     f.run("(await import('/js/router.js')).navigate('/learn')")
     f.wait("location.pathname === '/learn'", what="the map")
     f.run("(await import('/js/router.js')).navigate('/learn/1-match')")
+    f.wait("document.querySelector('[data-needs-account] [data-wall-not-now]')", what="the wall again")
+    f.run("document.querySelector('[data-wall-not-now]').click()")
     f.wait("document.querySelector('[data-needs-account] [data-wall-back]')", what="the wall's way back again")
-    cal = f.js("document.querySelector('[data-wall-back] [data-calendar]')?.textContent.trim() ?? null")
-    report.add("without a share sheet: Add tomorrow to my calendar", cal == t(f, "courses.wall.calendar"), cal)
+    cal = f.js("document.querySelector('[data-wall-back] [data-calendar] span')?.textContent.trim() ?? null")
+    remind = t(f, "courses.wall.remind")
+    report.add("without a share sheet: Remind me tomorrow", bool(remind) and cal == remind, cal)
     if cal:
         f.run("document.querySelector('[data-wall-back] [data-calendar]').click()")
         f.wait("document.querySelectorAll('[data-wall-back] [data-calendar-at]').length === 2", what="morning or evening")
         f.shot("wall-calendar")
-        f.run("document.querySelector('[data-wall-back] [data-calendar-at=morning]').click()")
+        f.run(CATCH)
+        f.wait("window.__ics", what="the calendar entry")
+        ics = f.js("window.__ics")
+        report.add("wall: the entry holds the next lesson's link", "BEGIN:VEVENT" in ics and "DTSTART:" in ics and "/learn/" in ics and "ref=back-" in ics, ics[:400])
     c = counts_since(mark)
     steps["2 wall"] = c
     report.add("wall's way back counted (back_link_tap, cal_tomorrow_tap:wall)", c.get("back_link_tap", 0) >= (1 if can_share else 0) and c.get("cal_tomorrow_tap:wall", 0) >= 1, {k: c.get(k) for k in ("back_link_tap", "cal_tomorrow_tap:wall", "cal_at:morning")})
@@ -341,7 +338,6 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     sign_up(f, report, wire, email)
     f.run("(await import('/js/router.js')).navigate('/learn/1-match')")
     f.wait(f"location.pathname === '/learn/1-match' && !document.querySelector('[data-needs-account]') && !!{VIEW}?.entry", timeout=30, what="lesson 2 open for the new member")
-    dismiss_title(f)
     f.wait("(async () => { await (await import('/js/stores/learning.js')).syncLearning(); return true; })()", timeout=30, what="the learning synced")
     theirs = f.js("(async () => { const { api } = await import('/js/api.js'); const d = (await api.account.learning.show()).data; return { lessons: Object.keys(d.progress?.lessons ?? {}), home: d.progress?.home ?? null, epoch: d.epoch ?? null }; })()")
     here = f.js(f"Object.keys({LEARNING}.learning.progress.lessons ?? {{}})")
@@ -371,23 +367,17 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     ask = f.js("document.querySelector('[data-wrap-keep]')?.dataset.ask ?? null")
     cal = f.js("document.querySelector('[data-wrap-calendar]')?.textContent.trim() ?? null")
     report.add("lesson 3's end (day 1, signed in): the session wrap", f.js("!!document.querySelector('[data-session-wrap]')"), f.js("document.querySelector('[data-session-wrap]')?.innerText.replace(/\\s+/g, ' ')"))
-    # Add tomorrow to my calendar (Hillel, 2026-11-29: it replaced the push nudge, and works on every device).
-    report.add("wrap: Add tomorrow to my calendar", cal == t(f, "courses.wall.calendar"), {"ask": ask, "button": cal})
+    # Tomorrow went in the calendar at the wall, so the wrap doesn't ask for it again the same day (js/next-up.js calendarAddedToday).
+    report.add("wrap: the calendar, added at the wall today, isn't asked for again", cal is None and ask != "calendar", {"ask": ask, "button": cal})
     f.run("document.querySelector('[data-session-wrap]')?.scrollIntoView({ block: 'center' })")
     f.shot("lesson3-wrap")
-    if cal:
-        f.run(CATCH)
-        f.wait("window.__ics", what="the calendar entry")
-        ics = f.js("window.__ics")
-        report.add("wrap: the entry is tomorrow's and holds the next lesson's link", "BEGIN:VEVENT" in ics and "DTSTART:" in ics and "/learn/" in ics and "ref=back-calendar" in ics, ics[:400])
-        report.add("wrap: the ask is answered", f.js("!document.querySelector('[data-wrap-calendar]')"), None)
     c = counts_since(mark)
     steps["4 lessons 2-3"] = c
     want = ["fl_s:1-match", "fl_d:1-match", "fl_s:1-high-low", "fl_d:1-high-low", "fs_r:1-match.0", "fs_r:1-high-low.0"]
     both = {k: steps["3 sign-up"].get(k, 0) + c.get(k, 0) for k in set(steps["3 sign-up"]) | set(c)}  # lesson 2 starts as it opens after sign-up
     report.add("lessons 2 and 3 counted (fl_s, fs_r, fl_d; lesson 2's start counted as it opened after sign-up)", all(k in both for k in want), {"want": want, "seen": both})
     report.add("unit 1 not counted done at lesson 3 (f_unit1, unit_done)", not any(k in c for k in ("f_unit1", "unit_done")), {k: c.get(k) for k in ("f_unit1", "unit_done")})
-    report.add("wrap's ask counted shown and tapped (cal_tomorrow_shown, cal_tomorrow_tap)", ("cal_tomorrow_shown" in c and "cal_tomorrow_tap" in c) if cal else None, {k: v for k, v in c.items() if k.startswith(("ask_", "cal_"))})
+    report.add("wrap: no calendar ask counted (cal_tomorrow_shown)", "cal_tomorrow_shown" not in c, {k: v for k, v in c.items() if k.startswith(("ask_", "cal_"))})
 
     # ---- 5. A day later: coming back -----------------------------------------------------------------------------------
     mark = wire.next_mark()
@@ -404,7 +394,11 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     c = counts_since(mark)
     steps["5 day later"] = c
     br = {k: v for k, v in c.items() if k.startswith("br:")}
-    report.add("a day later: app_day, back_d1, back_w1", all(k in c for k in ("app_day", "back_d1", "back_w1")), {k: c.get(k) for k in ("app_day", "back_d1", "back_w1", "back_d7")})
+    # Signed in, the server counts the return (back_d1, back_w1; js/usage.js countReturn): the page tells it, and sends neither itself.
+    told = [f"{verb} {url}" for verb, url in wire.urls.values() if verb == "POST" and url.endswith("/api/account/back")]
+    refused = [x for x in wire.failed if x.endswith("/api/account/back")]
+    report.add("a day later: app_day, and the account told of the return", all(k in c for k in ("app_day", "f_day2", "f_week1", "back_via:direct")) and len(told) == 1 and not refused,
+               {"told": told, "refused": refused, **{k: c.get(k) for k in ("app_day", "f_day2", "f_week1", "back_via:direct")}})
     tried = f.js("JSON.parse(localStorage.getItem('stackapella.tried') || 'null')")
     report.add("a day later: br:<n> once (the tried set filled in)", len(br) == 1 and sum(br.values()) == 1, {"br": br, "tried": tried, "tried_before": breadth_before})
     f.shot("home-day2")
@@ -416,11 +410,8 @@ def _journey(f, report, wire, email, serious, counts_since, steps):
     f.run("localStorage.removeItem('stackapella.unitSong.counted')")
     f.run("(await import('/js/router.js')).navigate('/learn/1-challenge')")
     lesson_open(f, "1-challenge")
-    if f.skin == "game":
-        f.run("(await import('/js/game/effects.js')).effects.celebrations = false")
     walk_steps(f, "1-challenge")
     finish_scored(f)
-    dismiss_title(f)
     try:
         f.wait("document.querySelector('[data-unit-song][data-place=u1]')", timeout=15, what="unit 1's song at its end")
         card = True

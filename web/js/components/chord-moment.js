@@ -15,7 +15,6 @@ import { trackFrame } from '../pitchtrack.js';
 import { renderPart } from '../synth.js';
 import { grandChordOn, grandLanes, grandMix } from '../grand-chord.js';
 import { count } from '../usage.js';
-import { GameOnly } from '../skin.js';
 import { Icon } from './icon.js';
 import { Panel } from './lesson-ui.js';
 
@@ -208,7 +207,7 @@ export function guidesAround(note, seconds, sampleRate) {
 }
 
 export const LiveChord = {
-    components: { Icon, ChordMoment, GameOnly, Panel },
+    components: { Icon, ChordMoment, Panel },
     // `clip`: the held note kept in memory, for the chord played back first, and again where the mic can't open.
     // `quiet`: as ChordMoment's: our host's line beside it started, so the chord stops (and stops listening).
     props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null }, quiet: { type: Number, default: 0 } },
@@ -244,7 +243,6 @@ export const LiveChord = {
                 <p class="mt-4 text-cream" role="status" data-chord-line>{{ t('chordMoment.liveLine') }}</p>
                 <p v-if="tries.length" class="mt-1 text-muted tabular-nums" data-chord-figure>{{ figure }}</p>
                 <!-- Game mode: the figure as the power bar the week's chord again fills (its own look, input.css). -->
-                <GameOnly><div v-if="tries.length" class="mt-2 h-2.5 overflow-hidden rounded-full bg-raised" aria-hidden="true" data-chord-again-bar><span class="block h-full rounded-full bg-cream/80" :style="{ width: (tries.at(-1) / CHORD_SECONDS) * 100 + '%' }"></span></div></GameOnly>
                 <!-- Once more, by itself (the coming back plan's change 3): the second chord is where the buzz is heard. -->
                 <button v-if="tries.length === 1" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" data-chord-once-more @click="onceMore">{{ t('chordMoment.onceMore') }}</button>
             </template>

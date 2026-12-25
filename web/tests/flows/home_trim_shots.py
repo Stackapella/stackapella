@@ -3,7 +3,7 @@ Home (2026-10-30: "it feels like we're throwing a lot at the user"): mid-course,
 their own and a Plus course begun, in each skin, at phone and desktop. Written to OUT as
 home-<label>-<size>-<skin>.png; LABEL=before or after.
 
-    OUT=~/Code/shots-review/home-trim LABEL=before FLOW_SKINS=game,serious PORT=8410 tool/flows.sh home_trim_shots
+    OUT=~/Code/shots-review/home-trim LABEL=before PORT=8410 tool/flows.sh home_trim_shots
 """
 import base64
 import os
@@ -45,8 +45,8 @@ def journey(f):
     f.go(HOME, "document.querySelector('#lead-title') && document.querySelector('[data-new-song]')")
     f.wait("document.querySelector('[data-home-courses]')", timeout=20, what="the courses")
     time.sleep(1.5)
-    whole_page(f, OUT / f"home-{LABEL}-{f.size}-{f.skin}.png")
-    print(f"     shot {OUT / f'home-{LABEL}-{f.size}-{f.skin}.png'}")
+    whole_page(f, OUT / f"home-{LABEL}-{f.size}.png")
+    print(f"     shot {OUT / f'home-{LABEL}-{f.size}.png'}")
     clear_projects(f)
 
 

@@ -1,7 +1,6 @@
 """Every free tool remembers its settings on this device (Hillel: "make sure all of the tools remember the settings locally";
 js/public/tool-prefs.js): on each tool's demo page a setting is changed, the page reloaded, and the setting is still there,
-saved under stackapella.tools.<slug> as { v, updatedAt, settings }. A tool joins by adding a row to TOOLS. Both skins
-(FLOW_SKINS=game,serious)."""
+saved under stackapella.tools.<slug> as { v, updatedAt, settings }. A tool joins by adding a row to TOOLS."""
 import json
 import sys
 from pathlib import Path

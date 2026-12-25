@@ -1,30 +1,25 @@
 // Language and appearance (js/public/look-menu.js): one pill whose menu holds the languages and Light, Dark or Auto;
-// each skin's own light or dark through theme-boot's choose(), the menu open while the look changes, the arrows, Tab
+// light or dark through theme-boot's choose(), the menu open while the look changes, the arrows, Tab
 // kept inside, Escape back to the pill, and the pill's name saying the current values.
-import { currentMode, lookLabel, modeChange, mountLookMenus } from '/js/public/look-menu.js';
+import { currentMode, lookLabel, mountLookMenus } from '/js/public/look-menu.js';
 import { assert, test } from './harness.js';
 
 const same = (actual, expected, what = '') => assert(actual === expected, `${what ? what + ': ' : ''}expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
 const key = (el, k, shiftKey = false) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true }));
 
-test('look menu: each skin keeps its own light or dark, Auto is the device, and the name says the values', () => {
-    const root = document.createElement('div');
-    root.dataset.skin = 'serious';
-    same(currentMode({ chosen: () => ({}) }, root), 'system', 'calm is Auto until chosen');
-    same(currentMode({ chosen: () => ({ mode: 'light', gameMode: 'dark' }) }, root), 'light', 'calm reads mode');
-    same(currentMode({ chosen: () => ({ mode: 'system' }) }, root), 'system', 'Auto');
-    same(JSON.stringify(modeChange('system', root)), '{"mode":"system"}');
-    root.dataset.skin = 'game';
-    same(currentMode({ chosen: () => ({ mode: 'light', gameMode: null }) }, root), 'dark', 'game mode is dark until chosen');
-    same(JSON.stringify(modeChange('light', root)), '{"gameMode":"light"}', 'game mode keeps its own');
+test('look menu: Auto is the device, and the name says the values', () => {
+    same(currentMode({ chosen: () => ({}) }), 'system', 'Auto until chosen');
+    same(currentMode({ chosen: () => ({ skin: 'game', gameMode: 'dark' }) }), 'system', 'an old game mode is no choice');
+    same(currentMode({ chosen: () => ({ mode: 'light', gameMode: 'dark' }) }), 'light', 'its own mode');
+    same(currentMode({ chosen: () => ({ mode: 'system' }) }), 'system', 'Auto');
     same(lookLabel('Language and appearance', ['English', 'Dark']), 'Language and appearance: English, Dark');
     same(lookLabel('Language and appearance', ['', 'Auto']), 'Language and appearance: Auto', 'one language: the look alone');
 });
 
 test('look menu: opens on the current choice, arrows and Tab stay inside, a look keeps it open, Escape gives focus back', async () => {
     const html = document.documentElement;
-    const before = { theme: html.dataset.theme, skin: html.dataset.skin };
+    const before = { theme: html.dataset.theme };
     const real = window.stackapellaTheme;
     let choice = { mode: 'dark' };
     const calls = [];
@@ -35,7 +30,6 @@ test('look menu: opens on the current choice, arrows and Tab stay inside, a look
         <div><button type="button" data-look-mode="light">Light</button><button type="button" data-look-mode="dark">Dark</button><button type="button" data-look-mode="system">Auto</button></div></div></details>`;
     document.body.append(box);
     try {
-        html.dataset.skin = 'serious';
         const [menu] = mountLookMenus(box);
         const details = box.querySelector('details');
         const pill = box.querySelector('summary');
@@ -58,13 +52,12 @@ test('look menu: opens on the current choice, arrows and Tab stay inside, a look
         same(document.activeElement, auto, 'Shift+Tab wraps back');
         auto.click();
         await frame();
-        same(JSON.stringify(calls), '[{"mode":"system"}]', 'calm: mode');
+        same(JSON.stringify(calls), '[{"mode":"system"}]', 'its mode');
         assert(details.open, 'stays open while the look changes');
         assert(auto.getAttribute('aria-pressed') === 'true' && dark.getAttribute('aria-pressed') === 'false', 'pressed follows');
         same(pill.getAttribute('aria-label'), 'Language and appearance: English, Auto');
-        html.dataset.skin = 'game';
         light.click();
-        same(JSON.stringify(calls[1]), '{"gameMode":"light"}', 'game mode: its own');
+        same(JSON.stringify(calls[1]), '{"mode":"light"}', 'and light');
         key(light, 'Escape');
         await frame();
         assert(!details.open && document.activeElement === pill, 'Escape closes it and focus goes back');
@@ -79,7 +72,5 @@ test('look menu: opens on the current choice, arrows and Tab stay inside, a look
         box.remove();
         window.stackapellaTheme = real;
         html.dataset.theme = before.theme;
-        if (before.skin === undefined) delete html.dataset.skin;
-        else html.dataset.skin = before.skin;
     }
 });

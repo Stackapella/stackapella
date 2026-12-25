@@ -13,7 +13,7 @@ use App\Support\Templates\SongVersions;
 use Carbon\CarbonImmutable;
 
 /**
- * Game mode's daily challenge (Hillel: "i love the game ideas, go go go"): one song part a day, the
+ * Today's song and its board (Hillel: "i love the game ideas, go go go"): one song part a day, the
  * same for everyone, picked from the date in UTC. The pool is every part of the official songs that
  * are reviewed, free and current, sorted by song then part; the day's is the one at fnv1a32 of
  * "YYYY-MM-DD" modulo the pool's size, so anyone (the app, a test) can work it out. From 1 to 26 December the pool is

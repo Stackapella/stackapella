@@ -84,7 +84,7 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
  * @property string|null $billing_notice
  * @property Carbon|null $billing_notice_at
  * @property list<string>|null $editable_project_ids
- * @property array{mode: string, colour: string|null, accent?: string|null, customAccent?: string|null, skin?: string}|null $appearance
+ * @property array{mode: string, colour: string|null, accent?: string|null, customAccent?: string|null, skin?: string, rewards?: bool|null}|null $appearance
  * @property array<string, string>|null $tried each feature tried (config counts.features) and the day it was first used
  * @property Carbon|null $first_day the account's first day (its earliest device's), what a signed-in return counts from
  * @property Carbon|null $back_on the last day a return was counted for the account (one day, never a list)
@@ -122,10 +122,10 @@ final class User extends Authenticatable implements PasskeyUser
     public const APPEARANCE_ACCENTS = ['coral', 'amber', 'green', 'teal', 'sky', 'indigo', 'violet', 'rose', 'custom'];
 
     /** Until a colour or accent is picked it's null: the mode's own (Stage in dark, Warm in light). */
-    /** Game or serious (Hillel: "The entire system should work in either game mode or serious mode"; docs/skins-plan.md). */
+    /** One look since 2026-12-24 (docs/one-look-plan.md): still taken and answered for an older app; nothing reads it. */
     public const APPEARANCE_SKINS = ['game', 'serious'];
 
-    public const APPEARANCE_DEFAULT = ['mode' => 'system', 'colour' => null, 'accent' => null, 'customAccent' => null, 'skin' => 'serious'];
+    public const APPEARANCE_DEFAULT = ['mode' => 'system', 'colour' => null, 'accent' => null, 'customAccent' => null, 'skin' => 'serious', 'rewards' => null];
 
     use Billable;
 

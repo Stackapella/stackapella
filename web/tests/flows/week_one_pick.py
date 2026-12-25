@@ -22,8 +22,8 @@ def t(f, key, values=None):
     return f.js(f"{I18N}.t({json.dumps(key)}, {json.dumps(values or {})})")
 
 
-def sk(f, serious, game, values=None):
-    return t(f, game if f.js("document.documentElement.dataset.skin") == "game" else serious, values)
+def sk(f, serious, _=None, values=None):
+    return t(f, serious, values)
 
 
 def local_day(offset):
@@ -73,8 +73,7 @@ def journey(f):
     # It's the course card's own lesson: one way in (the UX expert), the card's main button, carrying on from the step.
     assert not f.js("!!document.querySelector('[data-today-resume]')"), "the line's Carry on beside the card's button"
     f.wait("document.querySelector('[data-lead] [data-resume]')", what="the card's button carrying on")
-    if f.js("document.documentElement.dataset.skin") != "game":
-        assert f.js("document.querySelector('[data-lead] [data-resume]').textContent.trim()") == t(f, "home.today.resumeMain")
+    assert f.js("document.querySelector('[data-lead] [data-resume]').textContent.trim()") == t(f, "home.today.resumeMain")
     f.shot("resume")
     f.run("document.querySelector('[data-lead] [data-resume]').click()")
     f.wait(f"location.pathname === '/learn/{STOPPED}'", what="the lesson")

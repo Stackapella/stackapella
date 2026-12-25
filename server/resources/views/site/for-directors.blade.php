@@ -23,8 +23,6 @@
         <section class="s-wrap s-aud-head" aria-labelledby="page-h">
                 <div>
                     <x-site.crumbs :trail="[[__('pages.site.who_crumb'), '/for'], [$page['name']]]" :ld="true" />
-                    {{-- Game mode's kicker (Hillel's 90s design): a choir group is two players' co-op. --}}
-                    <p class="s-kick s-skin-g">{{ __('site.game.co_op_kick') }}</p>
                     <h1 id="page-h" class="s-aud-kick">{{ __('site.for_directors.h1') }}</h1>
                     <p class="s-aud-h1">{{ $plain }} <em>{{ $accent }}</em></p>
                     <p class="s-lede">{{ __('site.for_directors.lead') }}</p>

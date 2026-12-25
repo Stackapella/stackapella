@@ -4,7 +4,7 @@ first week. It opens the song's course (the Plus course page, every part's unit 
 and a lesson's steps play the song's own lines, loaded with the song. A member who isn't staff opens
 it too. With OUT=<dir> it shoots the sheet, the course page and two lessons:
 
-    OUT=~/Code/shots-review/song-courses FLOW_SKINS=game,serious PORT=8431 tool/flows.sh course_song
+    OUT=~/Code/shots-review/song-courses PORT=8431 tool/flows.sh course_song
 """
 import re
 import sys
@@ -18,7 +18,7 @@ from plus_courses import picture, t  # noqa: E402
 STORE = "(await import('/js/stores/learning.js'))"
 ROUTER = "(await import('/js/router.js'))"
 WEEK_AGO = "Date.now() - 30 * 86400000"
-LANE = "document.querySelectorAll('[data-lane-note]').length > 3 && !document.querySelector('[data-song-step]') && !document.querySelector('[data-game-title]')"
+LANE = "document.querySelectorAll('[data-lane-note]').length > 3 && !document.querySelector('[data-song-step]')"
 
 
 def open_sheet(f):
@@ -30,9 +30,8 @@ def open_sheet(f):
 
 
 def no_star_words(f, where):
-    if f.js("document.documentElement.dataset.skin === 'serious'"):
-        text = f.js("document.querySelector('#app').innerText")
-        assert not re.search(r"\bstars?\b", text, re.I), f"serious mode: no star words on {where}"
+    text = f.js("document.querySelector('#app').innerText")
+    assert not re.search(r"\bstars?\b", text, re.I), f"star words on {where}"
 
 
 def journey(f):
@@ -64,16 +63,14 @@ def journey(f):
     f.no_sideways("the song's course page")
     # The open unit's seven lessons (the finish-line audit, 2026-11-13): no bubble over another, every name whole (on a
     # phone the path scrolls sideways instead), and the lesson card under it doesn't repeat Up next's Start lesson.
-    # Game mode draws the open unit as its stage map instead of the path.
-    if f.skin != "game":
-        path = f.js("""(() => {
-            const ol = document.querySelector('[data-lesson-path]');
-            const bubbles = [...ol.querySelectorAll('li > button')].map((b) => b.getBoundingClientRect());
-            const overlaps = bubbles.slice(1).filter((r, i) => r.left < bubbles[i].right - 0.5).length;
-            const cut = [...ol.querySelectorAll('li > span.line-clamp-2')].filter((s) => s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent);
-            return { lessons: bubbles.length, overlaps, cut, scrolls: ol.scrollWidth > ol.clientWidth };
-        })()""")
-        assert path["lessons"] >= 6 and not path["overlaps"] and not path["cut"], f"the lesson path: {path}"
+    path = f.js("""(() => {
+        const ol = document.querySelector('[data-lesson-path]');
+        const bubbles = [...ol.querySelectorAll('li > button')].map((b) => b.getBoundingClientRect());
+        const overlaps = bubbles.slice(1).filter((r, i) => r.left < bubbles[i].right - 0.5).length;
+        const cut = [...ol.querySelectorAll('li > span.line-clamp-2')].filter((s) => s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent);
+        return { lessons: bubbles.length, overlaps, cut, scrolls: ol.scrollWidth > ol.clientWidth };
+    })()""")
+    assert path["lessons"] >= 6 and not path["overlaps"] and not path["cut"], f"the lesson path: {path}"
     assert not f.js("document.querySelector('[data-picked-lesson] .btn-primary')"), "the lesson card repeats Up next's Start lesson"
     picture(f, "song-course-page")
 

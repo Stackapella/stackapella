@@ -56,7 +56,6 @@ export const FactCard = lazyPart(() => import('./fact-card.js').then((m) => m.Fa
 export const TomorrowCalendar = lazyPart(() => import('./tomorrow-calendar.js').then((m) => m.TomorrowCalendar));
 export const EarRounds = lazyPart(() => import('./ear-rounds.js').then((m) => m.EarRounds));
 export const InAppCard = lazyPart(() => import('./mic-help.js').then((m) => m.InAppCard));
-export const BossBar = lazyPart(() => boss().then((m) => m.BossBar));
 export const BossEnd = lazyPart(() => boss().then((m) => m.BossEnd));
 export const BossIntro = lazyPart(() => boss().then((m) => m.BossIntro));
 

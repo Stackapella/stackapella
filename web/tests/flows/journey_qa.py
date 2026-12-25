@@ -2,14 +2,13 @@
 landing's Start, lesson 1's mic moment and chord moment (a tone over loopback stands in for the
 voice), lessons 2 and 3 sung for real with Hear it together, the first session's wrap and its asks,
 Home, a library song (its sheet, Play, Start, the chooser, Sing, a take, Just recorded), the studio,
-Share as a guest, signing up, Share signed in, Settings with Game mode and its switches, and the
+Share as a guest, signing up, Share signed in, Settings with Stars and badges off and on, and the
 next day's Home. Each screen is shot and checked for sideways scroll, raw translation keys,
-"undefined" or "NaN", page errors, a step that takes long, and (in the serious skin) star, XP,
-combo or streak words. It records what it finds in $QA_OUT (one JSON file per run) instead of
-stopping at the first, and shoots to $QA_SHOTS. Each size and skin runs in its own theme, so the
-four runs cover every pair of skin, size and theme:
+"undefined" or "NaN", page errors, a step that takes long, and any of the arcade's
+words. It records what it finds in $QA_OUT (one JSON file per run) instead of
+stopping at the first, and shoots to $QA_SHOTS. Each size runs in its own theme:
 
-    FLOW_SKINS=game,serious QA_OUT=/tmp/jq QA_SHOTS=~/Code/shots-review/launch-qa-journey PORT=8300 tool/flows.sh journey_qa
+    QA_OUT=/tmp/jq QA_SHOTS=~/Code/shots-review/launch-qa-journey PORT=8300 tool/flows.sh journey_qa
 
 A QA pass, not a test (it records rather than fails): without QA_SHOTS it skips, so the landing
 gate doesn't run it.
@@ -31,21 +30,18 @@ STORE = "(await import('/js/stores/learning.js'))"
 SESSION = "(await import('/js/stores/session.js'))"
 ROUTER = "(await import('/js/router.js'))"
 SHOTS = Path(os.environ.get("QA_SHOTS", str(Path(__file__).parent / "shots" / "journey"))).expanduser()
-# Each run's theme: every pair of skin, size and theme is covered once.
-THEMES = {("phone", "game"): "light", ("phone", "serious"): "dark", ("desktop", "serious"): "light", ("desktop", "game"): "dark"}
+# Each size's theme (QA_LOOK=light or dark for the other).
+THEMES = {"phone": "dark", "desktop": "light"}
 SLOW = 4.0  # seconds a screen may take to be ready before it's noted as slow
 BEAT = 60 / 72
 
 CHECK = r"""(() => {
-    // The Game mode switch's own hint names what game mode adds (XP, stars): that's no skin leak.
-    const hints = [...document.querySelectorAll('[data-game-toggle] .gt-hint')]; hints.forEach((e) => (e.style.display = 'none'));
     const text = document.body.innerText;
-    hints.forEach((e) => (e.style.display = ''));
     const raw = (text.match(/\b(course|courses|results|wrap|home|sing|studio|share|settings|auth|install|chordMoment|micCheck|library|template|together|appearance|game|report|reminders|boards|plus|choose|exercise|headphones|timing|parts)\.[a-z][A-Za-z]+(\.[A-Za-z]+)*\b/g) || []).filter((k) => !/\.(com|json|js|md|app)$/.test(k));
     const odd = (text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\{[a-z]+\}/g) || []);
-    const stars = (text.match(/\b\d+\s*stars?\b|\bstars?\b|★|\bXP\b|\bcombo\b|\bstreak\b/gi) || []);
+    const arcade = (text.match(/\bgame mode\b|\barcade\b|\bpress start\b|\bhigh scores?\b|\bcombo\b|\bboss\b|\bLV \d/gi) || []);
     const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-    return JSON.stringify({ raw: [...new Set(raw)].slice(0, 3), odd: [...new Set(odd)], stars: [...new Set(stars)].slice(0, 4), over });
+    return JSON.stringify({ raw: [...new Set(raw)].slice(0, 3), odd: [...new Set(odd)], arcade: [...new Set(arcade)].slice(0, 4), over });
 })()"""
 
 
@@ -62,8 +58,8 @@ class Journey:
         self.f = f
         self.found = []
         self.times = []
-        # QA_LOOK=light|dark: one theme for every run (the UI guide lays the skins side by side).
-        self.look = os.environ.get("QA_LOOK") or THEMES.get((f.size, f.skin), "light")
+        # QA_LOOK=light|dark: one theme for every run.
+        self.look = os.environ.get("QA_LOOK") or THEMES.get(f.size, "light")
         self.n = 0
         self.seen_errors = 0
 
@@ -85,8 +81,8 @@ class Journey:
             self.note(where, f"raw words on screen: {seen['raw']}")
         if seen["odd"]:
             self.note(where, f"shows {seen['odd']}")
-        if f.js("document.documentElement.dataset.skin") == "serious" and seen["stars"]:
-            self.note(where, f"serious skin shows game words: {seen['stars']}")
+        if seen["arcade"] and "arcade look has retired" not in f.js("document.body.innerText"):
+            self.note(where, f"the arcade's words: {seen['arcade']}")
         errors = [e for e in f.chrome.errors[self.seen_errors:] if "favicon" not in e and not any(x in e for x in f.expected_errors)]
         self.seen_errors = len(f.chrome.errors)
         for e in errors[:3]:
@@ -95,7 +91,7 @@ class Journey:
             SHOTS.mkdir(parents=True, exist_ok=True)
             self.n += 1
             time.sleep(0.4)
-            f.chrome.screenshot(str(SHOTS / f"{self.n:02d}-{label}-{f.size}-{f.skin}-{self.look}.png"))
+            f.chrome.screenshot(str(SHOTS / f"{self.n:02d}-{label}-{f.size}-{self.look}.png"))
 
     def ready(self, where, condition, timeout=20, slow=SLOW):
         """Waits for `condition`, noting it if it's slow; False (and noted) if it never comes."""
@@ -123,7 +119,7 @@ class Journey:
         out = os.environ.get("QA_OUT")
         if out:
             Path(out).mkdir(parents=True, exist_ok=True)
-            (Path(out) / f"{self.f.size}-{self.f.skin}-{self.look}.json").write_text(json.dumps({"found": self.found, "times": self.times}, indent=1))
+            (Path(out) / f"{self.f.size}-{self.look}.json").write_text(json.dumps({"found": self.found, "times": self.times}, indent=1))
 
 
 MIC_PROMPT = """(() => {
@@ -255,7 +251,7 @@ def journey(f):
         if q("lesson 2's end", "document.querySelector('[data-lesson-end]')"):
             time.sleep(1.4)
             j.look_at("lesson 2's end", "l2-end")
-            share = t(f, "boards.challenge.button") if f.skin == "game" else t(f, "results.share.result")
+            share = t(f, "results.share.result")
             if f.js(f"!document.body.innerText.includes({share!r})"):
                 j.note("lesson 2's end", f"no {share!r} on a starred lesson end")
 
@@ -316,8 +312,7 @@ def journey(f):
         time.sleep(1.0)
         if f.js(f"document.body.innerText.includes({I18N}.t('sing.chooser.yourPart'))"):
             j.look_at("the part picker", "part-picker")
-            # Serious lists the parts as cards; game mode's character select chooses on a portrait's tap.
-            f.run("document.querySelector('main .card-interactive, main [data-part], main [data-game-select] [data-slot]')?.click()")
+            f.run("document.querySelector('main .card-interactive, main [data-part]')?.click()")
         if not q("Sing's coach", "document.querySelector('[data-coach]')"):
             return
         j.look_at("Sing's coach", "coach")
@@ -348,7 +343,7 @@ def journey(f):
         f.press("Escape")
         if not q("Just recorded", "document.querySelector('[data-take-review]')"):
             return
-        q("How it went", f"document.body.innerText.includes({I18N}.t('report.unheard')) || document.body.innerText.includes({I18N}.t('report.unheardSerious')) || document.querySelector('[data-take-review] svg[role=img]')", timeout=30)
+        q("How it went", f"document.body.innerText.includes({I18N}.t('report.unheardSerious')) || document.querySelector('[data-take-review] svg[role=img]')", timeout=30)
         j.look_at("Just recorded", "just-recorded")
         f.js(f"{AUDIO}.engine.setLoopback(false)")
         f.click_t("sing.openStudio")
@@ -420,30 +415,18 @@ def journey(f):
 
     def settings():
         f.run(f"{ROUTER}.navigate('/settings')")
-        if not q("Settings", "document.querySelector('#game-heading, [data-restart]')"):
+        if not q("Settings", "document.querySelector('[data-restart]')"):
             return
         j.look_at("Settings", "settings")
-        f.run("document.getElementById('game')?.scrollIntoView()")
-        j.look_at("Settings' Game mode", "settings-game")
-        rows = f.js("document.querySelectorAll('[data-game-effect]').length")
-        if f.skin == "game" and rows == 0:
-            j.note("Settings' Game mode", "no element switches in game mode")
-        if f.skin == "serious" and rows:
-            j.note("Settings' Game mode", f"{rows} game switches in serious mode")
-        # Game mode's toggle: the other skin, then back.
-        before = f.js("document.documentElement.dataset.skin")
-        toggle = "document.querySelector('#game [role=switch], #game-heading ~ * [role=switch]')"
-        if not f.js(f"!!{toggle}"):
-            j.note("Settings' Game mode", "no Game mode switch found")
+        # Stars and badges, off and on again.
+        switch = "document.querySelector('[data-settings-rewards] [role=switch]')"
+        if not q("Stars and badges", switch):
             return
-        f.run(f"{toggle}.click()")
-        if q("Game mode switched", f"document.documentElement.dataset.skin !== {json.dumps(before)}", timeout=6):
-            time.sleep(0.8)
-            j.look_at("Settings, the other skin", "settings-other-skin")
-            f.run(f"{toggle}.click()")
-            q("Game mode switched back", f"document.documentElement.dataset.skin === {json.dumps(before)}", timeout=6)
-            # The quick off and on must leave the run's own skin, after a full load too (fixed in
-            # 2193bbb4: the account took an older look over the device's newer choice).
+        f.run(f"{switch}.click()")
+        if q("Stars and badges off", f"{switch}.getAttribute('aria-checked') === 'false'", timeout=6):
+            j.look_at("Settings, stars and badges off", "settings-rewards-off")
+            f.run(f"{switch}.click()")
+            q("Stars and badges on again", f"{switch}.getAttribute('aria-checked') === 'true'", timeout=6)
 
     def day_two():
         # The next day: the device arrived and sang yesterday.
@@ -502,7 +485,7 @@ def journey(f):
         print(f"     {name}")
         j.stage(name, fn)
         j.save()
-    print(f"     {len(j.found)} findings ({f.size}, {f.skin}, {j.look})")
+    print(f"     {len(j.found)} findings ({f.size}, {j.look})")
     f.chrome.errors.clear()
 
 

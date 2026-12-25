@@ -96,7 +96,7 @@ if (preg_match($serverPaths, $path) === 1) {
         $to = (string) ($_GET['to'] ?? '/');
         header('Content-Type: text/html; charset=utf-8');
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stackapella</title>'
-            .'<meta name="game-css" content="/css/site-game.css"><script src="/js/theme-boot.js"></script><link rel="stylesheet" href="/css/site.css"><script src="/js/game-css.js"></script></head>'
+            .'<script src="/js/theme-boot.js"></script><link rel="stylesheet" href="/css/site.css"></head>'
             .'<body class="min-h-dvh bg-ink font-sans text-cream antialiased"><main class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-16">'
             .'<section class="card space-y-4 p-6 md:p-8" data-moving data-app-url="'.htmlspecialchars($to).'" aria-live="polite"></section></main>'
             .'<script type="module" src="/js/public/moving.js"></script></body></html>';

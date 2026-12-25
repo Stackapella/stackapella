@@ -3,7 +3,7 @@
 down and together, pure at 5:4 (386.3 cents, 13.7 narrower than a piano's 400), and moves its root a semitone (to D♭, spelled as theory books do); the
 dominant seventh's card plays its four notes together and one at a time, its seventh 31.2 cents lower when pure;
 the tenor's card shades C3 to A4, plays its ends and the notes between, and links to the range test. Nothing spills
-sideways at 320 px. Both skins (FLOW_SKINS=game,serious)."""
+sideways at 320 px."""
 import sys
 from pathlib import Path
 

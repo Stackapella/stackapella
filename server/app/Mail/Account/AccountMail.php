@@ -222,7 +222,7 @@ abstract class AccountMail extends Mailable implements ShouldBeEncrypted, Should
     public function content(): Content
     {
         $name = $this->name();
-        $palette = EmailSkin::paletteFor($this->recipient(), $this->skin, $this->accent);
+        $palette = EmailSkin::paletteFor($this->recipient(), $this->accent);
         $skin = $palette['skin'];
 
         return new Content(view: 'emails.action', text: 'emails.action-text', with: [

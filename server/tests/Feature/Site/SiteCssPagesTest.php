@@ -90,7 +90,7 @@ final class SiteCssPagesTest extends TestCase
             foreach ($classes as $class) {
                 $this->assertStringContainsString("class=\"{$class}", $html, $path);
             }
-            $this->assertSame(["/site-css/{$family}.css?v={$this->version}", "/site-css/{$family}-game.css?v={$this->version}"], $this->linked($html), $path);
+            $this->assertSame(["/site-css/{$family}.css?v={$this->version}", null], $this->linked($html), $path);
         }
     }
 
@@ -120,7 +120,7 @@ final class SiteCssPagesTest extends TestCase
                 // The home page is its own document with its own sheets (App\Support\Site\HomeCss): no family's.
                 if (in_array($page, ['/', '/es'], true)) {
                     preg_match_all('#/site-css/([a-z-]+)\.css\?v=[0-9a-f]{12}"#', $html, $sheets);
-                    $this->assertSame(['home', 'toggle'], $sheets[1], $page);
+                    $this->assertSame(['home', 'look'], $sheets[1], $page);
                     $this->assertSame(2, substr_count($html, '/site-css/'), $page);
 
                     continue;
@@ -136,7 +136,7 @@ final class SiteCssPagesTest extends TestCase
                 }
 
                 $this->assertSame("/site-css/{$family}.css?v={$this->version}", $sheet, "{$page}: its family's sheet");
-                $this->assertSame("/site-css/{$family}-game.css?v={$this->version}", $game, "{$page}: its family's game sheet");
+                $this->assertNull($game, "{$page}: a sheet of the arcade's");
                 $checked++;
             }
         }

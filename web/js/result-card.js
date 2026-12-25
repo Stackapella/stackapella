@@ -230,11 +230,6 @@ export async function drawResultCard({ size = 'post', words, result, color }) {
     else fitText(g, words.stats, width / 2, y, { size: 44, weight: 600, max: width - pad * 2, color: colors.cream, align: 'center' });
     y += 58;
     fitText(g, words.lesson, width / 2, y, { size: 34, weight: 500, max: width - pad * 2, color: colors.muted, align: 'center' });
-    // A streak milestone that day (7, 30, 100 days): one more line, not one more invitation (js/share-moment.js).
-    if (words.streak) {
-        y += 50;
-        fitText(g, words.streak, width / 2, y, { size: 34, weight: 700, max: width - pad * 2, color: colors.yellow, align: 'center' });
-    }
     if (words.by) {
         y += 50;
         fitText(g, words.by, width / 2, y, { size: 34, weight: 700, max: width - pad * 2, color: colors.cream, align: 'center' });

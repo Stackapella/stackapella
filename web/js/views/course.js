@@ -1,4 +1,4 @@
-// The whole course at /learn (the Learn hub): what's next, the week and the level, then every unit
+// The whole course at /learn (the Learn hub): what's next, the week, then every unit
 // and its lessons. The home's course card is the way in (components/home.js); this is the map behind it.
 
 import { localized, t, tk } from '../i18n.js';
@@ -15,7 +15,6 @@ import { Icon } from '../components/icon.js';
 import { AppScreen } from '../components/page.js';
 import { arrivedToday, askShown } from '../funnel.js';
 import { SessionWrap } from '../components/session-wrap.js';
-import { game } from '../skin.js';
 import { workoutToday } from '../components/home.js';
 
 const VOICES = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
@@ -32,7 +31,7 @@ const XP_A_LESSON = 25; // a lesson's XP at three stars: "about two lessons" to 
  */
 export const CourseView = {
     components: { AppScreen, CourseMap, Icon, MoreCourses, SessionWrap, WhatsNext },
-    setup: () => ({ inFirstWeek, learning, localized, GOALS, DAY_LETTERS, account, lessonMinutes, XP_A_LESSON, game }),
+    setup: () => ({ inFirstWeek, learning, localized, GOALS, DAY_LETTERS, account, lessonMinutes }),
     computed: {
         /** Today's workout's length, as Home says it. */
         workoutMinutes: () => workoutToday().minutes,
@@ -88,12 +87,11 @@ export const CourseView = {
             <div v-if="learning.loaded && learning.course" class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <section v-if="next" class="card min-w-0 p-6" :aria-label="t('course.hub.upNext')">
                     <p class="t-section tabular-nums">{{ t('course.hub.upNextUnit', { number: unitNumber }) }}</p>
-                    <!-- A long word in game mode's pixel face at 32 px is wider than a 320 px phone's card: it hyphenates, never runs off. -->
                     <h2 class="t-title mt-1 break-words text-cream" translate="no">{{ localized(next.lesson.title) }}</h2>
                     <p v-if="line" class="mt-1 max-w-md text-muted" translate="no">{{ localized(line) }}</p>
                     <div class="mt-5 flex flex-wrap items-center gap-4">
                         <button type="button" class="btn-primary btn-lg" @click="navigate('/learn/' + next.lesson.id)"><Icon name="play" :size="16" /> {{ t('course.startLesson') }}</button>
-                        <span class="tabular-nums text-sm text-muted">{{ game() ? t('course.hub.meta', { minutes: lessonMinutes(next.lesson) }) : t('course.aboutMin', { minutes: lessonMinutes(next.lesson) }) }}</span>
+                        <span class="tabular-nums text-sm text-muted">{{ t('course.aboutMin', { minutes: lessonMinutes(next.lesson) }) }}</span>
                     </div>
                 </section>
                 <section class="card flex min-w-0 flex-col p-6" :aria-label="t('workout.title')">
@@ -109,7 +107,7 @@ export const CourseView = {
                     <div class="flex flex-wrap items-baseline justify-between gap-x-3"><h2 class="font-bold text-cream">{{ t('home.week.days') }}</h2><span class="text-sm text-muted">{{ t('course.hub.daysOf', { done: ring.done, goal: ring.goal }) }}</span></div>
                     <ol class="grid grid-cols-7 gap-1 sm:gap-2">
                         <li v-for="(d, i) in days" :key="d.day" class="flex flex-col items-center gap-1.5">
-                            <span class="grid size-8 place-items-center rounded-full sm:size-9" :class="d.done ? (game() ? 'gem' : 'bubble bubble-sm') : d.today ? 'border-2 border-cream' : d.future ? 'border border-dashed border-line' : 'border border-line'" :data-node="d.done ? 'done' : d.today ? 'now' : d.future ? 'next' : 'locked'" aria-hidden="true"><Icon v-if="d.done" name="check" :size="14" /></span>
+                            <span class="grid size-8 place-items-center rounded-full sm:size-9" :class="d.done ? 'bubble bubble-sm' : d.today ? 'border-2 border-cream' : d.future ? 'border border-dashed border-line' : 'border border-line'" :data-node="d.done ? 'done' : d.today ? 'now' : d.future ? 'next' : 'locked'" aria-hidden="true"><Icon v-if="d.done" name="check" :size="14" /></span>
                             <span class="text-[11px] font-semibold" :class="d.today ? 'text-cream' : 'text-muted'">{{ t(DAY_LETTERS[i]) }}</span>
                         </li>
                     </ol>
@@ -121,12 +119,6 @@ export const CourseView = {
                         <!-- A real button, so it reads as one (the finish-line audit: as a quiet ghost it looked like a label missing its control). -->
                         <button v-if="account.me" type="button" class="btn-secondary btn-sm" data-remind-days @click="navigate('/settings/reminders')">{{ t('reminders.ask') }}</button>
                     </div>
-                </div>
-                <!-- The level and its XP: game mode's (serious mode shows the week alone). -->
-                <div v-if="game()" class="space-y-2 md:border-s md:border-line md:ps-6">
-                    <p class="flex flex-wrap justify-between gap-x-3"><span class="font-bold text-cream">{{ t('course.levelName', { level: level.level, name: t(level.name) }) }}</span><span class="tabular-nums text-sm text-muted">{{ t('results.levelXp', { into: level.into, needed: level.needed }) }}</span></p>
-                    <div class="h-3 overflow-hidden rounded-full bg-raised" role="progressbar" :aria-valuenow="level.into" aria-valuemin="0" :aria-valuemax="level.needed" :aria-label="t('course.xpLabel', { xp: level.into, needed: level.needed })"><div class="h-full rounded-full bg-accent" :style="{ width: Math.max(4, Math.round((level.into / level.needed) * 100)) + '%' }"></div></div>
-                    <p class="text-sm text-muted">{{ t('course.hub.toLevel', { xp: toNext, level: level.level + 1, lessons: Math.max(1, Math.ceil(toNext / XP_A_LESSON)) }) }}</p>
                 </div>
             </section>
             <!-- Back to the course on day one after two lessons or more (onboarding step 5): the session's wrap here too. -->

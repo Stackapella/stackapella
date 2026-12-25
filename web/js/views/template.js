@@ -30,9 +30,9 @@ import { Icon } from '../components/icon.js';
 import { ShareIdea } from '../components/share-idea.js';
 import { toast } from '../components/ui.js';
 import { lazyComponent } from '../game/modules.js';
+import { rewards } from '../stores/appearance.js';
 
-const PartBoard = lazyComponent('boards', 'PartBoard'); // game mode's only: loaded with game mode
-import { game } from '../skin.js';
+const PartBoard = lazyComponent('boards', 'PartBoard'); // loaded once a leaderboard shows
 import { songTitle } from '../song-titles.js';
 import { PrivateNote, PrivatePlus, privateRefusal } from '../components/private-plus.js';
 import { isPlus } from '../stores/plan.js';
@@ -63,8 +63,8 @@ export const hasBoards = ({ own, grant, visibility, boards = null }) => (own ? v
 export const TemplateView = {
     components: { AccountWall, Field, Icon, AppScreen, PartBoard, ShareIdea, PrivateNote, PrivatePlus },
     props: { id: { type: String, required: true } },
-    data: () => ({ directed: null, template: null, grant: null, boards: null, missing: false, failed: false, plusNeeded: false, plusSheet: '', singers: 4, picked: null, player: null, playingPart: null, starting: false, changing: false, details: { description: '', words: '', tune: '' }, backingUp: false }),
-    setup: () => ({ ownChoirSongsOn, STATES, DIFFICULTY, account, signInTo, signUpFor, keyLabel, midiName, templatePartName, singerOptions, formatTime, goBack, paint, PART_COLORS, game, songTitle }),
+    data: () => ({ openBoard: null, directed: null, template: null, grant: null, boards: null, missing: false, failed: false, plusNeeded: false, plusSheet: '', singers: 4, picked: null, player: null, playingPart: null, starting: false, changing: false, details: { description: '', words: '', tune: '' }, backingUp: false }),
+    setup: () => ({ ownChoirSongsOn, STATES, DIFFICULTY, account, signInTo, signUpFor, keyLabel, midiName, templatePartName, singerOptions, formatTime, goBack, paint, PART_COLORS, rewards, songTitle }),
     template: `
         <AppScreen :title="template ? songTitle(template) : t('template.title')" :title-is-content="!!template" back="/" measure="">
             <PrivatePlus v-if="plusSheet" :kind="plusSheet" @close="plusSheet = ''" />
@@ -132,7 +132,7 @@ export const TemplateView = {
                             <button type="button" class="glass-bubble relative z-10 grid size-11 shrink-0 place-items-center rounded-full text-cream" :aria-label="playingPart === part.key ? t('studio.stop') : t('template.hearPart', { part: templatePartName(part) })" @click="hearPart(part)"><Icon :name="playingPart === part.key ? 'stop' : 'play'" :size="16" /></button>
                             <!-- The picked part's leaderboard (components/boards.js; docs/leaderboard-redesign-plan.md: one board, under
                                  the part you picked), above the row's hit area so it never picks the part -->
-                            <PartBoard v-if="picked === part.key && game() && template.id && !template.course && !imported && onBoards" :key="'board-' + part.key" class="relative z-10 min-w-0 basis-full sm:ps-8" :song-title="songTitle(template)" :template-id="template.id" :part-key="part.key" :part-name="templatePartName(part)" :color="paint(part.color ?? PART_COLORS[i % PART_COLORS.length])" />
+                            <PartBoard v-if="picked === part.key && rewards() && template.id && !template.course && !imported && onBoards" :key="'board-' + part.key" :start-open="openBoard === part.key" class="relative z-10 min-w-0 basis-full sm:ps-8" :song-title="songTitle(template)" :template-id="template.id" :part-key="part.key" :part-name="templatePartName(part)" :color="paint(part.color ?? PART_COLORS[i % PART_COLORS.length])" />
                         </li>
                     </ul>
                     <p data-ui="facts" class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
@@ -286,6 +286,10 @@ export const TemplateView = {
             if (this.ownPlusNeeded) this.plusSheet = 'own';
             this.boards = own ? null : shown.boards ?? null;
             this.singers = Math.max(...singerOptions(this.template));
+            // "See the leaderboard" from a take (components/boards.js): that part, its leaderboard open.
+            const asked = new URLSearchParams(location.search);
+            this.cameFor = asked.get('part');
+            if (asked.get('board') === '1') this.openBoard = this.cameFor;
             this.pickBest();
         } catch (error) {
             // Signed out, a shared private arrangement by its link (plus_private) asks for an account first, as a private song does.
@@ -317,6 +321,10 @@ export const TemplateView = {
         async pickBest() {
             const parts = this.shownParts;
             if (!parts.length) return;
+            if (this.cameFor && parts.some((p) => p.key === this.cameFor)) {
+                this.picked = this.cameFor;
+                return;
+            }
             const melodyFirst = this.yourRange ? await newSinger({ templateId: this.template?.id, me: account.me?.id ?? null }).catch(() => false) : false;
             const best = this.yourRange ? suggestPart(this.yourRange, parts.map((p) => ({ ...p, notes: p.guide?.notes })), { melodyFirst })?.part : null;
             if (parts !== this.shownParts) return; // the singers changed while it was worked out

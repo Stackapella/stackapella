@@ -4,7 +4,7 @@ aria-checked, the arrow keys move a segmented choice, a stepper stops at its lim
 follows its value, the birth date's error shows only for an answer that fails, and every control
 keeps a 44px target. With OUT=<dir> (and OUT_DARK=1 for game) it shoots the styleguide's sections.
 
-    PORT=8402 FLOW_SKINS=game,serious tool/flows.sh controls
+    PORT=8402 tool/flows.sh controls
     OUT=~/Code/shots-review/forms-system/styleguide OUT_DARK=1 PORT=8402 tool/flows.sh controls
 """
 import sys

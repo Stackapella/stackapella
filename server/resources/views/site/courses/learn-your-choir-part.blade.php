@@ -210,7 +210,7 @@
             <p class="s-kick">{{ __('pages.site.course_hears') }}</p>
             <h2 id="hears-h" class="cp-lcp-h2">{{ $lcp['hears_h'] }}</h2>
             <p class="cp-lcp-p">{{ $lcp['hears'] }}</p>
-            @if (is_array($page['scoring'] ?? null))
+            @if (isset($page['scoring']))
                 <p class="cp-lcp-p"><x-site.say :text="$page['scoring']" /></p>
             @endif
         </div>

@@ -21,7 +21,6 @@ import { soundLog } from '../sound-log.js';
 import { formatWait, locale, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { account, loadAuthConfig } from '../stores/account.js';
-import { appearance } from '../stores/appearance.js';
 import { count } from '../usage.js';
 import { TurnstileBox } from '../turnstile.js';
 import { Field, Notice } from '../components/form.js';
@@ -45,10 +44,6 @@ const TOPICS = {
 const ISSUES = { voice: tk('contact.choirIssue.voice'), timing: tk('contact.choirIssue.timing'), notes: tk('contact.choirIssue.notes'), other: tk('contact.choirIssue.other') };
 const DEVICES = { phone: tk('contact.device.phone'), tablet: tk('contact.device.tablet'), computer: tk('contact.device.computer') };
 const REFUSED = { turnstile_required: tk('contact.refused.check'), turnstile_failed: tk('contact.refused.check'), offline: tk('common.offline') };
-const SKIN_ON = tk('contact.context.on');
-const SUMMARY_GAME_ON = tk('contact.summary.gameOn');
-const SUMMARY_GAME_OFF = tk('contact.summary.gameOff');
-const SKIN_OFF = tk('contact.context.off');
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The device, as "Phone, Safari". */
@@ -209,13 +204,11 @@ export const ContactView = {
             const q = this.q;
             const page = q.page ?? q.from;
             const latency = audio.latencyFrames != null ? Math.round((audio.latencyFrames / (engine.sampleRate || 48000)) * 1000) : null;
-            const skin = appearance.skin === 'serious' ? 'serious' : 'game';
             const list = [
                 page && { key: 'page', label: tk('contact.context.page'), shown: page, sent: { page } },
                 { key: 'appVersion', label: tk('contact.context.version'), shown: APP_VERSION, sent: { appVersion: APP_VERSION } },
                 { key: 'device', label: tk('contact.context.device'), shown: this.deviceShown, sent: { device: this.device.kind, browser: this.device.family } },
                 this.fresh && { key: 'language', label: tk('contact.context.language'), shown: this.languageName, sent: { language: locale.lang } },
-                this.fresh && { key: 'skin', label: tk('contact.context.skin'), shown: t(skin === 'game' ? SKIN_ON : SKIN_OFF), sent: { skin } },
                 this.sound && latency != null && { key: 'timingCheck', label: tk('contact.context.timing'), shown: t('common.ms', { ms: latency }), sent: { timingCheck: { latencyMs: latency } } },
                 this.sound && this.sounds.length && { key: 'audioErrors', label: tk('contact.context.sound'), shown: this.sounds.join('\n'), sent: { audioErrors: this.sounds } },
                 // Send diagnostics says so even when there's none, so the person knows what it looked for.
@@ -232,13 +225,11 @@ export const ContactView = {
         },
         /** "This page · app 2026.11.27 · Phone, Safari", and what the moment adds. */
         summary() {
-            const skin = this.items.find((item) => item.key === 'skin')?.sent.skin;
             const short = {
                 page: t('contact.summary.page'),
                 appVersion: t('contact.summary.version', { version: APP_VERSION }),
                 device: this.deviceShown,
                 language: this.languageName,
-                skin: t(skin === 'game' ? SUMMARY_GAME_ON : SUMMARY_GAME_OFF),
             };
             return this.sentItems.map((item) => short[item.key] ?? t(item.label)).join(' · ');
         },

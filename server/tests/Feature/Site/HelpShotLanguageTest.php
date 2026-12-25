@@ -39,8 +39,6 @@ final class HelpShotLanguageTest extends TestCase
             $this->assertNotNull($shot);
             $this->assertSame("/icons/help/zz/{$id}.png", $shot['light']['png']);
             $this->assertSame("/icons/help/zz/{$id}-dark.webp", $shot['dark']['webp']);
-            // Its serious pair isn't there in zz: the light and dark pair stand alone, never mixed with English's.
-            $this->assertArrayNotHasKey('serious', $shot);
 
             // A screen zz doesn't have: the English one.
             $this->assertSame('/icons/help/your-voice--note.png', HelpGuide::shot('your-voice--note')['light']['png'] ?? null);

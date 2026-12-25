@@ -53,7 +53,7 @@ def journey(f):
     f.shot("verified")
     f.click_t("auth.continue")
     f.wait("location.pathname === '/learn/1-match'", what="lesson 2, from a new tab")
-    f.wait("!document.querySelector('[data-needs-account]') && !!document.querySelector('[data-go-on], [data-game-title]')", timeout=20, what="lesson 2 open, no wall")
+    f.wait("!document.querySelector('[data-needs-account]') && !!document.querySelector('[data-go-on]')", timeout=20, what="lesson 2 open, no wall")
     f.shot("lesson2")
 
     # The sign-up's own tab: its next, as before.

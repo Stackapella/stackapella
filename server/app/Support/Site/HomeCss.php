@@ -7,19 +7,18 @@ namespace App\Support\Site;
 use App\Support\Http\StaticVersions;
 
 /**
- * The home page's stylesheets as they travel (the painted home, 2026-12-24): its own sheet and its calm look's in one, and the
- * Game mode switch's, each without the comments its file is explained with. Those were over a third of the bytes that hold
+ * The home page's stylesheets as they travel (the painted home, 2026-12-24): its own two files in one, and Language
+ * and appearance's, each without the comments its file is explained with. Those were over a third of the bytes that hold
  * the first paint; nothing else is touched, so every rule stands where its file has it. The files themselves
- * (css/landing.css, css/landing-paper.css, css/game-toggle.css) stay the ones to edit. Served at /site-css/<name>.css by
- * Public\SiteCssController, beside the page families' (SiteCss). Game mode's dress, css/landing-game.css, stands between the
- * two, where js/game-css.js links it.
+ * (css/landing.css, css/landing-paper.css, css/look-menu.css) stay the ones to edit. Served at /site-css/<name>.css by
+ * Public\SiteCssController, beside the page families' (SiteCss).
  */
 final class HomeCss
 {
     /** Each address's name and the files in it, in the order they cascade. */
     public const SHEETS = [
         'home' => ['/css/landing.css', '/css/landing-paper.css'],
-        'toggle' => ['/css/game-toggle.css'],
+        'look' => ['/css/look-menu.css'],
     ];
 
     /** Goes up when what this class does to the files changes, so the same files get a new address. */

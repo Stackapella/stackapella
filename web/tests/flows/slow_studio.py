@@ -88,7 +88,7 @@ def journey(f):
     # The way and part, as a returning singer has them (set again: the first visit's may not have been saved yet).
     f.run(f"""const s = {SESSION}; s.session.practice.sing = {{ ...(s.session.practice.sing ?? {{}}), way: 'whole', fitSaid: true, keyChosen: true }};
         s.practise(s.session.parts.find((p) => p.templatePartKey === 'alto')); s.savePractice();""")
-    f.wait("!document.querySelector('[data-way], [data-game-select]')", what="past the chooser")
+    f.wait("!document.querySelector('[data-way]')", what="past the chooser")
     f.js(f"{AUDIO}.unlock()")
     report["play_ms"] = timed(f, f"{tap(t(f, 'studio.play'))}",
                               f"!!{AUDIO}.engine.playing", "playing")

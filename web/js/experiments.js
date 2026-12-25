@@ -84,7 +84,7 @@ function facts() {
     return {
         isNew: !started && !account.me,
         firstWeek: !started || Date.now() - started < WEEK,
-        skin: document.documentElement.dataset.skin === 'serious' ? 'serious' : 'game',
+        skin: 'serious', // the one look; an experiment for 'game' has no one left to join it
         size: innerWidth < PHONE_WIDTH ? 'phone' : 'desktop',
         signedIn: !!account.me,
     };

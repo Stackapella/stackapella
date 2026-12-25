@@ -1,8 +1,7 @@
-// Today's challenge, for both skins (docs/daily-challenge-plan.md): one song part a day, the same for everyone, picked
+// Today's song, the day's challenge (docs/daily-challenge-plan.md): one song part a day, the same for everyone, picked
 // by the server from the UTC date (boards.daily.show, public; docs/game-server-spec.md, section 1). This module is the
-// part both skins share, kept out of game mode's own modules so serious mode never downloads those: the day's pick,
-// when a singer may be offered it, taking it (your own copy of that song, on the day's part, not a new song every
-// day) and counting it. Game mode's board, cup and stamps stay in js/game/daily.js, built on this.
+// day's pick, when a singer may be offered it, taking it (your own copy of that song, on the day's part, not a new song
+// every day) and counting it. Today's board is js/game/daily.js, built on this and loaded when it's opened.
 
 import { reactive } from 'vue';
 import * as db from './db.js';
@@ -16,6 +15,9 @@ import { projectsStore } from './lazy-stores.js';
 import { count } from './usage.js';
 
 const STARTED = 'stackapella.daily'; // this tab's challenge taken: { date, templateId, partKey }
+
+/** A day's board shows once it has this many names: fewer says nobody is here (retention plan, idea 6). */
+export const BOARD_FEW = 3;
 
 /** Today in UTC, as the server dates the challenge: "2026-10-30". */
 export const utcDay = (at = Date.now()) => new Date(at).toISOString().slice(0, 10);
@@ -65,7 +67,7 @@ const ownCopy = (projects, templateId) => projects.list.find((p) => p.template?.
 
 /**
  * Takes the challenge: your copy of the song, turned to the day's part, or a new one the first time; then Sing. A
- * scored take of it then counts as the challenge sung (and in game mode goes on the day's board).
+ * scored take of it then counts as the challenge sung, and may be added to the day's board.
  */
 export async function takeChallenge(challenge, song) {
     tabStorage.set(STARTED, JSON.stringify({ date: challenge.date, templateId: challenge.templateId, partKey: challenge.partKey }));
@@ -84,7 +86,7 @@ export async function takeChallenge(challenge, song) {
     navigate(`/p/${project.id}/sing`);
 }
 
-/** A scored take of this song part: when it was started from today's challenge, the challenge was sung (any skin). */
+/** A scored take of this song part: when it was started from today's challenge, the challenge was sung. */
 export function countSung(templateId, partKey) {
     if (dailyFor(templateId, partKey)) count('daily_sung');
 }

@@ -21,29 +21,27 @@ final class EmailSkinTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_skin_follows_the_account_and_is_serious_for_anyone_else(): void
+    public function test_everyone_gets_the_one_look_whatever_their_account_chose_before(): void
     {
         // Queued encrypted: the links in them sign in, reset or confirm.
         $this->assertInstanceOf(ShouldBeEncrypted::class, new SignInLinkMail('token'));
 
         User::factory()->create(['email' => 'ana@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'game']]);
-        User::factory()->create(['email' => 'ben@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'serious']]);
+        User::factory()->create(['email' => 'ben@example.com', 'appearance' => null]);
+        // Their address and their own link out of our email: the rest is the same to the byte.
+        $html = static fn (string $to): string => str_replace($to, 'someone', (string) preg_replace('#/unsubscribe/email/[^"]+#', '/unsubscribe', (string) (new SignInLinkMail('token'))->to($to)->render()));
 
-        $this->assertSame(EmailSkin::GAME, EmailSkin::forAddress('ana@example.com'));
-        $this->assertSame(EmailSkin::GAME, EmailSkin::forAddress(' Ana@Example.com '));
-        $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress('ben@example.com'));
-        User::factory()->create(['email' => 'cal@example.com', 'appearance' => null]);
-        $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress('cal@example.com'), 'no skin chosen: calm');
-        $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress('nobody@example.com'));
-        $this->assertSame(EmailSkin::SERIOUS, EmailSkin::forAddress(null));
+        $this->assertStringContainsString('/unsubscribe"', $html('ben@example.com'));
+        $this->assertSame($html('ben@example.com'), $html('ana@example.com'));
+        $this->assertStringNotContainsString((string) __('emails.game.hud'), $html('ana@example.com'));
+        $this->assertStringNotContainsString('Bungee', $html('ana@example.com'));
     }
 
     public function test_the_button_and_links_take_the_accent_tuned_to_each_card_and_always_read_at_aa(): void
     {
         User::factory()->create(['email' => 'ana@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'game', 'accent' => 'violet']]);
 
-        $this->assertStringContainsString('#b296ff', (new SignInLinkMail('token'))->to('ana@example.com')->render());
-        $this->assertStringContainsString('#7853c5', (new SignInLinkMail('token'))->skinned(EmailSkin::SERIOUS)->to('ana@example.com')->render());
+        $this->assertStringContainsString('#7853c5', (new SignInLinkMail('token'))->to('ana@example.com')->render());
         // No account, or no accent: the skin's own.
         $this->assertStringContainsString('#0f6e66', (new SignInLinkMail('token'))->to('nobody@example.com')->render());
 
@@ -57,29 +55,16 @@ final class EmailSkinTest extends TestCase
         }
     }
 
-    public function test_a_game_email_has_the_cabinet_and_its_words_and_the_text_stays_plain(): void
+    public function test_an_email_fetches_no_font_and_its_bold_words_take_its_text_colour(): void
     {
-        User::factory()->create(['email' => 'ana@example.com', 'appearance' => [...User::APPEARANCE_DEFAULT, 'skin' => 'game']]);
-
-        $game = (new SignInLinkMail('token'))->to('ana@example.com');
-        $html = $game->render();
-        $this->assertStringContainsString('#12101e', $html);
-        $this->assertStringContainsString('Continue your game', $html);
-        $this->assertStringContainsString('Press start', $html);
-        $this->assertStringContainsString('Player 1', $html);
+        $html = (new SignInLinkMail('token'))->to('nobody@example.com')->render();
+        $this->assertStringContainsString('Your sign-in link', $html);
         // No web font: nothing is fetched when it opens.
         $this->assertStringNotContainsString('fonts.googleapis', $html);
         $this->assertStringNotContainsString('@font-face', $html);
 
-        $serious = (new SignInLinkMail('token'))->to('nobody@example.com');
-        $plain = $serious->render();
-        $this->assertStringNotContainsString('#12101e', $plain);
-        $this->assertStringContainsString('Your sign-in link', $plain);
-        $this->assertStringNotContainsString('Player 1', $plain);
-
-        // A plain email's words stay its own in the game skin, bold included in the skin's colour.
         $trial = (new TrialEnding('1 November'))->to('ana@example.com')->render();
         $this->assertStringContainsString('Your trial ends soon', $trial);
-        $this->assertStringContainsString('color:#f7f4ff;">1 November</strong>', $trial);
+        $this->assertStringContainsString('color:#2e2924;">1 November</strong>', $trial);
     }
 }

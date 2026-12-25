@@ -1,299 +1,49 @@
-// Game mode's arcade moments (docs/game-elements-plan.md): each shows only in game mode with its own
-// switch on, Game sounds off until chosen; count-ups land on the real number; pop-ups wait out a
-// take's first 2 seconds, show one at a time and tell a screen reader once a phrase; and a chip cue
-// never sounds while the engine plays.
-import { appearance } from '/js/stores/appearance.js';
-import { EFFECTS, effect, effects, offList } from '/js/game/effects.js';
-import { countAt, run, sequence } from '/js/game/motion.js';
-import { POPUP_SECONDS, SAY_GAP, bonusRate, bonusRoom, comboMilestone, heldToEnd, popupQueue, rateRaised } from '/js/game/popups.js';
-import { CUES, blip, chipCountIn, cue, cueAllowed, cueLength } from '/js/game/chip.js';
-import { letters } from '/js/game/record.js';
-import { stageCues } from '/js/game/tally.js';
-import { badgeHold, badgeNews, badgeWords, sayBadges } from '/js/game/badge-news.js';
+// What came with stars and badges and stays without the arcade look (docs/one-look-plan.md): a badge said once, at a lesson's end or
+// in one short toast; today's song; the bonus for notes in a row; a take's ghost, kept for its next one; and the leaderboards' places.
+import { bonusRate, rateRaised } from '/js/game/combo.js';
+import { badgeHold, badgeNews, badgeWords, quietBadges, sayBadges } from '/js/game/badge-news.js';
 import { route } from '/js/router.js';
 import { toasts } from '/js/components/ui.js';
-import { anyTitleSeen, markTitleSeen, titleSeen } from '/js/game/title-card.js';
-import { nodeAt, segment, twoStarPercent } from '/js/game/stage-map.js';
-import { CELLS, cellsOf, leapWord, partStats } from '/js/game/part-select.js';
-import { addXp, DAILY_XP_CAP, dayOf, emptyProgress, starsFor, xpFor } from '/js/course.js';
-import { engine } from '/js/audio.js';
-import { click } from '/js/dsp.js';
-import { PartSelect } from '/js/game/part-select.js';
+import { addXp, DAILY_XP_CAP, dayOf, emptyProgress, xpFor } from '/js/course.js';
 import { assert, test } from './harness.js';
 
-async function inSkin(skin, body) {
-    const was = appearance.skin;
-    appearance.skin = skin;
-    try {
-        await body();
-    } finally {
-        appearance.skin = was;
-    }
-}
-
-test('game effects: game sounds off and the rest on by default; nothing in serious mode', async () => {
-    assert(EFFECTS.sounds === false && Object.entries(EFFECTS).every(([name, on]) => name === 'sounds' || on === true), 'the defaults');
-    const kept = { ...effects };
-    try {
-        Object.assign(effects, EFFECTS);
-        await inSkin('game', () => {
-            assert(effect('hud') && effect('popups') && !effect('sounds'), 'game mode: on, sounds off');
-            effects.hud = false;
-            assert(!effect('hud'), 'its switch turns it off');
-        });
-        await inSkin('serious', () => {
-            effects.sounds = true;
-            assert(Object.keys(EFFECTS).every((name) => !effect(name)), 'serious mode shows none of it');
-        });
-        let threw = false;
-        try {
-            effect('confetti');
-        } catch {
-            threw = true;
-        }
-        assert(threw, 'an unknown effect is a mistake, not a quiet false');
-    } finally {
-        Object.assign(effects, kept);
-    }
-});
-
-test('game motion: a count-up lands on the real number and never passes it', () => {
-    assert(countAt(0, 7, 0) === 0 && countAt(0, 7, 1) === 7, 'from and to');
-    let last = -1;
-    for (let p = 0; p <= 1.0001; p += 0.01) {
-        const n = countAt(0, 82, p);
-        assert(n >= last && n <= 82, `rises to 82 at ${p}: ${n}`);
-        last = n;
-    }
-    assert(countAt(150, 170, 0.5) > 150 && countAt(150, 170, 0.5) < 170, 'from a start that isn\'t 0');
-    assert(countAt(0, 3, 2) === 3 && countAt(0, 3, -1) === 0, 'clamped');
-});
-
-test('game motion: a tap snaps a run to its end; reduced motion draws only the end', async () => {
-    const seen = [];
-    const going = run(10000, (p) => seen.push(p));
-    going.skip();
-    await going.done;
-    assert(seen.at(-1) === 1 && going.over, `snapped to the end: ${seen}`);
-    const stillSeen = [];
-    await run(10000, (p) => stillSeen.push(p), { motion: false }).done;
-    assert(stillSeen.length === 1 && stillSeen[0] === 1, 'still: only the end');
-    const steps = { a: [], b: [] };
-    const both = sequence([{ at: 0, ms: 500, frame: (p) => steps.a.push(p) }, { at: 400, ms: 500, frame: (p) => steps.b.push(p) }]);
-    both.skip();
-    await both.done;
-    assert(steps.a.at(-1) === 1 && steps.b.at(-1) === 1, 'every step lands on its end');
-});
-
-test('game pop-ups: none in the first 2 s, one at a time, the newest waiting, told once a phrase', () => {
-    assert(comboMilestone(10) && comboMilestone(20) && !comboMilestone(9) && !comboMilestone(0), 'every tenth in a row');
-    const q = popupQueue();
-    assert(!q.offer({ kind: 'combo', count: 10 }, 1.5) && q.now === null, 'quiet at the start');
-    assert(q.offer({ kind: 'combo', count: 10, phrase: 0 }, 3) && q.now.kind === 'combo', 'shown');
-    q.offer({ kind: 'phrase', phrase: 0 }, 3.2);
-    q.offer({ kind: 'combo', count: 20, phrase: 0 }, 3.4);
-    assert(q.now.count === 10 && q.next.count === 20, 'the newest waits for the one showing');
-    q.tick(3 + POPUP_SECONDS / 2);
-    assert(q.now.count === 10, 'held for its time');
-    q.tick(3 + POPUP_SECONDS);
-    assert(q.now.count === 20 && q.next === null, 'then the next');
-    assert(q.say.count === 10, 'a screen reader heard only the first of the phrase');
-    q.tick(3 + POPUP_SECONDS * 2);
-    q.offer({ kind: 'phrase', phrase: 1 }, 6);
-    assert(q.say.kind === 'phrase', 'a new phrase is told');
-    q.clear();
-    assert(q.now === null && q.next === null && q.say === null, 'cleared');
-    q.clear(30);
-    assert(!q.offer({ kind: 'combo', count: 10 }, 31) && q.offer({ kind: 'combo', count: 10 }, 32.5), 'quiet for the first 2 s of a take started mid-song');
-    // A lesson's pop-ups know no phrase: a screen reader hears at most one every SAY_GAP seconds, and a
-    // quiet one (the bonus after its combo) never.
-    const lesson = popupQueue();
-    lesson.offer({ kind: 'combo', count: 10 }, 3);
-    const first = lesson.say;
-    lesson.offer({ kind: 'bonus', count: 1, quiet: true }, 3.1);
-    lesson.tick(3 + POPUP_SECONDS);
-    assert(lesson.now.kind === 'bonus' && lesson.say === first, 'the bonus is seen, not said');
-    lesson.tick(3 + POPUP_SECONDS * 2);
-    lesson.offer({ kind: 'combo', count: 20 }, 3 + POPUP_SECONDS * 2);
-    assert(lesson.say === first, `not again within ${SAY_GAP} s`);
-    lesson.tick(3 + SAY_GAP + 2);
-    lesson.offer({ kind: 'combo', count: 30 }, 3 + SAY_GAP + 2);
-    assert(lesson.say.count === 30, 'told again after the gap');
-});
-
-test('game combo bonus: the pop-up never promises more than today\'s cap still pays', () => {
-    const progress = emptyProgress();
-    const at = new Date(2026, 2, 10, 12).getTime(); // a fixed day, never the clock's (a run across midnight would split it)
-    const day = dayOf(at);
-    assert(bonusRoom(progress, at) === DAILY_XP_CAP - 15, 'room once the award (10 and a star) is in');
-    progress.xp.days[day] = DAILY_XP_CAP - 20;
-    assert(bonusRoom(progress, at) === 5, 'a little room left');
-    progress.xp.days[day] = DAILY_XP_CAP;
-    assert(bonusRoom(progress, at) === 0, 'none at the cap');
-});
-
-test('game sounds: cues are short, and none sounds while off, in serious mode, or while the engine plays', async () => {
-    assert(Object.keys(CUES).every((name) => cueLength(name) <= 0.85), 'every cue under a second');
-    const kept = effects.sounds;
-    try {
-        effects.sounds = false;
-        await inSkin('game', () => assert(!cueAllowed() && cue('select') === null, 'off by default'));
-        effects.sounds = true;
-        await inSkin('serious', () => assert(!cueAllowed(), 'never in serious mode'));
-        await inSkin('game', () => {
-            const playing = engine.playing;
-            engine.playing = { recording: true };
-            try {
-                assert(!cueAllowed() && cue('record') === null, 'silent while a take runs');
-            } finally {
-                engine.playing = playing;
-            }
-        });
-    } finally {
-        effects.sounds = kept;
-    }
-});
-
-test('game sounds: a stage clear sounds each new star, then the count, then the level-up, in turn', async () => {
-    const kept = effects.sounds;
-    try {
-        effects.sounds = true;
-        await engine.unlock();
-        await inSkin('game', () => {
-            const end = document.createElement('div');
-            end.innerHTML = '<span class="gem-pop"></span><span class="gem-pop"></span><span></span><p data-level-up></p>';
-            const at = engine.ctx.currentTime + 5;
-            const sounds = stageCues(end, at, 1, true);
-            try {
-                assert(sounds.length === 4, `two stars, the count and the level-up: ${sounds.length}`);
-                assert(sounds.every((s, i) => i === 0 || s.end > sounds[i - 1].end), 'one after another');
-                assert(sounds[2].end - cueLength('tallyEnd') >= at + 1 - 1e-6, "the count's end no earlier than the count");
-            } finally {
-                for (const sound of sounds) sound.stop();
-            }
-            end.innerHTML = '<span></span>';
-            const quiet = stageCues(end, at, 1, false);
-            assert(quiet.length === 0, 'no new stars, no XP and no level: silent');
-        });
-    } finally {
-        effects.sounds = kept;
-    }
-});
-
-test('game badges: a lesson keeps them for its end, merged; elsewhere one short toast at a time', async () => {
+test('badges: a lesson keeps them for its end, merged; the first lesson says none; elsewhere one short toast at a time', async () => {
     const was = route.name;
     const kept = toasts.list;
+    const badge = () => toasts.list.filter((x) => x.tone === 'badge');
     try {
         toasts.list = [];
         route.name = 'learn';
         await new Promise((r) => setTimeout(r)); // the route's watcher sees the lesson
-        sayBadges(['First note']);
-        sayBadges(['First lesson', 'Three stars', 'First note']);
+        quietBadges(true);
+        sayBadges(['firstNote']);
+        assert(!badgeNews.ids.length, 'the first lesson keeps none to say');
+        quietBadges(false);
+        sayBadges(['firstNote']);
+        sayBadges(['firstLesson', 'threeStars', 'firstNote']);
         assert(toasts.list.length === 0, 'no toast in a lesson');
-        assert(badgeNews.names.join() === 'First note,First lesson,Three stars', `kept once each, in order: ${badgeNews.names.join()}`);
-        assert(badgeWords(badgeNews.names).includes('First note') && badgeWords(['One']) !== badgeWords(['One', 'Two']), 'one or many, in words');
+        assert(badgeNews.ids.join() === 'firstNote,firstLesson,threeStars', `kept once each, in order: ${badgeNews.ids.join()}`);
+        assert(badgeWords(['First note', 'Two']).includes('First note') && badgeWords(['One']) !== badgeWords(['One', 'Two']), 'one or many, in words');
         // Left before the end: said once on the way out.
         route.name = 'projects';
         await new Promise((r) => setTimeout(r));
-        assert(badgeNews.names.length === 0 && toasts.list.filter((x) => x.tone === 'badge').length === 1, 'said on the way out');
-        sayBadges(['Two']);
-        assert(toasts.list.filter((x) => x.tone === 'badge').length === 1, 'one badge toast at a time');
+        assert(badgeNews.ids.length === 0 && badge().length === 1, 'said on the way out');
+        sayBadges(['octave']);
+        assert(badge().length === 1, 'one badge toast at a time');
         // Fly the Song: none over a flight, not even one just being said, and all of them once it's closed.
         badgeHold.on = true;
-        sayBadges(['Three']);
-        assert(!toasts.list.some((x) => x.tone === 'badge') && badgeNews.names.join() === 'Two,Three', `held: ${badgeNews.names.join()}`);
+        sayBadges(['highG']);
+        assert(!badge().length && badgeNews.ids.join() === 'octave,highG', `held: ${badgeNews.ids.join()}`);
         badgeHold.on = false;
         await new Promise((r) => setTimeout(r));
-        assert(!badgeNews.names.length && toasts.list.filter((x) => x.tone === 'badge').length === 1, 'and said when it is let go');
+        assert(!badgeNews.ids.length && badge().length === 1, 'and said when it is let go');
     } finally {
         badgeHold.on = false;
-        badgeNews.names.splice(0);
+        quietBadges(false);
+        badgeNews.ids.splice(0);
         toasts.list = kept;
         route.name = was;
     }
-});
-
-test('game pop-ups: "Held it!" only for a long note sung through and in tune to its end', () => {
-    const note = { start: 10, end: 12, pitch: 60 };
-    const line = (from, to, midi = (s) => 60.05) => Array.from({ length: Math.round((to - from) * 50) }, (_, i) => ({ seconds: from + i / 50, midi: midi(from + i / 50), alpha: 1 }));
-    assert(heldToEnd(line(10.05, 12), note), 'held from its start to its end');
-    assert(heldToEnd(line(10.05, 12, () => 48.1), note), 'an octave down counts, as in the score');
-    assert(!heldToEnd(line(10, 12, (s) => (s > 11.85 ? 60.6 : 60)), note), 'drifting off at the end is not held');
-    assert(!heldToEnd(line(11, 12), note), 'half sung is not held');
-    assert(!heldToEnd(line(10, 12, (s) => (s < 11 ? 60.5 : 60)), note), 'half of it out of tune is not held');
-    assert(!heldToEnd(line(10, 11), { start: 10, end: 11, pitch: 60 }), 'a short note is never "held"');
-    assert(!heldToEnd(line(10, 12).map((p) => ({ ...p, alpha: 0.4 })), note), 'a fading line is no voice');
-});
-
-test('game daily: a scored take started from today\'s challenge stamps today, kept on the device; another song doesn\'t', async () => {
-    const d = await import('/js/game/daily.js');
-    const keptTab = sessionStorage.getItem('stackapella.daily');
-    const keptDays = localStorage.getItem('stackapella.dailyDays');
-    const before = [...d.dailyDays];
-    try {
-        await inSkin('game', () => {
-            d.dailyDays.clear();
-            const today = d.utcDay();
-            sessionStorage.setItem('stackapella.daily', JSON.stringify({ date: today, templateId: 'michael-row', partKey: 'tenor' }));
-            d.stampDaily('amazing-grace', 'alto');
-            assert(!d.dailyDays.size, 'another song: no stamp');
-            d.stampDaily('michael-row', 'tenor');
-            assert(d.dailyDays.has(today) && d.stamped(today), 'today stamped');
-            assert(JSON.parse(localStorage.getItem('stackapella.dailyDays')).includes(today), 'kept on the device');
-        });
-        await inSkin('serious', () => assert(!d.stamped(d.utcDay()), 'serious mode shows no stamp'));
-    } finally {
-        d.dailyDays.clear();
-        for (const day of before) d.dailyDays.add(day);
-        if (keptTab === null) sessionStorage.removeItem('stackapella.daily');
-        else sessionStorage.setItem('stackapella.daily', keptTab);
-        if (keptDays === null) localStorage.removeItem('stackapella.dailyDays');
-        else localStorage.setItem('stackapella.dailyDays', keptDays);
-    }
-});
-
-test('game sounds: the count-in as chip blips, no louder than the click, only with Game sounds, and only for the count-in', async () => {
-    const rate = 48000;
-    const energy = (samples) => samples.reduce((sum, x) => sum + x * x, 0) / rate;
-    const high = blip(rate, 84, 0.07);
-    assert(high.length === Math.round(0.07 * rate) && Math.max(...high.map(Math.abs)) <= 0.22 + 1e-6, 'short and level');
-    assert(Math.abs(high.at(-1)) < 1e-3, 'no click at its end');
-    assert(energy(high) <= energy(click(rate, { hz: 2500 })) * 1.1, `no louder than the click: ${energy(high)} against ${energy(click(rate, { hz: 2500 }))}`);
-    const kept = effects.sounds;
-    await engine.unlock();
-    const plain = engine.scheduleBuffer;
-    const seen = [];
-    try {
-        effects.sounds = false;
-        await inSkin('game', () => assert(chipCountIn() === null, 'Game sounds off: the plain clicks'));
-        await inSkin('serious', () => assert(chipCountIn() === null, 'never in serious mode'));
-        effects.sounds = true;
-        let blips = null;
-        await inSkin('game', () => (blips = chipCountIn()));
-        assert(blips?.accent && blips.normal && blips.accent !== engine.clicks.accent, 'two chip buffers');
-        engine.scheduleBuffer = function (buffer, ...rest) {
-            seen.push(buffer);
-            return plain.call(this, buffer, ...rest);
-        };
-        const playing = engine.play({ fromSeconds: 0, bpm: 240, countInBeats: 4, countInSounds: blips, metronome: true });
-        while (engine.ctx.currentTime < playing.startTime + 1.2) await new Promise((r) => requestAnimationFrame(r));
-        await engine.stop();
-        const mine = (b) => b === blips.accent || b === blips.normal;
-        assert(seen.slice(0, 4).every(mine) && seen[0] === blips.accent, 'the count-in: blips, high on the bar line');
-        assert(seen.length > 4 && !seen.slice(4).some(mine), 'once the take starts: the plain clicks only');
-    } finally {
-        engine.scheduleBuffer = plain;
-        effects.sounds = kept;
-    }
-});
-
-test('game share card: NEW RECORD only when a take beats a best from an earlier try', async () => {
-    const { beatsBest } = await import('/js/stores/learning.js');
-    assert(!beatsBest(undefined, 90), 'a first try is never a record');
-    assert(!beatsBest({ stars: 1, bestPercent: null }, 90), 'no best kept yet: not a record');
-    assert(beatsBest({ stars: 2, bestPercent: 80 }, 91), 'beat it: a record');
-    assert(!beatsBest({ stars: 3, bestPercent: 91 }, 91), 'equal is not a record');
-    assert(!beatsBest({ stars: 3, bestPercent: 95 }, null), 'no percent: not a record');
 });
 
 test('game boards: a song page offers its leaderboard only where the server keeps one', async () => {
@@ -305,50 +55,6 @@ test('game boards: a song page offers its leaderboard only where the server keep
     assert(hasBoards({ own: false, grant: 'group', boards: true }) && !hasBoards({ own: false, grant: 'free', boards: false }), "the server's own say (templates.show boards) wins over the grant");
 });
 
-test('game arcade screen: only in game mode, with its switch on, on every screen but the admin\'s and the styleguide', async () => {
-    const { OUTSIDE_ROUTES, arcadeOn } = await import('/js/game/arcade.js');
-    const { route } = await import('/js/router.js');
-    const was = route.name;
-    const kept = effects.arcade;
-    try {
-        effects.arcade = true;
-        route.name = 'projects';
-        await inSkin('game', () => assert(!OUTSIDE_ROUTES.has('projects') && arcadeOn(), 'Home, in game mode: on'));
-        await inSkin('serious', () => assert(!arcadeOn(), 'never in serious mode'));
-        effects.arcade = false;
-        await inSkin('game', () => assert(!arcadeOn(), 'its switch off: today\'s look'));
-        effects.arcade = true;
-        route.name = 'admin';
-        await inSkin('game', () => assert(!arcadeOn(), 'not on the admin\'s tools'));
-        route.name = 'settings';
-        await inSkin('game', () => assert(arcadeOn(), 'Settings and every other screen: on'));
-    } finally {
-        effects.arcade = kept;
-        route.name = was;
-    }
-});
-
-test('game feel: the combo bonus\'s rate goes up with the run, said once each time it does', () => {
-    assert([0, 9, 10, 19, 20, 29, 30, 45].map(bonusRate).join() === '0,0,1,1,2,2,3,3', 'nothing under 10, then 1, 2 from 20, 3 from 30 and no more');
-    assert([10, 20, 30, 40].filter(rateRaised).join() === '20,30', '"Bonus x2!" at 20 and x3 at 30 only');
-});
-
-test('game feel: Game effects off quiets every arcade moment at once, and leaves the arcade look', async () => {
-    const kept = { ...effects };
-    try {
-        await inSkin('game', () => {
-            effects.all = false;
-            assert(!effect('popups') && !effect('celebrations') && !effect('daily'), 'the moments off');
-            assert(effect('arcade') === effects.arcade, 'the look as its own switch says');
-            assert(offList().split(' ').includes('popups') && !offList().split(' ').includes('arcade'), 'the CSS reskins follow');
-            effects.all = true;
-            assert(effect('popups'), 'back on');
-        });
-    } finally {
-        Object.assign(effects, kept);
-    }
-});
-
 test('fonts: every face is served from our own address, and every file is there', async () => {
     const css = await (await fetch('/css/app.css', { cache: 'no-store' })).text();
     assert(!/googleapis|gstatic/.test(css), 'no third-party font host');
@@ -356,63 +62,6 @@ test('fonts: every face is served from our own address, and every file is there'
     for (const family of ['Figtree', 'Noto Music', 'Bungee', 'Stackapella Pixel', 'VT323']) assert(css.includes(`font-family:${family}`) || css.includes(`font-family:"${family}"`) || css.includes(`font-family: '${family}'`), `${family} has a face`);
     assert(files.length >= 10, `the faces' files: ${files.length}`);
     for (const file of files) assert((await fetch(file, { method: 'HEAD' })).ok, `${file} is served`);
-});
-
-test('fonts: game mode sizes VT323 by its width and every other face as before', async () => {
-    const css = await (await fetch('/css/input.css', { cache: 'no-store' })).text();
-    assert(/font-family: 'VT323 Fallback';[^}]*size-adjust: 66\.66%/.test(css), 'VT323\'s fallback matched to its width');
-    assert(/--arc-screen: 'VT323', 'VT323 Fallback'/.test(css), 'the screen face falls back to it');
-    const wrong = [];
-    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        if (!/data-skin=['"]game['"]|s-arcade/.test(selector) || /(^|[;\s])font:\s/.test(body)) continue;
-        const face = body.match(/font-family:\s*([^;]+)/)?.[1].trim();
-        const sizes = [...body.matchAll(/font-size-adjust:\s*([^;]+)/g)].map((m) => m[1].trim());
-        const name = selector.trim().split('\n').pop().slice(0, 90);
-        if (face && !/arc-screen|VT323|^inherit$/.test(face) && !sizes.length) wrong.push(`${name}: a face without font-size-adjust: var(--arc-ex, none)`);
-        if (sizes.some((v) => /^(none|[\d.]+)$/.test(v)) && !sizes.some((v) => v.startsWith('ch-width')) && !/--arc-ex:/.test(body)) wrong.push(`${name}: an x-height value without --arc-ex`);
-    }
-    assert(!wrong.length, wrong.slice(0, 5).join('; '));
-});
-
-test('game NEW RECORD: the letters take the part colours in turn', () => {
-    const word = letters('New record');
-    assert(word.map((l) => l.char).join('') === 'New record', 'every letter');
-    assert(word.filter((l) => !l.space).map((l) => l.colour).join('') === '123412341', 'the four part colours in turn, spaces skipped');
-});
-
-test('game title cards: once a lesson on this device', () => {
-    const kept = localStorage.getItem('stackapella.titlesSeen');
-    try {
-        localStorage.removeItem('stackapella.titlesSeen');
-        assert(!titleSeen('2-vowels') && !anyTitleSeen(), 'not seen yet, none on this device');
-        markTitleSeen('2-vowels');
-        markTitleSeen('2-vowels');
-        assert(titleSeen('2-vowels') && !titleSeen('2-hold'), 'seen, that lesson only');
-        assert(anyTitleSeen(), 'one seen on this device');
-        assert(JSON.parse(localStorage.getItem('stackapella.titlesSeen')).length === 1, 'kept once');
-    } finally {
-        if (kept === null) localStorage.removeItem('stackapella.titlesSeen');
-        else localStorage.setItem('stackapella.titlesSeen', kept);
-    }
-});
-
-test('game stage map: the special stage\'s target is the course\'s own two-star line, and the path curves gently down the left', () => {
-    const line = twoStarPercent();
-    assert(starsFor({ percent: line }) === 2 && starsFor({ percent: line - 1 }) < 2, `two stars from ${line}%`);
-    const stops = [0, 1, 2, 3, 4].map(nodeAt);
-    assert(stops.every((s, i) => i === 0 || s.y > stops[i - 1].y), 'each stop below the last');
-    assert(stops.every((s) => s.x < 40) && new Set(stops.map((s) => s.x)).size > 2, 'a gentle curve on the left, so every title fits to its right');
-    assert(segment(stops[0], stops[1]).startsWith(`M ${stops[0].x} ${stops[0].y} C`), 'a curve from stop to stop');
-});
-
-test('game character select: range, notes and leaps come from the part\'s own notes', () => {
-    const notes = [{ beat: 2, pitch: 67 }, { beat: 0, pitch: 60 }, { beat: 1, pitch: 62 }, { beat: 3, pitch: 72 }, { beat: 4, pitch: null }];
-    const stats = partStats(notes);
-    assert(stats.low === 60 && stats.high === 72 && stats.notes === 4, `range and count, rests left out: ${JSON.stringify(stats)}`);
-    assert(stats.leaps === 2 && Math.abs(stats.leapShare - 2 / 3) < 1e-9, 'a fourth or more, in order of the beats (62 to 67, 67 to 72)');
-    assert(partStats([]).low === null && partStats([]).notes === 0, 'no notes');
-    assert(leapWord(0.05) === 'few' && leapWord(0.2) === 'some' && leapWord(0.4) === 'many', 'few, some, many');
-    assert(cellsOf(0, 10) === 0 && cellsOf(1, 100) === 1 && cellsOf(10, 10) === CELLS, 'cells never invent a value');
 });
 
 test('game combo bonus: +1 XP a note lit in a run of 10 or more, on top of the award, within the day\'s cap', () => {
@@ -484,36 +133,71 @@ test('game ghost: a guest keeps only their best on the device, a few at most', a
     }
 });
 
-test('game: the combo rules are one source, in the app and on a public page', async () => {
-    const pure = await import('/js/game/combo.js');
-    const app = await import('/js/game/popups.js');
-    assert(pure.bonusRate === app.bonusRate && pure.comboMilestone === app.comboMilestone && pure.rateRaised === app.rateRaised, 'popups.js re-exports combo.js');
-    const queue = pure.makePopupQueue();
-    queue.clear(0);
-    assert(queue.offer({ kind: 'combo', count: 10 }, 3) && queue.now?.kind === 'combo', 'a plain queue for a page without Vue');
+test('notes in a row: the bonus\'s rate goes up with the run', () => {
+    assert([0, 9, 10, 19, 20, 29, 30, 45].map(bonusRate).join() === '0,0,1,1,2,2,3,3', 'nothing under 10, then 1, 2 from 20, 3 from 30 and no more');
+    assert([10, 20, 30, 40].filter(rateRaised).join() === '20,30', 'raised at 20 and at 30 only');
 });
 
-test('game part select: a part chosen while the parts change is chosen by its id, or not at all once it is gone (Sentry JAVASCRIPT-H)', async () => {
-    const vm = (ids) => ({ parts: ids.map((id) => ({ slot: { id } })), cursor: 0, locking: null, lockedId: null, left: false, chosen: [], $emit(name, id) { this.chosen.push(id); } });
-    const lock = (v, i) => PartSelect.methods.lock.call(v, i);
-    const changed = (v, ids) => { v.parts = ids.map((id) => ({ slot: { id } })); PartSelect.watch.parts.call(v, v.parts); };
-    // Fewer parts mid-flash, the locked one gone: nothing chosen, the lock let go.
-    const gone = vm(['s', 'a', 't']);
-    lock(gone, 2);
-    changed(gone, ['s', 'a']);
-    await gone.locked.done;
-    await Promise.resolve();
-    assert(gone.chosen.length === 0 && gone.locking === null && gone.lockedId === null, `chose ${gone.chosen} after its part went`);
-    // Re-rendered in another order: the same part, followed to its new place, is the one chosen.
-    const moved = vm(['s', 'a', 't']);
-    lock(moved, 1);
-    changed(moved, ['a', 's', 't']);
-    assert(moved.locking === 0, 'the lock follows its part');
-    await moved.locked.done;
-    await Promise.resolve();
-    assert(moved.chosen.length === 1 && moved.chosen[0] === 'a', `chose ${moved.chosen}`);
-    // A place with no part: nothing locks.
-    const none = vm(['s']);
-    lock(none, 3);
-    assert(none.locking === null && !none.locked, 'a lock on no part');
+test('a best is beaten only when a take passes one from an earlier try', async () => {
+    const { beatsBest } = await import('/js/stores/learning.js');
+    assert(!beatsBest(undefined, 90), 'a first try never is');
+    assert(!beatsBest({ stars: 1, bestPercent: null }, 90), 'no best kept yet: no');
+    assert(beatsBest({ stars: 2, bestPercent: 80 }, 91), 'beat it: yes');
+    assert(!beatsBest({ stars: 3, bestPercent: 91 }, 91), 'equal is not');
+    assert(!beatsBest({ stars: 3, bestPercent: 95 }, null), 'no percent: no');
+});
+
+test('leaderboards: a take is offered, never sent, but for someone already on that board with game mode on', async () => {
+    const { takeStep } = await import('/js/components/boards.js');
+    const you = { score: 80 };
+    assert(takeStep({ score: 91, you: null, had: false }) === 'offer', 'a first score: offered');
+    assert(takeStep({ score: 91, you, had: false }) === 'offer' && takeStep({ score: 80.2, you, had: false }) === null, 'their best beaten: offered; not beaten: nothing');
+    assert(takeStep({ score: 60, you, had: true }) === 'add', 'on the board from game mode: as before');
+    assert(takeStep({ score: 91, you: null, had: true }) === 'offer', 'game mode, but not on this board: offered');
+    assert(takeStep({ score: 91, you, had: true, takenOff: true }) === 'offer', 'once a score was taken off: asked for each time');
+});
+
+test('leaderboards: a singer who never had game mode sends no score without the tap', async () => {
+    const { TakeBest } = await import('/js/components/boards.js');
+    const { account } = await import('/js/stores/account.js');
+    const { audio } = await import('/js/audio.js');
+    const { useTransport } = await import('/js/api.js');
+    const { mockFetch } = await import('/js/api-mock.js');
+    const { createApp, h } = await import('vue');
+    const { t } = await import('/js/i18n.js');
+    const was = { me: account.me, route: audio.route, frames: audio.latencyFrames, estimated: audio.latencyEstimated, look: localStorage.getItem('stackapella.appearance') };
+    const sent = [];
+    const el = document.createElement('div');
+    let app = null;
+    const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r)); };
+    try {
+        localStorage.setItem('stackapella.appearance', JSON.stringify({ skin: 'serious', at: 1 }));
+        account.me = { id: 'me', displayName: 'Ana Example' };
+        Object.assign(audio, { route: 'wired', latencyFrames: 200, latencyEstimated: false });
+        useTransport(async (url, options = {}) => {
+            const method = (options.method ?? 'GET').toUpperCase();
+            sent.push(`${method} ${new URL(url, location.href).pathname}`);
+            const data = method === 'POST' ? { best: 91, counted: true } : { entries: [], you: null, onGlobal: false };
+            return new Response(JSON.stringify({ data }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        });
+        app = createApp({ render: () => h(TakeBest, { templateId: 'michael-row', templateVersion: 1, partKey: 'tenor', partName: 'Tenor', songTitle: 'Michael Row', score: 91, guideMuted: true }) });
+        app.config.globalProperties.t = t;
+        app.mount(el);
+        await settle();
+        const button = el.querySelector('[data-add-to-board]');
+        assert(button && el.querySelector('[data-who-sees]').textContent.includes('91'), `offered, saying who will see it: ${el.textContent}`);
+        // The one write allowed is the device's own look, kept on the account; no score, to any address.
+        assert(sent.some((line) => line.includes('/boards/')) && sent.every((line) => line.startsWith('GET ') || line === 'PATCH /api/account'), `nothing sent before the tap: ${sent}`);
+        button.click();
+        await settle();
+        assert(sent.filter((line) => line.startsWith('POST ')).length === 1, `one score, on the tap: ${sent}`);
+        assert(el.querySelector('[data-take-off]'), 'and a way to take it off');
+    } finally {
+        app?.unmount();
+        useTransport(mockFetch);
+        account.me = was.me;
+        Object.assign(audio, { route: was.route, latencyFrames: was.frames, latencyEstimated: was.estimated });
+        if (was.look === null) localStorage.removeItem('stackapella.appearance');
+        else localStorage.setItem('stackapella.appearance', was.look);
+    }
 });

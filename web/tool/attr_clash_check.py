@@ -33,6 +33,7 @@ SHARED = {
     "data-lc-tick": ["js/components/lesson-complete.js", "js/components/song-end.js"],
     "data-lc-unit": ["js/components/lesson-complete.js", "js/components/song-end.js"],
     "data-lc-ways": ["js/components/lesson-complete.js", "js/components/song-end.js"],
+    "data-song-top": ["js/components/lesson-complete.js", "js/components/song-end.js"],
     "data-lead": ["js/admin/styleguide-game.js", "js/components/home.js"],
     "data-lesson-complete": ["js/components/lesson-complete.js", "js/components/song-end.js"],
     "data-lesson-end": ["js/components/lesson-complete.js", "js/components/results.js", "js/components/song-end.js"],

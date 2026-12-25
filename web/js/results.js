@@ -192,34 +192,6 @@ export function unitPath(unit, progress, nowId) {
     });
 }
 
-/**
- * The line under the end screen's word: a first-try perfect score, a step up, or what to play again
- * for. `before`: the stars kept before this run (0 the first time).
- */
-export function endLine({ stars, before, scored }) {
-    if (!scored) return tk('results.end.done');
-    if (stars >= 3) return before === 0 ? tk('results.end.perfectFirst') : before < 3 ? tk('results.end.upToThree') : tk('results.end.three');
-    if (stars > before && before > 0) return tk('results.end.up');
-    return stars === 2 ? tk('results.end.two') : tk('results.end.one');
-}
-
-/** Days in a row with some singing, up to `at` (today, or yesterday when today has none yet). */
-export function daysInARow(progress, at = Date.now()) {
-    const sang = (day) => (progress.practice?.[day] ?? 0) > 0 || (progress.xp?.days?.[day] ?? 0) > 0;
-    const day = (offset) => {
-        const d = new Date(at);
-        d.setDate(d.getDate() - offset);
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
-    let offset = sang(day(0)) ? 0 : 1;
-    let count = 0;
-    while (sang(day(offset))) {
-        count++;
-        offset++;
-    }
-    return count;
-}
-
 export const GUIDE_UNDER = 0.35; // With the guide: the guide's level under your take
 const MIX_PEAK = 0.95; // and the mix never clips
 

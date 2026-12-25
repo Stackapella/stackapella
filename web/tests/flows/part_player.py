@@ -5,8 +5,7 @@ notes sung in tune and missing the rest, and says how many it lit beside the tim
 stops the music: the others play on, the lane says why, and once allowed it listens mid-song; a new way to play carries
 on from the same place; Is this part for me? says, after about ten seconds sung, whether the part sits well (?sing=in) or
 high with a lower part linked (?sing=down); the toggle at the lane's corner shows the part as sheet music (part-sheet.js), lit as it sounds
-and remembered; nothing spills sideways on a phone; Open in the app keeps the song and the part. Both skins
-(FLOW_SKINS=game,serious)."""
+and remembered; nothing spills sideways on a phone; Open in the app keeps the song and the part."""
 import sys
 from pathlib import Path
 
@@ -28,25 +27,17 @@ def play_for(f, seconds, what):
 
 
 def journey(f):
-    # A new visitor's browser, with no look chosen: the run's own skin (flow.py chooses it before the page) comes back below, and
-    # the page keeps it from there.
-    f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": f.skin_pin["identifier"]})
     f.go("/tests/part-player-demo.html", P)
     f.wait(f"{P}.duration() > 10", what="the song and its part, loaded when seen")
     f.no_sideways("the player, before it plays")
-    # Sheet music first (Hillel, 2026-11-18) for someone who hasn't chosen game mode; game mode turned on shows the notes, and
-    # back in calm the sheet returns (nothing picked by hand yet).
+    # Sheet music first (Hillel, 2026-11-18), for everyone: someone who once chose game mode too.
     pressed = "document.querySelector('[data-ui=part-view] [aria-pressed=true]').dataset.view"
     f.wait("document.querySelector('[data-ui=part-sheet] svg')", what="the sheet music, the first view")
-    assert f.js(pressed) == "sheet", "sheet music is the first view"
-    f.run("window.stackapellaTheme.choose({ skin: 'serious' })")
-    f.wait(f"{pressed} === 'sheet'", what="calm keeps the sheet music")
     f.run("window.stackapellaTheme.choose({ skin: 'game' })")
-    f.wait(f"{pressed} === 'lane' && document.querySelector('[data-ui=part-sheet]').hidden", what="game mode turned on shows the notes")
-    f.run(f"window.stackapellaTheme.choose({{ skin: '{f.skin}' }})")
-    f.wait(f"document.documentElement.dataset.skin === '{f.skin}'", what="the run's own skin again")
+    f.js("new Promise((r) => setTimeout(r, 400))")
+    assert f.js(pressed) == "sheet", "sheet music is the first view"
     f.run("document.querySelector('[data-ui=part-view] [data-view=lane]').click()")  # the rest of the journey starts on the notes
-    # At 320 px (the game skin's wider type too) the ways to play fit on one row, in their short words.
+    # At 320 px the ways to play fit on one row, in their short words.
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 320, "height": 720, "deviceScaleFactor": 2, "mobile": True})
     f.js("new Promise((r) => setTimeout(r, 300))")
     over = f.js("(() => { const g = document.querySelector('[data-ui=part-modes] [role=group]'); return g.scrollWidth - g.clientWidth; })()")

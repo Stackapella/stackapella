@@ -8,7 +8,6 @@ import { tk } from '../../i18n.js';
 import { Gems, gemInk } from '../gems.js';
 import { Icon } from '../icon.js';
 import { KeyControl } from '../key-control.js';
-import { game } from '../../skin.js';
 import { renameScreen } from '../../screen-name.js';
 
 const STEP = {
@@ -56,7 +55,7 @@ export const Coach = {
             },
         },
     },
-    setup: () => ({ STEP, STEPS, HEART_PASSES, HEART_HINT, game }),
+    setup: () => ({ STEP, STEPS, HEART_PASSES, HEART_HINT }),
     // 66.png: "Step 1 of 4" over the steps as bars, the step and its line, the key, Next; the phrases
     // as cards (the one you're on outlined in your colour); Choose another part and Skip to record.
     // The step's action is the transport's Play on a wide screen; a phone, with no transport while
@@ -78,7 +77,7 @@ export const Coach = {
                     <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ t(STEP[step].name) }}</h1>
                     <p class="t-lead mt-2">{{ t(STEP[step].hint, { part: partName }) }}</p>
                 </div>
-                <KeyControl v-if="musicKey && !(game() && step === 'listen')" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" @lower="$emit('lower')" @higher="$emit('higher')" />
+                <KeyControl v-if="musicKey" :music-key="musicKey" :can-lower="canLower" :can-higher="canHigher" @lower="$emit('lower')" @higher="$emit('higher')" />
                 <button type="button" class="btn-primary btn-lg w-full" :class="step === 'record' ? '' : 'md:hidden'" :aria-busy="pressed && starting ? 'true' : null" data-coach-action @click="pressed = true; $emit('action')"><span v-if="pressed && starting" class="spinner" aria-hidden="true"></span><Icon v-else :name="step === 'record' ? 'record' : 'play'" :size="18" /> {{ t(STEP[step].action, { part: partName, number: step === 'heart' ? nextPass : here + 1 }) }}</button>
                 <button v-if="step !== 'record' && stepIndex < STEPS.length - 1" type="button" class="btn-secondary w-full" @click="$emit('step', STEPS[stepIndex + 1])">{{ t('sing.coach.next', { step: t(STEP[STEPS[stepIndex + 1]].name) }) }}</button>
             </div>
@@ -104,11 +103,8 @@ export const Coach = {
                 <ol class="mt-3 space-y-2 pb-4" :aria-label="t('sing.coach.path')">
                     <li v-for="p in phrases" :key="p.index">
                         <button type="button" class="flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition" :class="p.index === here ? '' : 'border-transparent hover:bg-raised/40'" :style="p.index === here ? { borderColor: color } : null" :aria-current="p.index === here ? 'true' : null" @click="$emit('phrase', p.index)">
-                            <span v-if="game()" class="grid size-9 shrink-0 place-items-center rounded-full border-2 text-sm font-bold" :style="counts[p.index] ? { background: color, borderColor: color, color: paintText(color) } : p.index === here ? { borderColor: color, color: 'var(--color-cream)' } : { borderColor: 'var(--color-line)', color: 'var(--color-muted)' }">
-                                <Icon v-if="counts[p.index]" name="check" :size="16" /><template v-else>{{ p.index + 1 }}</template>
-                            </span>
-                            <!-- Serious mode: bubbles (docs/bubble-circles-plan.md), done in the part's colour, here a clear one ringed in it. -->
-                            <span v-else class="bubble grid size-9 shrink-0 place-items-center text-sm font-bold" :class="counts[p.index] ? '' : 'bubble-clear'" :style="counts[p.index] ? { '--bubble': color, '--bubble-ink': paintText(color) } : p.index === here ? { '--bubble-ink': 'var(--color-cream)', borderColor: color } : null" :data-node="counts[p.index] ? 'done' : p.index === here ? 'now' : 'next'">
+                            <!-- Bubbles (docs/bubble-circles-plan.md), done in the part's colour, here a clear one ringed in it. -->
+                            <span class="bubble grid size-9 shrink-0 place-items-center text-sm font-bold" :class="counts[p.index] ? '' : 'bubble-clear'" :style="counts[p.index] ? { '--bubble': color, '--bubble-ink': paintText(color) } : p.index === here ? { '--bubble-ink': 'var(--color-cream)', borderColor: color } : null" :data-node="counts[p.index] ? 'done' : p.index === here ? 'now' : 'next'">
                                 <Icon v-if="counts[p.index]" name="check" :size="16" /><template v-else>{{ p.index + 1 }}</template>
                             </span>
                             <span class="min-w-0">

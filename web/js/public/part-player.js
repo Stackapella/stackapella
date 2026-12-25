@@ -25,18 +25,9 @@ import { playState } from './play-state.js';
 import { segmented } from './tool-layout.js';
 import { whenHuman } from '../automated.js';
 
-// The view picked by hand, per skin ('lane' or 'sheet'): this device's choice, a convenience (nothing breaks without it).
-const VIEW_KEY = 'stk-part-view';
-const skinNow = () => (document.documentElement.dataset.skin === 'serious' ? 'serious' : 'game');
-/** Game mode turned on by the singer (now or before), not the site's default look for a first visit. */
-const gameChosen = () => {
-    try {
-        return window.stackapellaTheme?.chosen?.().skin === 'game';
-    } catch (error) {
-        console.warn('The look chosen could not be read', error); // i18n-ignore
-        return false;
-    }
-};
+// The view picked by hand ('lane' or 'sheet'): this device's choice, a convenience (nothing breaks without it). The key's ending is
+// from when there were two looks, so a view picked before 2026-12-24 still counts.
+const VIEW_KEY = 'stk-part-view:serious';
 const LANE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="5" width="8" height="4" rx="2"/><rect x="13" y="10" width="8" height="4" rx="2"/><rect x="6" y="15" width="9" height="4" rx="2"/></svg>';
 const SHEET_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6h20M2 9.5h20M2 13h20M2 16.5h20M2 20h20" opacity=".55"/><ellipse cx="9" cy="16.5" rx="2.6" ry="1.9" fill="currentColor" stroke="none" transform="rotate(-20 9 16.5)"/><path d="M11.4 15.8V4.5" stroke-width="1.8"/></svg>';
 const attr = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -159,7 +150,7 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         sheet.show(key === 'sheet').catch((error) => console.warn('The sheet music could not be drawn', error)); // i18n-ignore
         if (!remember) return;
         try {
-            localStorage.setItem(`${VIEW_KEY}:${skinNow()}`, key);
+            localStorage.setItem(VIEW_KEY, key);
         } catch (error) {
             console.warn('The view choice is not kept on this device', error); // i18n-ignore
         }
@@ -168,25 +159,17 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         const button = event.target instanceof Element ? event.target.closest('[data-view]') : null;
         if (button) view(button.dataset.view);
     });
-    /** This skin's view: the one picked by hand here, else the notes in game mode turned on, else the sheet music. */
+    /** The view picked by hand here, else the sheet music. */
     const preferred = () => {
         let picked = null;
         try {
-            picked = localStorage.getItem(`${VIEW_KEY}:${skinNow()}`);
+            picked = localStorage.getItem(VIEW_KEY);
         } catch (error) {
             console.warn('The view choice is not read on this device', error); // i18n-ignore
         }
-        if (picked === 'lane' || picked === 'sheet') return picked;
-        return skinNow() === 'game' && gameChosen() ? 'lane' : 'sheet';
+        return picked === 'lane' ? 'lane' : 'sheet';
     };
     view(preferred(), false);
-    // Game mode toggled on (or off) while the page is open: the view follows the skin.
-    let skinShown = skinNow();
-    document.addEventListener('stackapella:theme', () => {
-        if (skinNow() === skinShown) return;
-        skinShown = skinNow();
-        view(preferred(), false);
-    });
     const show = { playing: false, starting: false };
     let lit = 0;
     let passed = 0;

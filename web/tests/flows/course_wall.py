@@ -88,13 +88,15 @@ def journey(f):
         localStorage.setItem('stackapella.funnel', JSON.stringify(kept));""")
     f.go("/learn", "document.querySelector('[data-picked-lesson] [data-needs-account]')")
     f.wait(f"({FIRSTS}).ask_acct_course_shown && ({FIRSTS}).ask_acct_course_map_shown", what="the map's wall counted shown, as the map's")
-    # What it keeps: lesson 1's stars in game mode; in serious, its lessons, never stars (the retention walk, 2026-11-11:
-    # serious said "Your 3 stars from this course so far").
-    serious = f.skin == "serious"
-    keep = t(f, "courses.wall.keepLessons", {"count": 1}) if serious else t(f, "courses.wall.keepStars", {"count": 3})
-    said = f.js("document.querySelector('[data-picked-lesson] [data-needs-account]').innerText")
-    assert keep in said, f"the map's wall keeps lesson 1: {keep} in {said}"
-    assert not (serious and re.search(r"\bstars?\b", said, re.I)), f"the serious wall says stars: {said}"
+    # What it keeps: lesson 1's stars, or with stars and badges off its lessons, never stars (the retention walk, 2026-11-11:
+    # it said "Your 3 stars from this course so far" to someone who sees none).
+    wall = "document.querySelector('[data-picked-lesson] [data-needs-account]').innerText"
+    keep = t(f, "courses.wall.keepStars", {"count": 3})
+    assert keep in f.js(wall), f"the map's wall keeps lesson 1's stars: {keep} in {f.js(wall)}"
+    f.run("await (await import('/js/stores/appearance.js')).setRewards(false)")
+    keep = t(f, "courses.wall.keepLessons", {"count": 1})
+    f.wait(f"{wall}.includes({json.dumps(keep)})", what="with stars off, the wall keeps the lesson")
+    assert not re.search(r"\bstars?\b", f.js(wall), re.I), f"stars off, and the wall says stars: {f.js(wall)}"
     f.shot("map-wall")
     f.run("document.querySelector('[data-picked-lesson] [data-needs-account-yes]').click()")
     f.wait("location.pathname === '/signin'", what="sign-up from the map")
@@ -109,7 +111,9 @@ def journey(f):
     assert t(f, "home.lead.continueLesson") not in f.js("document.querySelector('#lead-title').closest('section').innerText"), "Continue lesson still shown to a walled guest"
     assert f.js("document.querySelector('#lead-title')?.textContent") == "Match a note", "the lesson the account opens, named"
     lead = f.js("document.querySelector('#lead-title').closest('section').innerText")
-    assert not (serious and re.search(r"\bstars?\b", lead, re.I)), f"the serious home's ask says stars: {lead}"
+    assert not re.search(r"\bstars?\b", lead, re.I), f"stars off, and the home's ask says stars: {lead}"
+    f.run("await (await import('/js/stores/appearance.js')).setRewards(true)")
+    f.wait("document.querySelector('[data-needs-account]')", what="the ask still there with stars on")
     f.shot("home-wall")
     # Google and Apple on the wall itself, the email way a link to sign-up (wall1's arm b, for everyone since 2026-11-12).
     f.wait(f"{WALL}.querySelector('[data-wall-provider]')", what="Google and Apple on the home's ask too")

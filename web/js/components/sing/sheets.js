@@ -8,7 +8,6 @@ import { t, tk } from '../../i18n.js';
 import { NOTE_STYLES } from '../../notes.js';
 import { midiName } from '../../dsp.js';
 import { prefs } from '../../stores/prefs.js';
-import { sk } from '../../skin.js';
 import { Modal } from '../ui.js';
 import { Icon } from '../icon.js';
 import { AiVoiceLabel, voiceCredit } from '../../ai-voices.js';
@@ -49,7 +48,7 @@ export const SettingsSheet = {
         play: { type: Object, default: null },
     },
     emits: ['part', 'toggle', 'level', 'speed', 'ladder', 'chords', 'chords-level', 'chords-sound', 'drone', 'drone-level', 'voices', 'split', 'reset', 'close', 'play-easy', 'play-capo', 'play-key', 'play-count', 'play-while'],
-    setup: () => ({ SPEEDS, NOTE_STYLES, styleLabel, SHORTCUTS, prefs, BAND_STYLES, styleOf, sk }),
+    setup: () => ({ SPEEDS, NOTE_STYLES, styleLabel, SHORTCUTS, prefs, BAND_STYLES, styleOf }),
     // Hillel's Session settings design (2026-11-23, docs/design-rules.md "The 2026-11-23 language"): a panel with its
     // header over a hairline, then two balanced columns split by a hairline on a wide screen: What you hear (with the
     // drone) and Practice | Display and Controls. Short choices sit inline at a row's end; longer ones go full width
@@ -116,7 +115,7 @@ export const SettingsSheet = {
                                 <p class="t-hint">{{ t('sing.play.easyKeyHint') }}</p>
                             </div>
                             <Switch row :on="play.countIn" :label="t('sing.play.countIn')" :hint="t('sing.play.countInHint')" data-play-count @change="$emit('play-count', $event)" />
-                            <Switch row :on="!!play.played" :label="t('sing.play.whileSetting')" :hint="sk('sing.play.whileSettingHintSerious', 'sing.play.whileSettingHint')" data-play-while @change="$emit('play-while', $event)" />
+                            <Switch row :on="!!play.played" :label="t('sing.play.whileSetting')" :hint="t('sing.play.whileSettingHintSerious')" data-play-while @change="$emit('play-while', $event)" />
                         </div>
                         <div v-if="hasChords" class="space-y-3">
                             <Switch row :on="chords" :label="t('sing.chords.title')" :hint="t('sing.chords.hint')" @change="$emit('chords', $event)" />

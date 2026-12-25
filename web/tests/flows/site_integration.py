@@ -1,11 +1,10 @@
 """The public site in every theme (docs/public-site-plan.md, "Tests"; Hillel: the person's theme runs
-through every public page): each page in all eight themes in the serious skin, and in the game skin
-(dark, and in two light themes since the site follows light), at 320, 360, 375, 390, 768, 1440 and 1920 wide, takes the theme chosen (its
+through every public page): each page in all eight themes, at 320, 360, 375, 390, 768, 1440 and 1920 wide, takes the theme chosen (its
 <html data-theme>), never scrolls sideways (Hillel's iPhone, 2026-10-29: the landing's Share card ran
 past the edge), has one h1, and shows no page errors; and at 390 wide every visible word passes AA against what's behind it (4.5:1, or 3:1 for
 large words; docs/ux-spec.md 7). On a phone (390 wide or less), no word, link, button or field on a
 course page sticks out past either edge: their sections clip what overflows, so the page's own width
-never shows it (Yodeling's valley echo and Barbershop's game buttons, 2026-10-30). Once a page at 390 wide, the speed budget (SPEED: nothing from another site blocks the first paint, lazy images
+never shows it (Yodeling's valley echo and Barbershop's buttons, 2026-10-30). Once a page at 390 wide, the speed budget (SPEED: nothing from another site blocks the first paint, lazy images
 below the fold, its own weight). Needs the server's pages:
 `python3 -I tests/flows/site_integration.py http://127.0.0.1:8000`.
 """
@@ -104,9 +103,7 @@ PREFETCH_DONE = """(() => {
 })()"""
 THEMES = [f"{family}-{mode}" for family in ("warm", "midnight", "graphite", "stage") for mode in ("light", "dark")]
 WIDTHS = [320, 360, 375, 390, 768, 1440, 1920]
-# The serious skin in every theme, then the game skin in dark and in two light themes (Hillel, 2026-11-02: "Whole site
-# follows light"; game mode keeps its own light or dark, `gameMode`; the course pages stay dark for now).
-LOOKS = [("serious", theme) for theme in THEMES] + [("game", "stage-dark"), ("game", "warm-light"), ("game", "midnight-light")]
+LOOKS = THEMES
 
 # Every visible word's contrast against the first solid background behind it (WCAG's formula).
 CONTRAST = r"""(() => {
@@ -118,7 +115,7 @@ CONTRAST = r"""(() => {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement; if (!n.textContent.trim() || !el || !el.offsetParent || el.closest('[aria-hidden="true"], .sr-only, svg')) continue;
     const st = getComputedStyle(el); if (+st.opacity < 1 || st.visibility !== 'visible') continue;
-    // Gradient-filled words (background-clip: text, the game hero's "made by you.") are painted by their background, not their colour.
+    // Gradient-filled words (background-clip: text) are painted by their background, not their colour.
     let clipped = false;
     for (let e = el; e && e !== document.body && !clipped; e = e.parentElement) { const c = getComputedStyle(e); clipped = c.backgroundClip === 'text' || c.webkitBackgroundClip === 'text'; }
     if (clipped) continue;
@@ -165,9 +162,9 @@ def main():
             chrome = Chrome(None, width, 900, width < 900)
             try:
                 chrome.goto(base + "/", "document.readyState === 'complete'")
-                for skin, theme in LOOKS:
+                for theme in LOOKS:
                     family, mode = theme.split("-")
-                    chrome.evaluate(f"localStorage.setItem('stackapella.appearance', {json.dumps(json.dumps({'mode': mode, 'gameMode': mode, 'colour': family, 'skin': skin, 'at': 1}))})")
+                    chrome.evaluate(f"localStorage.setItem('stackapella.appearance', {json.dumps(json.dumps({'mode': mode, 'colour': family, 'at': 1}))})")
                     for page in PAGES:
                         # Each page as a new visitor: a mudeo visit's mark mustn't carry over to the next.
                         chrome.send("Network.clearBrowserCookies")
@@ -181,7 +178,7 @@ def main():
                             if isinstance(facts, dict) and "theme" in facts and chrome.evaluate("document.readyState") == "complete":
                                 break
                             time.sleep(0.25)
-                        where = f"{page} {skin} {theme} {width}px"
+                        where = f"{page} {theme} {width}px"
                         if facts["theme"] != theme:
                             found.append(f"{where}: shows {facts['theme']}")
                         if facts["over"] > 0:
@@ -194,7 +191,7 @@ def main():
                         if width == 390:
                             for low in chrome.evaluate(CONTRAST):
                                 found.append(f"{where}: below AA: {low}")
-                        if width == 390 and (skin, theme) == LOOKS[0]:
+                        if width == 390 and theme == LOOKS[0]:
                             # The app prefetch starts at idle: weigh the page once its prefetches have all arrived, so the
                             # budgets read the same every run (it ran 650 KB over or under by when the check happened). Up to 30 s:
                             # with 12, a busy machine weighed a half-arrived list and a page over budget passed (2026-11-30).

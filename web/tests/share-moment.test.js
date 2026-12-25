@@ -1,7 +1,6 @@
 // Sharing in lessons (js/share-moment.js; docs/design-rules.md, "Sharing in lessons"): at most one invitation a session,
-// the first earned moment's, which keeps it if its screen is drawn again; and a streak is worth a line on the card only at
-// its milestones.
-import { claimShare, forgetShare, streakMilestone } from '/js/share-moment.js';
+// the first earned moment's, which keeps it if its screen is drawn again.
+import { claimShare, forgetShare } from '/js/share-moment.js';
 import { claimOffer, forgetOffers } from '/js/ask-ledger.js';
 import { assert, test } from './harness.js';
 
@@ -29,9 +28,4 @@ test('share moments: Share waits on a screen another offer has, and once the ses
     assert(claimShare('lesson:l3', 'end:l3') === false, 'two offers already this session');
     forgetShare();
     forgetOffers();
-});
-
-test('share moments: a streak earns a line at 7, 30 and every 100 days, and nowhere else', () => {
-    assert(streakMilestone(7) === 7 && streakMilestone(30) === 30 && streakMilestone(100) === 100 && streakMilestone(300) === 300, 'the milestones');
-    assert([0, 1, 6, 8, 14, 29, 31, 99, 150, null, undefined, 7.5].every((d) => streakMilestone(d) === null), 'none between');
 });

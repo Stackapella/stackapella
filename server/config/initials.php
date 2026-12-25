@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Initials the boards refuse (game mode's arcade initials)
+| Initials the boards refuse (shown in place of a name)
 |--------------------------------------------------------------------------
 |
 | Three-letter combinations nobody may show on a board: slurs, insults and the obvious. Checked

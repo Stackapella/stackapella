@@ -30,7 +30,7 @@ import { addTomorrow, calendarAddedToday } from '../next-up.js';
 import { count } from '../usage.js';
 import { yourSongOn } from '../your-song-on.js';
 import { Icon } from './icon.js';
-import { game, sk } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
 import { experiment } from '../experiments.js';
 import { levelFor, nextLesson } from '../course.js';
 import { signUpFor } from './account-wall.js';
@@ -61,13 +61,13 @@ export const SessionWrap = {
     components: { Icon, Panel },
     props: { lessons: { type: Number, required: true }, stars: { type: Number, required: true }, quiet: Boolean }, // quiet: the screen's one primary is Up next's (lesson-complete.js), so the ask's button is an outline
     data: () => ({ answered: false }),
-    setup: () => ({ learning, midiName, sk }),
+    setup: () => ({ learning, midiName, rewards }),
     template: `
         <Panel tag="section" edge class="w-full space-y-5 p-5 text-start" aria-labelledby="wrap-title" data-session-wrap>
-            <h2 id="wrap-title" class="text-lg font-semibold text-cream">{{ learning.progress.home !== null ? sk('wrap.titleSerious', 'wrap.title', { note: midiName(Math.round(learning.progress.home)), lessons, stars }) : sk('wrap.titleNoNoteSerious', 'wrap.titleNoNote', { lessons, stars }) }}</h2>
+            <h2 id="wrap-title" class="text-lg font-semibold text-cream">{{ learning.progress.home !== null ? t('wrap.titleSerious', { note: midiName(Math.round(learning.progress.home)), lessons, stars }) : t('wrap.titleNoNoteSerious', { lessons, stars }) }}</h2>
             <div v-if="ask" class="space-y-3 border-t border-line pt-4" data-wrap-keep :data-ask="ask">
                 <!-- Installing is said for what it is, never as a way to keep what's here: on Safari an added app starts fresh, so a guest there is asked for the account. -->
-                <p class="font-semibold text-cream">{{ ask === 'account' ? sk('wrap.accountSerious', 'wrap.account', { stars }) : ask === 'calendar' ? sk('wrap.nudgeTitle', 'game.wrap.nudgeTitle') : t('wrap.installApp') }}</p>
+                <p class="font-semibold text-cream">{{ ask === 'account' ? (rewards() ? t('wrap.account', { stars }) : t('wrap.accountSerious', { stars })) : ask === 'calendar' ? t('wrap.nudgeTitle') : t('wrap.installApp') }}</p>
                 <p v-if="ask === 'iphone'" class="text-sm text-muted">{{ t('install.iphone') }} {{ t('install.signInThere') }}</p>
                 <p v-else-if="ask === 'mac'" class="text-sm text-muted">{{ t('install.mac') }} {{ t('install.signInThere') }}</p>
                 <div class="flex flex-wrap items-center gap-3">
@@ -230,7 +230,7 @@ export const FirstWeek = {
     components: { SkillLine, ShareResult: defineAsyncComponent(() => import('./share-result.js').then((m) => m.ShareResult)), WeekThenNow: defineAsyncComponent(() => import('./week-then-now.js').then((m) => m.WeekThenNow)), Panel },
     props: { songs: { type: Boolean, default: false } }, // a song recorded on this device
     data: () => ({ seen: local.get(WEEK_SEEN) === '1', dayOne: null }),
-    setup: () => ({ learning, sk }),
+    setup: () => ({ learning }),
     template: `
         <Panel v-if="cardShown" tag="section" edge class="p-5" aria-labelledby="first-week-title" data-first-week>
             <div class="flex flex-wrap items-center gap-4">
@@ -308,16 +308,13 @@ export const FirstWeek = {
         keep() {
             return this.arm === 'b';
         },
-        /** "Keep this week: your note, 86 stars and level 3, on any device. It's free." (serious: lessons, no stars). */
+        /** "Keep this week: your note, 86 stars and level 3, on any device. It's free." (stars and badges off: lessons). */
         keepLine() {
             const what = [];
             if (learning.progress.home !== null) what.push(t('wrap.week.keepNote'));
             if (this.starred.length) {
-                if (!game()) what.push(t('wrap.week.keepLessons', { count: this.starred.length }));
-                else {
-                    what.push(t('wrap.week.keepStars', { count: this.starred.reduce((sum, l) => sum + l.stars, 0) }));
-                    what.push(t('wrap.week.keepLevel', { level: levelFor(learning.progress.xp?.total ?? 0).level }));
-                }
+                what.push(rewards() ? t('wrap.week.keepStars', { count: this.starred.reduce((sum, l) => sum + l.stars, 0) }) : t('wrap.week.keepLessons', { count: this.starred.length }));
+                if (rewards()) what.push(t('wrap.week.keepLevel', { level: levelFor(learning.progress.xp?.total ?? 0).level }));
             }
             if (this.songs) what.push(t('wrap.week.keepSongs'));
             return t('wrap.week.keep', { what: formatList(what) });

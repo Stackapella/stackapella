@@ -145,7 +145,7 @@ return [
     // app's new ways in. Off, a guest's email is required as before.
     'feedback2' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // The singing test (docs/singing-test-v1.md): singing_test, the test on Your voice and its results kept here, staff
-    // first (per account) then everyone; singing_test_boards, its boards in game mode, off until enough singers have
+    // first (per account) then everyone; singing_test_boards, its leaderboards, off until enough singers have
     // counted tests that a board isn't empty.
     'singing_test' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // The choir gallery (docs/choir-gallery-plan.md): singers add an AI choir song, staff hear it first, anyone listens.

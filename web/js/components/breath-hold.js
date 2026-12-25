@@ -25,7 +25,6 @@ import * as db from '../db.js';
 import { ShareResult } from './share-result.js';
 import { claimShare } from '../share-moment.js';
 import { GOAL_MAX, holdGoal, sustain } from '../pitch-skills.js';
-import { effect } from '../game/effects.js';
 
 const LEAD = 2; // seconds of drone before you sing (the exercise's `lead`)
 const QUIET_ENDS = 0.5; // this long quiet after singing ends the take
@@ -65,7 +64,7 @@ export const BreathHold = {
                 <div class="relative h-6 overflow-hidden rounded-full bg-raised" role="meter" aria-valuemin="0" :aria-valuemax="scale" :aria-valuenow="shownSeconds" :aria-label="t('breathhold.bar', { seconds: formatNumber(shownSeconds), goal: goal ? formatNumber(goal) : '' })" :style="[sealed ? { boxShadow: '0 0 0 3px ' + color } : null, { '--meter-seg': meterSegment + '%' }]" data-breath-bar :data-sealed="sealed ? 'true' : 'false'">
                     <div class="h-full rounded-full transition-[width] duration-100" :style="{ width: (100 * Math.min(1, meterSeconds / scale)) + '%', background: color }" data-breath-fill></div>
                     <span v-if="before" class="absolute inset-y-0 w-0.5 bg-muted" :style="{ left: (100 * Math.min(1, before / scale)) + '%' }" aria-hidden="true"></span>
-                    <span v-if="goal" class="absolute -inset-y-1 w-1 rounded-full bg-cream" :style="{ left: (100 * Math.min(1, goal / scale)) + '%' }" aria-hidden="true" data-breath-goal><span v-if="effect('hud')" class="ge-goal">{{ t('game.breath.goal') }}</span></span>
+                    <span v-if="goal" class="absolute -inset-y-1 w-1 rounded-full bg-cream" :style="{ left: (100 * Math.min(1, goal / scale)) + '%' }" aria-hidden="true" data-breath-goal></span>
                 </div>
                 <div class="flex justify-between text-xs text-muted tabular-nums">
                     <span>{{ t('breathhold.seconds', { seconds: formatNumber(shownSeconds) }) }}</span>
@@ -105,7 +104,7 @@ export const BreathHold = {
                 </button>
             </div>
         </div>`,
-    setup: () => ({ formatNumber, ENDING, ENDING_SHORT, effect }),
+    setup: () => ({ formatNumber, ENDING, ENDING_SHORT }),
     computed: {
         /**
          * Then and now with real progress (the steady share up by 20 points or more): one quiet Share beside the line, the
@@ -143,7 +142,7 @@ export const BreathHold = {
          * fill stops at your goal (full at GOAL, never a reason to push past it), and the bar reads as
          * three segments to the goal (or to the scale's end with no goal). The aria numbers are unchanged.
          */
-        meterSeconds: (vm) => (effect('hud') && vm.goal ? Math.min(vm.shownSeconds, vm.goal) : vm.shownSeconds),
+        meterSeconds: (vm) => vm.shownSeconds,
         meterSegment: (vm) => (vm.goal ? (100 * Math.min(1, vm.goal / vm.scale)) / 3 : 100 / 3),
         sealed: (vm) => !!vm.result && !vm.running && vm.result.tail === 'steady' && (!vm.goal || vm.result.steady >= vm.goal),
         // "More steady seconds" only against a try this visit, never your baseline (an 8-second then-and-now would always look short).

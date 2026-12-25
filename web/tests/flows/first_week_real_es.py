@@ -1,9 +1,9 @@
 """A brand-new singer's first week IN SPANISH, end to end against the REAL local server: first_week_real.py's walk
 (arrival, lesson 1 sung over loopback, the course wall at lesson 2, sign-up verified from the server's log, lessons 2
 and 3 with the session wrap, a day later, unit 1's song into Sing, Home's "1 of 4 parts is you", past week one, and
-4-words' in-lesson song) as a singer whose browser speaks Spanish, phone size, in both skins:
+4-words' in-lesson song) as a singer whose browser speaks Spanish, phone size:
 
-    API=http://127.0.0.1:<port> PORT=<free> FLOW_SERVER=<checkout>/server FLOW_SKINS=game,serious FLOW_SIZES=phone \\
+    API=http://127.0.0.1:<port> PORT=<free> FLOW_SERVER=<checkout>/server FLOW_SIZES=phone \\
         bash tool/flows.sh first_week_real_es
 
 The singer: a Spanish browser (Accept-Language and navigator.languages es-ES, Intl in es-ES), nothing chosen on the
@@ -18,14 +18,14 @@ it passes is read for what isn't Spanish and shot:
   which means words that don't come through t() for this screen) and against English-only words (a sentence with words
   that are in en.json but in no Spanish file: hard-coded English or server words).
 - Words cut or spilling at phone width (language_fit.py's check), and the page scrolling sideways.
-- Note names (the found note in fixed Do: La3), and in game mode any character the pixel face doesn't have.
+- Note names (the found note in fixed Do: La3).
 - The verification mail's subject and body (read from the server's log), the wall's share text and calendar entry.
 Then a few of the public site's /es pages (the home, courses, a course, songs, a song and its Sing link, pricing,
 tools), read the same way. Counts are read off the wire as in the English walk, to compare with its results.
 
-The results go to tests/flows/shots/first_week_real_es-<skin>-results.json and to stdout. FIRST_WEEK_EMAIL signs in
+The results go to tests/flows/shots/first_week_real_es-results.json and to stdout. FIRST_WEEK_EMAIL signs in
 an existing account instead of making one (sign-ups: 5 an hour from one address). FIRST_WEEK_LANG=en walks the same
-screens in English, as the baseline: the counts per step must match (only open_game / open_serious follow the skin).
+screens in English, as the baseline: the counts per step must match.
 
 The local server (tool/serve.php) must pass Accept-Language on to the API, as production's nginx does: without it the
 server never hears the browser's language, and a new account and its mail stay English.
@@ -41,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run, SHOTS  # noqa: E402
 from first_week_real import (  # noqa: E402
-    AUDIO, LEARNING, LOGS, PASSWORD, VIEW, Report, Wire, dismiss_title, finish_scored, lesson_open, t, walk_steps,
+    AUDIO, LEARNING, LOGS, PASSWORD, VIEW, Report, Wire, finish_scored, lesson_open, t, walk_steps,
 )
 from language_fit import CUT  # noqa: E402
 
@@ -160,23 +160,6 @@ TEXTS = """(() => {
     return { texts: [...out], attrs: [...new Set(attrs)], title: document.title, lang: document.documentElement.lang };
 })()"""
 
-PIXEL = json.loads((Path(__file__).parent / "pixel_glyphs.json").read_text())["codepoints"]
-# As game_frames.py checks it: characters drawn in the pixel face that it doesn't have.
-PIXEL_FACE = """((have) => {
-    const has = new Set(have); const missing = new Set(); let used = false; const accents = new Set();
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-        const el = node.parentElement;
-        if (!el || !node.textContent.trim() || !el.getClientRects().length) continue;
-        if (!getComputedStyle(el).fontFamily.includes('Stackapella Pixel')) continue;
-        used = true;
-        for (const ch of node.textContent) { if (/[áéíóúñüÁÉÍÓÚÑÜ¿¡]/.test(ch)) accents.add(ch); if (ch.trim() && !has.has(ch.codePointAt(0))) missing.add(ch); }
-    }
-    return { used, loaded: !used || document.fonts.check('16px "Stackapella Pixel"'), missing: [...missing].join(''), accents: [...accents].join('') };
-})"""
-NEVER_HAD = "♩♪♫♬♭♮♯▸▾▴◂✓✗✕✦✶·↗−⋯⋮●○"
-
-
 def english_in(texts):
     """What reads as English in a screen's texts: [(text, why, key or words)]. Nothing in English (FIRST_WEEK_LANG=en
     walks the same screens as the baseline for the counts and the widths)."""
@@ -199,7 +182,7 @@ def english_in(texts):
 
 
 class Screens:
-    """Every screen the walk passes: shot, read for English, cut words and the pixel face."""
+    """Every screen the walk passes: shot, read for English and cut words."""
 
     def __init__(self, f, report):
         self.f = f
@@ -216,13 +199,8 @@ class Screens:
         english = english_in(seen["texts"] + seen["attrs"] + [f"title: {seen['title']}"])
         cut = f.js(CUT)
         over = f.js("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-        pixel = None
-        if f.skin == "game":
-            f.run("await document.fonts.ready")
-            pixel = f.js(f"{PIXEL_FACE}({json.dumps(PIXEL)})")
-            pixel["missing"] = "".join(ch for ch in pixel["missing"] if ch not in NEVER_HAD)
         row = {"screen": label, "shot": shot, "url": f.js("location.pathname + location.search"), "lang": seen["lang"], "english": english,
-               "cut": cut, "sideways_px": over, "pixel": pixel, "texts": seen["texts"], "attrs": seen["attrs"], "title": seen["title"]}
+               "cut": cut, "sideways_px": over, "texts": seen["texts"], "attrs": seen["attrs"], "title": seen["title"]}
         self.rows.append(row)
         flags = []
         if seen["lang"] != LANG:
@@ -233,9 +211,7 @@ class Screens:
             flags.append(f"cut: {cut[:4]}")
         if over > 0:
             flags.append(f"sideways {over}px")
-        if pixel and pixel["missing"]:
-            flags.append(f"pixel face lacks {pixel['missing']!r}")
-        print(f"     [{f.skin}] screen {label:22} " + ("; ".join(flags) if flags else "clean"))
+        print(f"     screen {label:22} " + ("; ".join(flags) if flags else "clean"))
         return row
 
 
@@ -350,7 +326,7 @@ def journey(f):
     spanish_browser(f)
     wire = Wire(f)
     f.expected_errors += ["401 (Unauthorized) http://127.0.0.1", "419 (Unknown Status Code) http://127.0.0.1", "404 (Not Found) http://127.0.0.1"]
-    email = os.environ.get("FIRST_WEEK_EMAIL") or f"e2e-{LANG}-{f.skin}-{int(time.time())}-{random.randint(100, 999)}@example.com"
+    email = os.environ.get("FIRST_WEEK_EMAIL") or f"e2e-{LANG}-{int(time.time())}-{random.randint(100, 999)}@example.com"
     steps = {}
     extra = {}
 
@@ -364,11 +340,11 @@ def journey(f):
             site(f, report, screens)
     finally:
         wire.flush()
-        out = {"skin": f.skin, "lang": LANG, "email": email, "switch_on": getattr(f, "offered", None), "rows": report.rows, "screens": screens.rows,
+        out = {"lang": LANG, "email": email, "switch_on": getattr(f, "offered", None), "rows": report.rows, "screens": screens.rows,
                "counts_by_step": steps, "all_counts": wire.kinds(), "failed_requests": wire.failed, "console_errors": list(f.chrome.errors),
                "console_warnings": list(getattr(f.chrome, "warnings", []))[:80], **extra}
         SHOTS.mkdir(exist_ok=True)
-        (SHOTS / f"first_week_real_es-{f.skin}-results.json").write_text(json.dumps(out, indent=2, ensure_ascii=False))
+        (SHOTS / f"first_week_real_es-results.json").write_text(json.dumps(out, indent=2, ensure_ascii=False))
     broken = [r for r in report.rows if r["status"] == "broken"]
     if broken:
         raise AssertionError(f"{len(broken)} broken: " + "; ".join(r["item"] for r in broken))
@@ -421,7 +397,6 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
     mark = wire.next_mark()
     f.run("(await import('/js/router.js')).navigate('/learn/1-match')")
     f.wait("location.pathname === '/learn/1-match' && document.querySelector('[data-needs-account]')", timeout=20, what="lesson 2's wall")
-    dismiss_title(f)
     expected = f.js("(async () => (await import('/js/next-up.js')).nextUpLine('1-match'))()")
     seen = f.js("document.querySelector('[data-wall-next]')?.textContent.trim() ?? null")
     report.add("wall names what waits ([data-wall-next]), in the language", bool(seen) and seen == expected and not english_in([seen]), {"seen": seen, "english": english_in([seen or ""])})
@@ -460,7 +435,6 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
     extra["mail"] = sign_up(f, report, screens, email)
     f.run("(await import('/js/router.js')).navigate('/learn/1-match')")
     f.wait(f"location.pathname === '/learn/1-match' && !document.querySelector('[data-needs-account]') && !!{VIEW}?.entry", timeout=30, what="lesson 2 open for the new member")
-    dismiss_title(f)
     f.wait(f"document.documentElement.lang === {LANG!r}", timeout=10, what=f"still in {LANG} after signing up")
     f.wait("(async () => { await (await import('/js/stores/learning.js')).syncLearning(); return true; })()", timeout=30, what="the learning synced")
     theirs = f.js("(async () => { const { api } = await import('/js/api.js'); const d = (await api.account.learning.show()).data; return { lessons: Object.keys(d.progress?.lessons ?? {}), home: d.progress?.home ?? null }; })()")
@@ -541,11 +515,8 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
     f.run("localStorage.removeItem('stackapella.unitSong.counted')")
     f.run("(await import('/js/router.js')).navigate('/learn/1-challenge')")
     lesson_open(f, "1-challenge")
-    if f.skin == "game":
-        f.run("(await import('/js/game/effects.js')).effects.celebrations = false")
     walk_steps(f, "1-challenge")
     finish_scored(f)
-    dismiss_title(f)
     try:
         f.wait("document.querySelector('[data-unit-song][data-place=u1]')", timeout=15, what="unit 1's song at its end")
         card = True
@@ -678,15 +649,11 @@ def _journey(f, report, screens, wire, email, counts_since, steps, extra):
     report.add("4-words counted (fl_s, fs_r per step)", "fl_s:4-words" in c and "fs_r:4-words.0" in c and "fs_r:4-words.1" in c, {k: v for k, v in c.items() if "4-words" in k or k == "lesson_start"})
     report.add("no failed requests other than expected 401/419/404", not [x for x in wire.failed if not re.match(r"^(401|419|404) ", x)], wire.failed)
 
-    # ---- Every screen: English, cut words, the pixel face -----------------------------------------------------------------
+    # ---- Every screen: English, cut words -----------------------------------------------------------------
     leaked = [(s["screen"], e) for s in screens.rows for e in s["english"]]
     report.add(f"no English on the {len(screens.rows)} app screens walked", not leaked or "note", leaked[:60])
     report.add("no words cut or spilling, no sideways scroll", "note" if any(s["cut"] or s["sideways_px"] > 0 for s in screens.rows) else True,
                [(s["screen"], s["cut"], s["sideways_px"]) for s in screens.rows if s["cut"] or s["sideways_px"] > 0])
-    if f.skin == "game":
-        lacking = {s["screen"]: s["pixel"]["missing"] for s in screens.rows if s["pixel"] and s["pixel"]["missing"]}
-        accents = "".join(sorted({ch for s in screens.rows if s["pixel"] for ch in s["pixel"]["accents"]}))
-        report.add("pixel face: every character drawn in it is in it (accents included)", not lacking, {"lacking": lacking, "accents_drawn_in_pixel": accents})
 
 
 SITE_PAGES = [("/es", "site-home"), ("/es/courses", "site-courses"), ("/es/courses/perfect-your-pitch", "site-course"),

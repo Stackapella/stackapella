@@ -8,7 +8,6 @@
 
 import { midiName } from '../dsp.js';
 import { localized, t, tk } from '../i18n.js';
-import { game } from '../skin.js';
 import { Icon } from './icon.js';
 import { Eyebrow } from './lesson-ui.js';
 import { StarDiscs } from './results.js';
@@ -42,19 +41,19 @@ export const SongEnd = {
         playing: Boolean, // Hear it is sounding
         sounding: { type: Array, default: null }, // the parts heard now, while all four come in one at a time
         heard: Boolean, // all four heard to the end once: then the whole song is what's next
-        stars: { type: Number, default: 0 }, // game mode's, day 1's
+        stars: { type: Number, default: 0 }, // day 1's, shown while stars and badges are on
         fresh: Boolean,
     },
     // keep: the wall; next: the next lesson; sing: the next part; hear: play or stop what they have; again: their note once
     // more, all the way through; email; whole: the library's song; back: the course.
     emits: ['keep', 'next', 'sing', 'hear', 'again', 'email', 'whole', 'back'],
-    setup: () => ({ game, localized, midiName, MINUTES, TOTAL, PART_NAMES, partEmailPrivacy }),
+    setup: () => ({ localized, midiName, MINUTES, TOTAL, PART_NAMES, partEmailPrivacy }),
     template: `
         <section data-lesson-end data-lesson-complete data-song-end :data-sung="sung.length" :data-end-case="all ? 'course' : 'unit'">
             <div data-lc-head>
                 <div data-song-top>
                     <p id="song-chip" data-lc-chip><span data-lc-tick aria-hidden="true"><Icon name="check" :size="12" /></span><span data-end-place>{{ place ? t('results.lessonOf', place) : just ? t(PART_NAMES[just]) : t('yourSong.count', { sung: sung.length, total: TOTAL }) }}</span></p>
-                    <StarDiscs v-if="game() && stars" ref="stars" :stars="stars" :fresh="fresh" small />
+                    <StarDiscs v-if="stars" ref="stars" :stars="stars" :fresh="fresh" small />
                 </div>
                 <h1 ref="heading" tabindex="-1" class="text-cream outline-none" aria-describedby="song-chip song-line">{{ first ? t('yourSong.first.title') : all ? t('yourSong.all.title') : t('yourSong.more.title', { sung: sung.length, total: TOTAL }) }}</h1>
                 <p id="song-line" data-lc-line><template v-if="first">{{ t('yourSong.first.line') }} <strong>{{ t('yourSong.first.one', { total: TOTAL, song }) }}</strong></template><template v-else>{{ all ? t('yourSong.all.line') : t('yourSong.more.line') }}</template></p>

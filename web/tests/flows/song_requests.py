@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from game_frames import every_theme  # noqa: E402
+from eight_themes import every_theme  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
 ROUTER = "(await import('/js/router.js'))"
@@ -44,8 +44,7 @@ def journey(f):
     assert t(f, "requests.status.arranging").upper() in text.upper(), "where a request stands, in words"  # game mode's tag shows it in capitals
     f.no_sideways("the requests page")
     f.shot("list")
-    if f.skin == "game":
-        every_theme(f, "song requests")  # the arcade pass, at AA in all eight themes
+    every_theme(f, "song requests")  # at AA in all eight themes
     f.run("window.mockCalls = [];")
     f.run("document.querySelector('[data-request-vote]').click()")
     f.wait("(globalThis.mockCalls ?? []).includes('requests.vote')", what="the vote sent")

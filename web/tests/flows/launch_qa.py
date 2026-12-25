@@ -5,7 +5,7 @@ then, as a free account, lesson 1 open and lesson 2 asking for Plus. It records 
 $QA_OUT (one JSON file per size and skin) instead of stopping at the first, so one run covers every
 lesson. QA_SHOTS_ONLY=1 visits only each course page and lesson 1 (for the other skin's shots).
 
-    FLOW_SIZES=phone FLOW_SKINS=game QA_OUT=/tmp/qa OUT=~/Code/shots-review/launch-qa PORT=8300 tool/flows.sh launch_qa
+    FLOW_SIZES=phone QA_OUT=/tmp/qa OUT=~/Code/shots-review/launch-qa PORT=8300 tool/flows.sh launch_qa
 """
 import json
 import os
@@ -142,7 +142,7 @@ def journey(f):
             if plus_only in f.js("document.body.innerText"):
                 note(course, first_two[1], "lesson 2 asks a signed-in account for an account")
     save(f, found)
-    print(f"     {len(found)} findings ({f.size}, {f.skin})")
+    print(f"     {len(found)} findings ({f.size})")
     compress()
 
 
@@ -150,7 +150,7 @@ def save(f, found):
     out = os.environ.get("QA_OUT")
     if out:
         Path(out).mkdir(parents=True, exist_ok=True)
-        (Path(out) / f"{f.size}-{f.skin}.json").write_text(json.dumps(found, indent=1))
+        (Path(out) / f"{f.size}.json").write_text(json.dumps(found, indent=1))
 
 
 if __name__ == "__main__":

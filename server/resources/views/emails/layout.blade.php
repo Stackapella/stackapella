@@ -3,9 +3,8 @@
      follow the device; the mark (four bars, one per part, on a black square) drawn as table cells;
      tables and inline styles so every mail app draws it the same. `heading` false leaves out the
      title, for a personal note. The footer says who it was sent to and why ($sentTo, $because),
-     then the postal address. `$palette` (App\Support\Mail\EmailSkin) is the skin: serious (Warm,
-     light and dark) unless the account email is to someone in game mode (the arcade cabinet,
-     always dark, `$hud` over the heading). --}}
+     then the postal address. `$palette` (App\Support\Mail\EmailSkin) is the look: Warm, light
+     and dark, with the reader's own accent on an account email. --}}
 @php($p = $palette ?? \App\Support\Mail\EmailSkin::palette(\App\Support\Mail\EmailSkin::SERIOUS))
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">

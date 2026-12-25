@@ -2,9 +2,9 @@
 and app pages ... make the app match the marketing size and position"; docs/design-rules.md, "One logo"). On the server's
 own site and app, at 320 to 1440 px (each step of the wordmark): the mark's box (30 px, its left inset and its height from the top)
 and the wordmark's box, face, weight and size are the same on a site page as on the app's Home and its sign-in page; below
-360 px both show the mark alone. Both skins (FLOW_SKINS=game,serious). Runs against the server's own site:
+360 px both show the mark alone. Runs against the server's own site:
 
-    FLOW_SKINS=game,serious python3 -I tests/flows/logo_match.py http://127.0.0.1:8422
+    python3 -I tests/flows/logo_match.py http://127.0.0.1:8422
 """
 import sys
 import time
@@ -47,10 +47,7 @@ def logo_at(f, path, width, text=16):
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 1, "mobile": width < 768})
     f.chrome.send("Page.setFontSizes", {"fontSizes": {"standard": text}})
     f.go(path, "document.querySelector('header .s-brand .s-word, #app header [data-ui=wordmark]')")
-    # Game mode: its sheet first (it sets the wordmark's face and size adjust), then a layout so the face it names is
-    # asked for, and only then are the fonts done (fonts.status is 'loaded' before the sheet has asked for any).
-    f.wait("document.documentElement.dataset.skin !== 'game' || !document.querySelector('meta[name=\"game-css\"]')"
-           " || !!document.querySelector('link[data-game-css]')?.sheet", what=f"{path}: the game sheet")
+    # A layout first, so the face it names is asked for (fonts.status is 'loaded' before anything has asked).
     f.wait("document.body.offsetWidth > 0 && document.fonts.status === 'loaded'", what=f"{path}: fonts")
     time.sleep(0.3)
     return f.js(LOGO)

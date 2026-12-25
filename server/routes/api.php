@@ -378,7 +378,7 @@ Route::middleware('auth')->group(function (): void {
 // Support (contact and diagnostics) needs no account; notices are read by their private link too.
 // A challenge link, before it's accepted: anyone holding it, signed in or not.
 Route::get('/boards/challenges/{token}', [BoardsController::class, 'open'])->middleware('throttle:invite-links')->name('boards.challenges.show');
-// Game mode's daily challenge: anyone sees the day's pick, the signed in its board.
+// Today's song and its board: anyone sees the day's pick, the signed in its board.
 Route::get('/boards/daily', [BoardsController::class, 'daily'])->middleware('throttle:public-pages')->name('boards.daily.show');
 // Anonymous usage counts: no session, no CSRF (a beacon), nothing kept but the day's numbers. Only its own limit
 // (limits.counts): a beacon from every public page mustn't spend a shared address's budget for the API itself.
@@ -437,6 +437,7 @@ Route::middleware('auth')->group(function (): void {
     // Part leaderboards (docs/decisions.md, "part leaderboards"): free, signed in.
     Route::post('/boards/scores', [BoardsController::class, 'submit'])->middleware('throttle:board-scores')->name('boards.scores.submit');
     Route::get('/boards/{template}/{part}', [BoardsController::class, 'show'])->where('part', '[a-z0-9_-]{1,32}')->name('boards.show');
+    Route::delete('/boards/{template}/{part}/score', [BoardsController::class, 'takeOff'])->where('part', '[a-z0-9_-]{1,32}')->middleware('throttle:board-scores')->name('boards.scores.remove');
     Route::get('/boards/{template}/{part}/ghost', [BoardsController::class, 'ghost'])->where('part', '[a-z0-9_-]{1,32}')->name('boards.ghost.show');
     Route::put('/boards/{template}/{part}/ghost', [BoardsController::class, 'keepGhost'])->where('part', '[a-z0-9_-]{1,32}')->middleware('throttle:board-scores')->name('boards.ghost.update');
     Route::put('/boards/global', [BoardsController::class, 'global'])->name('boards.global.update');

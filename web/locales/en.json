@@ -477,7 +477,8 @@
             "weeks": "{count, plural, one {# week ago} other {# weeks ago}}",
             "months": "{count, plural, one {# month ago} other {# months ago}}",
             "years": "{count, plural, one {# year ago} other {# years ago}}"
-        }
+        },
+        "ok": "OK"
     },
     "songTitles": {
         "areYouSleeping": "Are You Sleeping (Frère Jacques)"
@@ -1922,7 +1923,7 @@
             "ai_optional": "Each account chooses AI features on or off (Settings), and a guest sees AI only after /ai-singing. Off: AI shows for everyone as before.",
             "choir_email": "Email a singer when their choir is ready or couldn't be made, once a choir, only if unheard. On only once the app tells them first.",
             "singing_test": "The singing test on Your voice and its results kept by the server. Staff first (per account), then everyone.",
-            "singing_test_boards": "The singing test's Most improved and Best boards in game mode, opt-in, adults. Off until enough singers have counted tests.",
+            "singing_test_boards": "The singing test's Most improved and Best leaderboards, opt-in, adults. Off until enough singers have counted tests.",
             "choir_gallery": "Singers can add a ready choir song to the AI choir gallery, heard by staff first (Admin, Choir gallery). Off: no row on the choir page, and the gallery's pages answer not found.",
             "tracks_plus": "A library song's practice track as MP3 (your part louder, or without it) needs Plus, or the song in a paid choir group's set; the first song is free with an account. Part pages show Take your part with you and, after a play-through, a line to take it. Off: the MP3 is free with an account, and part pages are as before.",
             "set_links": "Directors make a short link and a handout for a set of open songs and parts; nothing about the choir is kept. Off: the set pages and their API answer not found.",
@@ -3442,11 +3443,11 @@
                 "source": "Where it's kept",
                 "sourceHelp": "Their email and its date, so it can be found again.",
                 "given": "{title} is now {name}'s own private song.",
-            "givenTitle": "Songs given",
-            "givenBy": "given {when} by {name}",
-            "givenOn": "given {when}",
-            "linkLabel": "The link to {title}",
-            "linkHelp": "Send them the song's link: it opens the song, after they sign in."
+                "givenTitle": "Songs given",
+                "givenBy": "given {when} by {name}",
+                "givenOn": "given {when}",
+                "linkLabel": "The link to {title}",
+                "linkHelp": "Send them the song's link: it opens the song, after they sign in."
             },
             "title": "People",
             "intro": "Everyone with an account, newest first. Their recordings and songs stay private: you see the account and how much they use the app, never what they made.",
@@ -3618,7 +3619,7 @@
                 "takes": "{count, plural, one {# take} other {# takes}}",
                 "shares": "{count, plural, one {# share} other {# shares}}",
                 "none": "Nothing yet",
-            "choirsWord": "{count, plural, one {AI choir} other {AI choirs}}"
+                "choirsWord": "{count, plural, one {AI choir} other {AI choirs}}"
             },
             "area": {
                 "learning": "Learning",
@@ -3785,7 +3786,7 @@
             "noSongs": "None flown in this time",
             "area": {
                 "everyday": "Everyday",
-                "skins": "Game mode",
+                "skins": "Stars and badges",
                 "plus": "Deeper courses",
                 "free": "The beginner course, by lesson",
                 "hum": "Hum a tune",
@@ -3847,12 +3848,12 @@
                 "share_created": "Harmony shared",
                 "result_shared": "Result shared",
                 "part_play": "A part played on a song part page",
-                "open_game": "Opened with Game mode on",
-                "open_serious": "Opened with Game mode off",
-                "game_on": "Game mode turned on",
+                "open_game": "Opened with Game mode on (to Dec 24)",
+                "open_serious": "Opened with Game mode off (to Dec 24)",
+                "game_on": "Game mode turned on (to Dec 24)",
                 "daily_viewed": "Daily challenge opened",
                 "daily_sung": "Daily challenge sung",
-                "game_off": "Game mode turned off",
+                "game_off": "Game mode turned off (to Dec 24)",
                 "sharpen_up": "Sharpen up started",
                 "then_now": "Then and now played",
                 "keep_song": "Kept as a song",
@@ -3880,7 +3881,9 @@
                 "sug_part": "Another part suggested",
                 "sug_switch": "Suggested part changed",
                 "hum_found": "Hummed tunes written down",
-                "hum_saved": "Hummed tunes saved"
+                "hum_saved": "Hummed tunes saved",
+                "rewards_on": "Stars and badges turned on",
+                "rewards_off": "Stars and badges turned off"
             }
         },
         "funnel": {
@@ -4566,7 +4569,7 @@
                     "tipSang": "{day}: {n} came back, {sang} sang",
                     "summary": "Returning singers a day, {from} to {to}: from {low} to {high} a day, {last} on the last day.",
                     "todaySoFar": "Today so far: the last column is lighter until the day ends.",
-            "tableCaption": "Returning singers a day, newest first"
+                    "tableCaption": "Returning singers a day, newest first"
                 }
             },
             "week": {
@@ -6029,13 +6032,10 @@
             "countIn": "Count me in",
             "countInHint": "A bar of clicks before it plays, so your hands are ready.",
             "whileTitle": "Playing while you sing?",
-            "whileBody": "If you play as you sing, stars and live pitch are off for these takes, since we can't tell your voice from your strings.",
             "whileYes": "Yes, I'm playing",
             "whileNo": "Just singing",
             "phone": "Put the phone an arm's length away, level with where the neck meets the body.",
-            "playedTake": "Played and sung. Stars are off for this take, since we can't tell your voice from your strings.",
             "whileSetting": "I play while I record",
-            "whileSettingHint": "Stars and live pitch are off for takes you play on.",
             "alreadyInGuitar": "Your guitar is already in your {part} take. Sing this one without it, so it isn't doubled.",
             "alreadyInUkulele": "Your ukulele is already in your {part} take. Sing this one without it, so it isn't doubled.",
             "alreadyInBaritone": "Your baritone ukulele is already in your {part} take. Sing this one without it, so it isn't doubled.",
@@ -6396,7 +6396,6 @@
             "signedOutThat": "Signed out on {name}."
         },
         "nav": {
-            "game": "Game mode",
             "profile": "Profile",
             "account": "Account and sign-in",
             "practice": "Practice and appearance",
@@ -6537,6 +6536,10 @@
             "linkGuitar": "Showing guitar chords. Change it in Settings.",
             "linkUkulele": "Showing ukulele chords. Change it in Settings.",
             "linkBaritone": "Showing baritone ukulele chords. Change it in Settings."
+        },
+        "rewards": {
+            "title": "Stars and badges",
+            "hint": "Also XP, weeks in a row and leaderboards. Turn it off to see only your results. You keep what you've earned."
         }
     },
     "version": {
@@ -6556,11 +6559,6 @@
             "title": "You can sing a line of {song} now.",
             "text": "It's a real song. Learn all of it, a line at a time.",
             "open": "Learn it line by line",
-            "game": {
-                "title": "Song stage open: {song}",
-                "text": "You've got one of its lines. Play the rest of it line by line.",
-                "open": "Play the song"
-            },
             "guest": {
                 "title": "Make a free account to learn {song}",
                 "text": "You can sing a line of it already. Learn it line by line."
@@ -6627,7 +6625,6 @@
             "styles": "Styles"
         },
         "homeTitle": "Courses",
-        "homeTitleGame": "Bonus stages",
         "soon": "Coming soon",
         "lessons": "{count, plural, one {# lesson} other {# lessons}}",
         "progress": "{done} of {total} lessons",
@@ -6697,7 +6694,6 @@
         "yes": "Yes",
         "notYet": "Not yet",
         "notYetLine": "Not yet is useful: listen to the model once more, then record again whenever you like.",
-        "honest": "We don't score this yet. Your stars here are for practicing: your own ears are the judge.",
         "honestSerious": "We don't score this yet. It's for practicing: your own ears are the judge.",
         "toGoOn": "Record and answer to go on",
         "toFinish": "Record and answer to finish"
@@ -6711,7 +6707,6 @@
         "error": "It couldn't be kept this time. Try again."
     },
     "harmony": {
-        "ownLine": "Own line: {count} notes in a row on pitch, with the other voices sounding.",
         "laneByEar": "{count} notes to find by ear; the lane doesn't show them.",
         "laneChoice": "any of {notes}",
         "laneOr": " or ",
@@ -6774,7 +6769,6 @@
     },
     "course": {
         "speakerUnderAtOnce": "Without headphones, the sound underneath rests while you sing, so we hear only you. With headphones, it stays under you.",
-        "mapLessonsStars": "{done} of {total} lessons · {stars}/{max} ★",
         "friendNote": {
             "both": "Your friend: {theirs} · You: {yours}",
             "ask": "Your friend's voice sits around {note}. What's yours?"
@@ -6808,17 +6802,9 @@
             "label": "{percent}% on pitch and joined",
             "stat": "on pitch and joined"
         },
-        "level": {
-            "1": "First notes",
-            "5": "Steady voice",
-            "10": "Harmony singer",
-            "15": "Choir ready",
-            "20": "Soloist"
-        },
         "title": "Learn to sing harmony",
         "loading": "Getting your lesson",
         "noLesson": "That lesson isn't in the course.",
-        "locked": "This lesson opens once you've sung the ones before it, or earned enough stars.",
         "lockedSerious": "This lesson opens once you've sung the ones before it.",
         "backToCourse": "Back to the course",
         "nextUp": "Next: Lesson {number}, {title}, {minutes, plural, one {about 1 minute} other {about # minutes}}.",
@@ -6847,17 +6833,12 @@
         "scoring": "Listening back",
         "notesLabel": "The notes: {notes}",
         "notHeard": "We couldn't hear you clearly. Try again somewhere quieter, a little closer to the mic.",
-        "result": "{percent}% on pitch: {stars, plural, one {# star} other {# stars}}",
         "resultSerious": "{percent}% on pitch",
         "starsLabel": "{count, plural, =0 {No stars} one {# of 3 stars} other {# of 3 stars}}",
         "done": {
-            "capped": "That's the most XP for today: the stars still count.",
-            "level": "Level {level}: {name}",
             "tip": "Try this:",
             "unheardTitle": "Let's try that again",
-            "unheard": "No stars this time: we couldn't hear you clearly. Try again somewhere quieter, a little closer to the mic. It doesn't cost you anything.",
             "skippedTitle": "Skipped for now",
-            "skipped": "No stars this time, and nothing lost. Come back and sing it when you're ready.",
             "unheardSerious": "Nothing counted this time: we couldn't hear you clearly. Try again somewhere quieter, a little closer to the mic. It doesn't cost you anything.",
             "skippedSerious": "Nothing lost. Come back and sing it when you're ready."
         },
@@ -6874,11 +6855,6 @@
             "reminder": "Your exercises start from a typical note for now.",
             "reminderLink": "Find your own note"
         },
-        "levelName": "Level {level}: {name}",
-        "xpLabel": "{xp} of {needed} XP to the next level",
-        "xp": "{xp} XP",
-        "week": "{done} of {goal} days this week",
-        "weekLabel": "{done} of {goal} practice days this week",
         "weeksInARow": "{count, plural, one {# week in a row} other {# weeks in a row}}",
         "unit": "Unit {number}",
         "lessonLabel": "{title}, {stars, plural, =0 {not started} other {# of 3 stars}}",
@@ -6909,11 +6885,6 @@
             "title": "Your weekly goal",
             "days": "{count} days a week"
         },
-        "praise": {
-            "nice": "Nice!",
-            "perfect": "Perfect!"
-        },
-        "combo": "{count} in a row",
         "skipNote": "Skip this note",
         "recordGoOnHint": "Record it, then check it, to go on.",
         "wait": {
@@ -6960,10 +6931,8 @@
             "voiceIs": "Your voice · {voice}",
             "upNext": "Up next",
             "upNextUnit": "Up next · Unit {number}",
-            "meta": "about {minutes} min · up to 3 stars",
             "workoutLine": "A warm-up, one thing to work on, and a quick review, picked for you.",
-            "daysOf": "{done} of {goal} days",
-            "toLevel": "{xp} XP to Level {level}, {lessons, plural, one {about one lesson} other {about # lessons}}."
+            "daysOf": "{done} of {goal} days"
         },
         "startLesson": "Start lesson",
         "lessonNumber": "Lesson {number}",
@@ -6973,7 +6942,6 @@
             "heading": "Did you know?",
             "source": "Source: {source}"
         },
-        "mapToOpen": "{stars}/{need} ★, or finish unit {number}",
         "speakerUnder": "Without headphones, the sound underneath plays first, then rests while you sing, so we hear only you. With headphones, it stays under you.",
         "tap": {
             "listen": "Hear the example",
@@ -6984,7 +6952,6 @@
         "singToFinish": "Sing it once to finish",
         "singToGoOn": "Sing it once to go on",
         "stars": {
-            "hold": "Stars here are for how long you held the note, and how steadily.",
             "holdSerious": "This one is about how long you held the note, and how steadily."
         },
         "vibrato": {
@@ -7079,7 +7046,8 @@
         "lessonComplete": "Lesson {n} complete",
         "upNext": "Up next · {minutes, plural, one {1 min} other {# min}}",
         "upNextTitle": "Lesson {number}: {title}",
-        "singNoteAgain": "Sing my note again"
+        "singNoteAgain": "Sing my note again",
+        "lessonDoneStars": "{title}, done, {stars} of 3 stars"
     },
     "install": {
         "title": "Install Stackapella",
@@ -7200,22 +7168,21 @@
             "done": "You can sing a whole song in harmony, every part yourself. What next?",
             "doneSong": "Sing {title}",
             "doneCourse": "Try {title}",
-            "daily": "Today's song is up.",
-            "dailyGo": "See the challenge",
-        "dailySong": "Today's song: {title}, the {part} part.",
-        "dailySing": "Sing it",
-        "dailySung": "Today's song: {percent}% on pitch.",
-        "next": "Next in {song}: the {part}.",
-        "nextFits": "Next in {song}: the {part}, in your range.",
-        "nextGo": "Sing it",
-        "phrases": "Go over {phrases} of {song} today, {minutes, plural, one {about # minute} other {about # minutes}}.",
-        "workout": "Today's workout: a few minutes on what you're working on.",
-        "workoutGo": "Start",
-        "resume": "Pick up where you stopped: {lesson}.",
-        "songNext": "Yesterday's song: {song}. Next up: phrase {n}.",
-        "songNextLast": "Last time's song: {song}. Next up: phrase {n}.",
-        "resumeMain": "Carry on where you stopped",
-        "eyebrow": "Today"
+            "dailySong": "Today's song: {title}, the {part} part.",
+            "dailySing": "Sing it",
+            "dailySung": "Today's song: {percent}% on pitch.",
+            "next": "Next in {song}: the {part}.",
+            "nextFits": "Next in {song}: the {part}, in your range.",
+            "nextGo": "Sing it",
+            "phrases": "Go over {phrases} of {song} today, {minutes, plural, one {about # minute} other {about # minutes}}.",
+            "workout": "Today's workout: a few minutes on what you're working on.",
+            "workoutGo": "Start",
+            "resume": "Pick up where you stopped: {lesson}.",
+            "songNext": "Yesterday's song: {song}. Next up: phrase {n}.",
+            "songNextLast": "Last time's song: {song}. Next up: phrase {n}.",
+            "resumeMain": "Carry on where you stopped",
+            "eyebrow": "Today",
+            "board": "Today's board"
         },
         "lead": {
             "title": "Learn to sing harmony, one part at a time.",
@@ -7227,14 +7194,11 @@
             "map": "Course map",
             "path": "This unit's lessons",
             "allDone": "Every lesson sung",
-            "allDoneTitle": "Go back for more stars",
             "allDoneTitleSerious": "Sing any of them again",
             "seeCourse": "See the course",
             "failed": "The course couldn't load just now. Check your connection, then try again.",
             "lessonOf": "Lesson {place} of {total} · about {minutes} min",
             "continueLesson": "Continue lesson",
-            "welcomeYesterday": "Welcome back. Yesterday: your note {note} and {stars, plural, one {1 star} other {# stars}}.",
-            "welcomeLast": "Welcome back. Last time: your note {note} and {stars, plural, one {1 star} other {# stars}}.",
             "welcomeYesterdaySerious": "Welcome back. Yesterday: your note {note} and {lessons, plural, one {1 lesson} other {# lessons}}.",
             "welcomeLastSerious": "Welcome back. Last time: your note {note} and {lessons, plural, one {1 lesson} other {# lessons}}.",
             "welcomeChord": "Welcome back. Yesterday your {note} sat inside a chord. Today, find it in the chord again."
@@ -7582,7 +7546,6 @@
     },
     "report": {
         "working": "Listening back to your take...",
-        "unheard": "Couldn't hear you clearly this time, so no stars and nothing lost. Try again somewhere quieter.",
         "summary": "{level}: {percent}% on pitch",
         "phrases": "Each phrase",
         "percent": "{percent}%",
@@ -7592,7 +7555,6 @@
             "gettingThere": "Getting there",
             "tricky": "A tricky one"
         },
-        "bleed": "We could hear the other parts through your mic, so these stars may not be fair, and this take doesn't count against you. Headphones give you accurate stars.",
         "bleedSerious": "We could hear the other parts through your mic, so this result may not be fair, and this take doesn't count against you. Headphones give you an accurate result.",
         "unheardSerious": "Couldn't hear you clearly this time, so there's no result and nothing lost. Try again somewhere quieter."
     },
@@ -7646,12 +7608,12 @@
             "line": "Three stars on ten lessons."
         },
         "bossBeaten": {
-            "name": "Boss beaten",
-            "line": "You beat a unit's boss: its skills together, 80% or more."
+            "name": "Review passed",
+            "line": "You passed a unit review: its skills together, 80% or more."
         },
         "everyBoss": {
-            "name": "Every boss",
-            "line": "You beat the boss of every unit in the beginner course."
+            "name": "Every review passed",
+            "line": "You passed the review of every unit in the beginner course."
         },
         "combo10": {
             "name": "Ten in a row",
@@ -7690,12 +7652,12 @@
             "line": "Thirty days of practice."
         },
         "level5": {
-            "name": "Steady voice",
-            "line": "You reached voice level 5."
+            "name": "Level 5",
+            "line": "You reached level 5."
         },
         "level10": {
-            "name": "Harmony singer",
-            "line": "You reached voice level 10."
+            "name": "Level 10",
+            "line": "You reached level 10."
         },
         "firstShare": {
             "name": "First share",
@@ -7710,13 +7672,6 @@
             "line": "You sang an open part in someone's harmony."
         },
         "new": "New badge: {name}",
-        "group": {
-            "firsts": "Firsts",
-            "range": "Range",
-            "skill": "Skill",
-            "habit": "Habit",
-            "community": "Together"
-        },
         "newMany": "New badges: {names}",
         "newCount": "{count} new badges"
     },
@@ -7730,7 +7685,6 @@
         "suitsNote": "It's a starting point, not a label: sing any part you like.",
         "badges": "Badges",
         "badgeCount": "{earned} of {total}",
-        "earnedOn": "Earned {date}",
         "history": {
             "title": "Your history",
             "label": "On pitch over your last {count} takes, from {first}% to {last}%.",
@@ -7785,8 +7739,6 @@
         "comfortable": "Most comfortable",
         "span": "Span",
         "notYetShort": "Not yet",
-        "badgeFilter": "Which badges",
-        "allBadges": "All",
         "stillToEarn": "Still to earn",
         "goal": "{have} / {need}",
         "allMeasures": "All your measures",
@@ -7799,7 +7751,10 @@
             "upTop": "Up {by} at the top since {date}.",
             "downBottom": "Down {by} at the bottom since {date}.",
             "widerBoth": "{top} higher at the top and {bottom} lower at the bottom since {date}."
-        }
+        },
+        "badgesNext": "Next",
+        "badgesAll": "See all",
+        "badgesFewer": "See less"
     },
     "warmup": {
         "title": "Warm-up",
@@ -7925,7 +7880,6 @@
         "continueTo": "Continue to step {step}",
         "why": {
             "steady": "Hold each note steady, as long as it lasts.",
-            "review": "From \"{lesson}\": a few more stars are waiting.",
             "reviewSerious": "From \"{lesson}\": worth another go.",
             "read": "Read a new line from the staff.",
             "flatHigh": "Your high notes have been a little flat lately: these climb, with breath behind them.",
@@ -9037,36 +8991,6 @@
         "leadPart": "Join {owner} on {title} and sing the {part}."
     },
     "appearance": {
-        "arcade": {
-            "stage": {
-                "dark": "Arcade blue",
-                "darkSays": "Indigo screen",
-                "light": "Daylight",
-                "lightSays": "Bright white"
-            },
-            "warm": {
-                "dark": "Warm cabinet",
-                "darkSays": "Amber on brown",
-                "light": "Arcade cream",
-                "lightSays": "Warm paper"
-            },
-            "midnight": {
-                "dark": "Midnight",
-                "darkSays": "Neon blue",
-                "light": "Sky",
-                "lightSays": "Soft blue"
-            },
-            "graphite": {
-                "dark": "Graphite",
-                "darkSays": "Steel gray",
-                "light": "Paper",
-                "lightSays": "Cool gray"
-            }
-        },
-        "gameMode": {
-            "label": "Game mode",
-            "onHint": "XP, stars, badges, combos and high scores, in the arcade look."
-        },
         "title": "Appearance",
         "mode": {
             "title": "Light or dark",
@@ -9712,9 +9636,6 @@
             "timing": "Timing check",
             "account": "Your account",
             "language": "Language",
-            "skin": "Game mode",
-            "on": "On",
-            "off": "Off",
             "song": "Song",
             "choir": "Choir song",
             "error": "Error code"
@@ -9763,9 +9684,7 @@
         "sentWith": "Sent with it",
         "summary": {
             "page": "This page",
-            "version": "app {version}",
-            "gameOn": "Game mode on",
-            "gameOff": "Game mode off"
+            "version": "app {version}"
         },
         "device": {
             "phone": "Phone",
@@ -10244,10 +10163,8 @@
             "hold": "longest hold",
             "litOf": "{lit} of {count}",
             "lit": "notes lit",
-            "plus": "+{xp}",
-            "xpEarned": "XP earned"
+            "inRow": "notes in a row"
         },
-        "streak": "{count, plural, one {1-day streak} other {#-day streak}}",
         "lessonOf": "Lesson {place} of {total} done",
         "pathLabel": "This unit's lessons",
         "path": {
@@ -10256,24 +10173,14 @@
             "next": "next",
             "later": "later"
         },
-        "level": "Level {level} · {name}",
-        "levelXp": "{into} / {needed} XP",
+        "level": "Level {level}",
+        "levelXp": "{into} of {needed} XP",
         "levelLabel": "XP toward the next level",
         "heard": "Quick one: how did you hear about Stackapella?",
         "upNext": "Up next",
         "upNextMinutes": "Up next · {minutes} min",
         "upNextLesson": "Up next · Lesson {number} · {minutes} min",
-        "playAgainStars": "Sing it again for more stars",
         "unitDone": "That's every lesson open to you for now. The course map shows what's next.",
-        "end": {
-            "done": "Lesson done.",
-            "perfectFirst": "Perfect score on your first try.",
-            "upToThree": "Three stars. You went all the way.",
-            "three": "Three stars again. Lovely and steady.",
-            "up": "More stars than last time.",
-            "two": "Two stars. One more is in reach.",
-            "one": "Done. Play again for more stars when you like."
-        },
         "nextGoal": "Next goal: hold it for {seconds} seconds.",
         "chartLegend": "Inside the band is on pitch",
         "chartSharp": "Sharp",
@@ -10292,8 +10199,6 @@
             "courseLine": "Every lesson sung",
             "thenNowText": "“{lesson}”: {then}% when I started, {now}% now. Try it free:",
             "yourTurn": "Your turn?",
-            "streak": "{days}-day streak",
-            "streakSerious": "{days} days in a row",
             "title": "Share your result",
             "size": "Size",
             "post": "Post",
@@ -10307,11 +10212,7 @@
             "copy": "Copy text",
             "copied": "Copied.",
             "copyFailed": "That couldn't be copied.",
-            "stats": "{percent}% on pitch",
-            "statsLit": "{percent}% on pitch · {lit} of {count} notes",
-            "challenge": "Can you match it?",
             "tagline": "Harmony, made by you.",
-            "text": "I just got {stars, plural, one {a star} other {# stars}} on “{lesson}” in Stackapella. Can you match it?",
             "result": "Share result",
             "nameLabel": "Put your name on it? (optional)",
             "namePlaceholder": "Your first name",
@@ -10321,9 +10222,7 @@
             "note": "Share my note",
             "textSerious": "I sang “{lesson}” in Stackapella: {percent}% on pitch.",
             "litOf": "{lit} of {count} notes lit",
-            "daily": "Today's song, {date} · {title} · {part}",
             "dailySerious": "Today's song, {date} · {title} · {part}",
-            "dailyText": "I took today's Stackapella challenge, {title} ({part}): {percent}%. Can you beat it?",
             "dailyTextSerious": "I sang today's song in Stackapella, {title} ({part}): {percent}% on pitch."
         },
         "onPitch": "{percent}% on pitch",
@@ -10545,10 +10444,7 @@
             "gone": "That name isn't on the board any more.",
             "failed": "The report couldn't be sent. Try again."
         },
-        "best": "Your best: {score}",
-        "newBest": "a new best",
         "rankFriends": "#{rank} among friends",
-        "rankWorld": "#{rank} worldwide",
         "why": {
             "mode": "Scores count for a recording, not a practice run.",
             "key": "Scores count in the song's own key.",
@@ -10556,8 +10452,7 @@
             "guide": "Scores count with the guide off.",
             "timing": "Scores count after a timing check on this device.",
             "bluetooth": "Scores don't count over Bluetooth headphones: their delay changes as you sing.",
-            "take": "This take couldn't be scored.",
-            "other": "This take didn't count toward the boards."
+            "take": "This take couldn't be scored."
         },
         "challenge": {
             "button": "Challenge a friend",
@@ -10595,7 +10490,29 @@
             "title": "Show my best scores worldwide",
             "hint": "Your profile name and best score for each part, on the worldwide boards. Friends always see them."
         },
-        "loading": "Loading…"
+        "loading": "Loading…",
+        "initials": {
+            "title": "Initials on the leaderboards",
+            "hint": "Three letters instead of your name.",
+            "young": "Under 18, the leaderboards show initials only, never your name.",
+            "yours": "Your initials (three letters)",
+            "saved": "Your initials are saved.",
+            "failed": "That couldn't be saved. Try again."
+        },
+        "add": {
+            "button": "Add it to the leaderboard",
+            "who": "Your friends here will see your name and {score}%: people you've sung with, and everyone in your choir groups, directors too.",
+            "whoInitials": "Your friends here will see your initials and {score}%: people you've sung with, and everyone in your choir groups, directors too.",
+            "whoWorld": "Everyone on the leaderboard will see your name and {score}%, your choir groups and directors too.",
+            "whoWorldInitials": "Everyone on the leaderboard will see your initials and {score}%, your choir groups and directors too.",
+            "adding": "Adding…",
+            "on": "On the leaderboard: {score}%",
+            "see": "See the leaderboard",
+            "takeOff": "Take it off",
+            "off": "Taken off the leaderboard.",
+            "offFailed": "It couldn't be taken off. Try again.",
+            "failed": "It couldn't be added. Try again."
+        }
     },
     "bullseye": {
         "sharp": "Sharp",
@@ -10716,9 +10633,6 @@
         "statPart": "on pitch and ringing"
     },
     "game": {
-        "wrap": {
-            "nudgeTitle": "CONTINUE TOMORROW?"
-        },
         "settings": {
             "intro": "Game mode's extras, one at a time. With reduced motion on your device, they stay still.",
             "all": "Game effects",
@@ -10763,87 +10677,40 @@
             "scanlines": "Scanlines",
             "scanlinesHint": "Faint lines across the arcade screen, like an old monitor."
         },
-        "hud": {
-            "ready": "Ready?"
-        },
         "popup": {
             "combo": "{count} in a row!",
             "phrase": "Phrase clear",
             "bonus": "Combo bonus +{count}",
             "hold": "Held it!",
-            "rate": "Bonus x{count}!",
-            "rateChip": "x{count}",
-            "rateChipLabel": "{count} times the bonus",
-            "streak": "{count, plural, one {Streak! 1 day} other {Streak! # days}}"
-        },
-        "workout": {
-            "title": "Today's workout"
-        },
-        "done": {
-            "continue": "Continue?"
+            "rate": "Bonus x{count}!"
         },
         "arcade": {
             "stage": "Stage {number}",
             "hi": "Hi {score}",
-            "hiLabel": "Stage {stage}. Your high score: {xp} XP",
             "slot": "P{number}"
         },
         "daily": {
-            "tag": "Today",
-            "title": "Today's song",
             "board": "Today's board",
-            "take": "Take the challenge",
             "sing": "Sing it",
             "failed": "The challenge couldn't start. Try again.",
             "endsHours": "{hours, plural, one {Ends in # hour} other {Ends in # hours}}",
             "endsMinutes": "{minutes, plural, one {Ends in # minute} other {Ends in # minutes}}",
             "rank": "#{rank} on today's board",
-            "stamped": "Took the daily challenge",
-            "which": "Which board",
-            "today": "Today",
-            "cup": "This week's cup",
-            "cupHow": "Each day's best added up, Monday to Sunday.",
-            "cupDays": "{count, plural, one {# day} other {# days}}",
-            "cupEmpty": "No one's in this week's cup yet. Today's song starts it.",
-            "cupYou": "You: #{rank}, {points} points",
-            "cupYours": "You: {points} points this week",
-            "endsDays": "{days, plural, one {Ends in # day} other {Ends in # days}}",
-        "sung": "Today's song: {percent}%."
+            "endsDays": "{days, plural, one {Ends in # day} other {Ends in # days}}"
         },
         "initials": {
             "title": "Enter your initials",
-            "hint": "Three letters for the boards, arcade style. Use the arrows or type them.",
+            "hint": "Three letters for the leaderboards. Use the arrows or type them.",
             "up": "Letter {number}: back one",
             "down": "Letter {number}: on one",
             "letter": "Letter {number}",
             "save": "Save",
-            "failed": "Those weren't saved. Try again.",
-            "enter": "Enter your initials"
-        },
-        "replay": "Replay",
-        "upNextStage": "Up next · Stage {number}",
-        "startStage": "Start next stage",
-        "breath": {
-            "goal": "Goal"
-        },
-        "today": {
-            "gap": "CONTINUE? A quick warm-up gets your voice back in the game.",
-            "stuck": "Tough stage. Try it a little slower?",
-            "done": "Course clear! Pick your next song.",
-            "daily": "Today's song is live. Beat the board?",
-            "next": "Next stage in {song}: the {part}.",
-            "nextFits": "Next stage in {song}: the {part}, right in your range.",
-            "workout": "Today's workout is ready. A few minutes to level up.",
-            "resume": "CONTINUE? From where you stopped: {lesson}.",
-            "songNext": "Next stage in {song}: phrase {n}."
+            "failed": "Those weren't saved. Try again."
         },
         "home": {
             "p1": "P1",
             "level": "Lv {level}",
-            "pressStart": "Press start",
-            "stage": "Stage {number} · {title}",
-            "weeks": "Weeks in a row x{count}",
-            "weekSongBonus": "Bonus stage: phrase {n} of {title}."
+            "pressStart": "Press start"
         },
         "title": {
             "stage": "Stage {unit}-{lesson}",
@@ -10851,9 +10718,6 @@
             "lesson": "Lesson {number}",
             "clear": "Stage {unit} clear!",
             "levelUp": "Level {level}!"
-        },
-        "tally": {
-            "clear": "Stage {unit}-{lesson} clear"
         },
         "versus": {
             "challenger": "You've been challenged!",
@@ -10986,8 +10850,6 @@
         }
     },
     "wrap": {
-        "title": "Today: your note {note}, {lessons} lessons, {stars} stars.",
-        "titleNoNote": "Today: {lessons} lessons, {stars} stars.",
         "account": "Save your progress (your note, your {stars} stars and your level) with a free account.",
         "makeAccount": "Make a free account",
         "nudgeTitle": "Pick this up tomorrow?",
@@ -11053,7 +10915,6 @@
     },
     "sharpen": {
         "title": "Sharpen up",
-        "headline": "Replay your {count} lowest-star lessons",
         "headlineSerious": "Replay your {count} lowest-scoring lessons",
         "line": "Straight to the part that's scored, one lesson after another. Your best in each one stays.",
         "best": "Best {percent}%",
@@ -11193,9 +11054,7 @@
     },
     "voiceCare": {
         "twenty": "{minutes} minutes sung today. A 2-minute cool-down helps, and a voice recovers overnight.",
-        "twentyGame": "Big session: {minutes} minutes sung! Cool down for 2 minutes, then let your voice rest till tomorrow.",
         "forty": "{minutes} minutes sung today. That's a lot for one day: a cool-down, then rest.",
-        "fortyGame": "{minutes} minutes! Your voice has earned a rest. Cool down, and come back tomorrow.",
         "coolDown": "Cool down, 2 min",
         "mapLine": "Sung a lot today?",
         "settingsTitle": "Voice-care notes",
@@ -11599,10 +11458,7 @@
             "low": "A little low",
             "stop": "Stop",
             "stopped": "Nothing was recorded yet. Start again when you're ready.",
-            "silent": "We couldn't hear you. Check that your mic isn't muted or covered, then start again.",
-            "tune": "Tune",
-            "eyebrowGame": "Step 2 · Sing",
-            "tuneSwitchGame": "Tune in headphones"
+            "silent": "We couldn't hear you. Check that your mic isn't muted or covered, then start again."
         },
         "firstNote": {
             "title": "Sing one easy note",
@@ -11805,8 +11661,7 @@
         },
         "steps": {
             "of": "{n} of {total}",
-            "done": "Done",
-            "ofGame": "{n}/{total}"
+            "done": "Done"
         },
         "result": {
             "eyebrow": "{song} · AI choir",
@@ -11990,37 +11845,19 @@
         "haveAccount": "I have an account"
     },
     "boss": {
-        "locked": "Opens once the unit's challenge has stars.",
         "lockedSerious": "Opens once you've sung the unit's challenge.",
-        "noTry": "No try yet",
         "best": "Your best: {percent}%",
-        "bestBeaten": "Beaten, best {percent}%",
-        "yourScore": "Your score",
-        "newBest": "New best",
-        "xp": "+{xp} XP",
         "backToMap": "Back to the course",
         "tryAgain": "Try again",
         "playAgain": "Play again",
-        "under": "You got {percent}%. {pass}% beats it. Try again whenever you like.",
         "roundResult": "Round {round}: {percent}%",
-        "said": "Round {round} done: {percent}% so far. {pass}% beats it.",
         "notCounted": {
             "title": "Not counted",
             "unheard": "We couldn't hear one round, so this try doesn't count. Nothing is lost.",
             "skipped": "A round was skipped, so this try doesn't count. Nothing is lost."
         },
-        "game": {
-            "heading": "Stage {unit} boss: {title}",
-            "banner": "Boss stage",
-            "stage": "Stage {unit} boss",
-            "bar": "Boss",
-            "round": "Round {round} of {rounds}",
-            "beaten": "Boss beaten!",
-            "beatenLine": "{title}: mastered."
-        },
         "review": {
             "title": "Unit review",
-            "line": "The unit's skills in one go, about 2 minutes. {percent}% passes. Optional: it doesn't change your stars.",
             "lineSerious": "The unit's skills in one go, about 2 minutes. {percent}% passes. Optional: your lessons stay as they are.",
             "bestPassed": "Passed, best {percent}%",
             "start": "Start",
@@ -12031,15 +11868,11 @@
             "toPass": "{percent}% passes"
         },
         "map": {
-            "boss": "Boss",
             "review": "Unit review",
             "optional": "Optional",
             "mastered": "Mastered"
         },
-        "toBeat": "{percent}% beats it",
-        "takeItOn": "Take it on",
         "unlocked": {
-            "game": "Boss unlocked: {title}. Optional, 80% beats it.",
             "review": "A unit review is open: {title}. Optional, 80% passes."
         }
     },
@@ -12580,5 +12413,13 @@
             "watchOn": "Keep watching",
             "watchOff": "Stop watching"
         }
+    },
+    "newHere": {
+        "line": "New here: stars and badges. You already have {stars} and {badges}.",
+        "lineStars": "New here: stars and badges. You already have {stars, plural, one {# star} other {# stars}}.",
+        "see": "See them",
+        "turnOff": "Turn off",
+        "off": "Off. You can turn it on again in Settings.",
+        "retired": "The arcade look has retired. Your stars, XP and badges are all still here."
     }
 }

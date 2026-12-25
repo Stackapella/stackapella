@@ -1,4 +1,4 @@
-"""The synth tools sound, on their real pages (js/public/tools/pitch-pipe.js, tuning-forks.js, drone.js): in both skins,
+"""The synth tools sound, on their real pages (js/public/tools/pitch-pipe.js, tuning-forks.js, drone.js),
 on a phone and a desktop, each page gets ready, its first action makes the right sound (the pipe's held A4 and the A440
 fork at 440 Hz, the drone at all), letting go or Stop quietens it, More opens, and nothing scrolls sideways. A probe
 between the tools' sound and the speakers measures what they play. It runs against the server's own site:
@@ -155,34 +155,33 @@ def main():
         print("skip tools_synth (no synth tool is listed yet)")
         return
     failures = []
-    for skin in ("serious", "game"):
-        for size in ("phone", "desktop"):
-            for tool, (start, hz, stop) in tools.items():
-                f = flow.Flow(SITE, size, "tools_synth", skin=skin)
+    for size in ("phone", "desktop"):
+        for tool, (start, hz, stop) in tools.items():
+            f = flow.Flow(SITE, size, "tools_synth")
+            try:
+                check(f, tool, start, hz, stop)
+                print(f"ok   tools_synth ({tool}, {size})")
+            except Exception as error:  # noqa: BLE001 (every tool and size is tried)
+                failures.append(f"{tool} {size}: {error}")
+                print(f"FAIL tools_synth ({tool}, {size}): {error}")
+            finally:
                 try:
-                    check(f, tool, start, hz, stop)
-                    print(f"ok   tools_synth ({tool}, {skin}, {size})")
-                except Exception as error:  # noqa: BLE001 (every tool, skin and size is tried)
-                    failures.append(f"{tool} {skin} {size}: {error}")
-                    print(f"FAIL tools_synth ({tool}, {skin}, {size}): {error}")
+                    f.close()
+                except AssertionError as error:  # page errors
+                    failures.append(f"{tool} {size}: {error}")
+                    print(f"FAIL tools_synth ({tool}, {size}): {error}")
+        # Remembering, in a browser of its own: the sound probe above starts every page with empty storage.
+        if size == "phone":
+            for tool in tools:
+                f = flow.Flow(SITE, size, "tools_synth")
+                try:
+                    remembers(f, tool)
+                    print(f"ok   tools_synth ({tool} remembers its settings, and Reset)")
+                except Exception as error:  # noqa: BLE001
+                    failures.append(f"{tool} remembers: {error}")
+                    print(f"FAIL tools_synth ({tool} remembers): {error}")
                 finally:
-                    try:
-                        f.close()
-                    except AssertionError as error:  # page errors
-                        failures.append(f"{tool} {skin} {size}: {error}")
-                        print(f"FAIL tools_synth ({tool}, {skin}, {size}): {error}")
-            # Remembering, in a browser of its own: the sound probe above starts every page with empty storage.
-            if skin == "serious" and size == "phone":
-                for tool in tools:
-                    f = flow.Flow(SITE, size, "tools_synth", skin=skin)
-                    try:
-                        remembers(f, tool)
-                        print(f"ok   tools_synth ({tool} remembers its settings, and Reset)")
-                    except Exception as error:  # noqa: BLE001
-                        failures.append(f"{tool} remembers: {error}")
-                        print(f"FAIL tools_synth ({tool} remembers): {error}")
-                    finally:
-                        f.close()
+                    f.close()
     if "pitch-pipe" in tools:
         f = flow.Flow(SITE, "phone", "tools_synth", skin="serious")
         try:

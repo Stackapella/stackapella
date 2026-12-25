@@ -1,6 +1,6 @@
 """Keep the finale (js/keep-song.js), as staff: Counterpoint's last lesson sung over loopback, then on its
 lesson end "Keep this as a song" makes a song of your own, its tracks your line and the cantus, which
-opens in the studio. Shot in both skins at both sizes with OUT=<dir>:
+opens in the studio. Shot at both sizes with OUT=<dir>:
 
     OUT=~/Code/shots-review/keep-song PORT=8432 tool/flows.sh course_keep_song
 """
@@ -62,14 +62,6 @@ def journey(f):
     assert song["count"] == 1 and song["title"] == "My counterpoint", song
     assert song["parts"] == [["My line", True], ["Cantus", True]], song
     picture(f, "keep-song-kept", scroll="document.querySelector('[data-keep-song]').scrollIntoView({ block: 'center' })")
-
-    # The serious skin says the same, in the same words.
-    f.run("window.stackapellaTheme.choose({ skin: 'serious' })")
-    f.wait("document.documentElement.dataset.skin === 'serious'", what="the serious skin")
-    f.run("(await import('/js/components/ui.js')).toasts.list.splice(0)")
-    f.wait_text(t(f, "keepSong.kept"))
-    f.shot("keep-song-kept-serious")
-    f.run("window.stackapellaTheme.choose({ skin: 'game' })")
 
     # It opens in the studio as a song of your own, its two tracks there.
     f.click(t(f, "keepSong.open"), "[data-keep-song-open]")

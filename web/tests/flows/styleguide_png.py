@@ -1,6 +1,6 @@
-"""The design language as pictures (Hillel, 2026-11-22: "a page of our design language for serious and game mode"):
-/styleguide and /styleguide/game rendered full page at 1440 and 390 wide, saved as PNGs to $STYLEGUIDE_OUT (else the
-flows' shots folder). Run with FLOW_SIZES=desktop FLOW_SKINS=serious; the widths are set here.
+"""The design language as pictures (Hillel, 2026-11-22: "a page of our design language"; one look since 2026-12-24):
+/styleguide rendered full page at 1440 and 390 wide, saved as PNGs to $STYLEGUIDE_OUT (else the
+flows' shots folder). Run with FLOW_SIZES=desktop; the widths are set here.
 """
 import base64
 import os
@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import SHOTS, run  # noqa: E402
 
-PAGES = (("serious", "/styleguide?api=mock&as=admin"), ("game", "/styleguide/game?api=mock&as=admin"))
+PAGES = (("Stackapella", "/styleguide?api=mock&as=admin"),)
 WIDTHS = ((1440, 1, ""), (390, 2, " phone"))
 
 

@@ -73,7 +73,7 @@ final class PublicDomainPageTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<a [^>]*>Forest Green/', $html);
 
         // What people searching for public domain songs want first: our songs by title, then the year's songs and the questions.
-        $response->assertSee('<span class="s-skin-s s-skin-sr">Public domain songs,</span>', false);
+        $this->assertStringContainsString('Public domain songs,', $text);
         foreach (['Public domain songs you can sing now', 'Songs entering the public domain in 2027, and in the years ahead', 'When does a song enter the public domain?', 'Are public domain songs free to use everywhere?'] as $heading) {
             $this->assertStringContainsString($heading, $text);
         }

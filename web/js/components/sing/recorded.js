@@ -12,7 +12,6 @@ import { hzToMidi } from '../../dsp.js';
 import { oneThing, phraseReview } from '../../report.js';
 import { formatTime } from '../../theme.js';
 import { Icon } from '../icon.js';
-import { sk } from '../../skin.js';
 import { BeTheVoice } from '../../be-the-voice.js';
 import { templatePartName } from '../../templates.js';
 
@@ -114,7 +113,7 @@ export const JustRecorded = {
     },
     emits: ['hear', 'mute', 'again', 'next', 'nudge', 'nudged', 'line-up', 'studio', 'resing', 'trim', 'polish', 'share', 'hear-phrase', 'voice-share', 'voice-later', 'ready-phrase', 'keep'],
     data: () => ({ nudging: false, picked: null }),
-    setup: () => ({ MAX_NUDGE_MS, CHART, formatList, formatNumber, formatTime, sk }),
+    setup: () => ({ MAX_NUDGE_MS, CHART, formatList, formatNumber, formatTime }),
     template: `
         <section class="flex min-h-full w-full flex-col" aria-labelledby="recorded-title" data-take-review>
             <div class="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 pb-8 pt-5 md:px-8">
@@ -133,8 +132,8 @@ export const JustRecorded = {
                     </div>
                     <button type="button" class="btn-ghost btn-sm" @click="$emit('studio')">{{ t('sing.openStudio') }}</button>
                 </header>
-                <p v-if="bleed && !(score && score.status !== 'scored')" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status">{{ sk('report.bleedSerious', 'report.bleed') }}</p>
-                <p v-if="played" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status" data-played-take>{{ sk('sing.play.playedTakeSerious', 'sing.play.playedTake') }}</p>
+                <p v-if="bleed && !(score && score.status !== 'scored')" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status">{{ t('report.bleedSerious') }}</p>
+                <p v-if="played" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status" data-played-take>{{ t('sing.play.playedTakeSerious') }}</p>
                 <slot name="report" />
                 <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 lg:items-start">
                     <div class="space-y-6">
@@ -143,7 +142,7 @@ export const JustRecorded = {
                             <div class="flex items-center gap-3">
                                 <button type="button" class="grid size-12 shrink-0 place-items-center bubble bubble-primary" data-disc="play" :aria-label="hearing ? t('studio.stop') : t('sing.recorded.hearOthers')" @click="$emit('hear')"><Icon :name="hearing ? 'stop' : 'play'" :size="20" /></button>
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-lg font-semibold text-cream" :data-replay="hearing ? '' : null">{{ hearing ? sk('sing.recorded.hearOthers', 'game.replay') : t('sing.recorded.hearOthers') }}</p>
+                                    <p class="text-lg font-semibold text-cream" :data-replay="hearing ? '' : null">{{ hearing ? t('sing.recorded.hearOthers') : t('sing.recorded.hearOthers') }}</p>
                                     <p class="t-clock-of">{{ formatTime(Math.max(0, position)) }} / {{ formatTime(lengthSeconds) }}<template v-if="phraseNow !== null"> · {{ t('sing.review.phrase', { number: phraseNow + 1 }) }}</template></p>
                                 </div>
                                 <button type="button" role="switch" :aria-checked="polished ? 'true' : 'false'" class="tap-44 flex items-center gap-2 rounded-full glass-bubble py-1.5 pe-3 ps-1.5 text-sm font-semibold" :class="polished ? 'text-cream' : 'text-muted'" @click="$emit('polish', !polished)">
@@ -221,7 +220,7 @@ export const JustRecorded = {
                         </div>
                     </div>
                     <p v-else-if="!score && notes.length" class="text-sm text-muted" role="status">{{ t('report.working') }}</p>
-                    <p v-else-if="score && score.status !== 'scored'" class="text-sm text-cream" role="status">{{ sk('report.unheardSerious', 'report.unheard') }}</p>
+                    <p v-else-if="score && score.status !== 'scored'" class="text-sm text-cream" role="status">{{ t('report.unheardSerious') }}</p>
                 </div>
                 <!-- A rehearsal plan's ready check (docs/rehearsal-ready-plan.md): ready for the day, or the phrases to go over,
                      each one tap into Coach. Kind words only: never a score, never "not ready". -->
@@ -234,6 +233,8 @@ export const JustRecorded = {
                 </section>
                 <!-- Be the voice (Hillel, 2026-11-12): a usable take of a part no one has given a real voice, one calm card after the take's own checks. -->
                 <BeTheVoice v-if="voice" :part="voice.part" :guest="voice.guest" @share="$emit('voice-share')" @later="$emit('voice-later')" />
+                <!-- The leaderboard's offer (components/boards.js): last, under everything the take has to say. -->
+                <slot name="foot" />
             </div>
             <!-- One clear decision, always in view. -->
             <div class="footer-bar px-4 py-3.5 md:px-8">

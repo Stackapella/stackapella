@@ -4,7 +4,7 @@ a song's sheet (its facts, how many sing it, what you'll hear, the choir row, St
 then a guest's first sheet. Every size and skin; saved as <OUT>/<label>-<size>-<skin>.png (OUT defaults to the flows'
 shots folder).
 
-    OUT=~/Code/shots-review/2026-11-23/restyle-songs/before FLOW_SKINS=game,serious PORT=8411 tool/flows.sh songs_restyle_shots
+    OUT=~/Code/shots-review/2026-11-23/restyle-songs/before PORT=8411 tool/flows.sh songs_restyle_shots
 """
 import base64
 import os
@@ -24,7 +24,7 @@ def save(f, out, label, full=True):
     height = f.js("Math.ceil(document.documentElement.scrollHeight)") if full else f.js("window.innerHeight")
     clip = {"x": 0, "y": 0 if full else f.js("window.scrollY"), "width": width, "height": min(height, 9000), "scale": 1}
     png = f.chrome.send("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": full, "clip": clip})["data"]
-    (out / f"{label}-{f.size}-{f.skin}.png").write_bytes(base64.b64decode(png))
+    (out / f"{label}-{f.size}.png").write_bytes(base64.b64decode(png))
 
 
 def sheet_shots(f, out, label):

@@ -15,7 +15,7 @@ namespace App\Support\Http;
 final class StaticVersions
 {
     /** The files the public layout links with ?v= (paths under the web root). */
-    public const FILES = ['/js/theme-boot.js', '/js/game-css.js', '/css/site.css', '/css/site-game.css', '/css/courses.css'];
+    public const FILES = ['/js/theme-boot.js', '/css/site.css', '/css/courses.css'];
 
     private const LENGTH = 12;
 

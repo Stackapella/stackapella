@@ -273,7 +273,7 @@
                     @if ($heard['middle'] !== '' || $heard['last'] !== '')
                         <p class="cp-bl-big">{{ $heard['middle'] }}@if ($heard['last'] !== '') <em>{{ $heard['last'] }}</em>@endif</p>
                     @endif
-                    @if (is_array($page['scoring'] ?? null))
+                    @if (isset($page['scoring']))
                         <p class="cp-bl-scoring"><x-site.say :text="$page['scoring']" /></p>
                     @endif
                 </div>

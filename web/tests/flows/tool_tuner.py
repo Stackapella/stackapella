@@ -5,8 +5,7 @@ without a mic: Hillel's "Tuner v2" over the competitor review's MUSTs and SHOULD
 as ¢, and brightens the note it drifts toward; Voice listening points a bass to Instrument; the sound stopping holds "Last note", the note a button that plays it; stopped reads "Paused"; a hum just over
 the room's level is "Too quiet"; Instrument wants ±5 ("Sharp" / "Tune a little lower ↓") and the trace says how much of it
 was in tune; the A4 stepper sets 442 (and the presets in More); a B♭ transposition relabels the note; a guitar in Drop D
-shows Drop D in the first screen's tuning picker (and Open C picked there moves the strings and Settings) and its strings, a tapped one the target, ticked once in tune; the settings stay after a reload. Both skins
-(FLOW_SKINS=game,serious)."""
+shows Drop D in the first screen's tuning picker (and Open C picked there moves the strings and Settings) and its strings, a tapped one the target, ticked once in tune; the settings stay after a reload."""
 import sys
 from pathlib import Path
 

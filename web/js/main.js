@@ -16,16 +16,14 @@ import { toast, Toasts } from './components/ui.js';
 import { watchPlan } from './stores/plan.js';
 import { LaunchCredit } from './components/credit.js';
 import { NewVersion } from './components/version.js';
-import './game/fonts.js'; // game mode's switches on <html> (its fonts are css/input.css's, fetched only when drawn)
 import { checkVersion, GIVE_UP_MS, newVersionFound, version, watchVersion } from './version.js';
 import { flightSettled, servedBuild, updateAtLaunch } from './sw-update.js';
 import { listenForInstall } from './install-prompt.js';
 import { fill, fitSegments, radioArrows } from './components/controls.js';
-import { watchFace } from './face-refit.js';
 import { noteAiArrival, syncDeviceAi } from './ai-choice.js';
 import { account, keepLinkToken, loadAccount, loadAuthConfig, rememberRef } from './stores/account.js';
 import { signedInSync, startSync } from './stores/cloud.js';
-import { adoptAccountAppearance, appearance, game } from './stores/appearance.js';
+import { adoptAccountAppearance, appearance } from './stores/appearance.js';
 import { paint, paintInk, paintText } from './colors.js';
 import { count, countReach } from './usage.js';
 import { takeToolRange } from './tool-range.js';
@@ -72,7 +70,6 @@ const hostsOn = () => {
 for (const kind of ['pointerdown', 'click', 'keydown']) addEventListener(kind, hostsOn, { once: true, capture: true });
 const AdminView = defineAsyncComponent(lazyView(() => import('./admin/shell.js').then((m) => m.AdminView)));
 const StyleguideView = defineAsyncComponent(lazyView(() => import('./admin/styleguide.js').then((m) => m.StyleguideView)));
-const StyleguideGameView = defineAsyncComponent(lazyView(() => import('./admin/styleguide-game.js').then((m) => m.StyleguideGameView)));
 // The views a first visit's lesson never needs load when they're opened (a phone on a slow line gets to
 // its first note sooner).
 // The home and sign-in too (the coordinator's first-load step): lesson 1, the landing's Start, needs neither.
@@ -137,7 +134,7 @@ if (route.name === 'kite') ahead.get(KiteView).prefetch();
 const FIRST_INSTALL_WAIT_MS = 15000; // a timer for when to install, never for audio
 
 const App = {
-    components: { LaunchCredit, RequestsView, ReadLinesView, ProjectsView, StudioView, SingView, PrintView, ScoreSheetView, OwnChoirView, ChoirTogetherJoinView, AuthView, SettingsView, AlreadySingView, SingingTestView, SingingTestHowView, StorageView, VoiceView, WorkoutView, RehearseView, PlusView, RemindersView, ClassesView, ClassJoinView, CloudConflicts, LearnView, CourseView, PlusCourseView, BirthHost, NewVersion, AdminView, StyleguideView, StyleguideGameView, BetaView, CreateView, TemplateView, JoinView, EarlyView, GroupsView, GroupView, PracticeSetView, PractiseAwayView, ChoirJoinView, MovedView, ContactView, NoticesView, NoticeView, WarmupView, IdeasView, IdeaView, VoicesView, ResetView, KiteView, Toasts, ConfirmHost, MicHelpHost, MicCheckHost, ChallengeView },
+    components: { LaunchCredit, RequestsView, ReadLinesView, ProjectsView, StudioView, SingView, PrintView, ScoreSheetView, OwnChoirView, ChoirTogetherJoinView, AuthView, SettingsView, AlreadySingView, SingingTestView, SingingTestHowView, StorageView, VoiceView, WorkoutView, RehearseView, PlusView, RemindersView, ClassesView, ClassJoinView, CloudConflicts, LearnView, CourseView, PlusCourseView, BirthHost, NewVersion, AdminView, StyleguideView, BetaView, CreateView, TemplateView, JoinView, EarlyView, GroupsView, GroupView, PracticeSetView, PractiseAwayView, ChoirJoinView, MovedView, ContactView, NoticesView, NoticeView, WarmupView, IdeasView, IdeaView, VoicesView, ResetView, KiteView, Toasts, ConfirmHost, MicHelpHost, MicCheckHost, ChallengeView },
     setup: () => ({ route, COOL_DOWN, hosts }),
     template: `
         <!-- A self-hosted install's credit, as the licence asks, on whichever screen the app opens (components/credit.js). -->
@@ -151,7 +148,6 @@ const App = {
         <ScoreSheetView v-else-if="route.name === 'scoreSheet'" :key="'score-' + route.params.id" :id="route.params.id" />
         <OwnChoirView v-else-if="route.name === 'ownChoir'" :key="'choir-' + route.params.id" :id="route.params.id" />
         <StyleguideView v-else-if="route.name === 'styleguide'" />
-        <StyleguideGameView v-else-if="route.name === 'styleguideGame'" />
         <BetaView v-else-if="route.name === 'beta'" :token="route.params.token ?? null" />
         <CreateView v-else-if="route.name === 'create'" :draft-id="route.params.draft ?? null" />
         <TemplateView v-else-if="route.name === 'template'" :key="'t-' + route.params.id" :id="route.params.id" />
@@ -294,7 +290,6 @@ nameScreens(); // each screen's heading as the tab's title, and focus on it afte
 count('app_open'); // each time the app is opened (a load): anonymous, with no ID (js/usage.js)
 countReach(); // and once a day, a week and a month on this device (app_day, app_week, app_month)
 whenIdle(() => import('./tried-backfill.js').then((m) => m.startTried()).catch((error) => console.info('Breadth was not started', error?.message ?? error))); // breadth's tried set, filled in once, uncounted
-count(game() ? 'open_game' : 'open_serious'); // and in which skin
 // A range the free range test found (?range=A2-D4; docs/retention-plan.md, idea 7): the singer's range from the first screen.
 takeToolRange().catch((error) => console.info('The range from the tool was not kept', error?.message ?? error));
 whenIdle(() => import('./device.js').then((m) => m.clearOldTakes()).catch((error) => console.warn('Old choir recordings were not cleared', error))); // once on a device
@@ -308,7 +303,6 @@ noteArrival(); // a lesson page's Sing this lesson: its one lesson, granted as i
 listenForInstall();
 radioArrows();
 fitSegments(); // a segmented control too wide for its row becomes a grid, never a wrapped pill
-watchFace(); // game mode's pixel face sized again once it's in (js/face-refit.js)
 loadAccount();
 // AI optional's returns by choice and band (js/ai-counts.js): once the account, its settings and progress are known,
 // loaded after the first screen.

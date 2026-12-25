@@ -1,8 +1,8 @@
 {{-- The public site's top bar (Hillel's hero mockup; landing v2, docs/landing-v2-plan.md): the mark and name home,
      Songs, Courses, Tools and Pricing (Hillel, 2026-11-12: "change the header options to songs courses tools pricing";
      For choirs is led to from the pages a choir director reads, each with ?ref=for-choirs-<place>; How it works is the landing's next section and in the footer; Help is in the footer and the
-     phone menu), Game mode on or off, Language and appearance (one pill: x-site.look-menu), and Open the app; on phones
-     the links are in the menu and Game mode in Language and appearance's. `appUrl` is the
+     phone menu), Language and appearance (one pill: x-site.look-menu), and Open the app; on phones the links are in the
+     menu. `appUrl` is the
      app's address (the landing's carries ?ref=); not `app`, which views already have. `home` is where the logo leads (a
      tool page's tags it, ?ref=tool-<tool>), and `themeToggle` false leaves light and dark out of Language and appearance
      (Hillel, 2026-11-08: "when using a tool make sure we show the header"). --}}
@@ -20,14 +20,11 @@
             <a href="{{ $path }}" @if (request()->is(ltrim($path, '/').'*')) aria-current="page" @endif>{{ __('pages.nav.'.$key) }}</a>
         @endforeach
     </nav>
-    {{-- Game mode on or off (Hillel: "two skins for one app"): the same choice as the app's. From 900 px; on a phone it's
-         in Language and appearance's menu. --}}
-    <x-site.game-toggle size="pill" />
-    {{-- Language and appearance, one pill (Hillel, 2026-11-16: "combine the two buttons"), between Game mode and Open the
-         app at every width: the languages while more than English is open, Light, Dark or Auto, and Game mode on a phone.
+    {{-- Language and appearance, one pill (Hillel, 2026-11-16: "combine the two buttons"), before Open the app at every
+         width: the languages while more than English is open, and Light, Dark or Auto.
          Its links name their language (hreflang), so a page in a language never rewrites them into its own. --}}
     <x-site.look-menu :appearance="$themeToggle" />
-    {{-- The bar's one primary (Hillel's open source design, 2026-11-12: the dark pill, not a grey one beside Game mode). On a
+    {{-- The bar's one primary (Hillel's open source design, 2026-11-12: the dark pill, not a grey one). On a
          page in another language, the app opens in it too (?lang, which the app reads). --}}
     <a href="{{ app()->getLocale() === 'en' ? $appUrl : $appUrl.(str_contains($appUrl, '?') ? '&' : '?').'lang='.app()->getLocale() }}" class="btn-primary">{{ __('pages.nav.open_app') }}</a>
     <details class="s-menu">

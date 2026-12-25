@@ -46,7 +46,6 @@ import { count, sangBack, tried } from '../usage.js';
 import { countAiHeard, isAi } from '../ai-voices.js';
 import { choirVoices, countChoir, joinFor, loadOwnChoir } from '../own-choir.js';
 import { keptIn } from '../unit-song.js';
-import { chipCountIn } from '../game/modules.js';
 import { playing } from '../play-along.js';
 
 export const GUIDE_PEAKS_RATE = 48000; // guide outlines are made at 48 kHz (stores/projects.js)
@@ -1581,7 +1580,6 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
         countInBeats: (session.countInBeats = counted ? oneBar : 0),
         cue,
         countInFromOne: true, // its first click is the accented one: "1
-        countInSounds: chipCountIn(), // game mode with Game sounds on: chip blips (the take's own clicks stay)
         metronome: session.project.metronome && !!session.project.bpm,
         record: true,
         latencyFrames: audio.latencyFrames ?? 0,

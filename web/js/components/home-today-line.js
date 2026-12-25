@@ -4,8 +4,8 @@
 // a song (js/two-phrases.js, kept from an earlier day's take), the next part of a song, the free course finished (a song in your range, then a course), today's song, else today's workout. Its button
 // is secondary, so the card's own Continue stays the one primary. Home's workout band shows only when the workout is the
 // pick, and the song cards no longer carry the next part's line. In the first week only today's song, from its second
-// day once that day's 5 minutes are sung. Today's song: game mode's sheet with its board, serious mode's calm line
-// naming the song and part with Sing it. Week one's returning days (days 1 to 6, never the arrival day) get the one pick
+// day once that day's 5 minutes are sung. Today's song: its title and part with Sing it and,
+// with stars and badges on, a link to Today's board once it has a few names (docs/one-look-ux.md, section 3). Week one's returning days (days 1 to 6, never the arrival day) get the one pick
 // too (docs/retention-batch-2026-11-30.md, item 3): the lesson they stopped in, from where they stopped, else tomorrow's
 // phrases, else the last song's next phrase, else today's song, else the day's workout once the day's minutes are sung (js/home-today.js weekOnePick).
 
@@ -26,12 +26,11 @@ import { daysSinceArrival } from '../funnel.js';
 import { lessonStopped, songLeft } from '../left-off.js';
 import { lastScoredAt } from '../lesson-steps.js';
 import { shownTitle } from '../project-title.js';
-import { game, sk } from '../skin.js';
-import { effect } from '../game/effects.js';
+import { rewards } from '../stores/appearance.js';
 import { lazyComponent } from '../game/modules.js';
-import { dailyOpen, dailyPick, takeChallenge } from '../daily-pick.js';
+import { BOARD_FEW, dailyOpen, dailyPick, takeChallenge } from '../daily-pick.js';
 
-const DailySheet = lazyComponent('daily', 'DailySheet'); // game mode's only: loaded with game mode
+const DailySheet = lazyComponent('daily', 'DailySheet'); // Today's board, loaded once it's opened
 import { weekStart } from '../first-week.js';
 import { inFirstWeek } from './voice-care.js';
 import { isStuck, onePick, resumeAt, watchNext, weekOnePick } from '../home-today.js';
@@ -42,13 +41,12 @@ import { openWeekSong, weekSongNow, weekSongWhole } from '../week-song.js';
 // Each case's kind, Step 2's eyebrow in Home v2's plan ("Step 2 · Today's song").
 const KINDS = { daily: tk('home.plan.kind.daily'), song: tk('home.plan.kind.weekSong'), phrases: tk('home.plan.kind.yourSong'), next: tk('home.plan.kind.yourSong'), workout: tk('home.plan.kind.workout'), gap: tk('home.plan.kind.workout'), done: tk('home.plan.kind.next') };
 
-// Each case's line: serious mode's, then game mode's.
+// Each case's line.
 const LINES = {
-    gap: [tk('home.today.gap'), tk('game.today.gap')],
-    stuck: [tk('home.today.stuck'), tk('game.today.stuck')],
-    done: [tk('home.today.done'), tk('game.today.done')],
-    daily: [tk('home.today.daily'), tk('game.today.daily')],
-    workout: [tk('home.today.workout'), tk('game.today.workout')],
+    gap: tk('home.today.gap'),
+    stuck: tk('home.today.stuck'),
+    done: tk('home.today.done'),
+    workout: tk('home.today.workout'),
 };
 const TP_SHOWN = 'stackapella.twoPhrasesShown'; // the day tomorrow's phrases were last counted as shown (Home's too)
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown (Home's too)
@@ -80,7 +78,7 @@ export const TodayLine = {
     // `mark`: the classes of the step's number beside its eyebrow (layout 1a's panel), from HomeLead's markClass.
     props: { lessonId: { type: String, default: null }, finished: { type: Boolean, default: false }, quiet: Boolean, plan: { type: String, default: '' }, number: { type: Number, default: 2 }, mark: { type: String, default: '' }, primary: Boolean },
     data: () => ({ stopped: lessonStopped(), left: songLeft(), watch: null, said: null, song: null, course: null, picked: false, sheet: false, counted: null, dailySong: null, starting: false }),
-    setup: () => ({ dailyPick, game, localized, sk, KINDS }),
+    setup: () => ({ dailyPick, localized, KINDS }),
     template: `
         <!-- Past week one the pick leads the card (the Home redesign, 2026-12-02): an eyebrow, its words the title, its button the
              card's one primary, and the course a quieter row under it. In week one it's the quiet line over the lesson. -->
@@ -94,8 +92,8 @@ export const TodayLine = {
             <div :class="plan === 'step' ? 'mt-3 min-w-0' : 'contents'">
             <p class="min-w-0 text-cream" :class="plan === 'step' ? 'text-xl font-semibold leading-tight md:text-2xl' : leads ? 't-title mt-2' : 'font-semibold'" data-today-line><span v-if="dailyStep" translate="no">{{ dailySong.title }}</span><template v-else>{{ line }}</template></p>
             <!-- Today's song as a step (layout 1b): the song its own title, its part under it, never the eyebrow's words again
-                 (the same part for everyone that day, so never "fits your range"); game mode's challenge line instead. -->
-            <p v-if="dailyStep" class="mt-1.5 text-muted" data-today-sub>{{ game() ? t('game.today.daily') : t('home.plan.dailyPart', { part: dailyPart }) }}</p>
+                 (the same part for everyone that day, so never "fits your range"). -->
+            <p v-if="dailyStep" class="mt-1.5 text-muted" data-today-sub>{{ t('home.plan.dailyPart', { part: dailyPart }) }}</p>
             </div>
             </div>
             <!-- The band: a song's part lanes, yours lit (today's song's own shape; any other song a steady pattern). -->
@@ -108,8 +106,10 @@ export const TodayLine = {
                     <button v-if="song" type="button" :class="button" data-today-song @click="go('/?song=' + song.id, 'song')"><span translate="no">{{ t('home.today.doneSong', { title: song.title }) }}</span></button>
                     <button v-if="course" type="button" class="btn-ghost btn-sm" data-today-course @click="go('/learn/c/' + course.id, 'course')"><span translate="no">{{ t('home.today.doneCourse', { title: localized(course.title) }) }}</span></button>
                 </template>
-                <button v-else-if="kase === 'daily' && game()" type="button" :class="button" @click="tap(); sheet = true">{{ t('home.today.dailyGo') }}</button>
-                <button v-else-if="kase === 'daily'" type="button" :class="button" :disabled="starting || !dailySong" data-today-daily-sing @click="sing">{{ t('home.today.dailySing') }}</button>
+                <template v-else-if="kase === 'daily'">
+                    <button type="button" :class="button" :disabled="starting || !dailySong" data-today-daily-sing @click="sing">{{ t('home.today.dailySing') }}</button>
+                    <button v-if="board" type="button" class="btn-go" data-today-board @click="sheet = true">{{ t('home.today.board') }}</button>
+                </template>
                 <!-- The next part of a song, and today's workout when nothing else is due (the UX review's item 14). -->
                 <button v-else-if="kase === 'phrases'" type="button" :class="button" data-two-phrases-open @click="openPhrases">{{ t('home.today.nextGo') }}</button>
                 <button v-else-if="kase === 'next'" type="button" :class="button" data-today-next @click="openNext">{{ t('home.today.nextGo') }}</button>
@@ -118,7 +118,7 @@ export const TodayLine = {
                 <button v-else-if="kase === 'resume' && !resumeHere" type="button" :class="button" data-today-resume @click="resume">{{ t('plus.next.carryOn') }}</button>
                 <button v-else-if="kase === 'song'" type="button" :class="button" data-today-song-next @click="singNext">{{ t('home.today.nextGo') }}</button>
             </div>
-            <DailySheet v-if="sheet && game() && dailyPick.today" :challenge="dailyPick.today" @close="sheet = false" />
+            <DailySheet v-if="sheet && board" :challenge="dailyPick.today" @close="sheet = false" />
             </div>
         </div>`,
     created() {
@@ -140,12 +140,12 @@ export const TodayLine = {
             handler(now) {
                 homeToday.pick = this.shown ? now : null;
                 if (now === 'done' && !this.picked) this.pick();
-                if (now === 'daily' && !game()) this.loadDailySong();
+                if (now === 'daily') this.loadDailySong();
             },
         },
         /** A new day's pick (or the server's, after one kept on the device) while the line is up: its own song's name. */
         dailyId() {
-            if (this.kase === 'daily' && !game()) this.loadDailySong();
+            if (this.kase === 'daily') this.loadDailySong();
         },
         /** The course card reads the lesson stopped in while it's the pick shown. */
         resumeShared: {
@@ -193,13 +193,15 @@ export const TodayLine = {
             const key = this.kase === 'daily' ? dailyPick.today?.partKey : this.kase === 'song' ? this.weekSong?.part : this.kase === 'next' ? homeToday.nextUp?.key : null;
             return key ? [key] : null;
         },
-        /** Today's song as a plan step, its song known (and, in serious mode, its part): the title and a line under it. */
-        dailyStep: (vm) => vm.plan === 'step' && vm.kase === 'daily' && !!vm.dailySong && (game() || !!vm.dailyPart),
+        /** Today's song as a plan step, its song and part known: the title and a line under it. */
+        dailyStep: (vm) => vm.plan === 'step' && vm.kase === 'daily' && !!vm.dailySong && !!vm.dailyPart,
+        /** Today's board: with stars and badges on, past the first week, once it has a few names (fewer says nobody is here). */
+        board: () => rewards() && !inFirstWeek() && (dailyPick.today?.entries?.length ?? 0) >= BOARD_FEW,
         /** Today's challenge's song, as picked now. */
         dailyId: () => dailyPick.today?.templateId ?? null,
         /** The case for today. In a new singer's first week the first-week card speaks, so only the challenge, and only once it may be offered. */
         kase() {
-            const daily = (game() ? effect('daily') : true) && !!dailyPick.today;
+            const daily = !!dailyPick.today;
             const today = dayOf();
             if (inFirstWeek() && !this.returnDay) return daily && dailyOpen() ? 'daily' : null;
             if (inFirstWeek()) {
@@ -277,13 +279,13 @@ export const TodayLine = {
         /** Shown when there's something to say, and what it names is known. */
         shown() {
             if (!this.kase) return false;
-            if (this.kase === 'daily' && !game() && this.dailySong?.id !== this.dailyId) return false; // serious names the song: drawn once today's is known
+            if (this.kase === 'daily' && this.dailySong?.id !== this.dailyId) return false; // it names the song: drawn once today's is known
             if (this.kase === 'done' && !this.song && !this.course) return false;
             return true;
         },
         line() {
-            if (this.kase === 'daily' && !game()) return t('home.today.dailySong', { title: this.dailySong.title, part: this.dailyPart });
-            if (this.kase === 'resume') return sk('home.today.resume', 'game.today.resume', { lesson: localized(this.stoppedIn.entry.lesson.title) });
+            if (this.kase === 'daily') return t('home.today.dailySong', { title: this.dailySong.title, part: this.dailyPart });
+            if (this.kase === 'resume') return t('home.today.resume', { lesson: localized(this.stoppedIn.entry.lesson.title) });
             if (this.kase === 'song' && this.weekSong) {
                 const { title, partName: part, phrase = 0, total } = this.weekSong;
                 if (weekSongWhole(this.weekSong)) return t('home.weekSong.lineWhole', { title, part });
@@ -293,7 +295,7 @@ export const TodayLine = {
             if (this.kase === 'song') {
                 const s = this.songNext;
                 const words = { song: shownTitle(s.project), n: s.next + 1 };
-                return s.yesterday ? sk('home.today.songNext', 'game.today.songNext', words) : sk('home.today.songNextLast', 'game.today.songNext', words);
+                return s.yesterday ? t('home.today.songNext', words) : t('home.today.songNextLast', words);
             }
             if (this.kase === 'phrases') {
                 const up = homeToday.phrasesUp;
@@ -301,9 +303,9 @@ export const TodayLine = {
             }
             if (this.kase === 'next') {
                 const n = homeToday.nextUp;
-                return n.fits ? sk('home.today.nextFits', 'game.today.nextFits', { part: n.name, song: n.title }) : sk('home.today.next', 'game.today.next', { part: n.name, song: n.title });
+                return n.fits ? t('home.today.nextFits', { part: n.name, song: n.title }) : t('home.today.next', { part: n.name, song: n.title });
             }
-            return sk(...LINES[this.kase]);
+            return t(LINES[this.kase]);
         },
         dailyPart() {
             const part = this.dailySong?.parts.find((p) => p.key === dailyPick.today?.partKey);
@@ -335,7 +337,7 @@ export const TodayLine = {
                 console.warn("Today's next steps not worked out", error);
             }
         },
-        /** Serious mode's line names the day's song and part. */
+        /** The line names the day's song and part. */
         async loadDailySong() {
             const id = dailyPick.today?.templateId;
             if (!id || this.dailySong?.id === id) return;
@@ -345,7 +347,7 @@ export const TodayLine = {
                 console.warn("Today's song did not load", error);
             }
         },
-        /** Serious mode's Sing it: straight to the song on the day's part (the challenge opened). */
+        /** Sing it: straight to the song on the day's part (the challenge opened). */
         async sing() {
             this.tap();
             count('daily_viewed');

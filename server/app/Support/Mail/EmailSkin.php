@@ -7,13 +7,10 @@ namespace App\Support\Mail;
 use App\Models\User;
 
 /**
- * Which skin an email wears (Hillel: "style user emails depending on the game mode settings";
- * docs/skins-plan.md): the recipient's own (appearance.skin, calm until game is chosen, as in the app: game is opt-in since 2026-12-14), and
- * serious for anyone without an account. Each skin is a palette the email views read, all inline
- * styles: the game one is the arcade cabinet's (always dark, every text colour at AA on its
- * panel), the serious one today's Warm. No web font in either: a font fetched when the email opens
- * is a request on open, which we don't make, so the game heading falls back to the boldest system
- * faces. The button and links take the recipient's accent (appearance.accent; Hillel: "make sure
+ * An email's colours: one look for everyone since 2026-12-24, whatever an account's old `skin` says
+ * (docs/one-look-plan.md; its step 2 takes the game palette out). A palette the email views read, all inline
+ * styles: today's Warm. No web font: a font fetched when the email opens
+ * is a request on open, which we don't make. The button and links take the recipient's accent (appearance.accent; Hillel: "make sure
  * emails use the user's accent color"): the app's light tuning on the serious card, its dark one
  * on the game card, a custom colour moved until it reads at AA there, and the button's words dark
  * or light, whichever reads better.
@@ -42,34 +39,16 @@ final class EmailSkin
     ];
 
     /**
-     * The palette an email to this address wears: its account's skin (or `$skin` when given, for
-     * the renderer) and accent (or `$accent`); serious and the default accent for anyone else.
+     * The palette an email to this address wears: its account's accent (or `$accent`), else the default one.
      *
      * @param  array{accent?: string|null, customAccent?: string|null}|null  $accent  an appearance to use instead of the account's
      * @return array<string, string>
      */
-    public static function paletteFor(?string $email, ?string $skin = null, ?array $accent = null): array
-    {
-        $user = $email !== null && $email !== '' ? User::query()->where('email', mb_strtolower(trim($email)))->first(['id', 'appearance']) : null;
-        $skin ??= $user !== null ? self::of($user) : self::SERIOUS;
-
-        return self::palette($skin, $accent ?? $user?->appearance);
-    }
-
-    /**
-     * The skin of whoever has this address: game once they chose it, else serious (and serious when
-     * no account has it).
-     */
-    public static function forAddress(?string $email): string
+    public static function paletteFor(?string $email, ?array $accent = null): array
     {
         $user = $email !== null && $email !== '' ? User::query()->where('email', mb_strtolower(trim($email)))->first(['id', 'appearance']) : null;
 
-        return $user !== null ? self::of($user) : self::SERIOUS;
-    }
-
-    public static function of(User $user): string
-    {
-        return ($user->appearance['skin'] ?? User::APPEARANCE_DEFAULT['skin']) === self::GAME ? self::GAME : self::SERIOUS;
+        return self::palette(self::SERIOUS, $accent ?? $user?->appearance);
     }
 
     /**

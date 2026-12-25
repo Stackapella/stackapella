@@ -30,21 +30,20 @@ SHOTS = Path(__file__).resolve().parent / "shots"
 class Flow:
     """One browser at one size. Fails loudly: every step raises with what it was waiting for."""
 
-    def __init__(self, base, size="desktop", name="flow", skin="game"):
+    def __init__(self, base, size="desktop", name="flow", skin="serious", stored=None):
         width, height, mobile = SIZES[size]
         self.base = base.rstrip("/")
         self.size = size
-        self.skin = skin
-        self.skin_pin = None
-        self.name = name if skin == "game" else f"{name}-{skin}"
+        # One look since 2026-12-24 (docs/one-look-plan.md): every flow runs in it, once a size, with stars and badges on as they
+        # are for anyone (js/stores/appearance.js). `skin` stays "serious" whatever is passed. `stored`: the choice a device kept from
+        # before (as {"skin": "game", "gameMode": "dark"}), there before the first page's scripts and never put back.
+        self.skin = "serious"
+        self.name = name
         if BROWSER != "chrome":
             self.name = f"{self.name}-{BROWSER}"
         self.chrome = Chrome(None, width, height, mobile)
-        if skin:
-            # The skin (docs/skins-plan.md) chosen before any page script runs, game too since calm became the unchosen default (2026-12-14), as theme-boot reads it, and
-            # the mock account's too (the account's choice wins when it loads).
-            # Kept (skin_pin) so a flow can lift it to follow a switch the page makes itself (the Game mode switch).
-            self.skin_pin = self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": f"""try {{ const c = JSON.parse(localStorage.getItem('stackapella.appearance') || '{{}}'); if (c.skin !== '{skin}') localStorage.setItem('stackapella.appearance', JSON.stringify({{ ...c, skin: '{skin}', at: Date.now() }})); const m = JSON.parse(sessionStorage.getItem('stackapella.mockAppearance') || '{{}}'); if (m.skin !== '{skin}') sessionStorage.setItem('stackapella.mockAppearance', JSON.stringify({{ ...m, skin: '{skin}' }})); }} catch (e) {{}}"""})
+        if stored is not None:
+            self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": f"""try {{ if (!localStorage.getItem('flow.stored')) {{ localStorage.setItem('flow.stored', '1'); localStorage.setItem('stackapella.appearance', JSON.stringify({{ ...{json.dumps(stored)}, at: Date.now() }})); }} }} catch (e) {{}}"""})
         # A person's browser, as the counts see it: js/automated.js sends nothing when navigator.webdriver is true, which
         # headless Chrome sets, and the flows check what a person's visit sends. as_robot() puts it back.
         # Also as someone who has already interacted (js/automated.js holds counts until a real press; the flows press by
@@ -235,12 +234,10 @@ def run(name, journey, sizes=("phone", "desktop")):
     failed = False
     # FLOW_SIZES=small,phone runs other sizes (a small phone, 375 x 667, isn't run by default).
     sizes = os.environ.get("FLOW_SIZES", ",".join(sizes)).split(",")
-    # FLOW_SKINS=game,serious runs each size in both skins (docs/skins-plan.md); game alone by default.
-    skins = os.environ.get("FLOW_SKINS", "game").split(",")
-    for size, skin in [(size, skin) for skin in skins for size in sizes]:
-        label = size if skin == "game" else f"{size}, {skin}"
+    for size in sizes:
+        label = size
         for last_try in (False, True):
-            flow = Flow(base, size, name, skin)
+            flow = Flow(base, size, name)
             try:
                 journey(flow)
                 flow.close()

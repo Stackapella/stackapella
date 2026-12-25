@@ -16,12 +16,12 @@ def journey(f):
     f.go("/learn", "document.querySelector('#app h1')")
     assert not f.js(f"!!{MESSAGE}"), "a browser with import maps never sees the message"
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": OLD})
-    # Game mode's own dark, then serious mode in Warm light: the message takes the page's look.
+    # A dark device that once had game mode on, then Warm light: the message takes the page's look.
     for scheme, choice in (("dark", "{ skin: 'game', at: Date.now() }"), ("light", "{ skin: 'serious', mode: 'light', colour: 'warm', at: Date.now() }")):
         f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": scheme}]})
         f.run(f"localStorage.setItem('stackapella.appearance', JSON.stringify({choice}));")
         f.go("/learn", MESSAGE)
-        assert (f.js(f"getComputedStyle(document.body).backgroundColor") == "rgb(0, 0, 0)") == (scheme == "dark"), f"{scheme}: the page's own look"
+        assert (f.js(f"getComputedStyle(document.body).backgroundColor") == "rgb(21, 22, 23)") == (scheme == "dark"), f"{scheme}: the page's own look"
         assert f.js("document.getElementById('app').hidden"), "the app stays out of sight"
         assert "16.4" in f.js(f"{MESSAGE}.innerText"), "it says which version"
         assert f.js(f"!!{MESSAGE}.querySelector('a[href]')"), "with the way to the website"

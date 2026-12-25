@@ -17581,9 +17581,8 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 
 /* Language and appearance (components/site/look-menu, js/public/look-menu.js; Hillel, 2026-11-16: "combine the two
    buttons"): one flat pill in a header, a globe and the language's code (the look's own icon when only English is
-   open), and its menu: Language, Appearance (Light, Dark, Auto) and, below 900 px where the header has no Game mode
-   pill, Game mode. Every rule prefixed s-look and every colour a token below, read from the site's theme tokens; the
-   home page's sheet (css/landing.css) sets them from its own. Game mode's arcade dress is the arcade's block. */
+   open), and its menu: Language, and Appearance (Light, Dark, Auto). Every rule prefixed s-look and every colour a token
+   below, read from the site's theme tokens; the home page's sheet (css/landing.css) sets them from its own. */
 .s-look {
     --lk-ink: var(--color-cream, #f8f1e7);
     --lk-mute: var(--color-muted, #b9ad9e);
@@ -17638,13 +17637,8 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 .s-look-seg button:hover { color: var(--lk-ink); }
 .s-look-seg [aria-pressed="true"] { background: var(--lk-panel); color: var(--lk-ink); box-shadow: inset 0 0 0 1.5px var(--lk-em); }
 .s-look-panel :is(a, button):focus-visible { outline: 2px solid var(--lk-ink); outline-offset: -2px; }
-.s-look-game { display: none; padding-inline: 12px; }
-.s-look-game .gt--row { padding-block: 6px; }
-/* A phone: Game mode joins the menu, and the menu opens under the header from its start edge, as wide as the screen
-   allows (the pill sits mid-bar, so from its own edge it ran off the screen). */
-@media (max-width: 899.98px) {
-    .s-look-game { display: block; }
-}
+/* A phone: the menu opens under the header from its start edge, as wide as the screen allows (the pill sits mid-bar, so
+   from its own edge it ran off the screen). */
 @media (max-width: 47.99rem) {
     .s-look { position: static; }
     .s-look-panel { inset-inline: var(--lk-gutter, 16px) auto; top: var(--lk-top, calc(100% - 4px)); width: min(320px, calc(100% - 2 * var(--lk-gutter, 16px))); }

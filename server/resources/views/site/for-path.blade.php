@@ -129,8 +129,8 @@
                         @foreach ($content['progress'] as $section)
                             <li>
                                 <span class="s-aud-top s-v{{ [3, 1, 4][$loop->index % 3] }}" aria-hidden="true">@foreach ([[1, 34], [2, 56], [3, 78], [4, 100]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
-                                <b>@if (is_array($section['heading']))<x-site.skin :game="$section['heading']['game']" :serious="$section['heading']['serious']" />@else{{ $section['heading'] }}@endif</b>
-                                <span>@if (is_array($section['body']))<x-site.skin :game="$section['body']['game']" :serious="$section['body']['serious']" />@else{{ $section['body'] }}@endif</span>
+                                <b>{{ $section['heading'] }}</b>
+                                <span>{{ $section['body'] }}</span>
                                 @if ($loop->first)
                                     <a href="/features/course" class="s-arrow">{{ __('site.features.pages.course.name') }} <x-site.icon name="arrow" size="16" /></a>
                                 @endif

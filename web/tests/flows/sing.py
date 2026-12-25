@@ -64,12 +64,11 @@ def journey(f):
     f.run("document.querySelector(\'[data-way=parts]\').click()")  # the way starts at once
     f.wait_text(t(f, "sing.chooser.yourPart"))
     f.wait(f"document.title.startsWith({t(f, 'sing.chooser.yourPart')!r})", what="the tab named for the part step")
-    # Each part in words before its notes (the first-session review's proposal 2, Hillel: yes): serious mode's list.
-    if f.skin == "serious":
-        words = f.js("[...document.querySelectorAll('[data-part-words]')].map((w) => w.textContent.trim())")
-        assert len(words) >= 2 and all(words) and t(f, "parts.words.lowest") in " ".join(words), f"the parts' words: {words}"
+    # Each part in words before its notes (the first-session review's proposal 2, Hillel: yes).
+    words = f.js("[...document.querySelectorAll('[data-part-words]')].map((w) => w.textContent.trim())")
+    assert len(words) >= 2 and all(words) and t(f, "parts.words.lowest") in " ".join(words), f"the parts' words: {words}"
     alto_button = f"[...document.querySelectorAll('main button, .card-interactive')].find((b) => b.textContent.includes({alto!r}))"
-    f.wait(alto_button, what="the alto to choose")  # game mode's part select comes with Sing (js/game/modules.js WITH_SING)
+    f.wait(alto_button, what="the alto to choose")
     f.run(f"{alto_button}.click()")
     f.wait_text(t(f, "sing.coach.hint.listen", {"part": alto}))
     # The coach's step is the screen's one heading, and the tab says it (the first-session walk, 2026-11-14: the tab still
@@ -81,21 +80,13 @@ def journey(f):
     if f.size == "desktop":
         f.wait("document.querySelector('[data-phrase-stage]')", what="the phrase stage")
     f.shot("coach")
-    # Not in your range? (128.png): Lower moves the whole song a semitone, and the key says so. Game mode keeps it
-    # back on Listen until there's singing to judge by (first-session fix 5), so there it's tried on Sing along.
-    if f.skin == "game":
-        assert not f.js("!!document.querySelector('[data-key-control]')"), "no key control on Listen in game mode"
-        f.run("document.querySelectorAll('[data-coach] ol')[0].querySelectorAll('li button')[1].click()")
-        f.wait("document.querySelector('[data-key-control]')", what="the key control on Sing along")
+    # Not in your range? (128.png): Lower moves the whole song a semitone, and the key says so.
     key = f"{SESSION}.session.project"
     start = f.js(f"{key}.transpose || 0")
     f.run("document.querySelectorAll('[data-key-control] button')[0].click()")  # Lower
     f.wait(f"({key}.transpose || 0) === {start - 1} && {key}.key !== {key}.template.key || {start - 1} === 0", what="Lower moved the song's key")
     f.run("document.querySelectorAll('[data-key-control] button')[1].click()")  # Higher
     f.wait(f"({key}.transpose || 0) === {start}", what="Higher put it back")
-    if f.skin == "game":
-        f.run("document.querySelectorAll('[data-coach] ol')[0].querySelectorAll('li button')[0].click()")
-        f.wait_text(t(f, "sing.coach.hint.listen", {"part": alto}))
     f.js(f"{AUDIO}.unlock()")
     # N readies the next phrase between plays (the stage says so); the step bar's Listen starts afresh.
     if f.size == "desktop":
@@ -162,7 +153,7 @@ def journey(f):
     f.wait("document.querySelector('[data-take-review]')", what="the review after the take")
     # How it went: worked out in the background (over loopback only the other parts are heard, so a
     # short take may come back as couldn't hear, which is said plainly and costs nothing).
-    f.wait(f"document.body.innerText.includes({I18N}.t('report.unheard')) || document.body.innerText.includes({I18N}.t('report.unheardSerious')) || document.querySelector('[data-take-review] svg[role=img]')", timeout=30, what="How it went")
+    f.wait(f"document.body.innerText.includes({I18N}.t('report.unheardSerious')) || document.querySelector('[data-take-review] svg[role=img]')", timeout=30, what="How it went")
     f.click_t("sing.review.nudgeTitle")
     f.click_t("sing.recorded.lineUp")
     f.wait(f"!document.body.innerText.includes({I18N}.t('sing.recorded.lining'))", timeout=30, what="lined up")
@@ -184,7 +175,7 @@ def journey(f):
     # header's part would set it (game mode's character select is game_select's).
     f.run(f"""const s = {SESSION}; s.session.practice.sing = {{ ...(s.session.practice.sing ?? {{}}), way: 'whole' }};
         s.practise(s.session.parts.find((p) => p.templatePartKey === 'alto')); s.savePractice();""")
-    f.wait("!document.querySelector('[data-way], [data-game-select]')", what="past the chooser")
+    f.wait("!document.querySelector('[data-way]')", what="past the chooser")
     f.wait("document.querySelector('main')", what="the stage")
     f.wait_text("Are")  # the first line, before playing
     f.shot("stage-idle")

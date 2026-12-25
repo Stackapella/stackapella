@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from game_frames import every_theme  # noqa: E402
+from eight_themes import every_theme  # noqa: E402
 from help_shots import AUDIO, t  # noqa: E402
 
 LESSON = "belting-1-call"
@@ -79,7 +79,7 @@ def journey(f):
     f.wait("document.querySelector('[data-take-result]')", timeout=120, what="the take's result")
     f.run(f"{AUDIO}.engine.setLoopback(false)")
     page = f.js("document.querySelector('main').textContent")
-    assert t(f, "course.replay") not in page and t(f, "results.playAgainStars") not in page, "Sing it again after the step's one take"
+    assert t(f, "course.replay") not in page and not f.js("!!document.querySelector('[data-sing-with-guide]')"), "Sing it again after the step's one take"
     good = t(f, "course.goodEnough")
     f.wait(f"document.querySelector('[data-go-on]')?.textContent.includes({good!r})", what="Good enough: move on")
     f.shot("good-enough")
@@ -94,10 +94,7 @@ def journey(f):
     f.wait_text(t(f, "course.dailyCap.title"))
     f.wait_text(t(f, "course.dailyCap.line"))
     f.shot("rested")
-    if f.skin == "game":
-        # Framed like every arcade card, at AA in all eight themes (the game agent's reskin).
-        assert f.js("getComputedStyle(document.querySelector('[data-cap-rest]')).boxShadow") != "none", "the rest card's arcade frame"
-        every_theme(f, "the day's rest")
+    every_theme(f, "the day's rest")
     # Another course stays open.
     open_lesson(f, "vib-1-swing")
     assert not f.js("!!document.querySelector('[data-cap-rest]')"), "another course rests too"

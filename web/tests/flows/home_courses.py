@@ -212,8 +212,8 @@ def journey(f):
     assert why.endswith(".") and ":" in why, why
     f.run("document.querySelector('[data-workout-why]').scrollIntoView({ block: 'center' })")
     f.shot("workout-why")
-    title = t(f, "courses.homeTitleGame" if f.skin == "game" else "courses.homeTitle")
-    assert f.js("document.querySelector('#band-courses').textContent.trim()") == title, "the band's name in this skin"
+    title = t(f, "courses.homeTitle")
+    assert f.js("document.querySelector('#band-courses').textContent.trim()") == title, "the band's name"
     # None to take yet: no row, and See all lists them, each Coming soon.
     soon = t(f, "courses.soon")
     assert not f.js(f"{CARDS}.length"), "a course still to come in the row"
@@ -325,8 +325,8 @@ def journey(f):
         const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js');
         await db.put('learning', { ...emptyProgress(), startedAt: Date.now() - 2 * day, home: 57, range: { low: 52, high: 64 }, lessons: { '1-comfortable': { stars: 3, bestPercent: 95, at: +y }, '1-match': { stars: 2, bestPercent: 80, at: +y } } }, 'progress');""")
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-welcome]')")
-    # (Serious mode counts lessons, never stars.)
-    welcome = t(f, "home.lead.welcomeYesterday", {"note": "A3", "stars": 5}) if f.skin == "game" else t(f, "home.lead.welcomeYesterdaySerious", {"note": "A3", "lessons": 2})
+    # (It counts lessons, never stars.)
+    welcome = t(f, "home.lead.welcomeYesterdaySerious", {"note": "A3", "lessons": 2})
     assert f.js("document.querySelector('[data-welcome]').textContent.trim()") == welcome, f.js("document.querySelector('[data-welcome]').textContent")
     f.shot("welcome-back")
     # Day 2: Start workout is the strip's primary button again.

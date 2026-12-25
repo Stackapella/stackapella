@@ -205,7 +205,7 @@
             @foreach ((array) $ll['hears'] as $line)
                 <p class="cp-ll-p">{{ $line }}</p>
             @endforeach
-            @if (is_array($page['scoring'] ?? null))
+            @if (isset($page['scoring']))
                 <p class="cp-ll-p"><x-site.say :text="$page['scoring']" /></p>
             @endif
         </div>

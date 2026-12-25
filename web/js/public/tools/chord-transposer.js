@@ -24,7 +24,7 @@ import { flatKey, noteSpelling, parseChordSymbol } from '../../notes.js';
 import { capoFor } from '../../theory.js';
 import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
-import { arcade, partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
+import { partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
 
 /** The words a page passes, each translated. */
 export const WORDS = [
@@ -309,7 +309,7 @@ export function mountChordTransposer(root, { words = {}, keySlot = null, onShare
                         [w('cardNow'), was.slice(0, CARD_CHORDS).map((symbol) => transposeSymbol(symbol, by, flatsNow())).join(' ') + more],
                         ['', $('[data-capo]').hidden ? '' : $('[data-capo]').textContent],
                     ].filter((row) => row[1]),
-                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'), arcade: arcade(),
+                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'),
                 },
                 color: partInk(2),
             }),

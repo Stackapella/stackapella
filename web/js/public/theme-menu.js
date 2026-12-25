@@ -1,20 +1,20 @@
 // The public pages' Theme menu (the free tools' brand row, docs/tools-plan.md "Tool page frame"):
 // the behaviour for the markup in the site's x-site.theme-menu. A button opens a small panel that
-// holds the Game mode row, light or dark, and the palettes; it stays open while the look changes, so
+// holds light or dark and the palettes; it stays open while the look changes, so
 // a person can try each, and closes on Escape, a tap outside or tabbing past its end. Every choice
 // goes through theme-boot's window.stackapellaTheme.choose(), the same as the app's Appearance, so
 // the site, the tools and the app share one look. Framework-free; tested in tests/public-theme-menu.test.js.
 //
 //   <button type="button" data-theme-menu-button aria-expanded="false" aria-controls="theme-menu">…</button>
-//   <div id="theme-menu" data-theme-menu hidden> [data-game-toggle] row, [data-theme-mode] and [data-theme-colour] buttons </div>
+//   <div id="theme-menu" data-theme-menu hidden> [data-theme-mode] and [data-theme-colour] buttons </div>
 //
 //   import { mountThemeMenus } from '/js/public/theme-menu.js';
 //   mountThemeMenus();
 
-/** The look now, from <html>: { skin, mode, colour } ('stage-dark' is colour 'stage', mode 'dark'). */
+/** The look now, from <html>: { mode, colour } ('stage-dark' is colour 'stage', mode 'dark'). */
 export function currentLook(root = document.documentElement) {
     const [colour = 'stage', mode = 'dark'] = String(root.dataset.theme ?? '').split('-');
-    return { skin: root.dataset.skin === 'serious' ? 'serious' : 'game', mode, colour };
+    return { mode, colour };
 }
 
 function choose(change) {
@@ -76,9 +76,9 @@ export function mountThemeMenu(button, panel) {
     button.addEventListener('keydown', onKey);
     panel.addEventListener('focusout', onFocusOut);
     document.addEventListener('pointerdown', onOutside, true);
-    // Follows a change made anywhere (the Game mode row, another tab's cookie, the account).
+    // Follows a change made anywhere (another tab's cookie, the account).
     const watch = new MutationObserver(reflect);
-    watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     reflect();
 
     return {
@@ -98,7 +98,6 @@ export function mountThemeMenu(button, panel) {
 
 /**
  * Every Theme menu on the page (a button with data-theme-menu-button and its aria-controls panel).
- * The Game mode row inside is wired by js/public/site.js like every toggle on the page, not here.
  */
 export function mountThemeMenus(scope = document) {
     const menus = [];

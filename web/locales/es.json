@@ -477,7 +477,8 @@
             "weeks": "{count, plural, one {hace # semana} other {hace # semanas}}",
             "months": "{count, plural, one {hace # mes} other {hace # meses}}",
             "years": "{count, plural, one {hace # año} other {hace # años}}"
-        }
+        },
+        "ok": "OK"
     },
     "studio": {
         "partLimit": {
@@ -1993,13 +1994,10 @@
             "countIn": "Cuéntame la entrada",
             "countInHint": "Un compás de clics antes de que suene, para tener las manos listas.",
             "whileTitle": "¿Tocas mientras cantas?",
-            "whileBody": "Si tocas mientras cantas, las estrellas y la afinación en directo se apagan en estas tomas, porque no podemos distinguir tu voz de las cuerdas.",
             "whileYes": "Sí, estoy tocando",
             "whileNo": "Solo canto",
             "phone": "Pon el teléfono a un brazo de distancia, a la altura de donde el mástil se une al cuerpo.",
-            "playedTake": "Tocada y cantada. Esta toma no lleva estrellas, porque no podemos distinguir tu voz de las cuerdas.",
             "whileSetting": "Toco mientras grabo",
-            "whileSettingHint": "Las estrellas y la afinación en directo se apagan en las tomas en las que tocas.",
             "alreadyInGuitar": "Tu guitarra ya está en tu toma de {part}. Canta esta sin ella, para que no suene doble.",
             "alreadyInUkulele": "Tu ukelele ya está en tu toma de {part}. Canta esta sin él, para que no suene doble.",
             "alreadyInBaritone": "Tu ukelele barítono ya está en tu toma de {part}. Canta esta sin él, para que no suene doble.",
@@ -2360,7 +2358,6 @@
             "signedOutThat": "Sesión cerrada en {name}."
         },
         "nav": {
-            "game": "Modo juego",
             "profile": "Perfil",
             "account": "Cuenta e inicio de sesión",
             "practice": "Práctica y apariencia",
@@ -2501,6 +2498,10 @@
             "linkGuitar": "Mostrando acordes de guitarra. Cámbialo en Ajustes.",
             "linkUkulele": "Mostrando acordes de ukelele. Cámbialo en Ajustes.",
             "linkBaritone": "Mostrando acordes de ukelele barítono. Cámbialo en Ajustes."
+        },
+        "rewards": {
+            "title": "Estrellas e insignias",
+            "hint": "También XP, semanas seguidas y clasificaciones. Desactívalo para ver solo tus resultados. Conservas lo que has ganado."
         }
     },
     "version": {
@@ -2520,11 +2521,6 @@
             "title": "Ya puedes cantar una línea de {song}.",
             "text": "Es una canción de verdad. Apréndela entera, línea a línea.",
             "open": "Aprenderla línea a línea",
-            "game": {
-                "title": "Nivel de canción abierto: {song}",
-                "text": "Ya tienes una de sus líneas. Ahora, el resto, línea a línea.",
-                "open": "Jugar el nivel"
-            },
             "guest": {
                 "title": "Crea una cuenta gratis para aprender {song}",
                 "text": "Ya puedes cantar una de sus líneas. Apréndela línea a línea."
@@ -2591,7 +2587,6 @@
             "styles": "Estilos"
         },
         "homeTitle": "Cursos",
-        "homeTitleGame": "Fases extra",
         "soon": "Próximamente",
         "lessons": "{count, plural, one {# lección} other {# lecciones}}",
         "progress": "{done} de {total} lecciones",
@@ -2661,7 +2656,6 @@
         "yes": "Sí",
         "notYet": "Aún no",
         "notYetLine": "\"Aún no\" también sirve: escucha el ejemplo una vez más y graba otra vez cuando quieras.",
-        "honest": "Esto aún no lo puntuamos. Aquí tus estrellas son por practicar: el juez es tu propio oído.",
         "toGoOn": "Graba y responde para seguir",
         "toFinish": "Graba y responde para terminar",
         "honestSerious": "Esto aún no lo puntuamos. Es para practicar: el juez es tu propio oído."
@@ -2675,7 +2669,6 @@
         "error": "Esta vez no se pudo guardar. Vuelve a intentarlo."
     },
     "harmony": {
-        "ownLine": "Tu propia línea: {count} notas seguidas afinadas, mientras sonaban las otras voces.",
         "laneByEar": "{count} notas que encontrar de oído; el carril no las muestra.",
         "laneChoice": "una de {notes}",
         "laneOr": " o ",
@@ -2738,7 +2731,6 @@
     },
     "course": {
         "speakerUnderAtOnce": "Sin auriculares, el sonido de fondo descansa mientras cantas, para que solo te oigamos a ti. Con auriculares, sigue sonando debajo de ti.",
-        "mapLessonsStars": "{done} de {total} lecciones · {stars}/{max} ★",
         "friendNote": {
             "both": "Tu amigo: {theirs} · Tú: {yours}",
             "ask": "La voz de tu amigo ronda el {note}. ¿Y la tuya?"
@@ -2772,17 +2764,9 @@
             "label": "{percent}% afinado y ligado",
             "stat": "afinado y ligado"
         },
-        "level": {
-            "1": "Primeras notas",
-            "5": "Voz firme",
-            "10": "Segunda voz",
-            "15": "Voz de coro",
-            "20": "Solista"
-        },
         "title": "Aprende a cantar a voces",
         "loading": "Preparando tu lección",
         "noLesson": "Esa lección no está en el curso.",
-        "locked": "Esta lección se abre cuando hayas cantado las anteriores o conseguido suficientes estrellas.",
         "backToCourse": "Volver al curso",
         "flipRest": {
             "title": "Descansa la voz",
@@ -2809,16 +2793,11 @@
         "scoring": "Escuchando tu toma",
         "notesLabel": "Las notas: {notes}",
         "notHeard": "No te oímos bien. Vuelve a intentarlo en un lugar más tranquilo, un poco más cerca del micrófono.",
-        "result": "{percent}% afinado: {stars, plural, one {# estrella} other {# estrellas}}",
         "starsLabel": "{count, plural, =0 {Sin estrellas} one {# de 3 estrellas} other {# de 3 estrellas}}",
         "done": {
-            "capped": "Es el máximo de XP por hoy: las estrellas siguen contando.",
-            "level": "Nivel {level}: {name}",
             "tip": "Prueba esto:",
             "unheardTitle": "Vamos a intentarlo otra vez",
-            "unheard": "Esta vez no hay estrellas: no te oímos bien. Vuelve a intentarlo en un lugar más tranquilo, un poco más cerca del micrófono. No te cuesta nada.",
             "skippedTitle": "Omitida por ahora",
-            "skipped": "Esta vez no hay estrellas, y no pierdes nada. Vuelve a cantarla cuando quieras.",
             "skippedSerious": "No pierdes nada. Vuelve a cantarla cuando quieras.",
             "unheardSerious": "Esta vez no cuenta: no te oímos bien. Vuelve a intentarlo en un lugar más tranquilo, un poco más cerca del micrófono. No te cuesta nada."
         },
@@ -2835,11 +2814,6 @@
             "reminder": "Por ahora, tus ejercicios empiezan desde una nota típica.",
             "reminderLink": "Encuentra tu propia nota"
         },
-        "levelName": "Nivel {level}: {name}",
-        "xpLabel": "{xp} de {needed} XP para el siguiente nivel",
-        "xp": "{xp} XP",
-        "week": "{done} de {goal} días esta semana",
-        "weekLabel": "{done} de {goal} días de práctica esta semana",
         "weeksInARow": "{count, plural, one {# semana seguida} other {# semanas seguidas}}",
         "unit": "Unidad {number}",
         "lessonLabel": "{title}, {stars, plural, =0 {sin empezar} other {# de 3 estrellas}}",
@@ -2870,11 +2844,6 @@
             "title": "Tu meta semanal",
             "days": "{count} días por semana"
         },
-        "praise": {
-            "nice": "¡Bien!",
-            "perfect": "¡Perfecto!"
-        },
-        "combo": "{count} seguidas",
         "skipNote": "Omitir esta nota",
         "recordGoOnHint": "Grábala y luego revísala para seguir.",
         "wait": {
@@ -2921,10 +2890,8 @@
             "voiceIs": "Tu voz · {voice}",
             "upNext": "Siguiente",
             "upNextUnit": "Siguiente · Unidad {number}",
-            "meta": "unos {minutes} min · hasta 3 estrellas",
             "workoutLine": "Un calentamiento, algo que trabajar y un repaso rápido, elegidos para ti.",
-            "daysOf": "{done} de {goal} días",
-            "toLevel": "{xp} XP para el nivel {level}, {lessons, plural, one {más o menos una lección} other {unas # lecciones}}."
+            "daysOf": "{done} de {goal} días"
         },
         "startLesson": "Empezar lección",
         "lessonNumber": "Lección {number}",
@@ -2934,7 +2901,6 @@
             "heading": "¿Sabías que...?",
             "source": "Fuente: {source}"
         },
-        "mapToOpen": "{stars}/{need} ★, o termina la unidad {number}",
         "speakerUnder": "Sin auriculares, el sonido de fondo suena primero y luego descansa mientras cantas, para que solo te oigamos a ti. Con auriculares, sigue sonando debajo de ti.",
         "tap": {
             "listen": "Oír el ejemplo",
@@ -2945,7 +2911,6 @@
         "singToFinish": "Cántala una vez para terminar",
         "singToGoOn": "Cántala una vez para seguir",
         "stars": {
-            "hold": "Aquí las estrellas premian cuánto tiempo mantienes la nota y con qué estabilidad.",
             "holdSerious": "Aquí cuenta cuánto tiempo mantienes la nota y con qué estabilidad."
         },
         "vibrato": {
@@ -3043,7 +3008,8 @@
         "lessonComplete": "Lección {n} completada",
         "upNext": "A continuación · {minutes, plural, one {1 min} other {# min}}",
         "upNextTitle": "Lección {number}: {title}",
-        "singNoteAgain": "Volver a cantar mi nota"
+        "singNoteAgain": "Volver a cantar mi nota",
+        "lessonDoneStars": "{title}, completada, {stars} de 3 estrellas"
     },
     "install": {
         "title": "Instalar Stackapella",
@@ -3164,8 +3130,6 @@
             "done": "Ya puedes cantar una canción entera a voces, cantando tú cada voz. ¿Y ahora qué?",
             "doneSong": "Cantar {title}",
             "doneCourse": "Probar {title}",
-            "daily": "Ya está aquí la canción de hoy.",
-            "dailyGo": "Ver el desafío",
             "dailySong": "Canción de hoy: {title}, la voz de {part}.",
             "dailySing": "Cantar",
             "dailySung": "Canción de hoy: {percent}% afinado.",
@@ -3179,7 +3143,8 @@
             "songNext": "La canción de ayer: {song}. Ahora toca la frase {n}.",
             "songNextLast": "La canción de la última vez: {song}. Ahora toca la frase {n}.",
             "resumeMain": "Seguir donde lo dejaste",
-            "eyebrow": "Hoy"
+            "eyebrow": "Hoy",
+            "board": "Clasificación de hoy"
         },
         "lead": {
             "title": "Aprende a cantar a voces, voz por voz.",
@@ -3191,13 +3156,10 @@
             "map": "Mapa del curso",
             "path": "Lecciones de esta unidad",
             "allDone": "Lecciones completadas",
-            "allDoneTitle": "Consigue más estrellas",
             "seeCourse": "Ver el curso",
             "failed": "El curso no se pudo cargar ahora. Comprueba tu conexión y vuelve a intentarlo.",
             "lessonOf": "Lección {place} de {total} · unos {minutes} min",
             "continueLesson": "Continuar lección",
-            "welcomeYesterday": "Hola de nuevo. Ayer: tu nota {note} y {stars, plural, one {1 estrella} other {# estrellas}}.",
-            "welcomeLast": "Hola de nuevo. La última vez: tu nota {note} y {stars, plural, one {1 estrella} other {# estrellas}}.",
             "welcomeYesterdaySerious": "Hola de nuevo. Ayer: tu nota {note} y {lessons, plural, one {1 lección} other {# lecciones}}.",
             "welcomeLastSerious": "Hola de nuevo. La última vez: tu nota {note} y {lessons, plural, one {1 lección} other {# lecciones}}.",
             "allDoneTitleSerious": "Canta otra vez la que quieras",
@@ -3546,7 +3508,6 @@
     },
     "report": {
         "working": "Escuchando tu toma...",
-        "unheard": "Esta vez no te oímos con claridad, así que no hay estrellas y no pierdes nada. Vuelve a intentarlo en un sitio más tranquilo.",
         "summary": "{level}: {percent}% afinado",
         "phrases": "Cada frase",
         "percent": "{percent}%",
@@ -3556,7 +3517,6 @@
             "gettingThere": "Vas mejorando",
             "tricky": "Esta era difícil"
         },
-        "bleed": "Oímos las otras voces a través de tu micrófono, así que estas estrellas pueden no ser justas, y esta toma no cuenta en tu contra. Con auriculares, tus estrellas son precisas.",
         "bleedSerious": "Oímos las otras voces a través de tu micrófono, así que este resultado puede no ser justo, y esta toma no cuenta en tu contra. Con auriculares, el resultado es preciso.",
         "unheardSerious": "Esta vez no te oímos con claridad, así que no hay resultado y no pierdes nada. Vuelve a intentarlo en un sitio más tranquilo."
     },
@@ -3610,12 +3570,12 @@
             "line": "Tres estrellas en diez lecciones."
         },
         "bossBeaten": {
-            "name": "Jefe derrotado",
-            "line": "Derrotaste al jefe de una unidad: sus habilidades juntas, al 80% o más."
+            "name": "Repaso superado",
+            "line": "Superaste un repaso de unidad: sus habilidades juntas, al 80% o más."
         },
         "everyBoss": {
-            "name": "Todos los jefes",
-            "line": "Derrotaste al jefe de cada unidad del curso para principiantes."
+            "name": "Todos los repasos superados",
+            "line": "Superaste el repaso de cada unidad del curso para principiantes."
         },
         "combo10": {
             "name": "Diez seguidas",
@@ -3654,12 +3614,12 @@
             "line": "Treinta días de práctica."
         },
         "level5": {
-            "name": "Voz firme",
-            "line": "Llegaste al nivel 5 de voz."
+            "name": "Nivel 5",
+            "line": "Llegaste al nivel 5."
         },
         "level10": {
-            "name": "Segunda voz",
-            "line": "Llegaste al nivel 10 de voz."
+            "name": "Nivel 10",
+            "line": "Llegaste al nivel 10."
         },
         "firstShare": {
             "name": "Estreno",
@@ -3674,13 +3634,6 @@
             "line": "Cantaste una voz libre en la armonía de otra persona."
         },
         "new": "Insignia nueva: {name}",
-        "group": {
-            "firsts": "Primeras veces",
-            "range": "Extensión",
-            "skill": "Habilidad",
-            "habit": "Constancia",
-            "community": "En grupo"
-        },
         "newMany": "Insignias nuevas: {names}",
         "newCount": "{count} insignias nuevas"
     },
@@ -3694,7 +3647,6 @@
         "suitsNote": "Es un punto de partida, no una etiqueta: canta la voz que quieras.",
         "badges": "Insignias",
         "badgeCount": "{earned} de {total}",
-        "earnedOn": "Conseguida el {date}",
         "history": {
             "title": "Tu historial",
             "label": "Afinación en tus últimas {count} tomas, del {first}% al {last}%.",
@@ -3749,8 +3701,6 @@
         "comfortable": "Más cómoda",
         "span": "Amplitud",
         "notYetShort": "Aún no",
-        "badgeFilter": "Qué insignias",
-        "allBadges": "Todas",
         "stillToEarn": "Por conseguir",
         "goal": "{have} / {need}",
         "allMeasures": "Todas tus medidas",
@@ -3763,7 +3713,10 @@
             "upTop": "{by} más arriba en lo alto desde el {date}.",
             "downBottom": "{by} más abajo en lo grave desde el {date}.",
             "widerBoth": "{top} más arriba en lo alto y {bottom} más abajo en lo grave desde el {date}."
-        }
+        },
+        "badgesNext": "Siguientes",
+        "badgesAll": "Ver todas",
+        "badgesFewer": "Ver menos"
     },
     "warmup": {
         "title": "Calentamiento",
@@ -3889,7 +3842,6 @@
         "continueTo": "Continuar al paso {step}",
         "why": {
             "steady": "Mantén cada nota estable mientras dure.",
-            "review": "De \"{lesson}\": te esperan unas cuantas estrellas más.",
             "read": "Lee una frase nueva en el pentagrama.",
             "flatHigh": "Últimamente tus agudos se quedan un poco por debajo: estas notas suben, con apoyo de aire.",
             "sharpHigh": "Últimamente tus agudos se pasan un poco por encima: estas notas suben, con la mandíbula relajada.",
@@ -5001,36 +4953,6 @@
         "leadPart": "Únete a {owner} en {title} y canta la voz de {part}."
     },
     "appearance": {
-        "arcade": {
-            "stage": {
-                "dark": "Azul arcade",
-                "darkSays": "Pantalla índigo",
-                "light": "Luz del día",
-                "lightSays": "Blanco brillante"
-            },
-            "warm": {
-                "dark": "Arcade cálido",
-                "darkSays": "Ámbar sobre marrón",
-                "light": "Crema arcade",
-                "lightSays": "Papel cálido"
-            },
-            "midnight": {
-                "dark": "Medianoche",
-                "darkSays": "Azul neón",
-                "light": "Cielo",
-                "lightSays": "Azul suave"
-            },
-            "graphite": {
-                "dark": "Grafito",
-                "darkSays": "Gris acero",
-                "light": "Papel",
-                "lightSays": "Gris frío"
-            }
-        },
-        "gameMode": {
-            "label": "Modo juego",
-            "onHint": "XP, estrellas, insignias, combos y récords, con el aspecto arcade."
-        },
         "title": "Apariencia",
         "mode": {
             "title": "Claro u oscuro",
@@ -5676,9 +5598,6 @@
             "timing": "Prueba de sincronía",
             "account": "Tu cuenta",
             "language": "Idioma",
-            "skin": "Modo juego",
-            "on": "Activado",
-            "off": "Desactivado",
             "song": "Canción",
             "choir": "Canción del coro",
             "error": "Código de error"
@@ -5727,9 +5646,7 @@
         "sentWith": "Va con el mensaje",
         "summary": {
             "page": "Esta página",
-            "version": "app {version}",
-            "gameOn": "Modo juego activado",
-            "gameOff": "Modo juego desactivado"
+            "version": "app {version}"
         },
         "device": {
             "phone": "Teléfono",
@@ -6208,10 +6125,8 @@
             "hold": "nota más larga",
             "litOf": "{lit} de {count}",
             "lit": "iluminadas",
-            "plus": "+{xp}",
-            "xpEarned": "XP ganados"
+            "inRow": "notas seguidas"
         },
-        "streak": "{count, plural, one {Racha de 1 día} other {Racha de # días}}",
         "lessonOf": "Lección {place} de {total} completada",
         "pathLabel": "Lecciones de esta unidad",
         "path": {
@@ -6220,23 +6135,13 @@
             "next": "próxima",
             "later": "después"
         },
-        "level": "Nivel {level} · {name}",
-        "levelXp": "{into} / {needed} XP",
+        "level": "Nivel {level}",
+        "levelXp": "{into} de {needed} XP",
         "levelLabel": "XP para el siguiente nivel",
         "heard": "Una pregunta rápida: ¿cómo conociste Stackapella?",
         "upNext": "Siguiente",
         "upNextMinutes": "Siguiente · {minutes} min",
-        "playAgainStars": "Cántala otra vez para más estrellas",
         "unitDone": "Esas son todas las lecciones abiertas por ahora. El mapa del curso muestra lo que viene.",
-        "end": {
-            "done": "Lección completada.",
-            "perfectFirst": "Puntuación perfecta al primer intento.",
-            "upToThree": "Tres estrellas. Llegaste hasta el final.",
-            "three": "Tres estrellas otra vez. Precioso y estable.",
-            "up": "Más estrellas que la última vez.",
-            "two": "Dos estrellas. La tercera está a tu alcance.",
-            "one": "Hecho. Repite cuando quieras para ganar más estrellas."
-        },
         "nextGoal": "Próxima meta: mantenla {seconds} segundos.",
         "chartLegend": "Dentro de la franja: afinado",
         "chartSharp": "Por encima",
@@ -6255,7 +6160,6 @@
             "courseLine": "Cada lección, cantada",
             "thenNowText": "“{lesson}”: {then}% cuando empecé, {now}% ahora. Pruébalo gratis:",
             "yourTurn": "¿Te animas?",
-            "streak": "Día {days} de racha",
             "title": "Comparte tu resultado",
             "size": "Tamaño",
             "post": "Publicación",
@@ -6269,11 +6173,7 @@
             "copy": "Copiar texto",
             "copied": "Copiado.",
             "copyFailed": "No se pudo copiar.",
-            "stats": "{percent}% afinado",
-            "statsLit": "{percent}% afinado · {lit} de {count} notas",
-            "challenge": "¿Lo igualas?",
             "tagline": "Armonía hecha por ti.",
-            "text": "Acabo de conseguir {stars, plural, one {una estrella} other {# estrellas}} en “{lesson}” en Stackapella. ¿Lo igualas?",
             "result": "Compartir resultado",
             "nameLabel": "¿Le pones tu nombre? (opcional)",
             "namePlaceholder": "Tu nombre",
@@ -6283,11 +6183,8 @@
             "note": "Compartir mi nota",
             "textSerious": "Canté “{lesson}” en Stackapella: {percent}% afinado.",
             "litOf": "{lit} de {count} notas iluminadas",
-            "daily": "Canción de hoy, {date} · {title} · {part}",
             "dailySerious": "Canción de hoy, {date} · {title} · {part}",
-            "dailyText": "Hice el desafío de hoy en Stackapella, {title} ({part}): {percent}%. ¿Lo superas?",
-            "dailyTextSerious": "Canté la canción de hoy en Stackapella, {title} ({part}): {percent}% afinado.",
-            "streakSerious": "{days} días seguidos"
+            "dailyTextSerious": "Canté la canción de hoy en Stackapella, {title} ({part}): {percent}% afinado."
         },
         "onPitch": "{percent}% afinado",
         "lessonDone": "Lección completada",
@@ -6509,10 +6406,7 @@
             "gone": "Ese nombre ya no está en la clasificación.",
             "failed": "No se pudo enviar la denuncia. Vuelve a intentarlo."
         },
-        "best": "Tu récord: {score}",
-        "newBest": "un nuevo récord",
         "rankFriends": "#{rank} entre tus amigos",
-        "rankWorld": "#{rank} en el mundo",
         "why": {
             "mode": "Solo cuentan las grabaciones, no las prácticas.",
             "key": "Solo cuenta en la tonalidad original.",
@@ -6520,8 +6414,7 @@
             "guide": "Solo cuenta sin guía.",
             "timing": "Solo cuenta tras una prueba de sincronía en este dispositivo.",
             "bluetooth": "Con auriculares Bluetooth no cuenta: su retraso cambia mientras cantas.",
-            "take": "Esta toma no se pudo puntuar.",
-            "other": "Esta toma no contó para las clasificaciones."
+            "take": "Esta toma no se pudo puntuar."
         },
         "challenge": {
             "button": "Desafiar a un amigo",
@@ -6559,7 +6452,29 @@
             "title": "Mostrar mis récords en todo el mundo",
             "hint": "Tu nombre de perfil y tu récord en cada voz, en las clasificaciones mundiales. Tus amigos siempre los ven."
         },
-        "loading": "Cargando…"
+        "loading": "Cargando…",
+        "initials": {
+            "title": "Iniciales en las clasificaciones",
+            "hint": "Tres letras en lugar de tu nombre.",
+            "young": "Si tienes menos de 18 años, las clasificaciones solo muestran iniciales, nunca tu nombre.",
+            "yours": "Tus iniciales (tres letras)",
+            "saved": "Tus iniciales están guardadas.",
+            "failed": "No se pudo guardar. Inténtalo de nuevo."
+        },
+        "add": {
+            "button": "Añadirlo a la clasificación",
+            "who": "Tus amigos aquí verán tu nombre y tu {score}%: las personas con las que has cantado y todos los de tus grupos de coro, también quien los dirige.",
+            "whoInitials": "Tus amigos aquí verán tus iniciales y tu {score}%: las personas con las que has cantado y todos los de tus grupos de coro, también quien los dirige.",
+            "whoWorld": "Todos los que abran la clasificación verán tu nombre y tu {score}%, también tus grupos de coro y quien los dirige.",
+            "whoWorldInitials": "Todos los que abran la clasificación verán tus iniciales y tu {score}%, también tus grupos de coro y quien los dirige.",
+            "adding": "Añadiendo…",
+            "on": "En la clasificación: {score}%",
+            "see": "Ver la clasificación",
+            "takeOff": "Quitarlo",
+            "off": "Ya no está en la clasificación.",
+            "offFailed": "No se pudo quitar. Inténtalo de nuevo.",
+            "failed": "No se pudo añadir. Inténtalo de nuevo."
+        }
     },
     "bullseye": {
         "sharp": "Por encima",
@@ -6724,87 +6639,40 @@
             "scanlines": "Líneas de barrido",
             "scanlinesHint": "Líneas tenues sobre la pantalla arcade, como en un monitor antiguo."
         },
-        "hud": {
-            "ready": "¿Todo listo?"
-        },
         "popup": {
             "combo": "¡{count} seguidas!",
             "phrase": "Frase superada",
             "bonus": "Bonus de combo +{count}",
             "hold": "¡Aguantada!",
-            "rate": "¡Bonus x{count}!",
-            "rateChip": "x{count}",
-            "rateChipLabel": "{count} veces el bonus",
-            "streak": "{count, plural, one {¡Racha! 1 día} other {¡Racha! # días}}"
-        },
-        "workout": {
-            "title": "Entrenamiento de hoy"
-        },
-        "done": {
-            "continue": "¿Continuar?"
+            "rate": "¡Bonus x{count}!"
         },
         "arcade": {
             "stage": "Fase {number}",
             "hi": "Récord {score}",
-            "hiLabel": "Fase {stage}. Tu récord: {xp} XP",
             "slot": "P{number}"
         },
         "daily": {
-            "tag": "Hoy",
-            "title": "Canción de hoy",
             "board": "Clasificación de hoy",
-            "take": "Aceptar el desafío",
             "failed": "El desafío no pudo empezar. Vuelve a intentarlo.",
             "endsHours": "{hours, plural, one {Termina en # hora} other {Termina en # horas}}",
             "endsMinutes": "{minutes, plural, one {Termina en # minuto} other {Termina en # minutos}}",
             "rank": "#{rank} en la clasificación de hoy",
-            "stamped": "Hiciste el desafío diario",
-            "which": "Qué clasificación",
-            "today": "Hoy",
-            "cup": "Copa semanal",
-            "cupHow": "La mejor puntuación de cada día, sumada de lunes a domingo.",
-            "cupDays": "{count, plural, one {# día} other {# días}}",
-            "cupEmpty": "Aún no hay nadie en la copa de esta semana. Empieza con la canción de hoy.",
-            "cupYou": "Tú: #{rank}, {points} puntos",
-            "cupYours": "Tú: {points} puntos esta semana",
             "endsDays": "{days, plural, one {Termina en # día} other {Termina en # días}}",
-            "sung": "Canción de hoy: {percent}%.",
             "sing": "Cantarla"
         },
         "initials": {
             "title": "Escribe tus iniciales",
-            "hint": "Tres letras para las clasificaciones, estilo arcade. Usa las flechas o escríbelas.",
+            "hint": "Tres letras para las clasificaciones. Usa las flechas o escríbelas.",
             "up": "Letra {number}: anterior",
             "down": "Letra {number}: siguiente",
             "letter": "Letra {number}",
             "save": "Guardar",
-            "failed": "No se guardaron. Vuelve a intentarlo.",
-            "enter": "Escribe tus iniciales"
-        },
-        "replay": "Repetir",
-        "upNextStage": "Siguiente · Fase {number}",
-        "startStage": "Empezar la fase",
-        "breath": {
-            "goal": "Meta"
-        },
-        "today": {
-            "gap": "¿CONTINUAR? Un calentamiento rápido devuelve tu voz al juego.",
-            "stuck": "Fase difícil. ¿La pruebas un poco más lenta?",
-            "done": "¡Curso superado! Elige tu próxima canción.",
-            "daily": "La canción de hoy está en marcha. ¿Llegas a lo más alto?",
-            "next": "Siguiente fase en {song}: {part}.",
-            "nextFits": "Siguiente fase en {song}: {part}, justo en tu extensión.",
-            "workout": "El entrenamiento de hoy está listo. Unos minutos para subir de nivel.",
-            "resume": "¿CONTINUAR? Desde donde lo dejaste: {lesson}.",
-            "songNext": "Siguiente fase en {song}: frase {n}."
+            "failed": "No se guardaron. Vuelve a intentarlo."
         },
         "home": {
             "p1": "P1",
             "level": "Nv {level}",
-            "pressStart": "Empezar partida",
-            "stage": "Fase {number} · {title}",
-            "weeks": "Semanas seguidas x{count}",
-            "weekSongBonus": "Fase extra: frase {n} de {title}."
+            "pressStart": "Empezar partida"
         },
         "title": {
             "stage": "Fase {unit}-{lesson}",
@@ -6812,9 +6680,6 @@
             "lesson": "Lección {number}",
             "clear": "¡Fase {unit} superada!",
             "levelUp": "¡Nivel {level}!"
-        },
-        "tally": {
-            "clear": "Fase {unit}-{lesson} superada"
         },
         "versus": {
             "challenger": "¡Te han desafiado!",
@@ -6852,9 +6717,6 @@
         "record": {
             "title": "Nuevo récord",
             "from": "antes: {before}"
-        },
-        "wrap": {
-            "nudgeTitle": "¿SEGUIMOS MAÑANA?"
         }
     },
     "chords": {
@@ -6950,8 +6812,6 @@
         }
     },
     "wrap": {
-        "title": "Hoy: tu nota {note}, {lessons} lecciones, {stars} estrellas.",
-        "titleNoNote": "Hoy: {lessons} lecciones, {stars} estrellas.",
         "account": "Guarda tu progreso (tu nota, tus {stars} estrellas y tu nivel) con una cuenta gratis.",
         "makeAccount": "Crear una cuenta gratis",
         "remindTitle": "¿Quieres un recordatorio en tus días de práctica?",
@@ -7017,7 +6877,6 @@
     },
     "sharpen": {
         "title": "Puesta a punto",
-        "headline": "Repite tus {count} lecciones con menos estrellas",
         "headlineSerious": "Repite tus {count} lecciones con menor puntuación",
         "line": "Directo a la parte que se puntúa, una lección tras otra. Se guarda tu récord en cada una.",
         "best": "Récord: {percent}%",
@@ -7157,9 +7016,7 @@
     },
     "voiceCare": {
         "twenty": "{minutes} minutos cantados hoy. Un enfriamiento de 2 minutos ayuda, y la voz se recupera durante la noche.",
-        "twentyGame": "Sesión larga: ¡{minutes} minutos cantados! Enfría la voz 2 minutos y déjala descansar hasta mañana.",
         "forty": "{minutes} minutos cantados hoy. Es mucho para un día: un enfriamiento y luego descanso.",
-        "fortyGame": "¡{minutes} minutos! Tu voz se ha ganado un descanso. Enfríala y vuelve mañana.",
         "coolDown": "Enfriar la voz, 2 min",
         "mapLine": "¿Has cantado mucho hoy?",
         "settingsTitle": "Cuidado de la voz",
@@ -7544,10 +7401,7 @@
             "low": "Un poco bajo",
             "stop": "Parar",
             "stopped": "Todavía no se ha grabado nada. Empieza otra vez cuando quieras.",
-            "silent": "No te oímos. Comprueba que el micrófono no esté silenciado ni tapado y empieza otra vez.",
-            "tune": "Melodía",
-            "eyebrowGame": "Paso 2 · Canta",
-            "tuneSwitchGame": "Melodía en auriculares"
+            "silent": "No te oímos. Comprueba que el micrófono no esté silenciado ni tapado y empieza otra vez."
         },
         "firstNote": {
             "title": "Canta una nota fácil",
@@ -7769,8 +7623,7 @@
         },
         "steps": {
             "of": "{n} de {total}",
-            "done": "Listo",
-            "ofGame": "{n}/{total}"
+            "done": "Listo"
         },
         "result": {
             "eyebrow": "{song} · Coro con IA",
@@ -7954,36 +7807,18 @@
         "haveAccount": "Ya tengo una cuenta"
     },
     "boss": {
-        "locked": "Se abre cuando el desafío de la unidad tenga estrellas.",
-        "noTry": "Sin probar",
         "best": "Tu récord: {percent}%",
-        "bestBeaten": "Derrotado, récord {percent}%",
-        "yourScore": "Tu puntuación",
-        "newBest": "Nuevo récord",
-        "xp": "+{xp} XP",
         "backToMap": "Volver al curso",
         "tryAgain": "Reintentar",
         "playAgain": "Repetir",
-        "under": "Conseguiste un {percent}%. Con un {pass}% lo derrotas. Vuelve a intentarlo cuando quieras.",
         "roundResult": "Ronda {round}: {percent}%",
-        "said": "Ronda {round} hecha: {percent}% hasta ahora. Con un {pass}% lo derrotas.",
         "notCounted": {
             "title": "No cuenta",
             "unheard": "No pudimos oír una ronda, así que este intento no cuenta. No pierdes nada.",
             "skipped": "Se omitió una ronda, así que este intento no cuenta. No pierdes nada."
         },
-        "game": {
-            "heading": "Jefe de la fase {unit}: {title}",
-            "banner": "Fase del jefe",
-            "stage": "Jefe de la fase {unit}",
-            "bar": "Jefe",
-            "round": "Ronda {round} de {rounds}",
-            "beaten": "¡Jefe derrotado!",
-            "beatenLine": "{title}: lo dominas."
-        },
         "review": {
             "title": "Repaso de unidad",
-            "line": "Las habilidades de la unidad de una vez, unos 2 minutos. Con un {percent}% se supera. Es opcional: no cambia tus estrellas.",
             "bestPassed": "Superado, máximo {percent}%",
             "start": "Empezar",
             "passed": "Repaso superado, {percent}%",
@@ -7994,15 +7829,11 @@
             "lineSerious": "Las habilidades de la unidad de una vez, unos 2 minutos. Con un {percent}% se supera. Es opcional: tus lecciones se quedan como están."
         },
         "map": {
-            "boss": "Jefe",
             "review": "Repaso de unidad",
             "optional": "Opcional",
             "mastered": "Dominada"
         },
-        "toBeat": "Para ganar: {percent}%",
-        "takeItOn": "Enfrentarlo",
         "unlocked": {
-            "game": "Jefe desbloqueado: {title}. Opcional: con un 80% lo derrotas.",
             "review": "Hay un repaso de unidad abierto: {title}. Opcional: con un 80% se supera."
         },
         "lockedSerious": "Se abre cuando hayas cantado el desafío de la unidad."
@@ -8567,6 +8398,29 @@
             "toStart": "Salir a la pantalla de inicio",
             "watchOn": "Seguir viendo",
             "watchOff": "Dejar de ver"
+        }
+    },
+    "newHere": {
+        "line": "Nuevo: estrellas e insignias. Ya tienes {stars} y {badges}.",
+        "lineStars": "Nuevo: estrellas e insignias. Ya tienes {stars, plural, one {# estrella} other {# estrellas}}.",
+        "see": "Verlas",
+        "turnOff": "Desactivar",
+        "off": "Desactivado. Puedes volver a activarlo en Ajustes.",
+        "retired": "El aspecto arcade se ha retirado. Tus estrellas, tus XP y tus insignias siguen aquí."
+    },
+    "admin": {
+        "usage": {
+            "kind": {
+                "rewards_on": "Estrellas e insignias activadas",
+                "rewards_off": "Estrellas e insignias desactivadas",
+                "open_game": "Abierta con el modo juego (hasta el 24 dic)",
+                "open_serious": "Abierta sin el modo juego (hasta el 24 dic)",
+                "game_on": "Modo juego activado (hasta el 24 dic)",
+                "game_off": "Modo juego desactivado (hasta el 24 dic)"
+            },
+            "area": {
+                "skins": "Estrellas e insignias"
+            }
         }
     }
 }

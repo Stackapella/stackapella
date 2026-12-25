@@ -6,6 +6,7 @@
 // them off (prefs.sounds).
 
 import { engine } from './audio.js';
+import { rewards } from './stores/appearance.js';
 import { prefs } from './stores/prefs.js';
 
 export const SOUNDS = {
@@ -42,7 +43,7 @@ function schedule(name, buffer, start) {
     return entry;
 }
 
-const REWARD_SOUNDS = new Set(['stars1', 'stars2', 'stars3', 'special']); // game mode only
+const REWARD_SOUNDS = new Set(['stars1', 'stars2', 'stars3', 'special']); // with stars and badges on
 
 /**
  * Plays `name` once: at `at` (the audio clock's seconds; the stars give when the last one lands),
@@ -51,8 +52,8 @@ const REWARD_SOUNDS = new Set(['stars1', 'stars2', 'stars3', 'special']); // gam
  */
 export async function playSound(name, { at = null } = {}) {
     if (!prefs.sounds || !engine.ctx || engine.ctx.state !== 'running') return;
-    // The rewards' sounds are game mode's (docs/skins-plan.md); the mic's ready sound is feedback, kept.
-    if (REWARD_SOUNDS.has(name) && document.documentElement.dataset.skin === 'serious') return;
+    // The stars' sounds go with stars and badges (Settings); the mic's ready sound is feedback, kept.
+    if (REWARD_SOUNDS.has(name) && !rewards()) return;
     let buffer;
     try {
         buffer = await load(name);

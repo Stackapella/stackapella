@@ -17,7 +17,6 @@ import { trackFrame } from '../pitchtrack.js';
 import { renderPart } from '../synth.js';
 import { loadTemplate } from '../templates.js';
 import { count } from '../usage.js';
-import { GameOnly } from '../skin.js';
 import { ChordMoment, LiveChord } from './chord-moment.js';
 import { Icon } from './icon.js';
 import { Panel } from './lesson-ui.js';
@@ -94,7 +93,7 @@ export function songMix(template, around, sampleRate) {
 }
 
 export const SongMoment = {
-    components: { Icon, ChordMoment, LiveChord, GameOnly, Panel },
+    components: { Icon, ChordMoment, LiveChord, Panel },
     props: { note: { type: Number, required: true }, color: { type: String, required: true }, clip: { type: Object, default: null } },
     emits: ['heard'],
     // phase: loading, ready, listening, sounding, heard, quiet (gave up), blocked; failed: the song didn't load (the chord instead).
@@ -127,7 +126,6 @@ export const SongMoment = {
             <template v-if="phase === 'heard'">
                 <p class="mt-4 text-cream" role="status" data-chord-line>{{ around.part === 'alto' ? t('chordMoment.song.lineAlto') : t('chordMoment.song.lineTenor') }}</p>
                 <p v-if="tries.length" class="mt-1 text-muted tabular-nums" data-chord-figure>{{ figure }}</p>
-                <GameOnly><div v-if="tries.length" class="mt-2 h-2.5 overflow-hidden rounded-full bg-raised" aria-hidden="true" data-chord-again-bar><span class="block h-full rounded-full bg-cream/80" :style="{ width: (tries.at(-1) / CHORD_SECONDS) * 100 + '%' }"></span></div></GameOnly>
                 <button v-if="tries.length === 1" type="button" class="btn-secondary mt-3 h-auto max-w-full whitespace-normal py-2 text-start" data-chord-once-more @click="onceMore">{{ t('chordMoment.song.onceMore') }}</button>
             </template>
         </Panel>`,

@@ -63,7 +63,7 @@ return [
         ...OnePathGrowth::kinds(),
         // Learning tracks to take away (brief C): the song sheet's Take it with you, and a track made, louder or without.
         'tracks_take', 'tracks_made:louder', 'tracks_made:without',
-        // Game mode: the day's challenge seen and sung.
+        // Today's song's board seen and sung.
         'daily_viewed', 'daily_sung',
         // Send it to someone: a card made, by kind, and how it left the device (never the name or the song).
         // Written out, so web/tool/counts_check.py reads them; GiftSongs::appKinds() is the same list, tested.
@@ -157,7 +157,9 @@ return [
         'hv_try:demo', 'spoken_on:settings', 'spoken_off:settings', 'spoken_off:row', 'spoken_on:row',
         // Spoken lines by themselves by default (Hillel, 2026-12-14): one played again with Replay, by what it's for.
         'hv_replay:hello', 'hv_replay:song', 'hv_replay:back', 'hv_replay:unit', 'hv_replay:demo',
-        // The skins: app_open split by the skin in use, and the Game mode switch.
+        // Stars and badges turned on or off in Settings (docs/one-look-plan.md).
+        'rewards_on', 'rewards_off',
+        // The skins, until 2026-12-24 (an app still open from before sends them): app_open split by skin, and the Game mode switch.
         'open_game', 'open_serious', 'game_on', 'game_off',
         // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): a pack made, and its Plus line shown.
         'pack_made', 'pack_plus_shown',

@@ -24,9 +24,3 @@ export function claimShare(id, screen = id) {
 export function forgetShare() {
     session.remove(KEY);
 }
-
-/** Today's streak, when it's a milestone worth a line on the card (7, 30 or 100 days, then each 100), else null. */
-export function streakMilestone(days) {
-    if (!Number.isInteger(days) || days < 7) return null;
-    return days === 7 || days === 30 || days % 100 === 0 ? days : null;
-}

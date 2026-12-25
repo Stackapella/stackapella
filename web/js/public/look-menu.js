@@ -1,32 +1,24 @@
 // Language and appearance (components/site/look-menu; Hillel, 2026-11-16: "combine the two buttons"): the behaviour
 // for one pill in a header (the site's x-site.header and the home page's top line) that opens a small menu of the
-// languages, Light, Dark or Auto, and on a phone Game mode. The markup is a <details>, so its links work with no
+// languages, and Light, Dark or Auto. The markup is a <details>, so its links work with no
 // script; this adds:
 // - the keys: Enter or Space opens it (the summary's own), focus goes to the current choice, the arrows (and Home and
 //   End) move between the options, Tab and Shift+Tab stay inside while it's open, Escape closes it and gives focus
 //   back to the pill; a tap anywhere else closes it;
-// - Appearance: each skin keeps its own light or dark (game mode's is `gameMode`), through theme-boot's choose(), the
-//   one way to change the look, the same stored choice as the app's; Auto is `system`, which follows the device. The
+// - Appearance: through theme-boot's choose(), the one way to change the look, the same stored choice as the app's; Auto is `system`, which follows the device. The
 //   menu stays open while the look changes, so the change shows at once;
 // - the pill's name with the current values ("Language and appearance: English, Dark") and aria-expanded.
-// The languages' links keep their choice in `sa_lang` (js/public/lang-menu.js); Game mode's switch is site.js's.
+// The languages' links keep their choice in `sa_lang` (js/public/lang-menu.js).
 // Tested in tests/look-menu.test.js and tests/flows/site_keyboard.py.
 
 import './lang-menu.js';
 
 const ITEMS = 'a[href], button:not([disabled])';
 
-/** The light or dark chosen for the skin showing now: 'light', 'dark' or 'system' (until chosen, Auto in serious mode, dark in game mode). */
-export function currentMode(theme = window.stackapellaTheme, root = document.documentElement) {
-    const choice = theme?.chosen?.() ?? {};
-    const mode = root.dataset.skin === 'serious' ? choice.mode : choice.gameMode;
-    if (mode === 'light' || mode === 'dark' || mode === 'system') return mode;
-    return root.dataset.skin === 'serious' ? 'system' : 'dark';
-}
-
-/** The change that picks `mode` for the skin showing now. */
-export function modeChange(mode, root = document.documentElement) {
-    return root.dataset.skin === 'serious' ? { mode } : { gameMode: mode };
+/** The light or dark chosen: 'light', 'dark' or 'system' (Auto, until chosen). */
+export function currentMode(theme = window.stackapellaTheme) {
+    const mode = theme?.chosen?.()?.mode;
+    return mode === 'light' || mode === 'dark' ? mode : 'system';
 }
 
 /** The pill's name: the menu's, then the current values. */
@@ -45,7 +37,7 @@ export function mountLookMenu(menu) {
     const items = () => [...panel.querySelectorAll(ITEMS)].filter(shown);
 
     function reflect() {
-        const mode = currentMode(window.stackapellaTheme, root);
+        const mode = currentMode();
         let modeWord = '';
         for (const b of panel.querySelectorAll('[data-look-mode]')) {
             const on = b.dataset.lookMode === mode;
@@ -73,7 +65,7 @@ export function mountLookMenu(menu) {
     const onPanel = (event) => {
         const b = event.target.closest?.('[data-look-mode]');
         if (!b || !panel.contains(b)) return;
-        window.stackapellaTheme?.choose(modeChange(b.dataset.lookMode, root));
+        window.stackapellaTheme?.choose({ mode: b.dataset.lookMode });
         reflect(); // it stays open: the next look is one tap away
     };
     const onKey = (event) => {
@@ -111,9 +103,9 @@ export function mountLookMenu(menu) {
     panel.addEventListener('click', onPanel);
     menu.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onOutside, true);
-    // Follows a change made anywhere (Game mode, another tab's cookie, the account, the device in Auto).
+    // Follows a change made anywhere (another tab's cookie, the account, the device in Auto).
     const watch = new MutationObserver(reflect);
-    watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     reflect();
 
     return {

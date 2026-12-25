@@ -21,7 +21,7 @@ import { allLessons, learning, loadLearning, setPath, setWorkoutShift, workoutDo
 import { loadProjects, projects, shownTitle } from '../stores/projects.js';
 import { Exercise } from '../components/exercise.js';
 import { Icon } from '../components/icon.js';
-import { game, sk } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
 import { decodeWarmup, warmupStep } from '../warmup.js';
 import { chooseWarmup, chosenWarmup, keptWarmups } from '../stores/warmups.js';
 import { markDone } from '../one-path.js';
@@ -44,12 +44,12 @@ const WHY = {
 export const WorkoutView = {
     components: { VoiceCareLine, AppScreen, Exercise, Icon },
     data: () => ({ kept: [], choice: null, plan: null, step: 0, round: 0, running: false, previewing: false, previewRound: 0, done: 0, ran: false, sang: false, skippedAll: false, finished: false, xp: 0, warmUpOnly: false }),
-    setup: () => ({ learning, navigate, goBack, TITLES, WHY, SHIFT_LIMIT, REST, midiName, game, sk }),
+    setup: () => ({ learning, navigate, goBack, TITLES, WHY, SHIFT_LIMIT, REST, midiName, rewards }),
     template: `
-        <AppScreen :title="sk('workout.title', 'game.workout.title')" :back="warmUpOnly ? '/' : '/learn'" measure="max-w-2xl" foot="pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <AppScreen :title="t('workout.title')" :back="warmUpOnly ? '/' : '/learn'" measure="max-w-2xl" foot="pb-[max(1rem,env(safe-area-inset-bottom))]">
                 <template #title>
-                    <span class="block text-xs font-medium tracking-normal text-muted">{{ sk('workout.title', 'game.workout.title') }}</span>
-                    <span class="block text-base font-bold tracking-normal">{{ plan && !finished ? t(TITLES[current.kind]) : sk('workout.title', 'game.workout.title') }}</span>
+                    <span class="block text-xs font-medium tracking-normal text-muted">{{ t('workout.title') }}</span>
+                    <span class="block text-base font-bold tracking-normal">{{ plan && !finished ? t(TITLES[current.kind]) : t('workout.title') }}</span>
                 </template>
                 <template #aside>
                     <div v-if="plan && !finished" class="flex items-center gap-3">
@@ -62,7 +62,7 @@ export const WorkoutView = {
             <section v-else-if="finished" class="card mt-4 space-y-4 p-6 text-center" aria-live="polite" data-workout-end>
                 <span class="bubble bubble-lg mx-auto grid size-14 place-items-center" style="--bubble: var(--color-part-4); --bubble-ink: var(--color-part-text-4)"><Icon name="star" :size="28" /></span>
                 <h2 class="text-xl font-bold text-cream">{{ t('workout.doneTitle') }}</h2>
-                <p class="text-muted">{{ skippedAll ? t('workout.skippedAll') : xp && game() ? t('workout.doneXp', { xp }) : t('workout.doneHint') }}</p>
+                <p class="text-muted">{{ skippedAll ? t('workout.skippedAll') : xp && rewards() ? t('workout.doneXp', { xp }) : t('workout.doneHint') }}</p>
                 <VoiceCareLine />
                 <button v-if="plan.song" type="button" class="btn-primary" @click="navigate('/p/' + plan.song.projectId + '/sing')">{{ t('workout.song', { title: plan.song.title }) }}</button>
                 <button type="button" class="btn-go" @click="navigate('/learn')">{{ t('workout.toCourse') }}</button>
@@ -166,7 +166,7 @@ export const WorkoutView = {
         headline() {
             if (this.current.roundShifts) return this.current.name || t('warmup.from');
             if (this.current.kind === 'warmUp') return t('workout.warmUpTitle', { climb: this.current.climb });
-            if (this.current.kind === 'review') return sk('workout.why.reviewSerious', 'workout.why.review', { lesson: this.lessonTitle(this.current.lessonId) });
+            if (this.current.kind === 'review') return t('workout.why.reviewSerious', { lesson: this.lessonTitle(this.current.lessonId) });
             if (this.current.kind === 'read') return t('workout.why.read');
             return this.current.insight ? t(WHY[this.current.insight]) : t('workout.why.steady');
         },

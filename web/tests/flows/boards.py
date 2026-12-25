@@ -1,6 +1,6 @@
-"""Part leaderboards (components/boards.js, views/challenge.js), the minimum, against the mock: a
-counted take shows your best and your place among friends, and an adult is asked once about the
-worldwide board; a take that doesn't count says why; under 18 is never asked; the song page's board
+"""Part leaderboards (components/boards.js, views/challenge.js), the minimum, against the mock (adding a score to one is
+take_board.py's): an adult with a score is asked once about the worldwide board as they open one; under 18 is never
+asked; the song page's board
 for a part, Friends and Everyone, with an empty state for each board (what it is, how to get on it) and "Make an
 account to compete" for a guest; a challenge link opens the challenge and drops you into the part;
 Settings has the worldwide switch. Screenshots for Hillel go to NEW_UI when it's set.
@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import SHOTS, SIZES, run  # noqa: E402
 from help_shots import t  # noqa: E402
-from game_frames import every_theme  # noqa: E402
+from eight_themes import every_theme  # noqa: E402
 
 NEW_UI = os.environ.get("NEW_UI")
 
@@ -48,59 +48,66 @@ def as_adult(f, adult=True, on_global=False):
     f.run(f"const {{ account }} = await import('/js/stores/account.js'); await (await import('/js/stores/account.js')).loadAccount(); account.me.isAdult = {json.dumps(adult)}; account.me.boardsGlobal = {json.dumps(on_global)}; localStorage.removeItem('stackapella.boards.asked');")
 
 
+def checked_timing(f):
+    """The device's timing measured, as a leaderboard needs: an offer is only for a take that would count."""
+    f.run("const { audio } = await import('/js/audio.js'); audio.route = 'wired'; audio.latencyFrames = 4800; audio.latencyEstimated = false;")
+
+
+def transport(f, you=None, submit=None):
+    """The mock, with your best on the part's leaderboard as `you` and every call to a leaderboard kept in window.boardCalls."""
+    f.run(f"""const api = await import('/js/api.js'); const {{ mockFetch }} = await import('/js/api-mock.js');
+        const json = (data) => new Response(JSON.stringify({{ data }}), {{ status: 200, headers: {{ 'Content-Type': 'application/json' }} }});
+        window.boardCalls = [];
+        api.useTransport(async (url, init = {{}}) => {{
+            if (String(init.operation).startsWith('boards.')) window.boardCalls.push(init.operation);
+            if (init.operation === 'boards.scores.submit') return json({json.dumps(submit or {"counted": True, "best": 87, "improved": True})});
+            if (init.operation !== 'boards.show') return mockFetch(url, init);
+            const answer = await (await mockFetch(url, init)).json();
+            return json({{ ...answer.data, onGlobal: false, you: {json.dumps(None if you is None else {"score": you, "rank": 2, "initials": None})} }});
+        }});""")
+
+
 def journey(f):
-    f.go("/?app&api=mock&scenario=&as=member", "document.querySelector('#app header')")
-    # A counted take: your best, your place among friends, and (an adult) the worldwide question once.
+    # Off: the song page has no leaderboard.
+    f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('main h1, h1')")
+    f.run("localStorage.setItem('stackapella.rewards', JSON.stringify({ on: false, sent: true })); sessionStorage.setItem('stackapella.mockAppearance', JSON.stringify({ rewards: false }))")
+    f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('main h1, h1')")
+    f.js("new Promise((r) => setTimeout(r, 800))")
+    assert not f.js("!!document.querySelector('[data-part-board]')"), "a leaderboard with stars and badges off"
+    f.run("localStorage.removeItem('stackapella.rewards'); sessionStorage.removeItem('stackapella.mockAppearance')")
+
+    # The worldwide question: once, to an adult with a score, as they open a leaderboard; never under 18.
+    f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('[data-part-board] button')")
+    as_adult(f, adult=False)
+    transport(f, you=87)
+    f.run("document.querySelector('[data-part-board] button').click()")
+    f.wait("document.querySelectorAll('[data-part-board] [data-board-entry]').length > 0", what="the leaderboard")
+    f.js("new Promise((r) => setTimeout(r, 400))")
+    assert not f.js("!!document.querySelector('[data-boards-optin]')"), "under 18 isn't asked"
+    f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('[data-part-board] button')")
     as_adult(f)
-    f.run("window.mockCalls = [];")
-    f.run(MOUNT)
-    f.wait_text(t(f, "boards.best", {"score": 87}))
-    f.wait_text(t(f, "boards.rankFriends", {"rank": 2}))
+    transport(f, you=87)
+    f.run("document.querySelector('[data-part-board] button').click()")
     f.wait("document.querySelector('[data-boards-optin]')", what="the worldwide question")
-    assert f.js("document.activeElement?.textContent.trim()") == t(f, "boards.optIn.notNow"), "Not now is the safe, focused answer"
+    f.wait(f"document.activeElement?.textContent.trim() === {json.dumps(t(f, 'boards.optIn.notNow'))}", what="Not now, the safe answer, focused")
     keep(f, "optin", "boards-optin")
     f.click_t("boards.optIn.yes")
-    f.wait("window.mockCalls.includes('boards.global.update') && !document.querySelector('[data-boards-optin]')", what="the worldwide board turned on")
-    f.wait(f"!document.body.innerText.includes({json.dumps(t(f, 'boards.optIn.done'))})", timeout=15, what="the toast gone, for the picture")
-    keep(f, "best", "boards-take-best")
-    # Asked once: another counted take doesn't ask again.
-    f.run(MOUNT)
-    f.wait_text(t(f, "boards.best", {"score": 87}))
+    f.wait("window.boardCalls.includes('boards.global.update') && !document.querySelector('[data-boards-optin]')", what="the worldwide board turned on")
+    f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('[data-part-board] button')")
+    f.run("const { account } = await import('/js/stores/account.js'); await (await import('/js/stores/account.js')).loadAccount(); account.me.isAdult = true; account.me.boardsGlobal = false;")
+    transport(f, you=87)
+    f.run("document.querySelector('[data-part-board] button').click()")
+    f.wait("document.querySelectorAll('[data-part-board] [data-board-entry]').length > 0", what="the leaderboard again")
+    f.js("new Promise((r) => setTimeout(r, 400))")
     assert not f.js("!!document.querySelector('[data-boards-optin]')"), "asked only once"
 
-    # Sung in another key (Hillel, 2026-12-22: "rank in any key"): sent with the key it was sung in, and ranked.
-    f.run("""const api = await import('/js/api.js'); const { mockFetch } = await import('/js/api-mock.js');
-        window.sentScore = null;
-        api.useTransport(async (url, init = {}) => {
-            if (init.operation === 'boards.scores.submit') window.sentScore = JSON.parse(init.body);
-            return mockFetch(url, init);
-        });""")
-    f.run(MOUNT.replace("guideMuted: true", "guideMuted: true, keyOffset: 3"))
-    f.wait_text(t(f, "boards.rankFriends", {"rank": 2}))
+    # Sung in another key (Hillel, 2026-12-22: "rank in any key"): sent with the key it was sung in.
+    f.run("""const api = await import('/js/api.js'); const { mockFetch } = await import('/js/api-mock.js'); window.sentScore = null;
+        api.useTransport(async (url, init = {}) => { if (init.operation === 'boards.scores.submit') window.sentScore = JSON.parse(init.body); return mockFetch(url, init); });
+        await (await import('/js/components/boards.js')).submitScore({ templateId: 'amazing-grace', templateVersion: 3, partKey: 'alto', score: 87, guideMuted: true, keyOffset: 3 });""")
     assert f.js("window.sentScore?.keyOffset") == 3, f.js("JSON.stringify(window.sentScore)")
-    keep(f, "another-key-ranked", "boards-take-another-key")
-
-    # A take that doesn't count says why, with no rank.
-    f.run(ANSWER % json.dumps({"boards.scores.submit": {"data": {"counted": False, "why": "guide", "best": 87, "improved": False}}}))
-    f.run(MOUNT)
-    f.wait_text(t(f, "boards.why.guide"))
-    assert not f.js(f"document.querySelector('#best-test').innerText.includes({json.dumps(t(f, 'boards.rankFriends', {'rank': 2}))})"), "no rank for a take that didn't count"
-    keep(f, "not-counted", "boards-take-not-counted")
-
-    # Under 18: never asked about the worldwide board.
-    f.run(ANSWER % "{}")
-    as_adult(f, adult=False)
-    f.run(MOUNT)
-    f.wait_text(t(f, "boards.rankFriends", {"rank": 2}))
-    assert not f.js("!!document.querySelector('[data-boards-optin]')"), "under 18 isn't asked"
 
     # The song page: a part's board, Friends then Everyone; empty, it invites you to be first.
-    # (Serious mode has no boards: docs/skins-plan.md row 14.)
-    if f.skin != "game":
-        f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('main h1, h1')")
-        f.js("new Promise((r) => setTimeout(r, 800))")
-        assert not f.js("!!document.querySelector('[data-part-board]')"), "a board in serious mode"
-        return
     f.go("/t/amazing-grace?api=mock&scenario=&as=member", "document.querySelector('[data-part-board] button')")
     f.run("document.querySelector('[data-part-board] button').click()")
     f.wait("document.querySelectorAll('[data-part-board] [data-board-entry]').length === 2", what="the friends' board")
@@ -109,7 +116,7 @@ def journey(f):
     # One board on the page: the picked part's (docs/leaderboard-redesign-plan.md), no link under every part.
     assert f.js("document.querySelectorAll('[data-part-board]').length") == 1, "a board under every part"
     f.run("document.querySelector('[data-part-board]').scrollIntoView({ block: 'center' })")
-    # The switch stays one row, even at a phone's width in the arcade type.
+    # The switch stays one row, even at a phone's width.
     tops = f.js("[...document.querySelectorAll('[data-part-board] [data-board-scope]')].map((b) => Math.round(b.getBoundingClientRect().top))")
     assert len(set(tops)) == 1, f"the board's switch stacked: {tops}"
     # Every short name shows whole, even on a 360 px phone: the YOU tag wraps under it rather than cutting it.
@@ -124,7 +131,7 @@ def journey(f):
         f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 2, "mobile": True})
         f.js("new Promise((r) => setTimeout(r, 300))")
     keep(f, "board", "boards-song-board")
-    every_theme(f, "the part's board")  # the arcade pass, at AA in all eight themes
+    every_theme(f, "the part's board")  # at AA in all eight themes
     f.click_t("boards.everyone")
     f.wait("document.querySelectorAll('[data-part-board] [data-board-entry]').length === 2", what="the worldwide board")
     # Report this name: on someone else's entry only, a reason, then thanks.
@@ -190,9 +197,8 @@ def journey(f):
     f.wait_text(t(f, "boards.challenge.from", {"name": "Ana Ruiz", "score": 91, "part": "Alto", "song": "Amazing Grace"}))
     keep(f, "challenge", "boards-challenge")
     f.run("window.mockCalls = [];")
-    # Accept (game mode) or Sing the part (serious): the same button, [data-challenge-accept].
     sing_button = "document.querySelector('[data-challenge-accept]')"
-    f.wait(sing_button, what="Accept, or Sing the part")
+    f.wait(sing_button, what="Sing the part")
     f.run(f"{sing_button}.click()")
     f.wait("/^\\/p\\/[\\w-]+\\/sing/.test(location.pathname)", timeout=20, what="the song, on that part")
     assert f.js("window.mockCalls.includes('boards.challenges.accept')"), "a signed-in singer accepts the challenge"

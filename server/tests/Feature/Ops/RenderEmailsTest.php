@@ -25,11 +25,9 @@ final class RenderEmailsTest extends TestCase
         $this->assertInstanceOf(PendingCommand::class, $command);
         $command->expectsOutputToContain('Rendered 52 emails')->assertSuccessful()->run();
 
-        // Each account email in the game skin too (37 of them); the admin and mudeo emails in one.
-        $this->assertCount(37, File::glob($dir.'/*.game.html'));
-        $this->assertCount(52 + 37, File::glob($dir.'/*.html'));
+        // Each in the one look.
+        $this->assertCount(52, File::glob($dir.'/*.html'));
         $this->assertCount(52, File::glob($dir.'/*.txt'));
-        $this->assertStringContainsString('Continue your game', (string) File::get($dir.'/06-sign-in-link.game.html'));
         $this->assertStringNotContainsString('Continue your game', (string) File::get($dir.'/06-sign-in-link.html'));
         $this->assertStringContainsString('Try Stackapella', (string) File::get($dir.'/00-mudeo-new.html'));
         $this->assertStringContainsString('## 32.', (string) File::get($dir.'/index.md'));

@@ -3,6 +3,8 @@
 // 1.5 s, then gone. With reduced motion, a gentle glow on the stars instead (stronger for 3). Only
 // called when a result has just been earned, never when an old one is looked at again. No library.
 
+import { rewards } from './stores/appearance.js';
+
 export const LEVELS = {
     2: { pieces: 22, spread: 0.7, speed: 0.55, sparkle: true, glow: 'celebrate-glow' },
     3: { pieces: 110, spread: 0.95, speed: 1, sparkle: false, glow: 'celebrate-glow-strong' },
@@ -60,7 +62,7 @@ function themeColours() {
  * motion a glow on `anchor`. Returns 'confetti', 'glow' or null (nothing for fewer stars).
  */
 export function celebrate(level, anchor = null) {
-    if (document.documentElement.dataset.skin === 'serious') return null; // a game mode reward (docs/skins-plan.md)
+    if (!rewards()) return null; // stars and badges are off (Settings)
     const look = LEVELS[level];
     if (!look) return null;
     if (reducedMotion()) {

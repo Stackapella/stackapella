@@ -12,8 +12,7 @@ const routes = [
     { name: 'print', pattern: /^\/p\/([\w-]+)\/print\/?$/, keys: ['id'] },
     { name: 'studio', pattern: /^\/p\/([\w-]+)\/?$/, keys: ['id'] },
     { name: 'admin', pattern: /^\/admin(?:\/([\w-]+))?(?:\/([\w-]+))?\/?$/, keys: ['section', 'id'] },
-    { name: 'styleguide', pattern: /^\/styleguide\/?$/, keys: [] },
-    { name: 'styleguideGame', pattern: /^\/styleguide\/game\/?$/, keys: [] },
+    { name: 'styleguide', pattern: /^\/styleguide(?:\/game)?\/?$/, keys: [] }, // /styleguide/game: the arcade look's page, gone 2026-12-24
     { name: 'auth', pattern: /^\/(signin\/link|signin|verify|reset|email\/confirm|email\/revert)\/?$/, keys: ['page'] },
     { name: 'settings', pattern: /^\/settings\/?$/, keys: [] },
     { name: 'storage', pattern: /^\/storage\/?$/, keys: [] },

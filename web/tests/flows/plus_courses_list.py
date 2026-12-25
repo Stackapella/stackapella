@@ -60,7 +60,6 @@ def ends(f):
         if want:
             name = f.js(f"(await import('/js/i18n.js')).localized({STORE}.learning.catalogue.find((c) => c.id === {want!r}).title)")
             assert name in f.js("document.querySelector('[data-end-next]').textContent"), f"{label}: the course isn't named"
-        f.wait("!document.querySelector('[data-game-title]')", timeout=12, what="game mode's stage clear gone")
         f.no_sideways(label)
         f.run("document.querySelector('[data-end-next]').scrollIntoView({ block: 'center' })")
         f.shot(label)

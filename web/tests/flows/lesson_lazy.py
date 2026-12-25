@@ -53,7 +53,6 @@ def journey(f):
         assert f.js(f"{LOADING}.getClientRects().length"), "the spinner isn't shown"
         assert f.js(f"{LOADING}.getAttribute('aria-busy')") == "true"
         assert f.js(f"{LOADING}.querySelector('[role=status]').textContent.trim()"), "the spinner says nothing to a screen reader"
-        f.wait("!document.querySelector('[data-game-title]')", timeout=10, what="game mode's title card gone")
         assert f.js(f"!!{LOADING}"), "the spinner went before the code came in"
         f.shot("exercise-loading")
         holding[0] = False

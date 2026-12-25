@@ -4,7 +4,7 @@
      voice becoming 2 fake ones". Not found until the own_choir switch is on (an admin's device sees it first, noindex).
      Its own document, as the home page is (not the public layout): its own sheet (css/your-choir.css, every class .yc-*,
      the app's glass copied in by tool/glass_copy.py; the footer is the site's own component, dressed there) and its own
-     script (js/public/your-choir.js). Calm light and dark only: a game-mode visitor sees the calm page.
+     script (js/public/your-choir.js). Light and dark.
      The page scrolls like a page (Hillel, 2026-11-23: "when you scroll, you just scroll like a normal page"): the first
      screen's words, the lanes once under them (App\Support\Pages\YourChoirStage, from the demo's own
      voices, VoiceDemo, which keeps its gating): a singer's real recording on one lane ("really singing"), then the AI
@@ -42,8 +42,8 @@
     <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
     <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url($web, '/css/your-choir.css') }}">
-    {{-- The Game mode switch's own rules, as the site's sheet has them (css/game-toggle.css). --}}
-    <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url($web, '/css/game-toggle.css') }}">
+    {{-- Language and appearance's own rules, as the site's sheet has them (css/look-menu.css). --}}
+    <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url($web, '/css/look-menu.css') }}">
 </head>
 <body>
     <a class="yc-skip" href="#yc-s0">{{ __('landing.skip') }}</a>
@@ -62,7 +62,6 @@
                 <a href="{{ $toolsUrl }}">{{ __('pages.nav.tools') }}</a>
                 <a href="/pricing">{{ __('pages.nav.pricing') }}</a>
             </nav>
-            <x-site.game-toggle size="pill" class="yc-game" />
             <x-site.look-menu class="yc-look" />
             <a href="{{ $links['app'] }}" class="yc-open">{{ __('pages.nav.open_app') }}</a>
         </header>

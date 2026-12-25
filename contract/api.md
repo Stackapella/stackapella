@@ -521,6 +521,7 @@ Each operation is one function in `web/js/api.js` named after it, and one route 
 | `leagues.leave` | `DELETE /api/leagues/membership` | Anyone signed in | N2 |
 | `friends.leaderboard` | `GET /api/leagues/friends` | Anyone signed in | N2 |
 | `boards.scores.submit` | `POST /api/boards/scores` | Anyone signed in | L |
+| `boards.scores.remove` | `DELETE /api/boards/{template}/{part}/score` | Anyone signed in | L |
 | `boards.show` | `GET /api/boards/{template}/{part}` | Anyone signed in | L |
 | `boards.global.update` | `PUT /api/boards/global` | Anyone signed in | L |
 | `boards.challenges.create` | `POST /api/boards/challenges` | Anyone signed in | L |
@@ -1957,7 +1958,7 @@ docs/kite-game-plan.md): Fly the Song is open to this visitor, for everyone (gue
 first: the game at `/fly-the-song` and the app's ways into it. Staff open the game either way, but see no way in from being
 staff alone. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
 version. `singingTest` and `singingTestBoards` (since 2026-11-24, the `singing_test` switch, staff first, and
-`singing_test_boards`): the singing test on Your voice and `singingTests.*`, and its boards in game mode. `choirEmail` (since 2026-11-24,
+`singing_test_boards`): the singing test on Your voice and `singingTests.*`, and its boards. `choirEmail` (since 2026-11-24,
 the `choir_email` switch): while on, the choir ready email is sent, and the app shows the take review's "We'll email
 you" line and Settings' choir email row; off, none of the three, so the app never promises an email that won't come. `partLimit` (since 2026-12-21, the `part_limit` switch, docs/plus-value-plan.md feature 1): `{ "limit", "since",
 "choirSongs" }`, or null while the switch is off: the parts with a take on each of your own songs (the free plan's 2;
@@ -2246,7 +2247,7 @@ replace it; under 13 answers `422 too_young`; the old `ageConfirmed` is refused,
 or over, `403 adult_required`), `showPlusBadge` (since 2026-12-21, `true` by default: the Plus badge beside their
 name on the page of a song they share, `/h/<id>`, while they have Plus; never for someone who hasn't said they're 18 or
 over, whatever it says), `earlyAccess` (since 2026-12-21: `true`, try new features early, needs Plus, `403 plus_required`
-with `reason: early_access`; `false` never does), `initials` (three letters A to Z, upper case, or null: game mode's arcade initials; a blocked
+with `reason: early_access`; `false` never does), `initials` (three letters A to Z, upper case, or null: initials on the boards; a blocked
 combination is `422` on `initials`) and `boardsName` (`name` or `initials`: what the boards and
 challenges show; `initials` needs initials set, else `422` on `boardsName`; under 18 it's always
 initials), `hideProfile` (Hide profile: everyone else sees "Anonymous" with no
@@ -2256,7 +2257,8 @@ kinds are pushed to the apps, `{ "like": false, ... }`; the kinds sent change, t
 `quietHours` (`{ "start": "22:00", "end": "08:00" }` in the account's time zone, or null for none), `appearance` (the theme picker: `{ "mode": "system" | "light" |
 "dark", "colour": "warm" | "midnight" | "graphite" | "plum" | "stage" | null, "accent": "coral" |
 "amber" | "green" | "teal" | "sky" | "indigo" | "violet" | "rose" | "custom" | null, "customAccent":
-"#rrggbb" | null, "skin": "game" | "serious" }`, any of them (`skin`, the game or serious skin, is `game` until chosen); `customAccent` is required with `accent: "custom"` (a `422` on
+"#rrggbb" | null, "skin": "game" | "serious", "rewards": true | false | null }`, any of them (`skin` is an older app's: kept and answered, and read by nothing since
+2026-12-24, when one look was left; `rewards`, Stars and badges in Settings, is null until chosen, which reads as on); `customAccent` is required with `accent: "custom"` (a `422` on
 `appearance.customAccent` without it) and cleared with any other accent, and the app fits it to each
 theme for contrast; the first choice
 fills an unsent mode with `system` and an unsent colour or accent with null, which means not
@@ -3512,7 +3514,7 @@ Mark the first test a warm-up afterwards (it stays in the history, never counted
 #### `singingTests.boards.show`
 
 The singing test's boards (since 2026-11-24, docs/singing-test-v1.md; behind `singing_test_boards`, `404 not_found`
-while it's off; the app shows them in game mode only). **Request:** `?board=improved|best&scope=global|friends&month=YYYY-MM`
+while it's off; the app shows them while Stars and badges are on). **Request:** `?board=improved|best&scope=global|friends&month=YYYY-MM`
 (this UTC month when left out). Who's on them is the part boards' rule: `global`, opted in (`boards.global.update`) and
 an adult; `friends`, the part boards' friends, under-18s by initials; suspended and blocked people left out. A season is
 a month of one `testVersion`: a singer appears after 3 counted tests on 2 or more days, and **Best** ranks the mean of
@@ -6322,7 +6324,7 @@ competition part"): the app sends none, and one from an older app (`source: "fli
 flown) is answered `counted: false`, `why: "flight"`. One kept while they were ranked (2026-12-22 to 23) is on no board.
 `source` and `paths` (`why: "paths"`) stay optional for those apps. Keeps only the best; 30 a minute. A score that doesn't qualify is answered 200 with
 `counted: false` and `why`, so the app can say what to change. `before` is their best on this board
-before this take, whichever device set it (game mode's "up from 82"): null on a first score or one
+before this take, whichever device set it ("up from 82"): null on a first score or one
 that didn't count.
 
 **The daily challenge:** an optional `daily: "YYYY-MM-DD"` (today in UTC, or yesterday within 5
@@ -6337,6 +6339,16 @@ not on it), and null when `daily` wasn't sent.
 | 404 | `not_found` | `error.json` | `boards.scores.submit.not_found.json` |
 | 409 | `old_version` | `error.json` | `boards.scores.submit.old_version.json` |
 | 409 | `scoring_outdated` | `error.json` | `boards.scores.submit.scoring_outdated.json` |
+
+#### `boards.scores.remove`
+
+"Take it off": their own score on a part, off every board it's on (each arrangement's, the days', the months' and so the cup),
+with its ghost. Only ever the signed-in person's own; nothing there is a `204` too. A better take later can be put on again. **Request:** none.
+
+| Status | Code | Schema | Example |
+|---|---|---|---|
+| 204 | | | |
+| 404 | `not_found` | `error.json` | `boards.scores.remove.not_found.json` |
 
 #### `boards.show`
 
@@ -6394,7 +6406,7 @@ The song and part to sing, and, between two adults, a connection both ways. **Re
 
 #### `boards.daily.show`
 
-Game mode's daily challenge: one song part a day, **the same for everyone**, picked by the server
+Today's song: one song part a day, **the same for everyone**, picked by the server
 from the date (UTC). The pool is the official templates that are reviewed, free and current, each
 part of each, sorted by `templateId` then `partKey`; the day's is the one at `fnv1a32("YYYY-MM-DD")
 mod` the pool's size. **Request:** `?date=YYYY-MM-DD` (today in UTC by default; one of the last 7
@@ -6417,7 +6429,7 @@ out. The scores come from `boards.scores.submit` with `daily`.
 
 #### `boards.ghost.show`
 
-The ghost of their own best take on a part: its pitch line, for game mode's Sing lane. Their own
+The ghost of their own best take on a part: its pitch line, kept for the app to draw. Their own
 only, never anyone else's. `rate` is frames a second (20), `startSeconds` the song position of the
 first frame, `pitches` base64 of little-endian Int16 (MIDI times 100 a frame, 0 for no pitch).
 `data` is null when they have none kept (no best yet, or a newer best whose ghost wasn't sent);

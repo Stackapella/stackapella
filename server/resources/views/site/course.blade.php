@@ -121,7 +121,7 @@
                     <div>
                         <h2 id="hears-h" class="s-kick">{{ __('pages.site.course_hears') }}</h2>
                         <p class="s-lede">{{ $page['measures'] }}</p>
-                        @if (is_array($page['scoring'] ?? null))
+                        @if (isset($page['scoring']))
                             <p class="s-lede"><x-site.say :text="$page['scoring']" /></p>
                         @endif
                     </div>

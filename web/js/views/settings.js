@@ -3,8 +3,10 @@
 // my data, signing out (here or everywhere), and deleting the account. A change that needs a
 // recent sign-in says so, with the way to sign in again.
 
-import { GameModeSwitch, ThemeSwitch } from '../components/appearance.js';
-import { lazyComponent, setGlobal } from '../game/modules.js';
+import { ThemeSwitch } from '../components/appearance.js';
+import { setGlobal } from '../game/modules.js';
+import { InitialsRow } from '../components/initials.js';
+import { rewards, setRewards } from '../stores/appearance.js';
 import { api, ApiError } from '../api.js';
 import { langCookie } from '../public/lang-menu.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
@@ -28,9 +30,7 @@ import { Switch } from '../components/controls.js';
 import { playAlongOffered, setPlay } from '../play-along.js';
 import { prefs } from '../stores/prefs.js';
 import { chooseVoices, spokenKnown } from '../voice-clips.js';
-import { game, sk } from '../skin.js';
 
-const GameElements = lazyComponent('settings', 'GameElements'); // game mode's switches: loaded with game mode
 import { deleteEverythingHere, deviceSummary } from '../device.js';
 import { signInTo, signUpFor } from '../components/account-wall.js';
 import { ideas, ideasOpen } from '../stores/ideas.js';
@@ -106,7 +106,7 @@ const SECTIONS = ['learning', 'choir', 'ai', 'sound', 'settings-account'];
 const SECTION_WORDS = { learning: tk('settings.nav.learning'), choir: tk('settings.nav.choir'), ai: tk('settings.nav.ai'), sound: tk('settings.nav.sound'), 'settings-account': tk('settings.nav.accountDevice') };
 
 export const SettingsView = {
-    components: { EarlyAccessRow, RangeDialog, SavedVoiceRow, InstallRow, GameElements, GameModeSwitch, AppScreen, ThemeSwitch, Field, Notice, StatusChip, Icon, Logo, Modal, SyncStatus, Switch },
+    components: { EarlyAccessRow, RangeDialog, SavedVoiceRow, InstallRow, InitialsRow, AppScreen, ThemeSwitch, Field, Notice, StatusChip, Icon, Logo, Modal, SyncStatus, Switch },
     data: () => ({
         checkingRange: false, // the range check, open from Your range
         notices: 0, // statements of reasons about this account (views/notices.js): a row only when there are any
@@ -133,7 +133,7 @@ export const SettingsView = {
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, sk, game }),
+    setup: () => ({ badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, rewards, setRewards }),
     template: `
         <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink">
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
@@ -171,12 +171,6 @@ export const SettingsView = {
                      device. Each group is one stop in the side nav; the old sections keep their ids inside them. -->
                 <div v-if="account.loaded" id="learning" class="scroll-mt-6 space-y-4" data-section data-group="learning" aria-labelledby="learning-heading">
                     <h2 id="learning-heading" class="t-section">{{ t('settings.nav.learning') }}</h2>
-                <!-- Game mode (Hillel: "a section in the settings (not at the top)"), signed in or not. -->
-                <section id="game" class="space-y-3" aria-labelledby="game-heading">
-                    <h3 id="game-heading" class="sr-only">{{ t('settings.nav.game') }}</h3><!-- the Game mode row under it says it: no second heading -->
-                    <div class="card px-5 py-3"><GameModeSwitch /></div>
-                    <GameElements v-if="game()" />
-                </section>
                 <section id="practice" class="space-y-3" aria-labelledby="practice-heading">
                     <h3 id="practice-heading" class="sr-only">{{ t('settings.nav.practice') }}</h3>
                     <div class="card divide-y divide-line overflow-hidden">
@@ -190,6 +184,9 @@ export const SettingsView = {
                                 <select class="input w-auto" :value="noteNames.choice" @change="chooseNaming($event.target.value)"><option v-for="n in NAMINGS" :key="n" :value="n">{{ namingLabel(n) }}</option></select>
                             </label>
                         </template>
+                        <!-- Stars and badges (docs/one-look-ux.md, section 2): the one switch for stars, XP, badges and leaderboards; on
+                             until turned off, signed in or not. First of the rows about singing. -->
+                        <div class="p-5" data-settings-rewards><Switch :on="rewards()" :label="t('settings.rewards.title')" :hint="t('settings.rewards.hint')" @change="setRewards" /></div>
                         <!-- Your range (Hillel, 2026-11-22: "when my range is set I don't see an option to reset it"): what's kept,
                              Check my range again (the range check; its answer replaces the old), and a quiet Clear my range. -->
                         <div class="flex flex-wrap items-center justify-between gap-4 p-5" data-settings-range>
@@ -214,7 +211,7 @@ export const SettingsView = {
                             <Switch v-if="prefs.play?.instrument" row :on="!!prefs.play.leftHanded" :label="t('settings.play.leftHanded')" data-settings-play-left @change="(on) => setPlay(prefs.play.instrument, { leftHanded: on })" />
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-4 p-5" data-restart>
-                            <div class="min-w-0 flex-1"><p class="font-semibold text-cream">{{ t('settings.course.restart') }}</p><p class="text-sm text-muted">{{ learning.undoUntil ? t('settings.course.restartedUntil', { date: formatDate(learning.undoUntil, { day: 'numeric', month: 'long' }) }) : sk('settings.course.restartHintSerious', 'settings.course.restartHint') }}</p></div>
+                            <div class="min-w-0 flex-1"><p class="font-semibold text-cream">{{ t('settings.course.restart') }}</p><p class="text-sm text-muted">{{ learning.undoUntil ? t('settings.course.restartedUntil', { date: formatDate(learning.undoUntil, { day: 'numeric', month: 'long' }) }) : (rewards() ? t('settings.course.restartHint') : t('settings.course.restartHintSerious')) }}</p></div>
                             <button v-if="learning.undoUntil" type="button" class="btn-secondary btn-sm shrink-0" :disabled="restarting" @click="undoRestartCourse">{{ t('common.undo') }}</button>
                             <button v-else type="button" class="btn-secondary btn-sm shrink-0" :disabled="restarting || !Object.keys(learning.progress.lessons ?? {}).length" @click="restartCourseAsk">{{ t('settings.course.startOver') }}</button>
                         </div>
@@ -266,7 +263,7 @@ export const SettingsView = {
                 <section v-if="account.loaded" id="sound" class="scroll-mt-6 space-y-3" data-section data-group="sound" aria-labelledby="sound-heading">
                     <h2 id="sound-heading" class="t-section">{{ t('settings.nav.sound') }}</h2>
                     <div class="card divide-y divide-line overflow-hidden">
-                        <div class="py-3 pe-3 ps-5" data-sounds><Switch :on="prefs.sounds" :label="t('settings.device.sounds')" :hint="sk('settings.device.soundsHintSerious', 'settings.device.soundsHint')" @change="(on) => (prefs.sounds = on)" /></div>
+                        <div class="py-3 pe-3 ps-5" data-sounds><Switch :on="prefs.sounds" :label="t('settings.device.sounds')" :hint="(rewards() ? t('settings.device.soundsHint') : t('settings.device.soundsHintSerious'))" @change="(on) => (prefs.sounds = on)" /></div>
                         <!-- A lesson's spoken lines (docs/human-voice-plan.md), once there's one to hear. -->
                         <div v-if="spokenKnown()" class="py-3 pe-3 ps-5" data-spoken-auto><Switch :on="prefs.voices !== false" :label="t('settings.device.spoken')" :hint="t('settings.device.spokenHint')" @change="(on) => chooseVoices(on, 'settings')" /></div>
                         <!-- Voice care (docs/voice-care-plan.md): the 20 and 40 minute notes, on by default; the cool-down stays either way. -->
@@ -326,7 +323,8 @@ export const SettingsView = {
                             <!-- Show my Plus badge (docs/plus-value-plan.md, feature 11): on by default, saved at once; only for Plus, 18 and
                                  over, while their name shows. Share has the same switch. -->
                             <div v-if="badgeOffered()" class="py-2 pe-2 ps-4" data-plus-badge-row><Switch :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('badge.hint')" :disabled="busy === 'badge'" @change="setPlusBadge" /></div>
-                            <div v-if="account.me?.isAdult" class="py-2 pe-2 ps-4" data-boards-global><Switch :on="!!account.me.boardsGlobal" :label="t('boards.settings.title')" :hint="t('boards.settings.hint')" @change="setBoardsGlobal" /></div>
+                            <div v-if="account.me?.isAdult && (rewards() || account.me.boardsGlobal)" class="py-2 pe-2 ps-4" data-boards-global><Switch :on="!!account.me.boardsGlobal" :label="t('boards.settings.title')" :hint="t('boards.settings.hint')" @change="setBoardsGlobal" /></div>
+                            <div v-if="rewards()" class="py-2 pe-2 ps-4" data-boards-initials><InitialsRow /></div>
                         </div>
                         <Notice v-if="notice.hide || notice.badge || notice.boards" tone="bad">{{ notice.hide || notice.badge || notice.boards }}</Notice>
                         <button type="submit" class="btn-primary" :disabled="busy === 'profile'">{{ busy === 'profile' ? t('common.saving') : t('common.save') }}</button>
@@ -735,12 +733,12 @@ export const SettingsView = {
         },
         /** Start the course over: asked once, plainly, then undoable for 30 days (here, and in the toast). */
         async restartCourseAsk() {
-            const sure = await confirmAction({ title: t('settings.course.confirmTitle'), body: sk('settings.course.confirmBodySerious', 'settings.course.confirmBody'), action: t('settings.course.startOver') });
+            const sure = await confirmAction({ title: t('settings.course.confirmTitle'), body: (rewards() ? t('settings.course.confirmBody') : t('settings.course.confirmBodySerious')), action: t('settings.course.startOver') });
             if (!sure) return;
             this.restarting = true;
             try {
                 await restartCourse();
-                toast(sk('settings.course.restartedSerious', 'settings.course.restarted'), { seconds: 10, actions: [{ label: t('common.undo'), run: () => this.undoRestartCourse() }] });
+                toast((rewards() ? t('settings.course.restarted') : t('settings.course.restartedSerious')), { seconds: 10, actions: [{ label: t('common.undo'), run: () => this.undoRestartCourse() }] });
             } catch (error) {
                 console.error('The course did not start over', error);
                 toast(error?.code === 'offline' ? t('common.offline') : t('settings.failed'), { tone: 'error' });
@@ -752,7 +750,7 @@ export const SettingsView = {
             this.restarting = true;
             try {
                 await undoRestart();
-                toast(sk('settings.course.undoneSerious', 'settings.course.undone'));
+                toast((rewards() ? t('settings.course.undone') : t('settings.course.undoneSerious')));
             } catch (error) {
                 console.error('Starting over was not undone', error);
                 toast(error?.code === 'offline' ? t('common.offline') : t('settings.failed'), { tone: 'error' });

@@ -2,7 +2,7 @@
 and Stage dark at both sizes: a lesson's Play, a take's result with Listen back, Sing's transport (Play and Record),
 Sing while recording (Stop), and the studio's Play and Record.
 
-    OUT=~/Code/shots-review/discs OUT_DARK=1 FLOW_SKINS=serious PORT=8410 tool/flows.sh disc_shots
+    OUT=~/Code/shots-review/discs OUT_DARK=1 PORT=8410 tool/flows.sh disc_shots
 """
 import sys
 from pathlib import Path

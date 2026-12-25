@@ -3,8 +3,7 @@ MUSTs and SHOULDs (docs/tools/competitors-tuner-metronome-range.md): 100 BPM, An
 plus, the arrows and typing set the tempo; tap tempo; a dot tapped cycles accent, normal, silent; 7/8 offers its groupings;
 Play lights the dots as the clicks sound, on the audio clock, and stays steady (the drift check: the clicks scheduled over
 ten seconds are exactly a beat apart, and the page's main thread being busy doesn't move them); a tempo change lands
-on the next beat; More has the sound, count-in, trainer, silent bars, timer and presets; settings stay after a reload.
-Both skins (FLOW_SKINS=game,serious)."""
+on the next beat; More has the sound, count-in, trainer, silent bars, timer and presets; settings stay after a reload."""
 import sys
 from pathlib import Path
 

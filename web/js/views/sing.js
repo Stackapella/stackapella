@@ -5,7 +5,7 @@
 import { leftSong } from '../unit-song.js';
 import { VoiceCareLine } from '../components/voice-care.js';
 import { TimingLine } from '../components/timing-line.js';
-import { game } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
 import { defineAsyncComponent, markRaw, toRefs } from 'vue';
 import { audio, chooseRoute, closeMic, engine, latencyNow, openMic } from '../audio.js';
 import { follow, hintStep, voiceFollower } from '../livevoice.js';
@@ -67,15 +67,10 @@ import { Coach, HeartDone, PhraseStage, StepDone } from '../components/sing/coac
 import { JustRecorded } from '../components/sing/recorded.js';
 import { IdeaVoice } from '../components/idea-voice.js';
 import { LineBar, ModeBar, SingHeader, Transport, TurnBand } from '../components/sing/frame.js';
-import { PopupSlot } from '../game/hud.js';
-import { effect } from '../game/effects.js';
-import { comboMilestone, heldToEnd, popupQueue } from '../game/popups.js';
-import { crtOnce } from '../game/crt.js';
-import { ghost, ghostModule, lazyComponent, stampDaily } from '../game/modules.js';
+import { ghostModule, lazyComponent } from '../game/modules.js';
 import { countSung } from '../daily-pick.js';
 import { DailyShare } from '../components/daily-share.js';
 import { SCORING_VERSION } from '../scoring.js';
-import { run } from '../game/motion.js';
 import { PartSheet, SettingsSheet } from '../components/sing/sheets.js';
 import { chordName, noteLabel } from '../notes.js';
 import { chordAt, ringReading } from '../tuning.js';
@@ -107,7 +102,7 @@ import { SONG_USED_SECONDS, counted as countDone, findLesson, learning, loadLear
 import { TrimSheet } from '../components/trim.js';
 import { heardSpan } from '../trim.js';
 import { partWords } from '../part-words.js';
-// The part's board after a take: game mode's only, loaded with game mode.
+// The leaderboard's offer after a take (stars and badges on), fetched as it's needed.
 const TakeBest = lazyComponent('boards', 'TakeBest');
 
 const LADDER_CLEAN = 0.8; // Build up to speed: a round is clean with this share of its notes lit
@@ -134,11 +129,11 @@ const H1_DONE = 'stackapella.h1Done'; // the first harmony line's take, counted 
 
 export const SingView = {
     mixins: [RecordSetup],
-    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, SongEmail, VoiceCareLine, TimingLine, PopupSlot, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, ChordStrip, ChoirReady, ChoirRecording, ChoirReview, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, PlayedDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
+    components: { SingShell: screenLoading(), ShareVoice: defineAsyncComponent(() => import('../components/share-voice.js').then((m) => m.ShareVoice)), DailyShare, RingMeter, SongEmail, VoiceCareLine, TimingLine, TakeBest, IdeaVoice, PhraseStage, Chooser, Stage, ChordStrip, ChoirReady, ChoirRecording, ChoirReview, RecordingStage, Lane, NowCard, Coach, StepDone, HeartDone, JustRecorded, LineBar, ModeBar, SingHeader, Transport, TurnBand, PartSheet, SettingsSheet, HeadphonesDialog, PlayedDialog, TimingDialog, RangeDialog, Icon, VoiceNote, ResingSheet, ResungCard, TrimSheet, WhatsNext, LockedBanner, ShareSheet },
     props: { id: { type: String, required: true } },
-    setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, game, effect, aiCtaOpen }),
+    setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, rewards, aiCtaOpen }),
     // playedNow: this take is played and sung (Play along's Playing while you sing?).
-    data: () => ({ takeNote: '', playedNow: false, arrivalSung: null, cameCountedFor: null, heartRun: null, heartCard: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, crt: false, ghostTake: null, pendingGhost: null, hud: popupQueue(), viewPicked: false, readied: null, combo: 0, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirChecks: null, choirFor: null,  }),
+    data: () => ({ takeNote: '', playedNow: false, arrivalSung: null, cameCountedFor: null, heartRun: null, heartCard: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, pendingGhost: null, viewPicked: false, readied: null, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirChecks: null, choirFor: null,  }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -172,11 +167,9 @@ export const SingView = {
             <RecordingStage v-else-if="recording" :title="shownTitle(project)" :named="!!project.title?.trim()" :part-name="clipTake ? '' : partName" :big-count="60 / (project.bpm || 90)" :color="paint(focusPart.color)" :take="takeNumbers[rerecordId] ?? 1" :hearing="hearLine"
                 :count-in="countIn" :tip="choirTip" :position="position" :length="lengthSeconds" :busy="busy" :on-pitch="clipTake ? null : onPitch" :line="hasWords ? currentLine : null" :next="hasWords ? nextLine : null" :line-chords="playAlong && playedNow ? chordPlaces?.get(currentLine) ?? null : null" @stop="recordOrStop" @again="startOver">
                 <template v-if="playAlong && playedNow" #play><ChordStrip :play="playAlong" :beat="playBeat" :playing="true" :meter="playMeter" :key-of="playKey" :part-color="paint(focusPart.color)" :line-start="playLine?.startBeat ?? 0" :line-end="playLine?.endBeat ?? 0" /></template>
-                <template #hearing><span class="relative block"><button type="button" class="relative grid size-11 shrink-0 place-items-center rounded-full glass-bubble text-cream" :aria-label="t('sing.settings.open')" data-settings-open @click="dialog = 'settings'"><Icon name="sliders" :size="20" /><span v-if="hearingChanged" class="absolute end-0 top-0 size-3 rounded-full bg-accent ring-2 ring-ink" data-hearing-changed aria-hidden="true"></span></button>
-                    <!-- Game mode's bonus pop-ups (docs/game-elements-plan.md): under the header's end, never on the lane -->
-                    <PopupSlot v-if="effect('popups')" class="ge-slot--float" :queue="hud" /></span></template>
+                <template #hearing><span class="relative block"><button type="button" class="relative grid size-11 shrink-0 place-items-center rounded-full glass-bubble text-cream" :aria-label="t('sing.settings.open')" data-settings-open @click="dialog = 'settings'"><Icon name="sliders" :size="20" /><span v-if="hearingChanged" class="absolute end-0 top-0 size-3 rounded-full bg-accent ring-2 ring-ink" data-hearing-changed aria-hidden="true"></span></button></span></template>
                 <Lane flat :bar-lines="laneBars" :notes="notes" :words="hasWords ? [] : laneWords" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position" :color="paint(focusPart.color)" state="recording" :note-name="laneName"
-                    :keyboard="prefs.keyboard" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="hintState.hint" :hint-text="hintChip" :data-voice="voice.points.length" :data-lit="voice.lit.size" />
+                    :keyboard="prefs.keyboard" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :hint="hintState.hint" :hint-text="hintChip" :data-voice="voice.points.length" :data-lit="voice.lit.size" />
             </RecordingStage>
             <template v-else>
                 <!-- Your turn is a band in your colour; otherwise the song, and your part with what's happening -->
@@ -224,9 +217,6 @@ export const SingView = {
                             :phrases="reportPhrases" :tomorrow="tomorrowWords" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :played="!!recorded.report?.played" :sung-by="sungBy" :voice="voiceInvite" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase"
                             @hear="hearTake($event)" @mute="toggleHearing" @again="recordPart" @next="nextPart" @nudge="nudge" @nudged="nudged" @line-up="lineUp" @studio="openStudio" @resing="resingFrom" @trim="openTrim" :polished="prefs.hearPolished" @polish="hearPolished" @share="dialog = 'share'" @hear-phrase="hearPhrase" @voice-share="voiceShare" @voice-later="voiceLater">
                             <template #report>
-                                <!-- The part's leaderboard (components/boards.js): your best, or why it didn't count; never a lesson's song -->
-                                <TakeBest v-if="game() && recorded.report?.score?.percent != null && !project.course && project.template?.id" :key="'best-' + recorded.part.id" @result="ghostResult" :template-id="project.template.id" :template-version="project.template.version" :part-key="recorded.part.templatePartKey"
-                                    :part-name="nameOf(recorded.part)" :song-title="shownTitle(project)" :score="recorded.report.score.percent" :key-offset="project.transpose ?? 0" :guide-muted="!guideHeard" :take-id="recorded.part.takeId ?? null" />
                                 <!-- Today's challenge sung (docs/daily-challenge-plan.md): say so, and Share its card (both skins) -->
                                 <DailyShare v-if="project.template?.id && recorded.part.templatePartKey" :key="'daily-' + recorded.part.id + '-' + (recorded.part.takeId ?? '')" :template-id="project.template.id" :part-key="recorded.part.templatePartKey"
                                     :title="shownTitle(project)" :part-name="nameOf(recorded.part)" :score="recorded.report?.score ?? null" :bleed="!!recorded.report?.bleed" :color="paint(recorded.part.color)" />
@@ -242,6 +232,11 @@ export const SingView = {
                                 <!-- A guest's taste (the first line only): the rest of the song, one quiet line under the take. -->
                                 <p v-if="project.taste && guest" class="text-sm text-muted" data-taste-quiet>{{ t('sing.taste.quiet') }} <button type="button" class="link tap-44" @click="tasteSignUp">{{ t('sing.taste.makeAccount') }}</button></p>
                             </template>
+                            <!-- The part's leaderboard (components/boards.js), offered when this take beats your best there; never a lesson's song. -->
+                            <template #foot>
+                                <TakeBest v-if="rewards() && recorded.report?.score?.percent != null && !recorded.report.bleed && !project.course && project.template?.id && recorded.part.templatePartKey" :key="'best-' + recorded.part.id + '-' + (recorded.part.takeId ?? '')" @result="ghostResult" :template-id="project.template.id" :template-version="project.template.version" :part-key="recorded.part.templatePartKey"
+                                    :part-name="nameOf(recorded.part)" :song-title="shownTitle(project)" :score="recorded.report.score.percent" :key-offset="project.transpose ?? 0" :guide-muted="!guideHeard" :take-id="recorded.part.takeId ?? null" />
+                            </template>
                         </JustRecorded>
                         <!-- By heart (docs/by-heart-plan.md): a pass sung through, its notes lit, then the next pass or once more. -->
                         <HeartDone v-else-if="way === 'parts' && heartCard && !playing" :pass="heartCard.pass" :lit="heartCard.lit" :total="heartCard.total" :color="paint(focusPart.color)"
@@ -255,14 +250,9 @@ export const SingView = {
                                     <NowCard class="mx-4 md:mx-6" :note="nowCard.note" :word="nowCard.word" :next="nowCard.next" :color="paint(focusPart.color)" :outlined="turn" :hint="turn ? hintState.hint : null" :line="hasWords ? currentLine : null" :position="position" :tuning="turn || recording ? stageTuning : null" :live="turn || recording" />
                                     <!-- Tune the chord (docs/tune-chord-plan.md): a held chord note against its pure tuning, when Sing's settings turn it on -->
                                     <RingMeter v-if="shownRing" class="mx-4 md:mx-6" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />
-                                    <!-- The combo, and in game mode the bonus pop-ups beside it (docs/game-elements-plan.md) -->
-                                    <div v-if="turn && game() && (combo >= 3 || (effect('popups') && hud.now))" class="mx-4 flex min-h-8 items-center gap-3 md:mx-6">
-                                        <p v-if="combo >= 3" class="self-start rounded-full bg-raised px-3 py-1 text-sm font-semibold text-cream" data-combo>{{ t('course.combo', { count: combo }) }}</p>
-                                        <PopupSlot v-if="effect('popups')" :queue="hud" />
-                                    </div>
-                                    <Lane class="min-h-0 flex-1" :class="crt ? 'ge-crt' : ''" flat :bar-lines="laneBars" :notes="notes" :words="wordsHidden ? [] : laneWords" :others="laneOthers" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
+                                    <Lane class="min-h-0 flex-1" flat :bar-lines="laneBars" :notes="notes" :words="wordsHidden ? [] : laneWords" :others="laneOthers" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
                                         :color="paint(focusPart.color)" :state="recording ? 'recording' : turn ? 'turn' : 'listen'" :note-name="laneName"
-                                        :keyboard="prefs.keyboard" :chords="laneChords" :loop="laneLoop" :voice="turn ? voice.points : []" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="turn ? hintState.hint : null" :data-voice="turn ? voice.points.length : 0" :data-lit="voice.lit.size" />
+                                        :keyboard="prefs.keyboard" :chords="laneChords" :loop="laneLoop" :voice="turn ? voice.points : []" :lit="voice.lit" :hits="voice.hits" :hint="turn ? hintState.hint : null" :data-voice="turn ? voice.points.length : 0" :data-lit="voice.lit.size" />
                                 </div>
                             </div>
                         </template>
@@ -275,7 +265,7 @@ export const SingView = {
                                 <RingMeter v-if="shownRing" class="w-full max-w-md" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />
                                 <!-- Option D: a slim strip of the same lane over the big words, on your turn. -->
                                 <div v-if="turn" class="h-32 w-full shrink-0"><Lane :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
-                                    :color="paint(focusPart.color)" :state="recording ? 'recording' : 'turn'" :note-name="laneName" :keyboard="false" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :trail="onFire ? 'var(--ge-fire)' : null" :ghost="ghostLine" :hint="hintState.hint" /></div>
+                                    :color="paint(focusPart.color)" :state="recording ? 'recording' : 'turn'" :note-name="laneName" :keyboard="false" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :hint="hintState.hint" /></div>
                             </Stage>
                         </div>
                     </div>
@@ -294,7 +284,7 @@ export const SingView = {
                 :chords-level="practice.chordsLevel ?? 0.5" :chords-sound="practice.chordsSound ?? 'gentle'" :color="paint(focusPart.color)" :bpm="project.bpm || project.template.tempo" :sample="noteSample"
                 @reset="resetSettings" @speed="setSpeed" @chords="setChords" @chords-level="(v) => setPracticeValue('chordsLevel', v)" @split="(v) => setPracticeValue('split', v)" :ladder="!!practice.ladder" @ladder="setLadder" @chords-sound="setChordsSound" @voices="dialog = 'part'" @close="dialog = null"
                 :play="playAlong" @play-easy="setPlayEasy" @play-capo="setPlayCapo" @play-key="setPlayKey" @play-count="(v) => setPracticeValue('playCount', v)" @play-while="(v) => setPracticeValue('played', v)" />
-            <PartSheet v-if="dialog === 'part'" :parts="partSheet" :focus-id="focusPart?.id" :voice="focusPart ? guideVoices[focusPart.id] ?? null : null" :key-note="keyNote" :way="way" :disabled="recording" :lend="lendLine" :ai-cta="aiCtaOpen(project)" @be-voice="dialog = null; recordPart()"
+            <PartSheet v-if="dialog === 'part'" :parts="partRows" :focus-id="focusPart?.id" :voice="focusPart ? guideVoices[focusPart.id] ?? null : null" :key-note="keyNote" :way="way" :disabled="recording" :lend="lendLine" :ai-cta="aiCtaOpen(project)" @be-voice="dialog = null; recordPart()"
                 @select="selectPart" @voice="chooseVoice" @range="dialog = 'range'" @way="switchWay" @close="dialog = null" @lend="openVoices" />
             <ShareSheet v-if="dialog === 'share'" :title="project.title || ''" :parts="sharedParts" @close="dialog = null" />
             <ShareVoice v-if="dialog === 'voice' && voicePart" :part="nameOf(voicePart)" :song="shownTitle(project)" :part-key="voicePart.templatePartKey" :saved="voiceSaved" :send="sendVoice" @close="dialog = null" />
@@ -307,6 +297,8 @@ export const SingView = {
             <RangeDialog v-if="dialog === 'range' && project" :template="project.template" :transpose="project.transpose || 0" @close="dialog = null" @use="useRange" />
         </div>`,
     computed: {
+        /** New badges wait from the count-in to the last note (docs/one-look-ux.md, rule 3), and while the choir's clip is sung and reviewed. */
+        holdsBadges: (vm) => !!vm.clipTake || vm.recording || vm.countIn !== null || vm.playing,
         /**
          * Play along (docs/play-along-plan.md): for a player on a song with chords, what the chord strip and the chords over
          * the words show (components/sing/chord-strip.js), and Session settings' Playing along. `chords` are in the song's
@@ -397,24 +389,11 @@ export const SingView = {
         onLadder() {
             return !!this.practice?.ladder && this.way === 'parts' && this.coach.step === 'own' && this.practice.phrase !== null && this.playing && !this.recording;
         },
-        /** Game mode's on-fire run (docs/game-elements-plan.md, idea 19): 10 or more in a row, your voice's trail turns pink. */
-        ghostKeyNow() {
-            return this.ghostWhere ? Object.values(this.ghostWhere).join(':') : null;
-        },
-        onFire() {
-            return this.turn && this.combo >= 10 && effect('popups');
-        },
         /** Where your ghost is kept: this song's version, your part and the scorer. */
         ghostWhere() {
             const template = this.project?.template;
             const key = this.focusPart?.templatePartKey;
             return template?.id && key ? { templateId: template.id, templateVersion: template.version, partKey: key, scoringVersion: SCORING_VERSION } : null;
-        },
-        /** Game mode's ghost (game/ghost.js): your best take's line, on your turn and while recording, where the part sits now. */
-        ghostLine() {
-            const g = ghost(); // game/ghost.js, loaded with game mode
-            if (!g || !this.ghostTake || !this.turn || !effect('ghost')) return [];
-            return g.placeGhost(g.decodeGhost(this.ghostTake), this.notes, { keyOffset: this.ghostTake.keyOffset ?? 0, transpose: this.project.transpose || 0 });
         },
         /** The key moves while nothing's recorded in the song (a take would be left in the old key). */
         keyMovable: (vm) => !!vm.project?.template && !vm.parts.some(hasTake),
@@ -764,8 +743,8 @@ export const SingView = {
             if (!voiceAskOpen() || this.project?.beta || this.project?.course || this.project?.choir || !this.project?.template?.id) return [];
             return this.partChoices.filter((c) => needsVoice(this.project.template.id, c.slot.templatePartKey)).map((c) => c.slot.id);
         },
-        /** Your part's sheet: each part with its range and its guide's voice. */
-        partSheet() {
+        /** Your part's sheet: each part with its range and its guide's voice (`partSheet` is RecordSetup's: a third part's Plus). */
+        partRows() {
             return this.partChoices.map((c) => {
                 const voice = this.guideVoices[c.slot.id];
                 return {
@@ -987,10 +966,10 @@ export const SingView = {
             count('rr_ready_check');
             import('../stores/rehearsals.js').then((m) => m.markReady(this.project.template.id, this.recorded.part.templatePartKey, report.ready)).catch((error) => console.warn('The plan was not marked', error));
         },
-        clipTake: {
+        holdsBadges: {
             immediate: true,
             handler(on) {
-                badgeHold.on = !!on; // badges wait while the choir's clip is sung and reviewed
+                badgeHold.on = on;
             },
         },
         /** A guest's taste: its first phrase sung along, the invitation shown (counted once a device). */
@@ -1008,17 +987,6 @@ export const SingView = {
         },
         voiceInvite(now, before) {
             if (now && !before) countVoice('bv_shown');
-        },
-        // Game mode's ghost: your best take of this part, loaded as the part is chosen (or the song's version changes).
-        ghostKeyNow: {
-            async handler(now) {
-                this.ghostTake = null;
-                this.pendingGhost = null;
-                if (!now || !game()) return;
-                const kept = await (await ghostModule()).loadGhost(this.ghostWhere);
-                if (this.ghostKeyNow === now) this.ghostTake = kept;
-            },
-            immediate: true,
         },
         // Opened again with another device's change: Just recorded holds the part as it now is.
         reloads() {
@@ -1123,10 +1091,7 @@ export const SingView = {
             if (!now && this.heartRun) this.heartEnded();
             if (now) {
                 this.voice = voiceFollower(); // a new run: a fresh line, nothing lit
-                this.combo = 0;
-                this.comboCounted = new Set();
-                this.hud.clear(this.position);
-            } else this.hud.clear();
+            }
         },
         /** Your turn on the lane: the mic opens (if it isn't already) so your voice can be drawn. */
         bandShown(now) {
@@ -1230,11 +1195,6 @@ export const SingView = {
         this.pickFitting().catch((error) => console.warn('The part that fits was not picked', error));
     },
     mounted() {
-        // Game mode's CRT boot, once a session (game/crt.js): the class only for the boot's moment.
-        if (crtOnce()) {
-            this.crt = true;
-            run(600, () => {}).done.then(() => (this.crt = false));
-        }
         this.onKey = (event) => this.key(event);
         document.addEventListener('keydown', this.onKey);
         this.onInterrupt = () => this.interrupted();
@@ -1327,25 +1287,6 @@ export const SingView = {
                 this.octaveSaid = true;
                 this.say(this.voice.offset < 0 ? t('sing.octaveLower') : t('sing.octaveHigher'));
             }
-            // The combo: notes in a row lit, starting again quietly when one goes by unlit.
-            this.comboCounted ??= new Set();
-            for (const n of this.notes) {
-                if (this.comboCounted.has(n.beat) || seconds < (n.beat + n.length) * this.beatSeconds || seconds > (n.beat + n.length) * this.beatSeconds + 1) continue;
-                this.comboCounted.add(n.beat);
-                this.combo = this.voice.lit.has(n.beat) ? this.combo + 1 : 0;
-                if (!effect('popups')) continue;
-                const index = this.phraseOf(n)?.index ?? null;
-                const milestone = comboMilestone(this.combo);
-                if (milestone) this.hud.offer({ kind: 'combo', count: this.combo, phrase: index }, seconds);
-                const phrase = this.phraseCleared(n);
-                if (phrase !== null) this.hud.offer({ kind: 'phrase', phrase }, seconds);
-                // A long note held in tune to its end, when nothing bigger was just said for it.
-                const bs = this.beatSeconds;
-                if (!milestone && phrase === null && this.voice.lit.has(n.beat) && heldToEnd(this.voice.points, { start: n.beat * bs, end: (n.beat + n.length) * bs, pitch: n.pitch + (this.project.transpose || 0) })) {
-                    this.hud.offer({ kind: 'hold', phrase: index }, seconds);
-                }
-            }
-            this.hud.tick(seconds);
         },
         /**
          * Tune the chord: on a note held a beat or more inside a chord, your voice against its pure
@@ -1362,45 +1303,30 @@ export const SingView = {
             this.ring = chord ? ringReading(this.voice.points, { now: seconds, note: { start: note.beat * bs, end: (note.beat + note.length) * bs, pitch: note.pitch + transpose }, chord, transpose }) : null;
             this.ringChord = this.ring ? chordName(chord, transpose, this.project.key || this.project.template.key) : '';
         },
-        /** Game mode's "Phrase clear": `n` was its phrase's last note and every note of the phrase lit; its index, else null. */
-        phraseCleared(n) {
-            const p = this.phraseOf(n);
-            if (!p) return null;
-            const notes = this.notes.filter((m) => m.beat >= p.startBeat - 1e-6 && m.beat < p.endBeat);
-            if (notes.at(-1)?.beat !== n.beat) return null;
-            return notes.length > 1 && notes.every((m) => this.voice.lit.has(m.beat)) ? p.index : null;
-        },
         /**
-         * A scored take as your ghost (game/ghost.js): a guest's is kept on the device when it beats the
-         * one kept; signed in, it waits for the board to say it's your new best (ghostResult).
+         * A scored take's line, kept as your best's (game/ghost.js; not drawn now: docs/one-look-ux.md, section 7): a guest's on the
+         * device when it beats the one kept; signed in, it waits for the leaderboard to say it's your new best (ghostResult).
          */
-        offerGhost(track, percent, startSeconds) {
+        async offerGhost(track, percent, startSeconds) {
             const where = this.ghostWhere;
-            const g = ghost(); // game/ghost.js, loaded with game mode
-            if (!where || !track?.hz || !game() || !g) return;
-            const line = { ...g.encodeGhost(track, { startSeconds }), score: Math.round(percent), keyOffset: this.project.transpose || 0 };
-            if (account.me) {
-                this.pendingGhost = { where, ghost: line };
-                return;
-            }
-            if (g.keepDeviceGhost(where, line)) this.ghostTake = line;
+            if (!where || !track?.hz || !rewards()) return;
+            const keyOffset = this.project.transpose || 0;
+            this.pendingGhost = null;
+            const g = await ghostModule();
+            const line = { ...g.encodeGhost(track, { startSeconds }), score: Math.round(percent), keyOffset };
+            if (account.me) this.pendingGhost = { where, ghost: line };
+            else g.keepDeviceGhost(where, line);
         },
-        /** The board's answer to a take: a new best keeps its line as your ghost, with your account. */
+        /** The leaderboard's answer to a take: a new best keeps its line with your account. */
         async ghostResult(result) {
             const pending = this.pendingGhost;
             this.pendingGhost = null;
             if (!pending || !result?.counted || !result.improved) return;
-            const line = { ...pending.ghost, score: result.best };
             try {
-                await (await ghostModule()).saveGhost(pending.where, line);
-                if (this.ghostKeyNow === Object.values(pending.where).join(':')) this.ghostTake = line;
+                await (await ghostModule()).saveGhost(pending.where, { ...pending.ghost, score: result.best });
             } catch (error) {
-                console.warn('The ghost was not kept', error);
+                console.warn('The line of your best was not kept', error);
             }
-        },
-        /** The phrase a note is in (its row), or null. */
-        phraseOf(n) {
-            return this.phraseRows.find((row) => n.beat >= row.startBeat - 1e-6 && n.beat < row.endBeat) ?? null;
         },
         /** The lane names sounding pitches (transposed already), your way. */
         laneName(midi) {
@@ -2196,7 +2122,6 @@ export const SingView = {
             // pitch is tracked, and the song closes behind them (Sentry, 2026-11-16).
             const project = this.project;
             const practice = session.practice;
-            const where = this.ghostWhere;
             const beatSeconds = this.fullBeatSeconds;
             const phrases = this.reportPhrases;
             const startSeconds = part.offsetSeconds + (part.nudgeSeconds || 0);
@@ -2219,9 +2144,8 @@ export const SingView = {
                     return;
                 }
                 if (open) this.recorded = { ...this.recorded, report: { score, track, change, improved: bleed ? [] : improved, bleed } };
-                if (open && score.status === 'scored' && !bleed) this.offerGhost(track, score.percent, startSeconds);
-                if (score.status === 'scored' && !bleed && where) stampDaily(where.templateId, where.partKey); // today's challenge taken
-                if (score.status === 'scored' && !bleed && project.template?.id) countSung(project.template.id, key); // the challenge sung (any skin)
+                if (open && score.status === 'scored' && !bleed) this.offerGhost(track, score.percent, startSeconds).catch((error) => console.warn('The line of the take was not kept', error));
+                if (score.status === 'scored' && !bleed && project.template?.id) countSung(project.template.id, key); // the challenge sung
                 if (score.status === 'scored' && !bleed) {
                     remember({ percent: score.percent, insights: score.insights, tendency: score.tendency }).catch((error) => console.error('Not remembered', error));
                     if (project.template?.id && !project.course) tried('singalong'); // breadth: a library song's part scored in Sing

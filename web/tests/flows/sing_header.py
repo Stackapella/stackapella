@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from help_shots import SESSION, clear_projects, light_first, new_song  # noqa: E402
+from help_shots import SESSION, clear_projects, light_first, new_song, t  # noqa: E402
 
 
 def journey(f):
@@ -51,12 +51,21 @@ def journey(f):
     assert f.js("document.documentElement.classList.contains('overflow-hidden')"), "the page isn't held while Settings is open"
     f.press("Escape")
     f.wait("!document.documentElement.classList.contains('overflow-hidden')", what="the page free again")
+    # Your part: Settings' first row on a phone, the header's chip on a wide screen. Every part is there to pick, and a
+    # pick is the part you sing (the sheet was empty for four days: tests/view-names.test.js).
     if f.size != "desktop":
         f.run("document.querySelector('[data-settings-open]').click()")
         f.wait("document.querySelector('[data-part-picker]')", what="Settings' part picker")
         f.shot("settings-part")
         f.run("document.querySelector('[data-part-picker]').click()")
-        f.wait("document.querySelector('[role=dialog] [aria-pressed]')", what="the part sheet")
+    else:
+        f.click(t(f, "sing.yourPart.open", {"part": t(f, "parts.alto")}))
+    rows = "[...document.querySelectorAll('[role=dialog] li > button[aria-pressed]')]"
+    f.wait(f"{rows}.length === {SESSION}.session.parts.filter((p) => p.templatePartKey).length", what="every part in Your part")
+    assert f.js(f"{rows}.map((b) => b.getAttribute('aria-pressed')).join()") == "false,true,false,false", "your part isn't the one marked"
+    f.shot("your-part")
+    f.run(f"{rows}[2].click()")
+    f.wait(f"{SESSION}.session.focusPart?.templatePartKey === 'tenor' && {rows}[2].getAttribute('aria-pressed') === 'true'", what="the tenor picked")
     # Hillel: no zooming by accident. No double-tap zoom anywhere; a pinch on the lane doesn't zoom the page.
     assert f.js("getComputedStyle(document.documentElement).touchAction") == "manipulation", "a double tap can zoom"
     f.sing_view("notes")

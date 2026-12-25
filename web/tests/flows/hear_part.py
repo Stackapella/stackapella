@@ -27,9 +27,6 @@ STATE = """JSON.stringify((() => { const p = """ + PLAYER + """;
 def hear(f, path, wait):
     f.go(path, wait)
     f.wait("document.fonts.status === 'loaded'", what="fonts")
-    # Game mode's landing shows its cabinet in place of the mixer (Hillel, 2026-11-13: option A): nothing to hear by part.
-    if path == "/" and f.skin == "game" and not f.js("!!(" + PLAYER + ")"):
-        return
     f.wait("(" + PLAYER + ")?.hasAttribute('data-ready')", what="a player with its part rows, ready")
     f.js("(" + PLAYER + ").querySelector('[data-hear-alone]').scrollIntoView({ block: 'center' })")
     before = json.loads(f.js(STATE))

@@ -11,7 +11,7 @@ import { Icon } from './icon.js';
 import { AiVoiceLabel } from '../ai-voices.js';
 import { MicLevel } from './sing/frame.js';
 import { dismissToast, toasts } from './ui.js';
-import { game } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
 
 /** Headphones, count-in and click: what recording will do, as visible choices. */
 export const SetupChoices = {
@@ -216,7 +216,7 @@ export const StudioNotice = {
     components: { Icon },
     computed: {
         main: () => [...toasts.list].reverse().find((item) => item.tone !== 'badge') ?? null,
-        badge: () => (game() ? [...toasts.list].reverse().find((item) => item.tone === 'badge') ?? null : null),
+        badge: () => (rewards() ? [...toasts.list].reverse().find((item) => item.tone === 'badge') ?? null : null),
     },
     template: `
         <div v-if="main || badge" class="mx-3 mb-2 flex items-center gap-2 rounded-2xl border py-2 pe-2 ps-4 text-sm md:mx-5" :class="main?.tone === 'error' ? 'border-record/50 bg-[color-mix(in_srgb,var(--color-record)_12%,var(--color-raised))]' : 'border-line bg-raised'" role="status" data-studio-notice>

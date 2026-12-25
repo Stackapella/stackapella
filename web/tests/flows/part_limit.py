@@ -3,7 +3,7 @@ gets 2 tracks, plus is unlimited"; the part_limit switch, auth.config partLimit)
 part recorded is a celebration; Record on a third, and Add track, show the Plus sheet (part_limit) before the mic opens:
 its title the exact thing, the price, one primary, Not now, never a browser dialog or an error. Get Plus opens the Plus
 page led by unlimited parts. Plus records a third part with no sheet. In Spanish too. Against the mock (on, as in
-production); FLOW_SKINS=game,serious runs it in both skins.
+production); runs it in both skins.
 """
 import json
 import sys

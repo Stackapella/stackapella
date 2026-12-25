@@ -1,4 +1,4 @@
-{{-- The look's choices for a public page (the tools' brand row; docs/tools-plan.md, "Tool page frame"): Game mode,
+{{-- The look's choices for a public page (the tools' brand row; docs/tools-plan.md, "Tool page frame"):
      light or dark, and the four palettes, in the app's own words. The markup is here; js/public/theme-menu.js
      (mountThemeMenus, the frontend's) opens and closes it and calls theme-boot's choose(). A palette's swatch is its
      light and dark pages with its accent, named as the app names the pair. --}}
@@ -8,7 +8,6 @@
 <div class="s-tmenu">
     <button type="button" class="s-iconbtn" data-theme-menu-button aria-expanded="false" aria-controls="{{ $id }}" aria-label="{{ $word('appearance.theme') }}"><span class="s-light-only"><x-site.icon name="moon" size="18" /></span><span class="s-dark-only"><x-site.icon name="sun" size="18" /></span></button>
     <div id="{{ $id }}" class="s-tmenu-panel" data-theme-menu hidden role="group" aria-label="{{ $word('appearance.theme') }}">
-        <x-site.game-toggle size="row" />
         <p class="s-tmenu-h">{{ $word('appearance.mode.title') }}</p>
         <div class="s-seg2">
             <button type="button" data-theme-mode="light" aria-pressed="false">{{ $word('appearance.mode.light') }}</button>

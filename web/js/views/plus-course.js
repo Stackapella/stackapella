@@ -11,7 +11,7 @@ import { localized, t } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { account } from '../stores/account.js';
 import { CourseWall } from '../components/course-wall.js';
-import { game } from '../stores/appearance.js';
+import { rewards } from '../stores/appearance.js';
 import { learning, loadLearning, loadPlusCourses, loadSongCourse, restartPlusCourse } from '../stores/learning.js';
 import { courseSummary, courseVisible, lessonAccess, nextInCourse, songCourseVisible } from '../courses.js';
 import { lessonMinutes } from '../results.js';
@@ -23,7 +23,6 @@ import { Icon } from '../components/icon.js';
 import { AppScreen } from '../components/page.js';
 import { detourBack, inDetour } from '../song-offer.js';
 import { PART_COLORS } from '../theme.js';
-import { sk } from '../skin.js';
 import { publicSiteUrl } from '../hosts.js';
 import { endSharpen, sharpenPicks, startSharpen } from '../sharpen.js';
 import { COURSE as READING, readingLevel } from '../reading-lines.js';
@@ -53,19 +52,21 @@ export const PlusCourseView = {
                         <button v-if="!needsAccount" type="button" class="btn-primary btn-lg" @click="navigate('/learn/' + next.lesson.id)"><Icon name="play" :size="16" /> {{ t('course.startLesson') }}</button>
                         <!-- Signed out past lesson 1 (Hillel, 2026-11-06): a free account to keep going, never a price. -->
                         <CourseWall v-else compact place="page" :course="course" :lesson-id="next.lesson.id" class="w-full" />
-                        <span v-if="!needsAccount" class="tabular-nums text-sm text-muted">{{ game() ? t('course.hub.meta', { minutes: lessonMinutes(next.lesson) }) : t('course.aboutMin', { minutes: lessonMinutes(next.lesson) }) }}</span>
+                        <span v-if="!needsAccount" class="tabular-nums text-sm text-muted">{{ t('course.aboutMin', { minutes: lessonMinutes(next.lesson) }) }}</span>
                     </div>
                 </section>
-                <!-- Sharpen up: the weakest lessons, straight to their scored part (game: their stars; serious: their best). -->
+                <!-- Sharpen up: the weakest lessons, straight to their scored part (each one's best, with its stars beside it). -->
                 <section v-if="sharpen.length" class="card mt-4 p-6" :aria-label="t('sharpen.title')" data-sharpen>
                     <Eyebrow tone="plain" :style="{ color: paintInk(colour) }">{{ t('sharpen.title') }}</Eyebrow>
-                    <h2 class="mt-1 text-xl font-bold text-cream">{{ sk('sharpen.headlineSerious', 'sharpen.headline', { count: sharpen.length }) }}</h2>
+                    <h2 class="mt-1 text-xl font-bold text-cream">{{ t('sharpen.headlineSerious', { count: sharpen.length }) }}</h2>
                     <p class="mt-1 max-w-md text-sm text-muted">{{ t('sharpen.line') }}</p>
                     <ul class="mt-4 space-y-2">
                         <li v-for="pick in sharpen" :key="pick.lesson.id" class="flex items-center justify-between gap-3 rounded-2xl border border-edge bg-panel px-4 py-3" data-sharpen-lesson>
                             <span class="min-w-0 truncate font-semibold text-cream" translate="no">{{ localized(pick.lesson.title) }}</span>
-                            <span v-if="game()" class="flex shrink-0 gap-1" role="img" :aria-label="t('sharpen.stars', { title: localized(pick.lesson.title), stars: pick.kept.stars })"><span v-for="s in 3" :key="s" class="size-2 rounded-full" :style="{ background: s <= pick.kept.stars ? colour : 'var(--color-line)' }"></span></span>
-                            <span v-else-if="pick.kept.bestPercent !== null" class="shrink-0 tabular-nums text-sm text-muted">{{ t('sharpen.best', { percent: pick.kept.bestPercent }) }}</span>
+                            <span class="flex shrink-0 items-center gap-3">
+                                <span v-if="pick.kept.bestPercent !== null" class="tabular-nums text-sm text-muted">{{ t('sharpen.best', { percent: pick.kept.bestPercent }) }}</span>
+                                <span v-if="rewards()" class="flex gap-0.5" role="img" :aria-label="t('sharpen.stars', { title: localized(pick.lesson.title), stars: pick.kept.stars })" :style="{ color: colour }"><Icon v-for="s in 3" :key="s" :name="s <= pick.kept.stars ? 'starFilled' : 'star'" :size="12" /></span>
+                            </span>
                         </li>
                     </ul>
                     <button type="button" class="btn-go mt-5" data-sharpen-start @click="sharpenUp">{{ t('sharpen.start') }}</button>
@@ -168,8 +169,7 @@ export const PlusCourseView = {
         },
         goBack,
         navigate,
-        game, // serious mode shows no stars
-        sk,
+        rewards,
         /** Sharpen up: its lessons queued in this tab, then the first, at its scored part. */
         sharpenUp() {
             const ids = this.sharpen.map((pick) => pick.lesson.id);
@@ -179,7 +179,7 @@ export const PlusCourseView = {
         /** Restart this course: a styled confirm naming the course, then only its lessons go. */
         async restart() {
             const name = localized(this.song ? this.course.title : this.entry.title);
-            if (!(await confirmAction({ title: t('courses.restartTitle', { course: name }), body: sk('courses.restartBodySerious', 'courses.restartBody', { course: name }), action: t('courses.restartAction', { course: name }) }))) return;
+            if (!(await confirmAction({ title: t('courses.restartTitle', { course: name }), body: (rewards() ? t('courses.restartBody', { course: name }) : t('courses.restartBodySerious', { course: name })), action: t('courses.restartAction', { course: name }) }))) return;
             try {
                 await restartPlusCourse(this.courseId);
                 toast(t('courses.restarted', { course: name }));

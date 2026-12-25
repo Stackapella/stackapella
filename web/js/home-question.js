@@ -13,6 +13,7 @@ import { dayOf } from './course.js';
 import { weekStart } from './first-week.js';
 import { daysSinceArrival } from './funnel.js';
 import { local } from './storage.js';
+import { retiredDue } from './new-here.js';
 import { account } from './stores/account.js';
 import { learning } from './stores/learning.js';
 import { count } from './usage.js';
@@ -99,6 +100,7 @@ export const homeQuestion = reactive({ key: null, state: null, text: '', email: 
 /** Which question Home would ask now (the one already up this visit, else by the rules), or null. The course must be in. */
 export function dueNow(now = Date.now()) {
     if (homeQuestion.state) return homeQuestion.state === 'gone' ? null : homeQuestion.key;
+    if (retiredDue()) return null; // Home has something to say first (components/new-here.js)
     // A guest without a date still isn't asked: it would take the day's one ask from keep1, which draws guests (session-wrap.js).
     const startedAt = account.me ? weekStart(learning.progress, now) : learning.progress.startedAt;
     return questionDue(readNote(), { days: daysSinceArrival(now), away: daysAway(now), startedAt, practice: learning.progress.practice }, readLedger(), { now });

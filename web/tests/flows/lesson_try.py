@@ -15,13 +15,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import flow  # noqa: E402
 from app_audit import APP_CONTRAST  # noqa: E402
-from game_frames import THEMES  # noqa: E402
-from game_tools_site import courses_flag  # noqa: E402
+from eight_themes import THEMES  # noqa: E402
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8412"
 SERVER = Path(__file__).resolve().parents[3] / "server"
 PAGE = "/courses/perfect-your-pitch/scoop-or-clean"
 CARD = "document.querySelector('[data-lesson-try]')"
+
+
+def courses_flag(value=None):
+    """plus_courses in the site server's database: its value now, or set to `value` (app:flag, with a reason)."""
+    if value is None:
+        out = subprocess.run(["php", "artisan", "tinker", "--execute", "echo app(App\\Support\\Flags::class)->value('plus_courses');"], cwd=SERVER, capture_output=True, text=True, check=True)
+        return out.stdout.strip().splitlines()[-1]
+    subprocess.run(["php", "artisan", "app:flag", "plus_courses", value, "--reason=lesson_try: the lesson pages need the courses open, as production has them"], cwd=SERVER, capture_output=True, text=True, check=True)
+    return value
 
 
 def switch(value=None):
@@ -96,21 +104,20 @@ def main():
     try:
         for value, check in (("off", dark), ("on", lit)):
             switch(value)
-            for skin in ("game", "serious"):
-                for size in ("phone", "desktop"):
-                    f = flow.Flow(SITE, size, f"lesson_try-{value}", skin=skin)
+            for size in ("phone", "desktop"):
+                f = flow.Flow(SITE, size, f"lesson_try-{value}")
+                try:
+                    check(f)
+                    print(f"ok   lesson_try (switch {value}, {size})")
+                except Exception as error:  # noqa: BLE001 (every case is tried)
+                    failures.append(f"{value} {size}: {error}")
+                    print(f"FAIL lesson_try (switch {value}, {size}): {error}")
+                finally:
                     try:
-                        check(f)
-                        print(f"ok   lesson_try (switch {value}, {skin}, {size})")
-                    except Exception as error:  # noqa: BLE001 (every case is tried)
-                        failures.append(f"{value} {skin} {size}: {error}")
-                        print(f"FAIL lesson_try (switch {value}, {skin}, {size}): {error}")
-                    finally:
-                        try:
-                            f.close()
-                        except AssertionError as error:  # page errors
-                            failures.append(f"{value} {skin} {size}: {error}")
-                            print(f"FAIL lesson_try (switch {value}, {skin}, {size}): {error}")
+                        f.close()
+                    except AssertionError as error:  # page errors
+                        failures.append(f"{value} {size}: {error}")
+                        print(f"FAIL lesson_try (switch {value}, {size}): {error}")
     finally:
         switch(before)
     if failures:

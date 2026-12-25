@@ -147,14 +147,7 @@ def journey(f):
     picture(f, "counterpoint-round-result")
     f.wait_text("another voice's note")  # the pulled line, whatever the count
     picture(f, "counterpoint-round-lines", scroll="window.scrollTo(0, document.body.scrollHeight)")
-    # The serious skin: the same measures in plain words, the Own line streak (a game reward) gone.
-    f.run("window.stackapellaTheme.choose({ skin: 'serious' })")
-    f.wait("document.documentElement.dataset.skin === 'serious'", what="the serious skin")
-    f.run("(await import('/js/components/ui.js')).toasts.list.splice(0)")  # a badge earned in the game skin above, still on screen
-    f.wait_text("another voice's note")
-    assert not f.js("document.body.innerText.includes('Own line')"), "no streak in the serious skin"
-    f.shot("counterpoint-round-lines-serious")
-    f.run("window.stackapellaTheme.choose({ skin: 'game' })")
+    assert not f.js("document.body.innerText.includes('Own line')"), "a run counted beside the measures"
     compress()
 
 

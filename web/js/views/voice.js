@@ -8,13 +8,12 @@
 import { api } from '../api.js';
 import { listTemplates } from '../templates.js';
 import { midiName } from '../dsp.js';
-import { formatDate, formatNumber, t, tk } from '../i18n.js';
+import { formatDate, t, tk } from '../i18n.js';
 import { spanWords } from '../results.js';
 import { goBack, navigate } from '../router.js';
-import { levelFor, VOICE_TYPES, voiceType } from '../course.js';
+import { VOICE_TYPES, voiceType } from '../course.js';
 import { hearNotes } from '../creator-audio.js';
 import { RangeDialog } from '../components/dialogs.js';
-import { BADGES, GROUPS } from '../badges.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning, setRange } from '../stores/learning.js';
 import { Modal } from '../components/ui.js';
@@ -22,7 +21,8 @@ import { CourseStats } from '../components/home.js';
 import { AppScreen } from '../components/page.js';
 import { SingingTestCard } from '../components/singing-test-card.js';
 import { Icon, Logo } from '../components/icon.js';
-import { game } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
+import { BadgesCard } from '../components/badges.js';
 import { change, rangeChange, rolling } from '../progress-measures.js';
 import { inFirstWeek } from '../components/voice-care.js';
 import { count } from '../usage.js';
@@ -34,8 +34,6 @@ const SUITS = { soprano: tk('voice.suits.soprano'), alto: tk('voice.suits.alto')
 const FIND = { soprano: tk('voice.findSongs.soprano'), alto: tk('voice.findSongs.alto'), tenor: tk('voice.findSongs.tenor'), bass: tk('voice.findSongs.bass') };
 const PARTS = ['soprano', 'alto', 'tenor', 'bass'];
 const PART_WORDS = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
-const GROUP_COLORS = { firsts: 'var(--color-part-2)', range: 'var(--color-part-1)', skill: 'var(--color-part-3)', habit: 'var(--color-part-4)', community: 'var(--color-part-6)' };
-const GROUP_WORDS = { firsts: tk('badges.group.firsts'), range: tk('badges.group.range'), skill: tk('badges.group.skill'), habit: tk('badges.group.habit'), community: tk('badges.group.community') };
 // What the history looks like, for a guest (an account has its own, free): plainly marked as a sample.
 const SAMPLE = [52, 58, 55, 63, 61, 67, 70, 66, 72, 75, 74, 79, 81, 78, 84].map((pitchPercent, i) => ({ id: `sample-${i}`, recordedAt: null, summary: { pitchPercent, tendency: -9 + i * 0.4 } }));
 
@@ -339,13 +337,11 @@ const HistoryChart = {
 };
 
 export const VoiceView = {
-    components: { AppScreen, CourseStats, ChangeRange, Icon, Logo, RangeDialog, RangeKeyboard, HistoryChart, RangeBand, SingingTestCard },
-    data: () => ({ history: null, failed: false, titles: {}, group: 'all', measuring: false, changing: false }),
-    setup: () => ({ learning, account, navigate, goBack, BADGES, GROUPS, GROUP_WORDS, GROUP_COLORS, SUITS, FIND, SAMPLE, formatDate, formatNumber, game }),
+    components: { AppScreen, BadgesCard, CourseStats, ChangeRange, Icon, Logo, RangeDialog, RangeKeyboard, HistoryChart, RangeBand, SingingTestCard },
+    data: () => ({ history: null, failed: false, titles: {}, measuring: false, changing: false }),
+    setup: () => ({ learning, account, navigate, goBack, SUITS, FIND, SAMPLE, formatDate, rewards }),
     template: `
         <AppScreen :title="t('voice.title')" back="/learn" measure="" content-class="gap-6 pt-4 md:gap-8" data-ui="screen" class="bg-ink">
-            <template v-if="game()" #aside><span class="tabular-nums text-sm text-muted">{{ t('voice.levelXp', { level: level.level, xp: formatNumber(xp) }) }}</span></template>
-
                 <!-- Progress you can see (Brief F): a beginner (week one) sees the singing line first; the range, the badges and the
                      course's numbers wait under one fold. Everyone else sees the page as it was. -->
                 <component :is="beginner ? 'details' : 'div'" :class="beginner ? 'group order-last rounded-2xl border border-line [&[open]]:space-y-6 [&[open]]:px-4 [&[open]]:pb-4' : 'contents'" data-all-measures @toggle="measuresToggled">
@@ -381,46 +377,11 @@ export const VoiceView = {
                 </section>
 
                 <RangeBand v-if="rangeHistory.length >= 2" :history="rangeHistory" />
-                <!-- Badges are game mode's: still earned, shown only there (docs/skins-plan.md row 6). -->
-                <section v-if="game()" class="space-y-4" aria-labelledby="badges-heading">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <h2 id="badges-heading" class="text-2xl font-bold tracking-tight text-cream">{{ t('voice.badges') }} <span class="ms-1 tabular-nums text-sm font-normal text-muted">{{ t('voice.badgeCount', { earned: earnedCount, total: BADGES.length }) }}</span></h2>
-                        <div class="seg flex max-w-full overflow-x-auto" role="radiogroup" :aria-label="t('voice.badgeFilter')">
-                            <button v-for="g in ['all', ...GROUPS]" :key="g" type="button" role="radio" :aria-checked="group === g ? 'true' : 'false'" class="seg-option shrink-0" @click="group = g">{{ g === 'all' ? t('voice.allBadges') : t(GROUP_WORDS[g]) }}</button>
-                        </div>
-                    </div>
-                    <ul v-if="earnedShown.length" class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-                        <li v-for="badge in earnedShown" :key="badge.id" class="card flex items-start gap-3 p-4">
-                            <span class="gem grid size-10 shrink-0 place-items-center rounded-xl" :style="{ '--gem': GROUP_COLORS[badge.group], '--gem-ink': 'var(--color-ink)' }" aria-hidden="true"><Icon :name="badge.icon" :size="18" /></span>
-                            <span class="min-w-0">
-                                <span class="block font-bold text-cream">{{ t(badge.name) }}</span>
-                                <span class="block text-sm text-muted">{{ t(badge.line) }}</span>
-                                <span class="mt-1 block tabular-nums text-xs text-muted">{{ t('voice.earnedOn', { date: formatDate(earned(badge)) }) }}</span>
-                            </span>
-                        </li>
-                    </ul>
-                    <template v-if="toEarn.length">
-                        <h3 class="text-sm font-semibold text-muted">{{ t('voice.stillToEarn') }}</h3>
-                        <ul class="card divide-y divide-line">
-                            <li v-for="badge in toEarn" :key="badge.id" class="flex items-center gap-3 px-4 py-3">
-                                <span class="grid size-9 shrink-0 place-items-center rounded-xl border border-dashed border-line text-muted" aria-hidden="true"><Icon :name="badge.icon" :size="16" /></span>
-                                <span class="min-w-0 flex-1">
-                                    <span class="block font-semibold text-cream">{{ t(badge.name) }}</span>
-                                    <span class="block text-sm text-muted">{{ t(badge.line) }}</span>
-                                </span>
-                                <span v-if="badge.goal" class="w-24 shrink-0 text-end">
-                                    <span class="block tabular-nums text-xs text-muted">{{ t('voice.goal', { have: goalOf(badge)[0], need: goalOf(badge)[1] }) }}</span>
-                                    <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-raised" role="progressbar" :aria-valuenow="goalOf(badge)[0]" aria-valuemin="0" :aria-valuemax="goalOf(badge)[1]" :aria-label="t(badge.name)"><span class="block h-full rounded-full bg-accent" :style="{ width: Math.min(100, (goalOf(badge)[0] / goalOf(badge)[1]) * 100) + '%' }"></span></span>
-                                </span>
-                            </li>
-                        </ul>
-                    </template>
-                </section>
-
                 <section v-if="beginner" class="card p-6" aria-labelledby="progress-heading-all">
                     <h2 id="progress-heading-all" class="mb-4 text-lg font-bold text-cream">{{ t('voice.progress') }}</h2>
                     <CourseStats editable />
                 </section>
+                <BadgesCard v-if="beginner && rewards()" />
                 </component>
 
                 <!-- The singing test (docs/singing-test-v1.md): take it, the latest result, its history; after the first week. -->
@@ -453,10 +414,13 @@ export const VoiceView = {
                     </template>
                 </section>
 
-                <section v-if="!beginner" class="card p-6" aria-labelledby="progress-heading">
-                    <h2 id="progress-heading" class="mb-4 text-lg font-bold text-cream">{{ t('voice.progress') }}</h2>
-                    <CourseStats editable />
-                </section>
+                <div v-if="!beginner" class="flex flex-col gap-6 md:gap-8 min-[900px]:gap-6">
+                    <section class="card p-6" aria-labelledby="progress-heading">
+                        <h2 id="progress-heading" class="mb-4 text-lg font-bold text-cream">{{ t('voice.progress') }}</h2>
+                        <CourseStats editable />
+                    </section>
+                    <BadgesCard v-if="rewards()" />
+                </div>
                 </div>
             <RangeDialog v-if="measuring" :template="{ key: 'C', parts: [] }" :parts="[]" @close="measuring = false" />
             <ChangeRange v-if="changing" :range="range" @close="changing = false" @save="changeRange" />
@@ -473,10 +437,6 @@ export const VoiceView = {
             return at ? t('voice.measuredOn', { date: formatDate(at) }) : '';
         },
         type: () => voiceType(learning.progress.range),
-        xp: () => learning.progress.xp?.total ?? 0,
-        level() {
-            return levelFor(this.xp);
-        },
         tiles() {
             const r = this.range;
             return [
@@ -486,21 +446,7 @@ export const VoiceView = {
                 { label: t('voice.span'), value: spanWords(r.high - r.low) }, // plain words, never "semitones" (the UX review)
             ];
         },
-        shownBadges() {
-            return this.group === 'all' ? BADGES : BADGES.filter((b) => b.group === this.group);
-        },
-        earnedShown() {
-            return this.shownBadges.filter((b) => this.earned(b));
-        },
-        /** Still to earn: the nearest first (most of the way there). */
-        toEarn() {
-            const left = this.shownBadges.filter((b) => !this.earned(b));
-            const share = (b) => (b.goal ? this.goalOf(b)[0] / this.goalOf(b)[1] : 0);
-            return left.sort((a, b) => share(b) - share(a));
-        },
         signedIn: () => !!account.me,
-        earnedCount: () => BADGES.filter((b) => learning.progress.badges?.[b.id]).length,
-        byGroup: () => Object.fromEntries(GROUPS.map((group) => [group, BADGES.filter((b) => b.group === group)])),
         /** The way you lean, from the recent takes: said only past 5 cents. */
         /** "Up from 61% to 74% across your takes": only for a change that's large and well counted. */
         pitchChange() {
@@ -559,10 +505,6 @@ export const VoiceView = {
             }
         },
         name: (midi) => midiName(midi),
-        goalOf(badge) {
-            const [have, need] = badge.goal(learning.progress);
-            return [Math.min(have, need), need];
-        },
         /** Low, comfortable and high, one after another on the audio clock. */
         hearRange() {
             const r = this.range;
@@ -575,9 +517,6 @@ export const VoiceView = {
         },
         hear(midi) {
             hearNotes([{ beat: 0, length: 1, pitch: midi }], { tempo: 90 });
-        },
-        earned(badge) {
-            return learning.progress.badges?.[badge.id] ?? null;
         },
         what(score) {
             return score.lesson ? t('voice.history.aLesson') : this.titles[score.templateId] ?? t('voice.history.aSong');

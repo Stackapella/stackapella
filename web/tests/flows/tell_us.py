@@ -4,7 +4,6 @@ feedback2 switch on, against the mock, each failure forced:
   us on Something's broken with the song and the error's code going along, sent as moment `error`, and Done goes back;
 - Be the voice's failed send (voices.share refused): under "That didn't send", Tell us what happened opens Contact us
   the same way, with `upload_failed`, and Done goes back to Sing.
-Run in both skins (FLOW_SKINS=game,serious).
 """
 import json
 import sys

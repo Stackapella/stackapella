@@ -101,7 +101,7 @@ def journey(f):
     body = last_sent(f)
     assert body["reply"] is False and body["category"] == "bug" and body["moment"] == "help", body
     ctx = body["context"]
-    assert ctx["page"] == "/settings/reminders" and "device" not in ctx and "browser" not in ctx and ctx["skin"] in ("game", "serious") and ctx["language"], ctx
+    assert ctx["page"] == "/settings/reminders" and "device" not in ctx and "browser" not in ctx and "skin" not in ctx and ctx["language"], ctx
     assert t(f, "contact.sentDone") in f.js("document.querySelector('[data-contact-sent]').innerText"), "Don't reply to me: no address in the thanks"
     f.run("document.querySelector('[data-contact-done]').click()")
     f.wait("location.pathname === '/settings/reminders'", what="Done to from")

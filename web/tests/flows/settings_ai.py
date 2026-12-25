@@ -2,7 +2,7 @@
 for everyone who saw it, while every flow opened Settings with the section hidden). The section shows only with a row in
 it (settings.js aiShown): a saved voice, Lend your voice, or AI as a choice (aiOptional). Each is opened here, and each
 time the section is drawn with its heading and that row, the side nav has its stop, and nothing on the page fails; with
-none of them, neither the section nor its stop. Both skins (FLOW_SKINS=game,serious), phone and desktop.
+none of them, neither the section nor its stop. Phone and desktop.
 """
 import sys
 from pathlib import Path

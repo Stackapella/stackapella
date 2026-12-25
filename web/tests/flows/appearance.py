@@ -28,11 +28,8 @@ FIRST_PAINT = "new MutationObserver((_, o) => { if (document.body) { window.__fi
 BAR = {"stage-dark": "#000000", "graphite-dark": "#151617", "warm-light": "#faf5ee"}  # theme-boot.js COLOURS
 
 
-def unchosen(f, device):
-    """The theme with no light or dark chosen, on a device set to `device`: calm's dark is Graphite since 2026-11-23 (Hillel),
-    game mode's stays Stage."""
-    if f.skin == "game":
-        return "stage-dark"
+def unchosen(device):
+    """The theme with no light or dark chosen, on a device set to `device`: dark is Graphite since 2026-11-23 (Hillel)."""
     return "graphite-dark" if device == "dark" else "warm-light"
 
 
@@ -52,27 +49,22 @@ def theme_card(f, family, scope="[role=dialog]"):
 
 def journey(f):
     f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
-    # A fresh start, dark and Stage, in this run's own skin, then the page loaded again so the page and the app's
-    # appearance store agree. Removing the whole record (as this did) also dropped the harness's "serious", so a serious
-    # run's first choice could save under game mode's defaults and the theme never turned warm-light, depending on
-    # whether the store had caught up: the flake in other agents' gates (2026-11-10).
-    f.run(f"localStorage.setItem('stackapella.appearance', JSON.stringify({{ skin: '{f.skin}', at: Date.now() }}));")
+    f.run("localStorage.removeItem('stackapella.appearance');")
     f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
-    assert f.js("document.documentElement.dataset.skin") == f.skin, f"the run's skin kept: {f.js('document.documentElement.dataset.skin')}"
     device = os.environ.get("FLOW_SCHEME", "dark")
-    assert theme(f) == unchosen(f, device), f"until a choice, {unchosen(f, device)} on a {device} device: {theme(f)}"
+    assert theme(f) == unchosen(device), f"until a choice, {unchosen(device)} on a {device} device: {theme(f)}"
     # The device's light and dark, each from the first paint with no flash, the browser bar's colour (Safari's too) with it.
     first = f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FIRST_PAINT})["identifier"]
     for other in ("light", "dark"):
         f.scheme(other)
         f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
-        want = unchosen(f, other)
+        want = unchosen(other)
         assert f.js("window.__firstPaint") == [want, BAR[want]], f"a {other} device, nothing chosen: {f.js('window.__firstPaint')}, not {want}"
         f.shot(f"unchosen-{other}")
     f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": first})
     f.scheme(device)
     f.go("/?api=mock&as=signedOut", "document.querySelector('#app header')")
-    assert theme(f) == unchosen(f, device), theme(f)
+    assert theme(f) == unchosen(device), theme(f)
     f.wait("document.querySelector('#app header button[aria-haspopup=dialog]')", what="the Theme button")
     f.wait("document.querySelector('#app header button[aria-haspopup=dialog]')", what="the Theme button"); f.run("document.querySelector('#app header button[aria-haspopup=dialog]').click()")
     f.wait(PANEL, what="the panel")
@@ -92,7 +84,7 @@ def journey(f):
     f.run("window.stackapellaTheme.choose({ mode: 'light', colour: 'plum' });")
     assert theme(f) == "warm-light", f"plum light shows as Warm: {theme(f)}"
     f.run("window.stackapellaTheme.choose({ mode: 'dark', colour: 'plum' });")
-    mine = "stage-dark" if f.skin == "game" else "graphite-dark"
+    mine = "graphite-dark"
     assert theme(f) == mine, f"plum dark shows as the mode's own ({mine}): {theme(f)}"
     f.run("window.stackapellaTheme.choose({ mode: 'light', colour: 'graphite' });")
     theme_card(f, "stage")  # back to the panel's own choosing: Stage, in light
@@ -100,8 +92,7 @@ def journey(f):
     # Auto: the headless browser's scheme.
     scheme = f.js("matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'")
     radio(f, t(f, "appearance.mode.auto"))
-    # (Kept as the light or dark of the skin showing: game mode has its own.)
-    f.wait(f"(c => (c.skin === 'serious' ? c.mode : c.gameMode))(JSON.parse(localStorage.getItem('stackapella.appearance'))) === 'system' && document.documentElement.dataset.theme === 'stage-{scheme}'", what="matching the device: " + str(f.js("localStorage.getItem('stackapella.appearance') + ' ' + document.documentElement.dataset.theme")))
+    f.wait(f"JSON.parse(localStorage.getItem('stackapella.appearance')).mode === 'system' && document.documentElement.dataset.theme === 'stage-{scheme}'", what="matching the device: " + str(f.js("localStorage.getItem('stackapella.appearance') + ' ' + document.documentElement.dataset.theme")))
     radio(f, t(f, "appearance.mode.dark"))
     f.wait("document.documentElement.dataset.theme === 'stage-dark'", what="Stage dark")
     f.shot("panel-stage-dark")
@@ -152,31 +143,6 @@ def journey(f):
     f.go("/", "document.querySelector('#app header')")
     assert theme(f) == "midnight-dark", theme(f)
     f.run("localStorage.removeItem('stackapella.appearance'); window.stackapellaTheme.apply();")
-
-    # Signed in, Game mode flipped off and on again within a second (journey_qa's settings stage):
-    # the account keeps the last choice, so the next load is still game mode. Game runs only: a
-    # serious run's harness writes serious as a fresh choice on every load, and the newest choice wins.
-    if f.skin != "game":
-        return
-    f.go("/settings?api=mock&as=member&scenario=", "document.querySelector('[data-game-mode]')")
-    f.run("const a = await import('/js/stores/appearance.js'); await a.setSkin('game');")
-    f.run("document.querySelector('[data-game-toggle]').click()")
-    f.wait("document.documentElement.dataset.skin === 'serious'", what="serious, at the first tap")
-    f.js("new Promise((r) => setTimeout(r, 1000))")
-    f.run("document.querySelector('[data-game-toggle]').click()")
-    f.wait("document.documentElement.dataset.skin === 'game'", what="game again, at the second")
-    # Away at once, before the second save can reach the account (the arranger's run): the next
-    # load sends it then, rather than take the account's older serious.
-    f.go("/?api=mock&as=member&scenario=", "document.querySelector('#app header')")
-    f.js("new Promise((r) => setTimeout(r, 2500))")
-    assert f.js("document.documentElement.dataset.skin") == "game", "game mode after leaving at once"
-    assert f.js("JSON.parse(sessionStorage.getItem('stackapella.mockAppearance') || '{}').skin") == "game", "and the account has it now"
-    f.go("/settings?api=mock&as=member&scenario=", "document.querySelector('[data-game-mode]')")
-    assert f.js("document.documentElement.dataset.skin") == "game", "game mode, once both saves are in"
-    f.go("/?api=mock&as=member&scenario=", "document.querySelector('#app header')")
-    f.js("new Promise((r) => setTimeout(r, 1500))")
-    assert f.js("document.documentElement.dataset.skin") == "game", "still game mode on the next load"
-    f.run("localStorage.removeItem('stackapella.appearance'); sessionStorage.removeItem('stackapella.mockAppearance'); window.stackapellaTheme.apply();")
 
 
 if __name__ == "__main__":

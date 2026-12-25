@@ -66,6 +66,8 @@ export const SongPartEnd = {
         if (this.song?.next && account.me) count('ys_next_shown:end'); // a guest's end offers the account instead
         if (this.song?.next && account.me?.emailVerified) this.readEmail();
         this.$nextTick(() => (this.song ? this.$refs.end?.focus() : this.$refs.none?.focus({ preventScroll: true })));
+        // The part that finished the song (docs/one-look-ux.md, section 3): confetti, once, and never for a skip.
+        if (this.just && this.song?.sung.length === PARTS.length && this.song.sung.includes(this.just)) import('../celebrate.js').then((m) => !this.gone && m.celebrate(3), (error) => console.info('No celebration', error?.message ?? error));
     },
     watch: {
         pathOffered(on) {

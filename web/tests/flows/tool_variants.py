@@ -1,7 +1,7 @@
 """The free tools' variant presets (docs/seo-growth-plan.md, item 3), on web/tests/tool-variants-demo.html: the ukulele and
 violin tuners open on that instrument, the voice tuner on Voice, /tools/tanpura's drone in tanpura mode, and the A432 page's
 forks with A432 chosen and its set on the shelf. A preset is for the visit: the person's saved settings stay as they were,
-and a setting they change is saved as theirs. Both skins (FLOW_SKINS=game,serious)."""
+and a setting they change is saved as theirs."""
 import json
 import sys
 import urllib.parse

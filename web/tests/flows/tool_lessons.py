@@ -2,7 +2,7 @@
 leads to a lesson a searcher can open: signed out, on a device that has never run the app, it opens at its first step,
 never the free-account ask (a guest gets each course's first lesson: courses.js guestLesson) or a locked unit. The
 targets are read from the tools' words (lang/en/site.php, each tool's `lesson.to`), so a new or changed line is checked
-as it lands. Both skins (FLOW_SKINS=game,serious)."""
+as it lands."""
 import json
 import re
 import sys

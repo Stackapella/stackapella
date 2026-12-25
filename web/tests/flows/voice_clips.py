@@ -67,7 +67,6 @@ def step(f, files, named=(LINE, SUNG), listed=True):
         learning.progress = {{ ...emptyProgress(), startedAt: Date.now() - 9 * 86400000, home: 57, range: {{ low: 50, high: 67 }}, lessons: Object.fromEntries(all.slice(0, at).map((l) => [l.id, {{ stars: 2, bestPercent: 80, at: Date.now() - 86400000 }}])) }};
         sessionStorage.removeItem('stackapella.lesson.{LESSON}'); navigate('/learn/{LESSON}');""")
     f.wait(f"location.pathname === '/learn/{LESSON}' && document.querySelector('[data-step-line]') && document.querySelector('[data-go-on]')", what="the lesson's first step")
-    f.wait("!document.querySelector('[data-game-title]')", timeout=12, what="the title card gone")
     f.run("await new Promise((r) => setTimeout(r, 600)); window.scrollTo(0, 0)")
 
 

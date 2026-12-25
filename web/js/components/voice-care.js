@@ -3,7 +3,6 @@
 // Never during a take, never a dialog, never in the way of Continue; the cool-down one tap away.
 
 import { navigate } from '../router.js';
-import { sk } from '../skin.js';
 import { pastFirstWeek } from '../first-week.js';
 import { learning } from '../stores/learning.js';
 import { markShown, noteDue } from '../voice-day.js';
@@ -18,10 +17,10 @@ export function inFirstWeek(now = Date.now()) {
 
 export const VoiceCareLine = {
     data: () => ({ minutes: null }),
-    setup: () => ({ navigate, sk }),
+    setup: () => ({ navigate }),
     template: `
         <p v-if="minutes" class="text-sm text-muted" role="status" data-voice-care :data-minutes="minutes">
-            {{ minutes >= 40 ? sk('voiceCare.forty', 'voiceCare.fortyGame', { minutes }) : sk('voiceCare.twenty', 'voiceCare.twentyGame', { minutes }) }}
+            {{ minutes >= 40 ? t('voiceCare.forty', { minutes }) : t('voiceCare.twenty', { minutes }) }}
             <a href="/cooldown" class="link" data-voice-care-cooldown @click.prevent="navigate('/cooldown')">{{ t('voiceCare.coolDown') }}</a>
         </p>`,
     mounted() {

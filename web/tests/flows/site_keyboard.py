@@ -49,9 +49,7 @@ def look_menu(f):
     f.wait("document.documentElement.dataset.theme.endsWith('-light')", timeout=5, what="Light")
     assert f.js("document.querySelector('header.s-top [data-look-menu]').open"), "a look keeps it open"
     assert f.js("document.querySelector('header.s-top [data-look-mode=light]').getAttribute('aria-pressed')") == "true", "Light says it's picked"
-    phone = f.js("innerWidth < 900")
-    game_row = f.js("getComputedStyle(document.querySelector('header.s-top .s-look-game')).display") != "none"
-    assert game_row == phone, f"Game mode is in the menu on a phone only: {game_row}"
+    assert f.js("!document.querySelector('[data-game-toggle], .s-look-game')"), "a switch between two looks in the menu"
     f.shot("look-open")
     f.press("Escape")
     f.wait("!document.querySelector('header.s-top [data-look-menu]').open", timeout=5, what="Escape closes it")

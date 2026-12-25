@@ -47,49 +47,41 @@ def problems(text):
     return found
 
 
-# Game words in the app's own words (the serious skin's leak, 2026-11-11: a guest's Home said "Your 3 stars from this
-# course so far" in serious mode, from the course wall). A key whose English names stars, XP, combos or streaks is a game
-# word: a line of the app that says one must choose by skin on that line (game(), sk(...)), or live in js/game/ or
-# js/admin/. The lines below are what was there when the check began: each is either inside a game-only block (a parent
-# v-if="game()", a game-only screen), each saying why (the audit, 2026-11-11, fixed the leaks). Only shrink it; a new
-# line guards itself (game() or sk() on the line).
+# Reward words in the app's own words. A key whose English names stars, XP or a streak is one: a line of the app that says it must ask
+# rewards() on that line (Settings > Stars and badges; js/stores/appearance.js), or live in js/game/ or js/admin/, so nobody who turned
+# them off is told about a star. The lines below are inside a block that asks already, each saying which.
+# And no public word names the look that went on 2026-12-24 (docs/one-look-plan.md): GONE.
 LOCALE = CSS.parents[1] / "locales" / "en.json"
 JS = CSS.parents[1] / "js"
+GONE = re.compile(r"\bgame mode\b|\bserious mode\b|\barcade\b|\bhigh scores?\b|\bstage (?:clear|select)\b|\bboss\b", re.I)
+GONE_ALLOWED = {"newHere.retired"}  # the one line that says it went
 GAME_WORD = re.compile(r"\bstars?\b|★|\bXP\b|\bcombos?\b|\bstreaks?\b", re.I)
 WORDS_ALLOWED = {
-    "components/appearance.js: appearance.gameMode.onHint": "the Game mode switch's own hint names what game mode adds",
-    "components/boss.js: boss.xp": "the boss round's end, drawn only with the boss switch on (game mode)",
-    "components/home.js: course.xp": "inside LevelBar's v-if=\"game()\"",
-    "components/home.js: course.xpLabel": "inside v-if=\"game()\" (LevelBar, the course stats)",
-    "components/home.js: results.levelXp": "inside the course stats' v-if=\"game()\"",
-    "components/home.js: home.lead.welcomeLast": "the WELCOME table: serious picks its *Serious twin",
-    "components/home.js: home.lead.welcomeYesterday": "the WELCOME table: serious picks its *Serious twin",
-    "components/results.js: results.levelLabel": "inside the end screen's v-if=\"game()\" level",
-    "components/results.js: results.levelXp": "inside the end screen's v-if=\"game()\" level",
-    "components/lesson-complete.js: results.levelLabel": "inside the end screen's v-if=\"game()\" level",
-    "components/lesson-complete.js: results.levelXp": "inside the end screen's v-if=\"game()\" level",
-    "components/session-wrap.js: wrap.week.keepStars": "keepLine's game branch (serious says lessons)",
-    "results.js: results.end.one": "endLine's words, shown only under v-if=\"game()\" (components/results.js)",
-    "results.js: results.end.two": "endLine's words, shown only under v-if=\"game()\"",
-    "results.js: results.end.three": "endLine's words, shown only under v-if=\"game()\"",
-    "results.js: results.end.up": "endLine's words, shown only under v-if=\"game()\"",
-    "results.js: results.end.upToThree": "endLine's words, shown only under v-if=\"game()\"",
-    "views/course.js: course.hub.toLevel": "inside the course page's v-if=\"game()\" level",
-    "views/course.js: course.xpLabel": "inside the course page's v-if=\"game()\" level",
-    "views/course.js: results.levelXp": "inside the course page's v-if=\"game()\" level",
-    "components/share.js: kite.end.stars": "a flight's share, the game's own in both skins (as views/kite.js)",
-    "components/share.js: kite.share.anyone": "a flight's share, the game's own in both skins (as views/kite.js)",
-    "components/flight-stars.js: kite.praise.stars": "a flight's end, the game's own in both skins (as views/kite.js)",
-    "components/flight-stars.js: kite.praise.of": "a flight's end, the game's own in both skins (as views/kite.js)",
-    "components/flight-stars.js: kite.praise.said": "a flight's end, the game's own in both skins (as views/kite.js)",
-    "views/kite.js: kite.fact.best": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
-    "views/kite.js: kite.fact.bestShort": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
-    "components/flight-picker.js: kite.fact.bestRings": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
-    "views/kite.js: kite.end.stars": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
-    "views/kite.js: kite.with.stars": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
-    "views/kite.js: kite.share.text": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
-    "views/kite.js: kite.paper.locked": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
-    "views/kite.js: kite.end.share": "the flight game is a game in both skins (docs/design-rules.md, Fly the Song's exception; Hillel, 2026-12-21)",
+    "components/home.js: results.levelLabel": "LevelBar, drawn only by CourseStats' v-if=\"rewards()\"",
+    "components/home.js: results.levelXp": "LevelBar, drawn only by CourseStats' v-if=\"rewards()\"",
+    "components/lesson-complete.js: results.xp": "rowMeasure's `earned`, empty without rewards()",
+    "components/lesson-complete.js: results.dayStreak": "rowMeasure's `earned`, empty without rewards()",
+    "components/results.js: results.xp": "LessonEnd's `earned`, shown only under v-if=\"rewards()\"",
+    "components/results.js: results.dayStreak": "LessonEnd's `earned`, shown only under v-if=\"rewards()\"",
+    "components/results.js: course.starsLabel": "StarDiscs, whose own template asks rewards()",
+    "components/new-here.js: newHere.line": "newHereDue asks rewards()",
+    "components/new-here.js: newHere.lineStars": "newHereDue asks rewards()",
+    "components/new-here.js: newHere.retired": "says that stars, XP and badges are kept, once, on or off",
+    "views/settings.js: settings.rewards.title": "the switch itself",
+    "views/settings.js: settings.rewards.hint": "the switch's own help",
+    "components/share.js: kite.end.stars": "a flight's share, the game's own (as views/kite.js)",
+    "components/share.js: kite.share.anyone": "a flight's share, the game's own (as views/kite.js)",
+    "components/flight-stars.js: kite.praise.stars": "a flight's end, the game's own (as views/kite.js)",
+    "components/flight-stars.js: kite.praise.of": "a flight's end, the game's own (as views/kite.js)",
+    "components/flight-stars.js: kite.praise.said": "a flight's end, the game's own (as views/kite.js)",
+    "views/kite.js: kite.fact.best": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "views/kite.js: kite.fact.bestShort": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "components/flight-picker.js: kite.fact.bestRings": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "views/kite.js: kite.end.stars": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "views/kite.js: kite.with.stars": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "views/kite.js: kite.share.text": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "views/kite.js: kite.paper.locked": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "views/kite.js: kite.end.share": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
 }
 
 
@@ -102,18 +94,19 @@ def _strings(node, path=""):
 
 
 def words(locale_text, js_files):
-    """A game word said in the app on a line that doesn't choose by skin (both skins would show it)."""
-    keys = {k for k, s in _strings(json.loads(locale_text)) if GAME_WORD.search(s) and not k.startswith(("admin.", "game.", "badges."))}
-    found = []
+    """A reward word said on a line that doesn't ask rewards(), and any public word that names the arcade look."""
+    said = dict(_strings(json.loads(locale_text)))
+    keys = {k for k, s in said.items() if GAME_WORD.search(s) and not k.startswith(("admin.", "game.", "badges."))}
+    found = [f"en.json: {k} names the arcade look: {s[:60]!r}" for k, s in said.items() if GONE.search(s) and k not in GONE_ALLOWED and not k.startswith(("admin.", "styleguide", "game."))]
     for name, text in js_files:
         if name.startswith(("admin/", "game/")):
             continue
         for number, line in enumerate(text.splitlines(), 1):
-            if "game()" in line or "sk(" in line:
+            if "rewards()" in line:
                 continue
             for key in re.findall(r"""\b(?:t|tk)\(['"]([\w.]+)['"]""", line):
                 if key in keys and f"{name}: {key}" not in WORDS_ALLOWED:
-                    found.append(f"js/{name}:{number}: {key} names a game word in both skins: use sk() or game()")
+                    found.append(f"js/{name}:{number}: {key} names a reward: ask rewards() on that line")
     return found
 
 

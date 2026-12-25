@@ -1,7 +1,7 @@
 // /tools/embed (server/resources/views/site/tools-embed.blade.php): pick a tool and its look, see it live, copy one
 // line. The page's data (data-embed-maker-data) gives the embed's base address, the tools that may be embedded (and
 // which listen), the themes and the words; this fills the preview and the code from the picks. The code is plain HTML:
-// an iframe with the tool's own address, the look in its link (?theme=, ?skin=game), allow="microphone" only for a tool
+// an iframe with the tool's own address, the look in its link (?theme=), allow="microphone" only for a tool
 // that listens, and lazy loading.
 
 const root = document.querySelector('[data-embed-maker]');
@@ -13,7 +13,6 @@ if (root && data) {
     const $ = (sel) => root.querySelector(sel);
     const pickTool = $('[data-embed-tool]');
     const pickTheme = $('[data-embed-theme]');
-    const pickGame = $('[data-embed-game]');
     const preview = $('[data-embed-preview]');
     const code = $('[data-embed-code]');
     const copy = $('[data-embed-copy]');
@@ -26,7 +25,6 @@ if (root && data) {
         const tool = tools[pickTool.value] ?? data.tools[0];
         const params = new URLSearchParams();
         if (pickTheme.value) params.set('theme', pickTheme.value);
-        if (pickGame.checked) params.set('skin', 'game');
         const query = params.toString();
         const path = `${tool.slug}${query ? `?${query}` : ''}`;
         const src = `${data.base}${path}`;
@@ -39,7 +37,7 @@ if (root && data) {
         $('[data-embed-mic]').hidden = !tool.listens;
     }
 
-    for (const input of [pickTool, pickTheme, pickGame]) input.addEventListener('change', update);
+    for (const input of [pickTool, pickTheme]) input.addEventListener('change', update);
     copy.addEventListener('click', async () => {
         code.select();
         try {

@@ -72,10 +72,9 @@ function watch(roots, from, frame = null) {
     };
 }
 
-// A readout in both skins' words (the page shows the one for the visitor's skin).
-function say(el, serious, game = serious) {
-    el.querySelector('.s-skin-s').textContent = serious;
-    el.querySelector('.s-skin-g').textContent = game;
+// A readout's words.
+function say(el, words) {
+    el.textContent = words;
 }
 
 // Separate sung notes, each its own voice so a repeated note is heard again: [{ at, length, f }]
@@ -219,7 +218,7 @@ function showRate() {
     run.style.setProperty('--split', split.toFixed(2));
     rateOut.textContent = rateOut.dataset.say.replace(':n', rate.value);
     const two = split >= 0.5;
-    say(streams, two ? streams.dataset.two : streams.dataset.one, two ? streams.dataset.twoGame : streams.dataset.oneGame);
+    say(streams, two ? streams.dataset.two : streams.dataset.one);
 }
 function playRun() {
     const each = 1 / Number(rate.value);
@@ -313,7 +312,7 @@ function showMelt() {
     const one = Math.abs(cents) <= 3;
     melt.toggleAttribute('data-merged', one);
     meltArt.toggleAttribute('data-merged', one);
-    say(melted, one ? melted.dataset.one : melted.dataset.two, one ? melted.dataset.oneGame : melted.dataset.twoGame);
+    say(melted, one ? melted.dataset.one : melted.dataset.two);
     upper?.tune(cents, 0.08);
     drawMelt(performance.now() / 1000);
 }
@@ -379,7 +378,7 @@ countPlay.addEventListener('click', () => start(countPlay, () => {
             off();
             const n = String(session.caught.size);
             const total = String(session.times.length);
-            say(caught, caught.dataset.say.replace(':n', n).replace(':total', total), caught.dataset.sayGame.replace(':n', n).replace(':total', total));
+            say(caught, caught.dataset.say.replace(':n', n).replace(':total', total));
             entries.forEach((entry) => entry.setAttribute('data-in', ''));
             countHead.style.transform = '';
             real.setAttribute('data-shown', '');
@@ -444,7 +443,7 @@ function showSeek() {
     const n = clashes(d);
     fit.hidden = !known;
     seek.toggleAttribute('data-fits', known && n === 0);
-    if (known) say(fit, n === 0 ? fit.dataset.smooth : (n === 1 ? fit.dataset.one : fit.dataset.many.replace(':n', String(n))), n === 0 ? fit.dataset.smoothGame : fit.dataset.rubGame.replace(':n', String(n)));
+    if (known) say(fit, n === 0 ? fit.dataset.smooth : (n === 1 ? fit.dataset.one : fit.dataset.many.replace(':n', String(n))));
 }
 delay.addEventListener('input', showSeek);
 seekPlay.addEventListener('click', () => start(seekPlay, () => {

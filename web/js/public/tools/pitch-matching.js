@@ -35,7 +35,7 @@ import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
 import { audio, hz, voice } from '../voices.js';
 import { judge, LEVELS, NOTE_SECONDS, pickNote, ROUND, SILENT_SECONDS, steadiness, VOICES } from './pitch-matching-rounds.js';
-import { arcade, partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
+import { partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
 
 /** The files the tool loads only when the mic opens: its page keeps them, so it works offline before a first Start. */
 export const WARM = [...TRACKER_FILES, ...SHARE_FILES];
@@ -351,7 +351,7 @@ export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson 
                 words: {
                     title: w('cardTitle'), score: fill(w('cardScore'), { n, total: ROUND }), line: w('cardLine'),
                     sub: gap() ? fill(w('levelWait'), { n: settings.level + 1, gap: gap() }) : fill(w('levelNoWait'), { n: settings.level + 1 }),
-                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'), arcade: arcade(),
+                    challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'),
                 },
                 marks: results.map((r) => RIGHT.has(r)),
                 color: partInk(3),

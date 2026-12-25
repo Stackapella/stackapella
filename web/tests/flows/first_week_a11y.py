@@ -11,9 +11,9 @@ running more than once). And Escape closes a sheet (2.1.2), Sing's Paused blink 
 motion, and more of the path: sign-up's Check your email, Home's Today line, a song's sheet, Sing's coach,
 and the site's landing when SITE is given (the server's own site, as journey_landing):
 
-    SITE=http://127.0.0.1:8791 FLOW_SKINS=game,serious tool/flows.sh first_week_a11y
+    SITE=http://127.0.0.1:8791 tool/flows.sh first_week_a11y
 
-    FLOW_SKINS=game,serious PORT=8362 tool/flows.sh first_week_a11y
+    PORT=8362 tool/flows.sh first_week_a11y
     A11Y_THEMES=stage-dark,warm-light ...   # some of the themes
 """
 import json
@@ -276,7 +276,7 @@ def journey(f):
         f.wait_text(t(f, "sing.chooser.title"))
         f.run("document.querySelector('[data-way=parts]').click()")
         time.sleep(0.8)
-        f.run("document.querySelector('main .card-interactive, main [data-game-select] [data-slot]')?.click()")
+        f.run("document.querySelector('main .card-interactive')?.click()")
         f.wait("document.querySelector('[data-coach]')", what="Sing's coach")
     visit("sing-coach", f"/p/{song}/sing?api=mock&scenario=&as=signedOut", "document.querySelector('h1')", coach)
     try:

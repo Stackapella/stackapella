@@ -1,15 +1,15 @@
 // The course map (docs/vocal-coaching-plan.md, "The course map"; Hillel's 62.png, then 98.png): the
 // units as collapsible cards, the one you're in open. Each has its eyebrow in the unit's colour, its
-// title, its bar the card's width with its count beside it, and its path of lessons as glass gems in
-// the unit's colour (done ticked, the one now with a play ring in your accent, the rest hollow, the
-// challenge a star), and the picked lesson's card (its number, title, line, minutes and exercises,
+// title, its bar the card's width with its count beside it, and its path of lessons as bubbles in
+// the unit's colour (done ticked, the one now with a play ring in your accent, the rest hollow; a sung one's stars
+// under its name while stars and badges are on), and the picked lesson's card (its number, title, line, minutes and exercises,
 // and Start lesson, Sing it again or why it's locked), the one you're on at first. A unit still
-// closed says how many stars open it. The library and Sing are never behind it. Past a singer's first week, a unit's
-// boss (docs/boss-round-plan.md) is one row under its path: Boss in game mode, an optional Unit review in serious.
+// closed says what opens it. The library and Sing are never behind it. Past a singer's first week, a unit's
+// boss (docs/boss-round-plan.md) is one row under its path: an optional Unit review.
 
 import { localized, t } from '../i18n.js';
 import { navigate } from '../router.js';
-import { maxStars, nextLesson, starsIn, starsToOpen, unitOpen } from '../course.js';
+import { nextLesson, starsIn, starsToOpen, unitOpen } from '../course.js';
 import { skippedUnit } from '../already-sing.js';
 import { lessonMinutes } from '../results.js';
 import { account } from '../stores/account.js';
@@ -18,22 +18,18 @@ import { CourseWall } from './course-wall.js';
 import { PART_COLORS } from '../theme.js';
 import { Icon } from './icon.js';
 import { guestOpen, lessonAccess, nextInCourse, openView } from '../courses.js';
-import { lazyComponent } from '../game/modules.js';
-
-const StageMap = lazyComponent('stageMap', 'StageMap'); // game mode's only: loaded with game mode
-import { effect } from '../game/effects.js';
 import { BOSS_PASS, bossBeaten, bossOpen, bossResult, bossShown } from '../boss.js';
 import { formatNumber } from '../i18n.js';
-import { game } from '../skin.js';
+import { rewards } from '../stores/appearance.js';
 import { Eyebrow } from './lesson-ui.js';
 
 export const CourseMap = {
-    components: { CourseWall, Icon, StageMap, Eyebrow },
+    components: { CourseWall, Icon, Eyebrow },
     // A Plus course's data (js/courses.js); the free course when none.
     // focusUnit: a song course's part, picked on the song page. upNext: the lesson the page's Up next already starts.
     props: { course: { type: Object, default: null }, focusUnit: { type: String, default: null }, upNext: { type: String, default: null } },
     data: () => ({ expanded: null, picked: {} }),
-    setup: () => ({ learning, localized, lessonMinutes, effect, game, formatNumber, BOSS_PASS }),
+    setup: () => ({ learning, localized, lessonMinutes, rewards, formatNumber, BOSS_PASS }),
     template: `
         <ol v-if="units.length" class="space-y-4" data-course-map>
             <li v-for="(unit, u) in units" :key="unit.id" class="card overflow-hidden" :data-unit="unit.id">
@@ -53,23 +49,22 @@ export const CourseMap = {
                     </span>
                     <span class="mt-3 flex items-center gap-3">
                         <span class="block h-1.5 flex-1 overflow-hidden rounded-full bg-raised"><span class="block h-full rounded-full bg-accent" :style="{ width: barShare(u) * 100 + '%' }"></span></span>
-                        <span class="shrink-0 tabular-nums text-xs text-muted">{{ game() ? (open(u) ? t('course.mapLessonsStars', { done: lessonsDone(unit), total: unit.lessons.length, stars: starsIn(unit), max: maxStars(unit) }) : t('course.mapToOpen', { stars: starsIn(units[u - 1]), need: starsToOpen(units[u - 1]), number: u })) : open(u) ? t('course.mapLessons', { done: lessonsDone(unit), total: unit.lessons.length }) : t('course.mapOpensAfter', { number: u }) }}</span>
+                        <span class="shrink-0 tabular-nums text-xs text-muted">{{ open(u) ? t('course.mapLessons', { done: lessonsDone(unit), total: unit.lessons.length }) : t('course.mapOpensAfter', { number: u }) }}</span>
                     </span>
                 </button>
                 <div v-if="isOpen(u)" class="border-t border-edge px-5 pb-5 pt-6">
-                    <!-- Game mode's stage select (docs/game-elements-plan.md): the open unit as a map -->
-                    <StageMap v-if="effect('stages')" :nodes="mapNodes(u, unit)" :colour="colorOf(unit)" @pick="(id) => pick(u, id)" />
                     <!-- More than five lessons (a song course's seven): on a phone the path scrolls sideways, each lesson a column wide
                          enough for its name, instead of squeezing the bubbles over each other (the finish-line audit, 2026-11-13). -->
-                    <ol v-else class="flex items-start" :class="unit.lessons.length > 5 ? 'max-md:-mx-5 max-md:snap-x max-md:overflow-x-auto max-md:px-5 max-md:pb-1 max-md:[scrollbar-width:none]' : ''" :aria-label="t('home.lead.path')" :data-lesson-path="u">
+                    <ol class="flex items-start" :class="unit.lessons.length > 5 ? 'max-md:-mx-5 max-md:snap-x max-md:overflow-x-auto max-md:px-5 max-md:pb-1 max-md:[scrollbar-width:none]' : ''" :aria-label="t('home.lead.path')" :data-lesson-path="u">
                         <li v-for="(lesson, i) in unit.lessons" :key="lesson.id" class="relative flex min-w-0 flex-1 flex-col items-center gap-2 text-center" :class="unit.lessons.length > 5 ? 'max-md:w-20 max-md:flex-none max-md:snap-center' : ''" :data-path-lesson="lesson.id">
                             <span v-if="i > 0" class="absolute end-1/2 top-7 h-0.5 w-full -translate-y-1/2" :style="{ background: stars(unit.lessons[i - 1]) ? colorOf(unit) : 'var(--color-line)' }" aria-hidden="true"></span>
                             <button type="button" class="relative z-[1] grid size-14 place-items-center transition disabled:cursor-not-allowed" :class="[nodeClass(unit, lesson), pickedId(u) === lesson.id ? pickedClass(lesson) : '']" :style="nodeStyle(unit, lesson)" :disabled="locked(u, unit, lesson)"
-                                :aria-label="game() ? t('course.lessonLabel', { title: localized(lesson.title), stars: stars(lesson) }) : stars(lesson) ? t('course.lessonDone', { title: localized(lesson.title) }) : localized(lesson.title)" :aria-current="lesson.id === current ? 'step' : null" :aria-pressed="pickedId(u) === lesson.id ? 'true' : 'false'" :data-node="stars(lesson) ? 'done' : lesson.id === current ? 'now' : locked(u, unit, lesson) ? 'locked' : lesson.challenge ? 'challenge' : 'next'" @click="pick(u, lesson.id)">
-                                <Icon :name="stars(lesson) ? 'check' : lesson.id === current ? 'play' : lesson.challenge && game() ? 'starFilled' : 'note'" :size="20" :class="lesson.challenge && !stars(lesson) && lesson.id !== current && game() ? '-rotate-45' : ''" />
+                                :aria-label="stars(lesson) ? (rewards() ? t('course.lessonDoneStars', { title: localized(lesson.title), stars: stars(lesson) }) : t('course.lessonDone', { title: localized(lesson.title), stars: stars(lesson) })) : localized(lesson.title)" :aria-current="lesson.id === current ? 'step' : null" :aria-pressed="pickedId(u) === lesson.id ? 'true' : 'false'" :data-node="stars(lesson) ? 'done' : lesson.id === current ? 'now' : locked(u, unit, lesson) ? 'locked' : lesson.challenge ? 'challenge' : 'next'" @click="pick(u, lesson.id)">
+                                <Icon :name="stars(lesson) ? 'check' : lesson.id === current ? 'play' : 'note'" :size="20" />
                             </button>
-                            <span v-if="game()" class="flex gap-1" aria-hidden="true"><span v-for="s in 3" :key="s" class="size-1.5 rounded-full" :style="{ background: s <= stars(lesson) ? colorOf(unit) : 'var(--color-line)' }"></span></span>
                             <span class="line-clamp-2 px-1 text-xs" :class="pickedId(u) === lesson.id ? 'font-bold text-cream' : 'text-muted'" translate="no">{{ localized(lesson.title) }}</span>
+                            <!-- A sung lesson's stars, flat and small; the row keeps its height on the others, so nothing moves. -->
+                            <span v-if="rewards()" class="-mt-1 flex h-3 gap-0.5" :style="{ color: paintInk(colorOf(unit)) }" aria-hidden="true" data-lesson-stars><template v-if="stars(lesson)"><Icon v-for="s in 3" :key="s" :name="s <= stars(lesson) ? 'starFilled' : 'star'" :size="12" /></template></span>
                         </li>
                     </ol>
                     <!-- The picked lesson's card (Hillel's 98.png), the one you're on at first, so Start lesson stays one tap from the map. -->
@@ -78,7 +73,7 @@ export const CourseMap = {
                         <p class="mt-1 text-xl font-bold tracking-tight text-cream" translate="no">{{ localized(pickedLesson(u).title) }}</p>
                         <p v-if="lineOf(pickedLesson(u))" class="mt-2 text-sm text-muted" translate="no">{{ localized(lineOf(pickedLesson(u))) }}</p>
                         <p class="mt-3 tabular-nums text-xs text-muted">{{ t('course.aboutMin', { minutes: lessonMinutes(pickedLesson(u)) }) }} · {{ t('course.exercises', { count: exercisesIn(pickedLesson(u)) }) }}</p>
-                        <p v-if="!open(u)" class="mt-4 text-sm text-muted" data-lesson-locked>{{ game() ? t('course.locked') : t('course.lockedSerious') }}</p>
+                        <p v-if="!open(u)" class="mt-4 text-sm text-muted" data-lesson-locked>{{ t('course.lockedSerious') }}</p>
                         <!-- Signed out past a course's first lesson (Hillel, 2026-11-06): a free account, never a price. -->
                         <CourseWall v-else-if="needsAccount(pickedLesson(u))" compact place="map" :course="course" :lesson-id="pickedLesson(u).id" class="mt-4" />
                         <!-- Up next above already starts this one: no second Start lesson. -->
@@ -86,13 +81,12 @@ export const CourseMap = {
                     </div>
                     <!-- The unit's boss (docs/boss-round-plan.md): optional, past week one; locked until the challenge has stars. -->
                     <div v-if="bossOf(unit) && open(u)" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line p-4" data-ui="boss-row" data-boss-row :data-open="bossOf(unit).open ? '' : null">
-                        <span v-if="effect('boss')" class="ge-boss-gem is-small" :data-crack="bossOf(unit).beaten ? 4 : 0" aria-hidden="true"></span>
                         <span class="min-w-0 flex-1">
-                            <Eyebrow tag="span" tone="muted" class="block">{{ effect('boss') ? t('boss.map.boss') : t('boss.map.review') }} · {{ t('boss.map.optional') }}</Eyebrow>
+                            <Eyebrow tag="span" tone="muted" class="block">{{ t('boss.map.review') }} · {{ t('boss.map.optional') }}</Eyebrow>
                             <span class="block font-bold text-cream" translate="no">{{ localized(unit.boss.title) }}</span>
-                            <span class="block text-sm text-muted" data-boss-status>{{ !bossOf(unit).open ? (game() ? t('boss.locked') : t('boss.lockedSerious')) : bossOf(unit).beaten ? (effect('boss') ? t('boss.bestBeaten', { percent: formatNumber(bossOf(unit).best) }) : t('boss.review.bestPassed', { percent: formatNumber(bossOf(unit).best) })) : bossOf(unit).best !== null ? t('boss.best', { percent: formatNumber(bossOf(unit).best) }) : effect('boss') ? t('boss.toBeat', { percent: formatNumber(BOSS_PASS) }) : t('boss.review.toPass', { percent: formatNumber(BOSS_PASS) }) }}</span>
+                            <span class="block text-sm text-muted" data-boss-status>{{ !bossOf(unit).open ? t('boss.lockedSerious') : bossOf(unit).beaten ? t('boss.review.bestPassed', { percent: formatNumber(bossOf(unit).best) }) : bossOf(unit).best !== null ? t('boss.best', { percent: formatNumber(bossOf(unit).best) }) : t('boss.review.toPass', { percent: formatNumber(BOSS_PASS) }) }}</span>
                         </span>
-                        <button v-if="bossOf(unit).open" type="button" class="btn-secondary max-sm:w-full" data-boss-go @click="navigate('/learn/' + unit.boss.id)">{{ bossOf(unit).beaten ? t('boss.playAgain') : effect('boss') ? t('boss.takeItOn') : t('boss.review.start') }}</button>
+                        <button v-if="bossOf(unit).open" type="button" class="btn-secondary max-sm:w-full" data-boss-go @click="navigate('/learn/' + unit.boss.id)">{{ bossOf(unit).beaten ? t('boss.playAgain') : t('boss.review.start') }}</button>
                     </div>
                 </div>
             </li>
@@ -135,14 +129,13 @@ export const CourseMap = {
             }
         },
         navigate,
-        maxStars,
         starsToOpen,
         /** The unit's boss as the map shows it (`{ open, best, beaten }`), or null: the free course's, past week one. */
         bossOf(unit) {
             if (this.course || !bossShown(unit, learning.progress)) return null;
             return { open: bossOpen(unit, learning.progress), best: bossResult(learning.progress, unit.id)?.best ?? null, beaten: bossBeaten(learning.progress, unit.id) };
         },
-        /** Serious mode's measure: the unit's lessons done (no stars). */
+        /** The unit's lessons done. */
         lessonsDone(unit) {
             return unit.lessons.filter((lesson) => this.progress.lessons[lesson.id]?.stars).length;
         },
@@ -195,41 +188,29 @@ export const CourseMap = {
         },
         /** A lesson's one line: its first Learn step's headline. */
         lineOf: (lesson) => lesson.steps.find((s) => s.headline)?.headline ?? null,
-        /** The unit's bar: its stars, or how near it is to opening (the unit before's lessons or stars, whichever is nearer). */
+        /** The unit's bar: the lessons its count says, or how near it is to opening (the unit before's lessons or stars, whichever is nearer). */
         barShare(u) {
             const unit = this.units[u];
-            if (this.open(u)) return Math.min(1, this.starsIn(unit) / this.maxStars(unit));
+            if (this.open(u)) return this.lessonsDone(unit) / unit.lessons.length;
             const before = this.units[u - 1];
             return Math.min(1, Math.max(this.lessonsDone(before) / before.lessons.length, this.starsIn(before) / starsToOpen(before)));
-        },
-        /** The unit's lessons for game mode's map: the same stars, place, pick and locks as the path. */
-        mapNodes(u, unit) {
-            return unit.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, stars: this.stars(lesson), current: lesson.id === this.current, picked: this.pickedId(u) === lesson.id, locked: this.locked(u, unit, lesson), challenge: !!lesson.challenge }));
         },
         colorOf(unit) {
             return this.paint(PART_COLORS[((unit.colour ?? 4) - 1) % PART_COLORS.length]);
         },
         nodeClass(unit, lesson) {
-            // Serious mode: bubbles (docs/bubble-circles-plan.md), done in the unit's colour, the one now filled in the accent
+            // Bubbles (docs/bubble-circles-plan.md), done in the unit's colour, the one now filled in the accent
             // with its halo, the rest clear pearls (the challenge with a cream rim; a locked one faded, being disabled).
-            if (!game()) {
-                if (this.stars(lesson)) return 'bubble bubble-lg';
-                if (lesson.id === this.current) return 'bubble bubble-lg bubble-now';
-                return lesson.challenge ? 'bubble bubble-lg bubble-clear bubble-challenge' : 'bubble bubble-lg bubble-clear';
-            }
-            const shape = lesson.challenge && !this.stars(lesson) && lesson.id !== this.current ? 'rotate-45 rounded-xl' : 'rounded-full';
-            if (this.stars(lesson)) return `gem ${shape}`;
-            if (lesson.id === this.current) return `${shape} border-2 border-accent bg-ink text-cream`;
-            return `${shape} border-2 border-line bg-ink text-muted`;
+            if (this.stars(lesson)) return 'bubble bubble-lg';
+            if (lesson.id === this.current) return 'bubble bubble-lg bubble-now';
+            return lesson.challenge ? 'bubble bubble-lg bubble-clear bubble-challenge' : 'bubble bubble-lg bubble-clear';
         },
         nodeStyle(unit, lesson) {
-            if (this.stars(lesson)) return game() ? { '--gem': this.colorOf(unit), '--gem-ink': this.paintText(this.colorOf(unit)) } : { '--bubble': this.colorOf(unit), '--bubble-ink': this.paintText(this.colorOf(unit)) };
-            if (lesson.id === this.current && game()) return { boxShadow: '0 0 0 5px color-mix(in srgb, var(--color-accent) 25%, transparent)' };
+            if (this.stars(lesson)) return { '--bubble': this.colorOf(unit), '--bubble-ink': this.paintText(this.colorOf(unit)) };
             return null;
         },
-        /** The picked lesson: a ring in game mode; on a bubble an outline (a ring is a box-shadow, which a bubble draws its own), outside the halo. */
+        /** The picked lesson: an outline (a ring is a box-shadow, which a bubble draws its own), outside the halo. */
         pickedClass(lesson) {
-            if (game()) return 'ring-2 ring-cream ring-offset-2 ring-offset-panel';
             return lesson.id === this.current ? 'outline-2 outline-offset-[9px] outline-cream' : 'outline-2 outline-offset-[3px] outline-cream';
         },
     },

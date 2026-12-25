@@ -8,6 +8,7 @@ classes the script adds, so the states are measured without a pointer.
 """
 import json
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -97,8 +98,8 @@ def journey(f):
         for theme in THEMES:
             colour, mode = theme.split("-")
             for accent in ACCENTS:
-                # In the flow's own skin (FLOW_SKINS): game mode has its own light or dark (gameMode).
-                choice = {"mode": mode, "gameMode": mode, "colour": colour, "accent": accent, "skin": getattr(f, "skin", "game")}
+                # As the app keeps a choice, with its time: one with none is older than the account's look, which then comes back.
+                choice = {"mode": mode, "colour": colour, "accent": accent, "at": int(time.time() * 1000)}
                 f.run(f"localStorage.setItem('stackapella.appearance', {json.dumps(json.dumps(choice))}); window.stackapellaTheme.apply();")
                 f.wait(f"document.documentElement.dataset.theme === '{theme}' && (document.documentElement.dataset.accent ?? null) === {json.dumps(accent)}", what=f"{theme} {accent}")
                 for failure in f.js(MEASURE):

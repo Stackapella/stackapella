@@ -316,14 +316,13 @@ final class SitePagesController extends Controller
     public function press(Request $request): Response
     {
         $price = Prices::of(Prices::currency($request));
-        // The site's own pages first (web/icons/press/<id>-light|dark|game.png: the landing, a song page and the courses
-        // page, in both skins), then the user guide's screenshots (both themes), those that are shot; each with its
-        // downloads in light, dark and, for the site's, game mode.
-        $shots = array_map(static fn (array $shot): array => [...$shot, 'downloads' => array_values(array_filter([
+        // The site's own pages first (web/icons/press/<id>-light|dark.png: the landing, a song page and the courses
+        // page), then the user guide's screenshots (both themes), those that are shot; each with its
+        // downloads in light and dark.
+        $shots = array_map(static fn (array $shot): array => [...$shot, 'downloads' => [
             ['label' => (string) __('site.press_words.light'), 'href' => $shot['files']['light']['png'], 'download' => true],
             ['label' => (string) __('site.press_words.dark'), 'href' => $shot['files']['dark']['png'], 'download' => true],
-            isset($shot['files']['game']) ? ['label' => (string) __('site.press_words.game'), 'href' => $shot['files']['game']['png'], 'download' => true] : null,
-        ]))], [...self::siteShots(), ...array_values(array_filter(array_map(static function (string $id, string $caption): ?array {
+        ]], [...self::siteShots(), ...array_values(array_filter(array_map(static function (string $id, string $caption): ?array {
             $files = HelpGuide::shot($id);
 
             return $files === null ? null : ['id' => $id, 'caption' => $caption, 'files' => $files];
@@ -390,7 +389,7 @@ final class SitePagesController extends Controller
         $shots = [];
         foreach ((array) Lang::get('site.press_words.site_shots') as $id => $caption) {
             $files = [];
-            foreach (['light', 'dark', 'game'] as $variant) {
+            foreach (['light', 'dark'] as $variant) {
                 $path = dirname(base_path()).'/web/icons/press/'.$id.'-'.$variant.'.png';
                 $size = is_file($path) ? getimagesize($path) : false;
                 if ($size === false) {

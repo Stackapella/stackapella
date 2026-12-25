@@ -34,7 +34,7 @@ def journey(f):
     # A use step (4-phrasing: Amazing Grace's soprano, its first two phrases): straight to Sing along, phrase 1 ready.
     project = lesson_song(f, "4-phrasing")
     f.go(f"/p/{project}/sing", "document.querySelector('[data-coach]')")
-    assert not f.js("!!document.querySelector('[data-way], [data-game-select]')"), "no chooser, no part picker"
+    assert not f.js("!!document.querySelector('[data-way]')"), "no chooser, no part picker"
     f.wait(f"{CURRENT} === {json.dumps(t(f, 'sing.coach.step.singAlong'))}", what="on Sing along")
     focus = f.js(f"(async () => {{ const s = {SESSION}.session; return s.parts.find((p) => p.id === s.practice.focus)?.templatePartKey; }})()")
     assert focus == "soprano", focus
@@ -56,7 +56,7 @@ def journey(f):
     # A record step (4-challenge): straight to Record; its way back waits for a take.
     project = lesson_song(f, "4-challenge")
     f.go(f"/p/{project}/sing", "document.querySelector('[data-coach]')")
-    assert not f.js("!!document.querySelector('[data-way], [data-game-select]')"), "no chooser, no part picker"
+    assert not f.js("!!document.querySelector('[data-way]')"), "no chooser, no part picker"
     f.wait(f"{CURRENT} === {json.dumps(t(f, 'sing.coach.step.record'))}", what="on Record")
     f.run(f"{SESSION}.session.practice.sungSeconds = 60;")
     assert not f.js("!!document.querySelector('[data-lesson-back]')"), "a record step wants a take, not time"
@@ -64,8 +64,8 @@ def journey(f):
 
     # A song whose lesson has no such step (or none at all): Sing opens as it always has, on the chooser.
     project = lesson_song(f, "1-match")
-    f.go(f"/p/{project}/sing", "document.querySelector('[data-way], [data-game-select], [data-coach]')")
-    assert f.js("!!document.querySelector('[data-way], [data-game-select]')"), "the chooser, as usual"
+    f.go(f"/p/{project}/sing", "document.querySelector('[data-way], [data-coach]')")
+    assert f.js("!!document.querySelector('[data-way]')"), "the chooser, as usual"
 
     f.run("const s = await import('/js/stores/projects.js'); await s.loadProjects(); for (const p of s.projects.all) await s.deleteProject(p.id);")
 

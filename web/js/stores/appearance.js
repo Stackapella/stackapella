@@ -3,8 +3,9 @@
 // Midnight and Sky, Graphite and Paper), any with any. Plum went (Hillel, 2026-10-27): a choice of it
 // shows as the mode's own colour. Kept on this device (js/theme-boot.js
 // applies it before the page paints) and, signed in, on the account, so a new device picks it up.
-// Until the person chooses, serious mode follows the device (Auto; Hillel, 2026-11-17: "Auto everywhere,
-// calm") and game mode is dark; a colour not chosen is the mode's own (Stage in dark, Warm in light).
+// Until the person chooses, it follows the device (Auto; Hillel, 2026-11-17: "Auto everywhere, calm"); a colour not chosen
+// is the mode's own (Graphite in dark, Warm in light). One look since 2026-12-24 (docs/one-look-plan.md). Stars and badges, on
+// or off, are kept beside it (`rewards`, below): the account holds both in its `appearance`.
 
 import { reactive } from 'vue';
 import { api } from '../api.js';
@@ -15,14 +16,14 @@ import { count } from '../usage.js';
 export const MODES = ['light', 'dark', 'system'];
 export const FAMILIES = ['stage', 'warm', 'midnight', 'graphite'];
 /** The colour of each mode until one is chosen (docs/decisions.md, "themes and songs, adjusted"). */
-// The mode's own colour when none is chosen (js/theme-boot.js): Graphite in calm dark since 2026-11-23, Stage in game mode's dark.
-export const DEFAULT_COLOUR = { dark: 'graphite', light: 'warm', gameDark: 'stage' };
+// The mode's own colour when none is chosen (js/theme-boot.js): Graphite in dark since 2026-11-23.
+export const DEFAULT_COLOUR = { dark: 'graphite', light: 'warm' };
 const KEY = 'stackapella.appearance';
 
 /** The choice the boot script applied (this address's, or the other host's if newer), or null. */
 function stored() {
     const choice = window.stackapellaTheme?.chosen?.();
-    if (choice?.mode || choice?.colour) return choice;
+    if (choice && Object.keys(choice).length) return choice; // any part of one: a choice made on the site is only in the cookie
     try {
         return JSON.parse(local.get(KEY) || 'null');
     } catch (error) {
@@ -35,15 +36,13 @@ function stored() {
  * `mode`, `colour` and `accent` as chosen (null before a choice; a null accent is the palette's own),
  * `theme` the one showing ("warm-dark"), `version` bumped on each change.
  */
-export const appearance = reactive({ mode: stored()?.mode ?? null, gameMode: stored()?.gameMode ?? null, colour: stored()?.colour ?? null, accent: stored()?.accent ?? null, customAccent: stored()?.customAccent ?? null, theme: document.documentElement.dataset.theme || 'warm-dark', skin: document.documentElement.dataset.skin === 'serious' ? 'serious' : 'game', version: 0 });
+export const appearance = reactive({ mode: stored()?.mode ?? null, colour: stored()?.colour ?? null, accent: stored()?.accent ?? null, customAccent: stored()?.customAccent ?? null, theme: document.documentElement.dataset.theme || 'warm-dark', version: 0 });
 
 // The boot script applies every change (and the system's, in Match my device): canvases redraw.
 document.addEventListener('stackapella:theme', (event) => {
     appearance.theme = event.detail;
-    appearance.skin = document.documentElement.dataset.skin === 'serious' ? 'serious' : 'game';
     const chosen = window.stackapellaTheme?.chosen?.() ?? {};
-    appearance.gameMode = chosen.gameMode ?? null;
-    // Every choice, not just the skin's: light or dark chosen elsewhere (the account, another tab) showed stale here
+    // Every choice: light or dark chosen elsewhere (the account, another tab) showed stale here
     // (the panel said "Dark" on a light page).
     if ('mode' in chosen) appearance.mode = chosen.mode ?? null;
     if ('colour' in chosen) appearance.colour = chosen.colour ?? null;
@@ -53,22 +52,65 @@ document.addEventListener('stackapella:theme', (event) => {
 });
 
 /**
- * Game mode (docs/skins-plan.md; Hillel's "two skins for one app"): the arcade look and the game
- * rewards (XP, stars, badges, combos, boards). Off, the serious skin: a plain practice tool. What's
- * earned is kept either way.
+ * Whether the arcade look is on: never, since 2026-12-24. What still asks goes with the rest of that look
+ * (docs/one-look-plan.md, step 2). What was a reward behind it asks rewards() instead.
  */
-export const game = () => appearance.skin !== 'serious';
+export const game = () => false;
 
-/** Game mode on or off: shown at once (the boot script sets <html data-skin>), kept on this device and, signed in, on the account. */
-export async function setSkin(skin) {
-    // Game mode's own stylesheet first (theme-boot.js gameCss: it's a sheet of its own), so the screen turns once, styled.
-    if (skin !== 'serious') await window.stackapellaTheme?.gameCss?.();
-    const was = appearance.skin;
-    appearance.skin = skin === 'serious' ? 'serious' : 'game';
-    if (appearance.skin !== was) count(appearance.skin === 'game' ? 'game_on' : 'game_off');
-    if (window.stackapellaTheme?.choose) window.stackapellaTheme.choose({ skin: appearance.skin });
-    else local.set(KEY, JSON.stringify({ ...(stored() ?? {}), skin: appearance.skin, at: Date.now() }));
-    if (account.me) await toAccount({ skin: appearance.skin });
+// ---- Stars and badges, on or off ------------------------------------------------------------------
+// The one switch (Settings; docs/one-look-ux.md, section 2): stars, XP, the level, badges, weeks in a row and leaderboards. On
+// for everyone (Hillel, 2026-12-24: "lets default the game featur son for people but they can turn them off ig they prefer").
+// Off shows the plain measures alone, and everything is still recorded. Kept on this device as { on, sent } once chosen (`sent`:
+// the account has it), and on the account as appearance.rewards, null until chosen.
+const REWARDS = 'stackapella.rewards';
+
+function keptRewards() {
+    try {
+        const kept = JSON.parse(local.get(REWARDS) || 'null');
+        return typeof kept?.on === 'boolean' ? { on: kept.on, sent: kept.sent === true } : null;
+    } catch (error) {
+        console.warn('Stars and badges, on or off, was unreadable; they start as they do for anyone', error);
+        return null;
+    }
+}
+
+/**
+ * What a device that hasn't chosen starts with: on, but for one where game mode was turned off by hand before it went, which was
+ * a no to all of this (the stored `skin`, 'serious' only once chosen; js/theme-boot.js keeps it as it was). Pure, for the tests.
+ */
+export const rewardsGuess = (choice) => choice?.skin !== 'serious';
+
+const rewardsNow = reactive({ kept: keptRewards(), guess: rewardsGuess(stored()) });
+const keepRewards = (kept) => {
+    rewardsNow.kept = kept;
+    local.set(REWARDS, JSON.stringify(kept));
+};
+
+/** Whether stars, XP, the level, badges, weeks in a row and leaderboards show. */
+export const rewards = () => rewardsNow.kept?.on ?? rewardsNow.guess;
+
+/** Whether anyone has chosen, here or on the account taken in here. */
+export const rewardsChosen = () => rewardsNow.kept !== null;
+
+/** Whether this device had game mode on when it went: its scores went to the boards by themselves, and it's told once. */
+export const hadArcade = () => stored()?.skin === 'game';
+
+/** The switch: shown at once, kept on this device and, signed in, on the account. */
+export async function setRewards(on) {
+    if (rewards() !== on) count(on ? 'rewards_on' : 'rewards_off');
+    keepRewards({ on, sent: false });
+    if (account.me) await toAccount({ rewards: on, ...firstLook(account.me.appearance) });
+}
+
+/**
+ * This device's answer against the account's, signed in: 'device' (this one goes to the account), 'account' (its answer is
+ * taken) or 'same'. A tap not yet on the account always goes; a guess only fills an account that has no answer, and only where
+ * it's a no; an answer that went to one account is never passed to another signed in here later. Pure, for the tests.
+ */
+export function rewardsFrom(kept, guess, theirs) {
+    if (kept && !kept.sent) return 'device';
+    if (typeof theirs === 'boolean') return kept?.on === theirs ? 'same' : 'account';
+    return !kept && !guess ? 'device' : 'same';
 }
 
 let waiting = null; // the choices not yet sent, merged: the latest of each field
@@ -89,11 +131,11 @@ function unsent() {
 }
 
 /**
- * Sends the look to the account one save at a time, the latest choice of each field: Game mode
+ * Sends the choices to the account one save at a time, the latest of each field: a switch
  * flipped twice in a second used to send two saves at once, and the first to reach the account
  * could be the last kept. What isn't confirmed yet is also kept on the device, so a page left (or
  * offline) before the save gets there sends it on the next load instead of taking the account's
- * older look (the arranger's funnel run: flipped off and on, then reloaded, it came back serious).
+ * older answer (the arranger's funnel run: flipped off and on, then reloaded, it came back off).
  */
 function toAccount(fields) {
     waiting = { ...(waiting ?? {}), ...fields };
@@ -105,6 +147,7 @@ function toAccount(fields) {
                 waiting = null;
                 try {
                     account.me = (await api.account.update({ appearance })).data;
+                    if ('rewards' in appearance && (rewardsNow.kept?.on ?? appearance.rewards) === appearance.rewards) keepRewards({ on: appearance.rewards, sent: true });
                     if (!waiting) {
                         local.remove(UNSENT); // confirmed, with nothing newer behind it
                         agreed();
@@ -121,19 +164,8 @@ function toAccount(fields) {
     return sending;
 }
 
-/**
- * Game mode's own light or dark (dark until chosen): kept on this device, apart from serious mode's,
- * so turning game mode on is dark again unless light was chosen in it (Hillel: "auto set to dark but
- * show toggle to return to light").
- */
-export function setGameMode(mode) {
-    appearance.gameMode = mode;
-    if (window.stackapellaTheme?.choose) window.stackapellaTheme.choose({ gameMode: mode });
-    else local.set(KEY, JSON.stringify({ ...(stored() ?? {}), gameMode: mode, at: Date.now() }));
-}
-
-/** The light or dark chosen for the skin showing: game mode's own, or serious mode's. */
-export const modeChosen = () => (game() ? appearance.gameMode ?? 'dark' : appearance.mode ?? 'system');
+/** The light or dark chosen: 'light', 'dark' or 'system' (Auto, until chosen). */
+export const modeChosen = () => appearance.mode ?? 'system';
 
 /** The mode showing now (Match my device resolved). */
 export const shownMode = () => (appearance.theme.endsWith('-light') ? 'light' : 'dark');
@@ -150,8 +182,7 @@ export async function setAppearance({ mode = appearance.mode ?? 'system', colour
     const custom = accent === 'custom' ? customAccent ?? null : null;
     Object.assign(appearance, { mode, colour: colour ?? null, accent: accent ?? null, customAccent: custom });
     // Kept here and shared with Stackapella's other host by the boot script (one writer for every page).
-    // Game mode's own light or dark goes along unchanged (theme-boot.js gives a lone `mode` to the skin showing).
-    const choice = { mode, gameMode: appearance.gameMode, colour: colour ?? null, accent: accent ?? null, customAccent: custom };
+    const choice = { mode, colour: colour ?? null, accent: accent ?? null, customAccent: custom };
     if (window.stackapellaTheme?.choose) window.stackapellaTheme.choose(choice);
     else local.set(KEY, JSON.stringify({ ...choice, at: Date.now() }));
     if (account.me) await toAccount({ mode, ...(colour ? { colour } : {}), accent: accent ?? null, ...(custom ? { customAccent: custom } : { customAccent: undefined }) });
@@ -163,7 +194,7 @@ export async function setAppearance({ mode = appearance.mode ?? 'system', colour
  * (nothing chosen yet) changes nothing.
  */
 export function adoptAccountAppearance(theirs) {
-    // null until chosen (contract/api.md, account.show's `appearance`).
+    // null until chosen (contract/api.md, account.show's `appearance`); undefined signed out.
     if (sending) return; // an answer to this device's own save, with another choice on its way
     // Choices this device made that never reached the account (the page left first, or offline):
     // they're newer than the account's, so they go now, and the account's look waits.
@@ -172,6 +203,10 @@ export function adoptAccountAppearance(theirs) {
         if (account.me) toAccount(left);
         return;
     }
+    if (theirs === undefined) return;
+    const answer = rewardsFrom(rewardsNow.kept, rewardsNow.guess, theirs?.rewards ?? null);
+    if (answer === 'account') keepRewards({ on: theirs.rewards, sent: true });
+    if (answer === 'device' && account.me) toAccount({ rewards: rewards(), ...firstLook(theirs) });
     if (!theirs) return;
     const mine = stored() ?? {};
     const synced = local.get(SYNCED);
@@ -179,46 +214,37 @@ export function adoptAccountAppearance(theirs) {
     if (decision === 'same') return agreed(mine.at || Date.now());
     if (decision === 'device') {
         // Chosen here (or on the other host) since the two last agreed: it goes to the account.
-        if (account.me) toAccount(lookOf(mine));
+        if (account.me && mine.mode) toAccount(lookOf(mine));
         return;
     }
-    // Game mode follows the account too; an appearance with no skin chosen reads as calm (game is opt-in, 2026-12-14).
-    const skin = theirs.skin === 'game' ? 'game' : 'serious';
-    if (skin !== appearance.skin) {
-        // To game mode: the boot script turns the page once game mode's sheet has loaded, and its theme event sets the skin here.
-        if (skin === 'serious' || !window.stackapellaTheme?.gameCss) appearance.skin = skin;
-        window.stackapellaTheme?.choose?.({ skin });
-    }
-    agreed();
-    if (!theirs.mode) return; // only the skin chosen on the account: this device's look stays
     const same = (mine.mode ?? null) === (theirs.mode ?? null) && (mine.colour ?? null) === (theirs.colour ?? null) && (mine.accent ?? null) === (theirs.accent ?? null) && (mine.customAccent ?? null) === (theirs.customAccent ?? null);
     if (same) return;
-    // The account's look is serious mode's; game mode's own light or dark stays this device's.
-    const choice = { mode: theirs.mode, gameMode: mine.gameMode ?? null, colour: theirs.colour ?? null, accent: theirs.accent ?? null, customAccent: theirs.accent === 'custom' ? theirs.customAccent ?? null : null };
+    const choice = { mode: theirs.mode, colour: theirs.colour ?? null, accent: theirs.accent ?? null, customAccent: theirs.accent === 'custom' ? theirs.customAccent ?? null : null };
     Object.assign(appearance, choice);
     if (window.stackapellaTheme?.choose) window.stackapellaTheme.choose(choice);
     else local.set(KEY, JSON.stringify({ ...choice, at: Date.now() }));
     agreed();
 }
 
-/** The account's fields for this device's choice: the skin, and the look once one is chosen. */
-function lookOf(mine) {
-    const look = { skin: mine.skin === 'game' ? 'game' : 'serious' };
-    if (!mine.mode) return look;
-    return { ...look, mode: mine.mode, colour: mine.colour ?? null, accent: mine.accent ?? null, ...(mine.accent === 'custom' && mine.customAccent ? { customAccent: mine.customAccent } : {}) };
+/** The account's fields for this device's look. */
+const lookOf = (mine) => ({ mode: mine.mode, colour: mine.colour ?? null, accent: mine.accent ?? null, ...(mine.accent === 'custom' && mine.customAccent ? { customAccent: mine.customAccent } : {}) });
+
+/** This device's look, to go along with the first thing an account that has none is told: else it would read as Auto, and win over this one. */
+function firstLook(theirs) {
+    const mine = stored();
+    return !theirs && mine?.mode ? lookOf(mine) : {};
 }
 
 /**
  * Whose look stands, signed in: 'same' (nothing to do), 'device' (this device's choice is newer than
  * the last time the two agreed, so it goes to the account) or 'account' (the account's is taken).
  * A device that has never agreed with the account (`synced` null) takes the account's, as a new
- * device does. Pure, for the tests.
+ * device does, unless the account's says nothing (all as it starts: the server fills that in when something else is saved
+ * first) and this device has chosen. Pure, for the tests.
  */
 export function accountOrDevice(mine, theirs, synced) {
-    const skin = (x) => (x?.skin === 'game' ? 'game' : 'serious');
     const look = (x) => [x?.mode ?? null, x?.colour ?? null, x?.accent ?? null, x?.accent === 'custom' ? x?.customAccent ?? null : null].join('|');
-    const same = skin(mine) === skin(theirs) && (!theirs?.mode || look(mine) === look(theirs));
-    if (same) return 'same';
-    if (synced !== null && (mine?.at || 0) > synced) return 'device';
-    return 'account';
+    if (!theirs?.mode || look(mine) === look(theirs)) return 'same';
+    if (synced === null) return mine?.mode && look(theirs) === look({ mode: 'system' }) ? 'device' : 'account';
+    return (mine?.at || 0) > synced ? 'device' : 'account';
 }

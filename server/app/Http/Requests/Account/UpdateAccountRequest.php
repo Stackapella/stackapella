@@ -65,7 +65,7 @@ final class UpdateAccountRequest extends FormRequest
             'earlyAccess' => ['sometimes', 'boolean'],
             // Hide profile: shown to others as "Anonymous" (docs/hide-profile-plan.md).
             'hideProfile' => ['sometimes', 'boolean'],
-            // Game mode's arcade initials on the boards: three letters, none on the blocked list.
+            // Initials on the boards: three letters, none on the blocked list.
             'initials' => ['sometimes', 'nullable', 'string', 'regex:/^[A-Za-z]{3}$/', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (is_string($value) && in_array(strtoupper($value), (array) config('initials.blocked'), true)) {
                     $fail(__('validation.initials_blocked'));
@@ -95,14 +95,16 @@ final class UpdateAccountRequest extends FormRequest
             // Only ever true: the name was asked once (saved or skipped), never asked again.
             'nameAsked' => ['sometimes', 'accepted'],
             'firstDay' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2026-01-01', 'before_or_equal:'.now()->addDay()->toDateString()],
-            'appearance' => ['sometimes', 'array:mode,colour,accent,customAccent,skin'],
+            'appearance' => ['sometimes', 'array:mode,colour,accent,customAccent,skin,rewards'],
             'appearance.mode' => ['sometimes', 'string', Rule::in(User::APPEARANCE_MODES)],
             'appearance.colour' => ['sometimes', 'nullable', 'string', Rule::in(User::APPEARANCE_COLOURS)],
             'appearance.accent' => ['sometimes', 'nullable', 'string', Rule::in(User::APPEARANCE_ACCENTS)],
             // Their own accent (#rrggbb), with accent "custom"; the app fits it to each theme.
             'appearance.customAccent' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            // Game or serious; absent leaves it as it is.
+            // An older app's game or serious: kept, and read by nothing since 2026-12-24 (docs/one-look-plan.md).
             'appearance.skin' => ['sometimes', 'string', Rule::in(User::APPEARANCE_SKINS)],
+            // Stars and badges, on or off (Settings); null until chosen.
+            'appearance.rewards' => ['sometimes', 'nullable', 'boolean'],
         ];
     }
 }

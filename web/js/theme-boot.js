@@ -7,10 +7,10 @@
 // page; signed in, the account's choice comes back through it (js/stores/appearance.js). Match my
 // device follows the system as it changes. Sets
 // <html data-theme="<colour>-<mode>"> (css/themes.css), data-accent (css/accents.css: a chosen accent,
-// else the palette's own), data-skin ("serious", the default, or "game" once chosen: docs/skins-plan.md; Hillel, 2026-12-14: "no, calm. game needs to be opt-in"; Hillel's
-// "two skins for one app") and the browser bar's colour. Game mode has its own light or dark
-// (`gameMode`, dark until chosen), so each skin keeps its own, on the public site as in the app (Hillel,
-// 2026-11-02: "Whole site follows light", which ended the site's dark-only game look).
+// else the palette's own), data-skin ("serious", always) and the browser bar's colour. There is one look since 2026-12-24
+// (Hillel: "lets remove the whole game mode theme concewpt"; docs/one-look-plan.md): a choice stored before then may still
+// hold `skin` ("game" or "serious") and `gameMode` (game mode's own light or dark). They're kept as they are and change
+// nothing here; the app reads `skin` once, for whether its rewards start on (js/stores/appearance.js).
 (function () {
     const COLOURS = {"warm-dark": "#17120f", "warm-light": "#faf5ee", "midnight-dark": "#0d1220", "midnight-light": "#f1f5fb", "graphite-dark": "#151617", "graphite-light": "#f3f3f1", "stage-dark": "#000000", "stage-light": "#f0f0f0"};
     const FAMILIES = ['stage', 'warm', 'midnight', 'graphite']; // Plum went: a choice of it shows as the mode's own
@@ -86,39 +86,6 @@
         return { accent: rgbHex(rgb), strong: rgbHex(strong), ink: rgbHex(words), adjusted: true };
     }
     const system = window.matchMedia('(prefers-color-scheme: dark)');
-    // Game mode's own stylesheet (docs/css-split-plan.md, step 3): the game skin's rules are a sheet of their own, the
-    // page's <meta name="game-css">, which serious mode never fetches. On the first paint js/game-css.js links it right
-    // after the page's own sheet; turned on later, the page turns once it has loaded (gameCss), never half-styled.
-    const GAME_CSS = document.querySelector('meta[name="game-css"]')?.getAttribute('content') || '';
-    let booted = false; // the first apply(), before the page's sheets are parsed, is game-css.js's to link for
-    let gameLoad = null;
-    let gameFailed = false;
-    const gameReady = () => !GAME_CSS || gameFailed || !!document.querySelector('link[data-game-css]')?.sheet;
-    /** Game mode's sheet on the page and loaded: resolves true, or false if it couldn't load (the page turns anyway). */
-    function gameCss() {
-        if (gameReady()) return Promise.resolve(!gameFailed);
-        if (gameLoad) return gameLoad;
-        let link = document.querySelector('link[data-game-css]');
-        if (!link) {
-            link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: GAME_CSS });
-            link.dataset.gameCss = '';
-            // Where game-css.js would have written it: right after the page's own sheet, so it cascades as on a first paint.
-            const at = document.querySelector('script[src*="/js/game-css.js"]');
-            if (at) at.before(link);
-            else document.head.append(link);
-        }
-        gameLoad = new Promise((done) => {
-            const failed = () => {
-                gameFailed = true;
-                console.info('Game mode\'s stylesheet did not load', GAME_CSS);
-                done(false);
-            };
-            link.addEventListener('load', () => done(true), { once: true });
-            link.addEventListener('error', failed, { once: true });
-            setTimeout(() => (gameReady() ? done(true) : failed()), 15000); // a page timer, never audio: offline, or stuck
-        }).finally(() => (gameLoad = null));
-        return gameLoad;
-    }
     // The choice: this address's own (localStorage), or the `sa_theme` cookie (on .stackapella.com,
     // so the app and the public site look the same) when that one was made later, on the other host.
     function chosen() {
@@ -152,26 +119,15 @@
         document.cookie = 'sa_theme=' + encodeURIComponent(JSON.stringify(choice)) + '; path=/; max-age=31536000; samesite=lax' + (domain ? '; domain=' + domain : '') + secure;
         if (domain) document.cookie = 'sa_theme=; path=/; max-age=0; samesite=lax' + secure;
     }
-    /** The skin a choice shows as here: calm until game mode is chosen (Hillel, 2026-12-14: "game needs to be opt-in"). */
-    function showsGame(choice) {
-        return choice.skin === 'game';
-    }
     function apply() {
         const choice = chosen();
-        // Not chosen yet: serious (calm) mode follows the device, light or dark (Hillel, 2026-11-17: "Auto
-        // everywhere, calm"). Game mode turns dark by itself and keeps its own choice (Hillel: "auto set to dark
-        // but show toggle to return to light"); serious mode's is kept apart, so each skin comes back as it was left.
-        const game = showsGame(choice);
-        // Game mode turned on with its sheet not loaded yet: the page stays exactly as it is until it has, then turns.
-        if (game && booted && !gameReady()) {
-            gameCss().then(() => apply());
-            return document.documentElement.dataset.theme;
-        }
-        const wanted = game ? choice.gameMode || 'dark' : choice.mode || 'system';
+        // Not chosen yet: the device's own, light or dark (Hillel, 2026-11-17: "Auto everywhere, calm"). Never `gameMode`,
+        // a light or dark once chosen for a look that has gone.
+        const wanted = choice.mode || 'system';
         const mode = wanted === 'light' || wanted === 'dark' ? wanted : wanted === 'system' ? (system.matches ? 'dark' : 'light') : 'dark';
-        // A colour not chosen is the mode's own: in dark, Graphite in calm (Hillel, 2026-11-23: his designs' quiet graphite
-        // studio) and Stage in game mode; Warm in light (docs/decisions.md). A stored choice always wins.
-        const colour = FAMILIES.includes(choice.colour) ? choice.colour : mode === 'dark' ? (game ? 'stage' : 'graphite') : 'warm';
+        // A colour not chosen is the mode's own: Graphite in dark (Hillel, 2026-11-23: his designs' quiet graphite studio),
+        // Warm in light (docs/decisions.md). A stored choice always wins.
+        const colour = FAMILIES.includes(choice.colour) ? choice.colour : mode === 'dark' ? 'graphite' : 'warm';
         const id = colour + '-' + mode;
         document.documentElement.dataset.theme = id;
         const root = document.documentElement;
@@ -185,12 +141,11 @@
             root.style.setProperty('--color-accent-ink', custom.ink);
         } else if (ACCENTS.includes(choice.accent)) root.dataset.accent = choice.accent;
         else delete root.dataset.accent;
-        root.dataset.skin = game ? 'game' : 'serious';
+        root.dataset.skin = 'serious'; // one look; the attribute goes with the old look's rules (docs/one-look-plan.md, step 2)
         const meta = document.querySelector('meta[name="theme-color"]');
         // A page on its own stage (the home, /your-choir) names its ground for each mode, so the browser bar matches the page
         // rather than the theme (graphite's bar over the home's night was a seam on a phone: ai-choir-page, 2026-11-23).
-        // Its calm look may stand on another ground than its game look (the painted home, 2026-12-24).
-        const own = (!game && meta?.dataset[mode === 'light' ? 'calmLight' : 'calmDark']) || meta?.dataset[mode === 'light' ? 'light' : 'dark'];
+        const own = meta?.dataset[mode === 'light' ? 'calmLight' : 'calmDark'] || meta?.dataset[mode === 'light' ? 'light' : 'dark'];
         if (meta && (own || COLOURS[id])) meta.setAttribute('content', own || COLOURS[id]);
         // An installed app on iPhone: dark status bar text on a light theme.
         const bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
@@ -199,20 +154,14 @@
         return id;
     }
     /**
-     * Chooses (any of `mode`, `gameMode`, `colour`, `accent`, `skin`; the rest as they are): kept here and in the shared
-     * cookie for a year, then shown. Returns the whole choice.
+     * Chooses (any of `mode`, `colour`, `accent`, `customAccent`; the rest as they are): kept here and in the shared
+     * cookie for a year, then shown. Returns the whole choice, with what an older version stored (`skin`, `gameMode`) as
+     * it was: nothing anyone chose is thrown away.
      */
     function choose(change) {
         const before = chosen();
         const pick = (name) => (change && name in change ? change[name] : before[name]) ?? null;
-        const choice = { mode: pick('mode'), gameMode: pick('gameMode'), colour: pick('colour'), accent: pick('accent'), customAccent: pick('customAccent'), skin: ['serious', 'game'].includes(pick('skin')) ? pick('skin') : null, at: Date.now() };
-        // The skin is kept only once chosen (game mode turned on or off): a light or dark picked before then is no choice of
-        // game mode (docs/decisions.md, 2026-11-18); null shows as calm, game mode being opt-in (Hillel, 2026-12-14).
-        // A light or dark chosen in game mode (the app's or the site's) is game mode's own: serious mode's stays as it was.
-        if (showsGame(choice) && change && 'mode' in change && !('gameMode' in change)) {
-            choice.gameMode = change.mode;
-            choice.mode = before.mode ?? null; // not chosen: Auto
-        }
+        const choice = { mode: pick('mode'), gameMode: before.gameMode ?? null, colour: pick('colour'), accent: pick('accent'), customAccent: pick('customAccent'), skin: ['serious', 'game'].includes(before.skin) ? before.skin : null, at: Date.now() };
         try {
             window.localStorage.setItem('stackapella.appearance', JSON.stringify(choice));
         } catch (error) {
@@ -229,25 +178,6 @@
         if (newest.at) writeCookie(newest);
     }
     apply();
-    // Game mode's sheet, fetched at once beside the page's own (js/game-css.js links it after that one).
-    if (GAME_CSS && document.documentElement.dataset.skin === 'game') {
-        // Unless the page's head has already started it (server GamePreload's inline script).
-        if (!document.querySelector('link[rel="preload"][href="' + GAME_CSS + '"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'style', href: GAME_CSS }));
-    }
-    // Game mode in the app: its two faces on every screen (VT323, the screen's words; Stackapella Pixel, labels and
-    // buttons) fetched as the page starts rather than once the stylesheet asks, so they land by the first paint
-    // (the slow-phone pass, 2026-11-02). Serious mode preloads nothing new. A site page on the arcade screen (<html
-    // data-gs>) sets its body text in VT323 too, and its LCP is that text, so it gets the same head start (the Core
-    // Web Vitals pass, 2026-11-13: game mode's LCP ran about 600 ms behind serious on every page, waiting for the font).
-    if (document.documentElement.dataset.skin === 'game' && (document.querySelector('meta[name="stackapella-app"]') || document.documentElement.hasAttribute('data-gs'))) {
-        for (const [href, type] of [['/fonts/vt323-latin.woff2', 'font/woff2']]) {
-            if (document.querySelector('link[rel="preload"][href="' + href + '"]')) continue; // the head's GamePreload started it
-            const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type, href, crossOrigin: 'anonymous' });
-            document.head.append(link);
-        }
-        // (Game mode's own modules are preloaded by js/preload.js, after the import map: a module preload here, before
-        // it, makes Firefox ignore the import map, and the app never starts.)
-    }
     // Signed in (the server's `sa_signed_in=1` cookie on the shared domain: no ID, readable here): marked on <html> before
     // the page paints, so a public page shows "Open the app" instead of its try-the-app line with no flash (/tools).
     if (document.cookie.split('; ').includes('sa_signed_in=1')) document.documentElement.dataset.signedIn = '';
@@ -255,6 +185,5 @@
     // page shows the slim Stackapella bar in place of the site header (/tools). iOS says so with navigator.standalone.
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) document.documentElement.dataset.standalone = '';
     system.addEventListener('change', apply);
-    booted = true;
-    window.stackapellaTheme = { apply, chosen, choose, fitAccent, gameCss };
+    window.stackapellaTheme = { apply, chosen, choose, fitAccent };
 })();

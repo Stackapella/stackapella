@@ -94,11 +94,10 @@ def journey(f):
     progress(f, [lesson for unit in units[:4] for lesson in unit] + ["5-drone"], 340)
     home(f, "member")
     f.wait("document.querySelector('[aria-current=step]')", what="the path")
-    # textContent: the eyebrow is set in capitals by CSS; game mode's title screen calls the unit a stage.
+    # textContent: the eyebrow is set in capitals by CSS.
     words = f.js("document.body.textContent")
-    assert t(f, "home.lead.unit", {"number": 5, "title": "Your first harmony"}) in words or t(f, "game.home.stage", {"number": 5, "title": "Your first harmony"}) in words, "the unit"
-    # Continue lesson, or game mode's title screen's Press start (the same button, reskinned).
-    f.wait(f"document.querySelector('[data-press-start]') || document.body.innerText.includes({t(f, 'home.lead.continueLesson')!r})", what="Continue lesson")
+    assert t(f, "home.lead.unit", {"number": 5, "title": "Your first harmony"}) in words, "the unit"
+    f.wait(f"document.body.innerText.includes({t(f, 'home.lead.continueLesson')!r})", what="Continue lesson")
     # Nothing else waiting on a learner: today's workout comes second (42.png: a strip of its steps).
     # Songs (Home v2): none of their own yet, so its line and the library's one row, no Your songs row.
     f.wait(f"{BANDS} === 'workout songs' && document.querySelector('[data-home-songs] [data-songs-empty]') && document.querySelector('section[aria-labelledby=band-songs] [data-new-song]')", what="workout, then Songs with none of their own")
@@ -123,7 +122,7 @@ def journey(f):
     f.wait("!!document.querySelector('[aria-current=step]')", what="the unit's path")
     lead = f.js("document.querySelector('section[aria-labelledby=lead-title]').innerText")
     assert t(f, "home.lead.map") in lead and " of " in lead, f"no unit progress in the course card: {lead!r}"
-    full = t(f, "home.lead.continueLesson") in lead or f.js("!!document.querySelector('section[aria-labelledby=lead-title] [data-press-start]')")
+    full = t(f, "home.lead.continueLesson") in lead
     assert full == (f.size == "desktop"), f"the {'full' if full else 'short'} course card on {f.size}"
     # Hillel's case: partway through unit 1 (its first lesson sung), the same progress for unit 1.
     f.run("""const { learning } = await import('/js/stores/learning.js'); const unit = learning.course.units[0];

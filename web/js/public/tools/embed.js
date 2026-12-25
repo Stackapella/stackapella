@@ -1,8 +1,7 @@
 // A free tool embedded in another site's page (docs/tools-plan.md, "Embeds for other sites"; the
 // route /embed/tools/<tool> renders resources/views/embed/tool.blade.php, which calls this). The same
 // modules as the tool's own page, in a compact frame for an iframe 300 to 600 px wide:
-// - the look from the link (?theme=stage-dark, ?skin=game|serious), set for this frame only and never
-//   stored, else the visitor's own as theme-boot gives it;
+// - the look from the link (?theme=stage-dark), set for this frame only and never stored, else the visitor's own as theme-boot gives it;
 // - <html data-embed>, which the shared layout (tool-layout.js) reads to go compact: no full-screen
 //   height, a short top gap, the bar in the flow rather than pinned;
 // - a small credit under the tool ("Free tools by Stackapella", in the page's words), opening in a
@@ -29,13 +28,10 @@ export function creditUrl(appUrl, refPrefix, host) {
     return url.href;
 }
 
-/** The look the link asks for, set on <html> for this frame (never saved). */
+/** The look the link asks for, set on <html> for this frame (never saved). An older link's ?skin= is read by nobody: one look since 2026-12-24. */
 export function applyLook(search = location.search, root = document.documentElement) {
-    const params = new URLSearchParams(search);
-    const theme = params.get('theme');
-    const skin = params.get('skin');
+    const theme = new URLSearchParams(search).get('theme');
     if (theme && THEME.test(theme)) root.dataset.theme = theme;
-    if (skin === 'game' || skin === 'serious') root.dataset.skin = skin;
 }
 
 /**
@@ -46,9 +42,6 @@ export async function embedFrame(stage, { src, mount, words = {}, credit = '', a
     const root = document.documentElement;
     root.dataset.embed = '';
     applyLook();
-    // Game mode asked for by the link on a page that booted serious: its own stylesheet first (docs/css-split-plan.md,
-    // step 3), so the tool mounts styled.
-    if (root.dataset.skin === 'game') await window.stackapellaTheme?.gameCss?.();
     const tool = document.createElement('div');
     stage.replaceChildren(tool);
     const link = document.createElement('a');

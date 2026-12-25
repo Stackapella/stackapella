@@ -86,7 +86,7 @@ def journey(f):
     f.wait("document.querySelector('[data-lesson-end] .btn-primary')", what="the lesson's end")
     f.wait("document.querySelector('[data-week-song-end]')", timeout=20, what="the week's song at the lesson's end")
     said = f.js("document.querySelector('[data-week-song-end] p').textContent.trim()")
-    assert said in (t(f, "home.weekSong.lessonEnd", {"n": 1, "title": kept["title"]}), t(f, "game.home.weekSongBonus", {"n": 1, "title": kept["title"]})), said
+    assert said == t(f, "home.weekSong.lessonEnd", {"n": 1, "title": kept["title"]}), said
     assert f.js("document.querySelector('[data-week-song-sing]').textContent.trim()") == t(f, "home.weekSong.singPhrase", {"n": 1}), "the button names the phrase"
     f.run("document.querySelector('[data-week-song-end]').scrollIntoView({ block: 'center' })")
     f.shot("lesson-end")

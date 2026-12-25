@@ -27,8 +27,8 @@ def t(f, key, values=None):
     return f.js(f"{I18N}.t({json.dumps(key)}, {json.dumps(values or {})})")
 
 
-def sk(f, serious, game):
-    return t(f, game if f.js("document.documentElement.dataset.skin") == "game" else serious)
+def sk(f, serious, _=None):
+    return t(f, serious)
 
 
 def home(f):
@@ -122,10 +122,9 @@ def journey(f):
     f.run("const p = await import('/js/daily-pick.js'); p.dailyPick.today = { date: new Date().toISOString().slice(0, 10), templateId: 'amazing-grace', partKey: 'soprano' };")
     f.js("new Promise((r) => setTimeout(r, 200))")
     f.wait(f"{LINE}?.dataset.today === 'daily'", what="today's challenge")
-    if f.js("document.documentElement.dataset.skin") != "game":
-        # The song Home was given for today (its own daily load may come after the one set above, so read it back).
-        song = f.js("(async () => { const p = await import('/js/daily-pick.js'); return (await import('/js/templates.js')).loadTemplate(p.dailyPick.today.templateId).then((s) => s.title); })()")
-        assert song and song in f.js(f"{LINE}.innerText"), f"serious mode names the song: {song!r} in {f.js(f'{LINE}.innerText')!r}"
+    # The song Home was given for today (its own daily load may come after the one set above, so read it back).
+    song = f.js("(async () => { const p = await import('/js/daily-pick.js'); return (await import('/js/templates.js')).loadTemplate(p.dailyPick.today.templateId).then((s) => s.title); })()")
+    assert song and song in f.js(f"{LINE}.innerText"), f"it names the song: {song!r} in {f.js(f'{LINE}.innerText')!r}"
     f.shot("home-today-daily")
     assert not f.js("!!document.querySelector('[data-workout-card], #band-workout')"), "the workout band beside today's song"
 

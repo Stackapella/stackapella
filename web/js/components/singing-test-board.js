@@ -1,5 +1,5 @@
-// The singing test's boards (docs/singing-test-v1.md, "The boards"): game mode only, a plain reskin of the part boards
-// (components/boards.js: its ge-board classes, so game mode dresses both alike). Most improved first, then Best; friends,
+// The singing test's leaderboards (docs/singing-test-v1.md, "The boards"), while stars and badges are on: a closed link on its card, as
+// a song's part has (components/boards.js: its ge-board classes, one look for both). Most improved first, then Best; friends,
 // or everyone for those who opted in through the existing board switch (adults). A month's season per test version: on
 // it after 3 counted tests on 2 days; until then it says what's still needed. Scores within 8 points share a place.
 
@@ -14,7 +14,7 @@ const BOARDS = [
 const SCOPES = { friends: tk('singingTest.boards.friends'), global: tk('singingTest.boards.global') };
 
 export const SingingTestBoard = {
-    data: () => ({ board: 'improved', scope: 'friends', data: null, failed: false }),
+    data: () => ({ open: false, board: 'improved', scope: 'friends', data: null, failed: false }),
     setup: () => ({ BOARDS, SCOPES, formatNumber }),
     computed: {
         on: () => !!account.me && account.config?.singingTestBoards === true,
@@ -26,7 +26,9 @@ export const SingingTestBoard = {
         },
     },
     watch: {
-        on: { immediate: true, handler(now) { if (now) this.load(); } },
+        open(now) {
+            if (now) this.load();
+        },
     },
     methods: {
         async load() {
@@ -50,6 +52,8 @@ export const SingingTestBoard = {
     },
     template: `
         <section v-if="on" class="ge-board space-y-3 border-t border-line pt-3 text-sm" :aria-label="t('singingTest.boards.title')" data-st-board>
+            <button type="button" class="link tap-44" :aria-expanded="String(open)" data-st-board-open @click="open = !open">{{ t('boards.heading') }}</button>
+            <template v-if="open">
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div class="seg flex" role="radiogroup" :aria-label="t('singingTest.boards.title')">
                     <button v-for="b in BOARDS" :key="b.key" type="button" role="radio" :aria-checked="board === b.key" class="seg-option tap-44" @click="pick(b.key, scope)">{{ t(b.label) }}</button>
@@ -70,6 +74,7 @@ export const SingingTestBoard = {
                         <span class="shrink-0 text-base font-bold tabular-nums text-cream" data-ui="board-score">{{ shown(e) }}</span>
                     </li>
                 </ol>
+            </template>
             </template>
         </section>`,
 };

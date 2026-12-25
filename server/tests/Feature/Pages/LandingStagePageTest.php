@@ -107,31 +107,17 @@ final class LandingStagePageTest extends TestCase
         $this->assertSame([], LandingStage::joins(['soprano'], [], 48.0));
     }
 
-    public function test_the_top_line_has_the_site_headers_game_mode_switch(): void
+    public function test_the_top_line_has_language_and_appearance_and_no_other_switch(): void
     {
         $this->amazingGrace();
 
         $html = (string) $this->get('/')->assertOk()->getContent();
-        // The same control as the site header's (its component), before Language and appearance, and again in that
-        // menu for a phone (Hillel, 2026-11-16: "combine the two buttons"); light and dark only there. No Game mode card
-        // further down (Hillel, 2026-11-24): the top line's switch is the one way in.
-        $this->assertSame(2, substr_count($html, 'data-game-toggle'));
-        $this->assertStringNotContainsString(e(__('landing.game_mode.body')), $html);
-        $this->assertStringContainsString('role="switch"', $html);
-        $this->assertLessThan(strpos($html, 'data-look-menu'), strpos($html, 'data-game-toggle'));
+        // One pill (Hillel, 2026-11-16: "combine the two buttons"), light and dark only there, and since one look was left
+        // (2026-12-24) no switch between two.
+        $this->assertStringNotContainsString('data-game-toggle', $html);
         $this->assertSame(1, substr_count($html, 'data-look-menu'));
         $this->assertSame(3, substr_count($html, 'data-look-mode="'));
         $this->assertStringNotContainsString('data-lnf-theme', $html);
-        $this->assertStringContainsString('/site-css/toggle.css?v=', $html);
-        // Its rules are the site sheet's own block, copied as it is: the copy never drifts.
-        $web = (string) config('app.web_path');
-        $input = (string) file_get_contents($web.'/css/input.css');
-        $from = strpos($input, '/* The Game mode toggle (the design agent');
-        $to = strpos($input, '/* game-elements:start');
-        $this->assertNotFalse($from);
-        $this->assertNotFalse($to);
-        $block = rtrim(substr($input, (int) $from, (int) $to - (int) $from))."\n";
-        $this->assertStringEndsWith($block, (string) file_get_contents($web.'/css/game-toggle.css'), 'css/game-toggle.css is input.css\'s Game mode toggle block: copy it again');
     }
 
     public function test_the_stage_is_the_songs_own_notes_words_and_player(): void
@@ -319,23 +305,20 @@ final class LandingStagePageTest extends TestCase
 
         foreach (['/', '/es'] as $path) {
             $html = (string) $this->get($path)->assertOk()->getContent();
-            // Its own sheet with its calm look's in it (css/landing.css and css/landing-paper.css, the painted home) and the
-            // Game mode switch's, both without comments (HomeCss); none of the site's sheets. Game mode's dress (css/landing-game.css)
-            // is never a link in the page: its address is a meta, the site's preloader asks for it and the fonts (Figtree
-            // outside game mode), and js/game-css.js links it right after the page's own sheet, in game mode only.
+            // Its own sheet with its look's in it (css/landing.css and css/landing-paper.css, the painted home), without
+            // comments (HomeCss), and Language and appearance's; none of the site's sheets, and nothing of the arcade's (docs/one-look-plan.md).
             $this->assertSame(2, preg_match_all('/<link rel="stylesheet"/', $html), $path);
-            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/site-css/toggle\.css\?v=[0-9a-f]{12}">#', $html, $path);
-            $this->assertMatchesRegularExpression('#<meta name="game-css" content="/css/landing-game\.css(\?v=[0-9a-f]+)?">#', $html, $path);
+            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/site-css/look\.css\?v=[0-9a-f]{12}">#', $html, $path);
             $this->assertStringContainsString((string) GamePreload::tag(), $html, $path);
-            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/site-css/home\.css\?v=[0-9a-f]{12}">\s*<script src="/js/game-css\.js(\?v=[0-9a-f]+)?"></script>#', $html, $path);
+            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/site-css/home\.css\?v=[0-9a-f]{12}">#', $html, $path);
             $this->assertStringNotContainsString('stackapella-pixel', $html, $path);
             foreach (['/site-css/info', 'css-family', 'cabinet.js'] as $piece) {
                 $this->assertStringNotContainsString($piece, $html, $path);
             }
         }
-        // Every class the page uses is in its sheets, game mode's included (or is one the player's script adds).
+        // Every class the page uses is in its sheets (or is one the player's script adds).
         $html = (string) $this->get('/')->getContent();
-        $sheet = file_get_contents(config('app.web_path').'/css/landing.css').file_get_contents(config('app.web_path').'/css/landing-paper.css').file_get_contents(config('app.web_path').'/css/game-toggle.css').file_get_contents(config('app.web_path').'/css/landing-game.css');
+        $sheet = file_get_contents(config('app.web_path').'/css/landing.css').file_get_contents(config('app.web_path').'/css/landing-paper.css').file_get_contents(config('app.web_path').'/css/look-menu.css');
         preg_match_all('/class="([^"]*)"/', $html, $found);
         $classes = array_unique(array_filter(explode(' ', implode(' ', $found[1]))));
         $missing = array_values(array_filter($classes, static fn (string $class): bool => ! str_contains($sheet, '.'.$class)));

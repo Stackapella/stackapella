@@ -3,7 +3,7 @@ against the mock: the facts as one quiet line, How many parts with who sings the
 ways with each row's own line (aria-describedby to it), the credits as one line, and Hear it and Sing it in one row pinned
 in view, Sing it the wider. With a saved AI voice (the mock's choir state keeps one): Practice voice | My voice, and on a
 song not made in it yet the primary becomes Make it in my voice, to the choir page; without one, no choice at all. On a
-desktop, Hear it's tooltip shows on hover. Both skins (FLOW_SKINS=game,serious), phone and desktop.
+desktop, Hear it's tooltip shows on hover. Phone and desktop.
 """
 import json
 import os

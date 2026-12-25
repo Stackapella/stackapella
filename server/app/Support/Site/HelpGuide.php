@@ -194,9 +194,7 @@ final class HelpGuide
     }
 
     /**
-     * A screenshot's light and dark files (web/icons/help), or null until both are there; with the
-     * serious skin's pair too ('serious', 'serious-dark') once all four of its files are there, so
-     * a serious visitor sees the serious look. On a page in another language, that language's own
+     * A screenshot's light and dark files (web/icons/help), or null until both are there. On a page in another language, that language's own
      * screens (web/icons/help/<lang>/, the help_shots flow with SHOTS_LANG) where its pair is there,
      * else the English ones.
      *
@@ -213,19 +211,13 @@ final class HelpGuide
     }
 
     /**
-     * A screenshot's files in one folder: its light and dark pair, then the serious pair when that's all there.
+     * A screenshot's light and dark pair in one folder.
      *
      * @return array<string, array{png: string, webp: string, width: int, height: int}>|null
      */
     private static function shotIn(string $id, string $folder): ?array
     {
-        $files = self::shotFiles($folder.$id, ['light' => '', 'dark' => '-dark']);
-
-        if ($files === null) {
-            return null;
-        }
-
-        return [...$files, ...(self::shotFiles($folder.$id, ['serious' => '-serious', 'serious-dark' => '-serious-dark']) ?? [])];
+        return self::shotFiles($folder.$id, ['light' => '', 'dark' => '-dark']);
     }
 
     /**

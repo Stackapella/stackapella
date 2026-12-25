@@ -30,11 +30,8 @@ def journey(f):
         f.go(f"/voice?api=mock&as={who}", "document.querySelector('h1')")
         f.wait_text(t(f, "voice.suits.alto"))
         assert f.js(f"{LEARNING}.learning.progress.badges.threeStars"), "the three stars badge"
-        if f.skin == "game":
-            f.wait_text(t(f, "badges.firstPart.name"))
-        else:
-            # Serious mode (docs/skins-plan.md row 6): still earned, never listed.
-            assert not f.js("!!document.querySelector('#badges-heading')"), "badges in serious mode"
+        f.wait("document.querySelector('[data-badges]')", what="the badges, under Your progress")
+        f.wait_text(t(f, "badges.firstPart.name"))
         # History is free with an account, on any plan (Hillel, 2026-11-07).
         f.wait("document.querySelectorAll('svg[role=img] polyline').length >= 1", what="the history chart")
         f.wait_text(t(f, "voice.history.highlights"))

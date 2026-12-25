@@ -19,14 +19,10 @@
     <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-latin.woff2" crossorigin>
     <!-- Fly the Song's address opens on its own paper, from the first paint (js/fly-boot.js); every other address is left as it is. -->
     <script src="/js/fly-boot.js"></script>
-    <!-- The chosen theme (light or dark, and a colour), set before the page paints. The app's game mode may be light (the site's never is). -->
+    <!-- The chosen theme (light or dark, and a colour), set before the page paints. -->
     <meta name="stackapella-app" content="1">
-    <!-- Game mode's own sheet (docs/css-split-plan.md, step 3): fetched only in game mode (theme-boot.js preloads it) and
-         linked right after app.css by js/game-css.js, so serious mode never loads it and game mode never flashes without it. -->
-    <meta name="game-css" content="/css/app-game.css">
     <script src="/js/theme-boot.js"></script>
     <link rel="stylesheet" href="/css/app.css">
-    <script src="/js/game-css.js"></script>
     <!-- Libraries load from the CDN at a pinned version, refused if their bytes change (SRI). -->
     <script type="importmap">
     {

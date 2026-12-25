@@ -21,7 +21,7 @@ def journey(f):
     f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('[data-group=learning]')")
     f.wait(f"{GROUPS}.length === 4", what="the four groups")
     assert f.js(GROUPS) == ["learning", "choir", "sound", "settings-account"], f.js(GROUPS)
-    for group, hook in (("learning", "#game [data-game-mode]"), ("learning", "[data-settings-range]"), ("learning", "[data-restart]"), ("sound", "[data-sounds]"), ("sound", "[data-voice-notes]"), ("settings-account", "#profile"), ("settings-account", "#data"), ("settings-account", "[data-wipe]"), ("choir", 'a[href=\\"/groups\\"]')):
+    for group, hook in (("learning", "[data-settings-rewards]"), ("learning", "[data-settings-range]"), ("learning", "[data-restart]"), ("sound", "[data-sounds]"), ("sound", "[data-voice-notes]"), ("settings-account", "#profile"), ("settings-account", "#data"), ("settings-account", "[data-wipe]"), ("choir", 'a[href=\\"/groups\\"]')):
         assert f.js(has(group, hook)), f"{hook} isn't in {group}"
     if f.size == "desktop":
         assert f.js("document.querySelectorAll('nav li a[href^=\"#\"]').length") == 4, "the side nav isn't one stop a group"

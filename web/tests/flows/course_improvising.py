@@ -117,13 +117,7 @@ def journey(f):
     f.wait_text(t(f, "results.hearTogether"))
     f.no_sideways("the part above's result")
     picture(f, "improvising-part-result")
-    # The serious skin: lesson 1's result in plain words, and no star words in the course's own.
-    f.run("window.stackapellaTheme.choose({ skin: 'serious' })")
-    f.wait("document.documentElement.dataset.skin === 'serious'", what="the serious skin")
-    f.run("(await import('/js/components/ui.js')).toasts.list.splice(0)")  # a badge earned in the game skin above, still on screen
     f.wait_text("Scored on your harmony's notes on pitch")
-    f.shot("improvising-part-result-serious")
-    f.run("window.stackapellaTheme.choose({ skin: 'game' })")
     compress()
 
 

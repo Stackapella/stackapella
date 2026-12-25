@@ -35,7 +35,6 @@ def open_lesson(f, kind="ok", listed="kept", lang="en", held=False):
         if ({json.dumps(listed == 'kept')}) voices.lists = {{ 'stackapella-course': window.made }};
         (await import('/js/router.js')).navigate('/learn/1-comfortable');""")
     f.wait(CARD, what="Hear it first")
-    f.wait("!document.querySelector('[data-game-title]')", timeout=12, what="the title card gone")
     f.run("await new Promise((r) => setTimeout(r, 900)); window.scrollTo(0, 0)")
     if listed == "late":
         f.run("const { voices } = await import('/js/voice-clips.js'); voices.lists = { 'stackapella-course': window.made }; voices.fresh = { 'stackapella-course': true }; await new Promise((r) => setTimeout(r, 500))")

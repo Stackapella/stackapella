@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from game_frames import every_theme  # noqa: E402
+from eight_themes import every_theme  # noqa: E402
 from words_check import text_of, words_contrast, words_readable  # noqa: E402
 
 AUDIO = "(await import('/js/audio.js'))"
@@ -79,11 +79,7 @@ def journey(f):
         assert f.js("!document.querySelector('[data-lyrics-lane]').offsetWidth && !!document.querySelector('[data-studio-words]').previousElementSibling.querySelector('[data-line-bar]').offsetWidth"), "a phone's lane is the line bar"
     else:
         assert f.js("parseFloat(getComputedStyle(document.querySelector('[data-lyrics-lane] button')).fontSize)") >= 12, "the lane's words under 12 px"
-    if f.skin == "game":
-        # The arcade pass (the game agent's): square segments filling in your accent, the words at AA in all eight themes.
-        if f.size == "phone":
-            assert f.js("getComputedStyle(document.querySelector('[data-line-bar] span[aria-hidden]')).borderRadius") == "0px", "the line bar's segments are square"
-        every_theme(f, "the studio with its words")
+    every_theme(f, "the studio with its words")
     words_box = "JSON.stringify((({ top, height }) => [Math.round(top), Math.round(height)])(document.querySelector('[data-studio-words]').getBoundingClientRect()))"
     before = f.js(words_box)
     # Record: a song's next part without a take (the soprano) over loopback, then undo it.

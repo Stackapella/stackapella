@@ -249,7 +249,6 @@ return [
     ],
 
     'nav' => [
-        'game_mode' => 'Game mode',
         // The header's language menu (LanguageMenu): its button's name, read with the language it's in.
         'language' => 'Language: :language',
         // The hero toggle's status line (designs/game-toggle: "Free play", not "Insert coin", since it's free to start).
@@ -1330,7 +1329,7 @@ return [
                         'If you skip it',
                         [
                             '"Skip and use an estimate" uses the browser\'s own guess. It\'s often close, but not exact.',
-                            'In game mode, the report on a take gives three stars only after a timing check. Serious mode shows no stars.',
+                            'A score can go on a leaderboard only after a timing check.',
                         ],
                     ],
                     [
@@ -1488,7 +1487,7 @@ return [
                         'At **Record**, tap the button with your part\'s name, for example **Record the Alto**.',
                         'A bar of clicks counts you in. Sing along with the others. The take stops by itself just after the song ends, or tap **Stop and keep** sooner.',
                         'We show how it went, for example **Close: 77% on pitch**, with your take among the parts. Tap **Hear it with the others** to listen.',
-                        ['shot' => 'getting-started--recorded', 'alt' => 'Just after recording the Alto: Close, 77% on pitch, your best score (in game mode), then Sing again, Share and Record the Soprano next.'],
+                        ['shot' => 'getting-started--recorded', 'alt' => 'Just after recording the Alto: Close, 77% on pitch, then Sing again, Share and Record the Soprano next.'],
                     ], 'steps' => true],
                     ['The next part, over the first', [
                         'Tap the button with the next part\'s name, for example **Record the Soprano next**. While you record it, you hear the part you just sang, with the guides for the rest.',
@@ -1516,8 +1515,8 @@ return [
                     ]],
                     ['The course map', [
                         'Tap **Course map** on the home. Each unit is a card, and the one you\'re in is open, with its lessons as circles: a tick once you\'ve sung one, and a play mark on your next one. Tap a lesson, then **Start lesson** (or **Sing it again**). A unit ends with a challenge.',
-                        'A unit opens once you\'ve sung every lesson in the one before, or sooner with enough stars. A closed unit says what opens it: in game mode, how many stars or which unit to finish; in serious mode, which unit to finish, like **Opens as you finish unit 2**.',
-                        'At the top are your next lesson, with **Start lesson**, and **Today\'s workout**. Under them, **This week** shows the days you sang, with your **Goal**: 2, 3 or 5 days a week. In game mode, your level and XP sit beside it. Signed in, **Remind me on my practice days** sets up reminders.',
+                        'A unit opens once you\'ve sung every lesson in the one before, or sooner with enough stars. A closed unit says which unit to finish, like **Opens as you finish unit 2**.',
+                        'At the top are your next lesson, with **Start lesson**, and **Today\'s workout**. Under them, **This week** shows the days you sang, with your **Goal**: 2, 3 or 5 days a week. Your level and XP are on **Your voice**. Signed in, **Remind me on my practice days** sets up reminders.',
                         '**Today\'s workout** is five to eight minutes made for you: a warm-up, one thing to work on, and a quick review. Tap **Start workout**.',
                         ['shot' => 'your-voice--map', 'alt' => 'The course map: unit 2\'s next lesson with Start lesson, Today\'s workout with Start workout, then This week\'s days and your goal of 2, 3 or 5 days a week.'],
                     ]],
@@ -1538,11 +1537,11 @@ return [
                         'When you come back that week, Home\'s Today line picks one thing for you: the lesson you stopped in, from where you stopped; else your last song\'s next phrase; else the day\'s workout.',
                     ]],
                     ['Stars and XP', [
-                        'In game mode, a lesson gives up to 3 stars: 1 for singing it through, 2 for 70% or more on pitch, and 3 for 90% or more. Serious mode shows the measure instead, like **82% on pitch**, with no stars.',
+                        'A lesson\'s end shows the measure, like **82% on pitch**, and up to 3 stars: 1 for singing it through, 2 for 70% or more on pitch, and 3 for 90% or more. Prefer the measure alone? Turn off **Stars and badges** in Settings.',
                         'If we couldn\'t hear you clearly, there are no stars this time, and nothing is lost. Try again somewhere quieter, a little closer to the mic.',
-                        'A lesson\'s end shows the unit\'s lessons, ticked as you sing them: **Sing again** on this lesson\'s row replays it (in game mode, for more stars until you have 3). **Next lesson** goes on, and **Back to the course** opens the course map. Some lessons end with a **Did you know?** card: a fact about singing, with its source.',
-                        'In game mode, lessons and workouts earn XP, which raises your level. There\'s a most for each day, and your stars still count after it. Serious mode has no XP or levels.',
-                        ['shot' => 'your-voice--stars', 'alt' => 'The end of a lesson: your result (two stars and Great! in game mode, how much was on pitch in serious mode), Up next with Next lesson and Back to the course, then the unit\'s lessons with Sing again on this one.'],
+                        'A lesson\'s end shows the unit\'s lessons, ticked as you sing them: **Sing again** on this lesson\'s row replays it, for more stars until you have 3. **Next lesson** goes on, and **Back to the course** opens the course map. Some lessons end with a **Did you know?** card: a fact about singing, with its source.',
+                        'Lessons and workouts earn XP, which raises your level. There\'s a most for each day, and your stars still count after it.',
+                        ['shot' => 'your-voice--stars', 'alt' => 'The end of a lesson: your result (how much was on pitch, with two stars), Up next with Next lesson and Back to the course, then the unit\'s lessons with Sing again on this one.'],
                     ]],
                     ['Your voice', [
                         'On the course map, tap **Your voice** at the top right: once we know your range, it says which, like **Your voice · Alto**. On a bigger screen, the home has it at the side too, as **Range, badges and history**.',
@@ -1555,7 +1554,7 @@ return [
                         'We show your range and how each part fits. The page on your part and key has the details.',
                     ]],
                     ['Badges', [
-                        'In game mode, **Badges** on Your voice lists them all, with how many you\'ve earned, and can show one group at a time, like **Firsts**, **Range** or **Habit**. The ones you\'ve earned show the date. The rest wait under **Still to earn**, each with a line saying what it\'s for and, where it counts, how far you\'ve got. Serious mode has no badges.',
+                        '**Badges** on Your voice shows how many you\'ve earned, the newest with their names, and the next ones within reach. **See all** opens every badge: the ones you\'ve earned with their date, the rest with a line saying what each is for and, where it counts, how far you\'ve got.',
                     ]],
                     ['What\'s free', [
                         'Learning is free: every course, and every song in the library with a free account.',
@@ -1612,7 +1611,6 @@ return [
                         'On your turn and while you record, we hear you as you sing. In Notes, your voice is a dot in your part\'s color that grows as you sing louder, with a trail that fades behind it, and each note lights up as you hit it.',
                         'In Words, the syllable glows when you hit it, and the line under the words says **On the note.**, **A little higher** or **A little lower**.',
                         'A missed note just dims and slides past. Nothing turns red.',
-                        'In game mode, hit three or more in a row in Notes and we count them.',
                         ['shot' => 'learn-a-part--stage', 'alt' => 'Words on your turn: the line huge with the syllable lit in the Alto\'s color, On the note. under it, and Your turn at the top.'],
                     ]],
                     ['Loop, slow down and your first note', [
@@ -1636,7 +1634,7 @@ return [
                         '**One thing to try** names the phrase and the words that missed, and how to fix them. Under it, each phrase shows how much was on pitch and how many notes were off.',
                         'Tap a phrase to see its pitch line, with a key: **Target**, **You** and **Needs another go**. Play the phrase to hear it, or re-sing just that line.',
                         '**Nudge timing** moves the take if it sounds early or late, and **Trim the ends** cuts the first breath or the reach for Stop. When it\'s right, tap **Record the Soprano next** (the next part\'s name), or **Sing again** to sing it over.',
-                        'The review\'s heading says how it went, like **Close: 77% on pitch**: **Excellent** from 90%, **Close** from 70%, then **Getting there** or **A tricky one**. In game mode, your best on the part shows under it.',
+                        'The review\'s heading says how it went, like **Close: 77% on pitch**: **Excellent** from 90%, **Close** from 70%, then **Getting there** or **A tricky one**. Signed in, a take that beats your best on the part offers **Add it to the leaderboard**, and says who will see your score. Nothing is sent until you tap it, and **Take it off** removes it.',
                         'If we could hear the other parts through your mic, we say so, and that take doesn\'t count against you. Headphones give you an accurate result.',
                         ['shot' => 'learn-a-part--report', 'alt' => 'The review after an Alto take: one thing to try, the two phrases with how much was on pitch, and phrase 1\'s pitch line with Play phrase 1 and Re-sing phrase 1.'],
                     ]],
@@ -1730,7 +1728,7 @@ return [
                 'sections' => [
                     ['Open Settings', [
                         'Signed in, tap your name or picture at the top of the home.',
-                        'Settings is in five groups: **Learning** (game mode, your range, how you sing and reminders), **Choir groups**, **AI voices** (where AI is offered), **Sound and voice care**, and **Account and device** (your profile, sign-in, plan and storage, your data and this device). On a bigger screen they\'re listed down the side: tap one to jump to it.',
+                        'Settings is in five groups: **Learning** (stars and badges, your range, how you sing and reminders), **Choir groups**, **AI voices** (where AI is offered), **Sound and voice care**, and **Account and device** (your profile, sign-in, plan and storage, your data and this device). On a bigger screen they\'re listed down the side: tap one to jump to it.',
                         'Not signed in? Settings says what\'s kept on this device, and offers to make an account. **Learning**, **Sound and voice care** and **This device** are still there.',
                         ['shot' => 'settings--page', 'alt' => 'Settings on a bigger screen: its groups down the side, and their settings beside them.'],
                     ]],
@@ -1749,7 +1747,7 @@ return [
                         'Tap the theme button at the top of Settings, or of the home. On a bigger screen it says **Theme**.',
                         '**Mode**: **Light**, **Dark**, or **Auto**, which follows your device.',
                         '**Color**: four sets, each with a dark and a light look. Until you choose, dark uses Stage and light uses Warm.',
-                        '**Accent**: the color of links, highlights and the focus ring. Keep your theme\'s own, pick another, or choose your own color. We keep every choice readable in your theme. **Game mode**, the first row of **Learning**, switches the arcade look, with XP, stars, badges, combos and high scores; off, it\'s a plain practice tool with just your measures, and nothing you\'ve earned is lost. With it on, its extras turn off one at a time.',
+                        '**Accent**: the color of links, highlights and the focus ring. Keep your theme\'s own, pick another, or choose your own color. We keep every choice readable in your theme. **Stars and badges**, the first row of **Learning**, is on until you turn it off. Off, you see only your results, with no stars, XP, badges, weeks in a row or leaderboards, and you keep what you\'ve earned.',
                         'Tap **Done**.',
                         ['shot' => 'settings--theme', 'alt' => 'Appearance on a phone: Mode with Light, Dark and Auto, the four themes with a light and a dark preview each, and the accents.'],
                     ]],

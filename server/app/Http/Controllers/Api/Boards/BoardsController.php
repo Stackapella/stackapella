@@ -15,6 +15,7 @@ use App\Support\Sharing\SharedPage;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * Part leaderboards (contract/api.md, "Part leaderboards"): a score, a board, the global board's
@@ -30,6 +31,16 @@ final class BoardsController extends Controller
         $score = [...$request->validated(), 'templateVersion' => (int) $request->validated('templateVersion'), 'scoringVersion' => (int) $request->validated('scoringVersion'), 'score' => (int) $request->validated('score'), 'keyOffset' => (int) $request->validated('keyOffset'), 'speed' => (float) $request->validated('speed'), 'guideMuted' => $request->boolean('guideMuted'), 'timingChecked' => $request->boolean('timingChecked'), 'pitchDetectorVersion' => (int) $request->validated('pitchDetectorVersion'), 'paths' => $request->boolean('paths')];
 
         return response()->json(['data' => $this->boards->submit($user, $score)]);
+    }
+
+    /**
+     * boards.scores.remove: their own score on a part, off every board it's on.
+     */
+    public function takeOff(string $template, string $part, #[CurrentUser] User $user): Response
+    {
+        $this->boards->takeOff($user, $template, $part);
+
+        return response()->noContent();
     }
 
     public function show(Request $request, string $template, string $part, #[CurrentUser] User $user): JsonResponse

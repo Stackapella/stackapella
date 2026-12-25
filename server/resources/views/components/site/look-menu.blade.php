@@ -2,14 +2,12 @@
      (x-site.header) and the home page's own top line (pages/landing) both use it. The pill shows a globe and the
      language's code, so someone who doesn't read English can still find their language; with only English open it
      shows the look's own icon. Its menu holds Language (each open language by its own name: LanguageMenu, its links
-     naming their language, the choice kept in `sa_lang` by js/public/lang-menu.js), Appearance (Light, Dark or Auto,
-     the same stored choice as before through theme-boot's choose(); Auto follows the device) and, on a phone, Game
-     mode, the same switch as the header's (its pill is the header's from 900 px). A <details>, so the languages work
-     with no script; js/public/look-menu.js adds the keys (arrows, Escape, focus kept inside while open), the current
+     naming their language, the choice kept in `sa_lang` by js/public/lang-menu.js), and Appearance (Light, Dark or
+     Auto, the same stored choice as the app's through theme-boot's choose(); Auto follows the device). A <details>, so the
+     languages work with no script; js/public/look-menu.js adds the keys (arrows, Escape, focus kept inside while open), the current
      values in the pill's name and aria-expanded. The rules are css/input.css's "Language and appearance" block, which
-     css/game-toggle.css copies for the home page. `appearance` false leaves light and dark out; `game` false leaves
-     Game mode out. --}}
-@props(['appearance' => true, 'game' => true, 'id' => 'look'])
+     css/look-menu.css copies for the home page. `appearance` false leaves light and dark out. --}}
+@props(['appearance' => true, 'id' => 'look'])
 @php($languages = \App\Support\Languages\LanguageMenu::for(request()))
 @php($here = $languages === null ? null : collect($languages['choices'])->firstWhere('current', true))
 <details {{ $attributes->class(['s-look', 's-look--lang' => $languages !== null]) }} data-look-menu>
@@ -40,9 +38,6 @@
                     @endforeach
                 </div>
             </div>
-        @endif
-        @if ($game)
-            <div class="s-look-group s-look-game"><x-site.game-toggle size="row" /></div>
         @endif
     </div>
 </details>

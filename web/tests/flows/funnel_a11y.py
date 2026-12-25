@@ -5,7 +5,7 @@ check under prefers-reduced-motion: names and roles, AA contrast in all eight th
 kept inside a sheet, Escape, reflow at 320 px, nothing moving. Plus: what's said aloud (Hear it first's line, the
 note's state) is said once, from a region already on the page. Nothing here changes what mic2's arms compare.
 
-    FLOW_SKINS=game,serious tool/flows.sh funnel_a11y
+    tool/flows.sh funnel_a11y
 """
 import sys
 from pathlib import Path

@@ -122,7 +122,7 @@
     {
         "date": "2026-11-18",
         "title": "Sheet music for every song",
-        "body": "Every open song's page now shows its engraved sheet music, lit as it plays, and rounds are written as a round is printed. Download it as a PDF, each part on its own, MusicXML or MIDI, free with an account, and a part's own page opens on its sheet music (game mode shows the moving notes). Song cards now lead with each song's title over a photograph or painting of its own."
+        "body": "Every open song's page now shows its engraved sheet music, lit as it plays, and rounds are written as a round is printed. Download it as a PDF, each part on its own, MusicXML or MIDI, free with an account, and a part's own page opens on its sheet music. Song cards now lead with each song's title over a photograph or painting of its own."
     },
     {
         "date": "2026-11-17",
@@ -193,11 +193,6 @@
         "date": "2026-10-30",
         "title": "Melody first",
         "body": "A song now opens on the tune, the part most people know, in your own octave. Once your range is known, it opens on the part that fits you best."
-    },
-    {
-        "date": "2026-10-30",
-        "title": "Game or serious",
-        "body": "Choose your look in Settings: game mode, with stars, combos and an arcade feel, or serious mode, a calm practice tool that shows how much was on pitch instead."
     },
     {
         "date": "2026-10-30",
