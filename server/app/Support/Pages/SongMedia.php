@@ -118,7 +118,7 @@ final class SongMedia
     }
 
     /**
-     * A picture's WebP at a width (or 'px', its pixel art), as the site serves it: its version (its bytes' hash) in the
+     * A picture's WebP at a width (or 'px', its pixel art, or 'wc-strip', its painting's strip), as the site serves it: its version (its bytes' hash) in the
      * query, kept a year.
      */
     public static function url(string $slug, string $name, int|string $width): string
@@ -131,7 +131,7 @@ final class SongMedia
     /** The served file's path, or null when the address isn't one of a song's WebP sizes. */
     public static function served(string $slug, string $file): ?string
     {
-        if (preg_match('/^[a-z0-9-]+$/', $slug) !== 1 || preg_match('/^[a-z0-9-]+-('.implode('|', [...self::WIDTHS, 'px']).')\.webp$/', $file) !== 1) {
+        if (preg_match('/^[a-z0-9-]+$/', $slug) !== 1 || preg_match('/^[a-z0-9-]+-('.implode('|', [...self::WIDTHS, 'px', 'wc-strip']).')\.webp$/', $file) !== 1) {
             return null;
         }
         $path = self::folder($slug).'/'.$file;

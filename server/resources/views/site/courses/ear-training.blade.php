@@ -19,8 +19,8 @@
 {{-- The facts' sources, numbered in the order the facts give them. --}}
 @php($sources = \App\Support\Site\EarTrainingLeaps::sources((array) $page['facts']))
 <main class="pc cp cp-ear">
-    <section class="s-wrap cp-et-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="s-wrap cp-et-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
         <div class="cp-et-top">
             <div class="cp-et-copy">

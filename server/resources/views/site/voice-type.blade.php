@@ -155,7 +155,8 @@
         @if (\App\Support\Site\SitePages::hubLive())
             @include('site.tools._directory')
         @endif
+        @include('site._ending', ['end' => 'voices', 'button' => [$ix['try_link'], $try]])
     </main>
-    <x-site.footer />
+    <x-site.footer :correct="false" />
     <script type="module" src="/js/public/tools/page.js"></script>
 @endsection

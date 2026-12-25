@@ -7,7 +7,7 @@
 .fly-pitch {
     --fk-paper: #f8f1e3; --fk-ink: #3a2b28; --fk-soft: #5e4a45; --fk-red: #8e2414; --fk-violet: #5a3ec8;
     --fk-face: 'Figtree', 'Figtree Fallback', system-ui, sans-serif; --fk-name: var(--fk-face); --fk-sung: var(--fk-face); --fk-ring: none;
-    position: relative; margin: clamp(48px, 6vw, 84px) calc(50% - 50vw); color: var(--fk-ink);
+    position: relative; margin: clamp(56px, 7.8vw, 112px) calc(50% - 50vw); color: var(--fk-ink);
 }
 body:has(.fly-pitch) { overflow-x: clip; }
 /* What the page can do without until the card is nearly in view (js/public/fly-pitch.js says when): none of it changes a size. */
@@ -74,6 +74,28 @@ body:has(.fly-pitch) { overflow-x: clip; }
     .fly-pitch-name b { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) { .fly-pitch-ring, .fly-pitch-ring svg { transition: none; transform: none !important; } }
+
+/* The painting turned round, from the sunset into the night: only the painting, never the flight on it. */
+.fly-pitch-turned .fly-pitch-pic img { transform: scaleX(-1); }
+
+/* The ticket: a sheet of the page's own paper (.pp-sheet, css/paper.css) as wide as its other sheets, its words at the left on it and the flight
+   beside them as a postcard, a white edge round it, lying a little askew. In the dark theme it's the night's paper, and its ink with it. */
+.fly-pitch.fly-pitch-ticket { --fk-paper: var(--paper); --fk-ink: var(--ink); --fk-soft: var(--mute); --fk-red: var(--em); display: flex; flex-direction: row-reverse; align-items: center; gap: 30px 56px; box-sizing: border-box; width: calc(100% - 48px); max-width: 1200px; margin: 112px auto 96px; padding: 40px 46px; }
+.fly-pitch-ticket .fly-pitch-hold { position: static; flex: 1 1 340px; display: block; width: auto; min-width: 0; max-width: 430px; margin: 0; padding: 0; }
+.fly-pitch-ticket .fly-pitch-slip { width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+.fly-pitch-ticket[data-near] .fly-pitch-slip { border-image: none; }
+.fly-pitch-ticket .fly-pitch-pic { flex: 1.15 1 440px; box-sizing: border-box; min-width: 0; max-width: 620px; height: auto; aspect-ratio: 760 / 452; margin-left: auto; border: 12px solid #fffdf6; border-radius: 4px; -webkit-mask: none; mask: none; box-shadow: 0 8px 22px rgb(40 20 50 / .24); transform: rotate(1.6deg); }
+@media (min-width: 900px) { .fly-pitch.fly-pitch-first { flex-direction: row; } .fly-pitch-first .fly-pitch-pic { margin-left: 0; } .fly-pitch-first .fly-pitch-hold { margin-left: auto; } }
+.fly-pitch-ticket .fly-pitch-pic::before, .fly-pitch.fly-pitch-ticket::before, .fly-pitch-ticket .fly-pitch-pic::after { display: none !important; }
+.fly-pitch-ticket .fly-pitch-sung span { font-size: 21px; background: #f8f1e3; color: #3a2b28; }
+.fly-pitch-ticket .fly-pitch-pause { top: 4px; right: 4px; color: #3a2b28; }
+.fly-pitch-ticket .fly-pitch-go { background: var(--btn); color: var(--btn-ink); } .fly-pitch-ticket .fly-pitch-go:hover { background: var(--btn); } .fly-pitch-ticket .fly-pitch-go small { color: inherit; opacity: .88; } .fly-pitch-ticket .fly-pitch-ring::before { background: #f8f1e3; }
+@media (max-width: 899px) {
+    .fly-pitch.fly-pitch-ticket { flex-direction: column; align-items: stretch; gap: 24px; width: calc(100% - 32px); max-width: 620px; margin-block: 76px 64px; padding: 24px 20px 26px; }
+    .fly-pitch-ticket .fly-pitch-pic { flex: none; width: 100%; margin: 0; border-width: 8px; } .fly-pitch-ticket .fly-pitch-hold { flex: none; max-width: none; }
+}
+@media (max-width: 599px) { .fly-pitch-ticket .fly-pitch-pic { aspect-ratio: 5 / 4; } .fly-pitch-ticket .fly-pitch-sung span { font-size: 17px; } }
+@media (max-width: 359px) { .fly-pitch.fly-pitch-ticket { padding-inline: 14px; } .fly-pitch-ticket .fly-pitch-pic { border-width: 5px; } .fly-pitch-ticket .fly-pitch-sung span { padding-inline: 6px; font-size: 14px; } }
 
 /* One look in both skins, as the game itself has (docs/design-rules.md, "Exception: Fly the Song"): game mode's faces and corners stop here. */
 :root[data-skin='game'] body .fly-pitch.fly-pitch.fly-pitch :is(h2, .fly-pitch-line, .fly-pitch-go b, .fly-pitch-go small) { font-family: var(--fk-face); text-shadow: none; text-transform: none; word-spacing: 0; }

@@ -31,8 +31,8 @@
     @section('lesson-pages-inline', '1')
 @endif
 <main class="pc cp-ol" data-ol>
-    <section class="cp-ol-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="cp-ol-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="s-wrap cp-ol-hero-grid">
             <div class="cp-ol-hero-copy">
                 <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />

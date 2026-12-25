@@ -65,7 +65,7 @@ final class SongCollectionPageController extends Controller
         [$slug, $part] = SongCollections::TRY[$collection] ?? [null, null];
         $template = $slug === null ? null : Template::query()->official()->with('currentVersion')->where('slug', $slug)->first();
 
-        return $template === null ? null : Landing::line($template, null, $part);
+        return $template === null ? null : Landing::tryLine($template, $part);
     }
 
     /**

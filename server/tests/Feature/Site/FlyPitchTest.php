@@ -19,8 +19,8 @@ use Tests\TestCase;
 
 /**
  * Fly the Song's card where new people come in (App\Support\Site\FlyPitch): nowhere until the game is open to everyone, then at
- * most one a page, after what the page is for, with the page's own line, and every one opening the game on Twinkle; the whole film
- * only on the game's own page, once it's on the site.
+ * most one a page, after what the page is for, with the page's own line, and every one opening the game on Twinkle, or on the
+ * page's own song or part; the whole film only on the game's own page, once it's on the site.
  */
 final class FlyPitchTest extends TestCase
 {
@@ -147,6 +147,18 @@ final class FlyPitchTest extends TestCase
         }
         $this->assertSame(200, $this->get('/tools/embed')->getStatusCode());
         $this->assertSame(200, $this->get('/for/choir-directors')->getStatusCode());
+    }
+
+    public function test_a_card_keeps_its_songs_link_in_each_of_its_forms(): void
+    {
+        $this->fly();
+        $to = Hosts::app('/fly-the-song?song=silent-night&ref=song-fly');
+        foreach ([null, 'band', 'mirror', 'ticket'] as $form) {
+            $card = FlyPitch::card('song', to: $to, form: $form);
+            $this->assertSame($to, $card['url'] ?? null, (string) $form);
+            $this->assertSame($form ?? 'band', $card['form'] ?? null);
+            $this->assertStringContainsString('<a href="'.e($to).'" class="fly-pitch-go" data-fly-pitch-go>', view('site._fly-pitch', ['card' => $card])->render(), (string) $form);
+        }
     }
 
     public function test_every_line_is_said_in_spanish_and_every_family_is_counted(): void

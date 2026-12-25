@@ -120,7 +120,7 @@ final class YourChoirStage
      *
      * @return array{beats: float, notes: list<array{beat: float, length: float, y: float}>}
      */
-    public static function tune(Template $template, float $beats = 12.0, string $key = 'soprano'): array
+    private static function tune(Template $template, float $beats = 12.0, string $key = 'soprano'): array
     {
         $parts = array_values(array_filter((array) (((array) $template->currentVersion?->data)['parts'] ?? []), 'is_array'));
         $part = collect($parts)->firstWhere('key', $key) ?? ($parts[0] ?? []);

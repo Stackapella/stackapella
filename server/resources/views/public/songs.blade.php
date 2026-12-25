@@ -39,7 +39,7 @@
         {{-- Play and Stop for every sample card, drawn once (public/_songs-samples.blade.php). --}}
         {{ \App\Support\Site\Icons::sprite(['play', 'stop']) }}
         <section class="pp-top sh-top" aria-labelledby="page-h">
-            <x-site.sky hour="morning" />
+            <x-site.sky hour="morning" at="--dy:300;--mx:25%;--my:56%;--mw:44%;--mh:44%" />
             <div class="s-wrap sh-hero">
                 <div>
                     <x-site.hub-eyebrow :words="__('pages.site.hub.songs.eyebrow')" :game="__('pages.site.hub.songs.game_eyebrow')" :count="$count" />
@@ -125,13 +125,13 @@
                 <div class="sh-grid" data-bands>
                     @foreach ($panels as $band)
                         @php($words = $w($band['key']))
-                        {{-- Its name leads, one of its songs' watercolors beside it as a small torn photo, that song named at the foot
+                        {{-- The hymns, the largest, on a sheet across the page; the others two by two. Its name leads, one of its songs' watercolors beside it as a small torn photo, that song named at the foot
                              (Hillel, 2026-11-18: "pick one song/image from the category page for the main songs page"; his drawings,
                              2026-12-24; SongsHub::PICTURES). --}}
                         @php($shown = ($band['picture']['picture'] ?? null) !== null ? $band['picture'] : null)
-                        <section id="band-{{ $band['key'] }}" @class(['pp-sheet pp-sheet-white sh-set', 'sh-pictured' => $shown !== null]) aria-labelledby="band-{{ $band['key'] }}-h" data-band="{{ $band['key'] }}" data-order="{{ $band['order'] ?? $loop->index }}">
+                        <section id="band-{{ $band['key'] }}" @class(['pp-sheet pp-sheet-white sh-set', 'sh-pictured' => $shown !== null, 'sh-wide' => $band['key'] === 'hymns']) aria-labelledby="band-{{ $band['key'] }}-h" data-band="{{ $band['key'] }}" data-order="{{ $band['order'] ?? $loop->index }}">
                             @if ($shown !== null)
-                                @include('site._song-picture', ['picture' => $shown['picture'], 'song' => $shown, 'background' => true, 'credited' => false, 'class' => 'pp-sheet pp-sheet-white sh-photo', 'sizes' => '148px'])
+                                @include('site._song-picture', ['picture' => $shown['picture'], 'song' => $shown, 'background' => true, 'credited' => false, 'class' => 'pp-sheet pp-sheet-white sh-photo', 'sizes' => $band['key'] === 'hymns' ? '(min-width: 900px) 250px, 148px' : '148px'])
                             @endif
                             <h3 id="band-{{ $band['key'] }}-h" class="pp-t">{{ __($words.'.band') }} <em>{{ __($words.'.band_em') }}</em></h3>
                             <p class="sh-line">{{ __($words.'.band_line') }}</p>

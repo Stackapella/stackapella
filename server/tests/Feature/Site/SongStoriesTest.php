@@ -66,7 +66,7 @@ final class SongStoriesTest extends TestCase
         $this->assertSame(['id' => 'two', 'n' => 2, 'html' => '<em>A Hymnal</em> (Boston, 1818), no. 12.', 'url' => null], $story['sources'][1]);
         $this->assertArrayNotHasKey('url', StructuredData::song(['title' => 'T', 'description' => 'D', 'pageUrl' => 'https://example.com/songs/t', 'genre' => ['hymn'], 'credits' => []], $story)[1]['citation'][1]);
         $this->assertStringNotContainsString('Timeline', $story['sections'][0]['html'], 'the timeline is its own list');
-        $this->assertSame([['year' => '1816', 'html' => 'written down <sup class="s-cite"><a href="#source-1" aria-label="Source 1">[1]</a></sup>'], ['year' => '1818', 'html' => 'printed <sup class="s-cite"><a href="#source-2" aria-label="Source 2">[2]</a></sup>']], $story['timeline']);
+        $this->assertSame([['year' => '1816', 'html' => 'written down<sup class="s-cite"><a href="#source-1" aria-label="Source 1">[1]</a></sup>'], ['year' => '1818', 'html' => 'printed<sup class="s-cite"><a href="#source-2" aria-label="Source 2">[2]</a></sup>']], $story['timeline']);
 
         // Old songs' dates, in English and Spanish (the courses lead): every form reads, nothing is dropped.
         $forms = ['13th century', 'late 12th century', '9th century BCE', '1911 to 1912', '1913 or 1914', 'About 1505', 'c. 1790', 'after 1883', '1820s', '1583/4', '1526/27', '1700?', 'hacia 1846 a 1850', 'después de 1883', 'finales del siglo XII', 'siglo IX a. C.', 'década de 1810'];
@@ -400,26 +400,27 @@ final class SongStoriesTest extends TestCase
         $this->assertStringContainsString('data-be-voice="alto"', (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent());
     }
 
-    public function test_a_part_page_has_be_the_voice_as_a_card_above_switch_part_only_while_no_real_singer_guides_it(): void
+    public function test_a_part_page_has_its_player_first_and_be_the_voice_as_its_last_card_only_while_no_real_singer_guides_it(): void
     {
         config(['flags.lend_voice' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
         app(SyncOfficialTemplates::class)->handle();
         $this->assertStringNotContainsString('pt-voice', (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent());
 
         // Hillel, 2026-11-29: "'be the voice' should be hghlighted in teh top right", from his mockup: the ask with its
-        // arrow, the note, then who it's for and how guide voices work; above Switch part, said once.
+        // arrow, the note, then who it's for and how guide voices work, said once. Since 2026-12-25 the player comes first, then Switch part.
         app(Flags::class)->set('lend_voice', 'on', null, 'Lend your voice');
         $tenor = (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<div class="pt-side">\s*<aside class="pp-sheet pp-sheet-lilac pt-voice s-v3" aria-labelledby="bv-h">\s*<h2 id="bv-h"><a href="[^"]+" data-be-voice="tenor"><span class="pp-t">'.preg_quote(e(__('pages.song.be_voice', ['part' => 'tenor'])), '#').'</span>.*?'.preg_quote(e(__('pages.song.be_voice_why')), '#').'.*?'.preg_quote(e(__('pages.song.be_voice_age')), '#').'.*?href="/features/real-voices".*?</aside>\s*<div class="pp-sheet pt-switch">\s*<h2 id="switch-h"#s', $tenor);
+        $this->assertMatchesRegularExpression('#</dl>\s*</div>\s*<aside class="pp-sheet pp-sheet-white pt-voice s-v3" aria-labelledby="bv-h">\s*<h2 id="bv-h"><a href="[^"]+" data-be-voice="tenor"><span class="pp-t">'.preg_quote(e(__('pages.song.be_voice', ['part' => 'tenor'])), '#').'</span>.*?'.preg_quote(e(__('pages.song.be_voice_why')), '#').'.*?'.preg_quote(e(__('pages.song.be_voice_age')), '#').'.*?href="/features/real-voices".*?</aside>\s*</section>#s', $tenor);
         $this->assertSame(1, substr_count($tenor, 'data-be-voice='), 'said once');
+        $this->assertGreaterThan(strpos($tenor, 'data-part-player'), strpos($tenor, 'id="switch-h"'), 'Play comes before the other parts');
         $this->assertGreaterThan(strpos($tenor, 'id="switch-h"'), strpos($tenor, 'class="pt-facts"'), 'the facts under the parts, on their sheet');
 
-        // A real singer guides the alto: no card, and Switch part leads the column.
+        // A real singer guides the alto: no card.
         $grace = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
         TemplateGuide::factory()->create(['template_version_id' => $grace->current_version_id, 'part_key' => 'alto', 'is_default' => true, 'published_at' => now()->subDay()]);
         $alto = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
         $this->assertStringNotContainsString('pt-voice', $alto);
-        $this->assertMatchesRegularExpression('#<div class="pt-side">\s*<div class="pp-sheet pt-switch">\s*<h2 id="switch-h"#', $alto);
+        $this->assertMatchesRegularExpression('#<div class="pp-sheet pt-switch">\s*<h2 id="switch-h"#', $alto);
     }
 
     public function test_a_song_page_says_its_key_and_tempo_in_one_quiet_line_and_its_schema_names_the_key(): void

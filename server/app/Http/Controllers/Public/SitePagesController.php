@@ -17,6 +17,7 @@ use App\Support\Legal\LegalText;
 use App\Support\OwnChoir\ChoirGallery;
 use App\Support\OwnChoir\ClipTune;
 use App\Support\Pages\Landing;
+use App\Support\Pages\LineLanes;
 use App\Support\Pages\MudeoArrival;
 use App\Support\Pages\Prices;
 use App\Support\Pages\YourChoirStage;
@@ -199,9 +200,9 @@ final class SitePagesController extends Controller
             'stage' => $shown = $stage->stage(),
             // Without the demo's voices (track B may open before any singer's voice is licensed for AI; Hillel, 2026-11-21:
             // "lets support starting track B without A ... so there aren't samples"): the arrangement as a picture, no sound.
-            'picture' => $shown === null ? $picture = YourChoirStage::picture(self::choirTemplates()->get(YourChoirStage::PICTURE_SONG)) : null,
-            // The same song's four parts for the friends section, whichever stage shows.
-            'parts' => ($picture ?? YourChoirStage::picture(self::choirTemplates()->get(YourChoirStage::PICTURE_SONG)))['parts'] ?? [],
+            'picture' => $shown === null ? YourChoirStage::picture(self::choirTemplates()->get(YourChoirStage::PICTURE_SONG)) : null,
+            // Its first bars as the pages draw a line of a song: your one voice, and the four parts it becomes (components/site/lanes).
+            'lines' => ($line = self::choirTemplates()->get(YourChoirStage::PICTURE_SONG)) instanceof Template ? LineLanes::loaded($line) : null,
             // A song of your own (hummed, or with your own words: Hillel, 2026-11-20), only once its switch is on (the
             // coordinator: the page never promises what isn't live); the app's create screen (agreed with the frontend).
             'own' => self::switchedOn($flags, self::OWN_SONGS) ? self::forAi(Hosts::app('/create?'.http_build_query(['ref' => $ref]))) : null,
@@ -275,9 +276,9 @@ final class SitePagesController extends Controller
 
     /**
      * The songs on /ai-harmony-singing's library card: the four of merged-v4, those that are open, each with its title and its
-     * tune's opening as a lane of notes (never a photo on this page: Hillel, 2026-11-20, "they look out of place").
+     * first bars as lanes (never a photo on this page: Hillel, 2026-11-20, "they look out of place").
      *
-     * @return list<array{slug: string, title: string, tune: array{beats: float, notes: list<array{beat: float, length: float, y: float}>}, url: string}>
+     * @return list<array{slug: string, title: string, lanes: array<string, mixed>|null, url: string}>
      */
     private static function choirSongs(): array
     {
@@ -289,7 +290,7 @@ final class SitePagesController extends Controller
             return $song === null ? null : [
                 'slug' => $slug,
                 'title' => SongWords::title((string) $song->title, $slug),
-                'tune' => YourChoirStage::tune($song),
+                'lanes' => LineLanes::loaded($song),
                 // Straight into the app's choir for this song (Hillel, 2026-11-22: "go right into their choice"), where the
                 // choir can sing it; otherwise, or while the switch is off (an admin's preview), the song's page.
                 'url' => ($choir = SongPagesController::choirLink($song, true, self::AI_REF)) !== null ? self::forAi($choir) : '/songs/'.$slug,

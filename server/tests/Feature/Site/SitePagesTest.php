@@ -348,7 +348,7 @@ final class SitePagesTest extends TestCase
         // Every library song is free with an account (2026-11-07): none says Plus.
         $page->assertSee('data-learn', false)->assertSee('D4');
         // Free, and it says the account a guest will be asked for (frontend2's newcomer walk).
-        $page->assertSee('<li class="sg-free">'.__('pages.song.free_account').'</li>', false);
+        $page->assertSee('<li class="pp-pill pp-pill-gold">'.__('pages.song.free_account').'</li>', false);
         // Not only the bundled songs: every open song plays on its page (Hillel, 2026-11-13: "it should be easy to hear the
         // song on the song page"), as its collection's page already played it. It replaces the clip-only rule of 2026-10-27.
         $this->assertStringContainsString('data-song', $html);
@@ -378,7 +378,7 @@ final class SitePagesTest extends TestCase
             // A live song's parts each link to their page, named by the link, and the tune's is the one to learn first.
             ->assertSee(__('pages.song.practise', ['part' => 'soprano']))
             ->assertSee(__('pages.song.learn_part', ['part' => 'soprano']))
-            ->assertSeeText(__('pages.song.end_title', ['title' => 'Amazing Grace'])) // one part of it in the painted red, a span
+            ->assertSee('<h2 id="end-h">Which part <em>do you sing?</em></h2>', false)
             ->assertSee('href="/songs/happy-birthday"', false);
         $this->assertSame(4, substr_count($html, 'class="sg-row '));
         // The tune's part shows chosen from the start, and is (Hillel's design, 2026-11-16): one staff is yours, one choice is

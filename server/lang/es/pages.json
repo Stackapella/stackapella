@@ -512,7 +512,6 @@
     ":part, :low to :high": ":part, de :low a :high",
     "More songs to learn": "Más canciones para aprender",
     "Learn :title, part by part.": "Aprende :title, voz por voz.",
-    "Start with the part that fits your voice. It's free.": "Empieza por la parte que va con tu voz. Es gratis.",
     ":count parts": ":count voces",
     "The songbook": "El cancionero",
     "Every song, free": "Todas las canciones, gratis",
@@ -1792,5 +1791,12 @@
     "Contrary": "Contraria",
     "Goes down while the tune goes up.": "Baja mientras la melodía sube.",
     "In each pair the top lane is the tune and the lower lane is the harmony.": "En cada pareja, la línea de arriba es la melodía y la de abajo, la armonía.",
-    "{1} :count guide|[2,*] :count guides": "{1} :count guía|[2,*] :count guías"
+    "{1} :count guide|[2,*] :count guides": "{1} :count guía|[2,*] :count guías",
+    "Read the guide. Then sing the song.": "Lee la guía. Luego canta la canción.",
+    "Start lesson one": "Empezar la lección 1",
+    "You can sing it.": "Puedes cantarla.",
+    "Try it in Stackapella": "Pruébalo en Stackapella",
+    "Plus to take it with you.": "Plus, para llevártelo.",
+    "Sing your first lesson.": "Canta tu primera lección.",
+    "There's nothing to download, and you don't need an account to start.": "No hay nada que descargar, y no necesitas una cuenta para empezar."
 }

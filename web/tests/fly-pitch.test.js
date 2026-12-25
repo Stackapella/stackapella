@@ -2,7 +2,7 @@
 // stands at its note's height with the plane level with it, nothing covers anything else at any width, and it moves only while it's looked
 // at: it waits out of view and while a player sounds, rests at its end, on its pause and once the page's tool is used, and is one finished
 // picture where motion or data is spared.
-import { draw, flight, flyPitch, height, IN, layout, LINE, STILL, wantsMotion, WHOLE, WORD } from '/js/public/fly-pitch.js';
+import { clear, draw, flight, flyPitch, height, IN, layout, LINE, STILL, wantsMotion, WHOLE, WORD } from '/js/public/fly-pitch.js';
 import { assert, test } from './harness.js';
 
 async function until(what, check, ms = 8000) {
@@ -64,6 +64,21 @@ test('nothing covers anything else at any width: the words, the plane and its ri
         assert(l.words[2][0] + words[2] / 2 <= x + words[3] / 2 && y > l.words[2][1], `${w}: the words read from left to right`);
         assert(l.mic[0] - l.disc >= left && l.mic[1] + l.disc < h, `${w}: the mic is on the picture`);
     }
+});
+
+test('on a ticket the flight is a postcard, and in a band turned round the mic keeps off the houses where they stand now', () => {
+    // The postcard at a computer's width, a tablet's and a phone's (css/fly-pitch.css): each word on it, the ring inside its edges.
+    for (const [w, h, tall, words] of [[596, 344, false, [76, 76, 50, 44]], [440, 254, false, [76, 76, 50, 44]], [556, 324, true, [76, 76, 50, 44]], [334, 264, true, [62, 62, 42, 36]], [252, 202, true, [48, 48, 31, 27]]]) {
+        const l = layout(w, h, 0, words, { tall });
+        const open = l.ring * 1.5;
+        assert(l.ring >= 12 && l.x + open <= w && Math.min(...l.heights) - open > 0, `${w}: the ring is on the postcard`);
+        assert(l.x - open > l.words[3][0] + words[3] / 2, `${w}: and clear of "star"`);
+        assert(l.mic[0] - l.disc >= 0 && l.mic[1] + l.disc < h, `${w}: so is the mic`);
+    }
+    const painting = { size: [1000, 400], hold: 0.5, things: [[0, 0, 200, 400]] };
+    const [plain] = clear(100, 340, 26, 1000, 400, painting);
+    const [turned] = clear(100, 340, 26, 1000, 400, painting, 0, true);
+    assert(plain > 200 && turned === 100, 'a house at the left is at the right once the painting is turned');
 });
 
 test('where the words leave the plane no room there is no flight, never a ring turned inside out', () => {

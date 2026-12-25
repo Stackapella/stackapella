@@ -13,7 +13,7 @@
 :root.pp[data-theme$='-light'] main.cp-vibrato.cp { --box: #f3ead8; --box-1: #f3e3d0; --box-3: #dde8d8; --box-4: #e6e0f6; --trail: #d93e24; }
 :root.pp:not([data-theme$='-light']) main.cp-vibrato.cp { --trail: #ff8a6b; }
 :root.pp main.cp-vibrato :is(.cp-vi-count, .cp-vi-facts, .cp-vi-spec, .cp-vi-tag, .cp-vi-axis, .cp-vi-secs, .cp-vi-unit-top, .cp-vi-lesson-n, .cp-vi-aim-n, .cp-vi-trace-top, .cp-vi-strip, .cp-vi-card-src, .cp-vi-verdict) { font-variant-numeric: lining-nums; }
-:root.pp .cp-vi-kick { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; color: var(--red); }
+:root.pp .cp-vi-kick { font-size: 13px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; color: var(--red); }
 :root.pp .cp-vi-title { margin-top: 6px; font-size: clamp(36px, 4vw, 58px); font-weight: 800; line-height: 1.05; letter-spacing: -.011em; }
 :root.pp .cp-vi-side { font-size: 18px; line-height: 1.5; } :root.pp .cp-vi-small { max-width: none; font-size: 15.5px; line-height: 1.5; }
 :root.pp .cp-vi-sec { padding-top: 60px; }
@@ -21,13 +21,12 @@
 
 /* ---------- the golden hour ---------- */
 :root.pp .cp-vi-hero { padding: 26px 0 130px; background: none; }
-:root.pp[data-theme$='-light'] .cp-vi-hero .pp-sky.pp-sky-golden::after { display: block; background: linear-gradient(rgb(248 241 227 / .9), rgb(248 241 227 / 0) 150px), linear-gradient(90deg, rgb(40 26 20 / .78), rgb(40 26 20 / .66) 40%, rgb(40 26 20 / 0) 76%); }
 :root.pp .cp-vi-hero-grid { gap: 40px 56px; margin-top: 0; align-items: center; }
 :root.pp[data-theme$='-light'] .cp-vi-hero-grid > div, :root.pp[data-theme$='-light'] .cp-vi-hero .s-crumb { --ink: #fff6e0; --mute: #fff6e0; --em: #ffd98a; --red: #ffd98a; --halo: 40 22 10; --vi-ink: #fff6e0; --vi-body: #fff6e0; --vi-muted: #fff6e0; color: #fff6e0; }
 :root.pp .cp-vi-hero .s-crumb { width: fit-content; text-shadow: 0 1px 8px rgb(var(--halo) / .9); }
-:root.pp .cp-vi-hero .cp-vi-kick { margin-top: 18px; text-shadow: 0 1px 8px rgb(var(--halo) / .9); }
+:root.pp[data-theme$='-light'] .cp-vi-hero .cp-vi-kick { color: #fff6e0; } :root.pp .cp-vi-hero .cp-vi-kick { margin-top: 18px; text-shadow: 0 1px 8px rgb(var(--halo) / .9); }
 :root.pp main .cp-vi-hero h1.cp-vi-h1 { margin: 8px 0 0; font-size: clamp(54px, 6.94vw, 100px); font-weight: 800; line-height: 1.08; text-shadow: 0 2px 22px rgb(var(--halo) / .7); }
-:root.pp .cp-vi-wavy { text-decoration: none; }
+:root.pp .cp-vi-wavy { text-decoration: none; } :root.pp.pp.pp[data-theme$='-light'] main .cp-vi-h1 em { color: inherit; }
 :root.pp .cp-vi-lead { max-width: 520px; margin-top: 14px; font-size: 18.5px; font-weight: 500; line-height: 1.5; text-shadow: 0 1px 10px rgb(var(--halo) / .85); }
 :root.pp .cp-vi-facts { gap: 6px 8px; margin-top: 16px; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 :root.pp .cp-vi-facts li { padding: 3px 11px; border-radius: 14px; background: rgb(var(--halo) / .62); box-shadow: inset 0 0 0 1px rgb(255 246 224 / .45); color: #fff6e0; } :root.pp .cp-vi-facts li:not(:last-child)::after { display: none; }
@@ -36,17 +35,17 @@
 /* The held note: its reading on paper, its line in the plane's red, the plane at its end. */
 :root.pp .cp-vi-trace.pp-sheet { padding: 22px 24px 18px; }
 :root.pp .cp-vi-trace-top { align-items: baseline; font-size: 15px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--ink); }
-:root.pp .cp-vi-trace-top > span:first-child { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--red); } :root.pp .cp-vi-dot { display: none; }
+:root.pp .cp-vi-trace-top > span:first-child { font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--red); } :root.pp .cp-vi-dot { display: none; }
 :root.pp .cp-vi-trace-box { height: 190px; margin-top: 12px; border-radius: 12px; }
 :root.pp .cp-vibrato .cp-vi-reads .s-cite { margin-left: 1px; font: 700 12px/0 Figtree, system-ui, sans-serif; letter-spacing: 0; top: 0; vertical-align: 9px; }
 :root.pp .cp-vi-grid { border-top: 1.5px dashed var(--dash); } :root.pp .cp-vi-trace-box .cp-vi-grid-mid { display: none; }
-:root.pp .cp-vi-axis { font-size: 12.5px; font-weight: 700; letter-spacing: 0; color: var(--color-muted); }
-:root.pp :is(.cp-vi-axis-straight, .cp-vi-bloom-at span) { bottom: 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; } :root.pp .cp-vi-axis-down { top: calc(75% + 1px); }
+:root.pp .cp-vi-axis { font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--color-muted); }
+:root.pp :is(.cp-vi-axis-straight, .cp-vi-bloom-at span) { bottom: 6px; font-size: 13px; font-weight: 700; letter-spacing: .14em; } :root.pp .cp-vi-axis-down { top: calc(75% + 1px); }
 @media (max-width: 479px) { :root.pp :is(.cp-vi-axis-straight, .cp-vi-bloom-at span) { font-size: 11px; letter-spacing: 0; } } /* the first name ends before the line where the second begins */
 :root.pp .cp-vi-bloom-at { border-left: 2px dashed color-mix(in srgb, var(--red) 55%, transparent); }
 :root.pp .cp-vibrato .cp-vi-line-hero { stroke-width: 4px; }
 :root.pp .cp-vi-trace .cp-vi-plane { position: absolute; right: -4px; top: calc(50% - 27px); width: 60px; height: auto; } :root.pp .cp-vi-head:not([hidden]) + .cp-vi-plane { visibility: hidden; }
-:root.pp .cp-vi-secs { margin-top: 4px; font-size: 12.5px; font-weight: 700; }
+:root.pp .cp-vi-secs { margin-top: 4px; font-size: 13px; font-weight: 700; }
 :root.pp .cp-vi-trace-foot { gap: 10px 30px; margin-top: 10px; } :root.pp .cp-vi-reads { gap: 30px; }
 :root.pp .cp-vi-reads dt { font-size: 13.5px; } :root.pp .cp-vi-reads dd { font: 800 30px/1.15 var(--title); font-variant-numeric: lining-nums; } :root.pp .cp-vi-reads dd > span { font: 400 16px/1.4 Figtree, system-ui, sans-serif; color: var(--ink); }
 /* What plays a sound: a tan pill, its disc the deep red. */
@@ -54,7 +53,7 @@
 :root.pp .cp-vi-hear .cp-vi-hear-icon { background: var(--red); } :root.pp .cp-vi-hear .cp-vi-hear-icon::after { border-left-color: var(--paper-white); } :root.pp .cp-vi-hear[aria-pressed='true'] .cp-vi-hear-icon::after { background: var(--paper-white); }
 
 /* ---------- the lines between sections: dotted, each wider ---------- */
-:root.pp .cp-vi-div { margin-top: 64px; } :root.pp .cp-vi-hero + .cp-vi-div { display: none; }
+:root.pp .cp-vi-div { margin-top: 64px; } :root.pp .cp-vi-hero + .cp-vi-div { margin-top: 44px; }
 :root.pp .cp-vibrato .cp-vi-div-line { stroke: var(--trail); stroke-width: 2.6px; stroke-dasharray: .1 7; }
 :root.pp .cp-vi-div span { inset-inline-end: max(16px, calc(50% - 576px)); top: -18px; padding: 0 8px; background: none; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--red); }
 
@@ -62,16 +61,14 @@
 :root.pp .cp-vi-headrow { gap: 14px 40px; } @media (min-width: 1100px) { :root.pp .cp-vi-headrow { grid-template-columns: auto minmax(0, 500px); justify-content: space-between; } }
 :root.pp .cp-vibrato .s-cite a::before { content: '['; } :root.pp .cp-vibrato .s-cite a::after { content: ']'; }
 :root.pp .cp-vi-press { display: inline; margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); } :root.pp .cp-vi-headrow .cp-vi-side:has(+ .cp-vi-press) { display: inline; }
-:root.pp .cp-vi-pitch { margin-top: 12px; font-size: 15px; font-weight: 600; } :root.pp .cp-vi-pitch .seg { display: flex; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none; }
-:root.pp .cp-vi-pitch .seg-option { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); font-size: 15px; font-weight: 600; color: var(--ink); }
-:root.pp .cp-vi-pitch .seg-option[aria-pressed='true'] { background: var(--btn); box-shadow: none; color: var(--btn-ink); }
+:root.pp .cp-vi-pitch { margin-top: 12px; font-size: 15px; font-weight: 600; } :root.pp .cp-vi-pitch .pp-switch button { flex: none; padding: 0 20px; }
 :root.pp .cp-vi-kinds { gap: 22px; margin-block: 28px 14px; }
 :root.pp .cp-vi-kind.pp-sheet { gap: 0; padding: 16px 16px 18px; }
-:root.pp .cp-vi-kind-box { height: 120px; border-radius: 12px; } :root.pp .cp-vi-kind-straight .cp-vi-kind-box { background: var(--box-3); } :root.pp .cp-vi-kind-wave .cp-vi-kind-box { background: var(--box-4); } :root.pp .cp-vi-kind-wobble .cp-vi-kind-box { background: var(--box-1); }
-:root.pp .cp-vibrato .cp-vi-kind [data-vi-wave] { stroke-width: 4px; } :root.pp .cp-vibrato .cp-vi-kind-straight [data-vi-wave] { stroke: var(--c3); } :root.pp .cp-vibrato .cp-vi-kind-wave [data-vi-wave] { stroke: var(--c4); } :root.pp .cp-vibrato .cp-vi-kind-wobble [data-vi-wave] { stroke: var(--trail); }
-:root.pp .cp-vi-spec { padding: 2px 9px; border-radius: 10px; box-shadow: none; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+:root.pp .cp-vi-kind-box { height: 120px; border-radius: 12px; }
+:root.pp .cp-vibrato .cp-vi-kind [data-vi-wave] { stroke: var(--trail); stroke-width: 4px; }
+:root.pp .cp-vi-kind > p.cp-vi-spec { flex: none; position: static; margin: 0 8px; padding: 0; background: none; box-shadow: none; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--ink); }
 :root.pp .cp-vi-kind-head { margin-top: 14px; padding-inline: 8px; } :root.pp .cp-vi-kind-head h3 { font: 800 30px/1.15 var(--title); letter-spacing: -.006em; }
-:root.pp .cp-vi-tag { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; } :root.pp .cp-vi-kind-straight .cp-vi-tag { color: var(--c3); } :root.pp .cp-vi-kind-wave .cp-vi-tag { color: var(--c4); } :root.pp .cp-vi-kind-wobble .cp-vi-tag { color: var(--red); }
+:root.pp .cp-vi-tag { font-size: 13px; font-weight: 700; letter-spacing: .14em; } :root.pp .cp-vi-tag { color: var(--color-muted); } :root.pp .cp-vi-kind-wave .cp-vi-tag { color: var(--red); }
 :root.pp .cp-vi-kind > p { margin: 8px 8px 14px; font-size: 16.5px; line-height: 1.5; color: var(--ink); } :root.pp .cp-vi-kind .cp-vi-hear { margin-inline-start: 8px; }
 :root.pp .cp-vi-say { margin-top: 2px; color: inherit; } :root.pp .cp-vi-small:has(+ .cp-vi-say), :root.pp .cp-vi-small + .cp-vi-say { display: inline; }
 :root.pp .cp-vi-aims-h { margin-top: 48px; } :root.pp .cp-vi-sec .pp-cells { margin-top: 12px; }
@@ -85,7 +82,7 @@
 :root.pp .cp-vi-river .cp-vi-plane { position: absolute; left: calc(100% / var(--units, 4) / 2 - 74px); top: 2px; width: 60px; height: auto; } @media (max-width: 599px) { :root.pp .cp-vi-river .cp-vi-plane { display: none; } }
 :root.pp .cp-vi-units { gap: 20px; margin-top: 12px; }
 :root.pp .cp-vi-unit.pp-sheet { display: flex; flex-direction: column; padding: 22px 22px 12px; }
-:root.pp .cp-vi-unit-top { display: contents; } :root.pp .cp-vi-unit-top > span:first-child { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; text-transform: uppercase; color: var(--red); }
+:root.pp .cp-vi-unit-top { display: contents; } :root.pp .cp-vi-unit-top > span:first-child { font-size: 13px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; text-transform: uppercase; color: var(--red); }
 :root.pp .cp-vi-unit h3 { order: 1; margin-top: 4px; font: 800 29px/1.15 var(--title); letter-spacing: -.006em; }
 :root.pp .cp-vi-unit-top > span:last-child { order: 2; margin-top: 3px; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--color-muted); }
 :root.pp .cp-vi-unit-say { order: 3; margin: 10px 0 14px; font-size: 15.5px; line-height: 1.5; color: var(--ink); } :root.pp .cp-vi-lessons { order: 4; }
@@ -93,7 +90,8 @@
 :root.pp .cp-vi-lessons li { border-top: 2px dashed var(--dash); } :root.pp .cp-vi-lessons :is(a, li > span) { padding: 11px 0 12px; }
 :root.pp .cp-vi-lesson-n { width: 26px; padding: 0; font: 800 21px/1.2 var(--title); color: var(--red); }
 :root.pp .cp-vi-lesson-name b { font-size: 16.5px; font-weight: 700; line-height: 1.25; } :root.pp .cp-vi-lesson-name > span:not(.cp-vi-free) { margin-top: 0; font-size: 14px; line-height: 1.35; }
-:root.pp .cp-vi-free { border-radius: 12px; font-size: 12px; letter-spacing: .08em; }
+:root.pp .cp-vi-free.pp-tag { margin-top: 6px; }
+:root.pp .cp-vi-stones { max-width: 350px; margin-top: 18px; } :root.pp .cp-vi-stones p > a { white-space: nowrap; } :root.pp .cp-vi-stones .cp-vi-river { height: 60px; margin: 0; } :root.pp .cp-vi-stones .cp-vi-river li { width: 30px; height: 30px; border-width: 2px; font-size: 14px; } :root.pp .cp-vibrato .cp-vi-stones [data-vi-wave] { stroke-width: 3px; } :root.pp .cp-vi-stones p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; font-size: 15px; font-weight: 700; } :root.pp .cp-vi-stones a { white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; }
 
 /* ---------- lesson 1's steps, and your own wave ---------- */
 :root.pp .cp-vi-steps { gap: 8px; margin-top: 14px; }
@@ -101,10 +99,11 @@
 :root.pp .cp-vi-step-n { display: block; width: 18px; height: auto; margin: 0; border: 0; font: 800 22px/1.1 var(--title); font-variant-numeric: lining-nums; color: var(--red); }
 :root.pp .cp-vi-step[aria-pressed='true'] { border-color: var(--c4); background: var(--box-4); box-shadow: inset 0 0 0 1px var(--c4); } :root.pp .cp-vi-step[aria-pressed='true'] .cp-vi-step-n { background: none; color: var(--red); }
 :root.pp .cp-vi-deck.pp-sheet { padding: 22px 24px 20px; color: var(--ink); }
-:root.pp .cp-vi-deck-bar { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; } :root.pp .cp-vi-deck-bar > span:first-child { color: var(--red); } :root.pp .cp-vi-deck-h { margin-top: 2px; font-size: 30px; font-weight: 800; }
+:root.pp .cp-vi-deck-bar { font-size: 13px; font-weight: 700; letter-spacing: .14em; } :root.pp .cp-vi-deck-bar > span:first-child { color: var(--red); } :root.pp .cp-vi-deck-h { margin-top: 2px; font-size: 30px; font-weight: 800; }
 :root.pp .cp-vi-deck-box { height: 150px; margin-top: 10px; border-radius: 12px; } :root.pp .cp-vi-deck-box :is(.cp-vi-grid-top, .cp-vi-grid-bottom) { display: none; } :root.pp .cp-vi-deck-box .cp-vi-grid { inset-inline: 0; }
 :root.pp .cp-vibrato .cp-vi-deck [data-vi-wave] { stroke-width: 4px; } :root.pp .cp-vi-deck-secs { padding-inline: 2px; }
-:root.pp .cp-vi-sliders { gap: 14px 30px; margin-top: 10px; } :root.pp .cp-vi-slider { gap: 2px; font-size: 15px; } :root.pp .cp-vi-slider output { font-weight: 700; }
+:root.pp .cp-vi-sliders { gap: 14px 30px; margin-top: 10px; } :root.pp .cp-vi-slider { gap: 2px; font-size: 15px; } :root.pp .cp-vi-slider output { font-weight: 700; } :root.pp .cp-vi-slider .range { --selected: #a99bff; --fill-3: rgb(255 246 224 / .3); }
+:root.pp .cp-vi-slider .range::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px #141a40, 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px #141a40, 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range:focus-visible { outline: 3px solid #ffd98a; outline-offset: 0; border-radius: 22px; }
 :root.pp .cp-vi-deck .cp-vi-hear { background: var(--tan); } :root.pp .cp-vi-deck-foot { margin-top: 8px; }
 :root.pp .cp-vi-verdict { font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; } :root.pp .cp-vi-verdict span { padding: 4px 12px; border-radius: 14px; background: var(--box-3); } :root.pp .cp-vi-verdict span:is([data-state='wobble'], [data-state='tremble']) { background: var(--box-1); } :root.pp .cp-vi-verdict span:is([data-state='straight'], [data-state='steered']) { background: var(--tan); }
 :root.pp .cp-vi-deck-note { font-size: 15px; } :root.pp .cp-vi-wade { gap: 28px 52px; }
@@ -120,15 +119,15 @@
 :root.pp .cp-vi-big { margin: 0; padding: 0 0 12px; border-top: 0; border-bottom: 1.5px solid var(--ink); }
 :root.pp .cp-vi-big-n { font: 800 clamp(58px, 5.3vw, 76px)/1 var(--title); font-variant-numeric: lining-nums; letter-spacing: -.01em; color: var(--red); } :root.pp .cp-vi-big-to { font-weight: 800; color: var(--ink); } :root.pp .cp-vi-big-line { margin-top: 4px; font: 400 16px/1.45 Figtree, system-ui, sans-serif; }
 @media (min-width: 1100px) { :root.pp .cp-vi-big-n { flex-wrap: nowrap; } :root.pp .cp-vi-big-line { flex: 1 1 0; } }
-:root.pp .cp-vi-big svg { height: 50px; margin-top: 14px; } :root.pp .cp-vibrato .cp-vi-big [data-vi-wave] { stroke-width: 3.4px; } :root.pp .cp-vi-strip { border-top: 0; margin-top: 2px; padding-top: 2px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+:root.pp .cp-vi-big svg { height: 50px; margin-top: 14px; } :root.pp .cp-vibrato .cp-vi-big [data-vi-wave] { stroke-width: 3.4px; } :root.pp .cp-vi-strip { border-top: 0; margin-top: 2px; padding-top: 2px; font-size: 13px; font-weight: 700; color: var(--ink); }
 :root.pp .cp-vi-cards { gap: 0; } :root.pp .cp-vi-cards li:nth-child(n) { padding: 14px 4px; border-radius: 0; background: none; } :root.pp .cp-vi-cards li + li { border-top: 2px dashed var(--dash); }
-:root.pp .cp-vi-cards li > p:first-child { font-size: 17px; line-height: 1.5; } :root.pp .cp-vi-card-src { margin-top: 4px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; } :root.pp .cp-vibrato .cp-vi-found .s-cite a { color: #8e2414; }
+:root.pp .cp-vi-cards li > p:first-child { font-size: 17px; line-height: 1.5; } :root.pp .cp-vi-card-src { margin-top: 4px; font-size: 13px; font-weight: 700; letter-spacing: .1em; } :root.pp .cp-vibrato .cp-vi-found .s-cite a { color: #8e2414; }
 
 /* ---------- the years, before you begin, the questions, the sources ---------- */
 :root.pp .cp-vi-past { margin-top: 18px; padding: 14px 36px; } :root.pp .cp-vi-years { margin: 0; border: 0; } :root.pp .cp-vi-years li { padding: 20px 4px; border-top: 0; } :root.pp .cp-vi-years li + li { border-top: 2px dashed var(--dash); }
 :root.pp .cp-vi-year { font: 800 clamp(30px, 2.7vw, 38px)/1.1 var(--title); font-variant-numeric: lining-nums; letter-spacing: -.008em; color: var(--red); } @media (min-width: 760px) { :root.pp .cp-vi-years li { grid-template-columns: 238px minmax(0, 1fr); } }
 :root.pp .cp-vi-told { font-size: 15px; } :root.pp .cp-vi-told a { font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-:root.pp .cp-vi-bank { gap: 28px 36px; margin-top: 20px; } :root.pp .cp-vi-bank h3 { padding-bottom: 12px; border-bottom: 1.5px solid var(--ink); font-size: 12.5px; }
+:root.pp .cp-vi-bank { gap: 28px 36px; margin-top: 20px; } :root.pp .cp-vi-bank h3 { padding-bottom: 12px; border-bottom: 1.5px solid var(--ink); font-size: 13px; }
 :root.pp :is(.cp-vi-ticks, .cp-vi-songs) li { padding: 11px 0; border-bottom: 0; font-size: 16.5px; } :root.pp :is(.cp-vi-ticks, .cp-vi-songs) li + li { border-top: 2px dashed var(--dash); } :root.pp .cp-vi-ticks svg { color: var(--c3); } :root.pp .cp-vi-songs b { font-size: 17px; font-weight: 700; } :root.pp .cp-vi-songs span { font-size: 15px; }
 :root.pp .cp-vi-calm.pp-sheet { gap: 16px 60px; margin-top: 26px; padding: 34px 38px; } :root.pp .cp-vi-calm .cp-vi-kick { color: var(--c4); } :root.pp .cp-vi-calm-h { margin: 6px 0 8px; font-size: 34px; font-weight: 800; }
 :root.pp .cp-vi-calm-points li { border-bottom: 0; font-size: 16.5px; } :root.pp .cp-vi-calm-points li + li { border-top: 2px dashed var(--dash); } :root.pp .cp-vi-calm-points li::before { width: 8px; height: 8px; background: var(--c4); }
@@ -149,4 +148,4 @@
     :root.pp .cp-vi-past { padding: 10px 20px; } :root.pp .cp-vi-calm.pp-sheet { padding: 28px 24px; } :root.pp .cp-vi-found.pp-sheet { padding: 24px 20px 14px; }
 }
 /* On a phone the words of the golden top reach its bright side too. */
-@media (max-width: 899px) { :root.pp[data-theme$='-light'] .cp-vi-hero .pp-sky.pp-sky-golden::after { background: linear-gradient(rgb(248 241 227 / .9), rgb(248 241 227 / 0) 104px), rgb(40 26 20 / .66); } :root.pp .cp-vi-under > .pp-shore::after { background: rgb(14 18 48 / .72); } }
+@media (max-width: 899px) { :root.pp .cp-vi-under > .pp-shore::after { background: rgb(14 18 48 / .72); } }

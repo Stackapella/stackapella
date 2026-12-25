@@ -531,9 +531,9 @@ final class LanguagesTest extends TestCase
         // A part as Spanish names it: "alto" reads as "high", so the alto is the contralto (the courses lead).
         $alto = (string) $this->get('/es/songs/amazing-grace/alto')->assertOk()->getContent();
         $this->assertStringContainsString('voz de contralto', $alto);
-        $this->assertStringContainsString('<b>Bajo</b>', $alto);
-        $this->assertStringNotContainsString('<b>Alto</b>', $alto);
-        $this->assertStringContainsString('<b>Alto</b>', (string) $this->get('/songs/amazing-grace/alto')->getContent());
+        $this->assertStringContainsString('<b class="pp-t">Bajo</b>', $alto);
+        $this->assertStringNotContainsString('<b class="pp-t">Alto</b>', $alto);
+        $this->assertStringContainsString('<b class="pp-t">Alto</b>', (string) $this->get('/songs/amazing-grace/alto')->getContent());
 
         // Its description under the title (the courses lead's map, by its English), and English on the English page.
         $english = (string) (((array) Template::query()->where('slug', 'amazing-grace')->firstOrFail()->currentVersion?->data)['description'] ?? '');
@@ -600,7 +600,7 @@ final class LanguagesTest extends TestCase
 
         $song = (string) $this->get('/es/songs/amazing-grace')->assertOk()->getContent();
         // No Spanish story yet: its kind of song stays a chip (with a story, it's in the story's At a glance).
-        $this->assertStringContainsString('<li>Himno</li>', $song);
+        $this->assertStringContainsString('<li class="pp-pill">Himno</li>', $song);
         $this->assertStringContainsString('himno popular estadounidense (1829)', $song);
         $this->assertStringContainsString('Aprende: soprano', $song);
         // Each part's range on its Find your part card, in Spanish note names.

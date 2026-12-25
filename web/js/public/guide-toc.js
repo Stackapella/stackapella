@@ -1,6 +1,6 @@
-// "In this guide" (public/guide.blade.php): the section you're reading is marked in the list at the side. The links work without it.
+// "In this guide" (public/guide.blade.php), and a song's story's "On this page" (public/_song-story.blade.php): the section you're reading is marked in the list at the side. The links work without it.
 
-const links = [...document.querySelectorAll('.sr-gtoc a[href^="#"]')];
+const links = [...document.querySelectorAll(':is(.sr-gtoc, .st-toc) a[href^="#"]')];
 const sections = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
 
 /** Mark the last heading that has reached the upper part of the screen, else the first. */

@@ -7,10 +7,16 @@
      the cards and panels stayed over their weight budget fetching 960s on every phone, 2026-11-20). With
      `background`, it's the quiet ground under a title (the song cards, Hillel, 2026-11-18: "more of a background
      element"): always cropped, and nothing at all without a picture, the title's palette standing in. `credited` false where
-     the page says its credit in words beside it (site/_picture-credit). `strip`: the frame is a narrow one, four times as wide as it's tall. --}}
+     the page says its credit in words beside it (site/_picture-credit). `strip`: the frame is a narrow one, four times as wide as it's tall, and
+     shows the painting's strip where that's a file of its own (`cut`), a few KB, else the picture centred for a strip. --}}
 @if ($picture !== null)
-    <figure @class([$class, 's-fpic', 's-fpic-bg' => $background ?? false]) style="--focus: {{ ($strip ?? false) ? $picture['strip'] : $picture['focus'] }}">
+    @php($cut = ($strip ?? false) ? ($picture['cut'] ?? null) : null)
+    <figure @class([$class, 's-fpic', 's-fpic-bg' => $background ?? false]) style="--focus: {{ $cut !== null ? '50% 50%' : (($strip ?? false) ? $picture['strip'] : $picture['focus']) }}">
+        @if ($cut !== null)
+            <img src="{{ $cut['src'] }}" width="{{ $cut['width'] }}" height="{{ $cut['height'] }}" alt="{{ $picture['alt'] }}" loading="lazy" decoding="async">
+        @else
         <img src="{{ $picture['src'] }}" @if ($picture['srcset'] !== '') srcset="{{ $picture['srcset'] }}" sizes="{{ $sizes }}" @endif width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="{{ $picture['alt'] }}" loading="lazy" decoding="async">
+        @endif
         {{-- Game mode's pixel art of it, in its place (Hillel, 2026-11-18: "for game mode can we apply a pixel art effect"): a
              few KB, drawn large in crisp blocks; never fetched in calm, where it isn't shown. --}}
         @if (($background ?? false) && ($picture['pixel'] ?? null) !== null)

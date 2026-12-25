@@ -10,6 +10,7 @@ namespace App\Support\Pages;
  * was painted from (a name in its media.json), where its frame centres it, where the wide one does when it has one, where
  * a narrow strip does (`strip`, about 4 to 1) when that isn't the same place, its alt in each language, and its credit.
  * Its files stand beside the photo's, which stays as it was: <n>-wc-480, -960 and -1440.webp, and <n>-wc-wide-960 and -1440.webp for an object that needs room in a wide frame (a harp, a cup).
+ * <n>-wc-strip.webp is that narrow strip already cut (716 x 168), so a page of thirty cards fetches thirty strips and not thirty pictures.
  *
  * A painting is never the only one: a song without its painting, or without its files, shows its photo (SongPictures).
  */
@@ -41,9 +42,9 @@ final class SongPaintings
      * The painting of a song's picture for a frame of any page: which file, its sizes, its centre, alt and credit, and
      * nothing of how the page lays it out. A `wide` frame (a card's head, a strip) gets the wide one where there is one;
      * another (a snapshot, a picture on its own) the ordinary one, up to 1440 px when it's shown `large`. Null when that picture has none, or its files aren't
-     * all here.
+     * all here. `cut` is its strip's own file, or null when it has none (the strip is then the picture itself, centred on `strip`).
      *
-     * @return array{src: string, srcset: string, width: int, height: int, alt: string, focus: string, strip: string, credit: string}|null
+     * @return array{src: string, srcset: string, width: int, height: int, alt: string, focus: string, strip: string, cut: array{src: string, width: int, height: int}|null, credit: string}|null
      */
     public static function of(string $slug, string $name, string $language, bool $wide = true, bool $large = false): ?array
     {
@@ -70,6 +71,7 @@ final class SongPaintings
             'focus' => $focus ?? SongPictures::FOCUS,
             // A strip shows the wide frame's file, so its place is one in that.
             'strip' => ($wide ? self::focus($painting['strip'] ?? null) : null) ?? $focus ?? SongPictures::FOCUS,
+            'cut' => self::cut($slug, $name),
             'credit' => self::credit($slug, is_string($painting['credit'] ?? null) ? $painting['credit'] : ''),
         ];
     }
@@ -103,6 +105,19 @@ final class SongPaintings
         }
 
         return $sizes === [] ? null : $sizes;
+    }
+
+    /**
+     * The painting's strip, already cut, or null without one.
+     *
+     * @return array{src: string, width: int, height: int}|null
+     */
+    private static function cut(string $slug, string $name): ?array
+    {
+        $path = SongMedia::served($slug, $name.'-wc-strip.webp');
+        $size = $path !== null ? getimagesize($path) : false;
+
+        return $size !== false ? ['src' => SongMedia::url($slug, $name, 'wc-strip'), 'width' => $size[0], 'height' => $size[1]] : null;
     }
 
     /** A place in the picture as CSS object-position ("50% 25%"), or null: it goes into the page's style. */

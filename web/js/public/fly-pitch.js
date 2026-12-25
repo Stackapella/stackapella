@@ -47,10 +47,10 @@ const PAINTINGS = {
 };
 
 /** The free place for a disc of `r` nearest to (`x`, `y`) on the painting as it's shown at `w` by `h`: on no house and no boat. */
-export function clear(x, y, r, w, h, { size: [pw, ph], hold, things }, left = 0) {
+export function clear(x, y, r, w, h, { size: [pw, ph], hold, things }, left = 0, turned = false) {
     const scale = Math.max(w / pw, h / ph);
     const [dx, dy] = [(w - pw * scale) / 2, (h - ph * scale) * hold];
-    const boxes = things.map(([a, b, c, d]) => [a * scale + dx, b * scale + dy, c * scale + dx, d * scale + dy]);
+    const boxes = things.map(([a, b, c, d]) => [...(turned ? [pw - c, pw - a] : [a, c]), b, d]).map(([a, c, b, d]) => [a * scale + dx, b * scale + dy, c * scale + dx, d * scale + dy]);
     const free = (px, py) => px >= left + r + 8 && py <= h - r - 24 && boxes.every(([a, b, c, d]) => Math.hypot(px - clamp(px, a, c), py - clamp(py, b, d)) > r + 3);
     for (let far = 0; far < 160; far += 4) for (let i = 0; i < 16; i++) {
         const [px, py] = [x + Math.cos(i * Math.PI / 8) * far, y + Math.sin(i * Math.PI / 8) * far];
@@ -69,22 +69,22 @@ const LEAST = 12;
  * Where everything stands on a painting `w` by `h`, `left` of it under the paper slip: the mic, the plane, and a place for each word,
  * whose slips are `wide` each. On a phone the words stand as close as their heights let them, so the plane and its ring have the rest.
  * Null where they'd leave it too little: a window under about 250 px (a page zoomed far in, or the 1 px a browser shrinks it to while it
- * takes a picture of the whole page).
+ * takes a picture of the whole page). `tall` says which painting is shown, `turned` that it's shown the other way round (site/_fly-pitch).
  */
-export function layout(w, h, left = 0, wide = [82, 82, 54, 46]) {
+export function layout(w, h, left = 0, wide = [82, 82, 54, 46], { tall = w < 768, turned = false } = {}) {
     const room = w - left;
     const small = room < 560;
     const [low, high] = small ? [0.59, 0.27] : [0.62, 0.25];
     const y = (semi) => h * mix(low, high, semi / 9);
     const disc = small ? (room < 360 ? 15 : 18) : 26;
-    const painting = PAINTINGS[w < 768 ? 'tall' : 'wide'];
+    const painting = PAINTINGS[tall ? 'tall' : 'wide'];
     if (!small) {
         const ring = Math.min(clamp(room * 0.092, 56, 88), (y(9) - 6) / OPEN);
         if (ring < LEAST) return null;
         return {
             w, h, small, disc, ring, x: left + room * 0.7, heights: LINE.map(y), plane: ring * 0.8, line: 8.5,
             words: [0.16, 0.28, 0.4, 0.492].map((at, i) => [left + room * at, y(LINE[i])]),
-            mic: clear(left + Math.max(48, room * 0.065), h * 0.78, disc, w, h, painting, left), far: left + room * 0.61,
+            mic: clear(left + Math.max(48, room * 0.065), h * 0.78, disc, w, h, painting, left, turned), far: left + room * 0.61,
         };
     }
     const spots = [];
@@ -94,10 +94,10 @@ export function layout(w, h, left = 0, wide = [82, 82, 54, 46]) {
         edge = i === 0 ? edge + it / 2 + 8 : edge + it - (i === 1 ? 17 : 8);
     });
     const from = spots[3][0] + wide[3] / 2 + 5;
-    const ring = Math.min(46, (w - 8 - from) / 2 / OPEN);
+    const ring = Math.min(46, (w - 8 - from) / 2 / OPEN, (y(9) - 4) / OPEN);
     if (ring < LEAST) return null;
     const x = Math.min((from + w - 8) / 2, w - 26 - ring);
-    return { w, h, small, disc, ring, x, heights: LINE.map(y), plane: ring * 0.86, line: 5.5, words: spots, mic: clear(left + 6 + disc, h * 0.64, disc, w, h, painting, left - 4), far: mix(from, x, 0.45) };
+    return { w, h, small, disc, ring, x, heights: LINE.map(y), plane: ring * 0.86, line: 5.5, words: spots, mic: clear(left + 6 + disc, h * 0.64, disc, w, h, painting, left - 4, turned), far: mix(from, x, 0.45) };
 }
 
 /** The plane's height at `t`: up to each word's note by its time, holding it there. */
@@ -380,11 +380,13 @@ export function flight(card, { turns = TURNS, moves = wantsMotion() } = {}) {
     let [raf, last, seen, over] = [0, 0, false, !moves];
 
     function size() {
-        const [box, by] = [pic.getBoundingClientRect(), slip.getBoundingClientRect()];
+        // The ticket's postcard leans, so it's measured as it lies, and its words are never on it.
+        const ticket = card.classList.contains('fly-pitch-ticket');
+        const [box, by] = [ticket ? { width: pic.clientWidth, height: pic.clientHeight } : pic.getBoundingClientRect(), slip.getBoundingClientRect()];
         if (!box.width) return;
         const ratio = Math.min(2, devicePixelRatio || 1);
-        const beside = by.top < box.bottom - 60 && by.bottom <= box.bottom; // the slip lies on the painting; on a narrow screen it's under it
-        place = layout(box.width, box.height, beside ? by.right - box.left : 0, words.map((word) => word.offsetWidth));
+        const beside = !ticket && by.top < box.bottom - 60 && by.bottom <= box.bottom; // the slip lies on the painting; on a narrow screen it's under it
+        place = layout(box.width, box.height, beside ? by.right - box.left : 0, words.map((word) => word.offsetWidth), { tall: matchMedia('(max-width: 767px)').matches, turned: card.classList.contains('fly-pitch-turned') });
         [canvas.width, canvas.height] = [Math.round(box.width * ratio), Math.round(box.height * ratio)];
         g.setTransform(ratio, 0, 0, ratio, 0, 0);
         if (!place) { delete card.dataset.drawn; return; } // no room: the painting alone, without its words (css/fly-pitch.css)

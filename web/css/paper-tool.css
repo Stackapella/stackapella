@@ -6,11 +6,11 @@
 :root.pp .s-tbrand-key > * { background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); }
 :root.pp .s-tbrand-key button { color: var(--ink); }
 :root.pp .s-tool-sky.pp-top { padding-bottom: 0; }
-:root.pp .s-tool-sky .pp-sky { inset: calc(-1 * (var(--pp-bar) + 48px)) 0 auto; height: calc(var(--pp-bar) + 88px); } :root.pp .s-tool-sky .pp-sky > i:first-child { background-position: 50% 12%; }
+:root.pp .s-tool-sky .pp-sky { inset: calc(-1 * (var(--pp-bar) + 48px)) 0 auto; height: calc(var(--pp-bar) + 88px); }
 @media (max-width: 767px) { :root.pp .s-tool-sky .pp-sky .pp-tear { height: 40px; background-size: auto 40px; } :root.pp .s-tool-sky .s-tool { position: relative; padding-top: 28px; } :root.pp .s-tool-sky [data-ui='tool'] { min-height: calc(100svh - var(--tool-top) - 28px); } }
 @media (min-width: 768px) {
     :root.pp .s-tbrand { min-height: 78px; padding-top: 16px; }
-    :root.pp .s-tool-sky .pp-sky { top: calc(-1 * (var(--pp-bar) + 78px)); height: 500px; } :root.pp .s-tool-sky .pp-sky > i:first-child { background-position: 50% min(-380px, -26.4vw); }
+    :root.pp .s-tool-sky .pp-sky { top: calc(-1 * (var(--pp-bar) + 78px)); height: 470px; }
     :root.pp .s-tool-sky .s-tool:not([data-state]) { min-height: calc(var(--tool-room, 600px) - 6px); }
     :root.pp .s-tool-sky [data-ui='tool'] { box-sizing: border-box; max-width: 600px; padding: 24px 28px 26px; border: 1px solid transparent; border-image: var(--sheet-white) 72 fill / 36px / 18px round; background: linear-gradient(var(--paper-white), var(--paper-white)) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat; }
     :root.pp .s-tool-sky [data-ui='tool-main'] { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -21,15 +21,26 @@
 :root.pp .s-tool [data-ui='tool-label'] { letter-spacing: .16em; color: var(--color-muted); }
 :root.pp .s-tool .filter-chip:not([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); }
 :root.pp .s-tool-say { margin-inline: auto; }
-/* A choice of a few (js/public/tool-layout.js): each a pill of its own, the row as tall as it was. */
-:root.pp .s-tool :has(> [data-segment]) { gap: 6px; padding: 0; background: none; } :root.pp .s-tool [data-segment] { min-height: 48px; } :root.pp .s-tool [data-segment]:not([aria-pressed='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); } :root.pp .s-tool [data-segment]:focus-visible { outline-offset: -4px; }
+/* A choice of a few (js/public/tool-layout.js) is one joined switch, the chosen part lilac with a violet ring; the row as tall as it was. */
+:root.pp .s-tool :has(> [data-segment]) { gap: 4px; padding: 2px; border-radius: 26px; background: var(--tan); } :root.pp .s-tool [data-segment] { min-height: 44px; border-radius: 22px; color: var(--ink); } :root.pp .s-tool [data-segment]:not([aria-pressed='true']) { background: none; } :root.pp .s-tool [data-segment]:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
+:root.pp .s-tool :is([data-segment], .filter-chip):is([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); color: var(--ink); } :root.pp .s-tool [data-segment]:focus-visible { outline-offset: -4px; }
+:root.pp .s-tool :is([data-step], [data-key-by]) { background: var(--tan); color: var(--ink); } :root.pp .s-tool [data-step-label] { font-size: 13px; letter-spacing: .04em; }
+/* More carries its word: the steps say "in More". */
+:root.pp .s-tool [data-ui='tool-bar'] { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; } :root.pp .s-tool [data-ui='tool-bar'] > * { min-height: 56px; } :root.pp .s-tool [data-ui='tool-more'] { width: auto; min-width: 48px; height: 56px; padding: 0 20px; border-radius: 28px; font-size: 16px; font-weight: 700; letter-spacing: 0; } :root.pp .s-tool [data-more-dots] { display: none; } :root.pp .s-tool [data-more-word] { display: inline; }
 :root.pp .s-tool :has(> [data-step]) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); }
-@media (min-width: 768px) { :root.pp .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { display: grid; place-items: center; box-sizing: border-box; width: 160px; height: 160px; margin-inline: auto; background: url('/icons/fly/pitch-ring.webp') center / contain no-repeat; font-size: 84px; line-height: 1; } :root.pp:lang(es) .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { font-size: 62px; } }
+/* The drone's key in a ring of the game's own violet, its glow under it, minus and plus on its two sides under their label. */
+@media (min-width: 768px) {
+    :root.pp .s-tool[data-tool='drone'] [data-ui='tool-hero'] { display: grid; grid-template-columns: 54px 160px 54px; justify-content: center; align-items: center; gap: 0 46px; }
+    :root.pp .s-tool[data-tool='drone'] [data-key-label] { display: block; grid-column: 1 / -1; margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; text-transform: uppercase; color: var(--color-muted); }
+    :root.pp .s-tool[data-tool='drone'] [data-key-by] { display: grid; width: 54px; height: 54px; font-size: 24px; font-weight: 600; } :root.pp .s-tool [data-key-by]:hover { background: color-mix(in srgb, var(--tan) 86%, var(--ink)); }
+    :root.pp body:has(.s-tool[data-tool='drone'] [data-key-by]) .s-tbrand-key { display: none; }
+    :root.pp .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { display: grid; place-items: center; box-sizing: border-box; width: 160px; height: 160px; margin: 0; border-radius: 50%; background: url('/icons/fly/pitch-ring.webp') center / contain no-repeat; box-shadow: 0 14px 34px -6px rgb(90 62 200 / .42); font-size: 84px; line-height: 1; } :root.pp:lang(es) .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { font-size: 62px; }
+}
 
 /* ---------- what it is, and how to use it ---------- */
-:root.pp main > :is(.s-sec, .s-sec2) { padding-top: clamp(52px, 5.6vw, 80px); } :root.pp main > .s-about.s-sec { padding-top: 48px; } :root.pp main > .s-tool-more.s-sec2 { margin-top: 62px; padding-top: 0; } :root.pp .s-tool-more .s-teyebrow { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; text-transform: uppercase; color: var(--red); }
+:root.pp main > :is(.s-sec, .s-sec2) { padding-top: clamp(52px, 5.6vw, 80px); } :root.pp main > .s-about.s-sec { padding-top: 48px; } :root.pp main > .s-tool-more.s-sec2 { margin-top: 62px; padding-top: 0; } :root.pp .s-tool-more .s-teyebrow { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; line-height: 1.5; text-transform: uppercase; color: var(--red); }
 :root.pp body.s-arcade main .s-tool-more h1 { margin-top: 8px; font-size: clamp(38px, 4.73vw, 68px); letter-spacing: -.012em; } :root.pp .s-tool-more h1 em.pp-row { display: block; }
-:root.pp .s-tool-top .s-tool-lede { max-width: 480px; font-size: 19px; line-height: 1.5; color: var(--ink); } @media (min-width: 900px) { :root.pp .s-tool-top { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 60px; align-items: end; } }
+:root.pp .s-tool-top .s-tool-lede { max-width: 480px; font-size: 19px; line-height: 1.5; color: var(--ink); } @media (min-width: 900px) { :root.pp .s-tool-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; align-items: end; } :root.pp .s-tool-top .s-tool-lede { margin-inline-start: 24px; } }
 :root.pp body.s-arcade .s-tool-more .s-kick { margin-top: 30px; color: var(--color-muted); }
 :root.pp .s-tool-howto { margin-top: 10px; } :root.pp .s-tool-howto > .s-tool-how { max-width: none; } @media (min-width: 900px) { :root.pp .s-tool-more .s-tool-howto > .s-tool-how { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0; } }
 :root.pp .s-tool-howto li { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 16px; padding: 16px 24px 18px; font-size: 16.5px; line-height: 1.5; color: var(--ink); }
@@ -43,5 +54,12 @@
 @media (min-width: 900px) { :root.pp .s-tool-guides > .s-tool-guide { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 60px; padding-block: 44px 46px; } }
 :root.pp .s-tool-table.pp-sheet { max-width: 760px; box-sizing: border-box; margin-top: 22px; padding: 12px 16px 8px; } @media (max-width: 599px) { :root.pp .s-tool-table.pp-sheet { padding: 12px 8px 8px; } }
 
-:root.pp .s-tool-faq > h2 { font-size: clamp(38px, 3.9vw, 56px); } :root.pp .s-tool-faq > .s-faq { margin-top: 14px; }
+:root.pp body.s-arcade .s-tool-faq h2 { font-size: clamp(38px, 3.9vw, 56px); } :root.pp .s-tool-faq > .s-faq { margin-top: 14px; }
 @media (min-width: 900px) { :root.pp .s-tool-faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 60px; align-items: start; } :root.pp .s-tool-faq > .s-faq { max-width: none; margin-top: 0; } }
+/* Beside the drone's questions: the wobble that stops, and the pure intervals against the piano's line. */
+:root.pp .s-drone-pic.pp-sheet { max-width: 440px; box-sizing: border-box; margin: 22px 0 0; padding: 20px 20px 10px; } :root.pp .s-drone-wobble { padding: 22px 0 10px; border-radius: 12px; background: linear-gradient(90deg, transparent calc(60% - 1px), var(--dash) calc(60% - 1px) calc(60% + 1px), transparent calc(60% + 1px)), var(--box-tool); } :root.pp .s-drone-wobble svg { display: block; width: 100%; height: 40px; } :root.pp .s-drone-wobble path { fill: var(--c4); }
+:root.pp .s-drone-wobble p { display: grid; grid-template-columns: 60% 1fr; margin: 12px 0 0; font-size: 13.5px; font-weight: 700; } :root.pp .s-drone-wobble span { padding-inline: 10px; } :root.pp .s-drone-wobble span + span { color: var(--c3); }
+:root.pp .s-drone-pic figcaption { margin-top: 12px; padding-bottom: 14px; border-bottom: 2px dashed var(--dash); font-size: 15.5px; line-height: 1.45; } :root.pp .s-drone-pure-h { margin: 14px 0 6px; font-size: 13.5px; font-weight: 700; color: var(--color-muted); }
+:root.pp .s-drone-pure > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; font-size: 13.5px; line-height: 1.25; } :root.pp .s-drone-pure dt { font-weight: 700; }
+:root.pp .s-drone-pure dd { display: grid; grid-template-columns: minmax(56px, 1fr) auto; white-space: nowrap; align-items: center; gap: 8px; margin: 0; } :root.pp .s-drone-pure i { position: relative; height: 30px; background: linear-gradient(var(--mute), var(--mute)) 50% 0 / 1.5px 100% no-repeat; } :root.pp .s-drone-pure i::after { content: ''; position: absolute; left: var(--from); top: 10px; width: max(3px, var(--long)); height: 10px; border-radius: 3px; background: var(--c4); } @media (max-width: 419px) { :root.pp .s-drone-pure dd { grid-template-columns: 56px minmax(0, 1fr); white-space: normal; } :root.pp .s-drone-pure dd > :last-child { text-align: end; } } /* a long language's words go to a second line here, never off the sheet */
+:root.pp .s-drone-more { margin: 6px 0 0; } :root.pp .s-drone-more a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 700; }

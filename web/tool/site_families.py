@@ -27,6 +27,8 @@ SWITCHED = {
     "songs": {
         # a part page's way to its song's chords (chord_pages)
         "s-chords-link",
+        # the band at a part page's end: the forms of it that page doesn't use, which its template can't tell
+        "sx-band-bars", "sx-band-link", "sx-band-cols", "sx-band-n",
         # the rest of what a switch shows on the songs pages (lend_voice, tracks_plus, set_links) is styled by their own sheet, css/paper-songs.css
     },
     "courses": {

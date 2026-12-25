@@ -10,12 +10,13 @@
      swaps in the night's other painting for who comes at night (the home's, js/public/landing.js). --}}
 @props(['page' => null, 'href', 'funnel' => false, 'cue' => null, 'start' => null, 'words' => null, 'late' => false, 'heading' => 'close-h'])
 @php($words ??= (array) __('pages.site.close.'.$page))
+@php($cue ??= $page === 'home' ? null : __('landing.paths.app'))
 <section {{ $attributes->class(['s-ink', 's-close', 'pp-close', 'pp-close-only' => $page === null]) }} aria-labelledby="{{ $heading }}">
     <div class="s-wrap s-close-in">
         <x-site.shore :late="$late" />
         <i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         {{ $slot }}
-        <h2 id="{{ $heading }}"><span>{{ $words['title'] }}</span> <em class="s-hl-em">{{ $words['em'] }}</em></h2>
+        <h2 id="{{ $heading }}" @if ($page !== 'home') style="--fs: {{ \App\Support\Site\Title::fits($words['title'], $words['em']) }}" @endif><span>{{ $words['title'] }}</span> <em class="s-hl-em">{{ $words['em'] }}</em></h2>
         <div class="s-close-act">
             <a href="{{ $href }}" class="btn-primary btn-lg" @if ($funnel) data-funnel-start @endif>@if ($start !== null)<span class="s-close-say">{{ $start }} <small class="s-close-cue">{{ $cue }}</small></span>@else{{ __('pages.site.start') }}@if ($cue !== null) <small class="s-close-cue">{{ $cue }}</small>@endif @endif <x-site.icon name="arrow" size="18" /></a>
             @isset($words['line'])

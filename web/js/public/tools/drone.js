@@ -76,6 +76,9 @@ export const DRONE = {
 const HERO = `
 <p class="text-[clamp(5rem,26vw,8rem)] leading-[0.85] font-black tracking-[-0.04em] text-cream [@media(max-height:640px)]:text-[4rem]" translate="no" aria-live="polite" data-key-name></p>`;
 
+// On a wide screen the key's − and + stand beside the ring it's written in (css/paper-tool.css); a phone keeps them in the brand row.
+const KEY_STEP = 'hidden place-items-center rounded-full text-cream';
+
 const READOUT = `
 <div class="min-w-0" data-for-mode="drone" data-sounds></div>
 <div class="min-w-0" data-for-mode="tanpura" data-firsts hidden></div>`;
@@ -111,6 +114,22 @@ export function mountDrone(el, { words = {}, keySlot = null, preset = null, onLe
     const ui = toolLayout(el, { keySlot, more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.element.dataset.tool = 'drone';
     ui.hero.innerHTML = HERO;
+    const [down, up] = [-1, 1].map((by) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = KEY_STEP;
+        b.dataset.keyBy = String(by);
+        b.setAttribute('aria-label', `${w('key_name') || w('key')}: ${w(by < 0 ? 'lower' : 'higher')}`);
+        b.textContent = by < 0 ? '−' : '+';
+        b.addEventListener('click', () => change({ key: String((Number(set.key) + by + 12) % 12) }));
+        return b;
+    });
+    const keyLabel = document.createElement('p');
+    keyLabel.className = 'hidden';
+    keyLabel.dataset.keyLabel = '';
+    keyLabel.textContent = w('key');
+    ui.hero.prepend(keyLabel, down);
+    ui.hero.append(up);
     ui.readout.innerHTML = READOUT;
     ui.panel.innerHTML = PANEL;
     ui.controls.innerHTML = CONTROLS;

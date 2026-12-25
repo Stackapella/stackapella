@@ -41,7 +41,7 @@
             {{-- The facts, and the kinds of song it is (moved from the hero's chips, the song page review). --}}
             @php($genres = $genres ?? [])
             @if (array_filter($story['facts']) !== [] || $genres !== [])
-                <div class="pp-sheet pp-sheet-white st-facts">
+                <div class="pp-sheet st-facts">
                     <h3 class="pp-eb">{{ __('pages.song.story.facts') }}</h3>
                     <dl>
                         @foreach ($story['facts'] as $field => $value)
@@ -98,7 +98,7 @@
                 @endif
                 <ol class="st-src">
                     @foreach ($story['sources'] as $source)
-                        <li id="source-{{ $source['n'] }}">{!! $source['html'] !!}@if ($source['url'] !== null) <a href="{{ $source['url'] }}" class="pp-lk" rel="noopener">{{ __('pages.song.story.source_link') }}</a>@endif</li>
+                        <li id="source-{{ $source['n'] }}">{!! $source['html'] !!}@if ($source['url'] !== null) <a href="{{ $source['url'] }}" class="pp-lk sg-whole" rel="noopener">{{ __('pages.song.story.source_link') }}</a>@endif</li>
                     @endforeach
                 </ol>
                 @if (($story['listen'] ?? []) !== [])

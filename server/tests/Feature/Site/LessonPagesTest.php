@@ -345,7 +345,7 @@ final class LessonPagesTest extends TestCase
         $html = (string) $this->get(self::SITE.'/courses/perfect-your-pitch/bullseye')->assertOk()->getContent();
         $this->assertStringContainsString('class="s-spart-hero"', $html);
         $this->assertSame(1, substr_count($html, 'id="unit-h"'));
-        $this->assertMatchesRegularExpression('#<span class="s-spart-chip" aria-current="page"><b>[^<]+</b><span>'.preg_quote(e(__('site.lessons.here')), '#').'</span></span>#', $html);
+        $this->assertMatchesRegularExpression('#<span class="s-spart-chip pp-sel" aria-current="page"><b>[^<]+</b><span>'.preg_quote(e(__('site.lessons.here')), '#').'</span></span>#', $html);
         $this->assertGreaterThan(0, substr_count($html, '" class="s-spart-chip">'));
         $this->assertStringNotContainsString('s-spart-facts', $html);
         $this->assertStringContainsString('data-lesson-start', $html);

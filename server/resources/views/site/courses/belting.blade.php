@@ -28,8 +28,8 @@
 @php($bx = \App\Support\Pages\BeltingPage::beatX(...))
 @php($fx = \App\Support\Pages\BeltingPage::hzX(...))
 <main class="pc cp cp-diction cp-fb" data-fb>
-    <section class="cp-hero cp-di-hero cp-fb-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="cp-hero cp-di-hero cp-fb-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <p class="cp-fb-chips"><span class="cp-hero-chip"><b>{{ __('pages.site.course_chip_free') }}</b>@if ($outline !== null)<span>{{ __('pages.site.course_chip_lessons', ['n' => $outline['lessons']]) }}</span>@endif</span><span class="cp-fb-tag">{{ $love['tag'] }}</span></p>

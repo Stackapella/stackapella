@@ -1,7 +1,7 @@
 {{-- A guide at /guides/<slug> (DocumentPagesController::guide; the design round's direction): its
      words in a reading column, its numbered steps as a path in the parts' colours, the guide's own
-     song to play where the steps begin (a free song only), and beside it the song to try and the
-     next guides. Words: resources/guides/en; the frame: lang/en/pages.php `guides`. In Hillel's 2026-12 site style
+     song to play where the steps begin (a free song only), and in the margin its contents and the song to try, which come along as you read;
+     its lessons and the next guides after it. Words: resources/guides/en; the frame: lang/en/pages.php `guides`. In Hillel's 2026-12 site style
      (docs/site-style-rollout.md, row 3): the doc title, ruled sections, "In this guide" at the side, the lessons one to a
      row, and the dark row band to start. --}}
 @extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['title'])])
@@ -27,16 +27,19 @@
 @php($rangesAt = $rangesFrom === false ? null : (collect($guide['blocks'])->keys()->first(fn (int $i): bool => $i > $rangesFrom && $guide['blocks'][$i]['type'] === 'heading') ?? count($guide['blocks'])))
 @php($rangesPanel = ['parts' => $guide['parts'], 'song' => $guide['song']['title'] ?? ''])
 @php($waysAt = collect($guide['blocks'])->search(static fn (array $b): bool => $b['type'] === 'list'))
+{{-- Where a guide sends you to try its song and plays nothing on the way, the song itself: its first bars, drawn (components/site/lanes). --}}
+@php($tryAt = $line === null || collect($guide['blocks'])->contains(static fn (array $b): bool => $b['type'] === 'heading' && $b['step'] === 1) ? false : collect($guide['blocks'])->search(static fn (array $b): bool => $b['type'] === 'heading' && ($b['level'] ?? 2) <= 2 && str_ends_with((string) $b['text'], 'Stackapella')))
+@php($tryLine = $tryAt === false ? null : \App\Support\Pages\LineLanes::of($line['song']))
 @php($guideDemo = \Illuminate\Support\Facades\Lang::has('pages.guides.demos.'.$guide['slug']) ? (array) \Illuminate\Support\Facades\Lang::get('pages.guides.demos.'.$guide['slug']) : null)
 
 @section('content')
     <x-site.header />
     <main class="sr-guide">
         <section class="pp-top" aria-labelledby="page-h">
-            <x-site.sky />
+            <x-site.sky hour="lake" flip at="--dy:84;--ma:.78;--mh:42%" />
             <div class="s-wrap s-head">
             <x-site.crumbs :trail="[[__('pages.guides.eyebrow'), '/guides'], [$guide['title']]]" :ld="true" />
-            <h1 id="page-h">{{ \App\Support\Site\Title::red($guide['title']) }}</h1>
+            <h1 id="page-h">{{ \App\Support\Site\Title::red($guide['title'], row: true) }}</h1>
             <p class="s-lede">{{ $guide['description'] }}</p>
             {{-- The guides choir singers find in the season point to the carols (site.carols.links, by guide). --}}
             @if (trans()->has('site.carols.links.'.$guide['slug']))
@@ -46,6 +49,30 @@
         </section>
 
         <div class="s-wrap s-greading">
+            <aside class="s-gside" aria-label="{{ __('pages.guides.try') }}" style="--stops: {{ collect($guide['blocks'])->filter(fn (array $b): bool => $b['type'] === 'heading' && ($b['level'] ?? 2) <= 2)->count() }}">
+                @php($inGuide = collect($guide['blocks'])->filter(fn (array $b): bool => $b['type'] === 'heading' && ($b['level'] ?? 2) <= 2)->map(fn (array $b): string => str_replace('**', '', (string) $b['text']))->values())
+                @if ($inGuide->count() > 2)
+                    <nav class="sr-gtoc" aria-labelledby="in-guide-h">
+                        <h2 id="in-guide-h" class="sx-label">{{ __('pages.guides.in_this') }}</h2>
+                        <ul>
+                            @foreach ($inGuide as $heading)
+                                <li><a href="#{{ \Illuminate\Support\Str::slug($heading) }}" @if ($loop->first) aria-current="true" @endif>{{ $heading }}</a></li>
+                            @endforeach
+                        </ul>
+                    </nav>
+                @endif
+                @if ($guide['song'] !== null)
+                    <div class="s-gcard pp-sheet pp-sheet-white">
+                        <p class="s-gcard-k">{{ __('pages.guides.try') }}</p>
+                        <h2 translate="no">{{ $guide['song']['title'] }}</h2>
+                        <p class="s-gcard-discs" aria-hidden="true">@foreach ($guide['song']['parts'] as $part)<span class="ln-disc s-v{{ $loop->index % 4 + 1 }}">{{ mb_substr((string) $part['name'], 0, 1) }}</span>@endforeach</p>
+                        <p>{{ collect($guide['song']['parts'])->pluck('name')->join(', ') }}</p>
+                        <a href="{{ $guide['song']['startUrl'] }}" class="btn-primary">{{ __('pages.guides.start') }} <x-site.icon name="arrow" size="16" /></a>
+                        <a href="{{ $guide['song']['pageUrl'] }}" class="link-quiet">{{ __('pages.guides.song') }}</a>
+                    </div>
+                @endif
+            </aside>
+
             <article class="s-gread">
                 <div class="s-prose">
                     @foreach ($guide['blocks'] as $block)
@@ -84,6 +111,13 @@
                         @else
                             <p>{{ \App\Support\Site\Prose::inline((string) $block['text']) }}</p>
                         @endif
+                        @if ($tryLine !== null && $tryAt !== false && $loop->index === $tryAt + 1)
+                            @php($tryYou = collect($tryLine['parts'])->firstWhere('key', 'alto') !== null ? 'alto' : $tryLine['parts'][0]['key'])
+                            </div><figure class="s-gsong pp-sheet pp-sheet-white">
+                                <figcaption translate="no">{{ $tryLine['title'] }}</figcaption>
+                                <x-site.lanes :song="$tryLine" roles :you="$tryYou" :now="collect($tryLine['parts'])->firstWhere('key', $tryYou)['notes'][1]['beat'] ?? null" :label="$tryLine['title'].': '.collect($tryLine['parts'])->pluck('name')->join(', ')" />
+                            </figure><div class="s-prose">
+                        @endif
                     @endforeach
                     @if ($rangesAt === count($guide['blocks']))
                         @include('site._guide-ranges', $rangesPanel)
@@ -106,63 +140,34 @@
                     </section>
                     <x-site.json-ld :data="[['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => ['@type' => 'Question', 'name' => $qa[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]]], $guide['faq'])]]" />
                 @endif
-            </article>
-
-            <aside class="s-gside" aria-label="{{ __('pages.guides.try') }}">
-                @php($inGuide = collect($guide['blocks'])->filter(fn (array $b): bool => $b['type'] === 'heading' && ($b['level'] ?? 2) <= 2)->map(fn (array $b): string => str_replace('**', '', (string) $b['text']))->values())
-                @if ($inGuide->count() > 2)
-                    <nav class="sr-gtoc" aria-labelledby="in-guide-h">
-                        <h2 id="in-guide-h" class="sx-label">{{ __('pages.guides.in_this') }}</h2>
-                        <ul>
-                            @foreach ($inGuide as $heading)
-                                <li><a href="#{{ \Illuminate\Support\Str::slug($heading) }}">{{ $heading }}</a></li>
-                            @endforeach
-                        </ul>
-                    </nav>
-                @endif
-                @if ($guide['song'] !== null)
-                    <div class="s-gcard pp-sheet pp-sheet-white">
-                        <p class="s-gcard-k">{{ __('pages.guides.try') }}</p>
-                        <h2 translate="no">{{ $guide['song']['title'] }}</h2>
-                        <p>{{ collect($guide['song']['parts'])->pluck('name')->join(', ') }}</p>
-                        @if ($line !== null)
-                            {{-- Its first notes, a small lane for each voice. --}}
-                            @php($shown = min(8.0, (float) $line['beats']))
-                            <div class="s-glanes" aria-hidden="true">
-                                @foreach ($line['parts'] as $part)
-                                    <div class="s-glane s-v{{ $part['color'] }}"><b>{{ mb_substr($part['name'], 0, 1) }}</b>{{ \App\Support\Site\Drawings::roll(array_values(array_filter($part['notes'], static fn (array $n): bool => $n['beat'] + $n['length'] <= $shown)), $part['range'], $shown, thick: 0.62) }}</div>
-                                @endforeach
-                            </div>
-                        @endif
-                        <a href="{{ $guide['song']['startUrl'] }}" class="btn-primary">{{ __('pages.guides.start') }} <x-site.icon name="arrow" size="16" /></a>
-                        <a href="{{ $guide['song']['pageUrl'] }}" class="link-quiet">{{ __('pages.guides.song') }}</a>
-                    </div>
-                @endif
-                {{-- Its lessons to go on with (marketing's map), at the end of the guide, before the next guides. --}}
+                {{-- What next, after the reading: its lessons (marketing's map), then the next guides. --}}
+                <div class="s-gafter">
                 @include('site.courses._lessons-across', ['path' => '/'.request()->path(), 'nested' => true, 'stacked' => true, 'sheet' => true])
                 @if ($guide['next'] !== [])
                     <nav class="s-gnext" aria-labelledby="next-h">
                         <h2 id="next-h">{{ __('pages.guides.next') }}</h2>
                         <ul>
                             @foreach ($guide['next'] as $other)
-                                <li><a href="/guides/{{ $other['slug'] }}">{{ $other['title'] }}</a></li>
+                                <li><a href="/guides/{{ $other['slug'] }}">{{ $other['title'] }} <x-site.icon name="arrow" size="18" /></a></li>
                             @endforeach
                         </ul>
                         <a href="/guides" class="btn-secondary btn-sm">{{ __('pages.guides.all') }}</a>
                     </nav>
                 @endif
-            </aside>
+                </div>
+            </article>
         </div>
 
         {{-- Fly the Song's card, as wide as the page, so it stands under its columns; only while the game is open to everyone
              (App\Support\Site\FlyPitch). --}}
         @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('guide', $guide['slug'])])
 
+        @php($ends = \Illuminate\Support\Facades\Lang::has('pages.guides.ends.'.$guide['slug']) ? (array) __('pages.guides.ends.'.$guide['slug']) : [__('pages.site.final_title'), __('pages.site.start')])
         @include('site.x._dark-band', [
-            'title' => __('pages.site.final_title'),
+            'title' => $ends[0],
             'line' => __('pages.site.final_body'),
             'form' => 'row',
-            'button' => [__('pages.site.start'), \App\Support\Http\Hosts::app('/learn/1-comfortable')],
+            'button' => [$ends[1], \App\Support\Http\Hosts::app('/learn/1-comfortable')],
             'id' => 'end-h',
         ])
     </main>

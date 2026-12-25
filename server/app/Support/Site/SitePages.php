@@ -273,8 +273,7 @@ final class SitePages
 
         $groups = [];
         foreach (self::TOOL_GROUPS as $key => $colour) {
-            $tools = array_values(array_filter($live, static fn (array $tool): bool => $tool['group'] === $key
-                && $tool['slug'] !== $slug && $tool['slug'] !== ($featured['slug'] ?? null)));
+            $tools = array_values(array_filter($live, static fn (array $tool): bool => $tool['group'] === $key && $tool['slug'] !== ($featured['slug'] ?? null)));
             if ($tools !== []) {
                 $groups[] = ['key' => $key, 'colour' => $colour, 'tools' => $tools];
             }

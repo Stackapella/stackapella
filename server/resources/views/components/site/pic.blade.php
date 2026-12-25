@@ -103,7 +103,7 @@
                     <span class="s-stackglyph">@foreach ([[1, 100], [2, 70], [3, 88], [4, 60]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
                     <span><b translate="no">{{ $hero['title'] }}</b><small>{{ \App\Support\Site\AppWords::format('share.kind', ['count' => count(\App\Support\Site\Pictures::parts($hero))]) }} · {{ \App\Support\Site\AppWords::get('share.polishedTag') }}</small></span>
                 </div>
-                <p class="s-pic-chips"><span class="s-on"><x-site.icon name="link" size="13" /> {{ \App\Support\Site\AppWords::get('share.copy') }}</span><span>{{ \App\Support\Site\AppWords::get('share.message') }}</span><span>{{ \App\Support\Site\AppWords::get('share.email') }}</span></p>
+                <p class="s-pic-chips"><span><x-site.icon name="link" size="13" /> {{ \App\Support\Site\AppWords::get('share.copy') }}</span><span>{{ \App\Support\Site\AppWords::get('share.message') }}</span><span>{{ \App\Support\Site\AppWords::get('share.email') }}</span></p>
                 @break
             @case('create')
                 <p class="s-pic-chips"><span class="s-on"><x-site.icon name="hum" size="13" /> {{ \App\Support\Site\AppWords::get('create.home.sing') }}</span><span>{{ \App\Support\Site\AppWords::get('create.home.write') }}</span><span>{{ \App\Support\Site\AppWords::get('create.home.chords') }}</span></p>

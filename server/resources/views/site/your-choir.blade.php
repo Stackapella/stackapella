@@ -20,7 +20,8 @@
      track B without A ... so there aren't samples"): the arrangement's notes as lanes, no sound, no singer: one voice line
      becoming four parts in the first screen, then the four parts with their words, then "now yours". The designed
      default; the audio stage, when a singer's voices are licensed, is the extra. --}}
-@php($pic = $stage === null && ($picture ?? null) !== null)
+@php($pic = $stage === null && ($picture ?? null) !== null && ($lines ?? null) !== null)
+@php($ai = (string) __('site.your_choir.stage.ai_chip'))
 @php($views = $stage !== null ? array_values(array_filter(['hero', 'real', 'split', $stage['four'] ? 'four' : null, 'yours'])) : ($pic ? ['hero', 'four', 'lead', 'yours'] : ['hero', 'yours']))
 @php($pinned = count($views))
 <!DOCTYPE html>
@@ -77,7 +78,8 @@
                         <div class="yc-cap">
                             <div>
                                 <p class="yc-eyebrow"><span class="yc-dots4" aria-hidden="true"><i class="yc-v1"></i><i class="yc-v2"></i><i class="yc-v3"></i><i class="yc-v4"></i></span>{{ __('site.your_choir.eyebrow') }}</p>
-                                <h1 id="yc-h0" class="yc-h1"><span>{{ __('site.your_choir.headline_before') }}</span> <em>{{ __('site.your_choir.headline_em') }}</em></h1>
+                                {{-- A line for each breath of it: "Sing 30 seconds, / and hear yourself / as a whole choir." --}}
+                                <h1 id="yc-h0" class="yc-h1">@foreach (preg_split('/(?<=,)\s+/u', (string) __('site.your_choir.headline_before')) ?: [] as $breath)<span>{{ $breath }}</span> @endforeach<em>{{ __('site.your_choir.headline_em') }}</em></h1>
                             </div>
                             <div>
                                 <p class="yc-say">{{ $own !== null ? __('site.your_choir.lead_hum') : __('site.your_choir.lead') }}</p>
@@ -102,41 +104,38 @@
                     </section>
 
                     @if ($pic)
-                        <div class="yc-pair-row">
-                        {{-- One voice, four parts: the picture opened, in words (AI named once, here and on the lanes' chips). --}}
-                        <section class="yc-sc" id="yc-s1" data-s="four" aria-labelledby="yc-hp">
-                            <div class="pp-sheet yc-sheet">
-                            <div class="yc-cap">
-                                <div>
-                                    {{-- No eyebrow when its words are empty (one would echo the heading). --}}
-                                    @if ((string) __('site.your_choir.picture.two.kick') !== '')
-                                        <p class="yc-kick"><span class="yc-bars" aria-hidden="true"><i class="yc-on"></i><i class="yc-on"></i><i class="yc-on"></i><i class="yc-on"></i></span>{{ __('site.your_choir.picture.two.kick') }}</p>
-                                    @endif
-                                    <h2 id="yc-hp" class="yc-h2">{{ __('site.your_choir.picture.two.title_before') }} <em>{{ __('site.your_choir.picture.two.title_em') }}</em></h2>
-                                </div>
+                        {{-- One voice in, every part out (the pass of 2026-12-25): your own line of the song in red, through the ring, and the four parts the AI
+                             makes of it, each marked AI. The song's own notes and words; no sound, no singer, no control. --}}
+                        <section class="yc-sc yc-out pp-sheet pp-sheet-white" id="yc-s1" data-s="four" aria-labelledby="yc-hp">
+                            <h2 id="yc-hp" class="yc-h2"><span>{{ __('site.your_choir.picture.two.title_before') }}</span> <em>{{ __('site.your_choir.picture.two.title_em') }}</em></h2>
+                            <p class="yc-out-when yc-kick">{{ __('site.your_choir.picture.two.later') }}</p>
+                            <div class="yc-out-in s-v1">
+                                <p class="yc-out-you"><span class="ln-disc" aria-hidden="true">{{ mb_substr((string) __('site.your_choir.picture.you'), 0, 1) }}</span><b>{{ __('site.your_choir.picture.you') }}<small translate="no">{{ $lines['title'] }}</small></b><span class="ln-tag ln-tag-full">{{ __('site.your_choir.picture.you_chip') }}</span></p>
+                                <x-site.voice-trail :notes="$lines['parts'][0]['notes']" on />
                                 <p class="yc-say">{{ __('site.your_choir.picture.two.body') }}</p>
                             </div>
-                            @include('site._yc-mini', ['lanes' => $picture['parts'], 'chip' => __('site.your_choir.stage.ai_chip')])
+                            @php($first = $lines['parts'][0]['notes'])
+                            @php($end = $first === [] ? 50 : 50 + (14 + $first[array_key_last($first)]['y'] * 34 - 50) * 72 / 264)
+                            <div class="yc-out-ring" aria-hidden="true">
+                                <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="yc-out-trail" d="M-4 {{ round($end, 1) }} C18 {{ round($end, 1) }} 24 50 50 50" />@foreach ($lines['parts'] as $part)<path class="s-v{{ $part['color'] }}" d="M50 50 C70 50 66 {{ 12.5 + 25 * $loop->index }} 101 {{ 12.5 + 25 * $loop->index }}" />@endforeach</svg>
+                                <span><img src="/icons/fly/pitch-ring-gold.webp" alt="" width="132" height="132" decoding="async"><img class="yc-out-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" decoding="async"></span>
                             </div>
+                            <x-site.lanes :song="$lines" class="yc-out-parts" :label="__('site.your_choir.picture.label')" :tags="collect($lines['parts'])->mapWithKeys(fn (array $p): array => [$p['key'] => $ai])->all()" :subs="collect($lines['parts'])->mapWithKeys(fn (array $p): array => [$p['key'] => $p['key'] === 'soprano' ? __('site.your_choir.stage.roles.tune') : __('site.your_choir.stage.roles.harmony')])->all()" />
                         </section>
 
-                        {{-- You + choir: the singer's own recording as the lead, the AI parts around it (the voice line becomes
-                             "You · Your recording", the soprano gives way to it). --}}
-                        <section class="yc-sc" id="yc-s2" data-s="lead" aria-labelledby="yc-hl">
-                            <div class="pp-sheet yc-sheet">
-                            <div class="yc-cap">
-                                <div>
-                                    @if ((string) __('site.your_choir.lead_scene.kick') !== '')
-                                        <p class="yc-kick">{{ __('site.your_choir.lead_scene.kick') }}</p>
-                                    @endif
-                                    <h2 id="yc-hl" class="yc-h2">{{ __('site.your_choir.lead_scene.title_before') }} <em>{{ __('site.your_choir.lead_scene.title_em') }}</em></h2>
-                                </div>
+                        {{-- You + choir: the singer's own recording as the lead, in red, and the AI parts around it. --}}
+                        <section class="yc-sc yc-lead" id="yc-s2" data-s="lead" aria-labelledby="yc-hl">
+                            <div>
+                                @if ((string) __('site.your_choir.lead_scene.kick') !== '')
+                                    <p class="yc-kick">{{ __('site.your_choir.lead_scene.kick') }}</p>
+                                @endif
+                                <h2 id="yc-hl" class="yc-h2">{{ __('site.your_choir.lead_scene.title_before') }} <em>{{ __('site.your_choir.lead_scene.title_em') }}</em></h2>
                                 <p class="yc-say">{{ __('site.your_choir.lead_scene.body') }}</p>
                             </div>
-                            @include('site._yc-mini', ['you' => ['name' => __('site.your_choir.lead_scene.you'), 'chip' => __('site.your_choir.lead_scene.you_chip'), 'notes' => $picture['you']['notes']], 'lanes' => $picture['parts'], 'keep' => ['alto', 'tenor', 'bass'], 'chip' => __('site.your_choir.stage.ai_chip')])
+                            <div class="pp-sheet pp-sheet-white yc-sheet">
+                                <x-site.lanes :song="$lines" :label="__('site.your_choir.lead_scene.body')" trail="soprano" :names="['soprano' => __('site.your_choir.lead_scene.you')]" :tags="['soprano' => __('site.your_choir.lead_scene.you_chip'), 'alto' => $ai, 'tenor' => $ai, 'bass' => $ai]" :full="['soprano']" />
                             </div>
                         </section>
-                        </div>
                     @endif
 
                     @if ($stage !== null)
@@ -187,7 +186,7 @@
                                 <p class="yc-kick">{{ __('site.your_choir.s4.kick') }}</p>
                                 <h2 id="yc-hy" class="yc-h2">{{ \App\Support\Site\Title::red(__('site.your_choir.s4.title')) }}</h2>
                             </div>
-                            <div class="pp-sheet pp-sheet-white pp-cells" style="--cols: 3">
+                            <div class="pp-sheet pp-cells" style="--cols: 3">
                                 <ol class="yc-steps">
                                     @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.your_choir.steps') as $step)
                                         <li class="yc-v{{ $loop->iteration }}"><span class="yc-n" aria-hidden="true">{{ $loop->iteration }}</span><div><h3>{{ $step['title'] }}</h3><p>{{ $step['body'] }}</p></div></li>
@@ -200,36 +199,6 @@
                             </div>
                         </div>
                     </section>
-
-                    @if ($pic)
-                        {{-- The picture's lanes: the visitor's one voice line (the song's tune), then the four parts the AI
-                             sings from it, each chipped AI. Notes only: no sound, no singer, no control. --}}
-                        <div class="yc-world pp-sheet pp-sheet-white" aria-hidden="true">
-                            <div class="yc-deck" data-yc-lanes>
-                                @php($lanes = [['seg' => 'you', 'lane' => $picture['you'], 'n' => 1], ...array_map(static fn (array $lane, int $i): array => ['seg' => 'ai', 'lane' => $lane, 'n' => $i % 4 + 1], $picture['parts'], array_keys($picture['parts']))])
-                                @foreach ($lanes as $l)
-                                    @php($part = $l['lane']['part'])
-                                    <div @class(['yc-ln', 'yc-v'.$l['n'], 'yc-real yc-you' => $l['seg'] === 'you', 'yc-ai' => $l['seg'] === 'ai']) data-seg="{{ $l['seg'] }}" data-part="{{ $part }}">
-                                        <div class="yc-tr">
-                                            @foreach ($l['lane']['notes'] as $note)
-                                                <span class="yc-g gem-note" data-b="{{ $note['beat'] }}" data-l="{{ $note['length'] }}" style="--b: {{ $note['beat'] }}; --l: {{ $note['length'] }}; --y: {{ $note['y'] }}"><span class="gem-word">{{ $note['text'] }}</span></span>
-                                            @endforeach
-                                        </div>
-                                        <div class="yc-lb">
-                                            @if ($l['seg'] === 'you')
-                                                {{-- Its name by scene: the 30 seconds that make the voice, then the recording kept as the lead. --}}
-                                                <b class="yc-you-voice"><span class="yc-orb bubble bubble-sm">{{ mb_substr((string) __('site.your_choir.picture.you'), 0, 1) }}</span>{{ __('site.your_choir.picture.you') }}<span class="yc-chip">{{ __('site.your_choir.picture.you_chip') }}</span></b>
-                                                <b class="yc-you-lead"><span class="yc-orb bubble bubble-sm">{{ mb_substr((string) __('site.your_choir.lead_scene.you'), 0, 1) }}</span>{{ __('site.your_choir.lead_scene.you') }}<span class="yc-chip">{{ __('site.your_choir.lead_scene.you_chip') }}</span></b>
-                                            @else
-                                                <b><span class="yc-orb bubble bubble-sm">{{ mb_substr((string) __('pages.landing.hero.parts.'.$part), 0, 1) }}</span>{{ __('pages.landing.hero.parts.'.$part) }}<span class="yc-chip">{{ __('site.your_choir.stage.ai_chip') }}</span></b>
-                                                <small>{{ $picture['song'] }} · {{ $part === 'soprano' ? __('site.your_choir.stage.roles.tune') : __('site.your_choir.stage.roles.harmony') }}</small>
-                                            @endif
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
 
                     @if ($stage !== null)
                         {{-- The lanes, in every scene of the stage: the real one, then the AI ones (each says which it is,
@@ -262,7 +231,7 @@
                 </div>
             </div>
 
-            {{-- From here the page scrolls like a page, on paper: the library as one white sheet of lanes, friends in the golden hour,
+            {{-- From here the page scrolls like a page, on paper: the library as one white sheet of lanes, friends at dusk,
                  what happens to your voice on lilac, the questions under plain rules, and the night at the end. --}}
             <div class="yc-tail" data-yc-tail>
                 {{-- The ways in: the library's songs, each as its tune's opening in glass (never a photo on this page), and
@@ -280,20 +249,11 @@
                         </div>
                     </div>
                     @if ($songs !== [])
-                        <ul class="yc-library pp-sheet pp-sheet-white">
+                        <div class="yc-tiles pp-sheet pp-sheet-white pp-cells" style="--cols: 2"><ul>
                             @foreach ($songs as $song)
-                                <li class="yc-v{{ $loop->iteration }}">
-                                    <a href="{{ $song['url'] }}" class="yc-song">
-                                        <b>{{ $song['title'] }}</b>
-                                        <span class="yc-song-tr" aria-hidden="true" style="--beats: {{ max(1, $song['tune']['beats']) }}">
-                                            @foreach ($song['tune']['notes'] as $note)
-                                                <i class="gem-note" style="--b: {{ $note['beat'] }}; --l: {{ $note['length'] }}; --y: {{ $note['y'] }}"></i>
-                                            @endforeach
-                                        </span>
-                                    </a>
-                                </li>
+                                <li><a href="{{ $song['url'] }}" class="yc-tile"><b translate="no">{{ $song['title'] }}</b><x-site.icon name="arrow" size="18" />@if ($song['lanes'] !== null)<x-site.lane-tile :song="$song['lanes']" />@endif</a></li>
                             @endforeach
-                        </ul>
+                        </ul></div>
                     @endif
                     @if ($own !== null)
                         <article class="yc-own pp-sheet">
@@ -311,12 +271,12 @@
                 </section>
 
                 {{-- What happens to your voice: plain facts, AI named once, on one panel of glass. --}}
-                @if ($together && $parts !== [])
+                @if ($together && ($lines ?? null) !== null)
                     {{-- Better with friends (own_choir_together): a high voice and a low voice, each part's lane saying whose
                          singing its AI voice is made from (the shared words), the song's own notes. No button: the way in
                          is the hero's; a friend is invited from the ready choir. --}}
-                    <section class="yc-sec yc-friends s-ink pp-scene" aria-labelledby="yc-fr">
-                        <x-site.sky hour="golden" /><i class="pp-tear pp-tear-up" aria-hidden="true"></i>
+                    <section class="yc-sec yc-friends s-ink pp-scene pp-scene-dusk" aria-labelledby="yc-fr">
+                        <x-site.sky hour="dusk" /><i class="pp-tear pp-tear-up" aria-hidden="true"></i>
                         <div class="yc-cap">
                             <div>
                                 <p class="yc-kick">{{ __('site.your_choir.friends.kick') }}</p>
@@ -329,41 +289,38 @@
                                 <p class="yc-note">{{ __('site.your_choir.friends.ai') }}</p>
                             </div>
                         </div>
-                        <ul class="yc-library yc-pair pp-sheet pp-sheet-white pp-day" aria-hidden="true">
-                            @foreach ($parts as $lane)
-                                @php($mine = in_array($lane['part'], ['soprano', 'alto'], true))
-                                <li class="yc-v{{ $loop->iteration }}">
-                                    <span class="yc-song">
-                                        <b>{{ __('pages.landing.hero.parts.'.$lane['part']) }} <small>· {{ $mine ? __('site.your_choir.friends.you') : __('site.your_choir.friends.friend') }}</small><span class="yc-chip">{{ __('site.your_choir.stage.ai_chip') }}</span></b>
-                                        <span class="yc-song-tr" style="--beats: {{ min(12, max(1, $lane['beats'])) }}">
-                                            @foreach ($lane['notes'] as $note)
-                                                @continue($note['beat'] >= 12)
-                                                <i class="gem-note" style="--b: {{ $note['beat'] }}; --l: {{ min($note['length'], 12 - $note['beat']) }}; --y: {{ $note['y'] }}"></i>
-                                            @endforeach
-                                        </span>
-                                    </span>
-                                </li>
+                        <div class="yc-pair pp-sheet pp-sheet-white">
+                            @foreach ([['keys' => ['soprano', 'alto'], 'who' => __('site.your_choir.friends.you')], ['keys' => ['tenor', 'bass'], 'who' => __('site.your_choir.friends.friend')]] as $pair)
+                                <x-site.lanes :song="$lines" :keep="$pair['keys']" :whose="array_fill_keys($pair['keys'], $pair['who'])" :tags="array_fill_keys($pair['keys'], $ai)" :label="$pair['who'].': '.collect($lines['parts'])->whereIn('key', $pair['keys'])->pluck('name')->join(', ')" />
                             @endforeach
-                        </ul>
+                        </div>
                     </section>
                 @endif
 
                 <section class="yc-sec" aria-labelledby="yc-voice">
                     <div class="yc-cap yc-cap-top">
-                        <h2 id="yc-voice" class="yc-h2">{{ \App\Support\Site\Title::red(__('site.your_choir.voice.title'), \App\Support\Site\Title::tail(__('site.your_choir.voice.title'))) }}</h2>
+                        <div>
+                            <h2 id="yc-voice" class="yc-h2">{{ \App\Support\Site\Title::red(__('site.your_choir.voice.title'), \App\Support\Site\Title::tail(__('site.your_choir.voice.title'), 3), true) }}</h2>
+                            <ul class="yc-voice-ways">
+                                <li><a href="/about/ai-voices" class="yc-lk">{{ __('site.your_choir.more') }} <x-site.icon name="arrow" size="16" /></a></li>
+                                <li><a href="/help/your-choir" class="yc-lk">{{ __('site.your_choir.help') }} <x-site.icon name="arrow" size="16" /></a></li>
+                                @if ($gallery !== null)
+                                    <li><a href="{{ $gallery }}" class="yc-lk" data-yc-gallery>{{ __('site.choir_gallery.see') }} <x-site.icon name="arrow" size="16" /></a></li>
+                                @endif
+                            </ul>
+                        </div>
                         <div class="yc-facts-panel pp-sheet pp-sheet-lilac">
                             <ul class="yc-facts">
                                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.your_choir.voice.facts') as $fact)
                                     <li>{{ $fact }}</li>
                                 @endforeach
                             </ul>
-                            <p class="yc-more"><a href="/about/ai-voices" class="yc-lk">{{ __('site.your_choir.more') }}</a> · <a href="/help/your-choir" class="yc-lk">{{ __('site.your_choir.help') }}</a>@if ($gallery !== null) · <a href="{{ $gallery }}" class="yc-lk" data-yc-gallery>{{ __('site.choir_gallery.see') }}</a>@endif</p>
                         </div>
                     </div>
                 </section>
 
                 <section class="yc-sec" aria-labelledby="yc-faq">
-                    <div class="yc-cap yc-cap-top">
+                    <div class="yc-cap yc-cap-faq">
                         <h2 id="yc-faq" class="yc-h2">{{ __('site.your_choir.faq_title') }}</h2>
                         <div class="yc-faq">
                             {{-- The questions; with songs of your own live, the humming one after the second, and the own-songs
@@ -388,13 +345,15 @@
                     </div>
                 </section>
 
-                {{-- The end: the night, and one plain button in it, no heading or lines again (Hillel: "feels like the text is too
-                     repetitive", "the 'try it' block is also repeated"). --}}
-                <section class="yc-sec yc-close s-ink pp-close pp-close-only" aria-label="{{ __('site.your_choir.start_voice') }}">
+                {{-- The end: the night with a line of its own and its one button, as every page ends since the pass of 2026-12-25. Never the headline
+                     again (Hillel: "feels like the text is too repetitive"). --}}
+                <section class="yc-sec yc-close s-ink pp-close pp-close-only" aria-labelledby="yc-end">
                     <div class="s-close-in">
                         <x-site.shore />
                         <i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
-                        <div class="s-close-act"><p class="yc-go"><a href="{{ $try }}" class="yc-prim" data-your-choir-try>{{ __('site.your_choir.start_voice') }} <x-site.icon name="arrow" size="18" /></a></p></div>
+                        @php($rows = explode(' / ', (string) __('site.ends.your-choir'), 2))
+                        <h2 id="yc-end" style="--fs: {{ \App\Support\Site\Title::fits(...$rows) }}"><span>{{ $rows[0] }}</span> <em>{{ $rows[1] ?? '' }}</em></h2>
+                        <div class="s-close-act"><p class="yc-go"><a href="{{ $try }}" class="yc-prim" data-your-choir-try>{{ __('site.your_choir.start_voice') }} <x-site.icon name="arrow" size="18" /></a></p><p>{{ __('site.your_choir.start_note') }}</p></div>
                     </div>
                 </section>
             </div>

@@ -28,8 +28,8 @@
 @php($units = $sc::units($page, $outline))
 @php($numerals = $chart['numerals'])
 <main class="pc cp cp-sc" data-course="scat">
-    <section class="cp-sc-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="cp-sc-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="s-wrap cp-sc-hero-in">
             <div class="cp-sc-hero-words">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>

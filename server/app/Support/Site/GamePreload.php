@@ -16,6 +16,8 @@ use Illuminate\Support\HtmlString;
  * script a light page is the morning. It reads light or dark as theme-boot.js does (this address's stored choice or the newest
  * `sa_theme` cookie, else the device's own). Until its visitor scrolls, <html data-far> keeps the pictures further down
  * unfetched, their places held (css/landing-paper.css); a window tall enough to show them from the start has them at once.
+ * A page that opens at dusk or at night in the light theme too (<html data-sky>, the public layout's section('sky')) has its painting asked for here
+ * as well: named only in the stylesheet it stood in line behind every script, half a second on a slow phone.
  * The other painted pages ask for their headlines' face as early (a headline that broke elsewhere in the stand-in face moved the page), and say data-far="page": their closing night and Fly the Song's painting wait the same way (css/paper.css).
  * The same bytes on every page, so one CSP hash covers it (SecurityHeaders) and the page can be cached at the edge. (Named
  * for game mode, whose sheet and fonts it once started too; there is one look since 2026-12-24: docs/one-look-plan.md.)
@@ -41,7 +43,14 @@ final class GamePreload
         add({ rel: 'preload', as: 'image', type: 'image/avif', fetchPriority: 'high', href: a.getAttribute('data-' + (d === 'light' ? o : 'night') + (matchMedia('(max-width: 767px)').matches ? '-phone' : '')) });
         add({ rel: 'preload', as: 'font', type: 'font/woff2', href: a.getAttribute('data-font'), crossOrigin: 'anonymous' });
     }
-    else if (r.classList.contains('pp')) add({ rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/alegreya-latin-800.woff2', crossOrigin: 'anonymous' });
+    else if (r.classList.contains('pp')) {
+        n = r.getAttribute('data-sky');
+        if (n) {
+            if (d === 'system') d = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            add({ rel: 'preload', as: 'image', type: 'image/avif', fetchPriority: 'high', href: '/icons/home/head-' + (d === 'light' ? n : 'night') + (matchMedia('(max-width: 767px)').matches ? '-phone' : '') + '.avif' });
+        }
+        add({ rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/alegreya-latin-800.woff2', crossOrigin: 'anonymous' });
+    }
     if (innerHeight < 1200 && r.classList.contains('pp')) {
         r.setAttribute('data-far', a ? '' : 'page');
         ['scroll', 'resize', 'beforeprint'].forEach(function (e) { addEventListener(e, function () { r.removeAttribute('data-far'); }, { once: true, passive: true }); });

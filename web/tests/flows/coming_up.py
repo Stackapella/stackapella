@@ -104,6 +104,36 @@ def check(f, today, cards, label):
         assert seen["also"] is None, f"{label}: no second festival: {seen}"
 
 
+# Every festival the site knows (config/site.php), by the name its card says in English and in Spanish.
+NAMES = {
+    "/songs": {"hanukkah": "Hanukkah", "christmas": "Christmas", "new-year": "New Year", "tu-bishvat": "Tu BiShvat", "burns-night": "Burns Night",
+               "st-patricks-day": "St Patrick's Day", "purim": "Purim", "easter": "Easter", "passover": "Passover",
+               "independence-day": "Independence Day", "thanksgiving": "Thanksgiving"},
+    "/es/songs": {"hanukkah": "Janucá", "christmas": "Navidad", "new-year": "Año Nuevo", "burns-night": "Noche de Burns",
+                  "st-patricks-day": "Día de San Patricio", "easter": "Pascua", "passover": "Pésaj",
+                  "independence-day": "Día de la Independencia de EE. UU.", "thanksgiving": "Acción de Gracias"},
+}
+# How far each name's letters run past the room it has, on the card with the calendar's leaf.
+SPILLS = """(() => { const name = [...document.querySelectorAll('.fc-when:has(> .fc-leaf) > .fc-name')].find((e) => e.offsetWidth);
+  if (!name) return []; const card = name.closest('[data-festival]'); const was = [card.dataset.key, name.textContent]; const over = [];
+  for (const [key, said] of Object.entries(NAMES)) { card.dataset.key = key; name.textContent = said;
+    const letters = document.createRange(); letters.selectNodeContents(name);
+    const past = Math.round(letters.getBoundingClientRect().right - name.getBoundingClientRect().right);
+    if (past > 4 || document.documentElement.scrollWidth > document.documentElement.clientWidth) over.push(`${said}: ${past} px`); }
+  [card.dataset.key, name.textContent] = was; return over; })()"""
+
+
+def names_fit(f):
+    """Each festival's name stays on its card, at every width: the longest came past a phone's edge at 320 (2026-12-25)."""
+    for path, names in NAMES.items():
+        for width in (320, 360, 390, 430, 768, 900, 1000, 1280, 1440):
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 1, "mobile": width < 768})
+            f.go(path, "document.querySelector('.sh-grid')")
+            f.no_sideways(f"{path} at {width}")
+            over = f.js(SPILLS.replace("NAMES", json.dumps(names)))
+            assert not over, f"{path} at {width} px, a festival's name runs past its room: {over}"
+
+
 def journey(f):
     f.go("/songs", "document.querySelector('.sh-grid')")
     cards = json.loads(f.js(CARDS))
@@ -118,6 +148,7 @@ def journey(f):
         check(f, today, cards, f"{today} ({label})")
     f.no_sideways("coming up")
     f.shot("coming-up")
+    names_fit(f)
     print(f"     coming_up: {len(cards)} festival cards, {len(days)} days checked")
 
 

@@ -119,8 +119,9 @@ CONTRAST = r"""(() => {
   // A picture's credit has its own see-through dark chip on the picture: read as over white, the lightest a picture gets.
   const over = ({ r, g, b, a }) => ({ r: r * a + 255 * (1 - a), g: g * a + 255 * (1 - a), b: b * a + 255 * (1 - a), a: 1 });
   const behind = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0.9) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
+  // A short note's word stands beside its block, on the lane.
   // null for words on a painting, a color for a credit, undefined where behind() can read it (that one stays as it is: app_audit swaps parts of it).
-  const painted = (el) => { for (let e = el; e; e = e.parentElement) { if (e.matches('.pp-gold')) return null; const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0.9) return; if (c && e.matches('.s-fpic-credit')) return over(c); if (e.querySelector(PAINTED) || (e.matches('.s-top') && document.querySelector('.pp-sky'))) return null; } };
+  const painted = (el) => { for (let e = el; e; e = e.parentElement) { if (e.matches('.pp-gold')) return null; if (e.matches('.ln-page i > b') && getComputedStyle(e).position === 'absolute') return rgb(getComputedStyle(e.closest('.ln-lane')).backgroundColor); const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0.9) return; if (c && e.matches('.s-fpic-credit')) return over(c); if (e.querySelector(PAINTED) || (e.matches('.s-top, .yc-top') && document.querySelector('.pp-sky'))) return null; } };
   const bad = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -145,10 +146,11 @@ CONTRAST = r"""(() => {
 # scroll, like Counterpoint's canon band) may hold more than fits, and hidden words and drawn art
 # (svg, and aria-hidden pieces with no words of their own) are not read. Words a screen reader skips
 # (aria-hidden, like Yodeling's echo) are still seen, so they count.
+# A drawn line of a song (.ln-page) runs on past its lane's edge, as in the app: a picture, said whole in its label.
 STICKS_OUT = r"""(() => {
   const W = document.documentElement.clientWidth, out = new Map();
   const scrolls = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
-  const skip = (el) => !el || el.closest('svg, [hidden], .sr-only') || (el.closest('[aria-hidden="true"]') && !el.textContent.trim()) || getComputedStyle(el).visibility !== 'visible' || !el.getClientRects().length || scrolls(el);
+  const skip = (el) => !el || el.closest('svg, [hidden], .sr-only, .ln-page') || (el.closest('[aria-hidden="true"]') && !el.textContent.trim()) || getComputedStyle(el).visibility !== 'visible' || !el.getClientRects().length || scrolls(el);
   const by = (rects) => { let over = 0; for (const r of rects) { if (!r.width && !r.height) continue; if (r.right > W + 1) over = Math.max(over, r.right - W); if (r.left < -1) over = Math.max(over, -r.left); } return Math.round(over); };
   const note = (el, over, text) => { if (over <= 0) return; const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : ''; const key = `<${el.tagName.toLowerCase()}${cls} "${text.trim().replace(/\s+/g, ' ').slice(0, 30)}">`; out.set(key, Math.max(out.get(key) || 0, over)); };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

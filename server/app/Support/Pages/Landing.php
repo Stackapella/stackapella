@@ -150,6 +150,34 @@ final class Landing
         return $template !== null ? self::line($template) : null;
     }
 
+    /** The beats a song to try shows at first (css/paper-songs.css, `--seen`). */
+    private const float TRY_SEEN = 5.0;
+
+    /**
+     * A song to try beside a collection's heading (components/site/mixer): its opening line as `line` gives it, and that line's notes as
+     * lanes with their words (`strip`, SongLanes::until). A song most of whose voices come in later (a round, a verse sung alone) has no
+     * strip: its first beats would be empty lanes, and its bars show who comes in when.
+     * `dense` says its words are longer than its notes, so fewer beats show at a time (css/paper-songs.css, .sb-dense).
+     *
+     * @return array{song: array<string, mixed>, strip: array<string, list<array{beat: float, length: float, x: float, w: float, y: float, word: string}>>, dense: bool}|null
+     */
+    public static function tryLine(Template $template, ?string $you): ?array
+    {
+        $line = self::line($template, null, $you);
+        if ($line === null) {
+            return null;
+        }
+        $strip = SongLanes::until(SongScore::notes((array) ($template->currentVersion->data ?? [])), $line['beats']);
+        $waiting = count(array_filter($strip, static fn (array $notes): bool => ($notes[0]['beat'] ?? INF) >= self::TRY_SEEN));
+
+        $sung = array_filter(array_merge(...array_values($strip)), static fn (array $note): bool => $note['word'] !== '');
+        $tight = count(array_filter($sung, static fn (array $note): bool => ! LineLanes::fits($note['word'], $note['length'])));
+
+        $late = $waiting * 2 >= count($strip);
+
+        return ['song' => $line, 'strip' => $late ? [] : $strip, 'dense' => ! $late && $tight * 3 >= max(1, count($sung))];
+    }
+
     /**
      * A song's opening line in the hero's shape, for any song's page: its first phrases, up to the
      * first phrase end at least LINE_SECONDS in (or `$end`), with "you" the part asked for, else

@@ -437,6 +437,26 @@ function setUp(root) {
         else realVoices();
         if (whole) fullParts().catch(() => {});
     };
+    // Rows drawn as lanes (components/site/mixer, `strip`) come with the opening line; a play of the whole song lays the rest of its
+    // notes after them, so the red line never runs out of lane. A song that can't be read keeps its line.
+    let laid = false;
+    async function layRest() {
+        const strips = [...root.querySelectorAll('[data-voice] .s-ch-strip')].map((strip) => [strip.closest('[data-voice]').dataset.voice, strip]);
+        if (laid || !whole || !strips.length) return;
+        laid = true;
+        try {
+            const [{ stripHtml }, parts] = await Promise.all([import('./lanes.js'), fullParts()]);
+            for (const [key, strip] of strips) {
+                const lane = strip.parentElement;
+                strip.innerHTML = stripHtml(parts.find((part) => part.key === key), Number(song.songBeats), Number(lane.dataset.beatWide));
+                lane.style.setProperty('--beats', song.songBeats);
+            }
+            readMarks(); // the notes that light are the new ones
+        } catch (error) {
+            laid = false;
+            console.info('The lanes keep the opening line: the rest of the song could not be read', error?.name); // i18n-ignore
+        }
+    }
     let pending = null; // the press whose voices are still rendering; Stop or another player cancels it
     let frame = 0;
 
@@ -740,6 +760,7 @@ function setUp(root) {
         heads = [...root.querySelectorAll(PLAYHEADS)];
         root.setAttribute('data-playing', '');
         root.setAttribute('data-played', '');
+        layRest();
         loading(false);
         states.playing();
         label(true);

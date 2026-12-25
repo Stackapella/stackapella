@@ -48,7 +48,7 @@ final class PartPageFlyTest extends TestCase
     /** The page with the way in taken out: the card, whole lines of it, and the player's words for the end of a play-through. */
     private static function without(string $html): string
     {
-        return (string) preg_replace(['#^ *<aside class="fly-pitch".*?</aside>\n#ms', '#,"fly":\{[^{}]*\}#'], '', $html);
+        return (string) preg_replace(['#^ *<aside class="fly-pitch[^"]*".*?</aside>\n#ms', '#,"fly":\{[^{}]*\}#'], '', $html);
     }
 
     public function test_off_a_part_page_is_the_same_to_the_byte(): void

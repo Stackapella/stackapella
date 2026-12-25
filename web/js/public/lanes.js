@@ -11,6 +11,8 @@ import { bars } from '../theory.js';
 const EPS = 1e-6;
 /** More notes than this in one part's page of two bars, and the song shows a bar at a time. */
 export const DENSE = 14;
+/** A phone's lane, in pixels: where each word stands is worked out for it. */
+const PHONE = 290;
 
 const round = (n) => Math.round(n * 100) / 100;
 const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -63,8 +65,53 @@ export function laneBlocks(part, page) {
         });
 }
 
+/**
+ * Where each word of a page's blocks stands, a class for each: '' on its note; else beside it where the lane is narrow, under it or
+ * (`ln-over`) over it, or `ln-off`, left off, where it would run into the notes or words next to it. `ln-r1` to `ln-r5` say how wide a lane
+ * gives it its room on the note after all (css/paper-kit.css). Worked out for a phone's lane, 60 pixels tall; a word is never cut. The server says the
+ * same (SongLanes::beside).
+ */
+export function besideNotes(blocks) {
+    const left = (b) => (b.x / 100) * PHONE;
+    const top = (b) => 5 + b.y * 20;
+    const placed = [];
+    return blocks.map((b, i) => {
+        const letters = [...b.word].length;
+        const need = letters && b.w > 0 ? (letters * 8 + 5) / (b.w / 100) : 0;
+        if (need <= 270) return '';
+        const room = need <= 330 ? 'ln-r1' : need <= 440 ? 'ln-r2' : need <= 560 ? 'ln-r3' : need <= 700 ? 'ln-r4' : need <= 900 ? 'ln-r5' : 'ln-r0';
+        const middle = left(b) + ((b.w / 100) * PHONE - 3) / 2;
+        const [from, to] = [middle - letters * 3.5, middle + letters * 3.5];
+        for (const over of b.y >= 0.5 ? [true, false] : [false, true]) {
+            const at = top(b) + (over ? -15 : 31);
+            if (at < 0 || at + 14 > 60 || from < -6 || to > PHONE + 6) continue;
+            const hits = blocks.some((o, j) => j !== i && Math.min(to, left(o) + (o.w / 100) * PHONE - 3) - Math.max(from, left(o)) > 3 && Math.min(at + 14, top(o) + 30) - Math.max(at, top(o)) > 3)
+                || placed.some((p) => Math.min(to, p.to) - Math.max(from, p.from) > -3 && Math.min(at + 14, p.at + 14) - Math.max(at, p.at) > 2);
+            if (hits) continue;
+            placed.push({ from, to, at });
+            return over ? `ln-over ${room}` : room;
+        }
+        return `ln-off ${room}`;
+    });
+}
+
 /** The same blocks as markup, for one page of one lane; the player lights each by its beat (js/public/mixer.js). */
 export function laneHtml(part, page, index, shown = false) {
-    const blocks = laneBlocks(part, page).map((b) => `<i data-beat="${b.beat}" data-length="${b.length}" style="--x:${b.x}%;--w:${b.w}%;--y:${b.y}">${escape(b.word)}</i>`);
+    const all = laneBlocks(part, page);
+    const beside = besideNotes(all);
+    const blocks = all.map((b, i) => `<i data-beat="${b.beat}" data-length="${b.length}" style="--x:${b.x}%;--w:${b.w}%;--y:${b.y}">${beside[i] ? `<b class="${beside[i]}">${escape(b.word)}</b>` : escape(b.word)}</i>`);
     return `<span class="ln-page" data-system="${index}"${shown ? '' : ' hidden'}>${blocks.join(' ')}</span>`;
+}
+
+/**
+ * A part's whole song as the blocks of a lane that moves under its red line, `beats` long: the same markup the server writes for the
+ * opening line (components/site/mixer, LineLanes::fits). `wide` is a beat's width in pixels at its narrowest: a word longer than its
+ * note stands under it, or over it on the lane's lower half.
+ */
+export function stripHtml(part, beats, wide = 38) {
+    if (!part) return '';
+    return laneBlocks({ guide: part.guide ?? { notes: part.notes ?? [] } }, { from: 0, to: beats }).map((b) => {
+        const word = [...b.word].length * 8 + 4 <= b.length * wide ? escape(b.word) : `<b${b.y >= 0.5 ? ' class="ln-over"' : ''}>${escape(b.word)}</b>`;
+        return `<i data-beat="${b.beat}" data-length="${b.length}" style="--x:${b.x}%;--w:${b.w}%;--y:${b.y}">${word}</i>`;
+    }).join('');
 }

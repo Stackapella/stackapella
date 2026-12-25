@@ -34,6 +34,8 @@ def hear(f, path, wait):
     assert min(before["heights"]) >= 44, f"{path}: a row or its small control under 44 px: {before['heights']}"
     assert not before["cut"], f"{path}: a small control's label is cut"
     f.no_sideways(path)
+    beats = "Number(getComputedStyle((" + PLAYER + ").querySelector('.s-ch-lane')).getPropertyValue('--beats'))"
+    opening = f.js(beats)
     f.run("(" + PLAYER + ").querySelector('[data-play]').click()")
     f.wait("(" + PLAYER + ").hasAttribute('data-playing')", timeout=40, what="playing")
     alto = "alto" if "alto" in before["voices"] else before["voices"][1]
@@ -47,6 +49,9 @@ def hear(f, path, wait):
     f.run(tap)
     back = json.loads(f.js(STATE))
     assert back["solo"] == [] and back["off"] == [] and back["playing"], f"{path}: a second tap didn't bring every voice back: {back}"
+    # A play of the whole song lays the rest of its notes in the lanes: those light as they sound, not the ones they replaced (2026-12-25).
+    f.wait(f"{beats} > {opening}", timeout=20, what="the rest of the song in the lanes")
+    f.wait("(" + PLAYER + ").querySelector('.s-ch-strip [data-lit]')", timeout=10, what="a note in the lanes lit as it sounds")
     f.run("(" + PLAYER + ").querySelector('[data-play]').click()")
     f.wait("!(" + PLAYER + ").hasAttribute('data-playing')", timeout=5, what="stopped")
 

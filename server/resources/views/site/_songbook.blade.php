@@ -1,8 +1,9 @@
 {{-- A songbook (the carols page and the song collections, SongCollections): each song as a card, its number, an optional
      place-and-year chip (`places`: a words key whose children are by song; or `chips`, a tag by song, the Jewish songs' festivals), its first line to play (mixer.js), its line
-     from the song file and its parts as tiles to their pages; with an "I sing" filter that rings one part on every card
+     from the song file and its parts as lanes, each with its range and a link to its page; with an "I sing" filter that rings one part on every card
      (js/public/carols.js). `songs` are Carols::card()s; `heading`, `sub` and `subPart` (":part") are the page's words, `crumb` the page's name, counted over the heading. --}}
 @php($singParts = collect($songs)->flatMap(fn (array $song): array => $song['parts'])->unique('key')->mapWithKeys(fn (array $part): array => [$part['key'] => $part['name']])->all())
+@php($scale = \App\Support\Pages\Carols::SCALE)
         {{-- Play and Stop for every card, drawn once. --}}
         {{ \App\Support\Site\Icons::sprite(['play', 'stop']) }}
         <section id="songbook" class="s-wrap sb-book" aria-labelledby="book-h" data-songbook>
@@ -22,6 +23,7 @@
                     @endif
                 </div>
                 {{-- Plain buttons (a menu on a phone), remembered only while the page is open. --}}
+                <div class="sb-side">
                 <div class="sb-sing">
                     <span class="sb-sing-k" id="sing-k">{{ __('site.carols.i_sing') }}</span>
                     <div class="sb-sing-seg" role="group" aria-labelledby="sing-k">
@@ -37,9 +39,11 @@
                         @endforeach
                     </select>
                 </div>
+                {{-- What the bars show, before the first of them. --}}
+                <p class="sb-scale">{{ __('site.carols.scale', ['low' => \App\Support\Pages\Carols::signs(\App\Support\Pages\SongPage::note($scale[0])), 'high' => \App\Support\Pages\Carols::signs(\App\Support\Pages\SongPage::note($scale[1]))]) }}</p>
+                </div>
             </div>
 
-            @php($scale = \App\Support\Pages\Carols::SCALE)
             @php($at = static fn (int $midi): float => round(($midi - $scale[0]) / ($scale[1] - $scale[0]) * 100, 2))
             <div class="sb-cards" style="--mid: {{ $at(\App\Support\Pages\Carols::MIDDLE_C) }}%">
                 @foreach ($songs as $carol)
@@ -48,7 +52,7 @@
                         {{-- Its watercolor as a strip across the top (App\Support\Pages\SongPictures); a song with none has a strip of
                              the valley there, so the cards still line up. --}}
                         @if (($carol['picture'] ?? null) !== null)
-                            @include('site._song-picture', ['picture' => $carol['picture'], 'song' => $carol, 'background' => true, 'strip' => true, 'class' => 'sb-pic', 'sizes' => '(min-width: 1200px) 370px, (min-width: 900px) 31vw, (min-width: 600px) 47vw, 240px'])
+                            @include('site._song-picture', ['picture' => $carol['picture'], 'song' => $carol, 'background' => true, 'strip' => true, 'credited' => false, 'class' => 'sb-pic', 'sizes' => '(min-width: 1200px) 370px, (min-width: 900px) 31vw, (min-width: 600px) 47vw, 240px'])
                         @else
                             <span class="sb-pic sb-wash" aria-hidden="true"></span>
                         @endif
@@ -74,21 +78,24 @@
                                 @foreach ($carol['parts'] as $part)
                                     <li>
                                         <a href="{{ $part['url'] }}" class="sb-part s-v{{ ($loop->iteration - 1) % 4 + 1 }}" data-part-key="{{ $part['key'] }}">
-                                            <b>{{ $part['name'] }}</b>@if ($part['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif
-                                            <span class="sb-range" translate="no">{{ __('site.song_part.other_range', ['low' => $part['lowName'], 'high' => $part['highName']]) }}</span>
+                                            <span class="sb-part-n"><b>{{ $part['name'] }}</b>@if ($part['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif</span>
                                             {{-- Its range on the songbook's one scale, D2 to A5 (Carols::SCALE), middle C marked; the words beside it say the same. --}}
                                             <span class="sb-bar" aria-hidden="true"><i style="--lo: {{ $at($part['low']) }}%; --hi: {{ $at($part['high']) }}%"></i></span>
+                                            <span class="sb-range" translate="no">{{ __('site.song_part.other_range', ['low' => $part['lowName'], 'high' => $part['highName']]) }}</span>
                                         </a>
                                     </li>
                                 @endforeach
                             </ul>
                             <p class="sb-more"><a href="{{ $carol['url'] }}" class="pp-lk"><x-site.arrow-end :text="__('site.carols.song_page', ['song' => $carol['title']])" spaced /></a></p>
+                            {{-- Its picture's credit, where the photo's licence asks for one: under the card's words, never on so narrow a strip. --}}
+                            @if (($carol['picture'] ?? null) !== null && $carol['picture']['credit'] !== null)
+                                <p class="sb-credit">@include('site._picture-credit', ['picture' => $carol['picture']])</p>
+                            @endif
                         </div>
                     </article>
                 @endforeach
             </div>
             <div class="sb-foot">
-                <p>{{ __('site.carols.scale', ['low' => \App\Support\Pages\Carols::signs(\App\Support\Pages\SongPage::note($scale[0])), 'high' => \App\Support\Pages\Carols::signs(\App\Support\Pages\SongPage::note($scale[1]))]) }}</p>
                 <p>{{ __('site.carols.more') }} <a href="{{ \App\Support\Http\Hosts::app('/contact') }}" class="pp-lk">{{ __('site.carols.write') }}</a></p>
             </div>
         </section>

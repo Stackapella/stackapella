@@ -23,8 +23,8 @@
 @php($faq = \App\Support\Pages\SeaShantiesPage::faq($sh, $outline))
 @php($first = \App\Support\Pages\SeaShantiesPage::firstLesson())
 <main class="pc cp cp-sh">
-    <section class="s-wrap cp-sh-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="s-wrap cp-sh-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="cp-sh-hero-text">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <p class="cp-sh-status">
@@ -298,5 +298,7 @@
             @endforeach
         </ul>
     </section>
+    @include('site.courses._before-close')
+    @include('site._ending', ['end' => 'sea-shanties-and-work-songs', 'correct' => false, 'button' => [$open ? __('pages.site.course_try') : __('pages.site.course_start'), $open ? $courseStart : $links['start']]])
     <script type="module" src="/js/public/sea-shanties-and-work-songs.js"></script>
 </main>

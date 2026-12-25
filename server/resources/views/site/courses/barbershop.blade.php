@@ -27,8 +27,8 @@
 @php($lessonCount = $count['lessons'])
 @php($num = 0)
 <main class="pc cp cp-barbershop cp-bb2" data-bb>
-    <section class="cp-bb2-intro pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="cp-bb2-intro pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="s-wrap cp-bb2-intro-grid">
             <div class="cp-bb2-intro-copy">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>

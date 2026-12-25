@@ -4509,17 +4509,6 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-about h2.s-about-result { font-size: 21px; line-height: 1.3; letter-spacing: 0; }
 .s-about-lede { grid-area: lede; margin-top: 12px; max-width: 44ch; font-size: 17px; line-height: 1.55; }
 .s-about-vis { grid-area: vis; position: relative; margin-top: 24px; padding-bottom: 142px; }
-.s-about-shot { aspect-ratio: 716 / 640; overflow: hidden; border-radius: var(--k-r-inner); background: var(--color-ink); }
-.s-about-shot .s-appshot { display: block; width: 100%; }
-.s-about-shot .s-appshot picture { width: 100%; }
-.s-about-shot .s-appshot img { display: block; width: 108.94%; max-width: none; height: auto; margin-left: -4.47%; margin-top: -47.49%; border: 0; border-radius: 0; aspect-ratio: auto; }
-.s-about-stack { position: absolute; right: -4px; bottom: 0; width: 218px; padding: 12px 12px 10px; border-radius: var(--k-r-card); background: var(--color-panel); border: 1px solid var(--color-edge); box-shadow: 0 18px 40px -14px rgb(0 0 0 / .6); }
-.s-about-stack-h { font-size: 13px; font-weight: 800; }
-.s-about-stack-h span { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; color: var(--color-muted); }
-.s-about-lane { display: grid; grid-template-columns: 8px 52px 1fr; align-items: center; gap: 7px; margin-top: 8px; }
-.s-about-lane i { width: 8px; height: 8px; border-radius: 9px; background: var(--c); }
-.s-about-lane b { font-size: 12px; font-weight: 750; }
-.s-about-wave { width: 100%; height: 22px; color: var(--ci); }
 .s-about-ben { grid-area: ben; display: grid; gap: 18px; margin-top: 26px; }
 .s-about-ben li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; }
 .s-about-ben .s-who-ic { width: 40px; height: 40px; }
@@ -4541,14 +4530,6 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
     .s-about h2.s-about-result { font-size: 28px; }
     .s-about-lede { font-size: 19px; }
     .s-about-vis { align-self: stretch; height: 100%; min-height: 590px; margin-top: 0; padding: 0; }
-    .s-about-shot { position: absolute; top: 0; right: 0; width: 330px; aspect-ratio: 780 / 1010; border-radius: var(--k-r-feature); border: 1px solid var(--color-edge); box-shadow: 0 30px 70px -24px rgb(0 0 0 / .6); }
-    .s-about-shot .s-appshot img { width: 100%; margin: 0; }
-    .s-about-stack { left: 0; right: auto; bottom: 8px; width: 262px; padding: 16px 16px 14px; border-radius: var(--k-r-card); }
-    .s-about-stack-h { font-size: 14px; }
-    .s-about-stack-h span { font-size: 12.5px; }
-    .s-about-lane { grid-template-columns: 8px 62px 1fr; margin-top: 10px; }
-    .s-about-lane b { font-size: 13px; }
-    .s-about-wave { height: 26px; }
     .s-about-cta { grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 22px; }
     .s-about-proof { margin-top: 30px; }
 }
@@ -4557,8 +4538,6 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 @media (min-width: 900px) and (max-width: 1199px) {
     .s-about-panel { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 40px; padding: 48px 44px 40px; }
     .s-about-vis { min-height: 520px; }
-    .s-about-shot { width: 280px; }
-    .s-about-stack { width: 236px; }
 }
 /* More free tools (site/tools/_directory): the featured next tool, then every other live tool in five groups, each in
    its group's colour (always with the group's name). Tiles on a phone, one panel in three columns on desktop. */
@@ -14321,10 +14300,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 .cmp-sources ol { margin-top: 12px; padding-inline-start: 22px; list-style: decimal; font-size: 15px; line-height: 1.7; }
 .cmp-sources a { overflow-wrap: anywhere; }
 .cmp-hub b { display: block; }
-/* The close: words, then Start singing as a cream pill on the dark band (the theme's dark pill vanished on it). */
-.cmp-try { --primary: #F7F1E6; --primary-ink: #211A14; }
-.cmp-try-in { display: grid; gap: 22px; }
-.cmp-try .btn-lg { justify-self: start; white-space: nowrap; }
 /* From 900 px a comparison uses the width (docs/design-rules.md, "A page about one thing uses the width"): the heading
    at left and the lead large at right; Moving over, the questions and the sources each a row, the heading at left. */
 @media (min-width: 900px) {
@@ -14335,8 +14310,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     .cmp-row > :not(h2) { grid-column: 2; }
     .cmp-row > h2 + * { margin-top: 0; }
     .cmp-sources ol { columns: 2; column-gap: 40px; }
-    .cmp-try-in { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 48px; }
-    .cmp-try .btn-lg { justify-self: end; }
 }
 @media (max-width: 759px) {
     .cmp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -15031,8 +15004,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 .s-h-more { color: var(--color-muted); }
 .s-pricehead h1 .s-h-more { display: block; }
 .s-table-sticky thead th { position: sticky; top: 0; z-index: 1; background: var(--color-ink); }
-.s-courses-head { display: grid; gap: 20px; }
-.s-courses-head .s-kick { display: flex; align-items: center; gap: 12px; }
 .s-courses-lead { display: grid; gap: 10px; font-size: 17px; line-height: 1.55; color: color-mix(in srgb, var(--color-cream) 80%, var(--color-ink)); max-width: 52ch; }
 .s-courses-lead b { color: var(--color-cream); font-weight: 650; }
 .s-courses { display: grid; gap: 18px; margin-top: 40px; }
@@ -15094,7 +15065,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     .s-plans.s-plans-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 40px; }
     .s-plans-2 .s-plan { padding: 36px; }
     .s-plans-2 .s-price { font-size: 56px; }
-    .s-courses-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 40px; }
     .s-courses { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 56px; }
 }
 /* /pricing (Hillel's 2026-11-12 Pricing design, docs/decisions.md): the plan's name in the person's accent, how you pay
@@ -15107,12 +15077,6 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
 /* The switches pressed in ink on cream, as the five pages' chips are (calm has no pink on these pages); game keeps its own. */
 :root:not([data-skin='game']) .s-pricehead :is(.s-bill label:has(:checked), .s-cur-seg strong) { background: var(--color-cream); color: var(--color-ink); box-shadow: none; }
 :root:not([data-skin='game']) .s-pricehead .s-bill label:has(:checked) b { color: color-mix(in srgb, var(--color-ink) 70%, transparent); opacity: 1; }
-/* The courses band, light: the raised ground and the five pages' section rhythm, its cards on the panel. */
-.s-pc-band { background: var(--color-raised); padding-block: var(--k-sec); margin-top: var(--k-sec); }
-.s-pc-band .s-card3d { background: var(--color-panel); }
-.s-pc-band .s-kick { color: var(--s-hl-em); } /* part-ink-2 is under AA on the raised band in the light themes */
-/* The shared close (marketing's .s-close) sits right under the band, no gap between the two. */
-.s-pc-band + .s-close { margin-top: 0; }
 .s-pricehead-side { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .s-cur-sym :is(a, strong) { min-width: 44px; justify-content: center; padding-inline: 12px; font-size: 15px; }
 .s-plan-cta { display: grid; gap: 10px; margin-top: 22px; text-align: center; }
@@ -19087,8 +19051,8 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 @media (min-width: 900px) { :root[data-skin='game'][data-gs] body.s-arcade .s-about-cta { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; } :root[data-skin='game'][data-gs] body.s-arcade .s-about-cta .s-lk { justify-self: start; } }
 :root[data-skin='game'][data-gs] body.s-arcade :is(.s-about h2, .s-tdir h2) { font-size: 18px; font-size-adjust: none; line-height: 1.5; --arc-ex: none; }
 :root[data-skin='game'][data-gs] body.s-arcade .s-about h2.s-about-result { font-size: 16px; }
-:root[data-skin='game'][data-gs] body.s-arcade :is(.s-about-shot, .s-about-shot img, .s-about-stack, .s-about .s-who-ic, .s-tdir .s-who-ic, .s-tool-cards .s-who-ic, .s-tdir-grp h3 i, .s-tdir-all, .s-tfeat, .s-tdir-grp a) { border-radius: 0; }
-:root[data-skin='game'][data-gs] body.s-arcade :is(.s-about-stack, .s-tool-cards .s-card) { border: var(--arc-edge-w) solid var(--color-edge); }
+:root[data-skin='game'][data-gs] body.s-arcade :is(.s-about .s-who-ic, .s-tdir .s-who-ic, .s-tool-cards .s-who-ic, .s-tdir-grp h3 i, .s-tdir-all, .s-tfeat, .s-tdir-grp a) { border-radius: 0; }
+:root[data-skin='game'][data-gs] body.s-arcade .s-tool-cards .s-card { border: var(--arc-edge-w) solid var(--color-edge); }
 @media (max-width: 899px) { :root[data-skin='game'][data-gs] body.s-arcade :is(.s-tfeat, .s-tdir-grp a) { border: var(--arc-edge-w) solid var(--color-edge); } }
 @media (min-width: 900px) {
     :root[data-skin='game'][data-gs] body.s-arcade :is(.s-about h2, .s-tdir h2) { font-size: 26px; }

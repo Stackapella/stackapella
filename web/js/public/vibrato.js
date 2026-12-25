@@ -158,6 +158,7 @@ function named(r, w) {
 function show() {
     const r = Number(rate.value);
     const w = Number(width.value);
+    for (const input of [rate, width]) input.style.setProperty('--p', `${((input.value - input.min) / (input.max - input.min)) * 100}%`);
     demo.querySelector('[data-vi-rate-out]').textContent = words.rateOut.replace(':n', String(r));
     demo.querySelector('[data-vi-width-out]').textContent = words.widthOut.replace(':n', String(w));
     if (own) {

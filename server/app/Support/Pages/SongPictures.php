@@ -145,7 +145,7 @@ final class SongPictures
 
     /**
      * @param  array<string, array<string, mixed>>  $images  SongMedia::forPage()'s, by name
-     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, strip: string, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
+     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, strip: string, cut: array{src: string, width: int, height: int}|null, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
      */
     private static function choose(string $slug, ?string $hero, array $images, string $language = 'en', bool $wide = true): ?array
     {
@@ -180,6 +180,8 @@ final class SongPictures
             'pixel' => $painting === null && is_string($image['pixel'] ?? null) ? $image['pixel'] : null,
             'focus' => $painting['focus'] ?? self::FOCUS,
             'strip' => $painting['strip'] ?? self::FOCUS,
+            // The painting's strip as a small file of its own (SongPaintings), or null.
+            'cut' => $painting['cut'] ?? null,
             // Only where its licence asks for one: the song's page credits every picture in full.
             'credit' => $credit,
             // The credit's words before its licence's name, which the card links once ("ECetc Church Photos, via Wikimedia

@@ -93,7 +93,7 @@ final class ToolPagesTest extends TestCase
             $this->assertContains($other, SitePages::TOOLS);
             // The neighbouring tool is the featured card in More free tools.
             $this->assertStringContainsString('<a href="/tools/'.$other.'" class="s-tfeat', $html);
-            $this->assertStringContainsString('<b>'.e((string) $line).'</b>', $html);
+            $this->assertStringContainsString('<b><i aria-hidden="true"></i>'.e((string) $line).'</b>', $html);
         }
     }
 

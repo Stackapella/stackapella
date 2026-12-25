@@ -327,7 +327,7 @@
                 @php($choirPointer = \App\Support\Site\Teams::seats() ? strtr(__('pages.pricing.plans_choirs_pointer'), \App\Support\Site\ChoirPlans::prices($price['currency'] ?? 'usd')) : null)
                 @php($choirPrice = $choirPointer === null ? null : trim((string) preg_replace('/^[^?]*\?/u', '', $choirPointer)))
                 @php([$dPlain, $dAccent] = \App\Support\Site\PathPages::split((string) __('site.for_directors.headline')))
-                <section class="lnf-sc lnf-dirband pp-sheet pp-sheet-lilac" id="lnf-s6" data-s="6" aria-labelledby="lnf-h6">
+                <section class="lnf-sc lnf-dirband pp-sheet" id="lnf-s6" data-s="6" aria-labelledby="lnf-h6">
                     <div class="lnf-cap">
                         <p class="lnf-kick">{{ __('landing.paths.lead.eyebrow') }}</p>
                         <h2 id="lnf-h6" class="lnf-h2">{{ $dPlain }} <em>{{ $dAccent }}</em></h2>

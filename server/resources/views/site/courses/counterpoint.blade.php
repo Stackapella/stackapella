@@ -33,8 +33,8 @@
 @endif
 @php($beats = (array) $love['history']['beats'])
 <main class="pc cp cp-counterpoint cp-cp2" data-cp>
-    <section class="cp-cp2-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="cp-cp2-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="s-wrap cp-cp2-hero-in">
             <div class="cp-cp2-hero-words">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>

@@ -145,8 +145,9 @@ final class YourChoirPageTest extends TestCase
         $html = (string) $this->get('/ai-harmony-singing')->assertOk()->getContent();
         $this->assertStringContainsString('data-stage', $html);
         $this->assertStringContainsString('<script type="module" src="/js/public/your-choir.js"></script>', $html);
-        // The library's four songs, each a lane of its tune's opening notes, and still no photo.
-        $this->assertSame(4, substr_count($html, 'class="yc-song"'));
+        // The library's four songs, each with its tune's opening notes and words, and still no photo.
+        $this->assertSame(4, substr_count($html, 'class="yc-tile"'));
+        $this->assertSame(4, substr_count($html, 'class="ln-tile"'));
         // No photos: the only picture is the painted night the page ends in.
         $this->assertStringNotContainsString('<img', (string) preg_replace('#<picture class="pp-shore".*?</picture>#s', '', $html));
         // One real lane and two AI ones, each saying once which it is; the real one first, on its own song.
@@ -205,18 +206,16 @@ final class YourChoirPageTest extends TestCase
         foreach (['data-yc-data', 'data-yc-play', 'data-yc-go', 'yc-dock', '<audio', '/media/'] as $sound) {
             $this->assertStringNotContainsString($sound, $html, 'no player and no sound: '.$sound);
         }
-        // One voice line, then the four parts, each saying AI; nothing calls a lane a real singer.
-        $this->assertSame(1, substr_count($html, 'data-seg="you"'));
-        $this->assertSame(4, substr_count($html, 'data-seg="ai"'));
-        $deck = (string) strstr((string) strstr($html, 'data-yc-lanes'), 'data-yc-tail', true);
-        $this->assertSame(4, substr_count($deck, '>'.e(__('site.your_choir.stage.ai_chip')).'<'));
-        $this->assertStringNotContainsString(e(__('site.your_choir.stage.real_chip')), $html);
-        // Each scene's picture (site/_yc-mini): the four AI parts; then your recording leading the AI alto, tenor and bass.
+        // Each scene's picture is the song's own lanes (components/site/lanes): one voice in, then the four parts, each saying AI;
+        // then your recording leading the AI alto, tenor and bass. Nothing calls a lane a real singer.
+        $chip = static fn (string $of, string $scene): int => preg_match_all('#class="ln-tag[^"]*"[^>]*>'.preg_quote(e(__('site.your_choir.'.$of)), '#').'<#', $scene);
         $four = (string) strstr((string) strstr($html, 'data-s="four"'), 'data-s="lead"', true);
         $lead = (string) strstr((string) strstr($html, 'data-s="lead"'), 'data-s="yours"', true);
-        $this->assertSame(4, substr_count($four, '<span class="yc-chip">'.e(__('site.your_choir.stage.ai_chip')).'</span>'));
-        $this->assertSame(1, substr_count($lead, '<span class="yc-chip">'.e(__('site.your_choir.lead_scene.you_chip')).'</span>'));
-        $this->assertSame(3, substr_count($lead, '<span class="yc-chip">'.e(__('site.your_choir.stage.ai_chip')).'</span>'));
+        $this->assertSame(1, $chip('picture.you_chip', $four));
+        $this->assertSame(4, $chip('stage.ai_chip', $four));
+        $this->assertSame(1, $chip('lead_scene.you_chip', $lead));
+        $this->assertSame(3, $chip('stage.ai_chip', $lead));
+        $this->assertStringNotContainsString(e(__('site.your_choir.stage.real_chip')), $html);
         $this->assertStringContainsString(e(__('site.your_choir.picture.two.body')), $html);
         // The way in on the first screen, in the hero, before anything else.
         $hero = (string) strstr((string) strstr($html, 'data-s="hero"'), 'data-s="four"', true);
@@ -241,9 +240,9 @@ final class YourChoirPageTest extends TestCase
         // Still one try block: the friends section carries no button.
         $friends = (string) strstr((string) strstr($together, 'class="yc-sec yc-friends '), '</section>', true);
         // Two parts each, every lane saying whose and the same small AI chip; how the AI sings them is said once.
-        $this->assertSame(2, substr_count($friends, '· '.e(__('site.your_choir.friends.you')).'<'));
-        $this->assertSame(2, substr_count($friends, '· '.e(__('site.your_choir.friends.friend')).'<'));
-        $this->assertSame(4, substr_count($friends, '>'.e(__('site.your_choir.stage.ai_chip')).'<'));
+        $this->assertSame(2, substr_count($friends, 'class="ln-whose">· '.e(__('site.your_choir.friends.you')).'<'));
+        $this->assertSame(2, substr_count($friends, 'class="ln-whose">· '.e(__('site.your_choir.friends.friend')).'<'));
+        $this->assertSame(4, $chip('stage.ai_chip', $friends));
         $this->assertSame(1, substr_count($friends, e(__('site.your_choir.friends.ai'))));
         $this->assertStringNotContainsString('data-your-choir-try', $friends);
     }

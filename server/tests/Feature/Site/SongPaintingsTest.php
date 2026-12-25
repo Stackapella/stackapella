@@ -118,6 +118,35 @@ final class SongPaintingsTest extends TestCase
         $this->assertStringContainsString('5-wc-480.webp', SongPictures::featured('row-row-row')['srcset'] ?? '');
     }
 
+    public function test_a_narrow_strip_is_its_own_small_file_where_there_is_one(): void
+    {
+        $this->dir = storage_path('framework/testing/paintings-'.getmypid());
+        File::deleteDirectory($this->dir);
+        File::copyDirectory(config('content.stories').'/media/amazing-grace', $this->dir.'/media/amazing-grace');
+        File::put($this->dir.'/paintings.json', (string) json_encode(['amazing-grace' => SongPaintings::all()['amazing-grace']]));
+        config(['content.stories' => $this->dir]);
+        Once::flush();
+        $file = $this->dir.'/media/amazing-grace/2-wc-strip.webp';
+        $strip = static fn (): string => view('site._song-picture', ['picture' => SongPictures::featured('amazing-grace'), 'song' => ['slug' => 'amazing-grace', 'title' => 'Amazing Grace', 'line' => null], 'background' => true, 'strip' => true, 'class' => 'sb-pic', 'sizes' => '240px'])->render();
+
+        // Without one, the picture itself, centred for a strip.
+        File::delete($file);
+        $this->assertNull(SongPictures::featured('amazing-grace')['cut'] ?? null);
+        $this->assertStringContainsString('2-wc-wide-960.webp', $strip());
+        $this->assertStringContainsString('srcset=', $strip());
+
+        File::copy($this->dir.'/media/amazing-grace/2-wc-480.webp', $file);
+        $this->assertSame($file, SongMedia::served('amazing-grace', '2-wc-strip.webp'));
+        $html = $strip();
+        $this->assertStringContainsString('src="/song-media/amazing-grace/2-wc-strip.webp?v=', $html);
+        $this->assertStringNotContainsString('srcset=', $html);
+        $this->assertStringNotContainsString('2-wc-wide', $html);
+        $this->assertSame(1, substr_count($html, '<img'));
+        // A frame that isn't a strip never gets it.
+        $this->assertStringNotContainsString('strip', (string) (SongPictures::featured('amazing-grace')['src'] ?? ''));
+        $this->assertNull(SongMedia::served('amazing-grace', '2-strip.webp'));
+    }
+
     public function test_a_song_without_its_painting_shows_its_photo(): void
     {
         $this->dir = storage_path('framework/testing/paintings-'.getmypid());

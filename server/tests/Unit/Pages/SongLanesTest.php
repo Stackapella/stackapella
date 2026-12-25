@@ -49,4 +49,15 @@ final class SongLanesTest extends TestCase
         $this->assertNull(SongLanes::first([...self::song(), 'meters' => [['beat' => 4, 'timeSignature' => '4/4']]]));
         $this->assertNull(SongLanes::first(['parts' => []]));
     }
+
+    #[Test]
+    public function on_a_phone_a_word_longer_than_its_note_stands_beside_it_or_is_left_off_and_is_never_cut(): void
+    {
+        // The script's test has the same blocks and the same answers (web/tests/lanes.test.js).
+        $blocks = array_map(static fn (array $b): array => ['beat' => 0.0, 'length' => 1.0, 'x' => $b[0], 'w' => $b[1], 'y' => $b[2], 'word' => $b[3]], [
+            [0.0, 14.29, 1.0, 'A'], [14.29, 28.57, 0.44, 'maz'], [42.86, 7.14, 0.25, 'ing'], [50.0, 7.14, 0.44, ''], [57.14, 7.14, 0.5, 'pipes'], [64.28, 7.14, 0.5, 'pipes'], [71.42, 7.14, 0.0, 'pipes'], [78.56, 7.14, 1.0, 'A'],
+        ]);
+
+        $this->assertSame(['', '', 'ln-r2', '', 'ln-over ln-r4', 'ln-r4', 'ln-off ln-r4', ''], SongLanes::beside($blocks));
+    }
 }

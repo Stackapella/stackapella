@@ -16,7 +16,7 @@
     <x-site.header :app-url="$links['app']" />
     <main>
         <section class="pp-top s-crs-top" aria-labelledby="page-h">
-            <x-site.sky flip />
+            <x-site.sky flip at="--dy:214;--mx:24%;--my:46%;--mw:40%;--mh:32%;--ma:.8" />
             <div class="s-wrap s-crs-head">
             <div>
                 <x-site.hub-eyebrow :words="__('pages.site.hub.courses.eyebrow')" :count="$total" />
@@ -28,8 +28,8 @@
                 <p class="s-crs-start-k">{{ __('site.courses.index.start_kick') }}</p>
                 <h2 class="s-crs-start-h"><a href="/features/course">{{ __('site.courses.index.start_title') }} <em class="pp-row">{{ __('site.courses.index.start_title_2') }}</em></a></h2>
                 <p>{{ __('site.courses.index.start_body') }}</p>
-                {{-- Its units as a dotted way, up and down like a tune: the ring is where you begin. --}}
-                <span class="s-crs-way" aria-hidden="true"><svg viewBox="0 0 500 112"><path d="M62 74C134 32 205 32 268 55S402 80 464 44" fill="none" stroke="currentColor" stroke-opacity=".42" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 12"/></svg>@foreach (array_slice([[12.5, 66], [24.7, 42.9], [36.7, 35.5], [48.1, 41.7], [59, 56.7], [70.4, 63.8], [81.8, 58.6], [92.9, 39]], 0, (int) $beginner['units']) as [$x, $y])<b style="--x: {{ $x }}; --y: {{ $y }}">{{ $loop->iteration }}</b>@endforeach<img class="s-crs-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" fetchpriority="low" decoding="async"></span>
+                {{-- Its units as a dotted way, up and down like a tune: the ring is where you begin, and the last is the four voices it leads to. --}}
+                <span class="s-crs-way" aria-hidden="true"><svg viewBox="0 0 500 112"><path d="M62 74C134 32 205 32 268 55S402 80 464 44" fill="none" stroke="currentColor" stroke-opacity=".42" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 12"/></svg>@foreach (array_slice([[12.5, 66], [24.7, 42.9], [36.7, 35.5], [48.1, 41.7], [59, 56.7], [70.4, 63.8], [81.8, 58.6], [92.9, 39]], 0, (int) $beginner['units']) as [$x, $y])<b @if ($loop->last) class="s-crs-goal" @endif style="--x: {{ $x }}; --y: {{ $y }}">@if ($loop->last)<svg viewBox="0 0 24 24"><path class="s-v1" d="M5 6h14"/><path class="s-v2" d="M5 10h11"/><path class="s-v3" d="M5 14h14"/><path class="s-v4" d="M5 18h9"/></svg>@else{{ $loop->iteration }}@endif</b>@endforeach<img class="s-crs-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" fetchpriority="low" decoding="async"></span>
                 <div class="s-crs-start-go">
                     <a href="{{ $beginner['try'] }}" class="btn-primary btn-lg">{{ __('site.courses.index.start_button') }} <x-site.icon name="arrow" size="18" /></a>
                     <span class="s-crs-start-meta">{{ __('site.courses.index.start_meta', ['units' => $beginner['units'], 'lessons' => $beginner['lessons']]) }}</span>
@@ -73,7 +73,7 @@
                         <li @class(['s-crs-card', 's-crs-soon' => ! $card['open']]) data-course-card data-text="{{ mb_strtolower($card['name'].' '.$card['summary']) }}">
                             <span class="s-crs-dot" aria-hidden="true"></span>
                             @unless ($card['open'])
-                                <span class="s-crs-soon-tag">{{ __('site.courses.index.soon') }}</span>
+                                <span class="s-crs-soon-tag pp-pill">{{ __('site.courses.index.soon') }}</span>
                             @endunless
                             <h3><a href="{{ $card['url'] }}">{{ $card['name'] }}</a></h3>
                             <p>{{ $card['summary'] }}</p>

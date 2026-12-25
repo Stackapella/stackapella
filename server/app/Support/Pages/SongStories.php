@@ -37,8 +37,8 @@ final class SongStories
         'sources' => ['Sources', true],
     ];
 
-    /** The parser's version, in its cache key: a parse kept from an older one is never served (2: fullWords; 3: plain text's entities read back; 5: public-domain pictures name their licence page; 6: searchTitle). */
-    private const PARSER = 6;
+    /** The parser's version, in its cache key: a parse kept from an older one is never served (2: fullWords; 3: plain text's entities read back; 5: public-domain pictures name their licence page; 6: searchTitle; 7: a source's mark stands against its word). */
+    private const PARSER = 7;
 
     /** The words section's last subsection, the song's whole text, by the story's language (marketing's fullWords). */
     public const FULL_WORDS = ['The full words', 'La letra completa'];
@@ -283,7 +283,7 @@ final class SongStories
         [$front, $body] = self::split($text);
         $sources = self::sources($body);
         $numbers = array_flip(array_keys($sources));
-        $cite = static fn (string $html): string => (string) preg_replace_callback('/\[\^([A-Za-z0-9_-]+)\]/', static fn (array $m): string => isset($numbers[$m[1]])
+        $cite = static fn (string $html): string => (string) preg_replace_callback('/\s*\[\^([A-Za-z0-9_-]+)\]/', static fn (array $m): string => isset($numbers[$m[1]])
             ? '<sup class="s-cite"><a href="#source-'.($numbers[$m[1]] + 1).'" aria-label="'.e(__('pages.site.cite', ['n' => $numbers[$m[1]] + 1])).'">['.($numbers[$m[1]] + 1).']</a></sup>'
             : '', $html);
         // A picture placed on a line of its own (`![[1]]`) is a placeholder the page splits on (`<!--figure:1-->`), never

@@ -13,6 +13,8 @@
 
 @section('paper', 'paper-learn')
 
+@section('sky', 'dusk')
+
 @section('head')
     @include('pages._head')
     <x-site.json-ld :data="$ld" />
@@ -24,12 +26,15 @@
 {{-- A lesson whose unit has more pages shows them as chips beside its heading (Hillel's part page redesign, 2026-11-10;
      the courses lead: the unit's cards move up, no facts row); a unit page, or a unit of one page, keeps a one-column top. --}}
 @php($chips = $page['kind'] === 'lesson' && count($unitPages) > 1)
+@php($slug = basename((string) $page['url']))
+{{-- A lesson whose three rules are waves has each drawn small beside it (courses/_rule-pic). --}}
+@php($rules = $slug === 'smaller-waves' ? ['same', 'half', 'inside'] : [])
 
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main>
-        <section class="s-head s-spart s-lesson-top pp-top" aria-labelledby="page-h">
-            <x-site.sky flip />
+        <section class="s-head s-spart s-lesson-top pp-top pp-on-night" aria-labelledby="page-h">
+            <x-site.sky hour="dusk" flip at="--dy:120;--fx:0%;--z:1.08;--sa:.78;--sm:45%;--se:62%" />
             <div class="s-wrap">
             <div @class(['s-spart-hero' => $chips])>
                 <div>
@@ -58,7 +63,7 @@
                             @foreach ($unitPages as $other)
                                 <li style="counter-reset: lesson {{ $other['number'] }}">
                                     @if ($other['url'] === $page['url'])
-                                        <span class="s-spart-chip" aria-current="page"><b>{{ $other['name'] }}</b><span>{{ __('site.lessons.here') }}</span></span>
+                                        <span class="s-spart-chip pp-sel" aria-current="page"><b>{{ $other['name'] }}</b><span>{{ __('site.lessons.here') }}</span></span>
                                     @else
                                         <a href="{{ $other['url'] }}" class="s-spart-chip"><b>{{ $other['name'] }}</b></a>
                                     @endif
@@ -86,7 +91,7 @@
                                 <p>{{ $teach['headline'] }}</p>
                             @endif
                             @foreach ($teach['cards'] as $card)
-                                <p><b>{{ $card['title'] }}.</b> {{ $card['detail'] }}</p>
+                                <p @class(['s-rule' => isset($rules[$loop->index])])>@isset($rules[$loop->index])<span>@endisset<b>{{ $card['title'] }}.</b> {{ $card['detail'] }}@isset($rules[$loop->index])</span>@include('site.courses._rule-pic', ['rule' => $rules[$loop->index]])@endisset</p>
                             @endforeach
                         @endforeach
                         @if ($noTeach && $lesson['sing'] !== [])
@@ -115,8 +120,14 @@
                                 </div>
                             </div>
                         @endif
+                        {{-- What you sing and "Did you know?" are one sheet, a dashed line between them, unless Try one round stands there. --}}
+                        @php($joined = ! $noTeach && $lesson['sing'] !== [] && $lesson['fact'] && ! ($tryOn && $lesson['choose']))
                         @if (! $noTeach && $lesson['sing'] !== [])
-                            <div class="pp-sheet s-lesson-sing">@include('site.courses._lesson-sing', ['sing' => $lesson['sing']])</div>
+                            <div class="pp-sheet s-lesson-sing">@include('site.courses._lesson-sing', ['sing' => $lesson['sing']])
+                                @if ($joined)
+                                    @include('site.courses._lesson-fact', ['fact' => $lesson['fact'], 'sheet' => false])
+                                @endif
+                            </div>
                         @endif
                         @if ($tryOn && $lesson['choose'])
                             <div class="s-spart-panel s-lesson-panel pp-sheet pp-sheet-white">
@@ -128,16 +139,8 @@
                                 </div>
                             </div>
                         @endif
-                        @if ($lesson['fact'])
-                            <aside class="s-card pp-sheet pp-sheet-white" aria-label="{{ __('site.lessons.fact') }}" data-lesson-fact>
-                                <b>{{ __('site.lessons.fact') }}</b>
-                                <span>{{ $lesson['fact']['text'] }}</span>
-                                @if ($lesson['fact']['source'])
-                                    <span>{{ __('site.lessons.source') }}
-                                        @if ($lesson['fact']['url'])<a href="{{ $lesson['fact']['url'] }}" class="s-lk" rel="nofollow noopener" target="_blank">{{ $lesson['fact']['source'] }}</a>@else{{ $lesson['fact']['source'] }}@endif
-                                    </span>
-                                @endif
-                            </aside>
+                        @if ($lesson['fact'] && ! $joined)
+                            @include('site.courses._lesson-fact', ['fact' => $lesson['fact'], 'sheet' => true])
                         @endif
                     </div>
                 </div>
@@ -156,7 +159,7 @@
         </section>
 
         <nav class="s-wrap s-lesson-pager" aria-label="{{ __('site.lessons.pager') }}">
-            <div class="s-pager pp-sheet">
+            <div class="s-pager pp-sheet pp-sheet-white">
             @if ($page['previous'])
                 <a href="{{ $page['previous']['url'] }}" class="s-card" rel="prev"><span>{{ __('site.lessons.previous') }}</span><b>{{ $page['previous']['name'] }}</b></a>
             @else
@@ -171,14 +174,23 @@
         </nav>
 
         {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
-        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('course')])
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('course'), 'pictureFirst' => true])
         @include('site.tools._about', ['tie' => $ix['tie'], 'tryLink' => $ix['try_link']])
 
         @if (\App\Support\Site\SitePages::hubLive())
             @include('site.tools._directory')
         @endif
+        @if (($correction = \App\Support\Site\Correction::here()) !== null)
+            <div class="s-wrap s-fix-wrap"><x-site.correction :type="$correction['type']" :title="$correction['title']" /></div>
+        @endif
+        @include('site.x._dark-band', [
+            'title' => \Illuminate\Support\Facades\Lang::has('site.lessons.ends.'.$slug) ? __('site.lessons.ends.'.$slug) : __('site.lessons.end'),
+            'line' => __('site.lessons.end_line'),
+            'button' => [$page['kind'] === 'unit' ? __('site.lessons.startUnit') : __('site.lessons.start'), $page['start']],
+            'id' => 'end-h',
+        ])
     </main>
-    <x-site.footer />
+    <x-site.footer :correct="false" />
     @if ($tryOn)
         <script type="module" src="/js/public/lesson-try.js"></script>
     @endif

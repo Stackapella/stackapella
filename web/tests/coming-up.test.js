@@ -2,7 +2,7 @@
 // on the visitor's own date: a window opens `ahead` days before a festival and closes after its last day; the one on
 // now leads, then the nearest; a festival from sundown says "Tonight" on its first day.
 import { assert, test } from './harness.js';
-import { midnight, pick, state, when } from '/js/public/coming-up.js';
+import { leafOf, midnight, pick, state, when } from '/js/public/coming-up.js';
 
 const HANUKKAH = { from: '2026-12-04', until: '2026-12-12', ahead: 21, evening: true };
 const CHRISTMAS = { from: '2026-12-25', until: '2026-12-25', ahead: 35, evening: false };
@@ -21,6 +21,11 @@ test('coming up: a window opens ahead and closes after the last day, an evening 
     assert(when(CHRISTMAS, state(on(2026, 12, 24), CHRISTMAS), T) === 'Tomorrow' && when(CHRISTMAS, state(on(2026, 11, 20), CHRISTMAS), T) === 'In 35 days', 'how soon');
     assert(!state(on(2027, 1, 20), TU_BISHVAT).open, 'ahead 0 never leads');
     assert(midnight(new Date(2026, 11, 4, 23, 59)).getHours() === 0, 'the visitor\'s day');
+});
+
+test('coming up: the calendar leaf says the day in the page\'s language', () => {
+    assert(JSON.stringify(leafOf(on(2026, 12, 25), 'en')) === '{"month":"December","day":"25","weekday":"Friday"}', JSON.stringify(leafOf(on(2026, 12, 25), 'en')));
+    assert(JSON.stringify(leafOf(on(2027, 1, 1), 'es')) === '{"month":"enero","day":"1","weekday":"viernes"}', JSON.stringify(leafOf(on(2027, 1, 1), 'es')));
 });
 
 test('coming up: the one on now first, then the nearest; none when nothing is near', () => {

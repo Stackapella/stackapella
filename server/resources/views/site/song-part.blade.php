@@ -23,6 +23,9 @@
 
 @section('paper', 'paper-songs')
 
+{{-- One part of a song: dusk over the lake. --}}
+@section('sky', 'dusk')
+
 @section('head')
     <meta name="description" content="{{ $description }}">
     <meta property="og:site_name" content="{{ __('meta.brand') }}">
@@ -39,84 +42,29 @@
 @section('content')
     <x-site.header />
     <main>
-        {{-- The top, in the morning's valley (Hillel's drawings, 2026-12-24; web/css/paper-songs.css): the trail, the heading and
-             the lead at left; at right one sheet, every part as a tile to switch to, this one filled in its color, then the
-             part's own line and its facts; Be the voice, where it's asked, on a sheet above it. Then the player on a sheet of
-             its own over the painting's foot, with the way into the app under it. A phone stacks it all in the same order. --}}
-        <section class="pp-top pt-top" aria-labelledby="page-h">
-            <x-site.sky hour="morning" />
-            <div class="s-wrap pt-hero">
-                <div class="pt-words">
-                    <nav class="s-crumb" aria-label="{{ __('site.song_part.crumb') }}"><a href="/songs">{{ __('site.song_part.songs') }}</a><span aria-hidden="true">/</span>@if ($songPart['home'] !== null)<a href="{{ $songPart['home']['path'] }}">{{ $songPart['home']['name'] }}</a><span aria-hidden="true">/</span>@endif<a href="{{ $s['pageUrl'] }}" translate="no">{{ $s['title'] }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $p['name'] }}</span></nav>
-                    <h1 id="page-h" @class(['sg-long' => mb_strlen($heading) > 30])>{{ \App\Support\Site\Title::red($heading, str_contains($heading, ': ') ? \Illuminate\Support\Str::afterLast($heading, ': ') : null, row: true) }}</h1>
-                    <p class="s-lede">{{ __($melody ? 'site.song_part.lead_melody' : 'site.song_part.lead', $fill) }}</p>
-                    {{-- Welcome back (part_welcome_back): hidden until js/public/part-back.js finds this device opened this part
-                         on an earlier day; then one quiet line, in the part note's place and look, into the app at this part. --}}
-                    @if (\App\Support\Pages\SongParts::welcomeBack() && $s['free'])
-                        <p class="pt-back" data-part-back hidden><a href="{{ $songPart['backUrl'] }}" class="pp-lk" data-part-back-go>{{ __('site.song_part.back', ['song' => $s['title'], 'part' => mb_strtolower($p['name'])]) }}</a></p>
-                    @endif
-                    {{-- Its versions, where the UK sings it another way (site._song-versions), above the part's own facts. --}}
-                    @include('site._song-versions', ['versions' => $songPart['versions'] ?? [], 'song' => $s['pageSlug']])
-                    {{-- The song's chords for guitar and ukulele (App\Support\Pages\ChordPages), while chord_pages is on, English pages only. --}}
-                    @if (($songPart['chordsUrl'] ?? null) !== null)
-                        <p class="s-chords-link"><a href="{{ $songPart['chordsUrl'] }}" class="pp-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
-                    @endif
-                </div>
-                <div class="pt-side">
-                    {{-- Be the voice as a card above Switch part (Hillel, 2026-11-29: "'be the voice' should be hghlighted in teh
-                         top right", his mockup shots-review/be-the-voice/hillel-mockup.png): the ask with a round arrow to it,
-                         the note, then who it's for and how guide voices work. Only while no real singer guides the part,
-                         behind lend_voice. --}}
-                    @php($ai = ($songPart['guide']['source'] ?? null) === 'ai')
-                    @if (! $songPart['guide']['realVoice'] && \App\Support\Pages\SongParts::lendVoice())
-                        <aside class="pp-sheet pp-sheet-lilac pt-voice s-v{{ (int) collect($songPart['parts'])->search(fn (array $other): bool => $other['current']) + 1 }}" aria-labelledby="bv-h">
-                            <h2 id="bv-h"><a href="{{ $songPart['startUrl'] }}" data-be-voice="{{ $p['key'] }}"><span class="pp-t">{{ $ai ? __('pages.song.ai.wanted') : __('pages.song.be_voice', ['part' => mb_strtolower($p['name'])]) }}</span><span class="pt-voice-go" aria-hidden="true"><x-site.icon name="arrow" size="18" /></span></a></h2>
-                            <p>{{ __($ai ? 'pages.song.ai.why' : 'pages.song.be_voice_why') }}</p>
-                            <p class="pt-voice-foot"><span>{{ __('pages.song.be_voice_age') }}</span> <a href="/features/real-voices" class="pp-lk">{{ __('pages.landing.guide.more') }}</a></p>
-                        </aside>
-                    @endif
-                    <div class="pp-sheet pt-switch">
-                        <h2 id="switch-h" class="pp-eb">{{ __('site.song_part.switch') }}</h2>
-                        <ul class="pt-tiles" aria-labelledby="switch-h">
-                            @foreach ($songPart['parts'] as $other)
-                                @php($range = __('site.song_part.other_range', ['low' => \App\Support\Languages\NoteNames::name($other['lowName']), 'high' => \App\Support\Languages\NoteNames::name($other['highName'])]))
-                                <li>
-                                    @if ($other['current'])
-                                        <span class="pt-tile s-v{{ ($loop->iteration - 1) % 4 + 1 }}" aria-current="page"><b class="pp-t">{{ $other['name'] }}</b>@if ($other['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif <span class="pt-range"><span translate="no">{{ $range }}</span> · {{ __('site.song_part.yours') }}</span></span>
-                                    @else
-                                        <a href="{{ $other['url'] }}" class="pt-tile s-v{{ ($loop->iteration - 1) % 4 + 1 }}"><b class="pp-t">{{ $other['name'] }}</b>@if ($other['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif <span class="pt-range" translate="no">{{ $range }}</span></a>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                        @if (\Illuminate\Support\Facades\Lang::has('song_parts.'.$s['slug'].'.'.$p['key']))
-                            <p class="pt-note">{{ __('song_parts.'.$s['slug'].'.'.$p['key']) }}</p>
-                        @endif
-                        <dl class="pt-facts">
-                            <div><dt>{{ __('site.song_part.range') }}</dt><dd translate="no">{{ __('site.song_part.range_value', $fill) }}</dd></div>
-                            <div><dt>{{ __('site.song_part.key') }}</dt><dd translate="no">{{ \App\Support\Languages\NoteNames::name($s['key']) }}</dd></div>
-                            <div><dt>{{ __('site.song_part.voice') }}</dt><dd>
-                                @if ($songPart['guide']['realVoice'])
-                                    @if ($songPart['guide']['credit'] !== null && $songPart['guide']['creditHandle'] !== null)
-                                        <a href="{{ '/@'.$songPart['guide']['creditHandle'] }}" class="pp-lk">{{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}</a>
-                                    @elseif ($songPart['guide']['credit'] !== null)
-                                        {{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}
-                                    @else
-                                        {{ __('site.song_part.sung_by_anon') }}
-                                    @endif
-                                @elseif (($songPart['guide']['source'] ?? null) === 'ai')
-                                    @include('site._ai-voice', ['basedOn' => $songPart['guide']['aiBasedOn'] ?? null, 'wanted' => null]) <a href="/about/ai-voices" class="pp-lk">{{ __('pages.song.ai.about') }}</a>
-                                @else
-                                    {{ __('site.song_part.synth') }}
-                                @endif
-                            </dd></div>
-                        </dl>
-                    </div>
-                </div>
+        {{-- The top, at dusk over the lake (Hillel's drawings, 2026-12-24, and his designer's of the 25th; web/css/paper-songs.css): the trail, the
+             heading and the lead, then the player on a sheet over the painting's foot, with the way into the app under it: who comes
+             here comes to hear a part, so Play is first (2026-12-25). Then every part as a tile to switch to, this one filled in its
+             color, with the part's own line and its facts; a wide screen has that sheet beside the heading. Be the voice, where it's
+             asked, comes last. --}}
+        <section class="pp-top pp-on-night pt-top" aria-labelledby="page-h">
+            <x-site.sky hour="dusk" at="--dy:150;--sa:.56" />
+            <div class="pt-words">
+                <nav class="s-crumb" aria-label="{{ __('site.song_part.crumb') }}"><a href="/songs">{{ __('site.song_part.songs') }}</a><span aria-hidden="true">/</span>@if ($songPart['home'] !== null)<a href="{{ $songPart['home']['path'] }}">{{ $songPart['home']['name'] }}</a><span aria-hidden="true">/</span>@endif<a href="{{ $s['pageUrl'] }}" translate="no">{{ $s['title'] }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $p['name'] }}</span></nav>
+                <h1 id="page-h" @class(['sg-long' => mb_strlen($heading) > 30])>{{ \App\Support\Site\Title::red($heading, str_contains($heading, ': ') ? \Illuminate\Support\Str::afterLast($heading, ': ') : null, row: true) }}</h1>
+                <p class="s-lede">{{ __($melody ? 'site.song_part.lead_melody' : 'site.song_part.lead', $fill) }}</p>
+                {{-- Welcome back (part_welcome_back): hidden until js/public/part-back.js finds this device opened this part
+                     on an earlier day; then one quiet line, in the part note's place and look, into the app at this part. --}}
+                @if (\App\Support\Pages\SongParts::welcomeBack() && $s['free'])
+                    <p class="pt-back" data-part-back hidden><a href="{{ $songPart['backUrl'] }}" class="pp-lk" data-part-back-go>{{ __('site.song_part.back', ['song' => $s['title'], 'part' => mb_strtolower($p['name'])]) }}</a></p>
+                @endif
+                {{-- Its versions, where the UK sings it another way (site._song-versions), above the part's own facts. --}}
+                @include('site._song-versions', ['versions' => $songPart['versions'] ?? [], 'song' => $s['pageSlug']])
+                {{-- The song's chords for guitar and ukulele (App\Support\Pages\ChordPages), while chord_pages is on, English pages only. --}}
+                @if (($songPart['chordsUrl'] ?? null) !== null)
+                    <p class="s-chords-link"><a href="{{ $songPart['chordsUrl'] }}" class="pp-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
+                @endif
             </div>
-        </section>
-
-        <div class="s-wrap pt-panel-wrap">
             <div class="pp-sheet pp-sheet-white pt-panel">
                 @if ($s['free'])
                     <div class="s-spart-player" data-part-player></div>
@@ -153,7 +101,55 @@
                     </div>
                 </div>
             </div>
-        </div>
+            <div class="pp-sheet pt-switch">
+                <h2 id="switch-h" class="pp-eb">{{ __('site.song_part.switch') }}</h2>
+                <ul class="pt-tiles" aria-labelledby="switch-h">
+                    @foreach ($songPart['parts'] as $other)
+                        @php($range = __('site.song_part.other_range', ['low' => \App\Support\Languages\NoteNames::name($other['lowName']), 'high' => \App\Support\Languages\NoteNames::name($other['highName'])]))
+                        <li>
+                            @if ($other['current'])
+                                <span class="pt-tile s-v{{ ($loop->iteration - 1) % 4 + 1 }}" aria-current="page"><b class="pp-t">{{ $other['name'] }}</b>@if ($other['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif <span class="pt-range"><span translate="no">{{ $range }}</span> · {{ __('site.song_part.yours') }}</span></span>
+                            @else
+                                <a href="{{ $other['url'] }}" class="pt-tile s-v{{ ($loop->iteration - 1) % 4 + 1 }}"><b class="pp-t">{{ $other['name'] }}</b>@if ($other['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif <span class="pt-range" translate="no">{{ $range }}</span></a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                @if (\Illuminate\Support\Facades\Lang::has('song_parts.'.$s['slug'].'.'.$p['key']))
+                    <p class="pt-note">{{ __('song_parts.'.$s['slug'].'.'.$p['key']) }}</p>
+                @endif
+                <dl class="pt-facts">
+                    <div><dt>{{ __('site.song_part.range') }}</dt><dd translate="no">{{ __('site.song_part.range_value', $fill) }}</dd></div>
+                    <div><dt>{{ __('site.song_part.key') }}</dt><dd translate="no">{{ \App\Support\Languages\NoteNames::name($s['key']) }}</dd></div>
+                    <div><dt>{{ __('site.song_part.voice') }}</dt><dd>
+                        @if ($songPart['guide']['realVoice'])
+                            @if ($songPart['guide']['credit'] !== null && $songPart['guide']['creditHandle'] !== null)
+                                <a href="{{ '/@'.$songPart['guide']['creditHandle'] }}" class="pp-lk">{{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}</a>
+                            @elseif ($songPart['guide']['credit'] !== null)
+                                {{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}
+                            @else
+                                {{ __('site.song_part.sung_by_anon') }}
+                            @endif
+                        @elseif (($songPart['guide']['source'] ?? null) === 'ai')
+                            @include('site._ai-voice', ['basedOn' => $songPart['guide']['aiBasedOn'] ?? null, 'wanted' => null]) <a href="/about/ai-voices" class="pp-lk">{{ __('pages.song.ai.about') }}</a>
+                        @else
+                            {{ __('site.song_part.synth') }}
+                        @endif
+                    </dd></div>
+                </dl>
+            </div>
+            {{-- Be the voice as a card (Hillel, 2026-11-29, his mockup shots-review/be-the-voice/hillel-mockup.png), after the player and Switch
+                 part since 2026-12-25: the ask with a round arrow to it, the note, then who it's for and how guide voices work.
+                 Only while no real singer guides the part, behind lend_voice. --}}
+            @php($ai = ($songPart['guide']['source'] ?? null) === 'ai')
+            @if (! $songPart['guide']['realVoice'] && \App\Support\Pages\SongParts::lendVoice())
+                <aside class="pp-sheet pp-sheet-white pt-voice s-v{{ (int) collect($songPart['parts'])->search(fn (array $other): bool => $other['current']) + 1 }}" aria-labelledby="bv-h">
+                    <h2 id="bv-h"><a href="{{ $songPart['startUrl'] }}" data-be-voice="{{ $p['key'] }}"><span class="pp-t">{{ $ai ? __('pages.song.ai.wanted') : __('pages.song.be_voice', ['part' => mb_strtolower($p['name'])]) }}</span><span class="pt-voice-go" aria-hidden="true"><x-site.icon name="arrow" size="18" /></span></a></h2>
+                    <p>{{ __($ai ? 'pages.song.ai.why' : 'pages.song.be_voice_why') }}</p>
+                    <p class="pt-voice-foot"><span>{{ __('pages.song.be_voice_age') }}</span> <a href="/features/real-voices" class="pp-lk">{{ __('pages.landing.guide.more') }}</a></p>
+                </aside>
+            @endif
+        </section>
         @if (($songPart['fly'] ?? null) !== null)
             @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('part', to: $songPart['fly']['card'])])
         @endif
@@ -187,8 +183,15 @@
 
         @include('site.tools._about', ['tie' => __('site.song_part.tie'), 'tryLink' => __('site.song_part.try_link'), 'try' => $songPart['startUrl'], 'links' => ['app' => \App\Support\Http\Hosts::app('/')]])
         @include('site.tools._directory', ['directory' => \App\Support\Site\SitePages::directory()])
+        {{-- Suggest a correction, above the night the page ends in (the foot leaves it out). --}}
+        @php($correction = \App\Support\Site\Correction::here())
+        @if ($correction !== null)
+            <div class="s-wrap s-fix-wrap"><x-site.correction :type="$correction['type']" :title="$correction['title']" /></div>
+        @endif
+        @php($end = __('site.song_part.end_title'))
+        @include('site.x._dark-band', ['form' => 'row', 'id' => 'end-h', 'title' => $end, 'gold' => \App\Support\Site\Title::tail($end), 'button' => [__('site.song_part.start'), $songPart['startUrl']]])
     </main>
-    <x-site.footer />
+    <x-site.footer :correct="false" />
     @if ($s['free'])
         <script type="module" src="/js/public/song-part-page.js"></script>
     @endif

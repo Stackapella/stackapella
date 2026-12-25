@@ -3,12 +3,18 @@
      line its songs (at most three) to learn in time, each to its page, and the way to its collection. The Jewish songs
      page's countdown and /songs's "Coming up" both. Its data- attributes let js/public/coming-up.js say it again on the
      visitor's own day. `id` names it; `hidden` hides it until the script picks it. `also` (/songs) is every festival's
-     card, for the line naming the next one after it: written once, and moved by the script to the card it picks. --}}
+     card, for the line naming the next one after it: written once, and moved by the script to the card it picks. There a leaf of
+     a tear-off calendar is pinned to the corner too: the festival's first day, and today's while it's on. --}}
 <aside @class(['fc', $class ?? '', 'fc-lamp' => $card['key'] === 'hanukkah']) aria-labelledby="{{ $id }}-k" data-festival data-key="{{ $card['key'] }}" data-band="{{ $card['band'] }}" data-from="{{ $card['from'] }}" data-until="{{ $card['until'] }}" data-ahead="{{ $card['ahead'] }}" @if ($card['evening']) data-evening @endif data-t-kick="{{ $card['kick'] }}" data-t-kick-on="{{ $card['kickOn'] }}" data-t-one="{{ $card['one'] }}" data-t-other="{{ $card['other'] }}" data-t-tonight="{{ $card['tonight'] }}" data-t-today="{{ $card['today'] }}" @if ($hidden ?? false) hidden @endif>
     <div class="fc-when" data-festival-top>
         {{-- Hanukkah's card carries the lamp, small in its top-right corner (docs/design-rules.md, "A motif draws its whole object"). --}}
         @if ($card['key'] === 'hanukkah')
             {{ \App\Support\Pages\Hanukkiah::svg('s-hk s-hk-card') }}
+        @endif
+        @if (($also ?? null) !== null)
+            {{-- The date is said in words beside it. --}}
+            @php($leaf = ($card['on'] ? now() : \Carbon\Carbon::parse($card['from']))->locale(app()->getLocale()))
+            <span class="fc-leaf pp-day" aria-hidden="true" data-leaf><b data-leaf-month>{{ $leaf->isoFormat('MMMM') }}</b><strong class="pp-t" data-leaf-day>{{ $leaf->day }}</strong><small data-leaf-weekday>{{ $leaf->isoFormat('dddd') }}</small></span>
         @endif
         <p id="{{ $id }}-k" class="pp-eb" data-kick>{{ $card['on'] ? $card['kickOn'] : $card['kick'] }}</p>
         <p class="fc-name pp-t">{{ $card['name'] }}</p>

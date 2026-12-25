@@ -40,6 +40,12 @@ export function when(f, s, t) {
     return (s.days === 1 ? t.one : t.other).replace('#', String(s.days));
 }
 
+/** A day as a calendar's leaf says it, in the page's language: { month, day, weekday }. */
+export function leafOf(date, lang) {
+    const part = (options) => new Intl.DateTimeFormat(lang || 'en', options).format(date);
+    return { month: part({ month: 'long' }), day: String(date.getDate()), weekday: part({ weekday: 'long' }) };
+}
+
 const box = document.querySelector('[data-coming-up]');
 
 if (box) {
@@ -57,6 +63,14 @@ if (box) {
         soon.hidden = s.on;
         card.querySelector('[data-start]').hidden = s.on;
         card.querySelector('[data-until]').hidden = !s.on;
+        // The calendar's leaf: its first day until it's here, and then today.
+        const leaf = card.querySelector('[data-leaf]');
+        if (leaf) {
+            const shown = leafOf(s.on ? today : day(festivals[i].from), document.documentElement.lang);
+            leaf.querySelector('[data-leaf-month]').textContent = shown.month;
+            leaf.querySelector('[data-leaf-day]').textContent = shown.day;
+            leaf.querySelector('[data-leaf-weekday]').textContent = shown.weekday;
+        }
         // The festival's choir guide is for before it begins (_festival-card).
         const guide = card.querySelector('[data-guide]');
         if (guide) guide.hidden = s.on;

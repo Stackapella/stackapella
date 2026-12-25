@@ -36,6 +36,8 @@ final class SongPartPage
             'startUrl' => '',
             'sungApp' => Hosts::app('/?'.http_build_query(['song' => ((array) $page['song'])['slug'], 'part' => ((array) $page['part'])['key'], 'ref' => self::SUNG])),
             'words' => (array) Lang::get('site.song_part.player'),
+            // The parts by their names in the page's language, for the lanes (js/public/part-lanes.js).
+            'names' => array_column((array) $page['parts'], 'name', 'key'),
             'fit' => [
                 'low' => (int) ((array) $page['part'])['low'],
                 'high' => (int) ((array) $page['part'])['high'],

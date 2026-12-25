@@ -22,7 +22,7 @@
     <main class="s-dir s-aud s-v4">
         {{-- Hillel's 2026-11-24 design: the promise in two tones beside the director's view, live. --}}
         <section class="s-aud-hero pp-top" aria-labelledby="page-h">
-            <x-site.sky />
+            <x-site.sky hour="golden" at="--z:1.1;--mx:23%;--my:58%;--mw:44%;--mh:44%;--ma:.84" />
             <div class="s-wrap s-aud-head">
                 <div>
                     <x-site.crumbs :trail="[[__('pages.site.who_crumb'), '/for'], [$page['name']]]" :ld="true" />

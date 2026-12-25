@@ -46,6 +46,8 @@
 :root.pp .pc h2.pp-t { font-size: clamp(36px, 4vw, 58px); line-height: 1.05; letter-spacing: -.011em; } :root.pp .pc h2.pp-t em { font-style: normal; font-weight: 800; color: var(--em); }
 :root.pp .pc :is([class*='-kick'], .s-kick):not(h1, h2.pp-t, [class*='kick-lit']) { font-family: Figtree, system-ui, sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; color: var(--red); }
 :root.pp .pc h3 { letter-spacing: -.006em; }
+/* At the golden hour a course's title is cream, both its lines; the gold is for dusk and night. What a page colors for its own reason (a layer, a sound) keeps its color. */
+:root.pp.pp.pp[data-theme$='-light'] .pc > .pp-top h1 :is(em, .cp-wh-em) { color: inherit; }
 :root.pp.pp.pp.pp .pc > .s-wrap:not(.pp-top, .pp-end) { background-image: none; } :root.pp .pc > :is(.cp-sh-voyage, .cp-sh-books, .cp-dn-archive, .cp-ol-archive, .cp-ol-laddersec, .cp-rg-archive) { border-block: 0; } :root.pp .pc > .cp-bb2-bridge { background: none; }
 :root.pp .pc .s-cite a::before { content: '['; } :root.pp .pc .s-cite a::after { content: ']'; }
 :root.pp .pc .cp-bb2-big { font: 800 clamp(36px, 4vw, 58px)/1.05 var(--title); font-variant-numeric: lining-nums; letter-spacing: -.011em; }
@@ -72,7 +74,6 @@
 @media (min-width: 768px) { :root.pp .pc > .pp-top.s-wrap { padding-inline: max(40px, calc((100% - 1200px) / 2 + 40px)); } }
 :root.pp .pc > .pp-top { --ink: #fff6e0; --mute: #fff6e0; --em: #ffd98a; --red: #ffd98a; --halo: 40 22 10; --dash: rgb(255 246 224 / .36); --line: rgb(255 246 224 / .5); --color-cream: #fff6e0; --color-muted: #fff6e0; --cp-a-text: #ffd98a; color: #fff6e0; text-shadow: 0 1px 10px rgb(var(--halo) / .85); }
 :root.pp:not([data-theme$='-light']) .pc > .pp-top { --halo: 14 18 60; }
-:root.pp[data-theme$='-light'] .pc > .pp-top .pp-sky.pp-sky-golden::after { display: block; background: linear-gradient(rgb(248 241 227 / .9), rgb(248 241 227 / 0) 150px), linear-gradient(90deg, rgb(40 26 20 / .78), rgb(40 26 20 / .64) 50%, rgb(40 26 20 / .26) 84%); }
 :root.pp .pc > .pp-top .s-crumb { width: fit-content; text-shadow: 0 1px 8px rgb(var(--halo) / .9); }
 :root.pp .pc > .pp-top h1 { margin-top: 10px; font-size: clamp(44px, 6.39vw, 92px); line-height: 1.05; letter-spacing: -.012em; color: inherit; text-shadow: 0 2px 22px rgb(var(--halo) / .7); } :root.pp .pc > .pp-top h1 :is(em, span:not([aria-hidden], [aria-hidden] *)) { font-family: inherit; font-size: inherit; font-style: normal; font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-shadow: inherit; }
 :root.pp .pc > .pp-top :is(.pp-sheet, .pp-own) { --ink: #f8f1e3; --mute: #c9c4e2; --em: #f6c65b; --red: #f6c65b; --dash: rgb(255 246 224 / .24); --line: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --color-muted: #c9c4e2; --cp-a-text: #f6c65b; color: var(--ink); text-shadow: none; }
@@ -92,7 +93,7 @@
 /* A full-width board in the painting is the painting's own shade, not a strip of night across a golden hour. */
 :root.pp .pc.pc > .pp-top :is(.cp-acb-floor, .cp-gr-band, .cp-pop-spine) { background: rgb(var(--halo) / .74); box-shadow: none; } :root.pp[data-theme$='-light'] .pc.pc > .pp-top :is(.cp-acb-floor, .cp-gr-band, .cp-pop-spine) { --halo: 40 22 10; }
 /* Tops with words at the right too: the golden afternoon is shaded all across. */
-@media (min-width: 900px) { :root.pp[data-theme$='-light'] .pc:has(> .pp-top :is(.cp-acb-floor, .cp-bv-lead, .cp-br-lead, .cp-di-kick, .cp-dn-chip, .cp-fo-star, .cp-gr-band, .cp-imp-lead, .cp-rg-lead, .cp-pt2-kick, .cp-sc-caption)) > .pp-top .pp-sky.pp-sky-golden::after { background: linear-gradient(rgb(248 241 227 / .9), rgb(248 241 227 / 0) 150px), rgb(40 26 20 / .7); } }
+@media (min-width: 900px) { :root.pp[data-theme$='-light'] .pc:has(> .pp-top :is(.cp-acb-floor, .cp-bv-lead, .cp-br-lead, .cp-di-kick, .cp-dn-chip, .cp-fo-star, .cp-gr-band, .cp-imp-lead, .cp-rg-lead, .cp-pt2-kick, .cp-sc-caption)) > .pp-top.pp-on-night > .pp-sky-golden::after { background: rgb(40 26 20 / .72); } }
 :root.pp .pc > .pp-top .cp-br-comma { color: #ffd98a; }
 /* The two registers named in a sentence are paler than in the title, and a word on a colored tile takes the tile's own ink. */
 :root.pp .pc > .pp-top .cp-rg-lead .cp-rg-t-chest { color: #ffdcc4; } :root.pp .pc > .pp-top .cp-rg-lead .cp-rg-t-head { color: #dfe8ff; }
@@ -123,8 +124,6 @@
 
 /* The ending plays over the moon and the village's lights: a shade under its words, and its small words as light as the rest. */
 :root.pp .pc > .pp-end .pp-shore::after { background: linear-gradient(rgb(14 18 48 / .54), rgb(14 18 48 / .64) 40%, rgb(14 18 48 / .64)); } :root.pp .pc > .pp-end p[class]:not([class*='kick'], .pp-sheet *) { color: #fff6e0; }
-/* On a phone the words of a golden top reach its bright side too. */
-@media (max-width: 899px) { :root.pp[data-theme$='-light'] .pc > .pp-top .pp-sky.pp-sky-golden::after { background: linear-gradient(rgb(248 241 227 / .9), rgb(248 241 227 / 0) 104px), rgb(40 26 20 / .66); } }
 @media (max-width: 599px) {
     :root.pp .pc > .pp-top .pp-sheet:not([class*='-unit']) { padding: 18px 16px 16px; }
     :root.pp .pc :is(.cp-bv-units, .cp-lcp-units, .cp-mt-acts, .cp-wh-units, .cp-dn-units, .cp-fo-sheet, .cp-ss-units, .cp-ll-arrange).pp-sheet { padding: 10px 14px; }

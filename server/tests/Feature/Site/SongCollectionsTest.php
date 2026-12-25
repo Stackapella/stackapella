@@ -164,7 +164,8 @@ final class SongCollectionsTest extends TestCase
             }
             $html = (string) $this->get('/songs/'.$collection)->assertOk()->getContent();
 
-            $this->assertMatchesRegularExpression('#<div class="sb-try">\s*<div class="s-mixer[^"]*" id="try-mixer"#', $html, $collection);
+            $this->assertMatchesRegularExpression('#<div class="sb-try">\s*<div class="s-mixer[^"]*"(?: data-dense="[^"]*")? id="try-mixer"#', $html, $collection);
+            $this->assertSame(! in_array($collection, ['rounds', 'sea-shanties'], true), str_contains($html, 's-ch-lane'), $collection.': the words on their notes, but where most voices come in later, the bars show when');
             preg_match('#<script type="application/json" data-song>(.*?)</script>#s', $html, $m);
             $song = (array) json_decode($m[1] ?? '{}', true);
             $this->assertSame([$slug, $part], [$song['song'] ?? null, $song['you'] ?? null], $collection);

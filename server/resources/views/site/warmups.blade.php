@@ -76,8 +76,9 @@
         @if (\App\Support\Site\SitePages::hubLive())
             @include('site.tools._directory', ['directory' => \App\Support\Site\SitePages::directory()])
         @endif
+        @include('site._ending', ['end' => 'warmups', 'button' => [$words['try_link'], $try]])
     </main>
-    <x-site.footer />
+    <x-site.footer :correct="false" />
     <script type="module" src="/js/public/tools/page.js"></script>
     <script type="module" src="/js/public/warmups-index.js"></script>
 @endsection

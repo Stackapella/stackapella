@@ -18,7 +18,7 @@
         {{-- The head and the plans share the Yearly or Monthly switch (no script: the radios and :has). --}}
         <div class="s-plans-sec">
             <section class="pp-top" aria-labelledby="page-h">
-                <x-site.sky />
+                <x-site.sky hour="golden" flip at="--dy:96;--z:1.1;--my:40%;--mh:40%;--ma:.82" />
                 <div class="s-wrap s-pricehead">
                 <div>
                     <p class="s-eyebrow s-hub-eyebrow"><span class="s-dots" aria-hidden="true">@foreach ([1, 2, 3, 4] as $n)<b class="s-v{{ $n }}"></b>@endforeach</span><x-site.skin :game="__('pages.landing.game.pricing_kick')" :serious="__('pages.pricing.eyebrow')" /></p>
@@ -78,7 +78,7 @@
                     <tr>
                         <th scope="col"><span class="sr-only">{{ __('pages.pricing.feature') }}</span></th>
                         <th scope="col">{{ __('pages.pricing.free') }}</th>
-                        <th scope="col" class="s-col-plus">{{ __('pages.pricing.plus') }}</th>
+                        <th scope="col" class="s-col-plus">{{ __('pages.pricing.plus') }} <x-site.icon name="star" size="14" /></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -98,7 +98,7 @@
                         <tr>
                             <th scope="col"><span class="sr-only">{{ __('pages.pricing.feature') }}</span></th>
                             <th scope="col">{{ __('pages.pricing.free') }}</th>
-                            <th scope="col" class="s-col-plus">{{ __('pages.pricing.plus') }}</th>
+                            <th scope="col" class="s-col-plus">{{ __('pages.pricing.plus') }} <x-site.icon name="star" size="14" /></th>
                         </tr>
                     </thead>
                     @foreach ($compare as $group)
@@ -124,8 +124,9 @@
             </details>
         </section>
 
-        {{-- Words on this page: the four a singer may not know, each said plainly. --}}
-        <section class="s-wrap s-sec2 s-gloss" aria-labelledby="gloss-h">
+        {{-- Words on this page: the four a singer may not know, each said plainly, and beside them the questions. --}}
+        <div class="s-wrap s-pr-pair">
+        <section class="s-gloss" aria-labelledby="gloss-h">
             <h2 id="gloss-h" class="s-title">{{ \App\Support\Site\Title::red((string) __('pages.pricing.glossary_title'), (string) __('pages.pricing.glossary_red')) }}</h2>
             <div class="pp-sheet pp-cells"><dl>
                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('pages.pricing.glossary') as [$term, $meaning])
@@ -134,8 +135,7 @@
             </dl></div>
         </section>
 
-        <section class="s-wrap s-sec" aria-labelledby="faq-h">
-            <div class="s-two">
+        <section class="s-pr-faq" aria-labelledby="faq-h">
                 <h2 id="faq-h" class="s-title">{{ __('pages.pricing.faq_title') }}</h2>
                 <div class="s-faq s-faq-round">
                     @foreach ($faq as [$question, $short, $rest])
@@ -146,30 +146,25 @@
                         </details>
                     @endforeach
                 </div>
-            </div>
         </section>
+        </div>
 
-        {{-- Every course, free: one short band (the approved blueprint; Saul: "radically shorter"), its lines and the
-             way to them all on /courses, which lists each course and says which are still to come. The page ends in
-             one dark block, the shared close, right under it. --}}
-        <section class="s-pc-band pp-gold" aria-labelledby="courses-h" data-plus-courses>
-            <picture aria-hidden="true"><source type="image/avif" srcset="/icons/home/golden.avif"><img src="/icons/home/golden.webp" alt="" loading="lazy" decoding="async"></picture>
-            <i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear" aria-hidden="true"></i>
-            <div class="s-wrap">
-                <div class="s-courses-head">
-                    <div>
-                        <p class="s-kick">{{ __('pages.pricing.courses_eyebrow') }}</p>
-                        <h2 id="courses-h" class="s-title">{{ \App\Support\Site\Title::red((string) __('pages.pricing.courses_title')) }}</h2>
-                    </div>
-                    <div class="s-courses-lead pp-sheet">
-                        <p>{{ __('pages.pricing.courses_lead') }} <b>{{ __('pages.pricing.courses_free') }}</b></p>
-                        <p><a href="/courses" class="btn-primary">{{ __('pages.pricing.courses_browse') }} <x-site.icon name="arrow" size="16" /></a></p>
-                    </div>
+        {{-- Every course, free, on a cream sheet (the approved blueprint; Saul: "radically shorter"): its lines and the way to them all on
+             /courses, which lists each course and says which are still to come. --}}
+        <section class="s-wrap s-pc-sec" aria-labelledby="courses-h" data-plus-courses>
+            <div class="s-pc-sheet pp-sheet">
+                <div>
+                    <p class="s-kick">{{ __('pages.pricing.courses_eyebrow') }}</p>
+                    <h2 id="courses-h" class="s-title">{{ \App\Support\Site\Title::red((string) __('pages.pricing.courses_title')) }}</h2>
+                </div>
+                <div class="s-courses-lead">
+                    <p>{{ __('pages.pricing.courses_lead') }} <b>{{ __('pages.pricing.courses_free') }}</b></p>
+                    <p><a href="/courses" class="btn-primary">{{ __('pages.pricing.courses_browse') }} <x-site.icon name="arrow" size="16" /></a></p>
                 </div>
             </div>
         </section>
 
-        <x-site.close-band page="pricing" :href="\App\Support\Http\Hosts::app('/learn/1-comfortable')" />
+        <x-site.close-band page="pricing" :start="__('landing.hero.try')" :href="\App\Support\Http\Hosts::app('/learn/1-comfortable')" />
     </main>
     @include('pages._footer')
 @endsection

@@ -3,7 +3,7 @@
    cells, tables, questions, the four voices' lanes, a row of night to end on, and the quiet shore. */
 /* The site's own names for its colors (css/input.css) say these, so what isn't drawn anew is on this paper and in this ink too, whatever
    colors were chosen for the app. A chosen accent is written on <html> itself, which only !important outranks. */
-:root.pp, :root.pp :is(.pp-night, .pp-day, .s-ink) {
+:root.pp, :root.pp :is(.pp-night, .pp-day, .pp-on-night, .s-ink), :root.pp :is(.pp-on-night, .pp-scene) .pp-sheet {
     --color-ink: var(--ground); --color-panel: var(--paper-white); --color-raised: var(--tan); --color-line: var(--edge); --color-edge: var(--edge);
     --color-cream: var(--ink); --color-muted: color-mix(in srgb, var(--mute) 80%, var(--ink)); --color-subtle: var(--mute); --color-faint: var(--mute); --color-well: var(--tan);
     --color-accent: var(--em) !important; --color-accent-strong: var(--em) !important; --color-accent-ink: var(--ground) !important;
@@ -14,9 +14,9 @@
     --s-hl-em: var(--em); --s-hl-em-on-ink: #f6c65b; --k-line: var(--edge); --k-line-strong: var(--mute); --k-band: #141a40; --k-band-ink: #fff6e0; --k-band-muted: #c9c4e2; --s-ink-bg: #141a40;
     color-scheme: var(--scheme);
 }
-:root.pp body.s-arcade { --btn-soft: var(--card); --btn-soft-hover: var(--tan); --btn-soft-active: var(--tan); --btn-outline: inset 0 0 0 1.5px var(--ink); --btn-outline-pressed: inset 0 0 0 1.5px var(--ink); }
+:root.pp body.s-arcade, :root.pp body .pp-day, :root.pp[data-theme] body :is(.pp-on-night, .pp-scene) .pp-sheet { --btn-soft: var(--card); --btn-soft-hover: var(--tan); --btn-soft-active: var(--tan); --btn-outline: inset 0 0 0 1.5px var(--ink); --btn-outline-pressed: inset 0 0 0 1.5px var(--ink); }
 
-:root.pp body.s-arcade :is(.pp-eb, .s-eyebrow, .s-kick, .sr-eyebrow) { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.5; letter-spacing: .16em; text-transform: uppercase; font-variant-numeric: lining-nums; color: var(--red); }
+:root.pp body.s-arcade :is(.pp-eb, .s-eyebrow, .s-kick, .sr-eyebrow) { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.5; letter-spacing: .16em; text-transform: uppercase; font-variant-numeric: lining-nums; color: var(--red); }
 :root.pp body.s-arcade :is(.s-eyebrow, .s-hub-eyebrow, .sr-eyebrow) :is(.s-dots, .s-hub-dots, .sr-dots) { display: none; }
 :root.pp .s-hub-eyebrow .s-n { color: inherit; font-weight: 700; }
 
@@ -24,6 +24,7 @@
 :root.pp .pp-lk:hover { color: var(--em); }
 :root.pp .pp-lk-go { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17.5px; }
 :root.pp .pp-lk-go > svg { flex: none; }
+@media (prefers-reduced-motion: no-preference) { :root.pp :is(.pp-lk-go, .s-arrow, .btn-primary, .btn-secondary, .s-lk) > svg:last-child { transition: transform .18s ease; } :root.pp :is(.pp-lk-go, .s-arrow, .btn-primary, .btn-secondary, .s-lk):hover > svg:last-child { transform: translateX(3px); } }
 
 /* ---------- what you press ---------- */
 :root.pp body.s-arcade .btn-primary:where(:not(.btn-sm)) { min-height: 48px; padding-inline: 24px; border-radius: 28px; font-size: 16px; font-weight: 700; }
@@ -32,9 +33,20 @@
 :root.pp body.s-arcade .btn-primary:hover { transform: translateY(-2px); }
 :root.pp :is(.s-fchip, .s-crs-chip), :root.pp .pp-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
 :root.pp:not([data-theme$='-light']) { --chip-line: rgb(255 246 224 / .34); }
-:root.pp .pp-chip:is([aria-pressed='true'], [aria-current='true']), :root.pp :is(.s-fchip, .s-crs-chip)[aria-pressed='true'] { background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+/* What is chosen, everywhere: pale lilac, a violet ring and the word itself; dark is only for the one thing to press. */
+:root.pp :is(.pp-sel, .pp-chip:is([aria-pressed='true'], [aria-current='true'])), :root.pp :is(.s-fchip, .s-crs-chip)[aria-pressed='true'] { background: var(--sel); color: var(--ink); box-shadow: inset 0 0 0 2px var(--c4); }
+/* Switches with more than one place are one piece: <div class="pp-switch"> round its buttons. */
+:root.pp .pp-switch { display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: var(--tan); }
+:root.pp .pp-switch > :is(button, a) { flex: 1 1 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: none; color: var(--ink); font-size: 16px; font-weight: 600; white-space: nowrap; }
+:root.pp .pp-switch > :is(button, a):hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
+:root.pp .pp-switch > :is([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); }
+/* "You are here": a lesson, a tool. Small facts are pills, 28 px; gold only for Plus and what is free. */
+:root.pp .pp-tag { display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; min-height: 24px; padding: 2px 10px; border-radius: 12px; background: #5a3ec8; color: #fff; font: 700 13px/1.2 Figtree, system-ui, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+:root.pp .pp-pill { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 28px; padding: 3px 11px; border-radius: 14px; background: var(--tan); color: var(--ink); font-size: 13.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; } :root.pp .pp-pill-gold { background: #f6d488; color: #3a2b28; }
+/* The small round Play that comes back down a page: an outline, filled under the pointer. The page's one player keeps the dark disc. */
+:root.pp .pp-play-o { display: grid; flex: none; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--card); color: var(--ink); transition: background-color .15s ease, color .15s ease; } :root.pp :is(.pp-play-o:hover, a:hover > .pp-play-o) { background: var(--ink); color: var(--ground); }
 :root.pp :is(.s-fbar, .s-sh-filters) .s-fchip { border: 0; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); font-size: 15px; font-weight: 600; }
-:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip:is([aria-pressed='true'], [aria-current='true'], .is-on) { background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip:is([aria-pressed='true'], [aria-current='true'], .is-on) { background: var(--sel); color: var(--ink); box-shadow: inset 0 0 0 2px var(--c4); }
 :root.pp :is(.s-fbar, .s-sh-filters) .s-fchip :is(span, .s-crs-n) { font-size: inherit; font-weight: 500; color: inherit; opacity: .8; }
 :root.pp :is(.s-fbar, .s-sh-filters) .s-fchip i { width: 9px; height: 9px; }
 :root.pp .s-fbar .s-fbar-search { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--mute); color: var(--ink); }
@@ -68,35 +80,49 @@
 :root.pp .s-top .s-menu-panel { background: var(--card); box-shadow: 0 16px 40px rgb(20 20 50 / .3); }
 @media (max-width: 899px) { :root.pp .s-top .s-brand { font-size: 18px; gap: 9px; } :root.pp body.s-arcade .s-top > .btn-primary { padding-inline: 14px; font-size: 14.5px; } }
 
-/* <section class="pp-top"> with <x-site.sky>: the painting reaches up behind the header and is torn at its foot. What stands on it is ink, with
-   the sky's own light behind the letters. */
-:root.pp .pp-top { position: relative; z-index: 0; padding-bottom: 130px; }
+/* <section class="pp-top"> with <x-site.sky hour="...">: a painting that stands on the section's torn foot and reaches up behind the header, ending
+   in the paper's own color (or the night's), so a top can be as tall as its words. The hour is the page's, for the kind of page it is: morning to
+   arrive and choose, golden to practice, lake (the sun going down over it) for tools and guides, dusk for one part or one lesson, night for AI
+   choir and About. The dark theme is always the lake at night. A page sets where its picture stands: `--dy` how far its foot goes under the
+   tear, `--fx` and `--z` which part of it and how near; and where the veil behind its words is: `--mx`, `--my`, `--mw`, `--mh`, `--ma`. */
+:root.pp .pp-top { position: relative; z-index: 0; padding-bottom: var(--foot, 130px); } /* --foot: how much of the picture shows under the words, less of it on a phone */
 /* One torn edge for every page but the home, turned and moved along so no two meet alike: one file, kept from page to page. */
 :root.pp.pp.pp { --tear-2: var(--tear-1); } :root.pp .pp-tear-up { background-position: -760px 0; }
 :root.pp .pp-sky { position: absolute; z-index: -1; inset: calc(-1 * var(--pp-bar)) 0 0; overflow: hidden; background: var(--sky-under, #141a40); pointer-events: none; }
-:root.pp .pp-sky > i:first-child { position: absolute; inset: 0; background: var(--sky-pic) 50% min(0px, calc((1440px - 100vw) * .44)) / max(100%, 1440px) auto no-repeat; }
+:root.pp .pp-sky > i:first-child { position: absolute; inset: 0; background: var(--sky-pic) var(--fx, 50%) calc(100% + var(--dy, 0) * 1px + max(0px, (100vw - 1440px) * (320 + var(--dy, 0)) / 1440)) / max(100% * var(--z, 1), 1440px * var(--z, 1)) auto no-repeat; }
 :root.pp .pp-sky[data-flip] > i:first-child { transform: scaleX(-1); }
 :root.pp .pp-sky .pp-tear { background-position: 0 0; }
-:root.pp .pp-sky { --sky-pic: image-set(url('/icons/home/evening.avif') type('image/avif'), url('/icons/home/evening.webp') type('image/webp')); }
-:root.pp .pp-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(10 14 52 / .66), rgb(10 14 52 / .3)); }
-:root.pp[data-theme$='-light'] .pp-sky:not(.pp-sky-night)::after { display: none; }
-:root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-strip) { --sky-under: #cfe0e8; --sky-pic: image-set(url('/icons/home/afternoon.avif') type('image/avif'), url('/icons/home/afternoon.webp') type('image/webp')); }
-:root.pp[data-theme$='-light'] .pp-sky-golden { --sky-under: #c9a56b; --sky-pic: image-set(url('/icons/home/golden.avif') type('image/avif'), url('/icons/home/golden.webp') type('image/webp')); }
-:root.pp .pp-sky-golden > i:first-child { background-position: 50% 46%; background-size: cover; }
-/* Only a strip of sky, let go into the paper: a page to read, as a help article. */
-:root.pp .pp-sky-strip { bottom: auto; height: 330px; background: none; }
-:root.pp .pp-sky-strip > i:first-child { -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
-:root.pp .pp-sky-strip::after { -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
-:root.pp .pp-sky-strip .pp-tear { display: none; }
+:root.pp .pp-sky { --sky-pic: image-set(url('/icons/home/head-night.avif') type('image/avif'), url('/icons/home/head-night.webp') type('image/webp')); }
+:root.pp .pp-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(14 18 48 / .72), rgb(14 18 48 / .4) 84px, rgb(14 18 48 / 0) 170px), linear-gradient(90deg, rgb(14 18 48 / var(--sa, .62)), rgb(14 18 48 / calc(var(--sa, .62) * .62)) var(--sm, 50%), rgb(14 18 48 / 0) var(--se, 84%)); }
+:root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-golden, .pp-sky-lake) { --sky-under: #f8f1e3; }
+:root.pp[data-theme$='-light'] .pp-sky-morning { --sky-pic: image-set(url('/icons/home/head-morning.avif') type('image/avif'), url('/icons/home/head-morning.webp') type('image/webp')); }
+:root.pp[data-theme$='-light'] .pp-sky-golden { --sky-pic: image-set(url('/icons/home/head-golden.avif') type('image/avif'), url('/icons/home/head-golden.webp') type('image/webp')); }
+:root.pp[data-theme$='-light'] .pp-sky-lake { --sky-pic: image-set(url('/icons/home/head-lake.avif') type('image/avif'), url('/icons/home/head-lake.webp') type('image/webp')); }
+:root.pp[data-theme$='-light'] .pp-sky-dusk { --sky-pic: image-set(url('/icons/home/head-dusk.avif') type('image/avif'), url('/icons/home/head-dusk.webp') type('image/webp')); }
+/* By day the paper behind the header lets go into the sky, and a mist lies only behind the words. */
+:root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-golden, .pp-sky-lake)::after { background: linear-gradient(rgb(248 241 227), rgb(248 241 227 / .9) 52px, rgb(248 241 227 / .5) 112px, rgb(248 241 227 / 0) 176px), radial-gradient(ellipse var(--mw, 46%) var(--mh, 50%) at calc(var(--mx, 26%) + max(0px, (100vw - 1440px) * .25)) var(--my, 52%), rgb(248 241 227 / var(--ma, .86)), rgb(248 241 227 / calc(var(--ma, .86) * .84)) 50%, rgb(248 241 227 / 0)); }
+/* A page whose words are cream on the golden hour (a course): a warm shadow behind them instead, and none toward the sun. */
+:root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden { --sky-under: #3a2b28; }
+:root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden::after { background: linear-gradient(rgb(40 26 20 / .78), rgb(40 26 20 / .5) 80px, rgb(40 26 20 / 0) 190px), linear-gradient(90deg, rgb(40 26 20 / var(--sa, .74)), rgb(40 26 20 / calc(var(--sa, .74) * .86)) var(--sm, 44%), rgb(40 26 20 / 0) var(--se, 66%)); }
+@media (max-width: 959px) {
+    /* Stacked words have the whole width behind them; the painting clears again at its foot. */
+    :root.pp .pp-sky::after { background: linear-gradient(rgb(14 18 48 / .6), rgb(14 18 48 / .66) 150px, rgb(14 18 48 / .66) calc(100% - 260px), rgb(14 18 48 / .15)); }
+    :root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-golden, .pp-sky-lake)::after { background: linear-gradient(rgb(248 241 227), rgb(248 241 227 / .84) 110px, rgb(248 241 227 / .84) calc(100% - 300px), rgb(248 241 227 / .3) calc(100% - 120px), rgb(248 241 227 / 0)); }
+    :root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden::after { background: linear-gradient(rgb(40 26 20 / .7), rgb(40 26 20 / .7) calc(100% - 260px), rgb(40 26 20 / .15)); }
+}
 @media (max-width: 767px) {
-    :root.pp .pp-sky > i:first-child { background-position: 50% 100%; background-size: cover; }
-    :root.pp .pp-sky { --sky-pic: image-set(url('/icons/home/evening-phone.avif') type('image/avif'), url('/icons/home/evening-phone.webp') type('image/webp')); }
-    :root.pp[data-theme$='-light'] .pp-sky-golden { --sky-pic: image-set(url('/icons/home/golden-phone.avif') type('image/avif'), url('/icons/home/golden-phone.webp') type('image/webp')); }
-    :root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-strip) { --sky-pic: image-set(url('/icons/home/afternoon-phone.avif') type('image/avif'), url('/icons/home/afternoon-phone.webp') type('image/webp')); }
-    :root.pp .pp-top { padding-bottom: 96px; }
+    :root.pp .pp-sky > i:first-child { background-position: 50% 100%; background-size: max(100%, 430px) auto; }
+    :root.pp .pp-sky { --sky-pic: image-set(url('/icons/home/head-night-phone.avif') type('image/avif'), url('/icons/home/head-night-phone.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] .pp-sky-morning { --sky-pic: image-set(url('/icons/home/head-morning-phone.avif') type('image/avif'), url('/icons/home/head-morning-phone.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] .pp-sky-golden { --sky-pic: image-set(url('/icons/home/head-golden-phone.avif') type('image/avif'), url('/icons/home/head-golden-phone.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden > i:first-child { --tall: max(100vw, 430px); -webkit-mask: linear-gradient(to top, #000 calc(var(--tall) * .86), transparent calc(var(--tall) * 1.26)); mask: linear-gradient(to top, #000 calc(var(--tall) * .86), transparent calc(var(--tall) * 1.26)); } /* its pale top lets go into the shadow behind the words */
+    :root.pp[data-theme$='-light'] .pp-sky-lake { --sky-pic: image-set(url('/icons/home/head-lake-phone.avif') type('image/avif'), url('/icons/home/head-lake-phone.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] .pp-sky-dusk { --sky-pic: image-set(url('/icons/home/head-dusk-phone.avif') type('image/avif'), url('/icons/home/head-dusk-phone.webp') type('image/webp')); }
+    :root.pp .pp-top { padding-bottom: clamp(96px, calc(var(--foot, 130px) * .6), 170px); }
 }
 :root.pp .pp-top h1, :root.pp .pp-top .pp-h1 { margin: 10px 0 0; max-width: none; font-size: clamp(44px, 6.39vw, 92px); letter-spacing: -.011em; line-height: 1.05; text-shadow: 0 0 .32em rgb(var(--halo) / .8), 0 0 .06em rgb(var(--halo) / .45); }
 :root.pp .pp-top .s-lede { margin: 18px 0 0; max-width: 500px; font-size: 19px; font-weight: 500; line-height: 1.5; color: var(--ink); text-shadow: 0 0 12px rgb(var(--halo) / .95), 0 0 4px rgb(var(--halo) / .9); }
+:root.pp .pp-on-night { color: var(--ink); } :root.pp .pp-on-night .pp-sheet { color: var(--ink); }
 :root.pp .pp-top .pp-sheet { text-shadow: none; }
 :root.pp .pp-top .s-crumb { color: var(--mute); font-size: 15px; }
 :root.pp .pp-top .s-crumb :is(a, span) { color: color-mix(in srgb, var(--mute) 60%, var(--ink)); } :root.pp .pp-top .s-crumb [aria-current] { color: var(--ink); font-weight: 700; }
@@ -107,8 +133,8 @@
     :root.pp .s-crumb > :is([aria-current], a:nth-of-type(3)) { flex: 0 1 auto; display: block; min-width: 0; overflow: hidden; line-height: 44px; text-overflow: ellipsis; }
     :root.pp .s-crumb > a:nth-of-type(3) ~ [aria-current] { flex: none; }
 }
-/* A top that is the night in both themes, as AI choir's. */
-:root.pp body:has(.pp-sky-night) .s-top { --ink: #f8f1e3; --em: #f6c65b; --panel: rgb(20 26 64 / .72); --edge: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --card: #232b61; --tan: #333c78; --mute: #c9c4e2; --color-muted: #c9c4e2; } /* its menus too: the night's paper under the night's letters */
+/* The header over a top whose words are cream in both themes: dusk, night, and a course's golden hour. */
+:root.pp body:has(.pp-top.pp-on-night, .pp-sky-night) .s-top { --ink: #f8f1e3; --em: #f6c65b; --panel: rgb(20 26 64 / .72); --edge: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --card: #232b61; --tan: #333c78; --mute: #c9c4e2; --color-muted: #c9c4e2; } /* its menus too: the night's paper under the night's letters */
 
 /* ---------- a list on one sheet, its cells parted by dashed lines ---------- */
 /* <div class="pp-sheet pp-sheet-white pp-cells"><ul>: as many columns as --cols, fewer on a narrow screen; a cell left out leaves no line behind it. */
@@ -117,6 +143,7 @@
 :root.pp .pp-cells > * > :is(li, div) { position: relative; box-sizing: border-box; min-width: 0; margin: -2px 0 0 -2px; padding: 20px 24px 10px; border: 0 dashed var(--dash); border-width: 2px 0 0 2px; border-radius: 0; background: none; box-shadow: none; }
 :root.pp .pp-cells > * > [hidden] { display: none; }
 @media (max-width: 899px) { :root.pp .pp-cells > :is(ul, ol, dl) { grid-template-columns: repeat(min(var(--cols, 3), 2), minmax(0, 1fr)); } }
+@media (min-width: 600px) and (max-width: 899px) { :root.pp .pp-cells > :is(ul, ol, dl):not(:has(> [hidden])) > :last-child:nth-child(odd) { grid-column: 1 / -1; } } /* the odd one out takes the whole last row, so no empty corner */
 @media (max-width: 599px) { :root.pp .pp-cells { padding: 8px 4px; } :root.pp .pp-cells > :is(ul, ol, dl) { grid-template-columns: minmax(0, 1fr); } :root.pp .pp-cells > * > :is(li, div) { padding: 16px 18px 8px; } }
 /* A group's head: its number, its name and a word about it, and how many at the right. `--cg` is the group's color. */
 :root.pp .pp-group { display: block; padding-top: 0; margin-top: 64px; background: none; }
@@ -140,17 +167,18 @@
 
 /* ---------- a painting across the page, torn above and below, its words at the left and a picture on white paper at the right ---------- */
 :root.pp .pp-scene { position: relative; z-index: 0; margin-top: 84px; padding: 128px 0 126px; background: none; color: #fff6e0; --ink: #fff6e0; --color-cream: #fff6e0; }
-:root.pp .pp-scene .pp-sky { inset: 0; } :root.pp .pp-scene .pp-sky-golden > i:first-child { background-position: 50% 50%; }
-:root.pp[data-theme$='-light'] .pp-scene .pp-sky.pp-sky-golden::after { display: block; background: linear-gradient(90deg, rgb(40 26 20 / .72), rgb(40 26 20 / .5) 44%, rgb(40 26 20 / 0) 74%); }
+:root.pp .pp-scene .pp-sky { inset: 0; }
 :root.pp .pp-scene .pp-tear-up { z-index: 0; }
 :root.pp .pp-scene .s-split > div:first-child { text-shadow: 0 2px 14px rgb(40 22 10 / .8); } :root.pp:not([data-theme$='-light']) .pp-scene .s-split > div:first-child { text-shadow: 0 2px 14px rgb(10 14 52 / .9); }
 :root.pp body.s-arcade .pp-scene h2 { max-width: none; font-size: clamp(40px, 5vw, 72px); color: #fff6e0; } :root.pp body.s-arcade .pp-scene h2 em { color: #ffd98a; } :root.pp .pp-scene .s-lede { max-width: 480px; margin-top: 14px; font-size: 19px; line-height: 1.55; color: #fff6e0; }
 :root.pp .pp-scene .pp-sheet { --ink: #3a2b28; --color-cream: #3a2b28; --color-muted: #5e4a42; color: var(--ink); text-shadow: none; } :root.pp:not([data-theme$='-light']) .pp-scene .pp-sheet { --ink: #fff6e0; --color-cream: #fff6e0; --color-muted: #dcd6ee; }
 :root.pp:root .pp-scene .pp-sheet.pp-day { --ink: #3a2b28; --color-cream: #3a2b28; --color-muted: #5e4a42; }
+/* At dusk over the lake, both words cream: only a night's title has gold. */
+:root.pp body.s-arcade .pp-scene-dusk h2 em { color: #fff6e0; } :root.pp .pp-scene-dusk > .pp-sky::after { background: linear-gradient(90deg, rgb(14 18 48 / .72), rgb(14 18 48 / .6) 42%, rgb(14 18 48 / 0) 68%); } @media (max-width: 899px) { :root.pp .pp-scene-dusk > .pp-sky::after { background: linear-gradient(rgb(14 18 48 / .7), rgb(14 18 48 / .66) 55%, rgb(14 18 48 / .1)); } }
 :root.pp .pp-scene-pic.pp-sheet { padding: 16px; } :root.pp .pp-scene-pic > .s-pic { min-height: 240px; border: 0; border-radius: 3px; background: var(--box); }
 :root.pp .pp-scene-pic .s-lane { height: auto; aspect-ratio: 320 / 96; } /* its notes fill the sheet, and its dot is round */
 :root.pp .pp-scene .s-soonline { color: #fff6e0; }
-@media (max-width: 899px) { :root.pp .pp-scene { margin-top: 64px; padding: 100px 0 96px; } :root.pp[data-theme$='-light'] .pp-scene .pp-sky.pp-sky-golden::after { background: rgb(40 26 20 / .7); } :root.pp[data-theme$='-light'] .pp-top:has(> .pp-sky-morning) .s-lede { color: #2c1f1c; } }
+@media (max-width: 899px) { :root.pp .pp-scene { margin-top: 64px; padding: 100px 0 96px; } :root.pp[data-theme$='-light'] .pp-top:has(> .pp-sky-morning) .s-lede { color: #2c1f1c; } }
 
 /* A course page's dark band as the night (site/courses/_night), as Vibrato's "What the app listens for" is drawn: its words keep their own layout. */
 :root.pp .pc-night.pc-night { position: relative; z-index: 0; margin-top: 90px; padding-block: 118px 112px; border: 0; background: #141a40; color: #fff6e0; }
@@ -173,9 +201,9 @@
 :root.pp .pp-table table { width: 100%; min-width: 0; margin: 0; border-collapse: separate; border-spacing: 0; background: none; font-size: 16.5px; line-height: 1.4; }
 :root.pp .pp-table :is(th, td) { padding: 13px 14px; border: 0; border-bottom: 1.5px dashed var(--dash); text-align: start; vertical-align: top; font-weight: 400; color: var(--ink); }
 :root.pp .pp-table tbody th { font-weight: 700; }
-:root.pp .pp-table .s-table-sticky thead th { background: var(--paper-white); } :root.pp .pp-table .s-table-sticky thead th.s-col-plus { border-radius: 0; background: var(--plus); font-size: 12.5px; color: var(--ink); }
+:root.pp .pp-table .s-table-sticky thead th { background: var(--paper-white); } :root.pp .pp-table .s-table-sticky thead th.s-col-plus { border-radius: 0; background: var(--plus); font-size: 13px; color: var(--ink); }
 :root.pp .pp-table .s-table-group :is(th, td) { padding-top: 26px; } :root.pp .pp-table tfoot .s-col-plus { border-radius: 0; }
-:root.pp .pp-table thead th { padding-block: 10px; border-bottom: 1.5px solid var(--ink); font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); }
+:root.pp .pp-table thead th { padding-block: 10px; border-bottom: 1.5px solid var(--ink); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); }
 :root.pp .pp-table tbody:last-of-type tr:last-child > * { border-bottom: 0; }
 :root.pp .pp-table .s-col-plus { background: var(--plus); font-weight: 700; color: var(--ink); }
 @media (max-width: 599px) { :root.pp .pp-table { padding: 14px 8px; } :root.pp .pp-table table { font-size: 14.5px; } :root.pp .pp-table :is(th, td) { padding: 11px 8px; } :root.pp .pp-table thead th { font-size: 11.5px; letter-spacing: .08em; } }
@@ -187,9 +215,49 @@
 :root.pp :is(.s-faq, .sx-faq) summary:hover { color: var(--em); }
 :root.pp :is(.s-faq-btn, .sx-faq-disc) { width: 36px; height: 36px; border-radius: 18px; background: var(--tan); box-shadow: none; color: var(--ink); }
 :root.pp .s-faq-btn::before, :root.pp .s-faq-btn::after { display: none; }
+:root.pp :is(.s-faq-btn, .sx-faq-disc, .cp-faq-sign) { flex: none; transition: rotate .2s ease; } :root.pp .s-faq-btn .s-faq-minus { display: none; } :root.pp .s-faq-btn .s-faq-plus { display: grid; } :root.pp :is(.s-faq, .sx-faq, .cp-faq) details[open] > summary :is(.s-faq-btn, .sx-faq-disc, .cp-faq-sign) { rotate: 45deg; }
 :root.pp .cp-faq details { border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; background: none; } :root.pp .cp-faq summary { min-height: 60px; padding: 8px 4px; font-family: Figtree, system-ui, sans-serif; font-size: 18px; font-weight: 700; line-height: 1.35; color: var(--ink); } :root.pp .cp-faq summary:hover { color: var(--em); }
 :root.pp .cp-faq-sign { width: 36px; height: 36px; border: 0; background: var(--tan); color: var(--ink); } :root.pp .cp-faq details p { max-width: none; padding: 0 44px 20px 4px; font-size: 16.5px; line-height: 1.55; color: var(--color-muted); }
 :root.pp :is(.s-faq, .sx-faq) details p { max-width: none; margin: 0; padding: 0 44px 20px 4px; font-size: 16.5px; line-height: 1.55; color: var(--color-muted); }
+
+/* ---------- a line of a song as lanes, the same everywhere: one rounded block, a lane a voice, its words on its notes ---------- */
+/* A song's own player (paper-songs.css, .ln-card) and the still drawing of a first line (components/site/lanes, its notes the arrangement's
+   own: App\Support\Pages\LineLanes). A note that sounds, or the one you are on, wears a gold ring; the part you sing a ring in its color. */
+:root.pp .s-v1 { --c: var(--c1); --lane: var(--l1, #f3e3d0); } :root.pp .s-v2 { --c: var(--c2); --lane: var(--l2, #efe4c8); } :root.pp .s-v3 { --c: var(--c3); --lane: var(--l3, #dde8d8); } :root.pp .s-v4 { --c: var(--c4); --lane: var(--l4, #e6e0f6); }
+:root.pp .ln-lanes { display: grid; overflow: hidden; border-radius: 16px; touch-action: pan-y; }
+:root.pp .ln-lane { position: relative; display: flex; height: 56px; overflow: hidden; background: var(--lane); }
+:root.pp .ln-name { display: flex; flex: none; align-items: center; gap: 10px; box-sizing: border-box; width: 136px; padding: 0 6px 0 12px; border: 0; border-inline-end: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: none; color: var(--c); font: 800 19px/1.1 var(--title); text-align: start; }
+:root.pp .ln-disc { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: var(--on-part); font: 800 13px/1 Figtree, system-ui, sans-serif; } :root.pp .ln-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root.pp .ln-who small { display: block; margin-top: 2px; overflow: hidden; color: var(--ink); font: 500 13.5px/1.2 Figtree, system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+:root.pp .ln-notes { position: relative; flex: 1; min-width: 0; margin: 0 8px; } :root.pp .ln-page { position: absolute; inset: 0; } :root.pp .ln-page[hidden] { display: none; }
+:root.pp .ln-page i { position: absolute; left: var(--x); top: calc(5px + var(--y) * (100% - 40px)); box-sizing: border-box; width: calc(var(--w) - 3px); height: 30px; padding: 0 clamp(2px, calc(var(--w) * .12), 9px); overflow: hidden; border-radius: 9px; background: var(--c); color: var(--on-part); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .18); font-size: 14px; font-style: normal; font-weight: 700; line-height: 28px; white-space: nowrap; }
+:root.pp .ln-page i[data-lit], :root.pp .ln-page i.is-now { overflow: visible; box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px var(--lit, #e9a93b), 0 0 14px 4px rgb(233 169 59 / .5); z-index: 2; }
+:root.pp .ln-lane[data-quiet] { opacity: .45; }
+:root.pp .ln-lane.s-is-you { box-shadow: inset 0 0 0 2px var(--c); }
+:root.pp .ln-whose { margin-inline-start: 5px; color: var(--ink); font: 500 14px/1.2 Figtree, system-ui, sans-serif; white-space: nowrap; }
+:root.pp .ln-tag { flex: none; box-sizing: border-box; min-height: 24px; margin-inline-start: auto; padding: 2px 9px; border: 1.5px solid var(--ink); border-radius: 12px; color: var(--ink); font: 700 13px/1.3 Figtree, system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; } :root.pp .ln-tag-full { border-color: var(--c); background: var(--c); color: var(--on-part); } :root.pp .ln-name .ln-who:has(.ln-whose) + .ln-tag { margin-inline-start: 0; }
+/* A real voice: its red line through the song's notes, each word on a slip under it, from the mic. */
+:root.pp .ln-trail { position: relative; display: block; flex: 1; min-width: 0; container-type: inline-size; } @container (max-width: 209px) { :root.pp .ln-trail i { display: none; } } /* no room for the words side by side: the lanes under it say them */ :root.pp .ln-mic { position: absolute; z-index: 1; left: 8px; top: 50%; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 4px rgb(58 43 40 / .3); color: var(--ink); translate: 0 -50%; }
+:root.pp .ln-trail-in { position: absolute; inset: 0 0 0 46px; } :root.pp .ln-trail svg:not(.ln-mic svg) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } :root.pp .ln-trail path { fill: none; stroke: #d8432b; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; } :root.pp .ln-mic svg path { stroke: currentColor; stroke-width: 2; }
+:root.pp .ln-trail i { position: absolute; left: var(--x); top: calc(var(--y) + 6px); padding: 1px 6px; border-radius: 6px; background: var(--card); box-shadow: 0 1px 3px rgb(58 43 40 / .25); color: var(--ink); font: 700 13px/1.35 Figtree, system-ui, sans-serif; translate: -50% 0; } :root.pp .ln-trail i.is-up { top: calc(var(--y) - 27px); }
+/* A song at a glance: its tune with its words, the other voices as slim bars. */
+:root.pp .ln-tile { display: block; overflow: hidden; border-radius: 12px; } :root.pp .ln-tile .ln-lane { height: 60px; } :root.pp .ln-tile .ln-notes { margin: 0 6px; }
+:root.pp .ln-slim { position: relative; display: block; height: 14px; background: var(--lane); } :root.pp .ln-slim:last-child { height: 17px; } :root.pp .ln-slim i { position: absolute; left: calc(6px + var(--x) * .98); top: 4px; width: calc(var(--w) * .98 - 3px); height: 6px; border-radius: 3px; background: var(--c); }
+/* A word longer than its short note stands under it, or over it where the note is low. */
+:root.pp .ln-page i:has(> b) { overflow: visible; } :root.pp .ln-page i > b { position: absolute; left: 50%; top: 31px; transform: translateX(-50%); font-size: 13px; line-height: 14px; color: var(--c); } :root.pp .ln-page i > b.ln-over { top: -15px; }
+/* Drawn wide, a short note has room for its word after all: `ln-r1` from a line of 330 px, `ln-r2` from 440, `ln-r3` from 560 (lanes.blade.php). */
+:root.pp .ln-still .ln-page { container-type: inline-size; }
+@container (min-width: 330px) { :root.pp .ln-page i > b.ln-r1 { position: static; transform: none; font: inherit; color: inherit; } }
+@container (min-width: 440px) { :root.pp .ln-page i > b.ln-r2 { position: static; transform: none; font: inherit; color: inherit; } }
+@container (min-width: 560px) { :root.pp .ln-page i > b.ln-r3 { position: static; transform: none; font: inherit; color: inherit; } }
+/* The still drawing: the red line where the song stands, through every lane, with its dot above them. */
+/* The line that shows where the song is: red on paper, brighter with a thin dark edge on the night's lanes. */
+:root.pp { --play-line: #ff7a5c; --play-edge: 0 0 0 1px rgb(20 26 64 / .55); } :root.pp[data-theme$='-light'], :root.pp .pp-day { --play-line: #b3301c; --play-edge: none; }
+:root.pp .ln-still { position: relative; } :root.pp .ln-still .ln-name { width: 128px; } :root.pp .ln-still-bar { position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--at); width: 2.5px; margin-left: -1px; background: var(--play-line); box-shadow: var(--play-edge); } :root.pp .ln-lane:first-child .ln-still-bar::before { content: ''; position: absolute; left: -3.5px; top: 0; width: 9.5px; height: 9.5px; border-radius: 50%; background: inherit; }
+:root.pp .ln-still.ln-bare .ln-name { width: 50px; justify-content: center; padding: 0; } :root.pp .ln-still.ln-bare .ln-lane { height: 48px; } @container (max-width: 329px) { :root.pp .ln-bare .ln-page i > b { display: none; } } @container (max-width: 439px) { :root.pp .ln-bare .ln-page i > b:not(.ln-r1) { display: none; } } @container (max-width: 559px) { :root.pp .ln-bare .ln-page i > b:not(.ln-r1, .ln-r2) { display: none; } } :root.pp .ln-bare .ln-page i > b.ln-r0 { display: none; } /* lanes this low have no room beside a note */
+/* On a phone a lane shows the start of its line at its own size, not the whole of it squeezed. */
+@media (max-width: 599px) { :root.pp .ln-still:not(.ln-bare) .ln-name { width: 50px; justify-content: center; padding: 0; } :root.pp .ln-still:not(.ln-bare) .ln-name:has(.ln-tag) { flex-direction: column; gap: 3px; width: 58px; } :root.pp .ln-name .ln-tag { margin: 0; min-height: 18px; padding: 0 7px; font-size: 13px; } :root.pp .ln-name .ln-tag-full { display: none; } :root.pp .ln-still:not(.ln-bare) .ln-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } :root.pp .ln-still .ln-notes { margin-inline-end: 0; } :root.pp .ln-still .ln-page { right: auto; width: max(100%, var(--roomy, 420px)); } }
+@media (prefers-reduced-motion: no-preference) { :root.pp .ln-page i { transition: box-shadow .12s; } :root.pp .ln-page i.is-now { animation: pp-now 1.6s ease-in-out infinite alternate; } @keyframes pp-now { from { box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px #e9a93b, 0 0 10px 2px rgb(233 169 59 / .4); } to { box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px #e9a93b, 0 0 20px 6px rgb(233 169 59 / .75); } } }
 
 /* ---------- the four voices as lanes: Play, the line's name, a row for each (components/site/mixer) ---------- */
 :root.pp .s-ch.s-v1 { --tint: var(--l1, var(--t1)); } :root.pp .s-ch.s-v2 { --tint: var(--l2, var(--t2)); } :root.pp .s-ch.s-v3 { --tint: var(--l3, var(--t3)); } :root.pp .s-ch.s-v4 { --tint: var(--l4, var(--t4)); }
@@ -202,8 +270,8 @@
 :root.pp .s-play { width: 54px; height: 54px; background: var(--btn); color: var(--btn-ink); box-shadow: 0 3px 10px rgb(58 43 40 / .3); }
 :root.pp .s-play::before { display: none; }
 :root.pp .s-mixer.pp-sheet .s-mix-lead { margin: 12px 0 8px; font-size: 14.5px; font-weight: 400; color: var(--color-muted); }
-:root.pp .s-mixer.pp-sheet .s-channels { gap: 6px; }
-:root.pp .s-mixer.pp-sheet .s-ch { grid-template: "disc name wave state" auto / 34px minmax(0, 124px) minmax(60px, 1fr) auto; gap: 0 10px; min-height: 64px; padding: 6px 10px; border-radius: 14px; background: var(--tint); box-shadow: none; }
+:root.pp .s-mixer.pp-sheet .s-channels { gap: 0; overflow: hidden; border-radius: 16px; }
+:root.pp .s-mixer.pp-sheet .s-ch { grid-template: "disc name wave state" auto / 34px minmax(0, 124px) minmax(60px, 1fr) auto; gap: 0 10px; min-height: 64px; padding: 6px 10px; border-radius: 0; background: var(--tint); box-shadow: none; }
 :root.pp .s-mixer.pp-sheet .s-ch::before { display: none; }
 :root.pp .s-mixer.pp-sheet .s-ch:is(.s-is-you, [data-solo]) { box-shadow: inset 0 0 0 2.5px var(--c); }
 :root.pp .s-mixer.pp-sheet .s-ch[data-off] { opacity: 1; }
@@ -214,6 +282,12 @@
 :root.pp .s-mixer.pp-sheet .s-ch-name .s-ch-play { display: none; }
 :root.pp .s-mixer.pp-sheet .s-ch-name small { display: block; font-size: 13.5px; color: var(--color-muted); }
 :root.pp .s-mixer.pp-sheet .s-ch-wave { height: 40px; }
+/* A player's line as lanes: about two bars in view, the strip moving under the red line once it has come in a little (--p, from mixer.js). */
+:root.pp .s-mixer.pp-sheet .s-ch-lane { --seen: 7; --at: min(var(--beats), var(--p, 0) * var(--song, var(--beats))); --off: clamp(0, var(--at) - 2, max(0, var(--beats) - var(--seen))); align-self: stretch; height: auto; min-height: 56px; overflow: hidden; border-inline-start: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+:root.pp .s-ch-strip.ln-page { right: auto; width: calc(100% * var(--beats) / var(--seen)); transform: translateX(calc(var(--off) / var(--beats) * -100%)); }
+:root.pp .s-mixer.pp-sheet .s-ch-lane::after { top: 0; bottom: 0; left: calc((var(--at) - var(--off)) / var(--seen) * 100%); width: 2.5px; border-radius: 0; background: var(--play-line); box-shadow: var(--play-edge); opacity: 1; }
+:root.pp .s-mixer:not([data-playing]) .s-is-you .s-ch-strip i:first-child { overflow: visible; box-shadow: 0 0 0 2px var(--card), 0 0 0 4.5px #e9a93b, 0 0 14px 4px rgb(233 169 59 / .5); }
+@media (prefers-reduced-motion: reduce) { :root.pp .s-mixer.pp-sheet .s-ch-lane { --off: min(round(down, var(--at), var(--seen)), max(0, var(--beats) - var(--seen))); } }
 :root.pp .s-roll .b { stroke: none; } :root.pp .s-roll .b ~ rect { display: none; } /* flat, as paper is: no gloss */
 :root.pp .s-mixer.pp-sheet .s-ch-mine { min-height: 44px; padding-inline: 14px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); font-size: 14px; font-weight: 700; }
 :root.pp .s-mixer.pp-sheet .s-ch-mine[aria-checked='true'] { background: var(--c); box-shadow: none; color: var(--on-part); }
@@ -223,17 +297,19 @@
     :root.pp body.s-arcade .s-mixer.pp-sheet { padding: 18px 12px 18px; }
     :root.pp .s-mixer.pp-sheet .s-mix-head { grid-template-columns: auto minmax(0, 1fr); }
     :root.pp .s-mixer.pp-sheet .s-ch { grid-template: "disc name state" auto "disc wave state" 26px / 34px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px; }
-    :root.pp .s-mixer.pp-sheet .s-ch-wave { height: 24px; } :root.pp .s-mixer.pp-sheet .s-ch-name { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 8px; } :root.pp .s-mixer.pp-sheet .s-ch-name small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :root.pp .s-mixer.pp-sheet .s-ch-wave:not(.s-ch-lane) { height: 24px; } :root.pp .s-mixer.pp-sheet .s-ch:has(.s-ch-lane) { grid-template-rows: auto 56px; } :root.pp .s-mixer.pp-sheet .s-ch-lane { --seen: 6; border: 0; } :root.pp .s-mixer.pp-sheet .s-ch-name { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 8px; } :root.pp .s-mixer.pp-sheet .s-ch-name small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-/* A row of it: the last line at the left, the button at the right (site/x/_dark-band, form `row`). */
-:root.pp .pp-end { position: relative; max-width: none; margin-top: 80px; padding: 112px 0 104px; background: #141a40; color: #fff6e0; }
-:root.pp .pp-end .pp-shore { position: absolute; inset: 0; overflow: hidden; } :root.pp .pp-end .pp-shore img { height: 100%; aspect-ratio: auto; object-position: 50% 8%; }
-:root.pp .pp-end .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(14 18 48 / .68), rgb(14 18 48 / .54) 56%, rgb(14 18 48 / .1) 84%); }
+/* The short ending: the last line at the left and the button at the right, over the village and its lights (site/x/_dark-band, form `row`). The
+   whole painting stands on the foot, its water below the edge, so the houses are in view and the words on the sky. */
+:root.pp .pp-end { position: relative; max-width: none; margin-top: 112px; padding: 88px 0 172px; overflow: hidden; background: #141a40; color: #fff6e0; }
+:root.pp .pp-end > .pp-shore { position: absolute; inset: 0; overflow: hidden; } :root.pp .pp-end > .pp-shore img { position: absolute; left: 50%; bottom: calc(-1 * max(172px, 11.94vw)); width: max(100%, 1440px); max-width: none; height: auto; aspect-ratio: 1440 / 878; transform: translateX(-50%); }
+:root.pp .pp-end > .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(14 18 48 / .5), rgb(14 18 48 / .5) 46%, rgb(14 18 48 / 0) 72%); }
 :root.pp .pp-end .sx-band { position: relative; z-index: 1; padding-block: 0; border-radius: 0; background: none; }
 :root.pp .pp-end .sx-band-head > div { flex: 1 1 520px; }
-:root.pp .pp-end h2 { max-width: 13em; font: 800 clamp(36px, 3.62vw, 52px)/1.05 var(--title); letter-spacing: -.01em; color: #fff6e0; text-shadow: 0 0 30px rgb(12 16 56 / .9), 0 2px 8px rgb(12 16 56 / .7); text-wrap: balance; }
-:root.pp .pp-end .sx-band-head p { margin-top: 8px; font-size: 17px; color: #f3eedf; text-shadow: 0 1px 8px rgb(10 14 40 / .8); }
+:root.pp.pp.pp .pp-end h2 em { display: block; font-style: normal; color: #ffd98a; }
+:root.pp .pp-end h2 { max-width: 16em; font: 800 clamp(38px, 4.2vw, 60px)/1.05 var(--title); letter-spacing: -.01em; color: #fff6e0; text-shadow: 0 0 30px rgb(12 16 56 / .9), 0 2px 8px rgb(12 16 56 / .7); text-wrap: balance; }
+:root.pp .pp-end .sx-band-head p { width: fit-content; max-width: 46em; margin-top: 14px; padding: 7px 18px; border-radius: 19px; background: rgb(20 26 64 / .82); font-size: 16px; font-weight: 500; line-height: 1.45; color: #f8f1e3; }
 :root.pp .pp-end .sx-band-btn { gap: 12px; min-height: 68px; padding: 0 30px 0 34px; border-radius: 34px; background: #fff6e0; color: #3a2b28; font-size: 20px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); transition: transform .15s ease; }
 :root.pp .pp-end .sx-band-btn:hover { transform: translateY(-2px); }
 
@@ -247,30 +323,30 @@
 :root.pp .s-about-ben .s-who-ic { display: block; width: auto; height: auto; border: 0; background: none; box-shadow: none; } :root.pp .s-about-ben .s-who-ic :is(svg, picture) { display: none; }
 :root.pp .s-about-ben .s-who-ic::before { content: counter(about); position: static; display: block; width: auto; height: auto; background: none; box-shadow: none; font: 800 34px/1 var(--title); font-variant-numeric: lining-nums; color: var(--em); } :root.pp .s-about-ben .s-who-ic::after { display: none; }
 :root.pp .s-about-ben b { font-size: 18px; font-weight: 700; } :root.pp .s-about-ben li span:not(.s-who-ic) { margin-top: 0; font-size: 16px; line-height: 1.45; }
-:root.pp .s-about-proof { border-top: 2px dashed var(--dash); font-size: 15px; font-weight: 600; color: var(--ink); } :root.pp .s-about-proof svg { color: var(--c3); }
-:root.pp .s-about-shot.pp-sheet { padding: 10px; } :root.pp .s-about-stack.pp-sheet { padding: 16px 16px 14px; }
+:root.pp .s-about-proof a { display: inline-flex; align-items: center; min-height: 44px; } :root.pp .s-about-proof { border-top: 2px dashed var(--dash); font-size: 15px; font-weight: 600; color: var(--ink); } :root.pp .s-about-proof svg { color: var(--c3); }
+:root.pp .s-about-vis.pp-sheet { box-sizing: border-box; align-self: center; height: auto; min-height: 0; margin: 24px 0 0; padding: 20px 22px 18px; } :root.pp .s-about-vis-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; margin: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--ink); } :root.pp .s-about-vis-h b { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+@media (min-width: 1200px) { :root.pp .s-about-panel { grid-template-columns: minmax(0, 1fr) 540px; column-gap: 48px; } }
 @media (min-width: 900px) {
-    :root.pp .s-about-panel { padding: 46px 50px 44px; } :root.pp body.s-arcade .s-about h2 { margin-top: 14px; font-size: clamp(36px, 3.4vw, 48px); } :root.pp body.s-arcade .s-about h2.s-about-result { font-size: 34px; }
-    :root.pp .s-about-shot.pp-sheet { transform: rotate(1.6deg) translateZ(0); }
-}
+    :root.pp .s-about-vis.pp-sheet { margin: 0; } :root.pp .s-about-panel { padding: 46px 50px 44px; } :root.pp body.s-arcade .s-about h2 { margin-top: 14px; font-size: clamp(36px, 3.4vw, 48px); } :root.pp body.s-arcade .s-about h2.s-about-result { font-size: 34px; }
+   }
 
 /* On the site's own base (css/input.css): the foot's icon loses its glass, a phone's links keep 44 px, and the band's title is a step smaller. */
 :root.pp .s-footer .s-iconbtn { color: #ddd9f0; } :root.pp .s-footer .s-iconbtn::before, :root.pp .s-footer .s-iconbtn::after { display: none; }
 @media (max-width: 899px) { :root.pp .s-footer .s-flink { min-height: 44px; } }
-:root.pp .pc .fly-pitch a.fly-pitch-go { color: #fffaf0; text-decoration: none; } :root.pp main.cp-vibrato .fly-pitch a.fly-pitch-go b { color: #fffaf0; }
+:root.pp .pc .fly-pitch a.fly-pitch-go { color: #fffaf0; text-decoration: none; } :root.pp .pc .fly-pitch-ticket a.fly-pitch-go { color: var(--btn-ink); } :root.pp main.cp-vibrato .fly-pitch a.fly-pitch-go { color: #fffaf0; } :root.pp main.cp-vibrato .fly-pitch-ticket a.fly-pitch-go { color: var(--btn-ink); } :root.pp main.cp-vibrato .fly-pitch a.fly-pitch-go b { color: inherit; }
 :root.pp body.s-arcade .fly-pitch h2 { font-size: clamp(28px, 2.64vw, 38px); line-height: 1.04; }
 
 /* More free tools (site/tools/_directory): every other tool on one white sheet, its groups in their colors; the next tool to try a sheet of its own. */
 :root.pp body.s-arcade .s-tdir h2 { font: 800 clamp(32px, 3.2vw, 46px)/1.05 var(--title); letter-spacing: -.013em; } :root.pp .s-tdir-head p { margin-top: 6px; font-size: 17px; color: var(--color-muted); }
 :root.pp .s-tdir-head .s-lk { min-height: 44px; font-size: 16.5px; font-weight: 700; }
-:root.pp body.s-arcade .sx-tdir .s-tfeat { min-height: 76px; margin-top: 22px; padding: 14px 18px 14px 26px; border: 0; border-radius: 16px; background: var(--box-3); box-shadow: none; color: var(--ink); } :root.pp body.s-arcade .sx-tdir .s-tfeat:hover { background: color-mix(in srgb, var(--box-3) 90%, var(--c3)); }
-:root.pp .sx-tdir .s-tfeat b { font-size: 18px; font-weight: 700; color: var(--ink); } :root.pp .sx-tdir .s-tfeat b + span { color: var(--ink); } :root.pp .sx-tdir .sx-round-arrow { width: 44px; height: 44px; background: var(--c3); color: var(--card); }
+:root.pp body.s-arcade .sx-tdir .s-tfeat.pp-sheet { box-sizing: border-box; min-height: 88px; margin-top: 22px; padding: 18px 24px 18px 30px; color: var(--ink); } :root.pp .sx-tdir .s-tfeat b { font: 800 26px/1.15 var(--title); color: var(--ink); } :root.pp .s-tfeat b i { display: inline-block; width: 22px; height: 6px; margin-inline-end: 12px; border-radius: 3px; background: var(--c); vertical-align: 6px; }
+:root.pp .sx-tdir .s-tfeat b + span { margin-top: 4px; color: var(--ink); } :root.pp .sx-tdir .s-tfeat .sx-round-arrow { box-sizing: border-box; width: 44px; height: 44px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); } :root.pp .sx-tdir .s-tfeat:hover .sx-round-arrow { background: var(--ink); color: var(--ground); } @media (max-width: 599px) { :root.pp body.s-arcade .sx-tdir .s-tfeat.pp-sheet { padding: 16px 18px; } :root.pp .sx-tdir .s-tfeat b { font-size: 22px; } }
 :root.pp body.s-arcade .s-tdir-all { margin-top: 18px; padding: 24px 22px 10px; }
-:root.pp .s-tdir-grp { --ci: var(--c); } :root.pp .s-tdir-grp h3 { gap: 9px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--c); } :root.pp .s-tdir-grp h3 i { width: 22px; height: 6px; border-radius: 3px; }
+:root.pp .s-tdir-grp { --ci: var(--c); } :root.pp .s-tdir-grp h3 { gap: 9px; font-size: 13px; font-weight: 700; letter-spacing: .14em; color: var(--c); } :root.pp .s-tdir-grp h3 i { width: 22px; height: 6px; border-radius: 3px; }
 :root.pp[data-theme$='-light'] .s-tdir-grp h3 { color: color-mix(in srgb, var(--c) 90%, #000); } :root.pp:not([data-theme$='-light']) .s-tdir-grp h3 { color: color-mix(in srgb, var(--c) 68%, #fff); }
 :root.pp .s-tdir-grp ul { gap: 0 20px; margin-top: 4px; }
 :root.pp body.s-arcade .sx-tdir .s-tdir-grp a { min-height: 56px; margin: 0; padding: 7px 0; border: 0; border-radius: 0; background: none; box-shadow: none; } :root.pp .s-tdir-grp li + li a { border-top: 2px dashed var(--dash) !important; }
-:root.pp .s-tdir-grp b { font-size: 16.5px; font-weight: 700; } :root.pp .sx-tdir .s-tdir-grp b + span { margin-top: 0; font-size: 14px; line-height: 1.3; color: var(--color-muted); } :root.pp .sx-tdir .s-tdir-grp a:hover b { color: var(--em); }
+:root.pp .s-tdir-grp b { font-size: 16.5px; font-weight: 700; } :root.pp .sx-tdir .s-tdir-grp b + span { margin-top: 0; font-size: 14px; line-height: 1.3; color: var(--color-muted); } :root.pp .sx-tdir .s-tdir-grp a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } :root.pp .s-tdir-grp b .pp-tag { margin-inline-start: 6px; vertical-align: 1px; } :root.pp .sx-tdir .s-tdir-grp a b + span { font-size: 14px; }
 @media (max-width: 899px) { :root.pp .s-tdir-grp li:nth-child(2) a { border-top: 0 !important; } }
 @media (max-width: 479px) { :root.pp .s-tdir-grp ul { grid-template-columns: minmax(0, 1fr); } :root.pp .s-tdir-grp li:nth-child(2) a { border-top: 2px dashed var(--dash) !important; } }
 @media (min-width: 900px) { :root.pp body.s-arcade .s-tdir-all { padding: 30px 36px 12px; columns: 4 200px; column-gap: 34px; } }
@@ -281,43 +357,42 @@
 
 /* The closing band on a computer: a long line a little smaller, its sheet as wide as the page's other sheets, and lower when it leads nowhere else. */
 @media (min-width: 900px) {
-    :root.pp :is(.sr-guides, .sr-pricing) .pp-close h2 { font-size: 5.28cqw; }
     :root.pp .pp-close:not(.lnf-close) .s-explore { margin-inline: calc(var(--pp-pad) - 14px); }
-    :root.pp .pp-close:not(.lnf-close, :has(.s-explore)) .pp-shore { height: calc(100cqw * 660 / 1440); overflow: hidden; }
-    :root.pp .pp-close:not(.lnf-close, :has(.s-explore)) .pp-tear-dark { top: calc(100cqw * 660 / 1440 - 65px); }
+    :root.pp .pp-close:not(.lnf-close, :has(.s-explore)) .pp-shore { height: calc(100cqw * 700 / 1440); overflow: hidden; }
+    :root.pp .pp-close:not(.lnf-close, :has(.s-explore)) .pp-tear-dark { top: calc(100cqw * 700 / 1440 - 65px); }
 }
 /* The closing band on a narrow screen: its line in as many rows as it takes, the button always under it. (The home page's own line is placed by hand.) */
 @media (max-width: 899px) {
     :root.pp .pp-close:not(.lnf-close) > .s-close-in { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); }
     :root.pp .pp-close:not(.lnf-close) .pp-shore { grid-area: 1 / 1 / 3 / 2; }
     :root.pp .pp-close:not(.lnf-close) h2 { position: relative; top: auto; grid-area: 1 / 1; padding-top: 78px; font-size: clamp(38px, 11.4cqw, 76px); text-wrap: balance; }
-    :root.pp .pp-close:not(.lnf-close) .s-close-act { position: relative; top: auto; grid-area: 2 / 1; align-self: start; padding-block: 26px 130px; }
+    :root.pp .pp-close:not(.lnf-close) .s-close-act { position: relative; top: auto; grid-area: 2 / 1; align-self: start; min-width: 0; max-width: 100%; padding: 26px 16px 130px; box-sizing: border-box; }
     :root.pp .pp-close:not(.lnf-close) .s-explore { grid-area: 3 / 1; }
 }
+@media (min-width: 360px) and (max-width: 419px) { :root.pp body .pp-close .btn-primary.btn-lg { gap: 10px; padding-inline: 22px 20px; font-size: 18px; } } /* "Try the first lesson in the app" on one line, inside the screen */
 
-/* A low band of the night with one line and its button, side by side on a computer (a comparison's end). */
-:root.pp .pp-band { --primary: #fff6e0; --primary-ink: #3a2b28; position: relative; margin-top: 80px; padding: 112px 0 104px; background: linear-gradient(90deg, rgb(14 18 48 / .72), rgb(14 18 48 / .58) 56%, rgb(14 18 48 / .2) 84%), image-set(url('/icons/home/evening.avif') type('image/avif'), url('/icons/home/evening.webp') type('image/webp')) 50% 8% / max(100%, 1440px) auto #141a40; }
-:root.pp body.s-arcade main .pp-band h2 { font-size: clamp(38px, 3.62vw, 52px); color: #fff6e0; text-shadow: 0 0 30px rgb(12 16 56 / .9), 0 2px 8px rgb(12 16 56 / .7); }
-:root.pp .pp-band .s-lede { max-width: 60ch; margin-top: 8px; font-size: 17px; color: #f8f1e3; text-shadow: 0 0 10px rgb(10 14 40 / .95), 0 1px 4px rgb(10 14 40 / .9); }
-:root.pp body.s-arcade .pp-band .btn-primary.btn-lg { height: 68px; min-height: 0; padding: 0 30px 0 34px; border-radius: 34px; background: #fff6e0; color: #3a2b28; font-size: 20px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); }
 /* A list with check marks, on paper or beside it. */
-:root.pp .s-ticks svg { color: var(--c3); } :root.pp .pp-sheet .s-ticks li { gap: 11px; font-size: 17px; line-height: 1.45; color: var(--ink); }
+:root.pp .s-ticks svg { color: var(--c3); stroke-width: 3; } :root.pp .pp-sheet .s-ticks li { gap: 11px; font-size: 17px; line-height: 1.45; color: var(--ink); }
 
 /* A page that ends without words has the village's shore over its foot (components/site/footer prints it; left out where the page has a night
    ending of its own). */
 :root.pp .pp-quiet { position: relative; height: 250px; margin-top: 90px; overflow: hidden; background: #141a40; }
 :root.pp .pp-quiet .pp-shore img { position: absolute; left: 50%; bottom: -172px; width: max(100%, 1100px); max-width: none; aspect-ratio: auto; transform: translateX(-50%); }
-:root.pp main:has(> :is(.pp-close, .pp-end, .pp-band):last-child, > :is(.pp-close, .pp-end, .pp-band) + script:last-child) ~ .pp-quiet { display: none; }
-@media (max-width: 899px) { :root.pp .pp-end { padding: 104px 0 100px; } :root.pp .pp-quiet { height: 200px; margin-top: 64px; } }
+:root.pp main:has(> :is(.pp-close, .pp-end):last-child, > :is(.pp-close, .pp-end) + script:last-child) ~ .pp-quiet { display: none; }
+@media (max-width: 899px) { :root.pp .pp-end { margin-top: 76px; padding: 78px 0 170px; } :root.pp .pp-quiet { height: 200px; margin-top: 64px; } }
 
 @media (prefers-reduced-motion: reduce) { :root.pp body.s-arcade :is(.btn-primary, .sx-band-btn), :root.pp .pp-end .sx-band-btn { transition: none; } :root.pp body.s-arcade .btn-primary:hover, :root.pp .pp-end .sx-band-btn:hover { transform: none; } }
-/* On paper from a printer: the words, without the paintings. */
 /* On a phone a closing's words stand on the stars themselves: a little more night under them. */
-@media (max-width: 899px) { :root.pp .pp-close:not(.lnf-close) .pp-shore { position: relative; } :root.pp .pp-close:not(.lnf-close) .pp-shore::after, :root.pp .pp-end .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(14 18 48 / .58), rgb(14 18 48 / .58) 58%, rgb(14 18 48 / 0)); } }
+@media (max-width: 899px) { :root.pp .pp-close:not(.lnf-close) .pp-shore { position: relative; } :root.pp .pp-close:not(.lnf-close) .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(14 18 48 / .58), rgb(14 18 48 / .58) 58%, rgb(14 18 48 / 0)); } }
 /* Words on a painting hold without their shadows (4.5:1, large ones 3:1), so the night is deeper behind the last words, and across a phone's top. */
 @media (min-width: 900px) { :root.pp .pp-close:not(.lnf-close) .pp-shore { position: relative; } :root.pp .pp-close:not(.lnf-close) .pp-shore::after { content: ''; position: absolute; inset: 0; background: radial-gradient(54% 36% at 50% 19%, rgb(10 14 52 / .6), rgb(10 14 52 / .54) 55%, rgb(10 14 52 / 0)); } }
-@media (max-width: 899px) { :root.pp .pp-sky::after { background: linear-gradient(90deg, rgb(10 14 52 / .7), rgb(10 14 52 / .58)); } }
-@media (max-width: 767px) { :root.pp[data-theme$='-light'] .pp-sky.pp-sky-strip::after { display: block; background: linear-gradient(rgb(250 244 230 / .3), rgb(250 244 230 / .82) 84px); } }
+/* On paper from a printer: the words, without the paintings. */
 @media print { :root.pp :is(.pp-sky, .pp-shore, .pp-tear, .pp-quiet, .fly-pitch) { display: none !important; } :root.pp body, :root.pp .pp-sheet { background: none; } }
-/* An upright tablet's top is taller than its painting at its own size. */
-@media (min-width: 768px) and (max-width: 899px) { :root.pp .s-aud-hero .pp-sky > i:first-child { background-position: 50% 0; background-size: cover; } }
+
+/* A card's own choice of a few outside the tools (a chord's Equal or Pure, a warm-up's voice): the same joined switch as a tool's. */
+:root.pp main:not(:has(.s-tool)) :has(> [data-segment]) { gap: 4px; padding: 2px; border-radius: 26px; background: var(--tan); } :root.pp.pp main [data-segment] { min-height: 44px; border-radius: 22px; color: var(--ink); } :root.pp.pp main [data-segment]:not([aria-pressed='true']) { background: none; }
+:root.pp.pp main [data-segment][aria-pressed='true'] { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); color: var(--ink); }
+/* A source's mark never leaves its word for the next line. */
+:root.pp main:is(.pc, .cp-vibrato) .s-cite a::before { content: '\2060['; } :root.pp main:is(.pc, .cp-vibrato) .s-cite { white-space: nowrap; }
+/* The line under a table's head runs on over its empty corner. */
+:root.pp .pp-table thead td { border-bottom: 1.5px solid var(--ink); }

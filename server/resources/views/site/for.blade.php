@@ -25,7 +25,7 @@
     <x-site.header :app-url="$links['app']" />
     <main>
         <section class="s-featurehead pp-top" aria-labelledby="page-h">
-            <x-site.sky flip />
+            <x-site.sky hour="golden" at="--z:1.1;--mx:23%;--my:58%;--mw:44%;--mh:44%;--ma:.84" />
             <div class="s-wrap">
             <div @class(['s-split', 's-solo' => empty($page['pic'])])>
                 <div>
@@ -72,7 +72,11 @@
                         @endif
                     </div>
                 </div>
-                @if (! empty($page['shot']) && \App\Support\Site\HelpGuide::shot($page['shot']) !== null)
+                @php($lesson1 = $page['slug'] === 'beginners' ? \App\Support\Site\FirstLesson::read() : null)
+                @if ($lesson1 !== null)
+                    {{-- The first thing they'd do, as the app's home has it: lesson 1 and its unit's path (the pass of 2026-12-25; a screen of the app before). --}}
+                    <x-site.lesson-card :lesson="$lesson1" />
+                @elseif (! empty($page['shot']) && \App\Support\Site\HelpGuide::shot($page['shot']) !== null)
                     <div class="s-heroshot pp-sheet pp-sheet-white"><x-site.appshot :id="$page['shot']" :alt="$page['shot_alt'] ?? ''" /></div>
                 @elseif (str_starts_with((string) ($page['pic'] ?? ''), 'icon:'))
                     <div class="s-iconhero pp-sheet pp-sheet-white" aria-hidden="true">
@@ -122,8 +126,8 @@
 
         {{-- The section with a drawing: the page's spotlight, on the ink band. --}}
         @foreach ($page['rows'] as $section)
-            <section class="s-ink pp-scene" aria-labelledby="row-{{ $loop->iteration }}">
-                <x-site.sky hour="golden" />
+            <section class="s-ink pp-scene pp-scene-dusk" aria-labelledby="row-{{ $loop->iteration }}">
+                <x-site.sky hour="dusk" />
                 <i class="pp-tear pp-tear-up" aria-hidden="true"></i>
                 <div class="s-wrap s-split">
                     <div>
@@ -188,10 +192,10 @@
                     <h2 id="guides-h" class="pp-t">{{ __('pages.guides.eyebrow') }}</h2>
                     <a href="/guides" class="s-arrow">{{ __('pages.guides.all') }} <x-site.icon name="arrow" size="16" /></a>
                 </div>
-                <div class="pp-sheet pp-sheet-white pp-cells" style="--cols: {{ min(3, count((array) $page['guides'])) }}"><ul class="s-cards">
+                <div class="pp-sheet pp-cells s-read" style="--cols: {{ min(3, count((array) $page['guides'])) }}"><ul class="s-cards">
                     @foreach ((array) $page['guides'] as $guideSlug)
                         @php($guideDoc = app(\App\Support\Legal\LegalText::class)->read($guideSlug, folder: 'guides'))
-                        <li><a href="/guides/{{ $guideSlug }}" class="s-card"><b>{{ $guideDoc['title'] }}</b><span>{{ $guideDoc['description'] }}</span></a></li>
+                        <li><a href="/guides/{{ $guideSlug }}" class="s-card"><b>{{ $guideDoc['title'] }}</b><span>{{ $guideDoc['description'] }}</span><x-site.icon name="arrow" size="18" /></a></li>
                     @endforeach
                 </ul></div>
             </section>
@@ -227,7 +231,7 @@
                     <a href="/pricing" class="btn-primary btn-lg">{{ __('pages.site.see_plus') }} <x-site.icon name="arrow" size="18" /></a>
                     <a href="{{ $links['start'] }}" class="btn-secondary btn-lg">{{ __('pages.site.start') }}</a>
                 @else
-                    <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.start') }} <x-site.icon name="arrow" size="18" /></a>
+                    <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.start') }} <small class="s-close-cue">{{ __('landing.paths.app') }}</small> <x-site.icon name="arrow" size="18" /></a>
                 @endif
             </div>
             <p>{{ $page['end']['body'] ?? __('pages.site.final_body') }}</p>

@@ -14,7 +14,7 @@
          the comparisons as numbered rows under an ink rule, each "Stackapella and" its app, the one line, a round arrow. --}}
     <main class="cmp sr-compare">
         <section class="s-featurehead cmp-head sr-cmp-head pp-top" aria-labelledby="page-h">
-            <x-site.sky />
+            <x-site.sky flip at="--dy:208;--my:38%;--mh:36%;--ma:.8" />
             <div class="s-wrap cmp-top">
             <div>
                 <p class="s-eyebrow">{{ __('site.compare.index.eyebrow') }}</p>
@@ -41,6 +41,7 @@
             </ol>
             <p class="cmp-note">{{ $common['names'] }}</p>
         </section>
+        @include('site.x._dark-band', ['title' => $common['titles']['try'], 'line' => $common['try_body'], 'button' => [__('pages.site.start'), $links['start']], 'id' => 'try-h'])
     </main>
     <x-site.footer />
 @endsection

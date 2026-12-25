@@ -97,14 +97,14 @@
                                 <script type="application/json" data-capture-words>@json($nd['card'])</script>
                                 <div class="s-capture-card" data-capture-card>
                                     <div class="s-capture-still" aria-hidden="true">
-                                        <svg viewBox="0 0 152 152" width="152" height="152"><circle cx="76" cy="76" r="69" fill="none" stroke="var(--color-raised)" stroke-width="8" /></svg>
+                                        <span class="s-capture-ring"><svg viewBox="0 0 152 152" width="152" height="152"><circle cx="76" cy="76" r="69" fill="none" stroke="var(--color-raised)" stroke-width="8" /></svg><x-site.icon name="mic" size="44" /></span>
                                         <p class="s-capture-still-h">{{ $nd['card']['listening'] }}</p>
                                         <p class="s-capture-still-sub">{{ $nd['card']['listeningSub'] }}</p>
                                     </div>
                                 </div>
                                 <p class="s-cb-say s-capture-say" role="status" data-capture-say></p>
-                                <p class="s-note-private"><x-site.icon name="device" size="16" /><span>{{ $nd['private'] }}</span></p>
                             </div>
+                            <x-slot:note><x-site.icon name="lock" size="18" /><span>{{ $nd['private'] }}</span></x-slot:note>
                         </x-site.demo>
                     @elseif ($demo['kind'] === 'chords')
                         @php($cb = (array) \Illuminate\Support\Facades\Lang::get('pages.site.chord_builder'))

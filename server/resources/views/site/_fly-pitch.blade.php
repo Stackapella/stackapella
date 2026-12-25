@@ -2,9 +2,11 @@
      while the game isn't open to everyone, and then this prints nothing. A painting of the game's own land torn across the page,
      with one paper slip on it (under it on a narrow screen). The first line of Twinkle flies over it, seen as the game is, from
      behind the plane (js/public/fly-pitch.js, once it's nearly in view). Its size is held from the start, so nothing moves.
-     `pitchHome` for the home page, whose words are larger. --}}
+     `pitchHome` for the home page, whose words are larger. Its `form` is one of three (FlyPitch::FORMS): the band, the band turned round, or a
+     paper ticket: the page's own sheet with the words, and the flight beside them as a postcard; `pictureFirst` puts the postcard at the left. --}}
 @if ($card !== null)
-<aside @class(['fly-pitch', 'fly-pitch-home' => $pitchHome ?? false]) aria-labelledby="fly-pitch-h" data-fly-pitch="{{ $card['family'] }}">
+@php($ticket = $card['form'] === 'ticket')
+<aside @class(['fly-pitch', 'fly-pitch-home' => $pitchHome ?? false, 'fly-pitch-turned' => $card['form'] === 'mirror', 'fly-pitch-ticket pp-sheet' => $ticket, 'fly-pitch-first' => $ticket && ($pictureFirst ?? false)]) aria-labelledby="fly-pitch-h" data-fly-pitch="{{ $card['family'] }}">
     <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url((string) config('app.web_path'), '/css/fly-pitch.css') }}">
     <div class="fly-pitch-pic" data-fly-pitch-pic>
         <picture>
@@ -18,7 +20,7 @@
         <button type="button" class="fly-pitch-pause" data-fly-pitch-pause aria-label="{{ __('site.fly_pitch.pause') }}" hidden><x-site.icon name="pause" size="16" /></button>
     </div>
     <div class="fly-pitch-hold">
-        <div class="fly-pitch-slip pp-sheet pp-day" data-fly-pitch-slip>
+        <div @class(['fly-pitch-slip', 'pp-sheet pp-day' => ! $ticket]) data-fly-pitch-slip>
             <p class="fly-pitch-name"><b>{{ __('site.fly_pitch.name') }}</b> <span>{{ __('site.fly_pitch.kind') }}</span></p>
             <h2 id="fly-pitch-h">{{ $card['title'] }}</h2>
             <p class="fly-pitch-line"><span>{{ __('site.fly_pitch.higher') }}</span> <span>{{ __('site.fly_pitch.lower') }}</span></p>

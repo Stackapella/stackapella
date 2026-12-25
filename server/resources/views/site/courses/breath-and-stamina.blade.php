@@ -16,8 +16,8 @@
 @php($units = \App\Support\Pages\BreathAndStaminaPage::units($page, $outline))
 @php($mapMeta = \App\Support\Pages\BreathAndStaminaPage::mapMeta($page, $outline))
 <main class="pc cp cp-br">
-    <section class="cp-br-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="cp-br-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-br-hero-grid">

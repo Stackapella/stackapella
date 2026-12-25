@@ -1,6 +1,6 @@
 // A song in lanes (js/public/lanes.js): its pages of bars, and each part's notes as blocks. The song below is the server's too
 // (tests/Unit/Pages/SongLanesTest.php): the first page both of them write has these same numbers.
-import { laneBlocks, laneHtml, lanePages, syllable } from '/js/public/lanes.js';
+import { besideNotes, laneBlocks, laneHtml, lanePages, syllable, stripHtml } from '/js/public/lanes.js';
 import { assert, test } from './harness.js';
 
 const song = {
@@ -43,4 +43,21 @@ test('lanes: the markup hides every page but the one shown, and a word is never 
     assert(laneHtml(part, page, 0).includes('data-system="0" hidden') && !laneHtml(part, page, 0, true).includes('hidden'), laneHtml(part, page, 0));
     assert(laneHtml(part, page, 0).includes('&lt;b&gt;&amp;'), laneHtml(part, page, 0));
     assert(syllable(' lent-') === 'lent' && syllable(undefined) === '', 'hyphens off');
+});
+
+test('lanes: a whole song in one moving lane has every note where it is sung, and a word longer than its note beside it', () => {
+    const notes = [{ beat: 0, length: 2, pitch: 60, lyric: 'A-' }, { beat: 2, length: 0.5, pitch: 67, lyric: 'bide' }, { beat: 7.5, length: 0.5, pitch: 60, lyric: '<i>' }];
+    const html = stripHtml({ key: 'a', notes }, 8);
+    assert(html.startsWith('<i data-beat="0" data-length="2" style="--x:0%;--w:25%;--y:1">A</i>'), html);
+    assert(html.includes('--x:25%;--w:6.25%;--y:0"><b>bide</b></i>'), html);
+    assert(html.includes('--x:93.75%;--w:6.25%;--y:1"><b class="ln-over">&lt;i&gt;</b></i>'), html);
+    assert(stripHtml({ key: 'a', notes }, 8, 76).includes('--y:0">bide</i>'), 'inside it where a beat is wider');
+    assert(stripHtml(null, 8) === '', 'no part, no notes');
+});
+
+test("lanes: on a phone a word longer than its note stands beside it, or is left off where it would run into the next; never cut", () => {
+    // The server's test has the same blocks and the same answers (SongLanesTest).
+    const blocks = [[0, 14.29, 1, 'A'], [14.29, 28.57, 0.44, 'maz'], [42.86, 7.14, 0.25, 'ing'], [50, 7.14, 0.44, ''], [57.14, 7.14, 0.5, 'pipes'], [64.28, 7.14, 0.5, 'pipes'], [71.42, 7.14, 0, 'pipes'], [78.56, 7.14, 1, 'A']];
+    const said = besideNotes(blocks.map(([x, w, y, word]) => ({ beat: 0, length: 1, x, w, y, word })));
+    assert(near(said, ['', '', 'ln-r2', '', 'ln-over ln-r4', 'ln-r4', 'ln-off ln-r4', '']), JSON.stringify(said));
 });

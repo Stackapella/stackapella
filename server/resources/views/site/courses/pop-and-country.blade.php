@@ -17,8 +17,8 @@
 @php($chosen = \App\Support\Pages\PopAndCountryPage::CHOSEN)
 @php($demo = $page['demo'])
 <main class="pc cp cp-pop" data-po>
-    <section class="cp-pop-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="cp-pop-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="s-wrap cp-pop-hero-grid">
             <div class="cp-pop-hero-copy">
                 <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />

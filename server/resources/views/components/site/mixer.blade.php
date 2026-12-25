@@ -6,8 +6,11 @@
      switched on at first (A cappella's stack starts with the bass alone); the rest start off. `foot`, a
      named slot, is the card's last row (the landing's facts; a song page's Learn and Share). `picked` false starts
      with no part yours (a song page: nothing looks picked until it is). A part's `line`, when given, is its row's small
-     line (a song page's "Melody"), with its `rangeLine` after it ("· B3 to E5", one unbroken piece), else its role. --}}
-@props(['song', 'id' => 'mixer', 'studio' => false, 'on' => null, 'picked' => true])
+     line (a song page's "Melody"), with its `rangeLine` after it ("· B3 to E5", one unbroken piece), else its role. `strip`,
+     when given (App\Support\Pages\LineLanes::strip), draws each voice as a lane with the words on its notes, about two bars at a time, moving
+     under the red line as it plays (css/paper-kit.css, .s-ch-lane; the script only says how far it is, --p); `beat` is how many
+     pixels wide a beat is there at its narrowest, for which words go inside their notes. --}}
+@props(['song', 'id' => 'mixer', 'studio' => false, 'on' => null, 'picked' => true, 'strip' => [], 'beat' => 38.0])
 <div {{ $attributes->class(['s-mixer', 's-mixer-studio' => $studio]) }} id="{{ $id }}" data-player role="group" aria-labelledby="{{ $id }}-title">
     <script type="application/json" data-song>@json($song)</script>
     <div class="s-mix-head">
@@ -44,7 +47,11 @@
                         <small>{{ __('pages.landing.hero.roles.'.$part['key']) }}</small>
                     @endif
                 </span>
-                <span class="s-ch-wave" aria-hidden="true">{{ \App\Support\Site\Drawings::roll($part['notes'], $part['range'], (float) $song['beats']) }}</span>
+                @if (($strip[$part['key']] ?? []) !== [])
+                    <span class="s-ch-wave s-ch-lane" data-beat-wide="{{ $beat }}" style="--beats: {{ (float) $song['beats'] }}; --song: {{ (float) ($song['whole'] ?? false ? $song['songBeats'] : $song['beats']) }}" aria-hidden="true" translate="no"><span class="ln-page s-ch-strip">@foreach ($strip[$part['key']] as $note)<i data-beat="{{ $note['beat'] }}" data-length="{{ $note['length'] }}" style="--x:{{ $note['x'] }}%;--w:{{ $note['w'] }}%;--y:{{ $note['y'] }}">@if (\App\Support\Pages\LineLanes::fits($note['word'], $note['length'], $beat)){{ $note['word'] }}@else<b @if ($note['y'] >= 0.5) class="ln-over" @endif>{{ $note['word'] }}</b>@endif</i>@endforeach</span></span>
+                @else
+                    <span class="s-ch-wave" aria-hidden="true">{{ \App\Support\Site\Drawings::roll($part['notes'], $part['range'], (float) $song['beats']) }}</span>
+                @endif
                 @if ($studio)
                     {{-- The studio's controls (the Studio feature page): solo, level and pan, read by js/public/mixer.js. --}}
                     <span class="s-ch-studio">

@@ -1566,7 +1566,7 @@ return [
             'you' => 'Your voice',
             'you_chip' => '30 seconds',
             // No eyebrow ("Every part" would echo the heading); AI is named by the hero and the lanes' AI chips.
-            'two' => ['kick' => '', 'title_before' => 'One voice in.', 'title_em' => 'Every part out.', 'body' => 'Soprano, alto, tenor and bass, from one 30-second take.'],
+            'two' => ['kick' => '', 'title_before' => 'One voice in.', 'title_em' => 'Every part out.', 'body' => 'Soprano, alto, tenor and bass, from one 30-second take.', 'later' => 'A few minutes later'],
         ],
         'hum' => 'Hum your own tune',
         'start_note' => 'In your browser. You choose when it records, and your voice stays private to you.',
@@ -2814,6 +2814,8 @@ return [
         // Welcome back (part_welcome_back; ai-marketing's words): a return on a later day to a part opened before.
         'back' => 'Welcome back: carry on with :song, :part.',
         'start' => 'Learn this part in the app',
+        // Its last word, over the lit village (Hillel's designer, 2026-12-25).
+        'end_title' => 'Sing it and watch each note light up.',
         // The player panel's foot (the app's Sing slows a phrase, loops it and records: locales/en.json sing.ladder, studio.loop).
         'foot' => 'Slow it down, loop a phrase and record yourself in the app.',
         // The Plus line under the player once the part has played through (tracks_plus on; ai-marketing, 2026-11-28).
@@ -2849,7 +2851,7 @@ return [
         // The hero's chips, every part with this one filled (Hillel's redesign, 2026-11-10).
         'switch' => 'Switch part',
         'other_range' => ':low to :high',
-        'melody_tag' => 'Tune',
+        'melody_tag' => 'Melody',
         // On the tile of the part this page is.
         'yours' => 'your part',
         'song_page' => 'All about :song',
@@ -3914,6 +3916,8 @@ return [
                     ],
                 ],
                 'related' => ['Need one pure note to tune to? Try the tuning forks', 'tuning-forks'],
+                // The drawing beside the questions (site/tools/_drone-picture): the held note's two halves.
+                'picture' => ['out' => 'Out of tune', 'in' => 'In tune'],
                 'try_link' => 'Sing Amazing Grace, free',
                 'try_to' => '/?song=amazing-grace',
                 // The free lesson the tool leads to once it has a result (page.js, in the tool's bar): a course's first lesson, which a
@@ -14061,6 +14065,33 @@ return [
     ],
     // The courses' public lesson pages (docs/seo-lesson-pages-plan.md; site/lesson.blade.php). Each page's title and
     // description are marketing's, in lang/en/lessons.php; these are the page's own words.
+    // The short night a page ends in (site/_ending): its line in the two rows it's shown in, by tool or by kind of page.
+    'ends' => [
+        'tuner' => 'One steady note, / right in the middle.',
+        'metronome' => 'Steady time, / and your voice on it.',
+        'vocal-range-test' => 'Light and easy, / no straining.',
+        'pitch-pipe' => 'Everyone has the note. / Now come in together.',
+        'tuning-forks' => 'Strike it, hear it, / sing it back.',
+        'drone' => 'The wobble stops / and the chord locks.',
+        'chord-transposer' => 'The right key, / and every word in place.',
+        'four-part-harmony' => 'Leave one part out / and sing it yourself.',
+        'pitch-matching' => 'Hear it, hold it, / sing it back.',
+        'note-frequency-chart' => 'Every note has a number. / Now sing one.',
+        'tap-tempo' => 'Tap along, / then sing along.',
+        'mic-test' => 'Mic working? / Now sing.',
+        'vocal-key-finder' => 'The song moves / to fit your voice.',
+        'just-intonation-tuner' => 'Tune to the chord, / not the piano.',
+        'audio-latency-test' => 'Know your delay. / Then sing in time.',
+        'interval-ear-training' => 'Hear the gap, / then sing it.',
+        'chord-ear-training' => 'Major or minor? / Put your own note in it.',
+        'warmups' => 'Warmed up? / Now sing a song.',
+        'reference' => 'Now hear it / in your own voice.',
+        'voices' => 'Found your voice? / Now sing its part.',
+        'sea-shanties-and-work-songs' => 'Lead the call. / Stack a crew.',
+        'whistling' => 'One clear note, / then a tune.',
+        'your-choir' => 'Sing it once. / Hear it in four parts.',
+    ],
+    'ends_line' => 'Free, in your browser. No account needed to start.',
     'lessons' => [
         // The beginner course's name on its unit pages (never "the free course": every course is free).
         'free' => 'The beginner course',
@@ -14086,6 +14117,10 @@ return [
         'previous' => 'Previous',
         'next' => 'Next',
         'course' => 'The course',
+        // What a lesson's page ends with; a lesson with a thought of its own has it by its address.
+        'end' => 'You\'ve read it. Now sing it.',
+        'end_line' => 'Free, in the app',
+        'ends' => ['smaller-waves' => 'Think smaller, not tighter.'],
         'every' => 'Every lesson, to read',
         'across' => 'Learn it in lessons',
         'hear' => 'Hear it',

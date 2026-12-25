@@ -30,9 +30,9 @@
     @include('site.tools._brand-row', ['onTool' => true, 'toolName' => (string) $page['name'], 'toolSlug' => (string) $page['slug'], 'trail' => \App\Support\Site\SitePages::hubLive() ? [[__('pages.nav.tools'), '/tools'], [(string) $page['name']]] : null])
     <main>
 
-        {{-- The valley in the morning behind the trail and the key, and behind the tool's own sheet on a wide screen (css/paper-tool.css). --}}
+        {{-- The sun going down over the lake behind the trail and the key, and behind the tool's own sheet on a wide screen (css/paper-tool.css). --}}
         <section class="s-tool-sky pp-top" aria-label="{{ $page['name'] }}">
-            <x-site.sky flip />
+            <x-site.sky hour="lake" at="--dy:30;--ma:0" />
             <div class="s-wrap">
             <div class="s-tool" data-tool="{{ $page['slug'] }}" data-src="{{ $page['module'] }}" data-mount="{{ $page['mount'] }}" data-denied="{{ $mic['why_denied'] }}" data-no-mic="{{ $mic['why_no_mic'] }}" data-unsupported="{{ $mic['why_unsupported'] }}">
                 <script type="application/json" data-tool-words>@json($cardWords)</script>
@@ -99,12 +99,12 @@
         <div class="s-wrap s-sec2 s-tool-guides">
         @foreach ((array) ($page['guide'] ?? []) as $section)
             <section class="s-tool-guide" aria-labelledby="guide-{{ $loop->iteration }}">
-                <h2 id="guide-{{ $loop->iteration }}">{{ $red((string) $section['heading']) }}</h2>
+                <h2 id="guide-{{ $loop->iteration }}">{{ $red((string) $section['heading'], true) }}</h2>
                 @foreach ((array) $section['body'] as $paragraph)
                     <p>{{ $paragraph }}</p>
                 @endforeach
                 @if (! empty($section['table']))
-                    <div class="s-tool-table pp-sheet pp-sheet-white pp-table"><table>
+                    <div class="s-tool-table pp-sheet pp-table"><table>
                         <thead><tr>@foreach ((array) $section['table']['head'] as $cell)<th scope="col">{{ $cell }}</th>@endforeach</tr></thead>
                         <tbody>@foreach ((array) $section['table']['rows'] as $row)<tr>@foreach ((array) $row as $cell)@if ($loop->first)<th scope="row">@if (isset($section['table']['links'][$loop->parent->index]))<a href="{{ $section['table']['links'][$loop->parent->index] }}" class="s-lk">{{ $cell }}</a>@else{{ $cell }}@endif</th>@else<td>{{ $cell }}</td>@endif @endforeach</tr>@endforeach</tbody>
                     </table></div>
@@ -132,7 +132,11 @@
 
         @if (! empty($page['faq']))
             <section class="s-wrap s-sec s-tool-faq" aria-labelledby="faq-h">
-                <h2 id="faq-h" class="pp-t">{{ $ix['faq'] }}</h2>
+                <div class="s-tool-faq-side">
+                    <h2 id="faq-h" class="pp-t">{{ $ix['faq'] }}</h2>
+                    {{-- What two or three of the questions are about, drawn: only the drone's page has one. --}}
+                    @includeIf('site.tools._'.$page['slug'].'-picture')
+                </div>
                 <div class="s-faq s-faq-round">
                     @foreach ((array) $page['faq'] as [$question, $answer])
                         <details>
@@ -148,7 +152,8 @@
         @if (\App\Support\Site\SitePages::hubLive())
             @include('site.tools._directory')
         @endif
+        @include('site._ending', ['end' => (string) ($page['tool'] ?? $page['slug']), 'button' => [$page['try_link'], $try]])
     </main>
-    <x-site.footer />
+    <x-site.footer :correct="false" />
     <script type="module" src="/js/public/tools/page.js"></script>
 @endsection

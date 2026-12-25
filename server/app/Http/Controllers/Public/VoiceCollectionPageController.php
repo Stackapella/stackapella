@@ -52,7 +52,7 @@ final class VoiceCollectionPageController extends Controller
             'rows' => $rows,
             'scale' => ['low' => SongPage::note($low), 'high' => SongPage::note($high)],
             'canonical' => Hosts::publicUrl().VoiceCollections::path($voice),
-            'try' => $template === null ? null : Landing::line($template, null, $key),
+            'try' => $template === null ? null : Landing::tryLine($template, $key),
         ], 200, SongPagesController::edgeHeaders());
     }
 }

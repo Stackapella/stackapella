@@ -629,8 +629,6 @@ body { margin: 0; background: var(--ground); }
 /* The library: each song a lane of glass, its tune's opening as the app's gems in its colour (no words, no photo: the
    page's own look, Hillel 2026-11-20), leaning back a little as the stage's lanes do; a lane lights at its edge to say
    it's the way in. */
-.yc-library { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; perspective: 1400px; perspective-origin: 50% 0; }
-.yc-library li { transform-origin: 50% 100%; transform: rotateX(5deg); }
 .yc-song { position: relative; display: grid; grid-template-columns: minmax(150px, 260px) minmax(0, 1fr); align-items: center; gap: 24px; height: clamp(76px, 10svh, 104px); padding: 0 28px; overflow: hidden; container-type: size;
     background: linear-gradient(180deg, color-mix(in srgb, var(--c) 18%, transparent), color-mix(in srgb, var(--c) 7%, transparent));
     border-block: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
@@ -686,7 +684,7 @@ body { margin: 0; background: var(--ground); }
     .yc-facts-panel { transform: perspective(1600px) rotateY(-3deg); }
     .yc-faq { transform: perspective(1600px) rotateY(-2deg); }
 }
-@media (prefers-reduced-motion: reduce) { .yc-floor i { transition: none; } .yc-facts-panel, .yc-faq, .yc-library li { transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { .yc-floor i { transition: none; } .yc-facts-panel, .yc-faq { transform: none !important; } }
 
 /* The site's own foot (components/site/footer.blade.php), in this page's dress, as the home page wears it. */
 .yc-foot-wrap { position: relative; padding: 56px var(--pad) calc(env(safe-area-inset-bottom) + 28px); border-top: 1px solid var(--edge); background: var(--ground); font-size: 15px; line-height: 1.45; }

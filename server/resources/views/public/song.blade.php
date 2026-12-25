@@ -54,11 +54,11 @@
         @if ($first !== null)
             <script type="application/json" data-learn-parts data-first="{{ $first['key'] }}">@json(collect($cards)->mapWithKeys(fn (array $card): array => [$card['key'] => ['name' => mb_strtolower($card['name']), 'href' => $learn[$card['key']]]]))</script>
         @endif
-        {{-- The top: where you are, the song, its facts as chips and its lead, then on a sheet the part you sing (the tune's until
-             you pick), Learn it, Share, and Check my range; beside them on a wide screen (under them on a phone), the whole
-             song to play, a lane a part. --}}
+        {{-- The top: where you are, the song, its facts as chips and its lead, then the whole song to play, a lane a part
+             (beside them on a wide screen), then on a sheet the part you sing (the tune's until you pick), Learn it, Share, and
+             Check my range (under the lead on a wide screen). --}}
         <section class="pp-top sg-top" aria-labelledby="page-h">
-            <x-site.sky hour="morning" />
+            <x-site.sky hour="golden" flip at="--fx:10%;--z:1.25;--mx:24%;--my:50%;--mw:44%;--mh:34%;--ma:.82" />
             {{-- With its player, the two columns are one player (js/public/mixer.js): the part picked at left, the score's
                  card at right (Hillel's design, 2026-11-16). --}}
             <div class="s-wrap sg-hero" @if ($line !== null) id="song-mixer" data-player role="group" aria-labelledby="song-mixer-title" @endif>
@@ -66,20 +66,20 @@
                     <x-site.crumbs :trail="[[__('pages.song.eyebrow'), '/songs'], ...($home !== null ? [[$home['name'], $home['path']]] : []), [$song['title'], null, true]]" :ld="true" />
                     <h1 id="page-h" @class(['sg-long' => mb_strlen($song['title']) > 24]) translate="no">{{ \App\Support\Site\Title::last($song['title']) }}</h1>
                     <ul class="sg-chips">
-                        <li class="sg-free">{{ __(($song['account'] ?? false) ? 'pages.song.free_account' : 'pages.song.free') }}</li>
-                        <li>{{ ($score['voicing'] ?? null) !== null ? __('pages.song.score.voicing.'.$score['voicing'], ['count' => count($song['parts'])]) : __('pages.songs.parts', ['count' => count($song['parts'])]) }}</li>
+                        <li class="pp-pill pp-pill-gold">{{ __(($song['account'] ?? false) ? 'pages.song.free_account' : 'pages.song.free') }}</li>
+                        <li class="pp-pill">{{ ($score['voicing'] ?? null) !== null ? __('pages.song.score.voicing.'.$score['voicing'], ['count' => count($song['parts'])]) : __('pages.songs.parts', ['count' => count($song['parts'])]) }}</li>
                         @if (\Illuminate\Support\Facades\Lang::has('pages.song.difficulty.'.$song['difficulty']))
-                            <li>{{ __('pages.song.difficulty.'.$song['difficulty']) }}</li>
+                            <li class="pp-pill">{{ __('pages.song.difficulty.'.$song['difficulty']) }}</li>
                         @endif
                         {{-- The kinds of song it is live in its story's At a glance; a song without a story keeps them here. --}}
                         @if ($story === null)
                             @foreach ($song['genre'] as $genre)
-                                <li>{{ \App\Support\Languages\SongWords::genre($genre) }}</li>
+                                <li class="pp-pill">{{ \App\Support\Languages\SongWords::genre($genre) }}</li>
                             @endforeach
                         @endif
                         {{-- How long it is: its bars and its time, where the page plays it. --}}
                         @if ($line !== null)
-                            <li>{{ $score['bars'] !== null ? __('pages.song.score.bars_length', ['count' => $score['bars'], 'length' => $score['length']]) : $score['length'] }}</li>
+                            <li class="pp-pill">{{ $score['bars'] !== null ? __('pages.song.score.bars_length', ['count' => $score['bars'], 'length' => $score['length']]) : $score['length'] }}</li>
                         @endif
                     </ul>
                     {{-- The facts first, then the lead (Hillel's design, 2026-11-16). --}}
@@ -87,24 +87,6 @@
                     <p class="s-lede">{{ $story !== null && $story['lead'] !== '' && $song['slug'] === $song['pageSlug'] ? $story['lead'] : $song['description'] }}</p>
                     {{-- Its versions, where the UK sings it another way (site._song-versions): small, under the lead. --}}
                     @include('site._song-versions', ['versions' => $song['versions'] ?? [], 'song' => $song['pageSlug']])
-                    @if ($line !== null)
-                        {{-- Your part: the tune's until you choose (it shows chosen, and is: the player sings it forward and
-                             Learn names it). One radio a part, read by the player as its picks. --}}
-                        <div class="pp-sheet sg-pick">
-                            <p class="pp-eb" id="song-pick-h">{{ __('pages.song.score.pick') }}</p>
-                            <div class="sg-seg" role="radiogroup" aria-labelledby="song-pick-h">
-                                @foreach ($line['parts'] as $part)
-                                    @php($mine = $part['key'] === $line['you'])
-                                    <button type="button" role="radio" class="s-v{{ $part['color'] }}" aria-checked="{{ $mine ? 'true' : 'false' }}" tabindex="{{ $mine ? '0' : '-1' }}" data-pick="{{ $part['key'] }}" aria-label="{{ $mine ? __('pages.landing.hero.your_part', ['part' => $part['name']]) : __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label="{{ __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label-you="{{ __('pages.landing.hero.your_part', ['part' => $part['name']]) }}">{{ $part['name'] }}</button>
-                                @endforeach
-                            </div>
-                            @include('public._song-actions')
-                        </div>
-                    @else
-                        <div class="pp-sheet sg-pick">
-                            @include('public._song-actions')
-                        </div>
-                    @endif
                 </div>
                 @if ($line !== null)
                     <div class="sg-try">
@@ -116,6 +98,24 @@
                         <h2 class="pp-t">{{ __('pages.song.listen') }}</h2>
                         <p>{{ __('pages.song.listen_note') }}</p>
                         <audio controls preload="none" src="{{ $song['previewUrl'] }}" type="{{ $song['previewType'] }}"></audio>
+                    </div>
+                @endif
+                @if ($line !== null)
+                    {{-- Your part: the tune's until you choose (it shows chosen, and is: the player sings it forward and
+                         Learn names it). One radio a part, read by the player as its picks. --}}
+                    <div class="pp-sheet sg-pick">
+                        <p class="pp-eb" id="song-pick-h">{{ __('pages.song.score.pick') }}</p>
+                        <div class="sg-seg" role="radiogroup" aria-labelledby="song-pick-h">
+                            @foreach ($line['parts'] as $part)
+                                @php($mine = $part['key'] === $line['you'])
+                                <button type="button" role="radio" class="s-v{{ $part['color'] }}" aria-checked="{{ $mine ? 'true' : 'false' }}" tabindex="{{ $mine ? '0' : '-1' }}" data-pick="{{ $part['key'] }}" aria-label="{{ $mine ? __('pages.landing.hero.your_part', ['part' => $part['name']]) : __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label="{{ __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label-you="{{ __('pages.landing.hero.your_part', ['part' => $part['name']]) }}">{{ $part['name'] }}</button>
+                            @endforeach
+                        </div>
+                        @include('public._song-actions')
+                    </div>
+                @else
+                    <div class="pp-sheet sg-pick">
+                        @include('public._song-actions')
                     </div>
                 @endif
             </div>
@@ -258,28 +258,29 @@
                 @if (($chordsUrl ?? null) !== null)
                     <p class="s-chords-link"><a href="{{ $chordsUrl }}" class="pp-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
                 @endif
-                <p><a href="/songs" class="btn-secondary">{{ __('pages.songs.headline') }}</a></p>
+                <p><a href="/songs" class="pp-lk"><x-site.arrow-end :text="__('pages.songs.headline')" spaced /></a></p>
                 </div>
             </section>
         @endif
 
-        {{-- The page's own last word. --}}
-        <section class="s-wrap" aria-labelledby="end-h">
-            <div class="pp-sheet pp-sheet-lilac sg-end">
-                <div>
-                    <h2 id="end-h" class="pp-t">{{ \App\Support\Site\Title::red(__('pages.song.end_title', ['title' => $song['title']])) }}</h2>
-                    <p>{{ __('pages.song.end_free') }}</p>
-                </div>
-                {{-- The hero's Learn again, following the pick (js/public/song-page.js). --}}
-                @if ($first !== null)
-                    <a href="{{ $learn[$first['key']] }}" class="btn-primary btn-lg" data-learn data-label="{{ __('pages.song.learn_part', ['part' => ':part']) }}"><span data-learn-label>{{ __('pages.song.learn_part', ['part' => mb_strtolower($first['name'])]) }}</span> <x-site.icon name="arrow" size="18" /></a>
-                @else
-                    <a href="{{ $song['startUrl'] }}" class="btn-primary btn-lg">{{ __('pages.song.start') }} <x-site.icon name="arrow" size="18" /></a>
-                @endif
-            </div>
-        </section>
+        {{-- Suggest a correction, above the night the page ends in (the foot leaves it out). --}}
+        @php($correction = \App\Support\Site\Correction::here())
+        @if ($correction !== null)
+            <div class="s-wrap s-fix-wrap"><x-site.correction :type="$correction['type']" :title="$correction['title']" /></div>
+        @endif
+
+        {{-- The page's own last word: the question it opens with, and the hero's Learn again, following the pick (js/public/song-page.js). --}}
+        @if ($first !== null)
+            @php($ask = __('pages.song.score.pick'))
+            @include('site.x._dark-band', ['form' => 'row', 'id' => 'end-h', 'title' => $ask, 'gold' => str_ends_with($ask, ' do you sing?') ? 'do you sing?' : \App\Support\Site\Title::tail($ask), 'line' => __('pages.song.start_note'), 'button' => [
+                new \Illuminate\Support\HtmlString('<span data-learn-label>'.e(__('pages.song.learn_part', ['part' => mb_strtolower($first['name'])])).'</span>'), $learn[$first['key']],
+                new \Illuminate\Support\HtmlString('data-learn data-label="'.e(__('pages.song.learn_part', ['part' => ':part'])).'"'),
+            ]])
+        @else
+            @include('site.x._dark-band', ['form' => 'row', 'id' => 'end-h', 'title' => __('pages.song.end_title', ['title' => $song['title']]), 'line' => __('pages.song.start_note'), 'button' => [__('pages.song.start'), $song['startUrl']]])
+        @endif
     </main>
-    <x-site.footer />
+    <x-site.footer :correct="false" />
 @endsection
 
 @section('scripts')
@@ -289,6 +290,9 @@
         <script type="module" src="/js/public/mixer.js"></script>
     @endif
     <script type="module" src="/js/public/song-page.js"></script>
+    @if ($story !== null)
+        <script type="module" src="/js/public/guide-toc.js"></script>
+    @endif
     @if (($choirTeaser ?? false) && ($choirLive ?? null) === null)
         <script type="module" src="/js/public/choir-teaser.js"></script>
     @endif

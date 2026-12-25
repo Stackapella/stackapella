@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Pages;
 
+use App\Support\Site\Title;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
 
@@ -160,6 +161,23 @@ final class SongCollections
         'sea-shanties' => ['folk-songs'],
         'rounds' => ['folk-songs'],
     ];
+
+    /**
+     * The line a page of songs ends on: the first sentence of its lead (its `last` on a voice's page), and the phrase of it in gold: "Learn your
+     * part of a hymn", "before Sunday or rehearsal."
+     *
+     * @return array{string, string}
+     */
+    public static function ending(string $lead, bool $last = false): array
+    {
+        $sentences = preg_split('/(?<=[.!?])\s+/u', trim($lead), -1, PREG_SPLIT_NO_EMPTY) ?: [$lead];
+        $line = $last ? $sentences[array_key_last($sentences)] : $sentences[0];
+        // Its last thought: where it says when or how, else after a comma, else its second half.
+        $gold = preg_match('/^.+?\s((?:then sing|before|in close|and the|antes del?|en armonía|y luego|y de)\b.+)$/u', $line, $found) === 1 ? $found[1]
+            : (preg_match('/^.+?,\s(\S.*)$/u', $line, $found) === 1 && $last ? $found[1] : Title::tail($line));
+
+        return [$line, $gold];
+    }
 
     /**
      * A collection's "More to sing:" links (SEE_ALSO), each a page now, with its name as its trail says it.

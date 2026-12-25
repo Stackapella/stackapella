@@ -28,8 +28,8 @@
     @section('lesson-pages-inline', '1')
 @endif
 <main class="pc cp-wh" data-wh>
-    <section class="s-wrap cp-wh-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="s-wrap cp-wh-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="cp-wh-hero-copy">
             <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />
             <p class="cp-wh-pills">
@@ -340,5 +340,7 @@
             </ol>
         </details>
     </section>
+    @include('site.courses._before-close')
+    @include('site._ending', ['end' => 'whistling', 'correct' => false, 'button' => [$open ? __('pages.site.course_try') : __('pages.site.course_start'), $open ? $courseStart : $links['start']]])
     <script type="module" src="/js/public/whistling.js"></script>
 </main>

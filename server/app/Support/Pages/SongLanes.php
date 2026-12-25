@@ -44,6 +44,84 @@ final class SongLanes
         return ['last' => $per, 'parts' => array_map(static fn (array $notes): array => $notes === [] ? [] : self::blocks($notes, $to), $parts)];
     }
 
+    /** A phone's lane, in pixels: where each word stands is worked out for it (js/public/lanes.js has the same number). */
+    private const float PHONE = 290.0;
+
+    /**
+     * Where each word of a page's blocks stands, a class for each: '' on its note; else beside it where the lane is narrow, under it or
+     * (`ln-over`) over it, or `ln-off`, left off, where it would run into the notes or words next to it. `ln-r1` to `ln-r5` say how wide a
+     * lane gives it its room on the note after all (css/paper-kit.css). A word is never cut. The script says the same (js/public/lanes.js,
+     * besideNotes).
+     *
+     * @param  list<array{beat: float, length: float, x: float, w: float, y: float, word: string}>  $blocks
+     * @return list<string>
+     */
+    public static function beside(array $blocks): array
+    {
+        $boxes = array_map(static fn (array $b): array => ['from' => $b['x'] / 100 * self::PHONE, 'to' => ($b['x'] + $b['w']) / 100 * self::PHONE - 3, 'top' => 5 + $b['y'] * 20], $blocks);
+        $placed = [];
+        $classes = [];
+        foreach ($blocks as $i => $b) {
+            $letters = mb_strlen($b['word']);
+            $need = $letters > 0 && $b['w'] > 0 ? ($letters * 8 + 5) / ($b['w'] / 100) : 0;
+            if ($need <= 270) {
+                $classes[] = '';
+
+                continue;
+            }
+            $room = match (true) {
+                $need <= 330 => 'ln-r1',
+                $need <= 440 => 'ln-r2',
+                $need <= 560 => 'ln-r3',
+                $need <= 700 => 'ln-r4',
+                $need <= 900 => 'ln-r5',
+                default => 'ln-r0',
+            };
+            $middle = ($boxes[$i]['from'] + $boxes[$i]['to']) / 2;
+            [$from, $to] = [$middle - $letters * 3.5, $middle + $letters * 3.5];
+            $class = "ln-off {$room}";
+            foreach ($b['y'] >= 0.5 ? [true, false] : [false, true] as $over) {
+                $at = $boxes[$i]['top'] + ($over ? -15 : 31);
+                if ($at < 0 || $at + 14 > 60 || $from < -6 || $to > self::PHONE + 6) {
+                    continue;
+                }
+                foreach ($boxes as $j => $box) {
+                    if ($j !== $i && min($to, $box['to']) - max($from, $box['from']) > 3 && min($at + 14, $box['top'] + 30) - max($at, $box['top']) > 3) {
+                        continue 2;
+                    }
+                }
+                foreach ($placed as $p) {
+                    if (min($to, $p['to']) - max($from, $p['from']) > -3 && min($at, $p['at']) + 14 - max($at, $p['at']) > 2) {
+                        continue 2;
+                    }
+                }
+                $placed[] = ['from' => $from, 'to' => $to, 'at' => $at];
+                $class = $over ? "ln-over {$room}" : $room;
+                break;
+            }
+            $classes[] = $class;
+        }
+
+        return $classes;
+    }
+
+    /**
+     * The same blocks for a longer stretch, up to `$to` beats, as a player draws its whole line (components/site/mixer).
+     *
+     * @param  array<string, mixed>  $song  SongScore::notes()
+     * @return array<string, list<array{beat: float, length: float, x: float, w: float, y: float, word: string}>>
+     */
+    public static function until(array $song, float $to): array
+    {
+        $parts = [];
+        foreach (array_filter((array) ($song['parts'] ?? []), 'is_array') as $part) {
+            $notes = array_values(array_filter((array) (((array) ($part['guide'] ?? []))['notes'] ?? []), static fn (mixed $note): bool => is_array($note) && is_numeric($note['pitch'] ?? null)));
+            $parts[(string) ($part['key'] ?? '')] = $notes === [] ? [] : self::blocks($notes, $to);
+        }
+
+        return $parts;
+    }
+
     /**
      * @param  non-empty-list<array<string, mixed>>  $notes
      * @return list<array{beat: float, length: float, x: float, w: float, y: float, word: string}>

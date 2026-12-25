@@ -33,7 +33,7 @@
     <x-site.header />
     <main>
         <section class="pp-top sb-top" aria-labelledby="page-h">
-            <x-site.sky hour="morning" />
+            <x-site.sky hour="morning" at="--dy:294;--fx:100%;--z:1.16;--mx:24%;--my:62%;--mw:42%;--mh:40%;--ma:.8" />
             <div class="s-wrap sb-hero">
                 <div class="sb-words">
                     <x-site.crumbs :trail="[[__('site.song_part.songs'), '/songs'], [__($words.'.crumb')]]" />
@@ -47,7 +47,7 @@
                      (x-site.mixer), this voice's part lit. --}}
                 @if ($try !== null)
                     <div class="sb-try">
-                        <x-site.mixer :song="$try" id="try-mixer" class="pp-sheet pp-sheet-white"><span class="pp-eb sb-try-k">{{ __('pages.songs.try') }}</span><x-slot:foot>{{ __('pages.songs.try_note') }}</x-slot:foot></x-site.mixer>
+                        <x-site.mixer :song="$try['song']" :strip="$try['strip']" :beat="$try['dense'] ? 64.0 : 38.0" :data-dense="$try['dense']" id="try-mixer" class="pp-sheet pp-sheet-white"><span class="pp-eb sb-try-k">{{ __('pages.songs.try') }}</span><x-slot:foot>{{ __('pages.songs.try_note') }}</x-slot:foot></x-site.mixer>
                     </div>
                 @endif
             </div>
@@ -90,9 +90,12 @@
         </section>
 
         {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
-        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('songs')])
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('songs', form: 'mirror')])
         @include('site.tools._about', ['tie' => __('site.carols.tie'), 'tryLink' => __($shared.'.try_link'), 'try' => \App\Support\Http\Hosts::app('/?ref=songs'), 'links' => ['app' => \App\Support\Http\Hosts::app('/')]])
         @include('site.tools._directory', ['directory' => \App\Support\Site\SitePages::directory()])
+        {{-- The page's own invitation: its last words again, and back up to the parts. --}}
+        @php($end = \App\Support\Pages\SongCollections::ending(__($words.'.lead'), last: true))
+        @include('site.x._dark-band', ['form' => 'row', 'id' => 'end-h', 'title' => $end[0], 'gold' => $end[1], 'button' => [__($shared.'.pick'), '#parts']])
     </main>
     <x-site.footer />
 @endsection

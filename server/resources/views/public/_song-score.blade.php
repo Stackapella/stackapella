@@ -34,7 +34,7 @@
             {{-- Its name: hear this part alone, again for all of them (the mixer's own hear-alone). --}}
             <div @class(['ln-lane', 's-v'.$part['color'], 's-is-you' => $part['key'] === $line['you']]) data-voice="{{ $part['key'] }}" data-name="{{ mb_strtolower($part['name']) }}">
                 <button type="button" class="ln-name" data-hear-alone aria-pressed="false" aria-label="{{ __('pages.landing.hero.hear_only', ['part' => $part['name']]) }}" data-label="{{ __('pages.landing.hero.hear_only', ['part' => $part['name']]) }}" data-label-back="{{ __('pages.landing.hero.hear_all_back') }}"><span class="ln-disc" aria-hidden="true">{{ mb_substr($part['name'], 0, 1) }}</span><span class="ln-who">{{ $part['name'] }}</span></button>
-                <span class="ln-notes" data-staff="{{ $part['key'] }}" aria-hidden="true"><span class="ln-page" data-system="0">@foreach ($lanes['parts'][$part['key']] ?? [] as $note)<i data-beat="{{ $note['beat'] }}" data-length="{{ $note['length'] }}" style="--x:{{ $note['x'] }}%;--w:{{ $note['w'] }}%;--y:{{ $note['y'] }}">{{ $note['word'] }}</i> @endforeach</span></span>
+                <span class="ln-notes" data-staff="{{ $part['key'] }}" aria-hidden="true"><span class="ln-page" data-system="0">@php($beside = \App\Support\Pages\SongLanes::beside($lanes['parts'][$part['key']] ?? []))@foreach ($lanes['parts'][$part['key']] ?? [] as $note)<i data-beat="{{ $note['beat'] }}" data-length="{{ $note['length'] }}" style="--x:{{ $note['x'] }}%;--w:{{ $note['w'] }}%;--y:{{ $note['y'] }}">@if ($beside[$loop->index] !== '')<b class="{{ $beside[$loop->index] }}">{{ $note['word'] }}</b>@else{{ $note['word'] }}@endif</i> @endforeach</span></span>
             </div>
         @endforeach
     </div>

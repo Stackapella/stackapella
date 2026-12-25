@@ -36,20 +36,20 @@ final class ToolDirectoryTest extends TestCase
         }
     }
 
-    public function test_the_directory_lists_only_the_other_live_tools_once_each(): void
+    public function test_the_directory_lists_every_live_tool_once_the_page_itself_in_its_place(): void
     {
         foreach (SitePages::TOOLS as $tool) {
             $directory = SitePages::directory($tool);
             $listed = array_merge(...array_map(static fn (array $group): array => array_column($group['tools'], 'slug'), $directory['groups']));
             $featured = $directory['featured']['slug'] ?? null;
 
-            $this->assertNotContains($tool, $listed, "{$tool}: not itself");
+            $this->assertContains($tool, $listed, "{$tool}: itself too, marked \"You are here\" (the pass of 2026-12-25)");
             $this->assertSame($listed, array_values(array_unique($listed)), "{$tool}: each once");
             if ($featured !== null) {
                 $this->assertNotContains($featured, $listed, "{$tool}: the featured one isn't listed again");
                 $this->assertSame(SitePages::tool($tool)['related'][1], $featured, "{$tool}: the featured one is its related tool");
             }
-            $this->assertEqualsCanonicalizing(array_values(array_diff(SitePages::TOOLS, [$tool])), [...$listed, ...($featured !== null ? [$featured] : [])], "{$tool}: every other live tool");
+            $this->assertEqualsCanonicalizing(SitePages::TOOLS, [...$listed, ...($featured !== null ? [$featured] : [])], "{$tool}: every live tool");
             $this->assertSame(count(SitePages::TOOLS), $directory['count']);
             // The groups keep their order and none is empty.
             $keys = array_column($directory['groups'], 'key');

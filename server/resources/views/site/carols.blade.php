@@ -17,10 +17,11 @@
 
 @section('paper', 'paper-songs')
 
+@if ($festive)
+    @section('sky', 'night')
+@endif
+
 @section('head')
-    @if ($festive)
-        <x-site.night-first />
-    @endif
     <meta name="description" content="{{ $description }}">
     <meta property="og:site_name" content="{{ __('meta.brand') }}">
     <meta property="og:title" content="{{ $title }}">
@@ -118,7 +119,7 @@
         @endif
 
         <section class="s-wrap sb-choirs" aria-labelledby="choirs-h">
-            <div class="pp-sheet pp-sheet-lilac sb-band">
+            <div class="pp-sheet sb-band">
                 <div>
                     <h2 id="choirs-h" class="pp-t">{{ __('site.carols.choirs_title') }} <em>{{ __('site.carols.choirs_title_em') }}</em></h2>
                     <p>{{ \App\Support\Site\Teams::text('site.carols.choirs_body') }}</p>
@@ -131,9 +132,12 @@
         </section>
 
         {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
-        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('songs')])
+        @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('songs', form: 'mirror')])
         @include('site.tools._about', ['tie' => __('site.carols.tie'), 'tryLink' => __('site.carols.try_link'), 'try' => \App\Support\Http\Hosts::app('/?ref=carols'), 'links' => ['app' => \App\Support\Http\Hosts::app('/')]])
         @include('site.tools._directory', ['directory' => \App\Support\Site\SitePages::directory()])
+        {{-- The page's own invitation: its opening line again, and back up to the songs. --}}
+        @php($end = \App\Support\Pages\SongCollections::ending(__('site.carols.lead')))
+        @include('site.x._dark-band', ['form' => 'row', 'id' => 'end-h', 'title' => $end[0], 'gold' => $end[1], 'button' => [__('site.carols.pick'), '#songbook']])
     </main>
     <x-site.footer :festive="$festive" />
 @endsection

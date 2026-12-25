@@ -66,13 +66,7 @@ def journey(f):
     f.go("/songs/amazing-grace", "document.querySelector('#song-mixer')?.hasAttribute('data-ready')")
     look_menu(f)
     f.go("/songs/amazing-grace", "document.querySelector('#song-mixer')?.hasAttribute('data-ready')")
-    # The part you sing comes first (the hero's left column): one stop, the arrows move the choice.
-    tab_to(f, "#song-mixer [data-pick]")
-    assert f.js("document.activeElement.getAttribute('aria-checked')") == "true", "focus lands on the part that's chosen"
-    f.press("ArrowDown")
-    assert f.js("document.activeElement.dataset.pick") == "alto" and f.js("document.activeElement.getAttribute('aria-checked')") == "true", "the arrows choose the next part"
-    assert "alto" in f.js("document.querySelector('[data-learn] [data-learn-label]').textContent").lower(), "Learn follows the pick"
-    # Then the card: Play, each staff's letter (a part alone), the bars, the full score and the downloads.
+    # The card comes first, as a phone shows it (2026-12-25): Play, each staff's letter (a part alone), the bars, the full score and the downloads.
     tab_to(f, "#song-mixer [data-play]")
     tab_to(f, "#song-mixer [data-voice=soprano] [data-hear-alone]")
     f.press("Enter")
@@ -80,6 +74,12 @@ def journey(f):
     f.press("Enter")
     assert f.js("document.activeElement.getAttribute('aria-pressed')") == "false", "and Enter again brings every part back"
     tab_to(f, "#song-mixer [data-score-file=pdf]")
+    # Then the part you sing: one stop, the arrows move the choice.
+    tab_to(f, "#song-mixer [data-pick]")
+    assert f.js("document.activeElement.getAttribute('aria-checked')") == "true", "focus lands on the part that's chosen"
+    f.press("ArrowDown")
+    assert f.js("document.activeElement.dataset.pick") == "alto" and f.js("document.activeElement.getAttribute('aria-checked')") == "true", "the arrows choose the next part"
+    assert "alto" in f.js("document.querySelector('[data-learn] [data-learn-label]').textContent").lower(), "Learn follows the pick"
     # The song's sources are named as sources, never a bare number.
     assert f.js("[...document.querySelectorAll('.s-cite a')].every((a) => /\\S/.test(a.getAttribute('aria-label') ?? ''))"), "a citation without a name"
     f.shot("song")

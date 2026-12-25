@@ -79,7 +79,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seco
  * micNote, micDenied, micMissing, micUnsupported, score (":hit of :total notes lit"), open, unavailable, view, viewLane, viewSheet.
  * `listen` stands in for the mic (the flows). Returns the lane's handle.
  */
-export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', words = {}, listen = null, fit = null, sungApp = '' } = {}) {
+export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', words = {}, listen = null, fit = null, names = {}, sungApp = '' } = {}) {
     el.dataset.ui = 'part-player';
     // One panel (Hillel's part page redesign, 2026-11-10: "it makes better use of space"): a header row first, so focus
     // goes in the order it's seen (Play and the time at the left, the modes at the right, the real voice's choice beside
@@ -146,7 +146,7 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         },
     };
     // In lanes the box shows the lanes, or while you sing, the app's own moving lane with your voice on it.
-    const lanes = mountPartLanes($('part-lanes'), { lane, part, words, bars: $('part-bars'), seen });
+    const lanes = mountPartLanes($('part-lanes'), { lane, part, names, words, bars: $('part-bars'), seen });
     const canvas = $('part-lane').querySelector('canvas');
     let shownView = 'lane';
     let mode = 'part';

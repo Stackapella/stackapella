@@ -88,18 +88,22 @@ final class SongPicturesTest extends TestCase
     public function test_each_card_on_a_collection_page_leads_with_its_picture(): void
     {
         $html = (string) $this->get('/songs/hymns')->assertOk()->getContent();
+        $whole = 0;
         foreach (app(SongCollections::class)->songs('hymns') as $card) {
             $picture = $card['picture'];
             if ($picture === null) {
                 continue;
             }
-            $this->assertStringContainsString('src="'.$picture['src'].'"', $html, $card['slug']);
+            // The strip's own small file where its painting has one (SongPaintings), else the picture, in its sizes.
+            $shown = $picture['cut'] ?? $picture;
+            $whole += $picture['cut'] === null ? 1 : 0;
+            $this->assertStringContainsString('src="'.$shown['src'].'"', $html, $card['slug']);
             $this->assertStringContainsString('alt="'.e($picture['alt']).'"', $html, $card['slug']);
-            $this->assertStringContainsString('width="'.$picture['width'].'" height="'.$picture['height'].'"', $html, $card['slug']);
+            $this->assertStringContainsString('width="'.$shown['width'].'" height="'.$shown['height'].'"', $html, $card['slug']);
         }
         $this->assertStringContainsString('class="sb-pic s-fpic', $html);
         $this->assertStringContainsString('loading="lazy" decoding="async"', $html);
-        $this->assertStringContainsString('sizes="(min-width: 1200px) 370px', $html);
+        $this->assertSame($whole, substr_count($html, 'sizes="(min-width: 1200px) 370px'));
         // Its 480 and 960 px sizes only.
         $this->assertStringNotContainsString(' 1440w', $html);
     }

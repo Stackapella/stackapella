@@ -23,8 +23,8 @@
 @php($tryUrl = $open ? $courseStart : $links['start'])
 @php($tryLabel = $open ? __('pages.site.course_try') : __('pages.site.course_start'))
 <main class="pc cp-cl" data-cl>
-    <section class="s-wrap cp-cl-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="s-wrap cp-cl-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="cp-cl-hero-copy">
             <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />
             <p class="cp-cl-pills">

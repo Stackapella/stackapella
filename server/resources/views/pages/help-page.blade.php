@@ -4,7 +4,7 @@
      previous and next pages. On a phone the contents fold. --}}
 @extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['title'])])
 
-{{-- Painted (Hillel, 2026-12-24; css/paper-help.css): a strip of sky over a page to read, its sections ruled with dashes, its pictures on white paper. --}}
+{{-- Painted (Hillel, 2026-12-24; css/paper-help.css): a strip of the morning valley over a page to read, its sections ruled with dashes, its pictures on white paper. --}}
 @section('paper', 'paper-help')
 {{-- Calm: people read here (the arcade-versus-calm rule). --}}
 @section('calm', true)
@@ -16,7 +16,7 @@
 @section('content')
     @include('pages._header')
     <main class="pp-top pp-read">
-        <x-site.sky hour="strip" />
+        <x-site.sky at="--dy:240" />
         <div class="s-wrap s-guide sr-doc">
         <header class="s-guide-head">
             <x-site.crumbs :trail="[[__('pages.help.eyebrow'), '/help'], [$title]]" :ld="true" />
@@ -110,6 +110,8 @@
             </div>
         </div>
         </div>
+        {{-- Every page of the guide ends with the way in (the pass of 2026-12-25). --}}
+        @include('site.x._dark-band', ['title' => __('pages.help.end.title'), 'line' => __('pages.help.end.line'), 'button' => [__('pages.nav.open_app'), \App\Support\Http\Hosts::app('/')], 'id' => 'end-h'])
     </main>
     @include('pages._footer')
     <script type="module" src="/js/public/help-search.js"></script>

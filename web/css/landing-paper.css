@@ -163,7 +163,7 @@
 :root:not([data-skin='game']) .lnf .lnf-slabs .lnf-slab:last-child { padding-inline-end: 0; }
 :root:not([data-skin='game']) .lnf .lnf-slabs .lnf-slab:hover { translate: none; }
 :root:not([data-skin='game']) .lnf-slab:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-:root:not([data-skin='game']) .lnf .lnf-slabs .lnf-slab strong { grid-area: 1 / 1 / 3 / 2; align-self: center; font-size: 84px; font-weight: 800; line-height: .9; letter-spacing: -.02em; font-variant-numeric: oldstyle-nums; }
+:root:not([data-skin='game']) .lnf .lnf-slabs .lnf-slab strong { grid-area: 1 / 1 / 3 / 2; align-self: center; font-size: 84px; font-weight: 800; line-height: .9; letter-spacing: -.02em; font-variant-numeric: oldstyle-nums; color: var(--red); } /* the voices' colors are only for voices */
 :root:not([data-skin='game']) .lnf .lnf-slabs .lnf-slab b { grid-area: 1 / 2; align-self: end; margin: 0; max-width: 10.2em; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
 :root:not([data-skin='game']) .lnf .lnf-slabs .lnf-slab > span { grid-area: 2 / 2; align-self: start; margin-top: 6px; font-size: 15px; line-height: 1.45; text-wrap: balance; }
 :root:not([data-skin='game']) .lnf .lnf-slabs .lnf-slab > i { position: static; grid-area: 1 / 3; align-self: start; width: auto; height: auto; margin-top: 3px; background: none; }
@@ -185,7 +185,7 @@
 :root:not([data-skin='game']) .lnf-path:nth-child(2) picture { background: linear-gradient(#b49682, #a98d67, #867c5d); }
 :root:not([data-skin='game']) .lnf-path:nth-child(3) picture { background: linear-gradient(#766c55, #9d8277, #918d8c); }
 :root:not([data-skin='game']) .lnf-path picture img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
-:root:not([data-skin='game']) .lnf-path .lnf-who { padding: 18px 0 0; font-size: 12.5px; font-weight: 700; letter-spacing: .16em; }
+:root:not([data-skin='game']) .lnf .lnf-paths .lnf-path .lnf-who { padding: 18px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; color: var(--red); } :root:not([data-skin='game']) .lnf .lnf-path .lnf-who::before { display: none; }
 :root:not([data-skin='game']) .lnf .lnf-path b { margin-top: 6px; padding: 0; font: 800 30px/1.1 var(--title); }
 :root:not([data-skin='game']) .lnf-path span { padding: 6px 0 0; font-size: 17px; line-height: 1.5; }
 :root:not([data-skin='game']) .lnf .lnf-paths .lnf-path em { grid-column: 2; grid-row: 3; align-self: center; margin: 6px 0 0; padding: 0; font-size: 0; text-decoration: none; }
@@ -194,7 +194,8 @@
 /* ---------- how harmony clicks ---------- */
 :root:not([data-skin='game']) .lnf-steps { gap: 56px; padding: var(--sec) var(--pad) 0; }
 :root:not([data-skin='game']) .lnf-steps-h { gap: 14px; }
-:root:not([data-skin='game']) .lnf-steps-h .lnf-h2 { font-size: clamp(44px, 5.3vw, 76px); }
+:root:not([data-skin='game']) .lnf-steps-h .lnf-h2 { font-size: clamp(42px, 4.9vw, 70px); }
+:root:not([data-skin='game']) .lnf .lnf-steps-h .lnf-h2 em { display: block; } /* "then find yours." is one line, whole */
 :root:not([data-skin='game']) .lnf-moment { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 72px; }
 :root:not([data-skin='game']) .lnf .lnf-chord-card { gap: 0; padding: 34px 44px; transform: none; }
 :root:not([data-skin='game']) .lnf-chord-k { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; color: var(--c2); }
@@ -283,12 +284,12 @@
 /* ---------- choir directors, on lilac paper ---------- */
 :root:not([data-skin='game']) .lnf .lnf-tail .lnf-dirband { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px 72px; margin: var(--sec) var(--wide) 0; padding: clamp(32px, 4.2vw, 60px) clamp(24px, 5vw, 72px); }
 :root:not([data-skin='game']) .lnf-dirband .lnf-cap { gap: 0; }
-:root:not([data-skin='game']) .lnf-dirband .lnf-kick { color: color-mix(in srgb, var(--c4) 88%, var(--ink)); }
+:root:not([data-skin='game']) .lnf .lnf-dirband .lnf-kick { color: var(--red); }
 :root:not([data-skin='game']) .lnf-dirband .lnf-h2 { margin: 14px 0 0; font-size: clamp(42px, 5.3vw, 76px); }
-:root:not([data-skin='game']) .lnf-dirband .lnf-h2 em { color: color-mix(in srgb, var(--c4) 92%, var(--ink)); }
+:root:not([data-skin='game']) .lnf .lnf-dirband .lnf-h2 em { color: var(--em); }
 :root:not([data-skin='game']) .lnf-dirband .lnf-say { margin-top: 24px; max-width: 560px; font-size: 18px; line-height: 1.6; }
 :root:not([data-skin='game']) .lnf-dirband .lnf-go { gap: 16px 24px; margin-top: 30px; }
-:root:not([data-skin='game']) .lnf-from { font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--ink) 82%, var(--c4)); }
+:root:not([data-skin='game']) .lnf-from { font-size: 17px; font-weight: 600; color: var(--ink); }
 :root:not([data-skin='game']) .lnf .lnf-board { padding: 34px 34px 28px; transform: none; }
 :root:not([data-skin='game']) .lnf-board-h { margin: 0 0 14px; font-size: 30px; line-height: 1.1; }
 :root:not([data-skin='game']) .lnf-board-h b { font-weight: 800; }
@@ -336,17 +337,18 @@
 :root:not([data-skin='game']) .lnf-price small { margin-inline-start: 8px; font: 700 18px/1 Figtree, system-ui, sans-serif; color: var(--mute); }
 :root:not([data-skin='game']) .lnf-note { grid-area: note; margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
 :root:not([data-skin='game']) .lnf-plan ul { grid-area: list; align-self: center; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: 16px 36px; font-size: 17px; line-height: 1.4; }
+@media (min-width: 900px) { :root:not([data-skin='game']) .lnf .lnf-plan:not(.lnf-plus) ul { align-self: stretch; align-content: center; padding-inline-start: 44px; border-inline-start: 2px dashed var(--dash); } }
 :root:not([data-skin='game']) .lnf-plan:not(.lnf-plus) li { text-wrap: balance; }
 :root:not([data-skin='game']) .lnf-plan li { gap: 12px; }
 :root:not([data-skin='game']) .lnf-plan li svg { flex: none; width: 18px; height: 18px; margin-top: 3px; stroke-width: 3; color: var(--c3); }
 /* A gain is a bold line, what it is stands under it; the list reads down, then across. */
-:root:not([data-skin='game']) .lnf-plus ul { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 5), auto); grid-auto-flow: column; gap: 18px 44px; margin-top: 26px; padding-top: 26px; border-top: 1.5px dashed var(--line); font-size: 15px; line-height: 1.5; }
+:root:not([data-skin='game']) .lnf-plus ul { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 5), auto); grid-auto-flow: column; gap: 18px 44px; margin-top: 26px; padding-top: 26px; border-top: 2px dashed var(--dash); font-size: 15px; line-height: 1.5; }
 :root:not([data-skin='game']) .lnf-plus li > span { color: var(--mute); }
 :root:not([data-skin='game']) .lnf-plus li b { display: block; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--ink); }
 :root:not([data-skin='game']) .lnf .lnf-plan-go { grid-area: go; align-self: center; margin: 0; }
 :root:not([data-skin='game']) .lnf-star { position: absolute; right: 44px; top: -26px; width: 72px; height: 72px; transform: rotate(10deg); }
 :root:not([data-skin='game']) .lnf-star path { fill: #e9a93b; stroke: var(--paper-white); stroke-width: 1.3; stroke-linejoin: round; }
-:root:not([data-skin='game']) .lnf-compare { grid-area: go; align-self: end; display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 24px; border: 1.5px solid var(--ink); border-radius: 26px; background: none; font-size: 16px; font-weight: 700; }
+:root:not([data-skin='game']) .lnf-compare { grid-area: go; align-self: end; display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 24px; border: 1.5px solid var(--ink); border-radius: 26px; background: var(--card); box-shadow: 0 6px 16px rgb(58 43 40 / .16); font-size: 16px; font-weight: 700; }
 
 /* ---------- the questions ---------- */
 :root:not([data-skin='game']) .lnf .lnf-tail .lnf-asks { grid-template-columns: minmax(0, 1fr) minmax(0, 747px); align-items: start; gap: 24px 64px; padding: var(--sec) var(--pad) 0; }
@@ -354,7 +356,7 @@
 :root:not([data-skin='game']) .lnf-faq { gap: 0; border-top: 1.5px solid var(--edge); }
 :root:not([data-skin='game']) .lnf .lnf-faq details { border: 0; border-bottom: 1.5px solid var(--edge); border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root:not([data-skin='game']) .lnf-faq summary { min-height: 64px; padding: 0 4px; font-size: 20px; font-weight: 700; letter-spacing: 0; }
-:root:not([data-skin='game']) .lnf-faq summary svg { width: 20px; height: 20px; }
+:root:not([data-skin='game']) .lnf .lnf-faq summary > span { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--tan); color: var(--ink); } :root:not([data-skin='game']) .lnf-faq summary svg { width: 18px; height: 18px; }
 :root:not([data-skin='game']) .lnf-faq details p { max-width: 60ch; padding: 0 40px 20px 4px; font-size: 17px; line-height: 1.55; }
 
 /* ---------- the close: the starry night, the way on, and the site's foot under it ---------- */

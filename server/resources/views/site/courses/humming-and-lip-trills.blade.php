@@ -23,8 +23,8 @@
 @php($grace = $v['grace'])
 @php($reads = $v['reads'])
 <main class="pc cp cp-hum">
-    <section class="s-wrap cp-hum-hero pp-top" aria-labelledby="page-h">
-        <x-site.sky hour="golden" />
+    <section class="s-wrap cp-hum-hero pp-top pp-on-night" aria-labelledby="page-h">
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
         <div class="cp-hum-top">
             <div class="cp-hum-copy">
                 <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />

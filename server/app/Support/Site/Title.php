@@ -41,14 +41,14 @@ final class Title
     /**
      * The phrase a title ends in, for a page's own heading that names none: what follows its punctuation, as `red` takes it,
      * else the last half of its words, two of three ("Drone tones for *practicing in tune*", "Side *by side*").
-     * One word stays one color.
+     * One word stays one color. `$words` says how many it is where halves would part a phrase ("What happens *to your voice*").
      */
-    public static function tail(string $title): string
+    public static function tail(string $title, ?int $words = null): string
     {
         $phrase = self::parts($title, null)[1];
-        $words = preg_split('/\s+/u', trim($title), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $all = preg_split('/\s+/u', trim($title), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
-        return $phrase !== '' || count($words) < 2 ? $phrase : implode(' ', array_slice($words, count($words) === 3 ? -2 : -intdiv(count($words), 2)));
+        return $phrase !== '' || count($all) < 2 ? $phrase : implode(' ', array_slice($all, -($words ?? (count($all) === 3 ? 2 : intdiv(count($all), 2)))));
     }
 
     /**
@@ -61,6 +61,30 @@ final class Title
         [$before, $phrase] = self::parts($title, null);
 
         return [trim($before), $phrase];
+    }
+
+    /**
+     * How large a page's last line is, in hundredths of the band's width (css/paper.css, `.pp-close h2`, `--fs`): as large as its longer row
+     * allows, and never larger than the short ones are drawn ("Not sure where to begin?"). In any language, so a longer one is a little smaller,
+     * not a row more.
+     */
+    public static function fits(string ...$rows): float
+    {
+        return round(min(7.4, 179 / max(1, ...array_map(mb_strlen(...), $rows))), 2);
+    }
+
+    /** The same for a line given whole, in the two rows `red` and `tail` break it into. */
+    public static function closing(string $title): float
+    {
+        $end = self::tail($title);
+
+        return self::fits(trim(self::parts($title, $end)[0]), $end);
+    }
+
+    /** A line whose hyphenated words are never broken at their hyphen ("four-part", "sing-along"). */
+    public static function whole(string $text): HtmlString
+    {
+        return new HtmlString((string) preg_replace('/\p{L}+(?:-\p{L}+)+/u', '<span class="pp-nobr">$0</span>', e($text)));
     }
 
     /** @return array{string, string, string} */

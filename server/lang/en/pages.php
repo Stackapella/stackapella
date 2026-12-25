@@ -44,7 +44,6 @@ return [
         'range_row' => ':part, :low to :high',
         'more' => 'More songs to learn',
         'end_title' => 'Learn :title, part by part.',
-        'end_free' => 'Start with the part that fits your voice. It\'s free.',
         // Hillel's song page design (Danny Boy v2, "Responsive wrapping fixes"): the hero's actions, "Find your part" with
         // each part's one true tag, the words, and the story (App\Support\Pages\SongStories) with its contents and sources.
         'learn_part' => 'Learn the :part part',
@@ -380,6 +379,10 @@ return [
         'featured' => 'how-to-sing-harmony',
         'featured_kick' => 'Start here',
         'read' => 'Read the guide',
+        // What the list of guides ends with, and a guide that has an ending of its own (its words, its button), by guide.
+        'end' => 'Read the guide. Then sing the song.',
+        'end_start' => 'Start lesson one',
+        'ends' => ['what-is-harmony' => ['You can sing it.', 'Try it in Stackapella']],
         'groups' => [
             ['The basics', ['what-is-harmony', 'how-to-hear-harmony', 'what-is-a-cappella', 'how-to-sing-a-cappella', 'satb-explained', 'choir-voicings', 'what-is-a-descant', 'find-your-voice-type']],
             ['Learn your part', ['find-your-part', 'find-your-starting-note', 'hold-your-part', 'practise-a-choir-part', 'a-round-for-beginners', 'sing-harmony-with-yourself', 'free-satb-learning-tracks']],
@@ -497,7 +500,7 @@ return [
             'songs' => ['title' => 'Pick a part', 'em' => 'and start.', 'line' => 'Free, in your browser. Hear every song without an account.'],
             'courses' => ['title' => 'Not sure where to begin?', 'em' => 'Start with lesson 1.', 'line' => 'Try the first lesson of any course without an account.'],
             'tools' => ['title' => 'Tuned up?', 'em' => 'Now sing a part.', 'line' => 'Lesson 1 is free in your browser, with no account and nothing to install.'],
-            'pricing' => ['title' => 'Your first voice is the hardest.', 'em' => 'Let\'s find it together.', 'line' => 'Free, in your browser. No account needed to start.'],
+            'pricing' => ['title' => 'Free to learn.', 'em' => 'Plus to take it with you.', 'line' => 'Free, in your browser. No account needed to start.'],
         ],
         // The four hubs' hero (the design direction's "Hub hero"): the eyebrow with the page and its count, and the H1 on two
         // lines, its key phrase in colour (warm in calm, pink in game). Game words only where game says it its own way.
@@ -1188,6 +1191,8 @@ return [
         'browse' => 'Browse by topic',
         'stuck' => 'Still stuck?',
         'stuck_line' => 'Tell us what you tried: it sends the details we need, like your browser and your last timing check.',
+        // What every page of the guide ends with.
+        'end' => ['title' => 'Sing your first lesson.', 'line' => 'There\'s nothing to download, and you don\'t need an account to start.'],
         'stuck_body' => 'Tell us what you tried: it sends the details we need, like your browser and your last timing check. Or write to :email.',
         'path_lead' => 'New to Stackapella? These three take you from opening the app to your first stack.',
         'contents' => 'Contents',

@@ -19,6 +19,13 @@ final class FlyPitch
     /** The page families that carry it. Each is a count's name (fly_pitch_shown:<family>), and ref() is its link's. */
     public const FAMILIES = ['part', 'song', 'home', 'tool', 'course', 'guide', 'songs', 'reference', 'warmup', 'for'];
 
+    /**
+     * How each family shows it (the designer's second pass, 2026-12-25): the painting across the page (`band`), the same one turned round, from
+     * the sunset into the night (`mirror`), or a paper ticket with the flight as a postcard (`ticket`), where a band would stand right above the
+     * night the page ends in. A family not named has the ticket.
+     */
+    private const FORMS = ['home' => 'band', 'song' => 'band', 'songs' => 'band', 'part' => 'mirror', 'tool' => 'mirror'];
+
     /** The tools whose line is their own; any other tool says 'plane'. */
     private const TOOLS = [
         'vocal-range-test' => 'range', 'vocal-key-finder' => 'key',
@@ -40,11 +47,11 @@ final class FlyPitch
     /**
      * The card for a page of this family: its line and its link. `$key` picks the line where a family has more than one (a tool's or
      * a guide's slug, or a line's own name). `$to` is the game's address for the page's own song or part (FlySong::link and part),
-     * where it has one. Null while the game isn't open to everyone.
+     * where it has one; `$form` another of the three ways to show it. Null while the game isn't open to everyone.
      *
-     * @return array{family: string, title: string, url: string}|null
+     * @return array{family: string, form: string, title: string, url: string}|null
      */
-    public static function card(string $family, ?string $key = null, ?string $to = null): ?array
+    public static function card(string $family, ?string $key = null, ?string $to = null, ?string $form = null): ?array
     {
         if (! FlyPage::live()) {
             return null;
@@ -57,6 +64,7 @@ final class FlyPitch
 
         return [
             'family' => $family,
+            'form' => $form ?? self::FORMS[$family] ?? 'ticket',
             'title' => (string) __('site.fly_pitch.lines.'.$name),
             'url' => $to ?? FlyPage::game([], self::ref($family)),
         ];

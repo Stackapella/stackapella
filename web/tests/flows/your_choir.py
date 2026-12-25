@@ -110,6 +110,16 @@ def pictures(f):
     return f.js("Object.fromEntries([...document.querySelectorAll('[data-yc-stage] [data-s]')].map((s) => [s.dataset.s, [...s.querySelectorAll('.yc-mini .yc-song')].map((r) => [r.querySelector('b').firstChild.nextSibling?.textContent?.trim() ?? r.querySelector('b').textContent.trim(), r.querySelector('.yc-chip')?.textContent.trim() ?? '', r.querySelectorAll('.gem-note').length])]))")
 
 
+def picture(f, view):
+    """A scene's lanes without the demo's voices (components/site/lanes, voice-trail): the red voice line's words, its mark, and each AI lane's mark and notes."""
+    return f.js(f"(() => {{ const s = document.querySelector('[data-s={view}]'), t = (e) => e?.textContent.trim() ?? ''; const ai = [...s.querySelectorAll('.ln-lane')].filter((l) => !l.querySelector('.ln-trail')); return {{ voice: [...s.querySelectorAll('.ln-trail')].map((v) => v.querySelectorAll('i').length), you: t(s.querySelector('.ln-tag-full')), parts: ai.map((l) => [t(l.querySelector('.ln-tag')), l.querySelectorAll('.ln-page i').length]) }}; }})()")
+
+
+def drawn(f):
+    """What shows of the first drawing: the voice line and each part's lane, with their heights."""
+    return f.js("[...document.querySelectorAll('[data-s=four] .ln-trail, [data-s=four] .ln-lane')].map((l) => Math.round(l.getBoundingClientRect().height)).filter((h) => h > 8)")
+
+
 def rises(f, view):
     """A scene scrolled into view rises into place and shows (motion allowed), with no sideways scroll."""
     f.run(f"document.querySelector('[data-s={view}]').scrollIntoView({{ block: 'center' }})")
@@ -193,7 +203,7 @@ def still(size):
         if f.js(f"{ROOT}.hasAttribute('data-picture')"):
             # The picture, still: every scene in the page's flow, the lanes one picture, nothing animating.
             assert f.js("getComputedStyle(document.querySelector('.yc-stage')).position") != "sticky", "nothing is pinned"
-            assert len(f.js(OPEN)) == 5, f"the voice line and the four parts, in one picture: {f.js(OPEN)}"
+            assert len(drawn(f)) == 5, f"the voice line and the four parts, in one picture: {drawn(f)}"
             assert f.js("document.getAnimations().filter((a) => a.playState === 'running').length") == 0, "nothing animates"
             return
         assert f.js("getComputedStyle(document.querySelector('.yc-stage')).position") != "sticky", "nothing is pinned"
@@ -218,39 +228,30 @@ def without_voices(f):
     first screen; then the four parts' scene and you with the choir, each with its picture, then "now yours"."""
     assert f.js(f"{ROOT}.hasAttribute('data-picture')"), "the page is the picture"
     assert f.js("document.querySelectorAll('[data-yc-play], [data-yc-data], [data-yc-go], .yc-dock, audio').length") == 0, "no player, no sound"
-    lanes = f.js("[...document.querySelectorAll('.yc-ln')].map((l) => [l.dataset.seg, l.dataset.part, l.querySelector('.yc-chip')?.textContent.trim() ?? '', l.querySelectorAll('.yc-g').length])")
-    assert [lane[0] for lane in lanes] == ["you", "ai", "ai", "ai", "ai"], f"one voice line, then four AI parts: {lanes}"
-    assert [lane[1] for lane in lanes[1:]] == ["soprano", "alto", "tenor", "bass"], f"soprano to bass: {lanes}"
-    assert all(lane[3] > 0 for lane in lanes), f"every lane has its notes: {lanes}"
-    assert len({lane[2] for lane in lanes[1:]}) == 1 and lanes[0][2] != lanes[1][2], f"each AI lane says AI, the voice line doesn't: {lanes}"
+    lanes = picture(f, "four")
+    assert len(lanes["voice"]) == 1 and lanes["voice"][0] > 0, f"one voice line, with its song's words: {lanes}"
+    assert len(lanes["parts"]) == 4 and all(p[1] > 0 for p in lanes["parts"]), f"then four AI parts, each with its notes: {lanes}"
+    ai_chip = lanes["parts"][0][0]
+    assert ai_chip and [p[0] for p in lanes["parts"]] == [ai_chip] * 4 and lanes["you"] not in ("", ai_chip), f"each AI lane says AI, the voice line doesn't: {lanes}"
     try_box = f.js("(() => { const a = document.querySelector('[data-s=hero] [data-your-choir-try]'); const r = a.getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
     assert try_box[1] <= try_box[2] and try_box[0] >= 0, f"the way in is on the first screen: {try_box}"
-    assert f.js("[...document.querySelectorAll('img')].filter((i) => !i.closest('.pp-shore')).length") == 0, "no photos on this page, only the painted night at its end"
+    assert f.js("[...document.querySelectorAll('img')].filter((i) => !i.closest('.pp-shore, [aria-hidden=true]')).length") == 0, "no photos on this page, only the ring and plane in the drawing and the painted night at its end"
     views = f.js("[...document.querySelectorAll('[data-yc-stage] [data-s]')].map((s) => s.dataset.s)")
     assert views == ["hero", "four", "lead", "yours"], f"the picture's scenes: {views}"
-    # Under the first screen's words, as the lanes come into view: the voice line becomes the four parts once, on its own,
-    # then rests (nothing animates for ever).
-    f.run("document.querySelector('.yc-world').scrollIntoView({ block: 'center' })")
-    time.sleep(3.5)
-    opened = f.js(OPEN)
-    assert opened == ["you:soprano", "ai:soprano", "ai:alto", "ai:tenor", "ai:bass"], f"the first screen: one voice line, four parts: {opened}"
-    assert f.js("document.getAnimations().filter((a) => a.playState === 'running' && /yc-lane/.test(a.animationName ?? '')).length") == 0, "the opening has finished"
-    # Then the four parts' scene and you with the choir, each with its picture: the four AI parts; your recording leading
-    # the AI alto, tenor and bass (the AI soprano gives way to the tune you sing).
-    pics = pictures(f)
-    ai_chip = lanes[1][2]
-    assert [r[1] for r in pics["four"]] == [ai_chip] * 4 and all(r[2] > 0 for r in pics["four"]), f"four: the four AI parts: {pics['four']}"
-    lead = pics["lead"]
-    assert len(lead) == 4 and lead[0][1] not in ("", ai_chip) and [r[1] for r in lead[1:]] == [ai_chip] * 3, f"lead: your recording, then three AI parts: {lead}"
+    # Under the first screen's words: one drawing, still from the start; your red line, through the ring, into the four parts.
+    assert len(drawn(f)) == 5, f"the voice line and the four parts, in one picture: {drawn(f)}"
+    # Then you with the choir: your recording leads in red, the AI alto, tenor and bass around it (the AI soprano gives way to the tune you sing).
+    lead = picture(f, "lead")
+    assert len(lead["voice"]) == 1 and len(lead["parts"]) == 3 and [p[0] for p in lead["parts"]] == [ai_chip] * 3 and lead["you"] not in ("", ai_chip), f"lead: your recording, then three AI parts: {lead}"
     for view in ("four", "lead", "yours"):
         rises(f, view)
     f.no_sideways("the picture")
     # Better with friends (own_choir_together on in this server's database): four parts, two in a voice like yours and
     # two in a voice like your friend's, each saying whose with the small AI chip; no button of its own.
     if f.js("!!document.querySelector('.yc-friends')"):
-        chips = f.js("[...document.querySelectorAll('.yc-friends .yc-chip')].map((c) => c.textContent.trim())")
+        chips = f.js("[...document.querySelectorAll('.yc-friends .ln-tag')].map((c) => c.textContent.trim())")
         assert len(chips) == 4 and len(set(chips)) == 1, f"friends: every part the same small AI chip: {chips}"
-        whose = f.js("[...document.querySelectorAll('.yc-friends .yc-song small')].map((c) => c.textContent.trim())")
+        whose = f.js("[...document.querySelectorAll('.yc-friends .ln-whose')].map((c) => c.textContent.trim())")
         assert len(whose) == 4 and len(set(whose)) == 2, f"friends: each part says whose voice: {whose}"
         assert f.js("document.querySelectorAll('.yc-friends [data-your-choir-try], .yc-friends a, .yc-friends button').length") == 0, "friends: no second try block"
         f.run("document.querySelector('.yc-friends').scrollIntoView()")

@@ -18,7 +18,7 @@
     <x-site.header :app-url="$links['app']" />
     <main class="sr-guides">
         <section class="pp-top" aria-labelledby="page-h">
-            <x-site.sky />
+            <x-site.sky hour="lake" at="--dy:96;--mx:22%;--my:30%;--mw:40%;--mh:34%;--ma:.6" />
             <div class="s-wrap s-guides-head">
             <div>
             <p class="s-eyebrow"><span class="s-dots" aria-hidden="true">@foreach ([1, 2, 3, 4] as $n)<b class="s-v{{ $n }}"></b>@endforeach</span>{{ __('pages.guides.eyebrow') }}</p>
@@ -34,24 +34,27 @@
             @endif
             </div>
             @if ($featured !== null && $hero !== null)
-                <x-site.mixer :song="$hero" id="guides-mixer" class="pp-sheet pp-sheet-white" />
+                <x-site.mixer :song="$hero" :strip="\App\Support\Pages\LineLanes::strip($hero['song'], (float) $hero['beats'])" id="guides-mixer" class="pp-sheet pp-sheet-white" />
             @endif
             </div>
         </section>
 
+        {{-- Something to read, so each group is a cream sheet with its own heading, two beside each other as the pages of a songbook. --}}
+        <div class="s-wrap s-guide-pages">
         @foreach ((array) \Illuminate\Support\Facades\Lang::get('pages.guides.groups') as [$name, $slugs])
             @php($group = collect($slugs)->map(fn (string $slug) => $bySlug->get($slug))->filter()->values()->all())
             @continue($group === [])
-            <section class="s-wrap pp-group pp-g{{ ($loop->iteration - 1) % 4 + 1 }}" aria-labelledby="guides-{{ $loop->iteration }}">
-                <div class="pp-group-head"><div><p class="pp-group-n" aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</p><h2 id="guides-{{ $loop->iteration }}">{{ $name }}</h2></div><p class="pp-group-meta">{{ trans_choice('pages.guides.group_count', count($group), ['count' => count($group)]) }}</p></div>
-                <div class="pp-sheet pp-sheet-white pp-cells">@include('site._cards', ['cards' => $group, 'arrow' => true])</div>
+            <section class="s-guide-page pp-sheet" aria-labelledby="guides-{{ $loop->iteration }}">
+                <div class="s-guide-page-h"><p aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</p><h2 id="guides-{{ $loop->iteration }}">{{ $name }}</h2><p class="s-guide-page-n">{{ trans_choice('pages.guides.group_count', count($group), ['count' => count($group)]) }}</p></div>
+                @include('site._cards', ['cards' => $group, 'arrow' => true])
             </section>
         @endforeach
+        </div>
 
         {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
         @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('guide')])
-        @php([$finalTitle, $finalEm] = \App\Support\Site\Title::split((string) __('pages.site.final_title')))
-        <x-site.close-band heading="end-h" :words="['title' => $finalTitle, 'em' => $finalEm, 'line' => __('pages.site.final_body')]" :href="$links['start']" />
+        @php([$finalTitle, $finalEm] = \App\Support\Site\Title::split((string) __('pages.guides.end')))
+        <x-site.close-band heading="end-h" :words="['title' => $finalTitle, 'em' => $finalEm, 'line' => __('pages.site.final_body')]" :start="__('pages.guides.end_start')" :href="$links['start']" />
     </main>
     <x-site.footer />
 @endsection
