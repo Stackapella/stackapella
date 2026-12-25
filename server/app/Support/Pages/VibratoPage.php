@@ -290,6 +290,19 @@ final class VibratoPage
     }
 
     /**
+     * How high a wave ends at rest, in hundredths of its box from the top: where its dot stands (js/public/vibrato.js moves it with the wave).
+     *
+     * @param  array<string, float|int|string>  $spec
+     */
+    public static function end(array $spec): float
+    {
+        $s = self::wave($spec);
+        [$cents, $cycles] = self::at($s, $s['secs'], 1.0);
+
+        return round(50 - 100 * $cents * $s['scale'] * sin(2 * M_PI * $cycles) / $s['h'], 1);
+    }
+
+    /**
      * Each unit's guide waves, as the course file's wave steps sing them: the slowest to fastest rate and narrowest to
      * widest width, or null for a unit that only holds straight or lets its own wave come.
      *

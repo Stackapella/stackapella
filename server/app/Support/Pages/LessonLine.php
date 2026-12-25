@@ -6,7 +6,7 @@ namespace App\Support\Pages;
 
 /**
  * A lesson page's small picture (Hillel's drawings, 2026-12-24): the lesson's own first exercise as the app draws it, the
- * guide a ribbon and a voice's red line flown along it, the paper airplane at its end. Read from the course file's own
+ * guide a ribbon and a voice's red line sung along it, a round dot at its end. Read from the course file's own
  * notes, waves and glides, so it's never a tune or a wave the lesson doesn't have. Decorative: it says nothing in words.
  *
  * @phpstan-type Line array{ribbons: list<string>, line: string, end: float}
@@ -17,10 +17,10 @@ final class LessonLine
 
     public const HEIGHT = 170;
 
-    /** The line runs from here to there; the airplane stands after it. */
+    /** The line runs from here to there; its dot (.pp-tip) is on the end of it. */
     private const FROM = 14.0;
 
-    private const TO = 448.0;
+    public const TO = 500.0;
 
     /** The most turns of a wave a picture holds: a longer hold is drawn shorter, at its true widths and with its speeds side by side as they are. */
     private const TURNS = 13;

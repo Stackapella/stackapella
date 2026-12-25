@@ -7,10 +7,9 @@
 :root.pp .s-lesson-top .s-soonline { max-width: 500px; box-sizing: border-box; width: fit-content; margin-top: 16px; padding: 9px 14px; border-radius: 12px; background: rgb(var(--halo) / .88); font-size: 15px; font-weight: 500; line-height: 1.5; color: var(--ink); }
 :root.pp .s-lesson-top .s-spart-hero { align-items: center; } @media (min-width: 900px) { :root.pp .s-lesson-top .s-spart-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 580px); gap: 56px; } }
 :root.pp .s-spart-side.pp-sheet { display: block; padding: 20px 24px 22px; }
-/* The guide's ribbon and the red line flown along it, the plane at its end. */
+/* The guide's ribbon and the red line sung along it, its dot (.pp-tip) at the end. */
 :root.pp .s-lesson-pic { position: relative; margin-bottom: 16px; border-radius: 12px; background: var(--box); overflow: hidden; } :root.pp .s-lesson-pic svg { display: block; width: 100%; height: auto; }
 :root.pp .s-lesson-ribbon { fill: #f6d488; } :root.pp:not([data-theme$='-light']) .s-lesson-ribbon { fill: #8a6f3c; } :root.pp .s-lesson-line { fill: none; stroke: #dd4027; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } :root.pp:not([data-theme$='-light']) .s-lesson-line { stroke: #ff8a6b; }
-:root.pp .s-lesson-pic img { position: absolute; right: 1%; top: calc(var(--end) * 100%); width: 12.6%; height: auto; transform: translateY(-50%); }
 :root.pp body.s-arcade .s-lesson-top .s-spart-switch { margin: 0; letter-spacing: .14em; color: var(--color-muted); }
 :root.pp .s-lesson-top .s-spart-chips { grid-template-columns: repeat(auto-fit, minmax(134px, 1fr)); gap: 6px; margin-top: 10px; }
 :root.pp .s-lesson-top .s-spart-chip { box-sizing: border-box; min-height: 64px; padding: 9px 14px 10px; border: 0; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); } :root.pp .s-lesson-top a.s-spart-chip:hover { background: var(--tan); }

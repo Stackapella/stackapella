@@ -64,10 +64,10 @@
             @php($videoKeys = array_keys((array) \Illuminate\Support\Facades\Lang::get('site.about.maker.videos')))
             {{-- Each old video under the app it shows (the first two apps), as in his design. --}}
             <div class="sr-way">
-            <svg viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true"><path d="M5 21 C14 10 24 32 34 24" /><path d="M39.5 18 C48 4 57 8 64 14" /></svg>
+            <svg viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true"><path d="M5 21 C14 10 24 32 34 24" /><path d="M39.5 18 C48 4 58 5 70 21" /></svg>
             <ol class="s-howsteps s-maker-steps sr-timeline">
                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.about.maker.steps') as $step)
-                    <li class="s-v{{ $loop->iteration }}"><span class="s-disc" aria-hidden="true">{{ $loop->iteration }}</span>@if ($loop->last)<img class="sr-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" loading="lazy" decoding="async">@endif<div><h3>{{ $step['title'] }}</h3><p>{{ $step['body'] }}</p>
+                    <li class="s-v{{ $loop->iteration }}"><span class="s-disc" aria-hidden="true">{{ $loop->iteration }}</span><div><h3>{{ $step['title'] }}</h3><p>{{ $step['body'] }}</p>
                         @if (isset($videoKeys[$loop->index]))
                             @php($key = $videoKeys[$loop->index])
                             @php($video = (array) __('site.about.maker.videos.'.$key))

@@ -27,8 +27,11 @@ SNAP = """(() => { for (const a of document.getAnimations()) a.cancel();
     return [...document.querySelectorAll('main *')].map((e) => { const c = getComputedStyle(e);
     const r = e.getBoundingClientRect(); const box = [r.left, r.top + scrollY, r.width, r.height].map((n) => Math.round(n)).join(',');
     return [e.tagName + '.' + [...e.classList].join('.'), PROPS.map((p) => c.getPropertyValue(p)).join('|') + '|' + box]; }); })()""".replace("PROPS", repr(PROPS))
-WHOLE = """for (const l of [...document.querySelectorAll('link[rel=stylesheet]')]) if ((l.getAttribute('href') ?? '').startsWith('/course-css/')) l.remove();
-    await new Promise((done) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/css/courses.css' }); l.onload = done; l.onerror = done; document.head.append(l); });"""
+# The whole sheet stands where the page's own stood: the painted pages' sheet comes after it and has the last word.
+WHOLE = """const own = [...document.querySelectorAll('link[rel=stylesheet]')].filter((l) => (l.getAttribute('href') ?? '').startsWith('/course-css/'));
+    if (!own.length) throw new Error('no /course-css/ sheet on this page');
+    await new Promise((done) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/css/courses.css' }); l.onload = done; l.onerror = done; own[0].before(l); });
+    for (const l of own) l.remove();"""
 
 
 def pages(site):
@@ -59,6 +62,8 @@ def main():
             f = Flow(site, size, "course-css")
             try:
                 f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 1, "mobile": width < 768})
+                # what moves (a wave, a running clock) stands still, or it's elsewhere the second time it's read
+                f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
                 for path in paths:
                     f.go(path, "document.querySelector('main')")
                     time.sleep(2)  # the demos mount once their scripts and sounds arrive (a screen hidden till then reads margin 0)
@@ -76,7 +81,11 @@ def main():
                 f.chrome.close()
     if failed:
         print("course css: a page's own sheet styles these differently from courses.css whole:")
-        print("\n".join(failed[:40]))
+        places = {}  # every page said, by its first five elements and how many more
+        for line in failed:
+            places.setdefault(" ".join(line.split(" ")[:3]), []).append(line)
+        for place, lines in places.items():
+            print("\n".join(lines[:5]) + (f"\n{place} and {len(lines) - 5} more" if len(lines) > 5 else ""))
         raise SystemExit(1)
     print(f"course css: {len(paths)} pages, light and dark, 390 and 1440: every element as with courses.css whole")
 

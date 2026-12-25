@@ -37,7 +37,7 @@ final class LessonLineTest extends TestCase
         $line = LessonLine::of([['exercise' => ['target' => [['kind' => 'wave', 'seconds' => 3, 'hz' => 4, 'cents' => 50], ['kind' => 'wave', 'seconds' => 3, 'hz' => 4, 'cents' => 20]]]]]);
 
         $this->assertNotNull($line);
-        $this->assertGreaterThan(2 * $heights($line['line'], 300, 448), $heights($line['line'], 14, 100));
+        $this->assertGreaterThan(2 * $heights($line['line'], 300, LessonLine::TO), $heights($line['line'], 14, 100));
         $this->assertCount(1, $line['ribbons']);
     }
 

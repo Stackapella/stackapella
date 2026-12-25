@@ -25,6 +25,8 @@ const rate = demo?.querySelector('[data-vi-rate]');
 const width = demo?.querySelector('[data-vi-width]');
 const verdict = demo?.querySelector('[data-vi-verdict]');
 const head = demo?.querySelector('[data-vi-head]');
+const end = demo?.querySelector('[data-vi-end]'); // the dot the hero's line ends in, up and down with it
+const ending = end?.parentElement.querySelector('[data-vi-wave]');
 const status = demo?.querySelector('[data-vi-status]');
 
 const TAU = 2 * Math.PI;
@@ -86,13 +88,15 @@ function draw(el, t = 0) {
     const s = spec(el);
     const cy = s.h / 2;
     let d = '';
+    let y = cy;
     for (let i = 0; i <= s.n; i++) {
         const u = i / s.n;
         const [cents, cycles] = at(s, u * s.secs, u);
-        const y = cy - cents * s.scale * Math.sin(TAU * (cycles - s.speed * t));
+        y = cy - cents * s.scale * Math.sin(TAU * (cycles - s.speed * t));
         d += `${i ? 'L' : 'M'}${(s.x0 + u * (s.x1 - s.x0)).toFixed(1)} ${y.toFixed(1)}`;
     }
     el.setAttribute('d', d);
+    if (el === ending) end.style.setProperty('--y', `${((y / s.h) * 100).toFixed(1)}%`);
 }
 
 const waves = [...document.querySelectorAll('[data-vi-wave]')];

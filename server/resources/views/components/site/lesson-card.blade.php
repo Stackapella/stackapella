@@ -1,5 +1,5 @@
-{{-- Lesson 1 as the app's home card says it, drawn from the course itself (App\Support\Site\FirstLesson), and its unit's lessons as a path with
-     the paper airplane waiting at the first ring (css/paper-for.css, .s-lesson1). Its words are the app's (App\Support\Site\AppWords). --}}
+{{-- Lesson 1 as the app's home card says it, drawn from the course itself (App\Support\Site\FirstLesson), and its unit's lessons as a path,
+     the violet ring at the first (css/paper-for.css, .s-lesson1). Its words are the app's (App\Support\Site\AppWords). --}}
 @props(['lesson'])
 @php($n = max(2, (int) $lesson['lessons']))
 @php($way = \App\Support\Site\FirstLesson::places($n))
@@ -12,6 +12,5 @@
         @foreach ($way as $at)
             <i style="--x: {{ $at['x'] }}%; --y: {{ $at['y'] }}%" @class(['is-first' => $loop->first, 'is-last' => $loop->last])>@unless ($loop->first)<x-site.icon name="note" size="17" />@endunless</i>
         @endforeach
-        <img src="/icons/home/plane.webp" alt="" width="160" height="103" decoding="async" style="--y: {{ $way[0]['y'] }}%">
     </div>
 </div>

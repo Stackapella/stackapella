@@ -50,12 +50,12 @@
                 </div>
                 @if ($chips)
                     <div class="s-spart-side pp-sheet pp-sheet-white">
-                        {{-- The lesson's own first exercise, small: the guide's ribbon and a voice flown along it. --}}
+                        {{-- The lesson's own first exercise, small: the guide's ribbon and a voice sung along it. --}}
                         @php($drawn = collect($page['lessons'])->pluck('line')->filter()->first())
                         @if ($drawn !== null)
-                            <div class="s-lesson-pic" style="--end: {{ $drawn['end'] }}" aria-hidden="true">
+                            <div class="s-lesson-pic" style="--x: {{ round(\App\Support\Pages\LessonLine::TO / \App\Support\Pages\LessonLine::WIDTH * 100, 2) }}%; --y: {{ round($drawn['end'] * 100, 1) }}%" aria-hidden="true">
                                 <svg viewBox="0 0 {{ \App\Support\Pages\LessonLine::WIDTH }} {{ \App\Support\Pages\LessonLine::HEIGHT }}">@foreach ($drawn['ribbons'] as $ribbon)<path class="s-lesson-ribbon" d="{{ $ribbon }}" />@endforeach<path class="s-lesson-line" d="{{ $drawn['line'] }}" /></svg>
-                                <img src="/icons/home/plane.webp" alt="" width="160" height="103" fetchpriority="low" decoding="async">
+                                <i class="pp-tip"></i>
                             </div>
                         @endif
                         <h2 id="unit-h" class="s-kick s-spart-switch">{{ __('site.lessons.inUnit', ['unit' => $page['unit']]) }}</h2>

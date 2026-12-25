@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Site;
 
+use App\Support\Pages\VibratoPage;
 use App\Support\Site\FirstLesson;
 use App\Support\Site\SmallPictures;
 use App\Support\Site\Title;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 /** The numbers behind the small drawings on the public pages, so none of their arithmetic is in a view. */
 final class SmallPicturesTest extends TestCase
@@ -24,6 +28,26 @@ final class SmallPicturesTest extends TestCase
         $this->assertEqualsWithDelta($far('same', false), $far('same', true), 0.2);
         $this->assertLessThan($far('half', false) * 0.75, $far('half', true));
         $this->assertLessThan($far('same', true), $far('inside', true));
+    }
+
+    public function test_a_waves_dot_stands_where_the_wave_ends(): void
+    {
+        foreach ([['shape' => 'bloom', 'rate' => 6.1, 'from' => 0.9, 'tau' => 0.35], ['shape' => 'even', 'rate' => 5.3]] as $wave) {
+            $spec = [...$wave, 'w' => 600, 'h' => 240, 'secs' => 3, 'cents' => 50, 'scale' => 1.2, 'n' => 360];
+            preg_match('/L600 ([\d.]+)$/', VibratoPage::path($spec), $found);
+
+            $this->assertEqualsWithDelta((float) ($found[1] ?? -1) / 240 * 100, VibratoPage::end($spec), 0.1);
+        }
+    }
+
+    public function test_the_paper_airplane_is_only_on_the_games_own_pages(): void
+    {
+        $views = dirname(__DIR__, 3).'/resources/views';
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($views, RecursiveDirectoryIterator::SKIP_DOTS)) as $file) {
+            if ($file instanceof SplFileInfo && preg_match('/fl(y|ight)/', $file->getFilename()) !== 1) {
+                $this->assertStringNotContainsString('home/plane', (string) file_get_contents($file->getPathname()), $file->getFilename().': the plane belongs to the game (Hillel, 2026-12-25)');
+            }
+        }
     }
 
     public function test_the_wobble_is_one_closed_band_that_runs_even_at_its_end(): void

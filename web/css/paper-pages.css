@@ -13,12 +13,11 @@
 :root.pp .s-crs-start-go .btn-primary { --primary: var(--btn); --primary-ink: var(--btn-ink); }
 :root.pp .s-crs-start-meta { font-size: 15px; font-weight: 600; font-variant-numeric: lining-nums; color: var(--color-muted); }
 /* The course's eight units, a dotted way up and down: the ring you begin at, then the rest. */
-:root.pp .s-crs-way { position: relative; display: block; max-width: 500px; aspect-ratio: 500 / 112; margin: 8px 0 4px; }
+:root.pp .s-crs-way { position: relative; display: block; max-width: 500px; aspect-ratio: 500 / 112; margin: 8px 0 4px; translate: -7% 0; } /* the first ring under the words' own edge */
 :root.pp .s-crs-way svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 :root.pp .s-crs-way b { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); display: grid; place-items: center; box-sizing: border-box; width: clamp(26px, 8%, 40px); aspect-ratio: 1; border: 1.5px solid color-mix(in srgb, var(--mute) 45%, transparent); border-radius: 50%; background: var(--tan); translate: -50% -50%; font-size: clamp(13px, 1.05vw, 15px); font-weight: 800; font-variant-numeric: lining-nums; color: var(--color-muted); }
-:root.pp .s-crs-way b:first-of-type { width: clamp(38px, 10.8%, 54px); border: clamp(7px, .7vw, 10px) solid var(--c4); background: none; box-shadow: 0 0 0 3px rgb(255 253 246 / .85), inset 0 0 0 3px rgb(255 253 246 / .85); color: transparent; }
+:root.pp .s-crs-way b:first-of-type { width: clamp(38px, 10.8%, 54px); border: clamp(7px, .7vw, 10px) solid var(--c4); background: var(--card); box-shadow: 0 0 0 3px rgb(255 253 246 / .85), inset 0 0 0 3px rgb(255 253 246 / .85); color: transparent; }
 :root.pp .s-crs-way b.s-crs-goal { width: clamp(32px, 9.4%, 47px); border: 2px solid var(--ink); background: var(--card); } :root.pp .s-crs-goal svg { position: static; width: 64%; height: 64%; } :root.pp .s-crs-goal path { fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; }
-:root.pp .s-crs-way .s-crs-plane { position: absolute; left: -.3%; top: 68%; width: 12.8%; height: auto; } /* the game's own plane, from behind (server/tool/fly/plane-behind.png) */
 :root.pp .s-crs-bar.s-fbar { position: relative; margin-top: 16px; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root.pp .s-crs-bar + .s-crs-group { margin-top: 28px; }
 :root.pp .s-crs-group { display: block; padding-block: 0; border-bottom: 0; }

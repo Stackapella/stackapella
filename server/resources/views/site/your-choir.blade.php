@@ -118,7 +118,7 @@
                             @php($end = $first === [] ? 50 : 50 + (14 + $first[array_key_last($first)]['y'] * 34 - 50) * 72 / 264)
                             <div class="yc-out-ring" aria-hidden="true">
                                 <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="yc-out-trail" d="M-4 {{ round($end, 1) }} C18 {{ round($end, 1) }} 24 50 50 50" />@foreach ($lines['parts'] as $part)<path class="s-v{{ $part['color'] }}" d="M50 50 C70 50 66 {{ 12.5 + 25 * $loop->index }} 101 {{ 12.5 + 25 * $loop->index }}" />@endforeach</svg>
-                                <span><img src="/icons/fly/pitch-ring-gold.webp" alt="" width="132" height="132" decoding="async"><img class="yc-out-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" decoding="async"></span>
+                                <i></i>
                             </div>
                             <x-site.lanes :song="$lines" class="yc-out-parts" :label="__('site.your_choir.picture.label')" :tags="collect($lines['parts'])->mapWithKeys(fn (array $p): array => [$p['key'] => $ai])->all()" :subs="collect($lines['parts'])->mapWithKeys(fn (array $p): array => [$p['key'] => $p['key'] === 'soprano' ? __('site.your_choir.stage.roles.tune') : __('site.your_choir.stage.roles.harmony')])->all()" />
                         </section>

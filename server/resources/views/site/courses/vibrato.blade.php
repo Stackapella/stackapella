@@ -10,7 +10,7 @@
      every sound is a voices.js voice whose vibrato is an LFO on its pitch, on the audio clock (js/public/vibrato.js),
      never by itself. The words are lang/en/site.php courses.pages.vibrato; no drawn people. Since Hillel's drawings of
      2026-12-24 it's one of the painted pages (css/paper-course.css): the golden hour at the top, the readings on torn
-     paper, the pitch line in the plane's red, what the app hears on the night, and the night at the end. --}}
+     paper, the pitch line in red, what the app hears on the night, and the night at the end. --}}
 @php($vi = \App\Support\Pages\VibratoPage::class)
 @php($demo = $page['demo'])
 @php($units = $vi::units($page, $outline))
@@ -61,13 +61,14 @@
                         <span class="cp-vi-grid cp-vi-grid-down" aria-hidden="true"></span>
                         <span class="cp-vi-axis cp-vi-axis-up" aria-hidden="true">{{ str_replace(':n', (string) $wave['cents'], $page['trace']['up']) }}</span>
                         <span class="cp-vi-axis cp-vi-axis-down" aria-hidden="true">{{ str_replace(':n', (string) $wave['cents'], $page['trace']['down']) }}</span>
+                        @php($hero = ['shape' => 'bloom', 'w' => 600, 'h' => 240, 'secs' => $bloom['secs'], 'rate' => $wave['rate'], 'cents' => $wave['cents'], 'scale' => 1.2, 'from' => $bloom['from'], 'tau' => $bloom['tau'], 'speed' => 1.2, 'n' => 360])
                         <svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="{{ str_replace([':rate', ':width'], [(string) $wave['rate'], (string) $wave['cents']], $page['trace']['picture']) }}">
-                            @include('site.courses._vibrato-wave', ['spec' => ['shape' => 'bloom', 'w' => 600, 'h' => 240, 'secs' => $bloom['secs'], 'rate' => $wave['rate'], 'cents' => $wave['cents'], 'scale' => 1.2, 'from' => $bloom['from'], 'tau' => $bloom['tau'], 'speed' => 1.2, 'n' => 360], 'class' => 'cp-vi-line cp-vi-line-hero'])
+                            @include('site.courses._vibrato-wave', ['spec' => $hero, 'class' => 'cp-vi-line cp-vi-line-hero'])
                         </svg>
                         <span class="cp-vi-bloom-at" style="--at: {{ round($bloom['from'] / $bloom['secs'] * 100, 2) }}%" aria-hidden="true"><span>{{ $page['trace']['bloom'] }}</span></span>
                         <span class="cp-vi-axis cp-vi-axis-straight" aria-hidden="true">{{ $page['trace']['straight'] }}</span>
                         <span class="cp-vi-head" data-vi-head hidden aria-hidden="true"></span>
-                        <img class="cp-vi-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" fetchpriority="low" decoding="async">
+                        <i class="pp-tip" data-vi-end style="--y: {{ $vi::end($hero) }}%" aria-hidden="true"></i>
                     </div>
                     <p class="cp-vi-secs" aria-hidden="true">@foreach (range(0, (int) $bloom['secs']) as $s)<span>{{ str_replace(':n', (string) $s, $page['trace']['secs']) }}</span>@endforeach</p>
                     <div class="cp-vi-trace-foot">
@@ -149,7 +150,6 @@
             <div class="cp-vi-river" aria-hidden="true">
                 <svg viewBox="0 0 1120 120" preserveAspectRatio="none">@include('site.courses._vibrato-wave', ['spec' => ['shape' => 'grow', 'w' => 1120, 'h' => 120, 'secs' => 7, 'rate' => $wave['rate'], 'cents' => $wave['cents'], 'scale' => 0.68, 'from' => 0.2, 'to' => 0.85, 'speed' => 0.5, 'n' => 560]])</svg>
                 <ol style="--units: {{ count($units) }}">@foreach ($units as $unit)<li>{{ $loop->iteration }}</li>@endforeach</ol>
-                <img class="cp-vi-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" loading="lazy" decoding="async">
             </div>
             <ol class="cp-vi-units">
                 @foreach ($units as $unit)
