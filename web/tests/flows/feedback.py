@@ -21,6 +21,16 @@ I18N = "(await import('/js/i18n.js'))"
 SENT = "(globalThis.mockBodies ?? []).filter((b) => b.operation === 'support.create')"
 
 
+# The guest's bar with Settings in it: the logo, Theme, Settings and Sign in, each whole, on one line and clear of the next (live, 2026-12-26: this
+# switch is on there and off in the mock, and the button had swollen, with the logo under Theme and Sign in on two lines).
+BAR = """(() => { const bar = document.querySelector('#app .app-top'); const all = [...bar.querySelectorAll('a, button')].map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => r.width);
+  const wrong = []; for (const [i, { e, r }] of all.entries()) { const says = e.getAttribute('aria-label') || e.innerText; if (r.height > 53) wrong.push(`${says}: ${r.height} px tall`);
+    if (r.left < 0 || r.right > innerWidth) wrong.push(`${says}: off the screen`); if (i && r.left < all[i - 1].r.right + 4) wrong.push(`${says}: runs into the one before it`); }
+  const s = bar.querySelector('[data-guest-settings]').getBoundingClientRect(), icon = bar.querySelector('[data-guest-settings] svg').getBoundingClientRect();
+  if (Math.abs(s.width - s.height) > 1 || Math.abs(s.left + s.width / 2 - icon.left - icon.width / 2) > 1 || Math.abs(s.top + s.height / 2 - icon.top - icon.height / 2) > 1) wrong.push('Settings: its icon is off the middle');
+  return wrong.join('; '); })()"""
+
+
 def t(f, key, values=None):
     return f.js(f"{I18N}.t({json.dumps(key)}, {json.dumps(values or {})})")
 
@@ -42,6 +52,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-guest-settings]').getClientRects().length > 0"), "the guest's Settings isn't on screen"
     assert f.js("document.querySelector('[data-guest-settings]').getAttribute('aria-label')") == t(f, "settings.title")
     assert f.js("document.querySelector('[data-guest-settings]').getBoundingClientRect().height") >= 44, "a 44 px target"
+    assert not f.js(BAR), f.js(BAR)
     f.no_sideways("Home, a guest")
     f.shot("home-guest")
     f.run("document.querySelector('[data-guest-settings]').click()")

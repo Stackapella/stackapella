@@ -32,6 +32,8 @@ export const SAME = {
     scatter: 0,
     through: [], // what the land may take you through (passes.js), likeliest first
     canyon: false, // and whether a long canyon is part of it
+    red: false, // and that's the Red Canyon
+    rock: null, // with these in it: `{ tall, low, first }`, by name, and which has its place first (canyon.js)
 };
 
 // What a flight's land is drawn from is in its book (books/1.js). `skylines`, what may stand along the sky, drawn for a sun that goes down on the left (range.js turns it
@@ -92,12 +94,18 @@ export function wanderFor(world, seed) {
     const draw = dice(own ^ 0x1c3f);
     const open = draw() < book.nothing;
     const through = open ? [] : Object.entries(book.through[world] ?? book.through.valley).map(([kind, likely]) => [draw() ** (1 / likely), kind]).sort((a, b) => b[0] - a[0]).map(([, kind]) => kind);
+    const canyon = dice(own ^ 0x5134)() < (book.canyon[world] ?? 0);
+    const red = canyon && dice(own ^ 0x6c3b)() < (book.red?.[world] ?? 0);
+    const stone = dice(own ^ 0x2f71);
+    const one = (list) => list[Math.floor(stone() * list.length)];
     const today = {
         ...SAME,
         own: true,
         book,
         through,
-        canyon: dice(own ^ 0x5134)() < (book.canyon[world] ?? 0),
+        canyon,
+        red,
+        rock: red ? { tall: one(book.rocks.tall), low: one(book.rocks.low), first: one(['tall', 'tall', 'low']) } : null,
         skyline,
         valley: {
             ...lies,

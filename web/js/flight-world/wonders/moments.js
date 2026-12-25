@@ -8,7 +8,7 @@
 // of the ending. From the day flights can be shared, a change to what a number means is a new book of chances (../books.js).
 
 import { after, bookOf, numbered } from '../books.js';
-import { sceneryFor } from '../scenery.js';
+import { sceneryFor } from '../far-places.js';
 import { fartherOf, wanderFor } from '../wander.js';
 import { dice, hourAt, journeyFor, seedOf, worldFor, worldsOf } from '../worlds.js';
 import { MOMENTS as GUESTS } from './rare-guests.js';
@@ -151,6 +151,7 @@ export function stageFor(world, course, flight, { filmed = false } = {}) {
     return {
         moments, wonders: own, table: momentsOf(flight), lights: lightsOf(flight), dawn: moments.some((one) => one.dawn),
         avoid: none(flight) ? [] : [...own.map(({ beat }) => beat), ...during.map((one) => ({ ...one, to: one.to + aheadOf(one.name, flight) / BEAT }))],
+        herds: own.filter(({ name }) => name === 'bison').map(({ beat }) => ({ from: beat - 6, to: beat + 36 })), // the land they run over (wonders/index.js)
         waits: waitsOf(moments, flight, filmed),
         busy: [...own.filter(({ name }) => SOLO.includes(name)).map(({ beat }) => beat), ...during],
     };

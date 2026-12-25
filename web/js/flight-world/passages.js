@@ -2,7 +2,8 @@
 // the avenue, each round the opening passes.js found for it. The gorge and the low stretches are the land's own shape (lay.js). They go into
 // their place's own sheet of triangles (build.js), so they cost no draw of their own.
 
-import { LEDGES, pourOf, STEPS, surface } from './canyon.js';
+import { LEAN, LEDGES, pourOf, STEPS, surface } from './canyon.js';
+import { buildFormation } from './formations.js';
 import { sides, under } from './passes.js';
 import { pigment } from './paint.js';
 import { STEM } from './trees.js';
@@ -11,6 +12,10 @@ import { dice } from './worlds.js';
 export const AFLOAT = 2; // it bobs on the water
 export const ROCK = 5; // build.js paints it in beds and cracks
 export const STONE = 6; // and this in courses
+/** What `aExtra.w` says of rock: a canyon's wall; the Red Canyon's, in stripes (`aExtra.x` how much turf lies on it); and a rib in it (`aExtra.x` how far from its mouth). */
+export const [WALL, STRIPED, RIB] = [0.9, 0.93, 1];
+export const SHRUB = -9; // and there, a shrub on one;
+export const LEDGE = -20; // or a note's ledge, this less its index (ledges.js)
 
 const mix = (a, b, k) => a + (b - a) * k;
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
@@ -25,18 +30,18 @@ const UP = (x, y) => y - foot;
 let laid = UP;
 let face = null; // how far each point of a bridge stands before its middle (build.js), so all its depth is painted at one time
 
-/** One smooth-sided patch: `a b c d` its corners as `[x, y, z, nx, ny, nz]`, `colors` theirs. */
-function patch(s, corners, colors, kind, seed) {
+/** One smooth-sided patch: `a b c d` its corners as `[x, y, z, nx, ny, nz]`, and `aExtra.x` where that says something of its own; `colors` theirs; `faces` which way it's seen from. */
+function patch(s, corners, colors, kind, seed, faces = corners[0].slice(3, 6)) {
     // Wound the way it faces, so its light side is its light side.
     const [p, q, r] = corners;
     const [u, v] = [[q, p], [r, p]].map(([e, o]) => [e[0] - o[0], e[1] - o[1], e[2] - o[2]]);
-    const out = (u[1] * v[2] - u[2] * v[1]) * p[3] + (u[2] * v[0] - u[0] * v[2]) * p[4] + (u[0] * v[1] - u[1] * v[0]) * p[5];
+    const out = (u[1] * v[2] - u[2] * v[1]) * faces[0] + (u[2] * v[0] - u[0] * v[2]) * faces[1] + (u[0] * v[1] - u[1] * v[0]) * faces[2];
     for (const i of out < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) {
         const [x, y, z, nx, ny, nz] = corners[i];
         s.position.push(x, y, z);
         s.normal.push(nx, ny, nz);
         s.color.push(...colors[i]);
-        s.extra.push(face === null ? x : z - face, laid(x, y), kind, seed);
+        s.extra.push(face === null ? corners[i][6] ?? x : z - face, seed === RIB ? corners[i][7] ?? 0 : laid(x, y), kind, seed);
     }
 }
 
@@ -262,6 +267,60 @@ function avenue(w, pass) {
     }
 }
 
+/** The Red Canyon's formation (canyon.js, `ribsOf`; formations.js), standing between its walls. */
+function formation(w, pass, { beat, z, lie, fine, at }) {
+    const { lay, BEAT, course } = w;
+    const { noise } = lay;
+    const floor = lay.water(beat);
+    const walls = [-1, 1].map((hand) => { const wall = surface({ pass, hand, course, noise, floor: (b) => lay.water(b) + 0.6, BEAT }); return Array.from({ length: 41 }, (_, i) => wall(beat, i / 40)); });
+    const wallsAt = (y) => walls.map((points) => { const i = points.findIndex((p) => p[1] > y); return i < 1 ? points.at(i)[0] : points[i][0]; });
+    buildFormation({ at, z, floor, noise, lie, wallsAt, fine, patch, shrub, roll: dice(Math.floor(lie * 1e6) + 7), ground: (x) => lay.height(x, beat - 1), sheet: w.ribs, codes: [ROCK, RIB] });
+}
+
+/** Its triangles from corner `from` on, the farthest first: once it's thin it has no depth (build.js, `arch`), and then what's laid last is what's seen. */
+function farthestFirst(s, from) {
+    const z = s.position.slice(from * 3);
+    const order = Array.from({ length: z.length / 9 }, (_, i) => i).sort((a, b) => z[a * 9 + 2] + z[a * 9 + 5] + z[a * 9 + 8] - z[b * 9 + 2] - z[b * 9 + 5] - z[b * 9 + 8]);
+    for (const [name, size] of [['position', 9], ['normal', 9], ['color', 9], ['extra', 12]]) {
+        const was = s[name].slice(from * (size / 3));
+        order.forEach((o, i) => { for (let k = 0; k < size; k++) s[name][from * (size / 3) + i * size + k] = was[o * size + k]; });
+    }
+}
+
+/** A note's ledge along one wall (`at`, canyon.js's `surface`), as long as the note: a worn shelf of the rock that comes out of it and goes back in. `aColor.y`, 0 at the wall to 1 at its edge. */
+function ledge(w, { index, beat, to, y }, hand, at) {
+    const { BEAT, lay: { noise } } = w;
+    if ([beat, (beat + to) / 2, to].some((b) => at(b, 1)[1] < y + 1.2)) return; // no wall that high here
+    const parts = Math.max(5, Math.ceil((to - beat) / 0.25));
+    const heightAt = (b) => { let [a, c] = [0, 1]; for (let i = 0; i < 9; i++) { const h = (a + c) / 2; if (at(b, h)[1] < y) a = h; else c = h; } return a; };
+    const cut = Array.from({ length: parts + 1 }, (_, i) => {
+        const b = beat + ((to - beat) * i) / parts;
+        const out = (0.72 + 0.34 * noise(b * 1.1, index) + 0.18 * noise(b * 3.7, index + 5)) * smooth((Math.min(b - beat, to - b) + 0.04) / 0.3);
+        const thick = 0.24 + 0.12 * noise(b * 1.9, index + 9);
+        const [wx] = at(b, heightAt(b));
+        const corner = (dx, dy, n, near) => [wx - hand * dx, y + dy, -b * BEAT, ...n, LEDGE - index, near];
+        const [top, edge, under] = [[-hand * 0.35, 0.94, 0], [-hand * 0.95, 0.3, 0], [-hand * 0.75, -0.66, 0]];
+        return [[corner(-0.6, 0.5, top, 0), corner(out * 0.8, 0.16, top, 0.8)], [corner(out * 0.8, 0.16, edge, 0.8), corner(out, -thick * 0.4, edge, 1)], [corner(out, -thick * 0.4, under, 1), corner(-0.4, -0.5 - 0.5 * out, under, 0)]];
+    });
+    for (let i = 0; i < parts; i++) cut[i].forEach(([a, b], k) => {
+        const four = [a, cut[i + 1][k][0], cut[i + 1][k][1], b];
+        patch(w.ribs, four, four.map((p) => [0, p[7], k / 2]), ROCK, RIB);
+    });
+}
+
+/** A low shrub: a rough dome of leaves, broken at its edge by the brush (build.js knows it by where a rib's distance from its mouth would be). */
+function shrub(s, [x, y, z], size, roll, noise) {
+    const seed = roll() * 90;
+    const leafy = [0.3 + 0.1 * roll(), 0.42 + 0.08 * roll(), 0.2];
+    const at = (i, k) => {
+        const [a, h] = [(i / 9) * Math.PI, (k / 3) * Math.PI * 0.5];
+        const wide = size * (1 + 0.45 * noise(a * 2.1 + seed, h * 2));
+        const n = [Math.cos(a) * Math.cos(h), Math.sin(h), Math.sin(a) * Math.cos(h)];
+        return [x + n[0] * wide * 1.35, y + Math.max(0, n[1]) * wide, z + n[2] * wide * 0.7, ...n, SHRUB];
+    };
+    for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) patch(s, [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], Array(4).fill(leafy), ROCK, RIB);
+}
+
 /** A canyon's two walls, in beds and ledges, turf on its rim and trees where they can hold. */
 function canyon(w, pass) {
     const { lay, BEAT, course } = w;
@@ -270,12 +329,19 @@ function canyon(w, pass) {
     const floor = (beat) => lay.water(beat) + 0.6;
     const frost = tint(0xe6dfdc, 1); // pale, for the shade is blue enough
     const dust = tint(0xcbb9ae, 1);
-    const red = !w.winter && w.rockColor[0] - w.rockColor[2] > 0.3; // red rock: a bush here and there; anywhere else it's a wooded ravine
+    const red = pass.red || !w.winter && w.rockColor[0] - w.rockColor[2] > 0.3; // red rock: a bush here and there; anywhere else it's a wooded ravine
     const rock = w.rockColor.map((v, i) => (w.winter ? mix(v, frost[i], 0.62) : red ? mix(v, dust[i], 0.5) : v)); // red rock is dusty this near, or a sunset would set it on fire behind the rings
     const pour = pourOf(pass);
     const STEP = 0.4;
+    if (pass.ribs?.length) w.ribs.each = [...pass.ribs].reverse().map((one) => { // the farthest first: a nearer one, thin as it goes, is laid over it
+        const from = w.ribs.position.length / 3;
+        formation(w, pass, one);
+        farthestFirst(w.ribs, from);
+        return { ...one, from, to: w.ribs.position.length / 3 };
+    });
     for (const hand of [-1, 1]) {
         const at = surface({ pass, hand, course, noise, floor, BEAT });
+        for (const one of pass.ledges ?? []) ledge(w, one, hand, at);
         /** A corner with the way it faces, from its neighbors. */
         const point = (beat, h) => {
             const p = at(beat, h);
@@ -290,13 +356,13 @@ function canyon(w, pass) {
             const band = 0.84 + 0.24 * noise(c[1] * 0.5 + pass.lie * 30, c[2] * 0.012) + 0.1 * noise(c[1] * 1.7, 4);
             // Turf where it leans back; in winter snow there, and hanging down it where the wind has packed it.
             const lies = w.winter ? Math.max(smooth((c[4] - 0.22) / 0.2), 0.85 * smooth((noise(c[2] * 0.16, c[1] * 0.045 + pass.lie * 20) - 0.12) / 0.22)) : 0.8 * smooth((c[4] - 0.5) / 0.25);
-            return rock.map((v, i) => mix(v * band, w.grassColor[i], lies));
+            return pass.red ? (c[6] = lies, w.grassColor) : rock.map((v, i) => mix(v * band, w.grassColor[i], lies));
         };
         for (let beat = pass.from + 0.2; beat < pass.to + 1.9; beat += STEP) {
             const [near, far] = [beat, beat + STEP].map((b) => STEPS.map((h) => point(b, h)));
             for (let k = 0; k < STEPS.length - 1; k++) {
                 const four = [near[k], far[k], far[k + 1], near[k + 1]];
-                patch(w.shapes, four, four.map(color), ROCK, 0.9); // 0.9: its shade is left whole, so one wall is lit and the other isn't (build.js)
+                patch(w.shapes, four, four.map(color), ROCK, pass.red ? STRIPED : WALL); // its shade is left whole, so one wall is lit and the other isn't (build.js)
             }
             // Turf over its edge, running back into the land.
             const rim = [near.at(-1), far.at(-1)].map((p) => [p[0], p[1], p[2], -hand * 0.3, 0.95, 0]);
@@ -308,7 +374,8 @@ function canyon(w, pass) {
             const steep = smooth(Math.abs(rim[1][1] - rim[0][1]) / (STEP * BEAT * 0.4) - 0.25); // where it breaks off in a step there's only rock
             for (const p of [...rim, ...inland]) for (let i = 0; i < 3; i++) p[3 + i] = mix(across[i] / l, near.at(-1)[3 + i], steep); // a step has the light its wall has
             const turf = (w.winter ? [1, 1, 1] : w.grassColor).map((v, i) => mix(v, rock[i], steep));
-            patch(w.shapes, [rim[0], rim[1], inland[1], inland[0]], [turf, turf, turf, turf], ROCK, 0.9);
+            if (pass.red) for (const p of [...rim, ...inland]) p[6] = 1 - steep;
+            patch(w.shapes, [rim[0], rim[1], inland[1], inland[0]], pass.red ? Array(4).fill(w.grassColor) : [turf, turf, turf, turf], ROCK, pass.red ? STRIPED : WALL);
         }
         for (let beat = pass.from - 1; beat < pass.to + 3; beat += 1) for (const out of [1, 5, 9]) w.taken(at(beat, 0)[0] + hand * out, beat, 2.6);
         // Small trees on the ledges, and bigger ones along the rim, in twos and threes.

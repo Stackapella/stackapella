@@ -14,6 +14,8 @@ export const pigment = (hex) => new THREE.Color().setHex(hex, THREE.LinearSRGBCo
 
 /** Paint laid over the picture: it takes its cover out of the picture's alpha, which the paper pass reads as how much of the edges behind still shows. */
 export const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+/** How far the sheet's alpha is lowered while a rib is thin, for the rib to raise it again as far as it's there. */
+export const ROOM = 0.1;
 
 const SIZE = 256;
 

@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { LAND } from './life/landmap.js';
 import { LISTEN } from './life/listen.js';
 import { alongside } from './close.js';
-import { HAND, LIGHT, OVER, PAINT, pigment, SURFACE } from './paint.js';
-import { AFLOAT, PASSAGES, ROCK, STONE } from './passages.js';
+import { HAND, LIGHT, OVER, PAINT, pigment, ROOM, SURFACE } from './paint.js';
+import { AFLOAT, PASSAGES, RIB, ROCK, STONE, STRIPED } from './passages.js';
 import { homeOf } from './home.js';
 import { beside, washedIn } from './passes.js';
 import { railway } from './rails.js';
@@ -15,6 +15,7 @@ import { layRailway } from './railway.js';
 import { SAME } from './wander.js';
 import { heightsOf } from '../flight-frame.js';
 import { everyNote } from '../kite-game.js';
+import { FAR_SIDE, FLAT, GOING, goesAt, thinOf, wholeFrom } from './canyon.js';
 import { dice } from './worlds.js';
 
 const WALLS = [0xf6ecd9, 0xf0dcbc, 0xe9cba8, 0xf4f1e8, 0xe3bfa2, 0xdfe0dc];
@@ -125,23 +126,74 @@ export class Shapes {
         return this;
     }
 
-    geometry() {
+    /** All of it, or only the corners between two. */
+    geometry(from = 0, to = undefined) {
         const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(this.position, 3));
-        g.setAttribute('normal', new THREE.Float32BufferAttribute(this.normal, 3));
-        g.setAttribute('aColor', new THREE.Float32BufferAttribute(this.color, 3));
-        g.setAttribute('aExtra', new THREE.Float32BufferAttribute(this.extra, 4));
+        const cut = (list, many) => new THREE.Float32BufferAttribute(from || to ? list.slice(from * many, to && to * many) : list, many);
+        g.setAttribute('position', cut(this.position, 3));
+        g.setAttribute('normal', cut(this.normal, 3));
+        g.setAttribute('aColor', cut(this.color, 3));
+        g.setAttribute('aExtra', cut(this.extra, 4));
         return g;
     }
 }
 
-/** `mirror`, the level of the water it's upside down in; `broken`, an image that stands behind its own feet: soon lost in the ripples, and never over what it's the image of. */
-function builtMaterial(U, snow, arrive, mirror = null, broken = false) {
+const past = (one) => `vExtra.w > ${(one - 0.015).toFixed(3)}`;
+/** The Red Canyon's rock: beds of cream, apricot, coral, brick and rose laid down one on another, no two as thick, each a wash with its pigment pooled along its foot (GLSL, after HAND). */
+const STRATA = /* glsl */ `
+uniform float uPlaneDist;
+#ifdef LEDGES
+uniform vec3 uLedges[3];
+#endif
+vec3 bedOf(float i) {
+    float r = hash1(vec2(i * 0.37 + 1.7, 3.7));
+    vec3 c = mix(vec3(0.985, 0.90, 0.75), vec3(0.965, 0.76, 0.54), smoothstep(0.1, 0.32, r));
+    c = mix(c, vec3(0.93, 0.59, 0.42), smoothstep(0.38, 0.5, r));
+    c = mix(c, vec3(0.84, 0.44, 0.33), smoothstep(0.66, 0.72, r));
+    return mix(c, vec3(0.93, 0.71, 0.64), smoothstep(0.82, 0.9, r));
+}
+vec3 strata(vec3 w) {
+    float along = w.z + w.x * 0.45;
+    float h = w.y + (nz(vec2(along * 0.009, w.y * 0.012 + 0.3)).r - 0.5) * 3.4 + (nz(vec2(along * 0.043, w.y * 0.05)).g - 0.5) * 0.8 + along * 0.035;
+    h += 0.42 * sin(h * 1.7) + 0.25 * sin(h * 3.9 + 1.0); // thick beds and thin
+    float t = h * 0.95, i = floor(t), f = fract(t), wide = max(0.05, fwidth(t));
+    vec3 c = mix(bedOf(i), bedOf(i + 1.0), smoothstep(1.0 - wide, 1.0, f));
+    float near = 1.0 - smoothstep(0.12, 0.4, fwidth(t));
+    float n = nz(vec2(along * 0.09, h * 0.21)).b;
+    c = pooled(c, exp(-pow((f - 0.05) / 0.07, 2.0)) * (0.35 + 0.65 * n) * near);
+    float line = abs(fract(t * 3.0 + 0.2 * n) - 0.5); // and the fine lines inside a bed
+    c *= 1.0 - 0.13 * (1.0 - smoothstep(0.04, 0.16, line)) * near * step(0.42, hash1(vec2(i, 9.1)));
+    return mix(vec3(0.88, 0.60, 0.44), c, 0.35 + 0.65 * near);
+}
+#ifdef RIBS
+uniform vec4 uSeen[4]; uniform vec2 uComes, uGoes;
+// How much of a rib's paint is left: thinned away where it comes between the eye and the plane or a ring to come, and all of it gone together once you've come through (canyon.js, leftOf): uGoes, where its far side is, and how far past that it begins.
+float leftOf(vec3 w, float rag) {
+    float eye = cameraPosition.z, left = 1.0;
+    if (uSeen[0].w > 0.0) left = 1.0 - smoothstep(uGoes.y, uGoes.y + ${GOING}, 1.0 - (eye - uGoes.x) / max(0.01, eye - uSeen[0].z) + 0.03 * rag);
+    for (int i = 0; i < 4; i++) {
+        if (uSeen[i].w <= 0.0) continue;
+        float k = (eye - w.z) / max(0.01, eye - uSeen[i].z);
+        vec2 aside = w.xy - cameraPosition.xy - (uSeen[i].xy - cameraPosition.xy) * k;
+        #ifdef LOW
+        if (i == 0) aside.y *= ${FLAT};
+        #endif
+        float off = length(aside) / max(0.04, k);
+        left *= 1.0 - (1.0 - smoothstep(uSeen[i].w, uSeen[i].w + min(1.4, uSeen[i].w), off)) * smoothstep(0.0, 0.07, 1.0 - k);
+    }
+    return left;
+}
+#endif
+`;
+
+/** `mirror`, the level of the water it's upside down in; `broken`, an image that stands behind its own feet: soon lost in the ripples, and never over what it's the image of; `ribs`, the Red Canyon's, which come and go as a wash (`ledges`, with its notes' ledges among them). */
+function builtMaterial(U, snow, arrive, mirror = null, broken = false, ribs = false, ledges = false, comes = 60, rib = null) {
     return new THREE.ShaderMaterial({
-        side: THREE.DoubleSide,
-        ...(mirror === null ? {} : { ...OVER, depthTest: broken }),
-        defines: mirror === null ? {} : { MIRROR: mirror.toFixed(3), ...(broken ? { BROKEN: 1 } : {}) },
-        uniforms: { ...U, uSnow: { value: snow }, uArrive: { value: arrive } },
+        side: ribs ? THREE.FrontSide : THREE.DoubleSide, // a rib's far sides would show through it as it goes
+        // A rib's own alpha is only for its paint. The sheet's is raised a little where a thin one lies, out of what `ROOM` leaves it: so the paper knows how much rock is there, though it has no depth (paper.js, uThin).
+        ...(ribs ? { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneFactor, blendAlpha: 0 } : mirror === null ? {} : { ...OVER, depthTest: broken }),
+        defines: ribs ? { RIBS: 1, ...(rib && rib.over !== null ? { LOW: 1 } : {}), ...(ledges ? { LEDGES: 1 } : {}) } : mirror === null ? {} : { MIRROR: mirror.toFixed(3), ...(broken ? { BROKEN: 1 } : {}) },
+        uniforms: { ...U, uSnow: { value: snow }, uArrive: { value: arrive }, ...(ribs ? { uComes: { value: new THREE.Vector2(wholeFrom(comes), comes) }, uGoes: { value: new THREE.Vector2(rib ? rib.z - FAR_SIDE : 0, rib ? goesAt(rib) : 0) } } : {}) },
         vertexShader: /* glsl */ `
 ${PAINT}
 ${LISTEN}
@@ -168,6 +220,7 @@ void main() {
 uniform float uSnow; uniform vec2 uArrive, uBend; uniform vec3 uRim; varying float vWoke; varying vec3 vColor; varying vec4 vExtra; varying vec3 vWorld; varying vec3 vNormal; varying float vDist;
 ${PAINT}
 ${HAND}
+${STRATA}
 #ifdef MIRROR
 ${LAND}
 #endif
@@ -182,6 +235,16 @@ void main() {
     #else
     if (!gl_FrontFacing) n = -n;
     #endif
+    #ifdef RIBS
+    // It comes out of the haze as a wash and goes as one, soft all over: never a torn edge near the plane or a word. Where there's nothing left of it, nothing's worked out.
+    float rag = nz(vWorld.xy * 0.04 + vWorld.zz * 0.02).r - 0.5, left = 0.0;
+    if (vExtra.x > -15.0) {
+        left = (1.0 - smoothstep(uComes.x, uComes.y, vDist + notYet() + rag * 8.0)) * leftOf(vWorld, rag) * (vExtra.x < -1.0 ? smoothstep(0.1, 0.5, abs(n.z) + 1.3 * (nz(vWorld.xy * 0.9).g - 0.5)) : 1.0 - smoothstep(0.35, 1.0, vColor.x + 0.4 * rag)); // and where it's part of the wall, it is the wall
+        if (vExtra.x > -1.0) left *= smoothstep(0.0, 1.0, min(vExtra.x, vExtra.y) / (1.1 * (1.0 - left) + 0.001)); // it goes from its edges inward, so no outline of it is ever left
+        else left *= smoothstep(0.88, 1.0, left); // a shrub comes after the rock it stands on, which comes from its middle out, and goes before it
+        if (left < 0.01) discard;
+    }
+    #endif
     vec4 m = nz(vWorld.xy * 0.11 + vWorld.zz * vec2(0.09, 0.05));
     float kind = vExtra.z;
     vec3 lit = vColor, shade = vColor * vec3(0.76, 0.76, 0.84);
@@ -195,12 +258,14 @@ void main() {
         // What you fly through isn't in the first picture. It's painted in as you come to it, from its feet up, so no piece of it ever hangs in the sky:
         // thin as the air to begin with, the wash filling out. And a bridge past a canyon's bend comes only as that straightens, so you're never seen flying at its pier.
         float laidIn = (1.0 - smoothstep(uArrive.x, uArrive.y, cameraPosition.z - (vWorld.z - (kind > 5.5 ? vExtra.x : 0.0)) + notYet() + (vExtra.w > 0.85 ? 0.0 : abs(uBend.x) * 11.0))) * 3.3 - 0.1 - clamp(vExtra.y * 0.075, 0.0, 2.1) - (vExtra.w > 0.85 ? nz(vWorld.zy * vec2(0.02, 0.03)).g * 0.5 : (nz(vWorld.xy * 0.03 + vWorld.zz * 0.01).g * 0.36 + nz(vWorld.xy * 0.11).r * 0.18) * (kind > 5.5 ? 0.05 : 1.0)); // (a bridge's edge is a full brush's, never torn)
+        #ifndef RIBS
         if (laidIn < 0.0) discard;
         // Its front is thin: the paper's grain takes the paint a speck at a time, and what's behind shows between. (In the sky's own color alone, it was a pale block before a hill or the sea.)
         float thin = smoothstep(0.0, kind > 5.5 ? 0.42 : 0.5, laidIn);
         if (thin < 0.99 && 0.02 + 0.65 * hash1(floor(gl_FragCoord.xy) * 0.137 + 3.1) + 0.33 * nz(gl_FragCoord.xy * 0.011).b > thin) discard;
         wet = 1.0 - smoothstep(0.0, 0.5, laidIn);
         if (kind > 5.5) wet = max(wet, 1.25 * (1.0 - smoothstep(0.0, 0.22, laidIn))); // its front is so thin the sky's all there is to it
+        #endif
     }
     if (kind > ${(STONE - 0.5).toFixed(1)}) {
         // Courses of stone, each block its own wash, the joints only here and there.
@@ -218,6 +283,28 @@ void main() {
         float face = nz(vec2(side * 0.05, vWorld.y * 0.03)).r, crack = nz(vec2(side * 0.12, vWorld.y * 0.035 + 0.4)).g, bed = nz(vec2(side * 0.012, vWorld.y * 0.05)).r;
         lit *= (0.72 + 0.44 * smoothstep(0.25, 0.75, face)) * (0.86 + 0.28 * bed) * mix(0.72, 1.0, smoothstep(0.2, 0.36, crack));
         shade = lit * (vExtra.w > 0.85 ? vec3(0.86, 0.93, 1.16) : vec3(0.7, 0.71, 0.84));
+        if (${past(STRIPED)}) {
+            #ifdef RIBS
+            vec3 lies = vExtra.y > 14.0 ? vec3(vWorld.x * 0.8 - vWorld.y * 0.6, vWorld.x * 0.6 + vWorld.y * 0.8 + 2.6, vWorld.z) : vWorld; // a boulder that fell has its beds on a slant
+            #else
+            vec3 lies = vWorld;
+            #endif
+            vec3 rock = strata(lies) * (0.93 + 0.14 * face) * mix(0.86, 1.0, smoothstep(0.2, 0.36, crack));
+#ifdef RIBS
+            float off = vColor.y + (nz(vec2(vColor.z * 0.07, 0.37)).r - 0.5) * 0.5 + (nz(vec2(vColor.z * 0.5, 0.71)).g - 0.5) * 0.16; // the crack, never straight
+            float wide = 0.045 * (1.0 - smoothstep(0.3, 2.6, vColor.z)) * smoothstep(-0.6, 0.1, vColor.z) * (0.35 + 1.1 * nz(vec2(vColor.z * 0.23, 0.13)).b);
+            rock *= 1.0 - 0.42 * (1.0 - smoothstep(wide * 0.5, wide + 0.05, abs(off))) * smoothstep(0.004, 0.02, wide);
+            #else
+            rock = mix(rock, vColor, clamp(vExtra.x, 0.0, 1.0));
+            #endif
+            rock = mix(rock, vec3(1.0, 0.90, 0.79), 0.66 * smoothstep(3.0, 30.0, vDist - uPlaneDist)); // the further the paler: the notes to come stand off it
+            lit = rock; shade = rock * vec3(1.06, 0.82, 0.70); // warm in the shade too, light thrown from wall to wall: mauve is the notes' color
+            #ifdef RIBS
+            if (vExtra.x < -15.0) { lit = mix(lit, vec3(0.99, 0.90, 0.79), vColor.z > 0.75 ? 0.0 : 0.3); if (vColor.z > 0.75) lit = shade; // plain stone, its under side in its own shade
+            }
+            else if (vExtra.x < -1.0) { lit = vColor * (0.8 + 0.5 * m.g); shade = vColor * vec3(0.5, 0.62, 0.62); }
+            #endif
+        }
     }
     // The little house by the water has a warmth of its own, whichever way the light falls.
     float hearth = step(abs(vExtra.w - 0.77), 0.01) * step(kind, 1.5);
@@ -233,7 +320,7 @@ void main() {
     c = touched(c, tone, mix(vec4(0.5), vec4(m.g, f.g, f.b, m.a), big));
     c *= 0.94 + 0.12 * smoothstep(0.3, 0.7, nz(vec2(vWorld.x + vWorld.z, vWorld.y * 2.2) * 0.07).r);
     c += uRim * pow(1.0 - abs(dot(n, normalize(cameraPosition - vWorld))), 3.0) * (kind > 4.5 ? 0.12 : 0.4);
-    c += vColor * vec3(0.1, 0.12, 0.2) * uNight; // the sky's own light: no wall is ever black
+    c += (kind > 4.5 && vExtra.w > 0.98 ? vec3(0.7, 0.45, 0.35) : vColor) * vec3(0.1, 0.12, 0.2) * uNight; // the sky's own light: no wall is ever black
     float dark = clamp(uNight * 1.15 + uDusk * 0.3, 0.0, 1.0);
     vec3 warmth = vec3(1.0, 0.8, 0.46);
     vec3 glow = vec3(0.0);
@@ -278,6 +365,23 @@ void main() {
     // Far off it's no more than a pale shape in the haze.
     if (kind > 4.5 && vExtra.w < 0.85) wet = max(wet, 0.8 * smoothstep(36.0, 112.0, vDist));
     c = mix(c, airAt(vWorld.xz - cameraPosition.xz), wet * 0.8);
+    #ifdef RIBS
+    a = left;
+    #ifdef LEDGES
+    if (vExtra.x < -15.0) {
+        // A note's ledge (ledges.js): plain pale stone, and gold on it as far as it's sung, a wash with its front still wet.
+        a = 0.0;
+        for (int i = 0; i < 3; i++) if (abs(uLedges[i].x + vExtra.x + 20.0) < 0.5) {
+            float loose = nz(vec2(vWorld.z * 0.09, vWorld.y * 0.3)).g - 0.5, along = vWorld.z - uLedges[i].y + loose * 1.4;
+            a = uLedges[i].z * smoothstep(0.02, 0.3, vColor.y + 0.25 * loose);
+            float gilt = smoothstep(-0.2, 0.5, along) * smoothstep(0.1, 0.55, vColor.y + 0.5 * loose) * (vColor.z > 0.75 ? 0.45 : 1.0);
+            c = mix(c, mix(vec3(0.97, 0.63, 0.10), vec3(1.0, 0.90, 0.58), clamp(0.75 * exp(-max(along, 0.0) * 0.8) + 0.45 * (m.g - 0.35), 0.0, 1.0)), gilt * (0.72 + 0.28 * m.r));
+        }
+        a *= 1.0 - smoothstep(30.0, 44.0, vDist);
+        if (a < 0.01) discard;
+    }
+    #endif
+    #endif
     gl_FragColor = vec4(c, a);
 }`,
     });
@@ -892,7 +996,8 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
             if (pass.kind === 'gorge') for (let b = pass.from - 1; b < pass.to + 2; b += 1.5) for (const dx of [-17, -10, 10, 17]) taken(lay.path(b) + dx, b, 4); // no one grazes on its walls
             if (!PASSAGES[pass.kind]) continue;
             if (pass.half) for (let dx = -44; dx <= 44; dx += 4) taken(pass.x + dx, pass.beat, 3.4);
-            w.later(() => PASSAGES[pass.kind](w, pass));
+            if (pass.ribs?.length || pass.ledges?.length) lot.ribs = new Shapes();
+            w.later(() => PASSAGES[pass.kind](Object.assign(w, { ribs: lot.ribs }), pass));
         }
     }
 
@@ -903,9 +1008,37 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
             work();
         }
         const pieces = [];
+        const arches = [];
+        let room = null;
         const mirrors = [];
         const material = keep(builtMaterial(U, pigments.snow, arrive));
         for (const lot of lots) {
+            if (lot.ribs) {
+                const { ledges } = lay.passes.find(({ red }) => red);
+                const each = lot.ribs.each ?? [];
+                const lay1 = (from, to, own, comes, rib) => {
+                    const mesh = new THREE.Mesh(keep(lot.ribs.geometry(from, to)), keep(builtMaterial(U, pigments.snow, arrive, null, false, true, own, comes, rib)));
+                    mesh.renderOrder = 2; // over the land, before the clouds and the rings
+                    mesh.frustumCulled = false;
+                    scene.add(mesh);
+                    return mesh;
+                };
+                for (const rib of each) arches.push({ rib, mesh: lay1(rib.from, rib.to, false, rib.comes, rib) }); // the farthest first: a nearer one, thin as it goes, is laid over it
+                if (each.length) {
+                    // Laid over the land just before them, its alpha alone: all that's painted later can only lower it further, so only a rib is ever above it.
+                    room = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), keep(new THREE.ShaderMaterial({
+                        transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ConstantAlphaFactor, blendAlpha: 1 - ROOM,
+                        vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+                        fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
+                    })));
+                    room.renderOrder = 1.9;
+                    room.frustumCulled = false;
+                    room.visible = false;
+                    scene.add(room);
+                }
+                const from = each.at(-1)?.to ?? 0;
+                if (ledges.length) pieces.push({ mesh: lay1(from, undefined, true), from: ledges[0].from, to: ledges.at(-1).to + 2, seen: 18 });
+            }
             if (!lot.shapes.position.length) continue;
             const mesh = new THREE.Mesh(keep(lot.shapes.geometry()), material);
             if (!lot.only) {
@@ -983,6 +1116,24 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
             tracks,
             chimneys,
             mirrors, // what's upside down in the water: it wants the land's own map, to lie on the water alone
+            /**
+             * The ribs there's anything to see of, and where the two nearest that are thin stand along the way (null, none is), and how much the nearer counts, for the paper to lay its paint as on solid rock. A whole one is rock like any other. Before any of it goes (canyon.js, `thinOf`) its ink line has gone, and then it's only a
+             * wash over the picture, with no depth of its own: so nothing of its outline is ever left in what shows through it.
+             */
+            arch(eye, plane, seen) {
+                let some = null;
+                const before = Math.max(0.01, eye[2] - plane);
+                for (const { rib, mesh } of arches) { // the nearest last
+                    const thin = thinOf(rib, eye, plane, seen);
+                    mesh.visible = thin !== null;
+                    if (thin === null) continue;
+                    mesh.material.depthWrite = thin < 1;
+                    mesh.material.blendAlpha = ROOM * thin;
+                    if (thin > 0) some = { near: rib.z, far: some?.near ?? rib.z, k: some ? thin * Math.min(1, Math.max(0, 1 - (1 - (eye[2] - rib.z + FAR_SIDE) / before - goesAt(rib)) / GOING)) : 1 };
+                }
+                if (room) room.visible = some !== null;
+                return some;
+            },
             move(time) {
                 for (const { mesh, turn } of turning) mesh.rotation.z = turn - time * 0.55;
                 for (const { mesh, way } of rolling) mesh.rotation.z = -way * time * 0.7;

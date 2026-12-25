@@ -4,13 +4,13 @@
 // mountains, and by night it's a shape in the dark, gone before the northern lights and the morning.
 // Its picture (16 KB at most) is here before the world is made, so it's on the graphics card with everything else before the song; a flight whose picture is late or missing is without it.
 //
-//   await sceneryFor(song)                      its picture, or not (wonders/moments.js, `drawingsFor`)
+//   await sceneryFor(song)                      its picture, or not (far-places.js; wonders/moments.js, `drawingsFor`)
 //   placedAt(place, aspect, k)                  how high it stands over the horizon and how far to the side, as slopes, `k` of the way there (0 to 1). Pure
-//   const far = scenery(scene, U, { song, aspect, beats, snow, still, keep })      null for a song that has none
+//   const far = scenery(scene, U, { song, passes, aspect, beats, snow, still, keep })      null for a song that has none, or a land with the Red Canyon in it
 //   far.update(beat, dt)
 
 import * as THREE from 'three';
-import { farPlace, placeOf } from './far-places.js';
+import { farPlace, pictureOf, roomFor } from './far-places.js';
 import { OVER, PAINT } from './paint.js';
 
 const FAR = 600; // units: nearer than the mountains, further than any land
@@ -18,19 +18,8 @@ const COMES = 2.5; // seconds to be washed in
 const NEAREST = 0.62; // of the song: it's as near as it comes, at the sunset
 const GONE = 0.96; // of the song: before the lights and the morning
 const LEAVES = 9; // beats to go in
-const LONGEST = 1500; // ms the opening waits for it: later than that, this flight's without it
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
-
-const pictures = new Map();
-/** Its picture, here before the world is made (wonders/moments.js, `drawingsFor`), so all of it is on the graphics card before the song. */
-export async function sceneryFor(song) {
-    if (!farPlace(song) || pictures.has(placeOf(song))) return;
-    const picture = new Image();
-    picture.src = `/icons/fly/far/${placeOf(song)}.webp`;
-    const came = picture.decode().then(() => pictures.set(placeOf(song), picture), () => console.info('The painting of the far country did not load: the land is without it'));
-    await Promise.race([came, new Promise((resolve) => setTimeout(resolve, LONGEST))]); // a timer for a picture, never audio
-}
 
 /** How much of it there is at `beat`, in a song of `beats`: there from before the first note, and gone by degrees with the night. */
 export const thereAt = (beat, beats) => 1 - ease((beat - beats * GONE + LEAVES) / LEAVES);
@@ -41,10 +30,10 @@ export function placedAt(place, aspect, k) {
     return { high, az: from + ((to - from) * (high - far)) / (near - far) };
 }
 
-export function scenery(scene, U, { song, aspect, beats, snow, still, keep }) {
+export function scenery(scene, U, { song, passes, aspect, beats, snow, still, keep }) {
     const its = farPlace(song);
-    const picture = pictures.get(placeOf(song));
-    if (!its || !picture) return null;
+    const picture = pictureOf(song);
+    if (!its || !picture || !roomFor(passes)) return null;
     const texture = keep(new THREE.Texture(picture));
     texture.generateMipmaps = true;
     texture.minFilter = THREE.LinearMipmapLinearFilter;

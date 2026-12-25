@@ -275,7 +275,7 @@ export async function watercolorSceneSoon(canvas, course, options, { signal = nu
     }
 }
 
-function* sceneSteps(canvas, course, { world: worldName = undefined, flight = undefined, phone = false, touch = phone, still = false, lite = false, sunup = null, sunrise = false, afar = false, lights = false, filmed = false, feel: strength = undefined, opening = null, tier: startTier = 0, screen = 1 / 60, room = null, friends = [], grid = {}, written = null, held: holding = 'pick', heldBar: holdingBar = null, card = null } = {}, disposables = []) {
+function* sceneSteps(canvas, course, { world: worldName = undefined, flight = undefined, phone = false, touch = phone, still = false, lite = false, sunup = null, sunrise = false, afar = false, lights = false, filmed = false, canyon = null, feel: strength = undefined, opening = null, tier: startTier = 0, screen = 1 / 60, room = null, friends = [], grid = {}, written = null, held: holding = 'pick', heldBar: holdingBar = null, card = null } = {}, disposables = []) {
     const easel = easelFor(canvas, lite);
     const { renderer } = easel;
     let ratio = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
@@ -307,7 +307,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         return (s - Math.floor(s)) * 2 - 1;
     };
     // Everything behind the flight: the sky and its hours, the land and its water, the weather, the sunrise and the paper.
-    const world = yield* flightWorldSteps(scene, U, { course, world: worldName, seed: flight, phone, still, afar, lights, filmed, opening, ending: sunup, aspect: (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight), renderer, BEAT, UNIT, made: disposables });
+    const world = yield* flightWorldSteps(scene, U, { course, world: worldName, seed: flight, phone, still, afar, lights, filmed, red: canyon !== null, arches: !friends.length, rock: canyon, ledges: canyon === 'ledges', opening, ending: sunup, aspect: (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight), renderer, BEAT, UNIT, made: disposables });
     yield;
     const { height: ground, floor, scatter } = world;
 
@@ -540,7 +540,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     let lens = 54; // the first picture's own, that it was composed for
     let finished = false;
     let sway = 0;
-    const rise = { climb: 0, from: null, sung: 0, made: false, wave: null }; // on the last note and after it (risen)
+    const rise = { climb: 0, from: null, sung: 0, made: false, wave: null, brushed: 0 }; // on the last note and after it (risen)
     let flownTo = 0;
     let returning = false; // on its way back to an earlier beat (`back`): what's behind it now is ahead of it again
     const look = new THREE.Vector3();
@@ -796,10 +796,20 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
 
+    /** What a rib of the Red Canyon may never hide (flight-world/canyon.js, `leftOf`): the plane, and the rings to come, `[x, y, z, r]` each. */
+    const inTheWay = () => {
+        const of = ({ position: { x, y, z } }, r) => [x, y, z, r];
+        const goes = ({ litAt, dryAt }) => { const at = litAt ?? dryAt; return at === null ? 1 : 1 - smooth((sway - at) / 0.45); }; // one that's over lets go of the rock by degrees, never at once
+        const now = rings.filter((ring) => ring.mesh.visible && goes(ring) > 0.01).sort((a, b) => a.over - b.over);
+        const some = [...now.filter((ring) => goes(ring) === 1).slice(0, 3), ...now.filter((ring) => goes(ring) < 1).slice(-1)];
+        const last = some.at(-1);
+        const shown = last && goes(last) < 1 ? [...some.slice(0, -1).slice(0, 2), last] : some;
+        return [of(plane, 1.35 * size), ...shown.map((ring) => of(ring.mesh, ((ring.radius + BRUSH) * size + 0.35) * smooth(ring.grown) * goes(ring)))];
+    };
     /** The hour, and the world as it is at `beat`, once the camera is placed. */
     function lighting(p, beat, dt = 0, { morning = 0, state = null } = {}) {
         world.light(p, morning);
-        world.update({ beat, time, dt, camera, plane: plane.position, state, sails: ending && world.waits && !still ? sailing(ending.seconds, ENDING.light) : 0, left: takeoff.beat === null ? 1 : takeoff.start === null ? 0 : takeoff.k });
+        world.update({ beat, time, dt, camera, plane: plane.position, state, seen: state && world.ribbed(beat) ? inTheWay() : [], hold, brushed: state ? rise.brushed : 0, sails: ending && world.waits && !still ? sailing(ending.seconds, ENDING.light) : 0, left: takeoff.beat === null ? 1 : takeoff.start === null ? 0 : takeoff.k });
     }
 
     /**
@@ -1122,6 +1132,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const skim = Math.min(floor(beat) + 0.9, under - 0.9);
         const height = takeoff.k < 1 ? takeoff.from.y + (heightFor(state, beat, sung, rise, dt) - takeoff.from.y) * takeoff.k : risen(rise, state, beat, sung, dt);
         const at = planeAt(beat, inPicture(takeoff.k < 1 || height > skim + 2 ? height : skim + 0.6 * Math.log1p(Math.exp((height - skim) / 0.6)), own), state.lane); // and always over the picture's foot
+        // Over the Red Canyon's low rock the stone's own air carries a voice that's too low: well under its ring, so a plane that's in one is never moved (flight-world/canyon.js, `carriedOver`).
+        const stone = world.carried(beat);
+        const off = (stone - at.y) / 0.14;
+        rise.brushed = clamp((stone - at.y - 0.3) / 1.2, 0, 1);
+        if (off > -6) at.y += 0.14 * (off > 30 ? off : Math.log1p(Math.exp(off)));
         feel.step({
             height: (own.height?.x ?? at.y) - framing.middle, speed: own.height?.v ?? 0,
             held: state.glow, turn: pathX(beat + 0.6) - 2 * pathX(beat) + pathX(beat - 0.6), dt,

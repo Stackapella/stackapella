@@ -1,13 +1,13 @@
 // The song's own place on its flight's horizon (js/flight-world/scenery.js): it's flown toward, it goes without a jump, and nothing built is ever in a land that's to be land alone.
 // Every place is checked against the songs' own files in server/tests/Unit/Sharing/FarPlacesTest.php.
-import { FAR_PLACES, farPlace, landAlone } from '/js/flight-world/far-places.js';
+import { FAR_PLACES, farPlace, landAlone, roomFor } from '/js/flight-world/far-places.js';
 import { placedAt, thereAt } from '/js/flight-world/scenery.js';
 import { assert, test } from './harness.js';
 
 const places = Object.entries(FAR_PLACES);
 
 test('scenery: a song has its own place or none', () => {
-    assert(farPlace({ id: 'amazing-grace', genre: ['hymn'] }) && !farPlace({ id: 'jingle-bells' }) && !farPlace({ id: 'constructor' }) && !farPlace(null), 'its own');
+    assert(farPlace({ id: 'amazing-grace', genre: ['hymn'] }) && !farPlace({ id: 'twinkle-twinkle' }) && !farPlace({ id: 'constructor' }) && !farPlace(null), 'its own');
     assert(farPlace({ id: 'silent-night-uk' }) === farPlace({ id: 'silent-night' }), 'a UK version, its song\'s');
 });
 
@@ -18,6 +18,11 @@ test('scenery: nothing built stands in a spiritual or a Jewish song, whatever it
         assert(farPlace({ id: 'loch-lomond', genre }), `${genre.join(', ')}: hills are land`);
     }
     assert(!landAlone({ genre: ['hymn', 'gospel'] }) && !landAlone({}) && !landAlone(null), 'any other may');
+});
+
+test('scenery: a land with the Red Canyon in it has no place on its horizon, and any other may', () => {
+    assert(!roomFor([{ kind: 'arch' }, { kind: 'canyon', red: true }]), 'the Red Canyon');
+    assert(roomFor([]) && roomFor([{ kind: 'canyon' }, { kind: 'bridge' }]), 'any other land, an ordinary canyon too');
 });
 
 test('scenery: it only ever grows on the way, the last of it quickest', () => {

@@ -34,6 +34,7 @@ const COMING = 8.5; // beats: from when what you'll fly through stands large in 
 const FORK = 2.6; // a harmony's rings, to the side
 const AIR = 1.2; // and past all of that, air
 const LEAD = 1.5; // beats: what's overhead leaves the picture well before the plane is under it, so it stands past the note it opens on
+const CLEAR = 14; // beats: and this far past the Red Canyon's end
 const GATE = 1.8; // beats: a canyon has opened this long before a bridge
 const PAST = 4; // and what stands to the sides goes sooner still, so walls and trees run on this much further
 
@@ -191,10 +192,10 @@ export function opening(points, least = 7) {
 export const under = (gate, dx) => (Math.abs(dx) >= gate.half ? -Infinity : gate.spring + gate.rise * Math.sqrt(1 - (dx / gate.half) ** 2));
 
 /**
- * This flight's own: `[{ kind, beat, from, to, ... }]`, `beat` where it opens. `through` the kinds it may meet, likeliest first; `lips` the
- * brinks and walls (lay.js) and `avoid` the beats of a world's own wonders and a flight's moments (wonders/moments.js, `{ from, to, stage }`), which it keeps clear of; `lowest(a, b)` the lowest ring of a stretch.
+ * This flight's own: `[{ kind, beat, from, to, ... }]`, `beat` where it opens. `through` the kinds it may meet, likeliest first; `red`: its canyon is the Red one, which has its place before the others do; `lips` the
+ * brinks and walls (lay.js) and `avoid` the beats of a world's own wonders and a flight's moments (wonders/moments.js, `{ from, to, stage }`), which it keeps clear of; `herds` where a herd runs along the way, `{ from, to }`: never into the Red Canyon, with rock across it; `lowest(a, b)` the lowest ring of a stretch.
  */
-export function passesFor({ course, through, canyon = false, seed, lips, climb, avoid = [], BEAT, UNIT, lowest }) {
+export function passesFor({ course, through, canyon = false, red = false, seed, lips, climb, avoid = [], herds = [], BEAT, UNIT, lowest }) {
     if (!through.length && !canyon) return [];
     const roll = dice(seed ^ 0x5bd1);
     const seconds = course.beats * course.secondsPerBeat;
@@ -239,8 +240,10 @@ export function passesFor({ course, through, canyon = false, seed, lips, climb, 
         made.push(pass);
     }
     if (canyon) {
-        // Round the others if there's room; if not, without the last of them.
+        // Round the others if there's room; if not, without the last of them. The Red Canyon opens on open country: nothing built or arched is near either end of it.
+        const others = red ? made.splice(0) : [];
         let pass = canyonFor();
+        made.push(...others.filter((one) => !pass || one.from > pass.to + CLEAR || one.to < pass.from - CLEAR));
         while (!pass && made.length > 1) { made.pop(); pass = canyonFor(); }
         if (pass) made.push(sided(pass));
     }
@@ -272,12 +275,12 @@ export function passesFor({ course, through, canyon = false, seed, lips, climb, 
             for (let from = to - long; from <= to - least; from += 0.5) {
                 if (from < 7.5) continue;
                 if (made.some((pass) => (pass.half ? to > pass.from - GATE + 0.01 && from < pass.to + 3 : to > pass.from - 7 && from < pass.to + 6))) continue;
-                if (lips.some((lip) => lip.up && to > lip.beat - 8 && from < lip.beat + 13) || points.some((b) => b > from - 3 && b < to + 3) || met(from, to)) continue;
+                if (lips.some((lip) => lip.up && to > lip.beat - 8 && from < lip.beat + 13) || points.some((b) => b > from - 3 && b < to + 3) || met(from, to) || (red && herds.some((herd) => from < herd.to && to > herd.from))) continue;
                 const worth = (to - from) / long + own() * 0.5;
                 if (!best || worth > best.worth) best = { from, to, worth };
             }
         }
-        return best && { kind: 'canyon', beat: best.to, from: best.from, to: best.to, lie: own(), seed: Math.floor(own() * 1e6) };
+        return best && { kind: 'canyon', ...(red ? { red: true } : {}), beat: best.to, from: best.from, to: best.to, lie: own(), seed: Math.floor(own() * 1e6) };
     }
 }
 

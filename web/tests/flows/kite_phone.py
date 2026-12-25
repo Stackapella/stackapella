@@ -40,7 +40,8 @@ def journey(f):
 
     # Slowed four times: the card first, its world behind it; everything ready before the first note.
     f.chrome.send("Emulation.setCPUThrottlingRate", {"rate": 4})
-    f.go("/fly-the-song?song=amazing-grace", f"{PHASE} === 'ready' && !{DRAWN}")
+    # With the Red Canyon in it, the most a flight has to draw.
+    f.go("/fly-the-song?song=amazing-grace&canyon", f"{PHASE} === 'ready' && !{DRAWN}")
     f.no_sideways("the card before its world")
     f.wait(DRAWN, what="the world behind the card")
     f.run(HEADPHONES)

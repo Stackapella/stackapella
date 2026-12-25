@@ -33,13 +33,17 @@ export function lookOf(world, course, flight) {
     return {
         opening: openingFor({ seed: pictureSeed(world, flight), course, flip: morning.flip, among: openings, sea: land === 'isle', BEAT: 3.5 }).name,
         skyline: today.skyline.name, weather: today.weather, second: journey[1]?.place, first: journey[0].place, night: journey.at(-1).place, sun: morning.flip, season: today.season.name,
-        lie: today.valley.lie, evening: today.mood, morning: gardenAt(world, flight) ? GARDEN.sky : morning.sky, through: today.canyon ? 'canyon' : today.through[0] ?? null,
+        lie: today.valley.lie, evening: today.mood, morning: gardenAt(world, flight) ? GARDEN.sky : morning.sky, through: today.red ? 'red canyon' : today.canyon ? 'canyon' : today.through[0] ?? null, rock: today.rock,
     };
 }
 /** How much it matters that each is another than last time: the first picture and what stands along the sky most of all. */
 const MATTERS = { opening: 4, skyline: 4, weather: 3, second: 3, through: 2, first: 2, evening: 2, morning: 2, night: 1, sun: 2, season: 1, lie: 1 };
 
 const WONDER = 2; // how much a land's own wonder counts for each time it came of late: it's to be hoped for, never to be counted on
+
+const family = (tall) => (tall === 'window' ? 'bridge' : tall); // where there's no room for a window's sill, a bridge stands there (canyon.js)
+/** Whether a Red Canyon has the same great rock as the last one flown, or the same low one: never twice running. */
+const sameRock = (rock, before) => { const last = rock && before.find(({ look }) => look.rock)?.look.rock; return !!last && (family(rock.tall) === family(last.tall) || rock.low === last.low); };
 
 /** How like the last flights one is: 0 like none of them. The last counts for most: its first picture and its skyline never come twice running where there's another, nor a land's own wonder three times. */
 function likeness(look, { own, moments }, before) {
@@ -49,7 +53,7 @@ function likeness(look, { own, moments }, before) {
         const again = moments.filter(({ name }) => was.moments.includes(seedOf(name))).length;
         const wonders = own.filter(({ name }) => was.own.includes(name)).length;
         return sum + (same + 8 * again + WONDER * wonders) * 0.62 ** i + (i || !(look.opening === was.look.opening || look.skyline === was.look.skyline) ? 0 : 100);
-    }, third ? 100 : 0);
+    }, (third ? 100 : 0) + (sameRock(look.rock, before) ? 100 : 0));
 }
 
 /** How much a rare one already met counts against a flight: enough to choose any other, and where all have been met, the one longest ago. */
@@ -83,9 +87,10 @@ export function chooseLand(course, record = NEW, { first = false, roll = () => c
     for (let found = 0, tries = 0; found < ROLLS && tries < 200 * ROLLS; tries++) {
         const flight = numbered(roll());
         if (drawOf(flight).tier !== kind) continue;
+        const look = lookOf(world, course, flight);
+        if (early && look.through === 'red canyon') continue; // a surprise, for a singer who knows the rings by now
         found += 1;
         const what = happens(world, course, flight);
-        const look = lookOf(world, course, flight);
         const like = likeness(look, what, before) + metBefore(what.moments, record.seen) + (early ? plainness(look, what) : 0);
         if (!best || like < best.like) best = { flight, like };
     }

@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from feedback import BAR  # noqa: E402
 from flow import run  # noqa: E402
 
 FITS = """[...document.querySelectorAll('{sel}')].every((c) => {{ const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && c.scrollWidth <= c.clientWidth + 1; }})"""
@@ -12,6 +13,11 @@ FITS = """[...document.querySelectorAll('{sel}')].every((c) => {{ const r = c.ge
 def journey(f):
     f.go("/?api=mock&scenario=", "document.querySelector('#app header, #app main')")
     f.run("sessionStorage.setItem('stackapella.mockFeedback2', '1')")
+    for lang in ("es", "en"):
+        f.go(f"/?api=mock&scenario=&lang={lang}&as=signedOut", "document.querySelector('[data-guest-settings]')")
+        f.wait(f"(await import('/js/i18n.js')).locale.lang === '{lang}'", what=lang)
+        assert not f.js(BAR), f"{lang}: {f.js(BAR)}"
+        f.shot(f"home-guest-{lang}")
     f.go("/contact?from=/settings&moment=settings&api=mock&scenario=&lang=es&as=signedOut", "document.querySelector('[data-topic]')")
     f.wait("(await import('/js/i18n.js')).locale.lang === 'es'", what="Spanish")
     assert f.js("innerWidth") <= 360, f.js("innerWidth")

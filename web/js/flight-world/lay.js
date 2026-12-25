@@ -51,7 +51,7 @@ function rolling(seed) {
  * journey's places (each with its `phrase`) and `all` with the land past them, `knoll` to raise an island. `nature` (places.js) bends it to a world's own shape,
  * and `morning` (mornings.js) the land the sun comes up on; `today` (wander.js) is this flight's own. `opening` (opening.js) lays out the first picture: its stream, and the ground the plane rests on.
  */
-export function layOfTheLand({ course, journey, seed, nature, morning = morningFor('valley', seed), opening = null, today = SAME, avoid = [], BEAT, UNIT }) {
+export function layOfTheLand({ course, journey, seed, nature, morning = morningFor('valley', seed), opening = null, today = SAME, avoid = [], herds = [], BEAT, UNIT }) {
     const { woods = 1, wall = 19, spur = 17, broad = 1, river = 0, built = true, falls: falling = true } = nature;
     const noise = rolling(seed % 100000);
     const roll = dice(seed ^ 0x6a4d);
@@ -111,7 +111,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
     }
 
     // Where the land comes round the way (passes.js).
-    const passes = passesFor({ course, through: today.through, canyon: today.canyon, seed, lips, climb: 15 * today.rise, avoid, BEAT, UNIT, lowest: lowestIn });
+    const passes = passesFor({ course, through: today.through, canyon: today.canyon, red: today.red, seed, lips, climb: 15 * today.rise, avoid, herds, BEAT, UNIT, lowest: lowestIn });
     if (!sea) {
         // A river falls between two phrases, in the breath, where the plane flies level: never as it climbs.
         const own = dice(seed ^ 0x6c1f);

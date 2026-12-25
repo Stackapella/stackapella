@@ -195,12 +195,18 @@
 :root:not([data-skin='game']) [data-pa-home] > .app-top [data-ui='player'] { min-height: 44px; padding: 4px 5px; }
 :root:not([data-skin='game']) #app [data-pa-home] > .app-top [data-guest-settings] { color: var(--color-cream); }
 :root:not([data-skin='game']) #app [data-pa-home] > .app-top a[href='/settings#look'] { background: var(--pa-paper); box-shadow: var(--pa-shadow); color: var(--color-cream); }
-:root:not([data-skin='game']) [data-pa-home] > .app-top a[href='/signin'] { min-height: 44px; padding-inline: 16px; border-radius: 24px; background: var(--pa-paper); box-shadow: inset 0 0 0 1.5px var(--color-cream); font-size: 15px; font-weight: 700; text-decoration: none; }
+:root:not([data-skin='game']) [data-pa-home] > .app-top a[href='/signin'] { min-height: 44px; padding-inline: 16px; border-radius: 24px; background: var(--pa-paper); box-shadow: inset 0 0 0 1.5px var(--color-cream); font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
 :root:not([data-skin='game']) [data-pa-home] > .app-top [data-admin-link] { padding-inline: 12px; background: var(--pa-paper); color: var(--color-cream); box-shadow: var(--pa-shadow); }
 :root:not([data-skin='game']) :is([data-pa-home] [data-logo-site], [data-pa-meadow] > header > a) { margin: 0; padding: 6px 16px 6px 7px; border-radius: 26px; background: var(--pa-paper); box-shadow: var(--pa-shadow); }
 @media (max-width: 479.98px) {
     :root:not([data-skin='game']) [data-pa-home] [data-logo-site] { padding-inline-end: 12px; }
 }
+/* A guest's bar has Settings too: on a phone Theme is its icon alone, and on a small one the logo its mark alone. */
+@media (max-width: 479.98px) {
+    :root:not([data-skin='game']) [data-pa-home] > .app-top:has([data-guest-settings]) .glass-bubble { width: 44px; padding: 0; }
+    :root:not([data-skin='game']) [data-pa-home] > .app-top:has([data-guest-settings]) .glass-bubble > span:last-child { display: none; }
+}
+@media (max-width: 374.98px) { :root:not([data-skin='game']) [data-pa-home] > .app-top:has([data-guest-settings]) [data-ui='wordmark'] { display: none; } }
 @media (max-width: 419.98px) { :root:not([data-skin='game']) [data-pa-home]:not([data-pa-first]) [data-ui='wordmark'] { display: none; } :root:not([data-skin='game']) [data-pa-home] [data-logo-site] { padding: 7px; } }
 @media (min-width: 900px) {
     :root:not([data-skin='game']) [data-pa-home] > .app-top { height: calc(88px + env(safe-area-inset-top)); gap: 16px; }
@@ -1511,7 +1517,7 @@
 @media (min-width: 768px) { :root:not([data-skin='game']) [data-settings-sections] #plan .items-start { flex-wrap: nowrap; align-items: center; gap: 28px; } }
 :root:not([data-skin='game']) [data-free-plan] dt { flex: 1; } :root:not([data-skin='game']) [data-free-plan] dd { display: flex; align-items: center; gap: 4px; } .pa-used { flex: none; box-sizing: border-box; width: 11px; height: 11px; border: 1.5px dashed var(--pa-off-edge, var(--color-line)); border-radius: 50%; } .pa-used[data-on] { border: 0; background: var(--color-cream); } .pa-used:has(+ .pa-used-words) { margin-inline-end: 5px; }
 :root:not([data-skin='game']) [data-settings-sections] #plan .sm\:grid-cols-2:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
-:root:not([data-skin='game']) [data-settings-sections] #profile, :root:not([data-skin='game']) [data-settings-sections] .card.pa-gold, :root:not([data-skin='game']) [data-guest-settings] { padding: 30px 28px; }
+:root:not([data-skin='game']) [data-settings-sections] #profile, :root:not([data-skin='game']) [data-settings-sections] .card.pa-gold, :root:not([data-skin='game']) section[data-guest-settings] { padding: 30px 28px; }
 :root:not([data-skin='game']) [data-settings-sections] .card-interactive { padding: 22px 26px; }
 :root:not([data-skin='game']) [data-settings-sections] .font-semibold.text-cream { font-size: 17px; font-weight: 700; }
 :root:not([data-skin='game']) [data-settings-sections] :is(.text-sm, .text-\[0\.8125rem\]).text-muted { font-size: 15px; line-height: 1.45; color: var(--color-cream); text-wrap: pretty; }

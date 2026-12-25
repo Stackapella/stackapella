@@ -2,7 +2,7 @@
 // are never edited, and the same numbers give the same lands and the same moments in each of them, for ever.
 //
 // Failing here means a flight somebody shared would become another. Don't mend the test or its lines: put the chance back, and write it in a new book. For a new book, add its
-// sum below, and once make its lines: `node tool/flight_numbers.mjs 6 > tests/fixtures/flights/6.txt`.
+// sum below, and once make its lines: `node tool/flight_numbers.mjs 7 > tests/fixtures/flights/7.txt`.
 import { after, bookOf, BOOKS, MOST_FLIGHT, numbered } from '/js/flight-world/books.js';
 import { seedOf, worldFor, worldsOf } from '/js/flight-world/worlds.js';
 import { flightWith, momentsOf } from '/js/flight-world/wonders/moments.js';
@@ -10,7 +10,7 @@ import { lineOf, tune } from './flight-numbers.js';
 import { assert, test } from './harness.js';
 
 /** Each book as it was the day it was written: a sum of every word and number in it, and of their order. */
-const SUMS = [3739130190, 445632435, 3232468183, 1728713153, 148382030];
+const SUMS = [3739130190, 445632435, 3232468183, 1728713153, 148382030, 2721504176];
 const sumOf = (book) => seedOf(JSON.stringify(book, (_, value) => (value === Infinity ? 'for ever' : value)));
 const EACH = 2 ** 32;
 

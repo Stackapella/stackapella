@@ -13,8 +13,9 @@ import second from './books/2.js';
 import third from './books/3.js';
 import fourth from './books/4.js';
 import fifth from './books/5.js';
+import sixth from './books/6.js';
 
-export const BOOKS = [first, second, third, fourth, fifth];
+export const BOOKS = [first, second, third, fourth, fifth, sixth];
 const EACH = 2 ** 32;
 /** The most a flight's number may be, on the server too (StartHarmonyRequest): 65,536 books. */
 export const MOST_FLIGHT = 2 ** 48 - 1;

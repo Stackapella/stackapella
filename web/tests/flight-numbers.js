@@ -27,7 +27,7 @@ export function lineOf(world, course, flight) {
     const picture = openingFor({ seed: pictureSeed(world, flight), course, flip: morning.flip, among: worldsOf(flight)[world].openings, sea: worldsOf(flight)[world].land === 'isle', BEAT: 3.5 });
     return [
         world, flight, picture.name, today.skyline.name, today.weather, today.season.name, today.mood ?? '-', today.valley.lie, today.hamlets.length, today.bridges,
-        [...today.through, ...(today.canyon ? ['canyon'] : [])].join('+') || '-', journey.map(({ place, side }) => `${place}${side < 0 ? '<' : '>'}`).join(','),
+        [...today.through, ...(today.canyon ? [today.red ? 'red' : 'canyon'] : [])].join('+') || '-', journey.map(({ place, side }) => `${place}${side < 0 ? '<' : '>'}`).join(','),
         castFor(world, journey, stage.busy, today.meet, today.book).map((show) => show ?? '-').join(','), `${morning.name}/${morning.sky}${morning.flip ? '/flip' : ''}${gardenAt(world, flight) ? '/garden' : ''}`,
         drawOf(flight).tier ?? '-', stage.wonders.map(at).join('+') || '-', stage.moments.map(at).join('+') || '-',
     ].join(' ');

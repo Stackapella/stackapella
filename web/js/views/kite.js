@@ -440,7 +440,8 @@ export const KiteView = {
             stop.signal.throwIfAborted();
             const small = Math.min(window.innerWidth, window.innerHeight) < 700;
             const touch = small || matchMedia('(pointer: coarse)').matches;
-            const options = { phone: small, touch, still: still(), lite: asked.has('lite'), sunrise: true, flight: country, tier, screen: () => screen, card: endShare, room, friends: planesFor(flownBeside()?.planes ?? 0, flownBeside()?.order), written: await writingFor() };
+            // `canyon`, to look at it: the Red Canyon (flight-world/canyon.js) wherever this song has room for one, whatever its number; ?canyon=ledges with the notes' ledges, until Hillel has seen them.
+            const options = { phone: small, touch, still: still(), lite: asked.has('lite'), canyon: asked.get('canyon'), sunrise: true, flight: country, tier, screen: () => screen, card: endShare, room, friends: planesFor(flownBeside()?.planes ?? 0, flownBeside()?.order), written: await writingFor() };
             stop.signal.throwIfAborted();
             ui.written = !!options.written;
             const told = (k) => making === stop && globalThis.stackapellaPaper?.making(k); // the light painting fills in by it

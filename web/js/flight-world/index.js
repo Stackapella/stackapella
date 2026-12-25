@@ -26,14 +26,16 @@
 
 import * as THREE from 'three';
 import { brushUniforms, nightStrokes, touches } from './brush.js';
-import { bendsFrom } from './canyon.js';
+import { bendsFrom, carriedOver, ribsOf } from './canyon.js';
 import { liftOff, misting, stir } from './close.js';
 import { bakery } from './bake.js';
 import { building } from './build.js';
 import { cloudSea, pressClouds, towers } from './clouds.js';
 import { greatFalls } from './falls.js';
+import { skimmed } from './skimmed.js';
 import { ground, unrisen } from './land.js';
 import { BEFORE, layOfTheLand } from './lay.js';
+import { ledgesOf, ledgesShown, SHOWN } from './ledges.js';
 import { landMap } from './life/landmap.js';
 import { life } from './life/life.js';
 import { listening } from './life/listen.js';
@@ -72,15 +74,16 @@ const ease = (t) => {
 };
 const between = (a, b, x) => ease((x - a) / (b - a));
 
-/** `course.song`: `{ id, genre }`, for its world; `world` names one outright; `seed` is this flight's own number, for a land of its own (wander.js); left out, it's the song's, the same every time. `afar`, for a film: what you fly through is seen from the first; `lights`, for a film too: the northern lights over its night, whatever its number (northern.js). */
-export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, seed: flight = null, world = worldFor(song, flight), phone = false, still = false, afar = false, lights = false, filmed = false, aspect = 16 / 9, opening: named = null, ending = null, BEAT, UNIT, made: disposables = [] }) {
+/** `course.song`: `{ id, genre }`, for its world; `world` names one outright; `seed` is this flight's own number, for a land of its own (wander.js); left out, it's the song's, the same every time. `afar`, for a film: what you fly through is seen from the first; `lights`, for a film too: the northern lights over its night, whatever its number (northern.js); `red`: it goes down the Red Canyon wherever there's room for one, whatever its number; `arches`: with the rings in its ribs, which there aren't yet beside a friend; `ledges`: and the notes' ledges (ledges.js). */
+export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, seed: flight = null, world = worldFor(song, flight), phone = false, still = false, afar = false, lights = false, filmed = false, red = false, arches = true, rock = null, ledges = false, aspect = 16 / 9, opening: named = null, ending = null, BEAT, UNIT, made: disposables = [] }) {
     yield* mixNoise();
     const keep = (thing) => {
         disposables.push(thing);
         return thing;
     };
     const seed = flight === null || flight === undefined ? seedOf(song?.id) : flight; // whole, book and all: the dice take only its last 32 bits
-    const today = flight === null || flight === undefined ? SAME : wanderFor(world, seed);
+    const dealt = flight === null || flight === undefined ? SAME : wanderFor(world, seed);
+    const today = red ? { ...dealt, canyon: true, red: true } : dealt;
     const roll = dice(seed);
     const kind = worldsOf(flight)[world] ?? worldsOf(flight).valley;
     let nature = NATURE[world] ?? NATURE.valley;
@@ -95,6 +98,10 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     U.uStreaks.value = today.air?.streaks ?? 1;
     Object.assign(U, {
         uNoise: { value: keep(noiseTexture()) }, uPlane: { value: new THREE.Vector3(0, -1e3, 0) }, uWing: { value: 1 }, uSpan: { value: new THREE.Vector4() }, uWall: { value: new THREE.Vector4() }, uGate: { value: new THREE.Vector4() },
+        uLedges: { value: Array.from({ length: SHOWN }, () => new THREE.Vector3(-1, 0, 0)) }, // the notes' ledges there now: which, how far each is sung, how much of it there is (ledges.js)
+        uThin: { value: 0 }, // 1 while a rib is thin, for its line to go with it (paper.js)
+        uThinAt: { value: new THREE.Vector3() }, // and where along the way it stands, and the one beyond it, and how much of the paint is the nearer's
+        uSeen: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // what no rib may hide: the plane, and the rings to come (build.js, `barely`)
         uLand: { value: null }, uLandAt: { value: new THREE.Vector4() }, uBrook: { value: null }, uBrookAt: { value: new THREE.Vector4() }, // life/landmap.js draws it, once all that reads it is made
         uTerrace: { value: nature.terrace ?? 0 }, uStrata: { value: nature.strata ?? 0 }, uSides: { value: kind.land === 'isle' ? 0 : nature.wall ?? 19 },
     });
@@ -108,7 +115,11 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         Object.assign(morning, GARDEN);
         touches(U, { dice: dice(seed ^ 0x3e7), keep });
     }
-    const lay = layOfTheLand({ course, journey, seed, nature, morning, opening, today, avoid: stage.avoid, BEAT, UNIT });
+    const lay = layOfTheLand({ course, journey, seed, nature, morning, opening, today, avoid: stage.avoid, herds: stage.herds, BEAT, UNIT });
+    for (const pass of lay.passes) if (pass.red) Object.assign(pass, { ribs: arches ? ribsOf({ pass, course, noise: lay.noise, water: lay.water, large: aspect >= 1, rock: today.rock, asked: rock, BEAT }) : [], ledges: ledges ? ledgesOf({ pass, course }) : [] });
+    const ribs = lay.passes.flatMap((pass) => pass.ribs ?? []);
+    const shelves = ledges ? ledgesShown(lay.passes.flatMap((pass) => pass.ledges ?? []), course.secondsPerBeat) : null;
+    const shelf = Array.from({ length: SHOWN }, () => ({ index: -1, sung: 0, on: 0 }));
     const listen = listening(U, { course, BEAT, before: BEFORE, after: MORNING, still, keep });
     const mood = kind.moods[Math.floor(roll() * kind.moods.length)];
     const hour = lightRig(U, { sky: kind.sky, from: kind.from ?? 0, hours: kind.hours, mood: today.mood ?? mood, morning, air: today.air, deep: !!stage.lights });
@@ -153,7 +164,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         works.raise({ ...leg, start, stop }, dice(leg.seed), leg.build);
     });
     const home = works.settle();
-    const far = scenery(scene, U, { song, aspect, beats: course.beats, snow, still, keep }); // the song's own place, beyond the hills
+    const far = scenery(scene, U, { song, passes: lay.passes, aspect, beats: course.beats, snow, still, keep }); // the song's own place, beyond the hills
     yield;
     const alive = life(scene, U, { lay: seen, journey, opening, course, world, phone, still, afar, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home || stage.dawn ? null : morning.cross, homely: !!home, today, busy: stage.busy }); // one thing comes home at a time
     yield;
@@ -181,6 +192,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const trees = grow.build();
     yield;
     const falls = greatFalls(scene, U, { lay, course, roll, BEAT, keep });
+    const lowest = ribs.find(({ over }) => over !== null);
+    const dust = lowest ? skimmed(U, { scene, keep }) : null;
     const air = still ? null : weather(scene, U, { kind: kind.weather, phone, pixels, seed, keep });
     const fog = mist(scene, U, { lay, course, BEAT, after: MORNING, keep });
 
@@ -275,8 +288,10 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     }
     const walls = lay.lips.filter((lip) => lip.up);
 
-    function update({ beat, time, camera, plane = null, state = null, dt = 0, left = 1, sails = 0 }) {
+    function update({ beat, time, camera, plane = null, state = null, dt = 0, left = 1, sails = 0, seen: shown = [], hold = null, brushed = 0 }) {
         eye = camera.position.z;
+        if (ribs.length) U.uSeen.value.forEach((one, i) => (shown[i] ? one.set(...shown[i]) : one.set(0, 0, 0, 0)));
+        if (shelves) shelves.update({ beat, dt, hold }, shelf).forEach((one, i) => U.uLedges.value[i].set(one.index, -one.sung * BEAT, one.on));
         edge.update(left, plane);
         U.uShade.value.set(opening.eye.x, opening.eye.z, opening.away * (opening.frame.tall ? 0.72 : 0.8), 0.86 * (1 - ease(left * 1.6)));
         listen.update(state, dt);
@@ -309,6 +324,9 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         for (const piece of land) show(piece, beat);
         for (const piece of trees) show(piece, beat);
         for (const piece of built.pieces) show(piece, beat);
+        const thinAt = built.arch(camera.position.toArray(), plane ? plane.z : -beat * BEAT, shown);
+        U.uThin.value = thinAt === null ? 0 : 1;
+        if (thinAt) U.uThinAt.value.set(thinAt.near + 1, thinAt.far + 1, thinAt.k); // their faces, a little before their middles
         built.move(still ? 0 : time);
         const span = built.spans.find((s) => s[4] > beat - 3);
         if (span && span[4] < beat + SEEN) U.uSpan.value.fromArray(span);
@@ -326,6 +344,10 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         alive.update({ beat, dt, plane, grown, lands, full: tier < 1 });
         if (stirred && plane && state && dt && tier < 2) stirred({ beat, plane, dt, boost: state.boost ? 1 : 0 });
         if (misted && dt && tier < 2) misted({ beat, dt });
+        if (dust) {
+            dust.mesh.visible = beat < lowest.beat + 5;
+            if (dt && dust.mesh.visible) dust.update({ plane, much: brushed, dt });
+        }
         if (falls) falls.spray.visible = tier < 2 && !snow; // nothing smokes under a frozen fall
         if (air) air.visible = tier < (snow ? 2 : 1);
         if (fog) fog.visible = tier < 2 && U.uMist.value > 0.02;
@@ -471,7 +493,9 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         scatter: today.scatter,
         /** What the land takes you through (passes.js), and whether a place is in one. */
         passes: lay.passes,
+        ribbed: (beat) => ribs.some((rib) => beat > rib.beat - 26 && beat < rib.beat + 7),
         keel: lay.keel,
+        carried: (beat) => (ribs.length ? carriedOver(ribs, beat, lay.water(beat)) : -Infinity), // over the Red Canyon's low rock
         /** What happens on this flight: `{ wonders, moments }` (wonders/moments.js). */
         stage,
         beside: (x, beat, r) => beside(lay.passes, x, beat, lay.path(beat), r),

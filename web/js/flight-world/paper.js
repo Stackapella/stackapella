@@ -7,7 +7,7 @@
 // (`uSheet`): bare at its margins, the drawing under the paint showing there in pencil, till the singer's note floods it.
 
 import * as THREE from 'three';
-import { PAINT } from './paint.js';
+import { PAINT, ROOM } from './paint.js';
 
 /** The bare page: js/fly-boot.js's PAPER, the sheet the game opens with (tests/fly-paper.test.js keeps them one). */
 export const PAGE = [252, 248, 238];
@@ -66,11 +66,14 @@ export function paperPass(U, target, camera, wash, wet) {
         },
         vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform vec4 uTitle, uFoot; uniform float uWords; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform float uTrue, uClef, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
+uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform vec4 uTitle, uFoot; uniform float uWords; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform vec3 uThinAt; uniform float uThin, uTrue, uClef, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
 varying vec2 vUv;
 ${PAINT}
 const vec3 PAGE = vec3(${PAGE.map((n) => (n / 255).toFixed(5)).join(', ')});
 float raw(vec2 at) { return texture2D(tDepth, at).x; }
+// While a rib of the Red Canyon is thin the sheet's alpha is a little lower, and only the rib raises it (build.js, ROOM): how much of what's here isn't painted over, and how much of a thin rib there is.
+float bareAt(float a) { return uThin > 0.5 ? min(1.0, a / ${(1 - ROOM).toFixed(3)}) : a; }
+float ribAt(vec2 at) { return clamp((texture2D(tColor, at).a - ${(1 - ROOM + 0.005).toFixed(3)}) / ${(ROOM - 0.01).toFixed(3)}, 0.0, 1.0); }
 float deep(float d) { return uNear * uFar / (uFar - d * (uFar - uNear)); }
 // How far inside the painted part a place is, in heights of the sheet's shorter side (under 0 is bare paper), and how far from the sheet's own edge.
 vec2 sheetAt(vec2 uv) {
@@ -101,6 +104,15 @@ vec2 sheetAt(vec2 uv) {
 // Noise that lies on whatever is at a place, about as big on the sheet however far off that is: the world's own place, in steps of twice the size,
 // each fading into the next as you come nearer. Up the sheet it's how high a thing is and how far away, so ground, wall and tree all hold it square.
 vec2 onIt(vec3 p, float size) { return vec2(p.x + p.z * 0.03, p.y - p.z * min(1.0, 6.5 / size)) / (0.62 * size); }
+// The brush on a rock whose face stands at z, seen this way: as main works it out from the depth of anything solid. Added in by as much as it counts.
+void laidAt(vec3 way, float z, float much, inout vec4 m, inout vec4 n, inout float ran) {
+    float far = max(uEye.z - z, 0.5), two = log2(clamp(far, 2.0, 700.0)), whole = floor(two), turn = smoothstep(0.0, 1.0, two - whole), full = 1.0 / sqrt(turn * turn + (1.0 - turn) * (1.0 - turn));
+    vec3 on = uEye + way * far / max(-way.z, 0.05);
+    vec2 a = onIt(on, exp2(whole)) + 0.37 * whole, b = onIt(on, exp2(whole + 1.0)) + 0.37 * (whole + 1.0);
+    m += much * clamp((mix(textureLod(uNoise, a, 0.0), textureLod(uNoise, b, 0.0), turn) - 0.5) * full + 0.5, 0.0, 1.0);
+    n += much * clamp((mix(textureLod(uNoise, a * 0.31 + 0.2, 0.0), textureLod(uNoise, b * 0.31 + 0.2, 0.0), turn) - 0.5) * full + 0.5, 0.0, 1.0);
+    ran += much * mix(textureLod(uNoise, a * 0.42 + 0.63, 2.6).g, textureLod(uNoise, b * 0.42 + 0.63, 2.6).g, turn);
+}
 // Where words stand on the picture (at: their middle and half their size on the sheet): 1 under them, 0 well outside, its edge as loose as a wash's.
 float wordsAt(vec4 at, vec2 uv, float loose) {
     if (at.z <= 0.0) return 0.0;
@@ -133,16 +145,37 @@ void main() {
     vec4 m = clamp((mix(textureLod(uNoise, u1, 0.0), textureLod(uNoise, u2, 0.0), turn) - 0.5) * full + 0.5, 0.0, 1.0);
     vec4 n = clamp((mix(textureLod(uNoise, u1 * 0.31 + 0.2, 0.0), textureLod(uNoise, u2 * 0.31 + 0.2, 0.0), turn) - 0.5) * full + 0.5, 0.0, 1.0);
 
+    // A thin rib has no depth of its own (build.js): where its rock lies it's painted as rock near by, and by as much as there is of it, whatever is behind.
+    float rib = uThin > 0.5 ? ribAt(vUv) : 0.0, ribRan = 0.0;
+    if (rib > 0.0) {
+        // Just as on the solid rock it was a moment ago, by where its face stands: any other brush, and the whole of it changed tone as it began to go.
+        vec3 way = normalize(at4.xyz / at4.w - uEye);
+        vec4 m2 = vec4(0.0), n2 = vec4(0.0);
+        // The one that goes hands over to the one that comes by degrees; there's hardly ever more than one.
+        if (uThinAt.z > 0.002) laidAt(way, uThinAt.x, uThinAt.z, m2, n2, ribRan);
+        if (uThinAt.z < 0.998) laidAt(way, uThinAt.y, 1.0 - uThinAt.z, m2, n2, ribRan);
+        m = mix(m, m2, rib);
+        n = mix(n, n2, rib);
+        d = mix(d, uEye.z - mix(uThinAt.y, uThinAt.x, uThinAt.z), rib);
+        skyward *= 1.0 - rib;
+    }
+
     // The brush's edge wanders, more where one thing meets another: no straight line is ever quite straight.
     vec2 wander = (m.rg - 0.5) * px * (2.2 + 4.2 * edge) * (1.0 - 0.6 * held);
     // Over the staff at the right (uTrue, how far in it comes) and the clef's piece at the left (uClef), what's painted over the land keeps its line whatever lies behind it.
     if (vUv.x > 1.0 - uTrue || vUv.x < uClef) {
         vec2 by = vec2(0.0, px.y * 1.6);
-        wander *= smoothstep(0.35, 0.95, min(texture2D(tColor, vUv).a, min(texture2D(tColor, vUv + by).a, texture2D(tColor, vUv - by).a)));
+        wander *= smoothstep(0.35, 0.95, bareAt(min(texture2D(tColor, vUv).a, min(texture2D(tColor, vUv + by).a, texture2D(tColor, vUv - by).a))));
     }
+    // But never so far that a near thing's edge takes its color from behind it: a thread of bright sky stood there, inside its own ink line.
+    vec2 past = vUv + wander + sign(wander) * px;
+    if (rib > 0.01 ? ribAt(past) < rib - 0.25 : edge > 0.01 && deep(raw(past)) > d * 1.12) wander = vec2(0.0);
     vec4 under = texture2D(tColor, vUv + wander);
+    under.a = bareAt(under.a);
     vec3 c = under.rgb;
     edge *= under.a; // what's painted over an edge (a cloud, a ring) covers it
+    // And round a rib of the Red Canyon going thin, its own line goes first.
+    if (uThin > 0.5 && edge > 0.01) edge *= 1.0 - max(rib, max(max(ribAt(vUv - vec2(o.x, 0.0)), ribAt(vUv + vec2(o.x, 0.0))), max(ribAt(vUv - vec2(0.0, o.y)), ribAt(vUv + vec2(0.0, o.y)))));
     float own = smoothstep(0.35, 0.95, under.a) * (1.0 - held); // a ring, a note or the plane is always found, and as bright as it was
     vec3 wet = texture2D(tWet, vUv + wander).rgb;
 
@@ -167,7 +200,7 @@ void main() {
     // A broad wash is never even: more water here, more pigment there.
     much += ((n.r - 0.5) * mix(0.8, 1.15, skyward) + (m.r - 0.5) * 0.34) * quiet;
     // And a bloom, where water ran back into it: crisp where it stopped, its pigment pushed out before it, pale and soft behind.
-    float ran = (skyward > 0.5 ? textureLod(uNoise, u1 * 0.8 + 0.13, 2.4).g : textureLod(uNoise, u1 * 0.42 + 0.63, 2.6).g * (1.0 - turn) + textureLod(uNoise, u2 * 0.42 + 0.63, 2.6).g * turn) - 0.6 + (m.r - 0.5) * 0.035;
+    float ran = mix(skyward > 0.5 ? textureLod(uNoise, u1 * 0.8 + 0.13, 2.4).g : textureLod(uNoise, u1 * 0.42 + 0.63, 2.6).g * (1.0 - turn) + textureLod(uNoise, u2 * 0.42 + 0.63, 2.6).g * turn, ribRan, rib) - 0.6 + (m.r - 0.5) * 0.035;
     much += (exp(-max(-ran, 0.0) * 34.0) * smoothstep(0.02, -0.012, ran) * mix(0.34, 0.16, uNight) - smoothstep(-0.012, 0.02, ran) * exp(-max(ran, 0.0) * 9.0) * mix(0.3, 0.2, uNight)) * quiet * mix(0.4, 0.85, max(skyward, away2)) * smoothstep(0.3, 0.62, n.r * 0.5 + m.g * 0.5) * (1.0 - smoothstep(0.6, 0.88, before));
     // The paper's tooth: pigment settles in its hollows, most of all in the deep washes; by night there's so much of it that they fill.
     float grain = nz(fc / 251.0).b * 0.55 + nz(fc / vec2(700.0, 233.0) + 0.5).b * 0.45;

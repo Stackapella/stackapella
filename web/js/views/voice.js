@@ -37,7 +37,7 @@ const FIND = { soprano: tk('voice.findSongs.soprano'), alto: tk('voice.findSongs
 const PARTS = ['soprano', 'alto', 'tenor', 'bass'];
 const PART_WORDS = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
 // What the history looks like, for a guest (an account has its own, free): plainly marked as a sample.
-const SAMPLE = [52, 58, 55, 63, 61, 67, 70, 66, 72, 75, 74, 79, 81, 78, 84].map((pitchPercent, i) => ({ id: `sample-${i}`, recordedAt: null, summary: { pitchPercent, tendency: -9 + i * 0.4 } }));
+const SAMPLE = [52, 58, 55, 63, 61, 67, 70, 66, 72, 75, 74, 79, 81, 78, 84].map((pitchPercent, i) => ({ id: `sample-${i}`, recordedAt: null, summary: { pitchPercent, tendency: -9 + i * 0.4 } })).reverse(); // newest first, as a singer's own come
 
 /**
  * Your range on a keyboard: the keys you sing lit, your comfortable note marked. A keyboard looks
