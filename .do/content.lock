@@ -3,5 +3,5 @@
 # server/database/templates (server/tool/content.sh). An empty commit means the content is still
 # in this tree. Bump with server/tool/content-bump.sh <commit>, never by hand.
 repo=hillelcoren/stackapella-courses
-commit=3b2544851a4db6bff118c3c9fa0f193e849bfaf6
-sha256=2bc3423fb4dded439d66ce44add8572f8be0b578422ba5100c2cd3927472b0dc
+commit=aa5c5eb19b53feab2cc9c629c45be74280a10399
+sha256=dc2dd54a6fe12cf7e0661258b60f3427aaf512579ac55bd7d69c226d901bbbb0

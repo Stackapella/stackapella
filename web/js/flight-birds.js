@@ -52,9 +52,9 @@ const CHORUS = [
 
 /**
  * A flight's birds: `{ grass, song, dawn }`, each a list of `{ clip, at, level, pan }`. `grass` is seconds since the plane began to wait; `song` seconds in the song, one in the run-up as it's watched; `dawn` seconds from the last note.
- * `country` is the flight's own number (null: the song's), `quiet` a song that asks for a quiet sky, `alone` false beside a friend's voice, or in one line practiced.
+ * `country` is the flight's own number (null: the song's), `quiet` a song that asks for a quiet sky, `alone` false beside a friend's voice, or in one line practiced; `filmed`, for a saved video, whose morning comes sooner.
  */
-export function birdsFor(course, { country = null, quiet = false, alone = true } = {}) {
+export function birdsFor(course, { country = null, quiet = false, alone = true, filmed = false } = {}) {
     const world = worldFor(course.song, country);
     const kind = worldsOf(country)[world];
     const own = country !== null && country !== undefined;
@@ -93,7 +93,7 @@ export function birdsFor(course, { country = null, quiet = false, alone = true }
     // By the sea and after a quiet song, a few; over snow, one.
     const chorus = snow ? [{ ...CHORUS[2], clip: 'trill', at: LIGHT + 2.5 }] : sea ? CHORUS.slice(0, 2) : quiet ? [CHORUS[0], CHORUS[1], { ...CHORUS[3], level: 0.5 }] : CHORUS;
     const flip = roll() < 0.5 ? -1 : 1;
-    const later = lightOf(course, own ? country : null) - LIGHT;
+    const later = lightOf(course, own ? country : null, { filmed }) - LIGHT;
     const dawn = chorus.map((bird) => ({ ...bird, at: bird.at + later, level: bird.level * MORNING * (quiet ? 0.75 : 1), pan: bird.pan * flip }));
     return { grass, song, dawn };
 }

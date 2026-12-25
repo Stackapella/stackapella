@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, SING, TONE  # noqa: E402
+from kite_paper import SEEN, counted  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
 from kite_with import FLIGHT, GIVEN, SKY, THEIRS, here  # noqa: E402
 
@@ -80,7 +81,11 @@ def journey(f):
     f.wait(THEIR_NOTE.replace("AFTER", "2"), timeout=30, what="a new note, watched")
     heard.append(f.js(THEIRS))
     f.shot("watched")
-    f.wait(f"{PHASE} === 'done' && document.querySelector('[data-kite-together]')", timeout=90, what="its end, and the card")
+    f.run(SEEN)
+    f.wait(f"{PHASE} === 'done' && document.querySelector('[inert] > .fly-end')?.style.clipPath && Number(document.querySelector('[inert] [data-tally]')?.textContent) >= 6", timeout=90, what="its end, their rings counted on the card itself")
+    f.shot("counting")
+    counted(f, "with a friend", focus="data-kite-watch")
+    assert f.js("!!document.querySelector('[data-kite-together]')"), "their card"
     through, rings = f.js("(() => { const { result } = game.ui; return [result.stars, result.rings]; })()")
     kept = f.js("(async () => { const { session, takeOf } = await import('/js/stores/session.js'); return session.parts.filter((p) => takeOf(p)).map((p) => [p.templatePartKey, p.score?.pitchPercent ?? null, p.flight?.part ?? null]); })()")
     print(f"  {f.size}: {through} of {rings} rings; the first note {first:.2f} of the count-in's sound; their voice against the picture {[(h['off'], h['alike']) for h in heard]}; kept {kept}")

@@ -1,5 +1,5 @@
 """The way into Fly the Song, the fly_song switch (js/fly-song.js; docs/kite-game-plan.md, "The way in"). On: a guest goes from
-Home's one card, straight under their first lesson, into the game's start; a song page's link opens on that song, or on one they can
+Home's one card, straight under their first lesson, into the game's start; a song's or a part's page opens on that song and part, or on one they can
 fly now when the song needs a free account, whose link comes back to that song; the song sheet's More ways has one row for it. Off: no card and no row, for staff either, and a member is still sent Home.
 """
 import sys
@@ -96,6 +96,20 @@ def journey(f):
     f.wait("document.querySelector('h1')", what="the free account's page")
     f.no_sideways("the free account")
     f.shot("needs-an-account")
+
+    # A song's page and a part's, for a guest and for a member: that song, that part, its own country on the opening paper, whatever they chose before.
+    under = "performance.getEntriesByType('resource').map((r) => r.name.match(/fly\\/under\\/([a-z]+)-/)?.[1]).filter(Boolean)"
+    for who in (GUEST, "member"):
+        home(f, who)
+        f.go("/fly-the-song?song=happy-birthday", PHASE)
+        on_the_start(f, "happy-birthday")
+        for link, song, part, land in (("song=amazing-grace", "amazing-grace", None, "valley"), ("song=amazing-grace&part=alto", "amazing-grace", "alto", "valley"), ("song=michael-row&part=bass", "michael-row", "bass", "river"), ("song=amazing-grace&part=soprano", "amazing-grace", "soprano", "valley")):
+            f.go(f"/fly-the-song?{link}", PHASE)
+            on_the_start(f, song)
+            got = f.js(f"{ROOT}.dataset.kitePart")
+            assert part is None or got == part, f"{who}, {link}: opened on the {got}"
+            assert set(f.js(under)) == {land}, f"{who}, {link}: painted first as {f.js(under)}"
+            print(f"  {f.name}: {who}, {link}: {song}, {got}, {land}")
 
     # The song sheet's one row, and into the game on that song.
     sheet(f, "member")

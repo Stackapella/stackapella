@@ -381,6 +381,7 @@
     "/js/flight-round.js",
     "/js/kite-game.js",
     "/js/flight-cards.js",
+    "/js/flight-star.js",
     "/js/flight-wash.js",
     "/js/public/flight-follow.js",
     "/js/public/flight-waits.js",

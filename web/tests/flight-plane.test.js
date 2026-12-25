@@ -50,6 +50,22 @@ test('flight plane: flying level, the streamer hangs straight behind', () => {
     assert(plane.links.every((link) => link.out === 0), 'no link goes round the wings');
 });
 
+test('flight plane: it is on a new note soon, sets off gently, never goes past it, and the same on a slow phone', () => {
+    const s = sky();
+    for (const fps of [30, 60, 120]) {
+        const plane = s.planes.make();
+        const state = { heard: 60, wave: null, glow: false };
+        const to = (y) => plane.fly({ x: 0, y, beat: 0, dt: 1 / fps, state, wanted: true, camera: s.camera, distance: DISTANCE });
+        for (let n = 0; n < fps; n++) to(1);
+        const went = [];
+        for (let n = 1; n <= fps / 2; n++) went.push((to(3), (plane.height.x - 1) / 2)); // a leap of 2 world units, how much of it
+        const after = (seconds) => went[Math.round(seconds * fps) - 1];
+        assert(after(0.1) > 0.78, `${fps} a second, a tenth of a second on: ${after(0.1)}`);
+        assert(after(1 / 30) < 0.3, `and it doesn't snap: ${after(1 / 30)}`);
+        assert(went.every((k, i) => k <= 1.0001 && k >= (went[i - 1] ?? 0)), 'one way, and no further');
+    }
+});
+
 test('flight plane: friends share the shape and keep the rest to themselves', () => {
     const s = sky();
     const own = s.planes.make();

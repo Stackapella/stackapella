@@ -16,6 +16,8 @@ import { dice, seedOf, WORLDS } from '../worlds.js';
 import { BURSTS } from './farewell.js';
 import { drawingOf } from './moments.js';
 
+const ROOST = 21; // seconds till the last of the starlings are down in the trees
+
 /** `uIce` the water is frozen; `uStarry` the stars lie in it; `uSeaGlow` it lights where it breaks; `uRafts` petals on it; `uLupin` how far the blue has run, where from, and how much; `uRain` a shower far off, `uBow` its rainbow and `uFlicker` the lightning in it; `uHearth` how many of the castle's windows are lit; `uFlash` light thrown on the sky low down; `uBurst` the brightest fireworks now, for the water: where (x, z) and how bright, `uBurstInk` their colors; `uMoonDisc` the moon's size. */
 export function wonderUniforms(U, { ice = false } = {}) {
     for (const name of ['uStarry', 'uSeaGlow', 'uRafts', 'uRain', 'uBow', 'uFlicker', 'uHearth']) U[name] ??= { value: 0 };
@@ -56,12 +58,15 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                 },
             };
         },
-        starlings() {
+        starlings(beat) {
             const made = starlings(scene, U, { phone, pixels, roll, keep });
+            const left = (course.beats - beat) * spb; // of the song: in a short one they go to roost sooner, never before the fireworks
+            const hurry = Math.max(0, ROOST - left);
             made.u.uSide.value = -sunSide;
             return {
-                run(t, now, camera) {
-                    made.points.visible = t < 21;
+                run(at, now, camera) {
+                    const t = at + hurry * ease((at - left + 7) / 7);
+                    made.points.visible = t < ROOST;
                     if (!made.points.visible) return;
                     made.u.uT.value = still ? 9 : t;
                     // Low in the sky ahead, going slowly across the sun.
@@ -156,7 +161,9 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
                 U.uRainAt.value = -sunSide * (0.17 + 0.0045 * t);
                 U.uBow.value = ease(t / 3.2) * (1 - ease((t - 8.5) / 4)); // gone before the herd comes
                 // By night it's still out there, far off, lit from inside now and then, too far for any sound.
-                const night = world === 'prairie' ? U.uNight.value * (1 - ease((U.uDawn.value - 0.1) / 0.3)) : 0;
+                // It goes as the northern lights come (../northern.js), or it would stand before them; a line's own light passes behind it.
+                const lights = U.uVeil.value.x ? 0 : Math.min(1, U.uNorth.value.x / 0.55);
+                const night = world === 'prairie' ? U.uNight.value * (1 - ease((U.uDawn.value - 0.1) / 0.3)) * (1 - lights) : 0;
                 U.uFlicker.value = 0;
                 if (night < 0.05) return;
                 U.uRain.value = 0.62 * night;

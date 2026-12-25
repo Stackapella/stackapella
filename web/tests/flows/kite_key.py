@@ -85,7 +85,8 @@ def journey(f):
         f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": True})
     # Again, by a voice an octave lower: the take's key stays and so does the picture, and the first ring is theirs as they sing it.
     f.wait(f"{PHASE} === 'done'", timeout=80, what="the end of the song")
-    f.wait("document.querySelector('[data-kite-again]')", timeout=20, what="the end card")
+    # The card whole (small, while the rings are counted, nobody can press it) and the take kept: that's what's offered to sing over.
+    f.wait("document.querySelector('[data-kite-end]') && document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=30, what="the end card, and the take kept")
     f.run(f"window.startWas = {ROOT}.dataset.kiteStart")
     fly_again(f)
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="another flight")

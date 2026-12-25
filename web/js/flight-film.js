@@ -6,7 +6,7 @@
 import { mp4Mark } from './ai-mark.js';
 import { planesFor } from './flight-beside.js';
 import { aviary } from './flight-birds.js';
-import { countSheet } from './flight-count.js';
+import { filmPaper } from './flight-film-paper.js';
 import { CLEAR_OF_BUTTONS } from './flight-frame.js';
 import { fly, LEAD, RUN_UP } from './flight-line.js';
 import { soundtrack } from './flight-replay.js';
@@ -32,6 +32,7 @@ const SETTLE_SECONDS = 7; // flown at a frame's own pace before a moment's pictu
 // Our name, on every frame: at the left, where the plane and its rings come least, in the staff's first free gap under what the apps lay along a
 // video's top (a name, tabs, a search, a menu), never over the clef, a sign or a line; and inside what a chat cuts a tall picture to.
 const NAME = { left: 40, top: 252, row: 46, air: 8 };
+const END_TOP = 1230; // px: the end's sheet, its stars standing on it, under the fireworks
 const TITLE_SECONDS = 2.6; // the song's name, from the start: gone as the first ring comes near
 const FOOT = 560; // kept under the lowest note, so the plane, its ring and its words are over what TikTok and Reels lay along the foot
 const BITS = { videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000 };
@@ -59,7 +60,7 @@ export const filmSeconds = (course, country = null) => STILL_SECONDS + RUN_UP + 
 /** Seconds from the last note to the video's end: the plane home and a breath after it; longer only for something that comes with the sunrise and is at its best later. */
 function endOf(course, country) {
     const dawn = bestOf(worldFor(course.song, country), course, country)?.seconds;
-    const light = lightOf(course, country);
+    const light = lightOf(course, country, { filmed: true });
     return Math.max(DOWN + light - LIGHT + BREATH, dawn ? light + dawn + LINGER : 0);
 }
 
@@ -146,17 +147,19 @@ async function tryOne() {
 /**
  * Makes one, from a tap. `course`, `octave`, `line` and `country` are the flight's, `voices` what's heard (flight-replay.js; or a promise
  * of it), `title` the
- * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up), `beside` the planes flown with it (flight-beside.js; `{ planes, setOut }`), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
- * while it's made; `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
+ * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up; null for one with none), `won` its stars, `beside` the planes flown with it (flight-beside.js; `{ planes, setOut }`), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
+ * while it's made, from when `seen` resolves: its first picture is on it (before that it's black); `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
  * one that has stopped. `onProgress` hears 0 to 1. With the page hidden it waits.
  */
-export function filmFlight({ course, octave, line, country, voices, title, game, credit, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside = null, onProgress = () => {} }) {
+export function filmFlight({ course, octave, line, country, voices, title, game, credit, won = 0, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside = null, onProgress = () => {} }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
     const g = canvas.getContext('2d', { alpha: false });
     const stop = new AbortController();
     const ctx = new AudioContext({ latencyHint: 'playback' }); // here, inside the tap
     const sky = document.createElement('canvas');
     const lets = []; // what's let go at the end, however it ends
+    let painted;
+    const seen = new Promise((resolve) => (painted = resolve));
     const stopped = new Promise((resolve, reject) => stop.signal.addEventListener('abort', () => reject(stop.signal.reason), { once: true }));
     stopped.catch((error) => console.info('The video was stopped', error?.message));
     let given = performance.now(); // when the recorder, or before it the painting, last got anywhere
@@ -184,8 +187,8 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         });
         const lost = new Promise((resolve, reject) => sky.addEventListener('webglcontextlost', () => reject(new Error('The picture was lost'))));
         lost.catch(() => stop.abort(new Error('The picture was lost')));
-        const paint = () => brushes.watercolorSceneSoon(sky, course, { phone: touch, touch, still: false, sunrise: true, afar: true, flight: country, friends: planesFor(beside?.planes ?? 0, beside?.order), room: () => ({ left: 0, right: wide * CLEAR_OF_BUTTONS, top: 40, foot: (FOOT * wide) / WIDTH }) }, { signal: stop.signal });
-        const cover = await momentAt({ paint, sky, course, octave, line, country, beside, signal: stop.signal });
+        const paint = () => brushes.watercolorSceneSoon(sky, course, { phone: touch, touch, still: false, sunrise: true, filmed: true, afar: true, flight: country, friends: planesFor(beside?.planes ?? 0, beside?.order), room: () => ({ left: 0, right: wide * CLEAR_OF_BUTTONS, top: 40, foot: (FOOT * wide) / WIDTH }) }, { signal: stop.signal });
+        const cover = (await momentAt({ paint, sky, course, octave, line, country, beside, signal: stop.signal })) ?? (await paintedCover({ course, octave, line, title, game, width: WIDTH, height: HEIGHT, signal: stop.signal }));
         given = performance.now(); // the country is painted once more for the song
         const scene = await paint();
         lets.push(() => scene.dispose());
@@ -220,8 +223,9 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
             sung.paint(g, sung.look(beat, view, { counts: false }));
             g.restore();
         });
-        const draw = painter({ g, sky, cover, title, game, credit, label, say, taken: scene.framed().taken().map(({ from, to, line }) => ({ from: (from * WIDTH) / wide, to: (to * WIDTH) / wide, line })) });
+        const draw = painter({ g, sky, cover, title, game, credit, won, opened: scene.opened, label, say, taken: scene.framed().taken().map(({ from, to, line }) => ({ from: (from * WIDTH) / wide, to: (to * WIDTH) / wide, line })) });
         draw({ beat: -RUN_UP / course.secondsPerBeat, since: 0 });
+        painted();
 
         const film = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
         lets.push(() => film.getTracks().forEach((track) => track.stop()));
@@ -282,7 +286,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                     nest?.follow(flock.song, at);
                     scene.update(state, Math.min(beat, course.beats + 1), dt, others?.seen());
                     if (state.done) {
-                        const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: lightOf(course, country) });
+                        const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: lightOf(course, country, { filmed: true }) });
                         hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: out, cents: tuned }) : () => {};
                         // The dawn's birds, those with time to be heard; whoever is still singing at the end fades with it.
                         const over = ctx.currentTime + end;
@@ -316,7 +320,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
             }
         }
     });
-    return { canvas, done: Promise.race([made, stopped]), stop: () => stop.abort() };
+    return { canvas, seen, done: Promise.race([made, stopped]), stop: () => stop.abort() };
 }
 
 /**
@@ -355,7 +359,7 @@ export async function momentAt({ paint, sky, course, octave, line, country, besi
             // At the sunrise: past the last ring, through the fireworks, and as long after first light as it takes.
             for (let at = to; !state.done && at < to + 6; at += 1 / 30) await step(at / spb, 1 / 30);
             scene.finish(state);
-            for (let at = 0; at < lightOf(course, country) + best.seconds; at += 1 / 30) await step(course.beats + 1, 1 / 30);
+            for (let at = 0; at < lightOf(course, country, { filmed: true }) + best.seconds; at += 1 / 30) await step(course.beats + 1, 1 / 30);
         }
         scene.render();
         const picture = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
@@ -370,8 +374,19 @@ export async function momentAt({ paint, sky, course, octave, line, country, besi
     }
 }
 
+/** The song's own watercolor as the first picture (js/flight-cover.js, only sent for here), or null: the video is never lost for it. */
+async function paintedCover(flown) {
+    try {
+        return await (await import('./flight-cover.js')).songCover(flown);
+    } catch (error) {
+        flown.signal.throwIfAborted();
+        console.info('The video opens as it always did', error?.message ?? error);
+        return null;
+    }
+}
+
 /** What's drawn on each frame: the sky, filling it (at the very start `cover`, if there is one, washing into it), then the words (`say`), the song's name and ours. */
-function painter({ g, sky, cover = null, title, game, credit, label, say, taken = [] }) {
+function painter({ g, sky, cover = null, title, game, credit, won, opened, label, say, taken = [] }) {
     const cards = new Map(); // the title's, by the line under it: written once, then only laid down
     const ours = ['Stackapella', label].filter(Boolean); // a line each: side by side they'd reach the rings
     const slip = 66 + NAME.row * (ours.length - 1); // how tall
@@ -387,7 +402,7 @@ function painter({ g, sky, cover = null, title, game, credit, label, say, taken 
         g.drawImage(cards.get(line), 0, top - 40);
         g.globalAlpha = 1;
     };
-    let count = null; // the end's, of its rings (flight-count.js)
+    let paper = null; // the end's (flight-film-paper.js)
     return ({ beat, since, ended = 0, rings = null }) => {
         g.drawImage(sky, 0, 0, WIDTH, HEIGHT);
         if (cover && since < WASH_SECONDS) {
@@ -401,11 +416,8 @@ function painter({ g, sky, cover = null, title, game, credit, label, say, taken 
         if (said && since < TITLE_SECONDS) titled(game, top + slip + 34, Math.min(said, TITLE_SECONDS - since));
         // Under the fireworks and the tune in the stars; gone as the plane comes home, for it may land just there, and the morning is the last picture.
         if (rings && ended < HOME) {
-            count ??= countSheet({ said: credit, caught: rings.caught, title, width: WIDTH - 60 });
-            const { canvas, alpha } = count.at(rings.since);
-            g.globalAlpha = Math.min(alpha, (HOME - ended) * 1.5);
-            g.drawImage(canvas, (WIDTH - canvas.width) / 2, 1240 - count.margin);
-            g.globalAlpha = 1;
+            paper ??= filmPaper({ said: credit, caught: rings.caught, won, title, width: WIDTH - 60 });
+            paper.draw(g, { x: WIDTH / 2, top: END_TOP, seconds: rings.since, opened, sees: { width: WIDTH, height: HEIGHT }, alpha: Math.min(1, (HOME - ended) * 1.5) });
         }
         // Ours, and what must be said all through, on a slip of the same paper.
         Object.assign(g, { font: `700 38px ${UI}`, textAlign: 'center', textBaseline: 'middle' });

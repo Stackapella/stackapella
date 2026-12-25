@@ -23,6 +23,8 @@ SERVER = Path(__file__).resolve().parents[3] / "server"  # this checkout's own, 
 FLIGHT = SERVER.parent / "web/tests/fixtures/flight-v1.json"
 PHASE = "document.querySelector('[data-flight]')?.dataset.flight"
 AT = "document.querySelector('[data-audio]').currentTime"
+CARD = "document.querySelector('[data-end] > .fly-sheet')"
+TALLY = "document.querySelector('[data-end] [data-tally]')"
 SHOWN = "(name) => { const el = document.querySelector(`[data-${name}]`); return !!el && getComputedStyle(el).display !== 'none'; }"
 # How many frames the page asks for: what draws when nothing moves would drain a phone.
 COUNTED = "(() => { const ask = window.requestAnimationFrame.bind(window); window.drawn = 0; window.requestAnimationFrame = (then) => ask((time) => { window.drawn += 1; then(time); }); })()"
@@ -185,9 +187,17 @@ def journey(f):
         f.wait(f"{PHASE} === 'playing' && {AT} < 2", timeout=60, what="started over")
         # To its end: what the share says was caught.
         f.wait(f"{PHASE} === 'done'", timeout=60, what="the end")
-        assert f.js("document.querySelector('[data-stars]').textContent.trim()") == f"{rings.count('c')} of {len(rings)} rings"
-        assert not f.js(f"({SHOWN})('end')"), "the end card is there before the first ring goes up"
-        f.wait("document.activeElement.hasAttribute('data-again')", timeout=8, what="the end card after the first rings, with the focus")
+        said = f"{rings.count('c')} of {len(rings)} rings"
+        assert f.js("document.activeElement.textContent.trim()") == said, "a screen reader is told at once"
+        # The rings are counted on the end card itself, small, its stars filling (js/flight-one-paper.js): nobody's to press until it's whole, and nothing jumps.
+        f.wait(f"document.querySelector('[data-end]').inert && getComputedStyle(document.querySelector('[data-end]')).opacity === '1' && Number({TALLY}.textContent) >= 4", timeout=8, what="counting, on the small card")
+        first = f.js(f"[Number({TALLY}.textContent), {CARD}.getBoundingClientRect().top, {CARD}.getBoundingClientRect().width, getComputedStyle(document.querySelector('[data-end] [data-late]')).opacity]")
+        f.shot("counting")
+        assert first[0] <= rings.count("c") and first[3] == "0", f"the card counting: {first}"
+        f.wait("document.activeElement.hasAttribute('data-again')", timeout=8, what="the end card after the last ring, with the focus")
+        f.run("await new Promise((r) => setTimeout(r, 300))")
+        whole = f.js(f"[document.querySelector('[data-stars]').textContent.trim(), {CARD}.getBoundingClientRect().width, document.querySelector('[data-end]').inert, document.querySelector('[data-end]').childElementCount, document.querySelectorAll('[data-end] [data-paint]').length]")
+        assert whole[0] == said and whole[1] > first[2] * 1.3 and whole[2:4] == [False, 2] and 1 <= whole[4] <= 3, f"the card whole: {whole}, from {first}"
         f.run("await new Promise((r) => setTimeout(r, 3000))")
         f.no_sideways("its end")
         on_its_side(f, "[data-stars]", "[data-end] [data-again]")

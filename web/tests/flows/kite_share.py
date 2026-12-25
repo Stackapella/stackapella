@@ -76,12 +76,16 @@ def journey(f):
     f.no_sideways("the share sheet")
     paper_sheet(f, "the share window")
     f.shot("sheet")
+    # A server older than the app doesn't know the stars its end card gave: shared all the same, without them.
+    f.run("const { api } = await import('/js/api.js'); const real = api.harmonies.create; globalThis.refusedShares = []; api.harmonies.create = (body) => 'won' in body.flight ? (refusedShares.push(body.flight.won), Promise.reject(Object.assign(new Error('Unprocessable'), { status: 422, code: 'validation_failed', errors: { flight: ['Unknown field.'] } }))) : real(body);")
     f.run("document.querySelector('[data-share-create]').click()")
     f.wait("document.querySelector('[data-share-done]')", timeout=60, what="the link")
     f.wait("document.querySelector('[data-flight-sides] [data-save-video]')", timeout=30, what="the video beside it")
     assert t(f, "kite.share.done") in f.js("document.querySelector('[role=dialog] header').innerText") and not f.js("!!document.querySelector('#share-guides')"), "a flight isn't offered for featuring"
     body = f.js("globalThis.mockShareBody")
     assert body["flight"]["land"] == 77 and body["flight"]["rings"] == f.js(f"{ROOT}.dataset.kiteRingStates").replace("t", "c"), body["flight"]
+    refused = f.js("refusedShares")
+    assert len(refused) == 1 and 0 <= refused[0] <= 3 and "won" not in body["flight"], f"an older server: {refused}, then {body['flight'].keys()}"
     assert body["sungBy"] == "Captain Kite" and f.js(f"(async () => {{ {ACCOUNT} return account.me.name; }})()") == own, "the name on this link, and the account's as it was"
     assert len(body["tracks"]) == 1 and body["beatZeroSeconds"] > 0, "one part's sound, and where its first beat is"
 
@@ -132,8 +136,15 @@ def journey(f):
     # With Plus: made here, and stopped when asked, with nothing of it left on the page.
     f.run(f"{ACCOUNT} account.me = {{ ...account.me, plan: 'plus' }};")
     f.wait("document.querySelector('[data-sing-along=on]')", what="with Plus the link says friends can sing along")
-    f.run("document.querySelector('[data-save-video]').click()")
+    # Never an empty black box where it's made (Hillel, 2026-12-25): its canvas is black until it's drawn on, so till then there's the flight's own picture.
+    f.run(f"""window.boxes = []; document.querySelector('[data-save-video]').click();
+        window.boxing = setInterval(() => {{ const box = {FILMING}; if (!box) return; const c = box.querySelector('canvas'); const still = box.querySelector('img');
+            if (!c) return window.boxes.push(still?.complete && still.naturalWidth ? 'still' : 'nothing');
+            const g = Object.assign(document.createElement('canvas'), {{ width: 9, height: 16 }}).getContext('2d'); g.drawImage(c, 0, 0, 9, 16);
+            window.boxes.push(g.getImageData(0, 0, 9, 16).data.some((v, i) => i % 4 < 3 && v > 12) ? 'picture' : 'black'); }}, 60);""")
     f.wait(f"Number({FILMING}?.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) >= 8", timeout=60, what="the film under way")
+    boxes = f.js("(clearInterval(window.boxing), Object.entries(Object.groupBy(window.boxes, (b) => b)).map(([k, v]) => [k, v.length]))")
+    assert {"still", "picture"} <= {k for k, _ in boxes} and "black" not in dict(boxes), f"what the box showed while the video was made: {boxes}"
     f.run(f"{FILMING}.scrollIntoView({{ block: 'center' }})")
     f.no_sideways("the film being made")
     f.shot("filming")

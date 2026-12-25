@@ -28,20 +28,20 @@ export const FlightBar = {
                 <div class="fly-done" aria-hidden="true"><div :style="{ width: 100 * far.done + '%' }"></div></div>
             </div>
             <span class="fly-bar-gap"></span>
-            <div v-if="!quiet" class="fly-chip fly-hold">
+            <div v-if="!quiet" class="fly-hold">
                 <slot></slot>
                 <button type="button" class="fly-round" :aria-label="t('studio.pause')" v-bind="pauseAttrs" @click.stop="$emit('pause')"><Icon name="pause" :size="20" /></button>
             </div>
         </header>`,
 };
 
-/** It stands still: on, or from the start, and the way out. `clears`: how many rings starting again takes away; `listens`: what they listen on, named, where that can be changed. */
+/** It stands still: on, or from the start, and the way out. `clears`: how many rings starting again takes away; `listens`: what they listen on, named, where that can be changed; `beside`: how far right the plane is, px, so the sheet stands beside it where there's room; `keeps`: how high it is, for a phone (flight-look.js). */
 export const FlightPaused = {
     components: { FlightSheet, Icon },
-    props: { far: { type: Object, required: true }, watched: Boolean, again: { type: Boolean, default: true }, clears: { type: Number, default: 0 }, listens: { type: String, default: null }, loud: Boolean },
+    props: { far: { type: Object, required: true }, watched: Boolean, again: { type: Boolean, default: true }, clears: { type: Number, default: 0 }, listens: { type: String, default: null }, loud: Boolean, beside: { type: Number, default: 0 }, keeps: { type: Object, default: null } },
     emits: ['on', 'again', 'listen', 'out'],
     template: `
-        <FlightSheet :label="'flight-paused'" about="flight-paused-at" :width="460" deep class="fly-paused" @close="$emit('on')" @click.stop data-flight-paused>
+        <FlightSheet :label="'flight-paused'" about="flight-paused-at" :width="460" :beside="beside" :keeps="keeps" deep class="fly-paused" @close="$emit('on')" @click.stop data-flight-paused>
             <div class="fly-head">
                 <h2 id="flight-paused" class="fly-title">{{ t('kite.air.paused') }}</h2>
                 <p id="flight-paused-at" class="fly-text"><span translate="no">{{ far.name }}</span><template v-if="far.at">{{ ' ' }}<span class="fly-nowrap">\u00b7 {{ t('kite.air.ring', { at: far.at, of: far.of }) }}</span></template></p>
@@ -49,22 +49,23 @@ export const FlightPaused = {
             <button type="button" class="fly-btn is-main" data-focus v-bind="watched ? { 'data-flight-watch-held': '' } : { 'data-flight-held': '' }" @click="$emit('on')"><Icon name="play" :size="18" />{{ watched ? t('kite.air.watchOn') : t('kite.air.flyOn') }}</button>
             <button v-if="again" type="button" class="fly-btn is-line" :aria-describedby="clears ? 'flight-paused-clears' : null" v-bind="watched ? { 'data-flight-watch-over': '' } : { 'data-flight-over': '' }" @click="$emit('again')"><Icon name="again" :size="18" />{{ watched ? t('kite.watch.again') : t('kite.air.again') }}</button>
             <p v-if="again && clears" id="flight-paused-clears" class="fly-small" data-flight-clears>{{ t('kite.air.clears', { count: clears }) }}</p>
-            <div class="fly-rule" aria-hidden="true"></div>
+            <div class="fly-lines">
             <button v-if="listens" type="button" class="fly-line" aria-haspopup="dialog" data-flight-listen @click="$emit('listen')"><Icon :name="loud ? 'volume' : 'headphones'" :size="20" /><span>{{ t('kite.sound.on') }}</span><span class="fly-of">{{ listens }}<Icon name="chevron" :size="16" style="rotate: -90deg;" /></span></button>
             <button type="button" class="fly-line is-gone" data-flight-exit @click="$emit('out')"><Icon name="exit" :size="20" /><span>{{ watched ? t('kite.air.watchOff') : t('kite.air.toStart') }}</span></button>
+            </div>
         </FlightSheet>`,
 };
 
 /** A flight watched again. `state` is 'opening' while its country is painted, then 'playing' or 'paused'. */
 export const FlightWatch = {
     components: { FlightBar, FlightPaused, FlightTouch },
-    props: { state: { type: String, required: true }, far: { type: Object, required: true } },
+    props: { state: { type: String, required: true }, far: { type: Object, required: true }, beside: { type: Number, default: 0 }, keeps: { type: Object, default: null } },
     emits: ['toggle', 'again', 'close'],
     template: `
         <div class="absolute inset-0" style="pointer-events: none; outline: none; z-index: 1;" tabindex="-1" @keydown.esc="$emit('close')" @keydown.space.self.prevent="state !== 'opening' && !$event.repeat && $emit('toggle')" data-flight-watch>
             <FlightTouch v-if="state !== 'opening'" data-flight-watch-picture @toggle="$emit('toggle')" />
             <FlightBar :far="far" :quiet="state === 'opening'" :out-to="t('kite.air.watchOff')" :out-attrs="{ 'data-flight-watch-close': '' }" :pause-attrs="{ 'data-flight-watch-toggle': '' }" @out="$emit('close')" @pause="$emit('toggle')"><slot></slot></FlightBar>
-            <FlightPaused v-if="state === 'paused'" class="pointer-events-auto" watched :far="far" @on="$emit('toggle')" @again="$emit('again')" @out="$emit('close')" />
+            <FlightPaused v-if="state === 'paused'" class="pointer-events-auto" watched :far="far" :beside="beside" :keeps="keeps" @on="$emit('toggle')" @again="$emit('again')" @out="$emit('close')" />
             <!-- It opens on the game's own paper, where words come only after a truly long wait (js/fly-paper.js): here it's said, not shown. -->
             <p v-if="state === 'opening'" class="sr-only" role="status">{{ t('kite.painting') }}</p>
         </div>`,

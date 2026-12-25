@@ -2,13 +2,13 @@
 // on most, a rare moment on about one in eight, a legend on about one in a hundred; each where and when it may be, one at a time, called by the
 // music; and always the same for the same flight.
 import { castFor, TRAIN_AHEAD } from '/js/flight-world/life/cast.js';
-import { BOOKS, numbered } from '/js/flight-world/books.js';
+import { BOOKS, numbered, picked } from '/js/flight-world/books.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { morningFor } from '/js/flight-world/mornings.js';
 import { unitOf } from '/js/flight-frame.js';
 import { NATURE } from '/js/flight-world/places.js';
 import { AIRS, FARTHER, wanderFor } from '/js/flight-world/wander.js';
-import { aheadOf, bestOf, drawOf, flightWith, happens, MOMENTS, momentsFor, momentsOf, ODDS, stageFor, waitsFor } from '/js/flight-world/wonders/moments.js';
+import { aheadOf, bestOf, drawOf, flightWith, happens, lightsOf, MOMENTS, momentsFor, momentsOf, ODDS, stageFor, waitsFor } from '/js/flight-world/wonders/moments.js';
 import { spanOf } from '/js/flight-world/wonders/when.js';
 import { hourAt, journeyFor, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom, tuneOf } from '/js/kite-game.js';
@@ -120,9 +120,9 @@ test('flight moments: a flight is remembered by its rare one at its best, while 
     assert(bestOf('valley', (await songs())[0], null) === null, 'a song\'s own land has none');
 });
 
-test('flight moments: the northern lights come on about one flight in fifteen, over any night dark and clear enough, alone in the sky, and rise with the last note', async () => {
+test('flight moments: in the third book the northern lights came on about one flight in fifteen, over any night dark and clear enough, alone in the sky, and rise with the last note', async () => {
     for (const course of await songs()) for (const world of Object.keys(WORLDS)) {
-        const flights = seeds(4000).map(numbered);
+        const flights = seeds(4000).map((seed) => 2 * 2 ** 32 + seed);
         const spb = course.secondsPerBeat;
         let met = 0;
         for (const flight of flights) {
@@ -135,7 +135,7 @@ test('flight moments: the northern lights come on about one flight in fifteen, o
             assert(lights.beat === course.calls.last && lights.to === course.beats && !lights.dawn, `${told}: with the last note, till the end`);
             assert(hourAt(WORLDS[world], lights.beat / course.beats) >= 0.8, `${told}: at night`);
             assert(!own.some(({ name }) => name === 'aurora') && moments.filter(({ tier }) => tier !== 'often').length === 1, `${told}: never with the winter's own, nor another rare one`);
-            assert(moments.every((one) => one === lights || MOMENTS.northern.beside.includes(one.name) || one.to <= lights.from), `${told}: nothing in their way`);
+            assert(moments.every((one) => one === lights || momentsOf(2 * 2 ** 32).northern.beside.includes(one.name) || one.to <= lights.from), `${told}: nothing in their way`);
             const best = bestOf(world, course, flight);
             assert(best.name === 'northern' && best.beat === course.beats && best.seconds > -2 && best.seconds < 1, `${told}: remembered just as the light comes`);
         }
@@ -153,11 +153,25 @@ test('flight moments: a number from before the northern lights never has them, a
             assert(!momentsFor(world, course, flight).some(({ name }) => name === 'northern') && drawOf(flight).tier !== 'gift' && waitsFor(world, course, flight) === 0, `${world} ${flight}`);
         }
     }
-    // And the same chance in the new book is the same flight as in the last, but for them.
+    // And the same chance in the third book is the same flight as in the second, but for them.
     for (const world of ['valley', 'starlit', 'winter']) for (const seed of seeds(1500)) {
-        if (drawOf(numbered(seed)).tier === 'gift') continue;
-        assert(JSON.stringify(happens(world, course, numbered(seed))) === JSON.stringify(happens(world, course, 2 ** 32 + seed)), `${world} ${seed}`);
+        if (drawOf(2 * 2 ** 32 + seed).tier === 'gift') continue;
+        assert(JSON.stringify(happens(world, course, 2 * 2 ** 32 + seed)) === JSON.stringify(happens(world, course, 2 ** 32 + seed)), `${world} ${seed}`);
     }
+});
+
+test('flight moments: since the fourth book every flight has the northern lights, whatever else it has, and is the flight it would have been', async () => {
+    for (const course of await songs()) for (const world of Object.keys(WORLDS)) for (const seed of seeds(300)) {
+        const [first, now] = [picked(seed), numbered(seed)];
+        for (const flight of [first, now]) {
+            const { waits } = lightsOf(flight);
+            assert(waits > 2 && waitsFor(world, course, flight) === waits && stageFor(world, course, flight).lights === lightsOf(flight), `${world} ${flight}: the morning waits for them`);
+            assert(drawOf(flight).tier !== 'gift' && !happens(world, course, flight).moments.some(({ name }) => name === 'northern'), `${world} ${flight}: and they're no gift`);
+        }
+        assert(JSON.stringify(happens(world, course, first)) === JSON.stringify(happens(world, course, seed)), `${world} ${seed}: as in the first book`);
+        if (drawOf(2 * 2 ** 32 + seed).tier !== 'gift') assert(JSON.stringify(happens(world, course, now)) === JSON.stringify(happens(world, course, 2 * 2 ** 32 + seed)), `${world} ${seed}: as in the third`);
+    }
+    for (const flight of [null, 7, 2 ** 32 + 7, 2 * 2 ** 32 + 7]) assert(lightsOf(flight) === null, `${flight}: none before`);
 });
 
 test('flight moments: one asked for is found on a real flight, wherever it may be', async () => {

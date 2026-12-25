@@ -1,6 +1,7 @@
 // How a flight went, said at its end (js/flight-praise.js, js/components/flight-stars.js; docs/kite-game-plan.md, "The stars"): one to three stars from the
 // rings, to which singing in tune and holding a note only ever add; a warm line, never the last one said; and only what's good to hear told.
-import { paintedAt, starPaint } from '/js/components/flight-stars.js';
+import { paintedAt } from '/js/components/flight-stars.js';
+import { starPaint, starRow } from '/js/flight-star.js';
 import { heardMusic, PRAISE, praiseFor, starsFor, toldOf } from '/js/flight-praise.js';
 import { courseFrom, everyNote, flight, result, step } from '/js/kite-game.js';
 import { victoryOf } from '/js/flight-victory.js';
@@ -110,4 +111,12 @@ test('praise: a star\'s paint stays inside its paper, warm, and the same every t
     assert(a > 240 && r > b + 60, `gold in the middle: ${at(paint, 0.5, 0.5)}`);
     assert(at(paint, 0.05, 0.05)[3] === 0 && at(paint, 0.5, 0.98)[3] === 0, 'none outside');
     assert(paint.toDataURL() === twin.toDataURL(), 'the same');
+});
+
+test('praise: a shared flight\'s page has the same three stars, painted as far as they were won, and leaves telling it to the line', () => {
+    for (const won of [1, 2, 3]) {
+        const row = starRow(won, 60);
+        assert(row.childElementCount === 3 && row.querySelectorAll('[data-paint]').length === won && row.querySelectorAll('canvas').length === 3 + won, `${won}`);
+        assert(row.getAttribute('aria-hidden') === 'true' && row.dataset.flightStars === String(won), `${won}: told`);
+    }
 });

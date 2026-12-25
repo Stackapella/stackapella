@@ -32,7 +32,7 @@ export function meteors(scene, U, { phone, roll, keep, still, over = 18 }) {
     const material = keep(new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         uniforms: { ...U, uT: { value: -1 } },
-        vertexShader: /* glsl */ `attribute vec4 aAt, aOwn; uniform float uT, uDawn; varying vec2 vAt; varying float vOn, vGreat;
+        vertexShader: /* glsl */ `attribute vec4 aAt, aOwn; uniform float uT, uDawn; varying vec2 vAt; varying vec3 vWay; varying float vOn, vGreat;
 vec3 look(vec2 p) { return normalize(vec3(sin(p.x), p.y, -cos(p.x))); }
 void main() {
     float k = (uT - aOwn.x) / aOwn.y;
@@ -40,15 +40,16 @@ void main() {
     vec2 a = aAt.xy + aAt.zw * tail, b = aAt.xy + aAt.zw * head;
     vec2 along = normalize(aAt.zw); vec2 across = vec2(-along.y, along.x);
     vec2 p = mix(a, b, position.x) + across * position.y * (0.010 + 0.012 * aOwn.z);
-    vAt = vec2(position.x, position.y * 2.0); vGreat = aOwn.z;
+    vAt = vec2(position.x, position.y * 2.0); vGreat = aOwn.z; vWay = look(p);
     vOn = step(0.0, k) * (1.0 - smoothstep(0.75, 1.5, k)) * (1.0 - smoothstep(0.05, 0.3, uDawn));
     gl_Position = vOn > 0.0 ? projectionMatrix * viewMatrix * vec4(cameraPosition + look(p) * 590.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
-        fragmentShader: /* glsl */ `varying vec2 vAt; varying float vOn, vGreat; void main() {
+        fragmentShader: /* glsl */ `varying vec2 vAt; varying vec3 vWay; varying float vOn, vGreat; uniform vec3 uMoon; uniform float uMoonDisc, uMoonlit; void main() {
+    float clear = mix(1.0, smoothstep(0.032, 0.05, length(normalize(vWay) - uMoon) / uMoonDisc), uMoonlit); // behind the moon, never a crack in it
     float body = pow(vAt.x, 2.2) * (1.0 - smoothstep(0.0, 0.12 + 0.88 * vAt.x, abs(vAt.y)));
     float head = 1.0 - smoothstep(0.0, 1.0, length(vec2((vAt.x - 0.97) * 26.0, vAt.y * 1.1)));
     vec3 c = mix(vec3(0.62, 0.78, 1.0), vec3(1.0, 0.95, 0.82), vAt.x);
-    gl_FragColor = vec4(c * (body * 0.85 + head * 1.2) * vOn * (0.75 + 0.5 * vGreat), 1.0); }`,
+    gl_FragColor = vec4(c * (body * 0.85 + head * 1.2) * vOn * clear * (0.75 + 0.5 * vGreat), 1.0); }`,
     }));
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;

@@ -1,7 +1,10 @@
 // A flight's video (js/flight-film.js): its cover, its length, and in the share sheet, Plus's and made on this device.
+import { songCover } from '/js/flight-cover.js';
 import { DOWN, filmSeconds, filmWorks, HOME, momentAt, nameAt } from '/js/flight-film.js';
 import { LIGHT, lightOf } from '/js/flight-victory.js';
-import { bestOf, flightWith } from '/js/flight-world/wonders/moments.js';
+import { birdsFor } from '/js/flight-birds.js';
+import { numbered } from '/js/flight-world/books.js';
+import { bestOf, FILMED, flightWith, lightsOf } from '/js/flight-world/wonders/moments.js';
 import { worldFor } from '/js/flight-world/worlds.js';
 import { courseFrom, flight } from '/js/kite-game.js';
 import { local } from '/js/storage.js';
@@ -45,7 +48,7 @@ test('flight share: its title is as typed or the song\'s, and who sang it is as 
 });
 
 test('flight film: made, it\'s a file to share; stopped, the choices are back; failed, it says so', async () => {
-    const sheet = (done) => ({ ...ShareSheet.methods, access: 'free', harmony: { title: 'A song' }, video: null, words: true, $refs: {}, $nextTick: () => {}, t: (key) => key, flight: { film: () => ({ done, stop: () => {}, canvas: {} }) } });
+    const sheet = (done) => ({ ...ShareSheet.methods, access: 'free', harmony: { title: 'A song' }, video: null, words: true, $refs: {}, $nextTick: () => {}, t: (key) => key, flight: { film: () => ({ done, seen: Promise.resolve(), stop: () => {}, canvas: {} }) } });
     const good = sheet(Promise.resolve(new Blob(['x'], { type: 'video/mp4' })));
     await good.makeFilm();
     assert(good.videoState === 'ready' && good.video.url.startsWith('blob:') && good.filming === null, good.videoState);
@@ -181,16 +184,23 @@ test('flight film: it opens on the flight\'s rare moment at its best, and is nev
     assert(gone === 1, 'its scene is let go');
 
     const plain = filmSeconds(course);
-    assert(filmSeconds(course, country) === plain, 'one in the song makes the video no longer');
+    assert(Math.abs(filmSeconds(course, country) - plain - FILMED) < 1e-9, 'one in the song makes the video no longer');
     for (const name of ['dawnballoons', 'dawnfire']) {
         const morning = flightWith(name, course, { world });
         const after = filmSeconds(course, morning) - (plain - DOWN - 1); // from the last note to the video's end
-        const best = LIGHT + bestOf(world, course, morning).seconds;
+        const best = lightOf(course, morning, { filmed: true }) + bestOf(world, course, morning).seconds;
         assert(after > best + 1 && after < best + 5, `${name} is in its own video: at its best ${best} s after the last note, over at ${after}`);
     }
 
-    const lights = flightWith('northern', course, { world });
-    assert(lightOf(course, lights) === LIGHT + 4 && lightOf(course, country) === LIGHT && Math.abs(filmSeconds(course, lights) - plain - 4) < 1e-9, 'the northern lights have their four seconds in the video, and the plane still comes home');
+    const lights = flightWith('northern', course, { world, from: 2 * 2 ** 32 });
+    assert(lightOf(course, lights) === LIGHT + 4 && lightOf(course, 7) === LIGHT && Math.abs(filmSeconds(course, lights) - plain - 4) < 1e-9, 'the northern lights have their four seconds in the video, and the plane still comes home');
+
+    // Where every flight has them the game takes its time, and the video doesn't (Hillel, 2026-12-25).
+    const now = numbered(7);
+    assert(FILMED <= 2 && Math.abs(filmSeconds(course, now) - filmSeconds(course, 7) - FILMED) < 1e-9, `a new flight's video is at most two seconds longer: ${filmSeconds(course, now) - filmSeconds(course, 7)}`);
+    assert(lightOf(course, now) === LIGHT + lightsOf(now).waits && lightOf(course, now, { filmed: true }) === LIGHT + FILMED && lightOf(course, lights, { filmed: true }) === LIGHT + 4, 'only its own morning is sooner');
+    const early = birdsFor(course, { country: now, filmed: true }).dawn[0].at - birdsFor(course, { country: now }).dawn[0].at;
+    assert(Math.abs(early - FILMED + lightsOf(now).waits) < 1e-9, 'and its birds with it');
 
     let painted = 0;
     assert((await from({ country: null, paint: async () => { painted++; return scene; } })) === null && painted === 0, 'no moment: no cover, and nothing painted for one');
@@ -214,4 +224,22 @@ test('flight film: our name stands in the first free gap of the staff at the lef
     }
     const close = [300, 400, 500, 600, 700, 800].map(line);
     assert(nameAt([...close, sign(240, 300)], 112) === 308, 'the lines too close for it: over a line, still not over a sign');
+});
+
+test('flight film: its first picture is the song\'s painting, its name on paper and the stars won on that, and there\'s none for a painting that asks for a credit', async () => {
+    const was = window.stackapellaPaper;
+    const course = courseFrom(await (await fetch('/templates/amazing-grace.json')).json());
+    const cover = (more = {}) => {
+        window.stackapellaPaper = { ...was, paintingOf: () => ({ credit: null, focus: '50% 50%', src: () => '/icons/fly/songs/amazing-grace.webp', ...more }) };
+        return songCover({ course, octave: 0, line: { from: 0, heard: [] }, title: 'A song', game: 'Fly the Song', width: 270, height: 480 });
+    };
+    try {
+        const canvas = await cover();
+        assert(canvas?.width === 270 && canvas.height === 480, 'no picture');
+        const [r, g, b] = canvas.getContext('2d').getImageData(135, Math.round(480 * 0.77) - 3, 1, 1).data; // the star it won for flying, on the paper's edge
+        assert(r > 200 && g > 110 && g < 225 && b < 130, `its star isn't gold: ${[r, g, b]}`);
+        assert((await cover({ credit: 'Somebody, CC BY 4.0' })) === null, 'a picture on its own can\'t carry a credit');
+    } finally {
+        window.stackapellaPaper = was;
+    }
 });

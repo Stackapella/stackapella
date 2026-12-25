@@ -145,6 +145,7 @@
     }
 
     function paint(sheet) {
+        if (api.first && api.opens) api.opens(sheet, song()); // the song's own watercolor over it (js/fly-song-painting.js)
         var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var tall = window.innerHeight > window.innerWidth;
         var image = new Image();
@@ -223,6 +224,8 @@
     api.words = WORDS;
     api.worldOf = function (id) { return world(id); };
     api.paint = paint;
+    api.asked = song;
+    api.waits = function () { return WORDS[language()] || WORDS.en; };
     if (window.PerformanceObserver) {
         try {
             new PerformanceObserver(function (list) { note(list.getEntries()); }).observe({ type: 'resource', buffered: true });

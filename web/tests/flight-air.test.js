@@ -1,5 +1,5 @@
 // The life in Fly the Song's paper airplane (js/flight-air.js; docs/kite-game-plan.md, "The plane").
-import { flightAir, give, TILT } from '/js/flight-air.js';
+import { flightAir, give, movesTo, nearRing, TILT } from '/js/flight-air.js';
 import { assert, test } from './harness.js';
 
 /** The same dice each time, so a test is one flight. */
@@ -176,4 +176,33 @@ test("flight air: the wind sways it, slowly, both ways evenly and the same each 
     assert(up.every((now, i) => Math.abs(now.lean) <= Math.abs(calm[i].lean) + 0.012 && Math.abs(now.lean - down[i].lean) < 0.02), 'a leap up or down leaves it be');
     const ring = flown(() => 5, 1).slice(120); // a moment to settle
     assert(most(ring, 'lean') < 0.5 * most(calm, 'lean') && most(ring, 'drift') < 0.5 * most(calm, 'drift'), 'quiet in a ring');
+});
+
+/** A part of its own: its notes as [beat, midi], a beat each, half a second to a beat. */
+const partOf = (notes, lift = 0) => ({ lift, course: { secondsPerBeat: 0.5, notes: notes.map(([beat, midi]) => ({ beat, midi, length: 1 })) } });
+
+test('flight air: in a round, a plane still waiting to come in is level, and tips toward its own first notes, never the one that leads', () => {
+    const [leads, waits] = [partOf([[0, 60], [1, 64], [2, 67]]), partOf([[4, 60], [5, 64]])];
+    for (const soon of [undefined, null]) for (let beat = 0; beat < 3.5; beat += 0.05) {
+        assert(movesTo({ ahead: 0, from: 60, heard: null, soon, part: waits, beat }) === 0, `level at ${beat}`);
+        assert(nearRing(waits, beat) < 1e-9 || beat > 3.4, `no ring of its own near at ${beat}`);
+    }
+    // On its note, with the next just coming: a little toward its own, and nothing at the moment the other one moves.
+    const [low, high] = [partOf([[0, 60], [1, 55]]), partOf([[0, 60], [1, 67]])];
+    const live = { ahead: 0, from: 60, heard: 60, soon: undefined, beat: 0.9 };
+    assert(movesTo({ ...live, part: low }) < -0.5 && movesTo({ ...live, part: high }) > 0.5, 'each its own way');
+    assert(movesTo({ ...live, part: partOf([[0, 60], [3, 67]]) }) === 0, 'while it holds and the other moves on, it holds');
+    assert(movesTo({ ...live, part: leads, beat: 0.5 }) === 0, 'and not before the ring is near');
+    // Drawn an octave from where it was sung, it goes by where it's drawn.
+    assert(movesTo({ ...live, from: 72, part: partOf([[0, 60], [1, 67]], 12) }) === movesTo({ ...live, part: high }), 'lifted, the same');
+});
+
+test('flight air: flown again it is level through its own ring, then goes to the note coming; sung freely it goes by the voice alone', () => {
+    const part = partOf([[0, 60], [1, 67]]);
+    const again = { ahead: 0, from: 60, heard: 60, soon: 67, part };
+    assert(movesTo({ ...again, beat: 0.3 }) === 0, 'level till the ring is behind it');
+    assert(movesTo({ ...again, beat: 0.8 }) === 7, 'then the whole move');
+    assert(movesTo({ ...again, ahead: 2, beat: 0.8 }) === 2, 'one move to its end first');
+    assert(movesTo({ ahead: 1.5, from: 60, heard: 61.5, soon: undefined, part: null, beat: 0.9 }) === 1.5 && nearRing(null, 0.5) === 0, 'no part known: the voice, and no ring');
+    assert(nearRing(part, 0.5) === 1 && nearRing(part, 1) === 0.5, 'at its ring, and half a beat from one');
 });

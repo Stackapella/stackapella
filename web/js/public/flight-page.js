@@ -12,6 +12,7 @@ import { ensemble, planesFor } from '../flight-beside.js';
 import { inAll } from '../flight-round.js';
 import { courseFlown, flight, result } from '../kite-game.js';
 import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
+import { starRow, starsFor } from '../flight-star.js';
 import { lifted, washed } from '../flight-wash.js';
 import { asKept, follow } from './flight-follow.js';
 import { flightWaits } from './flight-waits.js';
@@ -59,8 +60,8 @@ function setUp(root) {
     let beside = null;
     let scene = null;
     let brushes = null;
-    let counter = null; // flight-count.js, which comes with them
-    let uncount = () => {};
+    let papers = null; // flight-one-paper.js and flight-count.js, which come with them
+    let sheet = null; // the end card while it's small and the rings are counted on it
     let making = null; // what stops the picture being made, while it is
     let picture = null; // resolves once it's there and seen, or can't be
     let opened = 0; // the newest wait for it is the one that begins the song
@@ -78,13 +79,18 @@ function setUp(root) {
     const told = Object.assign(document.createElement('button'), { type: 'button', className: 'sr-only', textContent: find('stars').textContent });
     const ending = endCard({
         waited: () => phase === 'done' && !wanted.get(end),
-        show() {
-            uncount();
-            told.remove();
-            card(end, true, settles);
-            end.querySelector('[data-again]').focus({ preventScroll: true });
+        show(hurried) {
+            if (sheet && !hurried) return sheet.open(endThere);
+            endThere();
         },
     });
+    function endThere() {
+        told.remove();
+        const small = letSheetGo();
+        if (small) wanted.set(end, true);
+        else card(end, true, settles);
+        end.querySelector('[data-again]').focus({ preventScroll: true });
+    }
 
     /** In a tap: the birds' sound may only begin from one, and they're called later. */
     function wake() {
@@ -154,7 +160,7 @@ function setUp(root) {
                 throw new Error('No WebGL here');
             }
             waits.fresh(!brushes);
-            if (!brushes) [brushes, counter] = await Promise.all([import('../kite-watercolor.js'), import('../flight-count.js'), import('../flight-world/index.js'), import('three')]);
+            if (!brushes) [brushes, ...papers] = await Promise.all([import('../kite-watercolor.js'), import('../flight-one-paper.js'), import('../flight-count.js'), import('../flight-world/index.js'), import('three')]);
             waits.here();
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
@@ -253,29 +259,47 @@ function setUp(root) {
         if (scene && birds && !document.hidden) birds.dawn.forEach((bird) => birds.nest.sing(bird, air.currentTime + bird.at));
         say(0);
         card(controls, false);
-        if (!scene) return ending.now(); // no picture, no fireworks to see first
-        ending.afterWin(countRings());
+        const caught = starsUp();
+        if (!scene || !caught) return ending.now(); // no picture or nothing caught: no fireworks to see first
+        ending.afterWin(countRings(caught));
         if (wanted.get(end)) return;
         end.before(told);
         told.focus({ preventScroll: true });
     }
 
-    /** The rings caught, counted as they go up, where the end card will stand (flight-count.js). Answers what's left of that, if any were. */
-    function countRings() {
-        const caught = result(state).stars;
-        const { says } = find('stars').dataset;
-        if (still || !caught || !says) return null;
+    /** The stars it won, standing on the end card, as the singer's own card has them. Answers how many rings were caught. */
+    function starsUp() {
+        const went = result(state);
+        end.querySelector('[data-flight-stars]')?.remove();
+        end.prepend(starRow(starsFor(went)));
+        return went.stars;
+    }
+    /** The end card is there from the song's end, small, and the rings are counted on it as they go up (flight-one-paper.js). Answers what's left of that; null with less motion asked for. */
+    function countRings(caught) {
+        if (still) return null;
+        const [{ onePaper }, { countLeft, roundNumber }] = papers;
+        const line = find('stars');
+        const round = roundNumber((n) => line.dataset.says.replace('#', n), caught);
+        const number = Object.assign(document.createElement('span'), { className: 'fly-tally' });
+        number.dataset.most = caught;
+        number.append(Object.assign(document.createElement('span'), { textContent: caught }));
+        number.firstChild.dataset.tally = '';
+        line.replaceChildren(round.before, number, round.after);
         const since = () => scene?.since() ?? null;
-        const host = Object.assign(document.createElement('div'), { className: 'fs-end' });
-        host.setAttribute('aria-hidden', 'true');
-        Object.assign(host.style, { display: 'flex', pointerEvents: 'none' });
-        end.before(host);
-        const off = counter.showCount(host, { said: (n) => says.replace('#', n), caught, since });
-        uncount = () => {
-            uncount = () => {};
-            off(() => host.remove());
-        };
-        return () => counter.countLeft(caught, since());
+        end.inert = true;
+        end.setAttribute('aria-hidden', 'true');
+        show(end, true);
+        sheet = onePaper({ wrap: end, caught, since, opened: (i) => scene?.opened(i) ?? null, foot: () => innerHeight > 500 });
+        return () => countLeft(caught, since());
+    }
+    /** The small sheet is a whole card from here on, or nothing. Answers whether there was one. */
+    function letSheetGo() {
+        if (!sheet) return false;
+        sheet.off();
+        sheet = null;
+        end.inert = false;
+        end.removeAttribute('aria-hidden');
+        return true;
     }
 
     /** The whole picture stops it and sets it going again, as in any video. */
@@ -304,7 +328,7 @@ function setUp(root) {
     /** From a tap, or after one that let the sound begin later (`open`). */
     function start() {
         restart();
-        uncount();
+        if (letSheetGo()) show(end, false);
         told.remove();
         [cover, end, note].forEach((el) => card(el, false));
         card(controls, true);

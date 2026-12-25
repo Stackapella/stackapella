@@ -76,7 +76,7 @@ function limitWords(error) {
 /** A video being made, made, or stopped: a flight's is flown again as it's recorded, on this device. `state`: 'filming', 'ready' or 'failed'; `percent` how far. */
 const VideoMade = {
     components: { Notice },
-    props: { state: { type: String, required: true }, percent: { type: Number, default: 0 }, video: { type: Object, default: null }, canShare: Boolean, fileName: { type: String, required: true }, paper: Boolean }, // paper: a flight's, on the game's own
+    props: { state: { type: String, required: true }, percent: { type: Number, default: 0 }, video: { type: Object, default: null }, canShare: Boolean, fileName: { type: String, required: true }, seen: { type: String, default: null }, paper: Boolean }, // seen: a still of the flight; paper: a flight's, on the game's own
     emits: ['stop', 'share', 'saved', 'leave', 'retry'],
     computed: {
         ways() {
@@ -84,14 +84,15 @@ const VideoMade = {
         },
     },
     methods: {
-        /** The picture it's made on, seen while it is. */
+        /** The picture it's made on, seen while it is, over the still: only once there's something on it, as it's black until then. */
         show(canvas) {
-            this.$refs.host?.append(Object.assign(canvas, { className: 'block h-full w-full' }));
+            this.$refs.host?.append(Object.assign(canvas, { className: 'absolute inset-0 block h-full w-full' }));
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease' });
         },
     },
     template: `
         <div v-if="state === 'filming'" class="flex flex-col items-center gap-4" data-flight-filming>
-            <div ref="host" class="w-40 overflow-hidden rounded-2xl border border-line" style="aspect-ratio: 9 / 16;" aria-hidden="true"></div>
+            <div ref="host" class="relative w-40 overflow-hidden rounded-2xl border border-line" style="aspect-ratio: 9 / 16; background: linear-gradient(#1b2a6b, #3f6fb0 60%, #22315e);" aria-hidden="true"><img v-if="seen" :src="seen" alt="" class="absolute inset-0 h-full w-full" style="object-fit: cover;" /></div>
             <p class="text-center text-sm text-cream" role="status">{{ t('kite.video.making') }}</p>
             <div :class="ways.bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="percent" :aria-label="t('share.video.title')"><div :class="ways.done" :style="{ width: percent + '%' }"></div></div>
             <button type="button" :class="ways.beside" data-flight-film-stop @click="$emit('stop')">{{ t('common.cancel') }}</button>
@@ -143,7 +144,7 @@ export const ShareSheet = {
                         </div>
                         <p id="share-names" class="fly-small mt-2"><span :class="{ 'max-md:hidden': before }">{{ t('kite.share.names') }}</span><span v-if="before" class="md:hidden" data-share-anyone>{{ t('kite.share.namesShort') }}</span></p>
                     </div>
-                    <Switch v-if="badgeOffered()" :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('kite.share.badgeHint')" class="rounded-[14px] px-4 py-2" style="background: var(--fly-panel);" data-share-badge @change="setPlusBadge" />
+                    <Switch v-if="badgeOffered()" :on="account.me.showPlusBadge !== false" :label="t('badge.title')" :hint="t('kite.share.badgeHint')" class="pt-2" style="border-top: var(--fly-tear);" data-share-badge @change="setPlusBadge" />
                     <FlightTerms :class="{ 'if-room': before }" /><!-- beside an earlier link a phone has room for its first line only, said with the names -->
                     <p v-if="realVoice" class="text-sm text-cream" data-share-real-voice>{{ t('ownChoir.share.realVoice') }}</p>
                     <p v-if="before" style="text-wrap: pretty;" class="text-cream" data-shared-before><strong>{{ t('kite.share.before', { date: formatDate(before.createdAt) }) }}</strong> {{ t('kite.share.beforeWhat') }}</p>
@@ -179,7 +180,7 @@ export const ShareSheet = {
                 <!-- One video: the flight, words and all. Nothing to choose (Hillel, 2026-12-23), and nothing here where this browser can't make it. -->
                 <FlightFilm v-if="flight.film" class="self-start" :seen="flight.seen" :time="filmTime" :access="access" :busy="!!videoState" :alone="stage === 'video'" @make="makeFilm">
                     <p v-if="videoState === 'ready'" class="flex items-center gap-2 text-[1.0625rem] font-bold text-cream" role="status"><Icon name="check" :size="22" class="shrink-0" style="color: var(--fly-green);" />{{ t('kite.video.ready') }}</p>
-                    <VideoMade ref="film" paper :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @saved="given" @leave="videoState = null" @retry="makeFilm" />
+                    <VideoMade ref="film" paper :seen="flight.seen" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @saved="given" @leave="videoState = null" @retry="makeFilm" />
                 </FlightFilm>
                 <button v-if="stage === 'video'" type="button" class="fly-link justify-self-start" :disabled="videoState === 'filming'" data-share-back @click="stage = 'choose'">{{ t('kite.share.backToLink') }}</button>
             </div>
@@ -563,7 +564,7 @@ export const ShareSheet = {
             const film = this.flight.film({ words: true, title: this.titled || t('project.untitled'), onProgress: (progress) => this.filming && (this.filming.progress = progress) });
             this.filming = { progress: 0, stop: film.stop };
             this.videoState = 'filming';
-            this.$nextTick(() => this.$refs.film?.show(film.canvas));
+            film.seen.then(() => this.$refs.film?.show(film.canvas));
             try {
                 const blob = markRaw(await film.done);
                 this.letVideoGo();

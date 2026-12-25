@@ -14,7 +14,7 @@ from kite_mic import MICS  # noqa: E402
 BACK = "document.querySelector('[data-kite-back]').click()"
 PRESS = "document.querySelector('[data-kite-start-button]').click()"
 LISTEN = "document.querySelector('[data-kite-listen-change]')"
-HEARD = f"{LISTEN}.querySelector('.truncate').textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
+HEARD = f"({LISTEN}.querySelector('.truncate') ?? {LISTEN}).textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
 SONG = f"{ROOT}.dataset.kiteSongId"
 MIC = "(await import('/js/audio.js')).engine.mic"
 REST = "new Promise((r) => setTimeout(r, 550))"  # a second tap of the same press never leaves the game
@@ -49,7 +49,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-kite-back]').innerText").strip() == "Stackapella", "the way out says where it leads"
 
     # Before they've said, nothing is claimed; asked on the first start; then it's in sight.
-    assert f.js(HEARD) == "Headphones or a speaker?", f.js(HEARD)
+    assert f.js(HEARD) in ("Headphones or a speaker?", "Best with headphones: hear the music as you sing"), f.js(HEARD)  # on a phone the line itself asks
     f.shot("start-unasked")
     f.run(PRESS)
     f.wait("document.querySelector('[data-kite-route-choice=speakers]')", what="asked on the first start")

@@ -88,3 +88,28 @@ test('bangles: drawn larger they are as much larger and further apart, and where
     const at = hung(1.25, folded);
     assert(least(at) > 0.2, `the nearest two are ${least(at)} apart`);
 });
+
+test('bangles: as the tail folds or swings at the eye they share what is left of it, never in a heap at its end, and nothing jumps', () => {
+    const camera = new THREE.PerspectiveCamera(48, 1.6, 0.1, 100);
+    camera.position.set(0, 0, 14);
+    camera.updateMatrixWorld();
+    const U = { uNoise: { value: null }, uNight: { value: 0 }, uTime: { value: 0 }, uStill: { value: 0 } };
+    const scene = new THREE.Scene();
+    const bangles = flightBangles(U, { scene, keep: (x) => x, most: 5 });
+    const keys = [0, 1, 2, 3, 4].map((line) => ({ line }));
+    keys.forEach((key) => bangles.wear(key, key.line));
+    const spots = scene.children[0].geometry.attributes.position;
+    const heights = () => keys.map((_, i) => [0, 1, 2, 3].reduce((sum, j) => sum + spots.getY(i * 4 + j) / 4, 0));
+    let long = 3.1;
+    const frame = () => bangles.update({ along: (k, into) => into.set(0, -long * k, 0), camera, height: 900, dt: 1 / 60 });
+    for (let n = 0; n < 180; n += 1) frame();
+    let was = heights();
+    for (let n = 0; n < 60; n += 1) {
+        long = Math.max(0.9, long - 0.15); // seen this much shorter in a quarter of a second
+        frame();
+        const at = heights();
+        at.forEach((y, i) => assert(!i || y - at[i - 1] > 0.08, `frame ${n}: ${i - 1} and ${i} are ${(y - at[i - 1]).toFixed(3)} apart`));
+        assert(at.every((y, i) => Math.abs(y - was[i]) < 0.2), `frame ${n}: one jumped`);
+        was = at;
+    }
+});

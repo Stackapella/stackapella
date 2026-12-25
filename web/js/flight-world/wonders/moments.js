@@ -1,5 +1,5 @@
 // What may happen on a flight, how often, and when in the song (docs/fly-worlds-plan.md, "Moments"): a small surprise on most flights, a rare
-// moment on one in eight, a legend on one in a hundred, and the northern lights, a gift, on one in fifteen. Pure, but for `drawingsFor`, which fetches what a flight's own moments are painted
+// moment on one in eight, a legend on one in a hundred. The northern lights were a gift, on one in fifteen; from the fourth book they're over every night (`lightsOf`). Pure, but for `drawingsFor`, which fetches what a flight's own moments are painted
 // by; unit-tested over thousands of flights (tests/flight-moments.test.js).
 //
 // Everything is drawn from the flight's number and the song, so a flight watched again, shared, flown with by a friend or saved as a video
@@ -126,9 +126,14 @@ export function bestOf(world, course, flight) {
     return one.dawn ? { name: one.name, beat: course.beats, seconds: at } : { name: one.name, beat: Math.min(one.beat + at / course.secondsPerBeat, one.to, course.beats), seconds: 0 }; // before the fireworks
 }
 
-const waitsOf = (moments, flight) => Math.max(0, ...moments.map(({ name }) => momentsOf(flight)[name].waits ?? 0));
-/** How many seconds later than always this flight's morning comes, for what has the night sky to itself first. */
-export const waitsFor = (world, course, flight) => waitsOf(momentsFor(world, course, flight), flight);
+/** The northern lights a flight has whatever its number (books/4.js), `{ waits }`, or null in the books before them. */
+export const lightsOf = (flight) => (none(flight) ? null : bookOf(flight).lights ?? null);
+
+/** In a saved video the lights have less of the sky to themselves: the morning begins soon after the last sparks, so the end is short (Hillel, 2026-12-23 and 25). In seconds, for the lights every flight has; a number from before them keeps its own. */
+export const FILMED = 2;
+const waitsOf = (moments, flight, filmed = false) => Math.max(lightsOf(flight) ? (filmed ? FILMED : lightsOf(flight).waits) : 0, ...moments.map(({ name }) => momentsOf(flight)[name].waits ?? 0));
+/** How many seconds later than always this flight's morning comes, for what has the night sky to itself first; `filmed`, in its saved video. */
+export const waitsFor = (world, course, flight, { filmed = false } = {}) => waitsOf(momentsFor(world, course, flight), flight, filmed);
 
 /** How much way past its end is kept clear of anything great (`ahead`): what stands there is already in the picture. A rare one in the sky has the whole of it to itself. */
 export function aheadOf(name, flight = null) {
@@ -139,13 +144,13 @@ export function aheadOf(name, flight = null) {
 const SOLO = ['bison', 'balloons', 'butterflies', 'petals', 'ship', 'starlings']; // lights in the sky and the sea share the stage; what runs or flies has it to itself
 
 /** All that happens on a flight, for the land to keep out of the way of: `avoid` what passes.js keeps clear of, `busy` what life/cast.js does. */
-export function stageFor(world, course, flight) {
+export function stageFor(world, course, flight, { filmed = false } = {}) {
     const { moments, own } = happens(world, course, flight);
     const during = moments.filter((one) => !one.dawn);
     return {
-        moments, wonders: own, table: momentsOf(flight), dawn: moments.some((one) => one.dawn),
+        moments, wonders: own, table: momentsOf(flight), lights: lightsOf(flight), dawn: moments.some((one) => one.dawn),
         avoid: none(flight) ? [] : [...own.map(({ beat }) => beat), ...during.map((one) => ({ ...one, to: one.to + aheadOf(one.name, flight) / BEAT }))],
-        waits: waitsOf(moments, flight),
+        waits: waitsOf(moments, flight, filmed),
         busy: [...own.filter(({ name }) => SOLO.includes(name)).map(({ beat }) => beat), ...during],
     };
 }

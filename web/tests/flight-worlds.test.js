@@ -1,6 +1,7 @@
 // The world a song flies through (js/flight-world/worlds.js; docs/fly-worlds-plan.md): chosen from the song's own genres, the
 // same one every time, and the rules of respect: Christmas scenery only for Christmas songs, nothing built or farmed in a
 // spiritual's or a Jewish song's world.
+import { numbered, picked } from '/js/flight-world/books.js';
 import { FIRST_LANDS } from '/js/flight-choice.js';
 import { DAWNS, gardenAt, MORNINGS, morningFor } from '/js/flight-world/mornings.js';
 import { LANDS, PLACES } from '/js/flight-world/places.js';
@@ -100,12 +101,13 @@ test('flight worlds: every world has a morning of its own, the same one for the 
     assert(new Set(Array.from({ length: 30 }, (_, i) => `${morningFor('valley', i * 977).name}${morningFor('valley', i * 977).flip}`)).size > 2, 'two songs of one world differ');
 });
 
-test('flight worlds: the small orange sun over the lilies comes on about one flight in four, and never on a flight picked by eye', () => {
+test('flight worlds: the small orange sun over the lilies came on about one flight in four, never on a flight picked by eye, and never after the northern lights', () => {
     const FLIGHTS = 2000;
     for (const world of Object.keys(WORLDS)) {
         const many = Array.from({ length: FLIGHTS }, (_, i) => gardenAt(world, i)).filter(Boolean).length / FLIGHTS;
         if (world === 'winter' || PLACES[WORLDS[world].first[0]].sea) assert(many === 0, `${world}: no lilies on ice or at sea`);
         else assert(many === 0 || (many > 0.2 && many < 0.3), `${world}: ${many}`);
+        for (let i = 0; i < 200; i++) assert(!gardenAt(world, numbered(i)) && !gardenAt(world, picked(i)), `${world} ${i}: a whole morning after the lights`);
         assert(!gardenAt(world, null), `${world}: the song's own land keeps its golden sunrise`);
     }
     for (const [song, flight] of Object.entries(FIRST_LANDS)) assert(!gardenAt(worldFor({ id: song, genre: ['spiritual'] }), flight), `${song}: the golden sunrise the first time`);

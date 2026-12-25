@@ -7,7 +7,7 @@
 // been flown, how many since a rare one, and which rare ones it has met (`record.seen`), so the same one doesn't come again till most of the
 // others have. Nothing of it is ever sent.
 
-import { after as next, MOST_FLIGHT, numbered } from './flight-world/books.js';
+import { after as next, MOST_FLIGHT, numbered, picked as land } from './flight-world/books.js';
 import { journeyFor, pictureSeed, seedOf, worldFor, WORLDS, worldsOf } from './flight-world/worlds.js';
 import { GARDEN, gardenAt, morningFor } from './flight-world/mornings.js';
 import { openingFor } from './flight-world/opening.js';
@@ -20,7 +20,7 @@ const NAMES = Object.keys(WORLDS);
 const MOST = Math.floor(0.75 * Object.values(MOMENTS).filter(({ tier }) => tier !== 'often').length); // the rare ones and legends remembered: past that the oldest may come again
 
 /** A song's very first flight on a device, where one has been picked by eye. Twinkle's is to be looked at again when its rings change: the land is shaped round them. */
-export const FIRST_LANDS = { 'amazing-grace': 26, 'twinkle-twinkle-little-star': 2, 'michael-row': 2 };
+export const FIRST_LANDS = { 'amazing-grace': land(26), 'twinkle-twinkle-little-star': land(2), 'michael-row': land(2) };
 
 export const NEW = { last: [], flown: 0, dry: 0, met: 0, seen: [] };
 

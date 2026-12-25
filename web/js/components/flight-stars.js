@@ -1,124 +1,24 @@
 // The one to three stars at the top of Fly the Song's end card (docs/kite-game-plan.md, "The stars"; Hillel, 2026-12-23: "a 1, 2, 3 kind of top level
 // score"): three stars cut from the game's paper, and as many as were won painted gold, one by one, each with a bell of the win's own (flight-victory.js, `stars`). One not painted is
-// still paper: never gray, never crossed out. Painted here on a canvas, once.
+// still paper: never gray, never crossed out. Painted on a canvas, once (flight-star.js).
 
+import { createApp } from 'vue';
 import { formatList, formatNumber, t } from '../i18n.js';
-import { PAPER } from '../flight-paper.js';
+import { badgeWords } from '../game/badge-news.js';
+import { BADGES } from '../badges.js';
+import { BadgeGem } from './badges.js';
+import { Icon } from './icon.js';
+import { roundNumber } from '../flight-count.js';
+import { dice, laidOn, paperStar, sheet, starDrops, starPaint, starWide, TURNS } from '../flight-star.js';
 
 const [FIRST, APART] = [0.5, 0.4]; // seconds from the card's coming until the first is painted, and between two, where there's no bell to go by
 const LEAST = 0.15; // the card is seen first, however late it comes
 const POUR = 0.5; // how long the paint takes to run to a star's points
-const TURNS = [-10, 0, 9]; // degrees: laid down by hand
-const [GOLD, LIGHT, DEEP, EDGE] = ['#f2ae2b', '#ffd873', '#d9771f', '#a8511b'];
 
 /** When each of `won` stars is painted, in seconds from now: with its bell (`bells`, the same), never two at once. */
 export function paintedAt(won, bells = []) {
     const from = bells.length === won ? bells : Array.from({ length: won }, (_, i) => FIRST + i * APART);
     return from.reduce((all, at, i) => [...all, Math.max(at, i ? all[i - 1] + 0.2 : LEAST)], []);
-}
-
-/** A small generator, so a star is the same every time. */
-function dice(seed) {
-    let at = seed * 7919 + 13;
-    return () => ((at = (Math.imul(at, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff);
-}
-
-/** A star's outline round the middle, `r` px to its points: corners rounded, edges a little uneven, as cut with scissors. `rough` more, for a wet edge. */
-function outline(r, random, rough = 0) {
-    const corner = Array.from({ length: 10 }, (_, i) => {
-        const angle = (Math.PI / 5) * i - Math.PI / 2;
-        const far = r * (i % 2 ? 0.53 : 1) * (1 + (random() - 0.5) * (0.03 + rough));
-        return [far * Math.cos(angle), far * Math.sin(angle)];
-    });
-    const path = new Path2D();
-    const along = ([ax, ay], [bx, by], k) => [ax + (bx - ax) * k, ay + (by - ay) * k];
-    corner.forEach((point, i) => {
-        const before = corner[(i + 9) % 10];
-        const after = corner[(i + 1) % 10];
-        const round = i % 2 ? 0.12 : 0.2;
-        const from = along(point, before, round);
-        path[i ? 'lineTo' : 'moveTo'](...from);
-        path.quadraticCurveTo(...point, ...along(point, after, round));
-    });
-    path.closePath();
-    return path;
-}
-
-const sheet = (size) => {
-    const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-    const g = canvas.getContext('2d');
-    g.translate(size / 2, size / 2);
-    return [canvas, g];
-};
-
-/** The paper star, `size` px across with its shadow. */
-export function paperStar(size, seed = 1) {
-    const [canvas, g] = sheet(size);
-    const path = outline(size * 0.41, dice(seed));
-    g.fillStyle = PAPER;
-    for (const [drop, blur] of [[0.03, 0.07], [0.01, 0.015]]) {
-        Object.assign(g, { shadowColor: 'rgba(50, 30, 40, 0.3)', shadowOffsetY: size * drop, shadowBlur: size * blur });
-        g.fill(path);
-    }
-    g.shadowColor = 'transparent';
-    Object.assign(g, { strokeStyle: 'rgba(150, 110, 70, 0.4)', lineWidth: size * 0.01 });
-    g.stroke(path);
-    return canvas;
-}
-
-/** Its paint: gold laid wet in many thin washes, pooled dark at its edge, a bloom of light where the brush was fullest, and grain in the paper. */
-export function starPaint(size, seed = 1) {
-    const [canvas, g] = sheet(size);
-    const random = dice(seed + 40);
-    const r = size * 0.33; // the paper left round it is the star's rim
-    const inside = outline(r, dice(seed), 0.02);
-    g.save();
-    g.clip(inside);
-    const base = g.createRadialGradient(-r * 0.25, -r * 0.35, r * 0.05, 0, 0, r * 1.05);
-    base.addColorStop(0, LIGHT);
-    base.addColorStop(0.55, GOLD);
-    base.addColorStop(1, DEEP);
-    g.fillStyle = base;
-    g.fillRect(-r, -r, 2 * r, 2 * r);
-    for (let i = 0; i < 26; i++) {
-        const [x, y] = [(random() - 0.5) * r * 1.7, (random() - 0.5) * r * 1.7];
-        const wide = r * (0.18 + 0.5 * random());
-        const wash = g.createRadialGradient(x, y, wide * 0.55, x, y, wide);
-        const color = [LIGHT, DEEP, GOLD, LIGHT][i % 4];
-        wash.addColorStop(0, `${color}26`);
-        wash.addColorStop(0.86, `${color}40`); // a wash dries darker at its rim
-        wash.addColorStop(1, `${color}00`);
-        g.fillStyle = wash;
-        g.fillRect(-r, -r, 2 * r, 2 * r);
-    }
-    for (const [width, alpha] of [[0.3, '1c'], [0.17, '30'], [0.07, '66']]) {
-        Object.assign(g, { strokeStyle: `${EDGE}${alpha}`, lineWidth: r * width });
-        g.stroke(outline(r, dice(seed), 0.02));
-    }
-    for (let i = 0; i < 260; i++) {
-        g.fillStyle = random() > 0.5 ? 'rgba(255, 246, 214, 0.2)' : 'rgba(150, 74, 20, 0.13)';
-        g.beginPath();
-        g.arc((random() - 0.5) * 2 * r, (random() - 0.5) * 2 * r, size * (0.003 + 0.007 * random()), 0, 7);
-        g.fill();
-    }
-    g.restore();
-    return canvas;
-}
-
-/** The drops that leave the brush as it comes down. */
-export function starDrops(size, seed = 1) {
-    const [canvas, g] = sheet(size);
-    const random = dice(seed + 90);
-    for (let i = 0; i < 13; i++) {
-        const angle = (Math.PI * 2 * (i + 0.6 * random())) / 13;
-        const far = size * (0.33 + 0.14 * random());
-        g.fillStyle = [GOLD, LIGHT, DEEP][i % 3];
-        g.globalAlpha = 0.9;
-        g.beginPath();
-        g.ellipse(far * Math.cos(angle), far * Math.sin(angle), size * (0.012 + 0.016 * random()), size * 0.011, angle, 0, 7);
-        g.fill();
-    }
-    return canvas;
 }
 
 /** Paint as it spreads: a wet blot, its edge uneven and soft. What the star's paint is seen through while it runs to the points. */
@@ -142,6 +42,7 @@ export const FlightStars = {
         size: { type: Number, default: 100 }, // px, the middle one larger and higher
         apart: { type: Number, default: 2 }, // px, on both sides of the middle one
         landing: { type: Function, default: null }, // painted now, one by one, with the bells it tells of; else they are already
+        poured: { type: Boolean, default: false }, // their gold comes with the rings counted (flight-one-paper.js); with its bell each is only pressed on
     },
     emits: ['painted'],
     mounted() {
@@ -149,29 +50,34 @@ export const FlightStars = {
         const moves = this.landing && !!this.$el.animate && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
         const at = moves ? paintedAt(this.won, this.landing()) : [];
         const runs = [];
+        const left = []; // what's only there while they're painted
         this.$refs.star.forEach((host, i) => {
             const wide = this.wide(i);
-            const lay = (canvas) => {
-                Object.assign(canvas.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' });
-                host.append(canvas);
-                return canvas;
-            };
+            const lay = (canvas) => laidOn(host, canvas);
             lay(paperStar(wide * dpr, i + 1));
             if (i >= this.won) return;
             const paint = lay(starPaint(wide * dpr, i + 1));
+            paint.dataset.paint = i;
             if (!moves) return;
             const delay = at[i] * 1000;
             const run = (el, frames, duration, wait = delay, easing = 'cubic-bezier(0.2, 0.7, 0.2, 1)') => runs.push(el.animate(frames, { duration, delay: wait, easing, fill: 'both' }));
-            const mask = `url(${blot(120, i + 1)}) 50% 50% / 0% no-repeat`;
-            Object.assign(paint.style, { webkitMask: mask, mask });
-            run(paint, [{ webkitMaskSize: '0%', maskSize: '0%' }, { webkitMaskSize: '330%', maskSize: '330%' }], POUR * 1000);
+            if (!this.poured) {
+                const mask = `url(${blot(120, i + 1)}) 50% 50% / 0% no-repeat`;
+                Object.assign(paint.style, { webkitMask: mask, mask });
+                run(paint, [{ webkitMaskSize: '0%', maskSize: '0%' }, { webkitMaskSize: '330%', maskSize: '330%' }], POUR * 1000);
+            }
             run(host, [{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: 0.22 }, { transform: 'scale(1)' }], 420);
             const drops = lay(starDrops(wide * dpr, i + 1));
+            left.push(() => drops.remove(), () => Object.assign(paint.style, { webkitMask: '', mask: '' }));
             run(drops, [{ opacity: 0, transform: 'scale(0.55)' }, { opacity: 1, transform: 'scale(0.95)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.25)' }], 620);
         });
         this.runs = runs;
         if (!runs.length) return void this.$emit('painted');
-        Promise.all(runs.map((it) => it.finished)).then(() => this.$emit('painted'), () => {}); // left before the last one
+        Promise.all(runs.map((it) => it.finished)).then(() => {
+            left.forEach((gone) => gone());
+            runs.forEach((it) => it.cancel());
+            this.$emit('painted');
+        }, () => {}); // left before the last one
     },
     watch: {
         /** Hurried: whatever isn't painted yet is, at once. */
@@ -185,7 +91,7 @@ export const FlightStars = {
     methods: {
         t,
         wide(i) {
-            return Math.round(this.size * (i === 1 ? 1.5 : 1));
+            return starWide(this.size, i);
         },
         turn: (i) => TURNS[i],
     },
@@ -207,6 +113,7 @@ export const saidOf = (praise) => t('kite.praise.said', { line: t(praise.line), 
 
 /** The words under the stars: the line of praise, which comes as the last star is painted, the song (`sang`), and what's known of the flight. */
 export const FlightPraise = {
+    components: { Icon },
     props: {
         praise: { type: Object, required: true }, // { won, line, stars, rings, tune, longest }
         painted: { type: Boolean, required: true },
@@ -219,17 +126,61 @@ export const FlightPraise = {
         told() {
             return toldIn(this.praise);
         },
+        /** The rings' number with a place of its own, as wide as it will ever be, so it can be counted up in it and nothing round it moves. */
+        round() {
+            return roundNumber((stars) => t('kite.praise.of', { stars, rings: this.praise.rings }), this.praise.stars);
+        },
     },
     methods: { t },
     template: `
-        <div>
+        <div data-late>
             <p id="kite-end" class="fly-title" :style="{ fontSize: wide ? '2.875rem' : low ? '1.625rem' : 'min(2.125rem, 8.4vw)', lineHeight: 1.05, opacity: painted ? 1 : 0, transition: 'opacity 0.3s ease' }" data-kite-praise>{{ t(praise.line) }}</p>
             <p class="fly-name" :style="{ marginTop: wide ? '4px' : '2px', fontSize: wide ? '1.5rem' : low ? '1.0625rem' : '1.25rem' }" data-kite-sang>{{ sang }}</p>
         </div>
         <dl class="fly-told" :class="{ 'is-wide': wide, 'is-low': low }" data-kite-told-of>
-            <div v-for="one in told" :key="one.key" :data-told="one.key">
-                <dt>{{ one.what }}<span v-if="one.key === 'rings' && best" class="fly-new-best" data-kite-new-best>{{ t('kite.end.newBest') }}</span></dt>
-                <dd :data-kite-result="one.key === 'rings' ? '' : null">{{ one.much }}</dd>
+            <div v-for="one in told" :key="one.key" :data-told="one.key" :data-late="one.key === 'rings' ? null : ''">
+                <dt>{{ one.what }}<span v-if="one.key === 'rings' && best" class="fly-new-best" data-kite-new-best><Icon name="starFilled" :size="14" />{{ t('kite.end.newBest') }}</span></dt>
+                <dd v-if="one.key === 'rings'" data-kite-result>{{ round.before }}<span class="fly-tally" :data-most="round.most"><span data-tally>{{ round.most }}</span></span>{{ round.after }}</dd>
+                <dd v-else>{{ one.much }}</dd>
             </div>
         </dl>`,
+};
+
+let ready = false;
+/**
+ * The end card's stars and words made once, out of sight, before the first flight: what the first of a kind takes (its template, how a list is said, the brushes)
+ * is done while nothing moves, not among the fireworks. `turn()`: the page let in between two.
+ */
+export async function readyEnd(turn) {
+    if (ready) return;
+    ready = true;
+    const praise = { won: 1, line: 'kite.praise.one1', stars: 1, rings: 2, tune: 50, longest: 1.5 };
+    for (const [part, props] of [[FlightStars, { won: 1 }], [FlightPraise, { praise, painted: true, sang: '' }]]) {
+        await turn();
+        try {
+            const app = createApp(part, props);
+            app.mount(document.createElement('div'));
+            app.unmount();
+        } catch (error) {
+            console.info('The end card is made as it comes', error?.message ?? error);
+        }
+    }
+    saidOf(praise);
+}
+
+/** A badge the flight earned, on its end card under the numbers: one with its name, several as a count (all of them are on Your voice). Never over the picture. */
+export const FlightEarned = {
+    components: { BadgeGem },
+    props: { ids: { type: Array, required: true } },
+    setup: () => ({ badgeWords, t }),
+    computed: {
+        badges() {
+            return this.ids.map((id) => BADGES.find((badge) => badge.id === id)).filter(Boolean);
+        },
+        names() {
+            return this.badges.map((badge) => t(badge.name));
+        },
+    },
+    template: `
+        <p v-if="badges.length" class="fly-badge" role="status" data-kite-badge><BadgeGem :badge="badges[0]" :size="24" /><span v-if="badges.length === 1">{{ badgeWords(names) }}</span><template v-else><span aria-hidden="true">{{ t('badges.newCount', { count: badges.length }) }}</span><span class="sr-only">{{ badgeWords(names) }}</span></template></p>`,
 };

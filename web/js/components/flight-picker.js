@@ -14,17 +14,25 @@ export const FlightPicker = {
     emits: ['pick', 'close', 'more'], // more: to a free account, by `more`, its address
     components: { FlightSheet, Icon },
     data() {
-        return { query: '', all: this.four.length < 2 };
+        return { query: '', all: this.four.length < 2, unpainted: {} };
     },
-    setup: () => ({ boldParts, flownTitle }),
+    // credit: who a song's watercolor was painted from, where the license asks for it to be said
+    setup: () => ({ boldParts, flownTitle, credit: (id) => window.stackapellaPaper?.paintingOf?.(id)?.credit ?? null }),
     computed: {
         found() {
             return searchSongs(this.songs, this.query, locale.lang);
         },
     },
     methods: {
-        /** A song's own picture, painted by the game at the moment of its flight that tells it apart (tool/fly_paper.py four). */
-        land: (id) => ({ backgroundImage: `url('/icons/fly/songs/${id}.webp')` }),
+        /** The song's own watercolor (js/fly-song-painting.js), the picture its page has; null without one, when it didn't load, or where data's spared. */
+        painted(id) {
+            const slow = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType ?? '');
+            return this.unpainted[id] || slow ? null : (window.stackapellaPaper?.paintingOf?.(id) ?? null);
+        },
+        /** Else the land it's flown through, at the moment of its flight that tells it apart (tool/fly_paper.py four). */
+        land(id) {
+            return this.painted(id) ? null : { backgroundImage: `url('/icons/fly/songs/${id}.webp')` };
+        },
         async showAll() {
             this.all = true;
             await this.$nextTick();
@@ -45,21 +53,21 @@ export const FlightPicker = {
                 <ul class="fly-four" :aria-busy="!!busy" data-flight-four>
                     <li v-for="song in four" :key="song.id">
                         <button type="button" class="fly-pic" :class="{ 'is-on': song.id === current, 'is-away': busy && busy !== song.id }" :aria-current="song.id === current ? 'true' : null" :disabled="!!busy" :data-flight-pick="song.id" @click="$emit('pick', song.id)">
-                            <span class="fly-pic-land" :style="land(song.id)" aria-hidden="true"></span>
+                            <span class="fly-pic-land" :style="land(song.id)" aria-hidden="true"><img v-if="painted(song.id)" :src="painted(song.id).src(480)" alt="" width="480" height="360" loading="lazy" decoding="async" :style="{ objectPosition: painted(song.id).focus }" data-flight-painted @error="unpainted[song.id] = true" /></span>
                             <span v-if="song.id === current" class="fly-tag"><Icon name="check" :size="14" />{{ t('kite.songs.selected') }}</span>
                             <span class="fly-pic-words">
                                 <span class="fly-pic-name" translate="no">{{ flownTitle(song) }}</span>
                                 <span v-if="busy === song.id" class="fly-of">{{ t('kite.songs.opening') }}</span>
                                 <template v-else>
                                     <span class="fly-of" data-flight-rings>{{ facts[song.id]?.said ?? '\\u00a0' }}</span>
-                                    <span v-if="facts[song.id]?.best" class="fly-pic-best" data-flight-best>{{ t('kite.fact.bestRings', facts[song.id].best) }}</span>
+                                    <span v-if="facts[song.id]?.best" class="fly-pic-best" data-flight-best><Icon name="starFilled" :size="15" class="shrink-0" style="color: #b97a14;" />{{ t('kite.fact.bestRings', facts[song.id].best) }}</span>
                                     <span v-else class="fly-of" data-flight-new>{{ t('kite.songs.new') }}</span>
                                 </template>
                             </span>
                         </button>
                     </li>
                 </ul>
-                <button type="button" class="fly-btn is-line w-full" style="min-height: 48px; font-size: 1rem;" data-flight-all @click="showAll">{{ t('kite.songs.all', { count: songs.length }) }}</button>
+                <button type="button" class="fly-btn is-line is-small fly-all" data-flight-all @click="showAll">{{ t('kite.songs.all', { count: songs.length }) }}<Icon name="chevron" :size="17" class="shrink-0" style="rotate: -90deg;" /></button>
             </template>
             <template v-else>
                 <input v-model="query" type="search" class="fly-find" :placeholder="t('kite.songs.search')" :aria-label="t('kite.songs.search')" autocomplete="off" data-flight-search />
@@ -67,7 +75,7 @@ export const FlightPicker = {
                 <ul v-else class="fly-list" :aria-busy="!!busy" data-flight-list>
                     <li v-for="song in found" :key="song.id">
                         <button type="button" class="fly-row" :class="{ 'is-on': song.id === current, 'is-away': busy && busy !== song.id }" :aria-current="song.id === current ? 'true' : null" :disabled="!!busy" :data-flight-pick="song.id" @click="$emit('pick', song.id)">
-                            <span class="min-w-0" translate="no">{{ flownTitle(song) }}</span>
+                            <span class="min-w-0" translate="no">{{ flownTitle(song) }}<small v-if="credit(song.id)" class="fly-of block" lang="en" data-flight-credit>{{ credit(song.id) }}</small></span>
                             <span v-if="busy === song.id" class="fly-of shrink-0">{{ t('kite.songs.opening') }}</span>
                             <Icon v-else-if="song.id === current" name="check" :size="18" class="shrink-0" />
                         </button>

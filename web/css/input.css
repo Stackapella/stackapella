@@ -2030,7 +2030,9 @@ select:disabled {
    id's weight (#fly, which nothing has), so no skin's rule for a button or a heading reaches it. */
 :root {
     --fly-paper: #f8f1e3;
-    --fly-page: #fffbf2;
+    --fly-page: #fffcf5;
+    --fly-white: #fefaf2; /* a sheet for what's used; what's only read is on cream */
+    --fly-cream: #f7f0e2;
     --fly-panel: #efe5d0;
     --fly-well: #eadfc9;
     --fly-rule: #d9cbb2;
@@ -2041,18 +2043,28 @@ select:disabled {
     --fly-red: #8e2414;
     --fly-violet: #5a3ec8;
     --fly-violet-ink: #3f28a0;
-    --fly-violet-wash: #e9e2f6;
+    --fly-chosen: #ebe5f5;
+    --fly-gold: #f6d488;
+    --fly-tear: 2px dashed rgb(58 43 40 / 0.22);
+    --fly-torn-white: url('/icons/home/sheet-white.webp');
+    --fly-torn-cream: url('/icons/home/sheet.webp');
     --fly-green: #1f5e3a;
     --fly-head: 'Alegreya', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif;
     --fly-song: 'Alegreya Sans', 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif;
     --fly-ui: 'Figtree', 'Figtree Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
+@supports (border-image-source: image-set(url('a.avif') type('image/avif'))) {
+    :root {
+        --fly-torn-white: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp'));
+        --fly-torn-cream: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp'));
+    }
+}
 :is(#fly, .fly-title, .fly-name, .fly-sheet, .fly-chip, .fly-btn, .fly-link, .fly-choice, .fly-next, .fly-seg) { font-family: var(--fly-ui); font-size-adjust: none; letter-spacing: 0; text-transform: none; text-shadow: none; }
-:is(#fly, .fly-title) { font: 800 2.25rem/1.1 var(--fly-head); color: var(--fly-ink); text-wrap: balance; overflow-wrap: anywhere; }
+:is(#fly, .fly-title) { font: 800 2.625rem/1.08 var(--fly-head); letter-spacing: -0.012em; word-spacing: 0.06em; color: var(--fly-ink); text-wrap: balance; overflow-wrap: anywhere; }
 :is(#fly, .fly-name) { font: 800 1.5rem/1.2 var(--fly-head); color: var(--fly-red); text-wrap: balance; overflow-wrap: anywhere; }
 :is(#fly, .fly-text) { font-size: 1rem; line-height: 1.4; color: var(--fly-soft); text-wrap: balance; }
 :is(#fly, .fly-small) { font-size: 0.875rem; line-height: 1.4; color: var(--fly-soft); text-wrap: balance; }
-:is(#fly, .fly-rule) { height: 1px; border: 0; background: var(--fly-rule); }
+:is(#fly, .fly-rule) { height: 0; border: 0; border-top: var(--fly-tear); }
 
 /* A sheet, and the painting behind it. */
 :is(#fly, .fly-behind) {
@@ -2063,47 +2075,59 @@ select:disabled {
 :is(#fly, .fly-behind.is-deep) { background: rgb(46 34 30 / 0.5); }
 :is(#fly, .fly-sheet) {
     position: relative; box-sizing: border-box; width: 100%; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 30px 32px 28px; outline: none; text-align: center;
-    color: var(--fly-ink); background: var(--fly-paper); border: 1px solid transparent; border-radius: 17px; border-image: url('/icons/fly/paper-torn.svg') 24 / 24px / 7px round; box-shadow: 0 8px 18px rgb(46 34 30 / 0.4);
+    --torn: var(--fly-torn-white); --sheet: var(--fly-white);
+    color: var(--fly-ink); background: linear-gradient(var(--sheet), var(--sheet)) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat, none content-box var(--sheet); /* the color under the words said plainly too, inside the torn edge */
+    border: 1px solid transparent; border-radius: 0; border-image: var(--torn) 72 fill / 36px / 18px round; box-shadow: 0 14px 26px rgb(30 18 14 / 0.36);
 }
+/* Only read, nothing on it to press: cream. */
+:is(#fly, .fly-hum, .fly-say:not(.has-ways)) { --torn: var(--fly-torn-cream); --sheet: var(--fly-cream); }
+/* Where the screen is tall the sheet stands high, so the painting, and the plane in it, goes on under it. */
+@media (min-height: 700px) { :is(#fly, .fly-behind) { align-items: flex-start; padding-top: max(clamp(68px, 13.5dvh - 8px, 114px), calc(env(safe-area-inset-top) + 60px)); } }
+/* On a phone there's no room beside the plane: the pause goes as high as it can, over it. */
+@media (min-height: 700px) and (max-width: 480px) { :is(#fly, .fly-behind.is-deep) { padding-top: max(68px, calc(env(safe-area-inset-top) + 60px)); } }
+:is(#fly, .fly-behind.is-under) { align-items: flex-end; padding-bottom: max(20px, env(safe-area-inset-bottom)); } /* or under it, where the plane is high */
 :is(#fly, .fly-cross) { position: absolute; top: 28px; inset-inline-end: 28px; }
 :is(#fly, .fly-cross) ~ .fly-title { padding-inline: 48px; }
 @media (max-width: 480px) { :is(#fly, .fly-sheet) { padding: 22px 18px 20px; } :is(#fly, .fly-title) { font-size: min(1.875rem, 8.4vw); } :is(#fly, .fly-cross) { top: 18px; inset-inline-end: 16px; } }
 @media (max-height: 500px) { :is(#fly, .fly-sheet) { padding: 14px 20px; } :is(#fly, .fly-title) { font-size: 1.5rem; } :is(#fly, .fly-cross) { top: 10px; inset-inline-end: 12px; } }
 
 /* A chip: words or a control on the painting itself. */
-:is(#fly, .fly-chip) { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--fly-paper); color: var(--fly-ink); box-shadow: 0 2px 6px rgb(58 43 40 / 0.22); font-size: 0.9375rem; font-weight: 600; line-height: 1.25; text-align: start; }
+:is(#fly, .fly-chip) { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--fly-page); color: var(--fly-ink); box-shadow: 0 2px 6px rgb(58 43 40 / 0.22); font-size: 0.9375rem; font-weight: 600; line-height: 1.25; text-align: start; }
 :is(#fly, .fly-chip.is-thin) { min-height: 0; padding: 8px 18px; border-radius: 20px; background: rgb(248 241 227 / 0.92); box-shadow: none; }
 :is(#fly, .fly-chip) :is(.fly-of) { font-weight: 500; color: var(--fly-soft); }
 
-/* Buttons: ink for the main one, an outline beside it, a darker paper for the rest, violet for what's next, red for what takes something away. */
+/* Buttons: ink for the one main one on a screen, 56 px; an outline beside it; a darker paper for the rest, 44 px; red for what takes something away. */
 :is(#fly, .fly-btn) {
     box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 6px 24px; border: 0; border-radius: 30px; background: var(--fly-ink); color: var(--fly-on-ink);
-    font-size: 1.0625rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    font-size: 1.0625rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; box-shadow: 0 4px 12px rgb(58 43 40 / 0.28); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: translate 0.15s ease, box-shadow 0.15s ease;
 }
-:is(#fly, .fly-btn.is-line) { background: transparent; color: var(--fly-ink); border: 1.5px solid var(--fly-ink); }
-:is(#fly, .fly-btn.is-soft) { min-height: 48px; background: var(--fly-panel); color: var(--fly-ink); font-size: 1rem; font-weight: 600; }
-:is(#fly, .fly-btn.is-next) { min-height: 48px; padding-inline: 22px; background: var(--fly-violet); color: #fff; font-size: 1rem; }
+:is(#fly, .fly-btn:not(:disabled)):active { translate: 0 1px; }
+:is(#fly, .fly-btn):is(.is-line, .is-soft, .is-next, .is-gone, .is-copy) { box-shadow: none; }
+:is(#fly, .fly-btn.is-line) { background: var(--fly-page); color: var(--fly-ink); border: 1.5px solid var(--fly-ink); }
+:is(#fly, .fly-btn.is-soft) { min-height: 44px; background: var(--fly-panel); color: var(--fly-ink); font-size: 0.9375rem; font-weight: 600; }
+:is(#fly, .fly-btn.is-next) { min-height: 44px; padding-inline: 18px; border: 1.5px solid var(--fly-ink); background: var(--fly-page); color: var(--fly-ink); font-size: 0.9375rem; }
 :is(#fly, .fly-btn.is-gone) { background: var(--fly-red); color: #fff; }
+:is(#fly, .fly-btn.is-tall) { min-height: 56px; font-size: 1rem; }
 :is(#fly, .fly-btn.is-small) { min-height: 44px; padding-inline: 18px; font-size: 0.9375rem; }
 :is(#fly, .fly-btn):is(:disabled, [aria-busy='true']) { opacity: 0.6; cursor: default; }
 :is(#fly, .fly-round) { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--fly-ink); color: var(--fly-on-ink); cursor: pointer; }
-:is(#fly, .fly-round.is-soft) { width: 46px; height: 46px; background: var(--fly-panel); color: var(--fly-ink); }
+:is(#fly, .fly-round.is-soft) { width: 44px; height: 44px; background: var(--fly-panel); color: var(--fly-ink); }
 :is(#fly, .fly-link) { min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 :is(#fly, .fly-link.is-gone) { color: var(--fly-red); }
 :is(#fly, .fly-text, .fly-small, .fly-chip) a { font-weight: 700; color: var(--fly-ink); text-decoration: underline; text-underline-offset: 2px; }
 
 /* One of a few to choose from. */
 :is(#fly, .fly-choice) { box-sizing: border-box; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 84px; padding: 14px 18px; border: 0; border-radius: 16px; background: var(--fly-page); color: var(--fly-ink); box-shadow: 0 0 0 1px var(--fly-edge); text-align: start; cursor: pointer; }
-:is(#fly, .fly-choice)[aria-checked='true'] { box-shadow: 0 0 0 3px var(--fly-violet); }
+:is(#fly, .fly-choice)[aria-checked='true'] { background: var(--fly-chosen); box-shadow: inset 0 0 0 2px var(--fly-violet); }
 :is(#fly, .fly-choice) .fly-choice-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 :is(#fly, .fly-choice) .fly-choice-name { font-size: 1.125rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 :is(#fly, .fly-choice) .fly-choice-what { font-size: 0.9375rem; line-height: 1.35; color: var(--fly-soft); }
 :is(#fly, .fly-tip) { display: inline-block; padding: 1px 9px; border-radius: 10px; background: var(--fly-well); font-size: 0.8125rem; font-weight: 600; color: var(--fly-soft); white-space: nowrap; }
-:is(#fly, .fly-current) { font-size: 0.8125rem; font-weight: 700; color: var(--fly-violet-ink); white-space: nowrap; }
+:is(#fly, .fly-current) { font-size: 0.84375rem; font-weight: 700; color: var(--fly-violet-ink); white-space: nowrap; }
 :is(#fly, .fly-disc) { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--fly-panel); }
-[aria-checked='true'] > :is(#fly, .fly-disc) { background: #e4ddf7; color: var(--fly-violet-ink); }
+[aria-checked='true'] > :is(#fly, .fly-disc) { background: var(--fly-page); color: var(--fly-violet-ink); }
 :is(#fly, .fly-dot) { flex: none; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid #7a675e; border-radius: 50%; }
-[aria-checked='true'] > :is(#fly, .fly-dot) { border: 7px solid var(--fly-violet); background: #fff; }
+[aria-checked='true'] > :is(#fly, .fly-dot) { border: 7px solid var(--fly-violet); background: var(--fly-page); }
 @media (max-width: 480px) { :is(#fly, .fly-btn) { gap: 8px; padding-inline: 16px; font-size: 1rem; } }
 @media (max-width: 480px) { :is(#fly, .fly-choice) { gap: 12px; min-height: 72px; padding: 10px 14px; } :is(#fly, .fly-disc) { width: 42px; height: 42px; } }
 @media (max-height: 500px) { :is(#fly, .fly-choice) { min-height: 56px; padding-block: 6px; } :is(#fly, .fly-disc) { width: 40px; height: 40px; } }
@@ -2118,21 +2142,23 @@ select:disabled {
 :is(#fly, .fly-songs-head) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 :is(#fly, .fly-four) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 :is(#fly, .fly-pic) { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--fly-page); color: var(--fly-ink); box-shadow: 0 0 0 1px var(--fly-rule); text-align: start; cursor: pointer; transition: transform 0.15s ease; -webkit-tap-highlight-color: transparent; }
-:is(#fly, .fly-pic.is-on) { box-shadow: 0 0 0 3px var(--fly-violet); }
+:is(#fly, .fly-pic.is-on) { background: var(--fly-chosen); box-shadow: 0 0 0 2.5px var(--fly-violet); }
 :is(#fly, .fly-pic.is-away, .fly-row.is-away) { opacity: 0.55; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { :is(#fly, .fly-pic):hover:not(:disabled) { transform: translateY(-3px); } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { :is(#fly, .fly-pic):hover:not(:disabled) { transform: translateY(-3px); } :is(#fly, .fly-pic:not(.is-on)):hover:not(:disabled) { box-shadow: 0 0 0 1px var(--fly-edge), 0 6px 14px rgb(58 43 40 / 0.16); } }
 :is(#fly, .fly-pic-land) { display: block; width: 100%; height: 128px; background: var(--fly-panel) center / cover; }
-:is(#fly, .fly-tag) { position: absolute; inset-inline-start: 10px; top: 10px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border-radius: 14px; background: var(--fly-violet); color: #fff; font-size: 0.8125rem; font-weight: 700; line-height: 1.2; }
+:is(#fly, .fly-pic-land) { position: relative; overflow: hidden; } :is(#fly, .fly-pic-land) img { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; object-fit: cover; }
+:is(#fly, .fly-all) { display: flex; width: max-content; min-width: 240px; max-width: 100%; margin-inline: auto; }
+:is(#fly, .fly-tag) { position: absolute; inset-inline-start: 10px; top: 10px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border-radius: 14px; background: var(--fly-violet); color: #fff; font-size: 0.84375rem; font-weight: 700; line-height: 1.2; }
 :is(#fly, .fly-pic-words) { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 14px; font-size: 0.875rem; line-height: 1.3; }
 :is(#fly, .fly-pic-words, .fly-row) .fly-of { font-weight: 500; color: var(--fly-soft); }
 :is(#fly, .fly-pic-name) { font-size: 1.125rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-:is(#fly, .fly-pic-best) { font-weight: 600; color: var(--fly-red); }
+:is(#fly, .fly-pic-best) { display: flex; align-items: center; gap: 5px; font-weight: 600; color: var(--fly-red); }
 :is(#fly, .fly-find) { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; border: 1.5px solid #7a675e; border-radius: 14px; background: var(--fly-page); color: var(--fly-ink); font: 500 1rem/1.2 var(--fly-ui); }
 :is(#fly, .fly-find)::placeholder { color: var(--fly-soft); opacity: 1; }
 :is(#fly, .fly-songs) .fly-sheet > .fly-list { flex: 0 1 auto; min-height: 96px; max-height: 456px; margin-inline: -8px; overflow-y: auto; overscroll-behavior: contain; }
 :is(#fly, .fly-row) { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; color: var(--fly-ink); font-size: 1rem; font-weight: 500; line-height: 1.3; text-align: start; cursor: pointer; }
-:is(#fly, .fly-row.is-on) { background: var(--fly-panel); font-weight: 700; }
-@media (hover: hover) { :is(#fly, .fly-row):hover:not(:disabled) { background: var(--fly-panel); } }
+:is(#fly, .fly-row.is-on) { background: var(--fly-chosen); box-shadow: inset 0 0 0 2px var(--fly-violet); font-weight: 700; }
+@media (hover: hover) { :is(#fly, .fly-row:not(.is-on)):hover:not(:disabled) { background: var(--fly-cream); } }
 :is(#fly, .fly-meter) { height: 12px; border-radius: 6px; background: var(--fly-panel); overflow: hidden; }
 :is(#fly, .fly-meter) > div { height: 100%; border-radius: 6px; background: var(--fly-rule); }
 :is(#fly, .fly-meter) > .is-heard { background: var(--fly-violet); }
@@ -2159,53 +2185,51 @@ select:disabled {
 :is(#fly, .fly-way-how) { font-size: 0.875rem; font-weight: 500; line-height: 1.3; text-wrap: balance; }
 @media (max-width: 480px) { :is(#fly, .fly-hum) { padding: 14px 20px; } :is(#fly, .fly-hum) > .fly-title { font-size: min(1.625rem, 7.4vw); } :is(#fly, .fly-say.has-ways) { padding: 14px 16px 16px; } :is(#fly, .fly-ways) { gap: 8px; margin-top: 10px; } :is(#fly, .fly-ways) > .fly-btn { min-height: 66px; padding: 6px 14px; } }
 @media (max-width: 340px), (max-height: 500px) { :is(#fly, .fly-ways) > .fly-btn { min-height: 56px; padding: 4px 12px; border-radius: 18px; } :is(#fly, .fly-way-name) { font-size: 1rem; } :is(#fly, .fly-way-how) { font-size: 0.8125rem; line-height: 1.2; } :is(#fly, .fly-say.has-ways) { padding: 10px 12px 12px; } :is(#fly, .fly-ways) { gap: 6px; margin-top: 6px; } }
-@media (max-height: 500px) { :is(#fly, .fly-ways) { grid-template-columns: 1fr 1fr; } :is(#fly, .fly-say.has-ways) { max-width: min(100%, 36rem); } :is(#fly, .fly-ask) { padding: 12px 22px; } :is(#fly, .fly-hum) { padding: 8px 22px 10px; } :is(#fly, .fly-hum) > .fly-title { font-size: 1.375rem; } }
+@media (max-height: 500px), (min-width: 700px) and (max-height: 760px) { :is(#fly, .fly-ways) { grid-template-columns: 1fr 1fr; } :is(#fly, .fly-say.has-ways) { max-width: min(100%, 36rem); } } /* two ways side by side where there's more width than height */
+@media (max-height: 500px) { :is(#fly, .fly-ask) { padding: 12px 22px; } :is(#fly, .fly-hum) { padding: 8px 22px 10px; } :is(#fly, .fly-hum) > .fly-title { font-size: 1.375rem; } }
 
 /* Over a flight in the air: the way out, how far the song has come, and pause. Their sizes are said again in views/kite.js, barOf. */
 :is(#fly, .fly-bar) { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); pointer-events: none; }
-:is(#fly, .fly-bar) > .fly-chip { pointer-events: auto; min-height: 60px; border-radius: 30px; }
+:is(#fly, .fly-bar) > .fly-chip { pointer-events: auto; }
 :is(#fly, .fly-bar) > .fly-out { gap: 8px; padding: 0 20px 0 16px; font-size: 1rem; font-weight: 700; }
-:is(#fly, .fly-bar) > .fly-far { pointer-events: none; flex-direction: column; align-items: stretch; justify-content: center; gap: 7px; box-sizing: border-box; max-width: 320px; padding: 0 22px; }
+:is(#fly, .fly-bar) > .fly-far { pointer-events: none; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; box-sizing: border-box; max-width: 320px; padding: 0 20px; }
 :is(#fly, .fly-far) > p { display: flex; align-items: baseline; font-size: 0.9375rem; line-height: 1.1; white-space: nowrap; }
 :is(#fly, .fly-far-name) { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 :is(#fly, .fly-far-name) + .fly-of::before { content: '\00a0\00b7\00a0'; }
 :is(#fly, .fly-far) .fly-of { flex: none; font-variant-numeric: tabular-nums; }
-:is(#fly, .fly-far) > .fly-done { height: 8px; margin: 0; border-radius: 4px; background: var(--fly-rule); overflow: hidden; }
+:is(#fly, .fly-far) > .fly-done { height: 6px; margin: 0; border-radius: 3px; background: var(--fly-rule); overflow: hidden; }
 :is(#fly, .fly-far) > .fly-done > div { height: 100%; border-radius: 4px; background: var(--fly-violet); }
 :is(#fly, .fly-bar-gap) { flex: 1; }
-:is(#fly, .fly-bar) > .fly-hold { gap: 10px; padding: 0 6px; }
-:is(#fly, .fly-hold) > .fly-hear { display: flex; align-items: center; gap: 10px; min-width: 0; padding-inline-start: 12px; font-size: 0.875rem; font-weight: 600; }
-:is(#fly, .fly-hear) > .fly-seg { min-width: 0; }
+:is(#fly, .fly-bar) > .fly-hold { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
+:is(#fly, .fly-hold:not(.fly-chip)) > .fly-round { background: var(--fly-page); color: var(--fly-ink); box-shadow: 0 2px 6px rgb(58 43 40 / 0.22); }
+:is(#fly, .fly-hold) > .fly-hear { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 48px; padding: 0 2px 0 18px; border-radius: 24px; background: var(--fly-page); box-shadow: 0 2px 6px rgb(58 43 40 / 0.22); font-size: 0.875rem; font-weight: 600; }
+:is(#fly, .fly-hear) > .fly-of { color: var(--fly-soft); }
+:is(#fly, .fly-hear) > .fly-seg { min-width: 0; padding: 0; gap: 2px; background: none; }
 :is(#fly, .fly-hear) button > span { display: block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 719px), (max-height: 499px) {
     :is(#fly, .fly-bar) { gap: 8px; padding-top: max(8px, env(safe-area-inset-top)); }
-    :is(#fly, .fly-bar) > .fly-chip { min-height: 48px; }
     :is(#fly, .fly-bar) > .fly-out { justify-content: center; width: 48px; padding: 0; }
     :is(#fly, .fly-bar) > .fly-out > span { display: none; }
     :is(#fly, .fly-bar) > .fly-far { gap: 5px; max-width: 280px; padding: 0 16px; }
     :is(#fly, .fly-far) > p { font-size: 0.875rem; }
-    :is(#fly, .fly-far) > .fly-done { height: 6px; }
-    :is(#fly, .fly-bar) > .fly-hold { padding: 0; }
 }
 @media (max-width: 719px) {
     :is(#fly, .fly-far-name), :is(#fly, .fly-far-name) + .fly-of::before { display: none; }
     :is(#fly, .fly-bar) > .fly-far { width: 180px; }
     /* Who's heard has a line of its own under the bar. */
     :is(#fly, .fly-bar) > .fly-hold:has(.fly-hear) { display: contents; }
-    :is(#fly, .fly-hold) > .fly-hear { pointer-events: auto; order: 9; box-sizing: border-box; width: 100%; padding: 0; justify-content: flex-end; }
-    :is(#fly, .fly-hear) > .fly-of { padding: 8px 12px; border-radius: 20px; background: var(--fly-paper); color: var(--fly-soft); }
+    :is(#fly, .fly-hold) > .fly-hear { pointer-events: auto; order: 9; box-sizing: border-box; margin-inline-start: auto; }
     :is(#fly, .fly-hold):has(.fly-hear) > .fly-round { pointer-events: auto; }
 }
 /* It stands still. */
 :is(#fly, .fly-paused) .fly-sheet { display: flex; flex-direction: column; align-items: stretch; padding: 30px 32px 22px; }
 :is(#fly, .fly-paused) .fly-sheet > * { flex: none; }
 :is(#fly, .fly-paused) .fly-sheet > * + * { margin-top: 12px; }
-:is(#fly, .fly-paused) .fly-title { font-size: 2.5rem; }
 :is(#fly, .fly-paused) .fly-head { gap: 4px; margin-bottom: 8px; }
-:is(#fly, .fly-paused) .is-main { min-height: 60px; font-size: 1.1875rem; }
-:is(#fly, .fly-paused) .is-line { min-height: 54px; }
-:is(#fly, .fly-paused) .fly-line + .fly-line { margin-top: 0; }
-:is(#fly, .fly-line) { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 6px; border: 0; border-radius: 12px; background: none; color: var(--fly-ink); font-size: 1rem; font-weight: 600; text-align: start; cursor: pointer; }
+:is(#fly, .fly-paused) .is-main { font-size: 1.125rem; }
+:is(#fly, .fly-paused) .fly-lines { display: flex; flex-direction: column; margin-top: 18px; }
+:is(#fly, .fly-lines) > .fly-line { border-top: var(--fly-tear); border-radius: 0; }
+:is(#fly, .fly-line) { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 6px; border: 0; border-radius: 12px; background: none; color: var(--fly-ink); font-size: 1rem; font-weight: 600; text-align: start; cursor: pointer; }
 :is(#fly, .fly-line) > .fly-of { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; font-weight: 600; color: var(--fly-soft); }
 :is(#fly, .fly-line.is-gone) { color: var(--fly-red); }
 :is(#fly, .fly-line) > span:not(.fly-of), :is(#fly, .fly-nowrap) { white-space: nowrap; }
@@ -2214,7 +2238,9 @@ select:disabled {
 @media (max-height: 500px) {
     :is(#fly, .fly-paused) .fly-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; max-width: 600px !important; padding: 12px 20px; }
     :is(#fly, .fly-paused) .fly-sheet > * + * { margin-top: 0; }
-    :is(#fly, .fly-paused) :is(.fly-head, .fly-small, .fly-rule) { grid-column: 1 / -1; }
+    :is(#fly, .fly-paused) :is(.fly-head, .fly-small, .fly-lines) { grid-column: 1 / -1; }
+    :is(#fly, .fly-paused) .fly-lines { flex-direction: row; gap: 12px; }
+    :is(#fly, .fly-lines) > .fly-line { flex: 1; min-width: 0; }
     :is(#fly, .fly-paused) .fly-head { margin-bottom: 0; }
     :is(#fly, .fly-paused) .fly-title { font-size: 1.5rem; }
     :is(#fly, .fly-paused) .is-main { min-height: 48px; font-size: 1rem; }
@@ -2254,24 +2280,37 @@ select:disabled {
 
 /* A switch between two or three. */
 :is(#fly, .fly-seg) { display: flex; gap: 4px; padding: 3px; border-radius: 25px; background: var(--fly-well); }
-:is(#fly, .fly-seg) > button { min-width: 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: var(--fly-ink); font-size: 0.9375rem; font-weight: 700; line-height: 1.2; cursor: pointer; }
-:is(#fly, .fly-seg) > :is([aria-checked='true'], [aria-pressed='true']) { background: var(--fly-ink); color: var(--fly-on-ink); }
+:is(#fly, .fly-seg) > button { min-width: 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: var(--fly-ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+:is(#fly, .fly-seg) > :is([aria-checked='true'], [aria-pressed='true']) { background: var(--fly-chosen); box-shadow: inset 0 0 0 2px var(--fly-violet); font-weight: 700; }
 
 /* What's next: one row, and only one. */
-:is(#fly, .fly-next) { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 16px; border-radius: 16px; background: var(--fly-violet-wash); color: var(--fly-ink); text-align: start; }
+:is(#fly, .fly-next) { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-block: var(--fly-tear); color: var(--fly-ink); text-align: start; }
 :is(#fly, .fly-next-mark) { flex: none; }
 :is(#fly, .fly-next-words) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 :is(#fly, .fly-next-name) { font-size: 1.0625rem; font-weight: 700; line-height: 1.25; }
-:is(#fly, .fly-next-what) { font-size: 0.90625rem; line-height: 1.3; color: #4b3c52; }
+:is(#fly, .fly-next-what) { font-size: 0.90625rem; line-height: 1.3; color: var(--fly-soft); }
 :is(#fly, .fly-next-ways) { flex: none; display: flex; align-items: center; gap: 6px; }
-:is(#fly, .fly-plus) { display: inline-block; margin-inline-start: 8px; padding: 1px 9px; border-radius: 10px; background: var(--fly-violet); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.5; vertical-align: 2px; }
+:is(#fly, .fly-plus) { display: inline-block; margin-inline-start: 8px; padding: 1px 9px; border-radius: 12px; background: var(--fly-gold); color: var(--fly-ink); font-size: 0.8125rem; font-weight: 700; line-height: 1.5; vertical-align: 1px; }
 :is(#fly, .fly-done) { height: 6px; margin-top: 5px; border-radius: 3px; background: #cfc3ea; overflow: hidden; }
 :is(#fly, .fly-done) > div { height: 100%; border-radius: 3px; background: var(--fly-violet); transition: width 600ms ease; }
-@media (max-width: 560px) { :is(#fly, .fly-next) { flex-wrap: wrap; gap: 10px 12px; padding: 12px; } :is(#fly, .fly-next-ways) { flex: 1 0 100%; } :is(#fly, .fly-next-ways) > .fly-btn { flex: 1; } }
+@media (max-width: 560px) { :is(#fly, .fly-next) { flex-wrap: wrap; gap: 10px 12px; padding: 11px 0; } :is(#fly, .fly-next-ways) { flex: 1 0 100%; } :is(#fly, .fly-next-ways) > .fly-btn { flex: 1; } }
+
+/* The way in: the first ring breathes, and dots lead from the plane to its middle (js/components/flight-lead.js). */
+.fly-lead { position: absolute; inset: 0; pointer-events: none; }
+.fly-lead::after { content: ''; position: absolute; width: 1px; height: 1px; opacity: 0; background: var(--fly-torn-white); } /* the sheet's paper, here before the first one opens */
+.fly-lead > * { position: absolute; translate: -50% -50%; border-radius: 50%; }
+.fly-lead > .fly-halo { opacity: 0.55; background: radial-gradient(closest-side, rgb(255 253 246 / 0.42) 0, rgb(255 253 246 / 0.2) 48%, transparent 60%, transparent 76%, rgb(255 253 246 / 0.75) 80%, transparent 100%); }
+.fly-lead > span { background: #fffdf6; box-shadow: 0 0 0 1px rgb(58 43 40 / 0.18), 0 1px 3px rgb(58 43 40 / 0.35); }
+@media (prefers-reduced-motion: no-preference) {
+    .fly-lead > .fly-halo { animation: fly-halo 1.8s ease-in-out infinite alternate; }
+    .fly-lead > span { animation: fly-dot 0.4s ease both; }
+}
+@keyframes fly-halo { from { opacity: 0.35; } to { opacity: 0.9; } }
+@keyframes fly-dot { from { opacity: 0; scale: 0.4; } }
 
 /* The start: what the song is to fly, in one chip with thin rules between; how it's flown; the sound; where the singing goes. */
-:is(#fly, .fly-back) { min-height: 50px; padding: 0 20px 0 14px; border-radius: 25px; font-size: 1.0625rem; }
-:is(#fly, .fly-back.is-round) { width: 50px; padding: 0; justify-content: center; }
+:is(#fly, .fly-back) { padding: 0 18px 0 12px; font-size: 1rem; }
+:is(#fly, .fly-back.is-round) { width: 48px; padding: 0; justify-content: center; }
 :is(#fly, .fly-facts) { gap: 0; min-height: 48px; padding: 0; font-size: 1rem; white-space: nowrap; }
 :is(#fly, .fly-facts) > * { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px; }
 :is(#fly, .fly-facts) > * + *::before { content: ''; width: 1px; height: 24px; margin-inline: -16px 9px; background: var(--fly-rule); }
@@ -2282,9 +2321,9 @@ select:disabled {
 :is(#fly, .fly-chip.fly-mic) { flex: 0 1 auto; }
 button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start; font-family: var(--fly-ui); }
 :is(#fly, .fly-chip.fly-headphones) { gap: 10px; padding: 9px 20px 9px 16px; font-size: 1.0625rem; font-weight: 600; background: rgb(248 241 227 / 0.96); text-wrap: balance; }
-:is(#fly, .fly-chip.fly-recorded) { padding: 9px 18px 9px 14px; font-size: 0.875rem; font-weight: 500; color: #4e3e38; text-wrap: pretty; }
+:is(#fly, .fly-chip.fly-recorded) { padding: 9px 18px 9px 14px; font-size: 0.875rem; font-weight: 500; background: rgb(235 229 245 / 0.95); color: #4b3c52; text-wrap: pretty; } /* lilac: what's private and safe, and nothing else */
 @media (max-width: 699px), (max-height: 499px) {
-    :is(#fly, .fly-back) { min-height: 46px; padding: 0 16px 0 12px; font-size: 1rem; }
+    :is(#fly, .fly-back) { min-height: 46px; padding: 0 16px 0 12px; }
     :is(#fly, .fly-back.is-round) { width: 46px; }
     :is(#fly, .fly-facts) { min-height: 44px; font-size: 0.9375rem; }
     :is(#fly, .fly-facts) > * { min-height: 44px; padding-inline: 12px; }
@@ -2297,29 +2336,42 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
     :is(#fly, .fly-chip) > .fly-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     :is(#fly, .fly-chip.fly-headphones) { padding: 7px 16px 7px 14px; font-size: 0.9375rem; line-height: 1.3; }
     :is(#fly, p.fly-chip.fly-headphones) { padding: 6px 12px; font-size: 0.875rem; } /* one line, so the painting keeps its room */
+    button:is(#fly, .fly-chip.fly-headphones) { gap: 6px; padding-inline: 12px; font-size: 0.84375rem; }
     :is(#fly, p.fly-headphones) > svg { display: none; }
+    @media (min-width: 380px) { button:is(#fly, .fly-chip.fly-headphones) > svg:first-child { display: none; } } /* its words on one line */
     :is(#fly, p.fly-headphones) { text-align: center; }
     :is(#fly, .fly-chip.fly-recorded) { padding: 7px 14px 7px 12px; font-size: 0.8125rem; line-height: 1.35; }
 }
 
 /* The end: a sheet whose rows keep the same distance, the three numbers with thin rules between, and at its foot where the recording is. */
-:is(#fly, .fly-end) { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 28px 36px 14px; container-type: inline-size; }
+:is(#fly, .fly-end) { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 28px 36px 12px; container-type: inline-size; }
+:is(#fly, .fly-end) > .fly-title { font-size: 2.25rem; }
 :is(#fly, .fly-end) > * { flex: none; }
 :is(#fly, .fly-told) { display: flex; justify-content: center; margin: 0; }
 :is(#fly, .fly-told) > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-inline: 4px; }
-:is(#fly, .fly-told) > div + div { border-inline-start: 1px solid var(--fly-rule); }
+:is(#fly, .fly-told) > div + div { border-inline-start: var(--fly-tear); }
 :is(#fly, .fly-told) dd { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
-:is(#fly, .fly-told) dt { font-size: 0.8125rem; line-height: 1.3; color: var(--fly-soft); }
+/* The rings' number, counted up in the room its last one takes, so nothing beside it moves. */
+:is(#fly, .fly-tally) { display: inline-grid; justify-items: end; }
+:is(#fly, .fly-tally)::before { content: attr(data-most); visibility: hidden; }
+:is(#fly, .fly-tally)::before, :is(#fly, .fly-tally) > span { grid-area: 1 / 1; }
+:is(#fly, .fly-told) dt { font-size: 0.84375rem; line-height: 1.3; color: var(--fly-soft); }
 :is(#fly, .fly-told.is-wide) dd { font-size: 1.875rem; }
 :is(#fly, .fly-told.is-wide) dt { font-size: 0.9375rem; }
 :is(#fly, .fly-told.is-low) dd { font-size: 1.125rem; }
-:is(#fly, .fly-new-best) { display: block; font-size: 0.8125rem; font-weight: 700; color: var(--fly-red); }
+/* On its side a new best stands beside its number, in the room of the longest note, which only a screen reader hears then. */
+:is(#fly, .fly-told.is-low) .fly-new-best { display: inline-flex; margin: 0 0 0 6px; padding: 2px 8px 2px 6px; white-space: nowrap; }
+:is(#fly, .fly-told.is-low):has(.fly-new-best) > :nth-child(3) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(#fly, .fly-new-best) { display: flex; align-items: center; gap: 5px; width: max-content; margin: 5px auto 0; padding: 4px 10px 4px 8px; border-radius: 12px; background: var(--fly-gold); font-size: 0.84375rem; font-weight: 700; line-height: 1.2; color: var(--fly-ink); }
+:is(#fly, .fly-new-best) > svg { color: #9a6410; }
+:is(#fly, .fly-badge) { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font: 600 0.9375rem/1.3 var(--fly-ui); color: var(--fly-ink); }
 :is(#fly, .fly-pair) { display: flex; flex-wrap: wrap; gap: 12px; }
 :is(#fly, .fly-pair) > .fly-btn { flex: 1 1 0; min-width: max-content; }
 :is(#fly, .fly-pair.is-main) { flex-wrap: nowrap; }
 :is(#fly, .fly-pair.is-main) > .fly-btn { flex: 1 1 0; padding-inline: 16px; white-space: nowrap; }
 :is(#fly, .fly-pair.is-main) > .fly-btn:first-child:not(:only-child) { flex-grow: 1.6; }
 :is(#fly, .fly-foot) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 2px; font-size: 0.875rem; line-height: 1.35; color: var(--fly-soft); text-align: start; }
+@media (min-width: 561px) and (min-height: 640px) { :is(#fly, .fly-end) > .fly-foot { margin-top: 6px; } } /* one line in 44 px has air of its own */
 :is(#fly, .fly-foot-words) { flex: 1; min-width: 0; text-wrap: pretty; }
 :is(#fly, .fly-foot) .fly-link { flex: none; font-size: inherit; }
 :is(#fly, .fly-foot-words) .fly-link { min-height: 0; padding-block: 11px; margin-block: -11px; padding-inline: 0; color: var(--fly-ink); }
@@ -2329,11 +2381,13 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 @media (max-height: 499px) { :is(#fly, .fly-chip.fly-how) { max-width: none; } :is(#fly, .fly-chip) { min-height: 44px; } :is(#fly, p.fly-chip.fly-headphones) { min-height: 0; padding-block: 5px; } }
 @media (max-height: 349px) { :is(#fly, .fly-chip.fly-recorded) { padding-block: 3px; line-height: 1.25; } }
 @media (max-width: 340px) { :is(#fly, .fly-chip.fly-mic) { flex-basis: 7rem; } }
+/* Beside the picture on a computer it's narrower: where a row's buttons leave its words too little, they go under them. */
+@media (min-width: 1000px) { @container (max-width: 420px) { :is(#fly, .fly-end) .fly-next { flex-wrap: wrap; gap: 10px 14px; } :is(#fly, .fly-end) .fly-next-words { flex: 1000 1 9.5rem; } :is(#fly, .fly-end) .fly-next-ways { flex: 1 0 auto; } :is(#fly, .fly-end) .fly-next-ways > .fly-btn { flex: 1; } } }
 /* A small phone, or one on its side: the same card, closer, its next step on one row. */
 :is(#fly, .fly-end.is-tight) { gap: 6px; padding: 14px 16px 6px; }
 :is(#fly, .fly-end.is-tight) .fly-btn { min-height: 44px; padding-inline: 14px; gap: 6px; font-size: 0.9375rem; }
 :is(#fly, .fly-end.is-tight) :is(.fly-next-mark, .fly-next-what) { display: none; }
-:is(#fly, .fly-end.is-tight) .fly-next { gap: 4px 8px; padding: 5px 5px 5px 12px; }
+:is(#fly, .fly-end.is-tight) .fly-next { gap: 4px 8px; padding: 5px 0; }
 :is(#fly, .fly-end.is-tight) .fly-next-words { flex: 1000 1 7rem; }
 :is(#fly, .fly-end.is-tight) .fly-next-ways { flex: 1 1 auto; }
 :is(#fly, .fly-end.is-tight) .fly-next-ways > .fly-btn { flex: 1 1 auto; }
@@ -2343,9 +2397,9 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 @media (max-height: 500px) {
     :is(#fly, .fly-end.is-tight) { gap: 5px; }
     :is(#fly, .fly-end.is-tight) .fly-next { padding-block: 3px; }
-    :is(#fly, .fly-end.is-tight) .fly-told > div { flex-flow: row-reverse wrap; justify-content: center; align-items: baseline; gap: 0 4px; }
+    :is(#fly, .fly-end.is-tight) .fly-told > div { flex: 1 1 auto; flex-flow: row-reverse wrap-reverse; place-content: center; align-items: baseline; gap: 0 4px; } /* a longer word goes under its number */
     :is(#fly, .fly-end.is-tight) .fly-told dd { font-size: 1rem; }
-    :is(#fly, .fly-end.is-tight) .fly-told dt { font-size: 0.75rem; }
+    :is(#fly, .fly-end.is-tight) .fly-told dt { font-size: 0.8125rem; }
     :is(#fly, .fly-end.is-tight) .fly-title + .fly-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 :is(#fly, .fly-end.is-tight) .fly-foot.is-asked { flex-wrap: wrap; padding-bottom: 8px; }
@@ -2358,7 +2412,7 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 :is(#fly, .fly-choice)[aria-checked='true']:focus-visible { outline-offset: 5px; }
 @media (hover: hover) {
     :is(#fly, .fly-btn:not(:disabled), .fly-round, button.fly-chip, a.fly-chip):hover { filter: brightness(1.06); }
-    :is(#fly, .fly-choice:not(:disabled)):hover { background: #fff; }
+    :is(#fly, .fly-choice:not(:disabled)):not([aria-checked='true']):hover { box-shadow: 0 0 0 1.5px #a8977f, 0 3px 10px rgb(58 43 40 / 0.14); }
 }
 
 /* Fly the Song's paper look for what opens from the game (Hillel, 2026-12-22: "go with font A, the paper cards, and the matching
@@ -2422,15 +2476,24 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
     box-shadow: 0 4px 9px rgb(50 30 40 / 0.22);
     color: #3b2c2a;
 }
-/* Behind it the painting, far out of focus, and none of the game's cards (js/flight-veil.js): a still, so a phone pays nothing for it. */
+/* Behind it the painting, sharp, and none of the game's cards (js/flight-veil.js): a still, so a phone pays nothing for it. A little darker toward the foot;
+   the night's has a few stars that twinkle. */
 .fly-veil { position: fixed; inset: 0; z-index: 40; background: #2a2440; animation: fly-veil 200ms ease; }
 .fly-veil > canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fly-veil::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 26 64 / 0.9) 0, rgb(20 26 64 / 0.7) 90px, transparent 260px), rgb(20 26 64 / 0.28); }
+.fly-veil > i { position: absolute; z-index: 1; width: 3px; height: 3px; border-radius: 50%; background: #fff6e0; box-shadow: 0 0 6px 1px rgb(255 246 224 / 0.7); animation: fly-twinkle 3.2s ease-in-out infinite alternate; }
+@keyframes fly-twinkle { from { opacity: 0.25; } to { opacity: 1; } }
 @keyframes fly-veil { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fly-veil { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fly-veil, .fly-veil > i { animation: none; } :is(#fly, .fly-btn) { transition: none; } }
 /* The sheet is one of the game's cards: air all round it. */
 :root[data-paper] body > .fixed:has(> [role='dialog']) { background-color: rgb(22 18 44 / 0.62); }
-:root[data-paper] body > .fly-veil ~ .fixed:has(> [role='dialog']) { background-color: rgb(22 18 44 / 0.4); }
+:root[data-paper] body > .fly-veil ~ .fixed:has(> [role='dialog']) { background-color: rgb(20 26 64 / 0.12); }
 :root[data-paper] body > .fixed > [role='dialog'] {
+    --torn: var(--fly-torn-white); --sheet: var(--fly-white);
+    border-radius: 0;
+    border-image: var(--torn) 72 fill / 36px / 18px round;
+    background: linear-gradient(var(--sheet), var(--sheet)) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat, none content-box var(--sheet);
+    box-shadow: 0 14px 26px rgb(10 8 30 / 0.4);
     padding: 1.25rem;
     @media (width < 48rem) {
         width: calc(100% - 24px);
@@ -2449,16 +2512,20 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 /* Share and Plus, from a flight (Hillel's own design, 2026-12-24; js/components/flight-share.js, flight-plus.js): Share across the painting, link and video
    side by side; Plus, and the video alone, on a narrower sheet. Its name large, a round paper cross, one row for what each button does. */
 :root[data-paper] body > .fixed > [role='dialog']:has(> :is([data-flight-share], [data-flight-plus])) {
-    border-radius: 17px;
-    border-image: url('/icons/fly/paper-torn.svg') 24 / 24px / 7px round;
     &:focus-visible, & [data-share-card]:focus-visible { outline: none; } /* where reading begins, and nothing to press: the ring is for what can be */
     & > header { align-items: center; margin-bottom: 1.25rem; &:has(p) { align-items: flex-start; } & > :last-child { margin: 0; } }
-    & > header button { display: grid; place-items: center; flex: none; width: 46px; height: 46px; margin: 0; padding: 0; background: var(--fly-panel); color: var(--fly-ink); }
+    & > header button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; background: var(--fly-panel); color: var(--fly-ink); }
     & > header p { margin-top: 4px; font-size: 1rem; line-height: 1.35; color: var(--fly-soft); }
     @media (width >= 48rem) {
         max-width: 35rem; padding: 1.75rem 2rem 1.875rem;
-        & h2 { font-size: 2.25rem; }
-        &:has(> [data-flight-share='wide']) { max-width: 61.25rem; padding: 1.875rem 2.25rem 2rem; & h2 { font-size: 2.5rem; } & > header { margin-bottom: 1.375rem; } }
+        & h2 { font-size: 2.625rem; }
+        &:has(> [data-flight-share='wide']) { max-width: 61.25rem; padding: 1.875rem 2.25rem 2rem; & > header { margin-bottom: 1.375rem; } }
+    }
+    @media (height < 500px) { /* a phone on its side: the name smaller, and more of the sheet in sight */
+        padding: 0.875rem 1.5rem 1rem;
+        & > header { margin-bottom: 0.5rem; }
+        & h2 { font-size: 1.625rem; }
+        &:has(> [data-flight-share='wide']) { padding: 0.875rem 1.5rem 1rem; & > header { margin-bottom: 0.5rem; } }
     }
 }
 :is(#fly, .fly-asked) { display: block; margin-bottom: 6px; font: 600 0.9375rem/1.3 var(--fly-ui); color: var(--fly-ink); }
@@ -2467,20 +2534,20 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 :is(#fly, .fly-field):focus-visible { outline-offset: 1px; }
 /* Its title and the name on it, beside each other; on a phone each label is before its field, which leaves room for the rest. */
 :is(#fly, .fly-names) { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; @media (width < 64rem) { gap: 8px 12px; align-items: center; grid-template-columns: auto minmax(0, 1fr); & .fly-asked { margin: 0; } } }
-/* The ways to send it: one row where there's room, and no hole in the second where there isn't. */
-:is(#fly, .fly-tiles) { display: grid; gap: 8px; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
-    @media (width < 40rem) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); & > .fly-tile { min-height: 62px; } &:has(> :nth-child(5)) { grid-template-columns: repeat(6, minmax(0, 1fr)); & > * { grid-column: span 2; } & > :nth-child(n + 4) { grid-column: span 3; } } }
-}
+/* The ways to send it, a chip of words each. */
+:is(#fly, .fly-sends) { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Short facts, a mark each. `if-room`: only where there's room for them. */
 @media (width < 48rem) { :is(#fly, .fly-points.if-room) { display: none !important; } }
-:is(#fly, .fly-points) { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--fly-panel); font-size: 0.96875rem; line-height: 1.35; & > li { display: flex; gap: 10px; & > svg { margin-top: 1px; color: var(--fly-violet-ink); } } }
+:is(#fly, .fly-points) { display: flex; flex-direction: column; border-bottom: var(--fly-tear); font-size: 0.96875rem; line-height: 1.35; & > li { display: flex; align-items: center; gap: 12px; min-height: 46px; padding-block: 6px; border-top: var(--fly-tear); & > svg { color: var(--fly-violet-ink); } } }
 :is(#fly, .fly-problem) { font-weight: 600; color: var(--fly-red); }
 :is(#fly, .fly-link.is-inline) { min-height: 0; padding: 12px 0; margin: -12px 0; }
-:is(#fly, .fly-tile) { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 72px; padding: 6px 4px; border: 0; border-radius: 14px; background: var(--fly-panel); color: var(--fly-ink); font: 600 0.875rem/1.2 var(--fly-ui); text-align: center; text-decoration: none; cursor: pointer; }
+:is(#fly, .fly-send) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--fly-page); box-shadow: inset 0 0 0 1.5px var(--fly-edge); color: var(--fly-ink); font: 600 0.9375rem/1.2 var(--fly-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
+/* A sheet with two sides: a dashed line down between them where they're beside each other, across where one is under the other. */
+:is(#fly, .fly-side) { min-width: 0; border-top: var(--fly-tear); padding-top: 16px; &.is-first { @media (width < 48rem) { border-top: 0; padding-top: 0; } } @media (width >= 48rem) { border-top: 0; padding-top: 0; border-inline-start: var(--fly-tear); padding-inline-start: 24px; } @media (width >= 64rem) { padding-inline-start: 30px; } }
 :is(#fly, .fly-btn.is-copy) { min-width: 138px; min-height: 48px; gap: 8px; padding: 0 22px 0 18px; font-size: 1rem; }
 :is(#fly, .fly-btn.is-done) { background: var(--fly-green); }
-:is(#fly, .fly-btn.is-make) { min-height: 52px; font-size: 1rem; }
-:is(#fly, .fly-plus.is-tag) { margin: 0; padding: 4px 10px; border-radius: 13px; font-size: 0.8125rem; line-height: 1.25; white-space: nowrap; }
+:is(#fly, .fly-btn.is-make) { font-size: 1rem; }
+:is(#fly, .fly-plus.is-tag) { margin: 0; padding: 4px 10px; border-radius: 12px; font-size: 0.84375rem; line-height: 1.2; white-space: nowrap; }
 :is(#fly, .fly-plus.is-by) { margin: 0; }
 :is(#fly, .fly-choice.is-plan) { gap: 14px; min-height: 72px; padding-block: 12px; }
 @media (max-width: 480px) {
@@ -2489,7 +2556,7 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
     :is(#fly, .fly-choice.is-plan) { gap: 10px; & .fly-choice-what { font-size: 0.875rem; } }
 }
 @media (max-width: 359px) { :is(#fly, .fly-choice.is-plan) { gap: 8px; padding-inline: 11px; & .fly-plus { padding: 3px 7px; font-size: 0.75rem; } } }
-@media (hover: hover) { :is(#fly, .fly-tile):hover { background: var(--fly-well); } }
+@media (hover: hover) { :is(#fly, .fly-send):hover { box-shadow: inset 0 0 0 1.5px var(--fly-ink); } }
 /* A notice is a slip of the same paper; a new badge's has a painted star. */
 :root[data-paper] body [data-toasts] > [data-toast-tone] { overflow: visible; padding-inline: 1rem; font: 700 1.0625rem/1.25 'Alegreya Sans', var(--font-sans); }
 :root[data-paper] body [data-toasts] > [data-toast-tone='badge'] { padding-inline-start: 3rem; font-size: 1.1875rem; }

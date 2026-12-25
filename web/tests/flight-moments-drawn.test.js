@@ -7,6 +7,7 @@ import { lightUniforms } from '/js/flight-world/light.js';
 import { morningFor } from '/js/flight-world/mornings.js';
 import { LANDS, NATURE } from '/js/flight-world/places.js';
 import { FARTHER, wanderFor } from '/js/flight-world/wander.js';
+import { northernUniforms } from '/js/flight-world/northern.js';
 import { wonders, wonderUniforms } from '/js/flight-world/wonders/index.js';
 import { flightWith, MOMENTS, stageFor } from '/js/flight-world/wonders/moments.js';
 import { dice, journeyFor, WORLDS } from '/js/flight-world/worlds.js';
@@ -24,6 +25,7 @@ function studio(course, world, seed, name) {
     for (const one of ['uNight', 'uDusk', 'uTime', 'uStill', 'uGlowNight', 'uHaze', 'uRingsIn', 'uClear', 'uPlaneDist', 'uUnder']) U[one] = { value: 0 };
     lightUniforms(U);
     wonderUniforms(U);
+    northernUniforms(U);
     Object.assign(U, { uNoise: { value: null }, uLand: { value: null }, uLandAt: { value: new THREE.Vector4() }, uBrook: { value: null }, uBrookAt: { value: new THREE.Vector4() } });
     const morning = morningFor(world, seed, true);
     const stage = stageFor(world, course, seed);

@@ -14,7 +14,7 @@
 :is(#fly, .fs-page) .fs-name .fly-title { font-size: min(2rem, 8.4vw); }
 :is(#fly, .fs-page) .fs-name .fly-text { margin-top: 6px; font-weight: 600; }
 :is(#fly, .fs-page) .fs-name .fly-small { margin-top: 2px; }
-.fs-plus { padding: 1px 9px; border-radius: 12px; background: var(--fly-violet); color: #fff; font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+.fs-plus { padding: 1px 9px; border-radius: 12px; background: #f6d488; color: #3a2b28; font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
 /* Play is a ring of the notes' violet paint (icons/fly/ring.webp) with paper in it, and the main button's words under it (Hillel, 2026-12-23: "avoid boring app buttons in
    the fun game"). A true circle, and nothing leans. Under the title and over the plane: nothing on the page covers it. */
 .fs-watch { --ring: clamp(104px, 21svh, 168px); display: grid; justify-items: center; box-sizing: border-box; max-width: 100%; margin: clamp(0px, (100svh - 640px) * 0.2, 40px) 0 auto; padding: 0; border: none; border-radius: 28px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -42,8 +42,12 @@
 .fs-big { display: grid; place-items: center; width: 96px; height: 96px; border: 5px solid var(--fly-paper); border-radius: 50%; background: var(--fly-ink); color: var(--fly-on-ink); box-shadow: 0 8px 18px rgb(46 34 30 / 0.4); }
 :is(#fly, .fs-page) .fs-note { position: absolute; top: 45%; left: 50%; width: max-content; max-width: calc(100% - 32px); padding: 14px 24px; transform: translateX(-50%); font-size: 1.0625rem; font-weight: 600; }
 
-.fs-end { position: absolute; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); justify-content: center; padding: 0 16px; }
-:is(#fly, .fs-page) .fs-end > .fly-sheet { display: grid; gap: 14px; max-width: 460px; padding: 22px 26px 24px; }
+.fs-end { position: absolute; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); justify-content: center; padding: 0 16px; will-change: transform; } /* a layer of its own: between two pixels a hair of the sky shows where the torn edge's pieces meet */
+:is(#fly, .fs-page) .fs-end > .fly-sheet { display: grid; gap: 14px; max-width: 460px; padding: 50px 26px 24px; }
+/* The stars it won stand on the card's top edge, as on the singer's own (js/flight-star.js, `starRow`); while the rings are counted all of it is small (js/flight-one-paper.js). */
+.fs-three { --star: 66px; position: absolute; left: 0; right: 0; bottom: 100%; z-index: 4; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -36px; pointer-events: none; }
+.fs-three > span { position: relative; display: block; flex: none; width: var(--star); height: var(--star); }
+.fs-three > :nth-child(2) { width: calc(var(--star) * 1.5); height: calc(var(--star) * 1.5); margin: 0 8px calc(var(--star) * 0.12); }
 :is(#fly, .fs-page) .fs-end .fly-title { font-size: min(2rem, 8.4vw); }
 :is(#fly, .fs-page) .fs-end .fs-stars { margin-top: -8px; font-weight: 700; color: var(--fly-red); }
 :is(#fly, .fs-page) .fs-end .fly-btn { text-decoration: none; overflow-wrap: anywhere; text-wrap: balance; }
@@ -52,7 +56,7 @@
     .fs-page { height: calc(100svh - 80px - env(safe-area-inset-top)); }
 }
 @media (max-width: 480px) {
-    :is(#fly, .fs-page) .fs-end > .fly-sheet { gap: 12px; padding: 18px 18px 20px; }
+    :is(#fly, .fs-page) .fs-end > .fly-sheet { gap: 12px; padding: 50px 18px 20px; }
 }
 
 /* The smallest phones, upright: the plane stays whole under Play. */
@@ -78,7 +82,8 @@
     :is(#fly, .fs-page) .fs-play { min-height: 46px; padding-inline: 20px; font-size: 1.0625rem; }
     :is(#fly, .fs-page) .fs-way { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 48px; max-width: min(46%, 300px); font-size: 1rem; }
     .fs-end { justify-content: flex-start; bottom: max(10px, env(safe-area-inset-bottom)); padding: 0 max(16px, env(safe-area-inset-left)); }
-    :is(#fly, .fs-page) .fs-end > .fly-sheet { gap: 8px; max-width: 340px; padding: 10px 16px 12px; }
+    :is(#fly, .fs-page) .fs-end > .fly-sheet { gap: 8px; max-width: 340px; padding: 28px 16px 12px; }
+    .fs-three { --star: 44px; right: auto; left: max(16px, env(safe-area-inset-left)); width: min(340px, 100% - 32px); margin-bottom: -26px; }
     :is(#fly, .fs-page) .fs-end .fly-pair { flex-wrap: nowrap; }
     :is(#fly, .fs-page) .fs-end .fly-pair > .fly-btn { min-width: 0; }
     :is(#fly, .fs-page) .fs-end .fs-stars { margin-top: -6px; }

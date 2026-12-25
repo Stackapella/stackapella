@@ -4,7 +4,7 @@
 // missed just leaves the sky as it is. A picture and nothing more: no points hang on it.
 //
 // It's painted by the same hand as the northern lights (northern.js), but it isn't them: theirs is the whole sky, over your head and down to the lake, for half a
-// minute of one flight in fifteen; this is one low sheet, a breath long, with the rings' gold at its hem and none of the rose. On their flight the last line leaves
+// minute at the end of the flight; this is one low sheet, a breath long, with the rings' gold at its hem and none of the rose. The last line leaves
 // the sky to them, and so does every line under the winter's own.
 //
 //   const lines = lineLights(scene, U, { course, bake, keep, still, phone, aspect, seed, north });
@@ -12,7 +12,7 @@
 //   gatheredAt(course, rings, beat)                             pure: `{ line, let }`: the line being sung, and whether its light has been let go
 
 import * as THREE from 'three';
-import { CURTAINS, HANGS, MELTS, PACE, SHEETS } from './northern.js';
+import { CURTAINS, HANGS, inksOf, MELTS, PACE, SHEETS } from './northern.js';
 import { OVER } from './paint.js';
 import { dice } from './worlds.js';
 
@@ -50,7 +50,7 @@ export function lineLights(scene, U, { course, bake, keep, still = false, phone 
     if (sheets.some((sheet) => !sheet)) return null;
     const as = { value: new THREE.Vector4() };
     const own = { value: new THREE.Vector2(1, 0) };
-    const paint = keep(bake.brush(CURTAINS, { uNoise: U.uNoise, uAs: as, uOwn: own }));
+    const paint = keep(bake.brush(CURTAINS, { uNoise: U.uNoise, uAs: as, uOwn: own, uInks: inksOf() }));
     // A touch of it on each sheet before the song: nothing is made ready in the middle of it.
     as.value.set(HANGS.game[aspect > 1 ? 1 : 0][0], 0.6, 0.6, 0);
     sheets.forEach((sheet) => paint(sheet, 0, 0.02));

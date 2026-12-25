@@ -12,6 +12,7 @@ const SHEETS = {
     'small phone, more said': { width: 320, height: 568, horizon: 216, plane: planeIn(box(33, 405, 132, 497)), ring: { x: 154, y: 296, size: 107 }, title: box(40, 72, 280, 206), button: box(16, 336, 304, 420) },
     'phone on its side': { width: 844, height: 390, horizon: 160, plane: planeIn(box(206, 278, 299, 336)), ring: { x: 383, y: 217, size: 126 }, title: box(204, 10, 639, 122), button: box(222, 226, 622, 286) },
     laptop: { width: 1280, height: 720, horizon: 295, plane: planeIn(box(312, 512, 483, 619)), ring: { x: 581, y: 403, size: 190 }, title: box(300, 72, 980, 210), button: box(440, 532, 840, 616) },
+    'laptop, a line more under the button': { width: 1280, height: 720, horizon: 295, plane: planeIn(box(312, 512, 483, 619)), ring: { x: 581, y: 403, size: 190 }, title: box(300, 72, 980, 210), button: box(440, 490, 840, 574) },
     tablet: { width: 768, height: 1024, horizon: 389, plane: planeIn(box(150, 730, 400, 896)), ring: { x: 370, y: 534, size: 256 }, title: box(150, 98, 618, 240), button: box(184, 836, 584, 920) },
 };
 /** The same sheet with its peak on the left. */
@@ -47,6 +48,13 @@ test("flight start lens: the ring is whole too, over neither the words nor the b
             assert(at === sheet ? ring.x >= middle - 1 : ring.x <= middle + 1, `${name}: ahead of the plane`);
         }
     }
+});
+
+test('flight start lens: on a wide screen the ring stays between the words and the button when there is room, as large as it was', () => {
+    const at = SHEETS['laptop, a line more under the button'];
+    const { ring } = startLens(at);
+    assert(ring.size === at.ring.size, `its own size: ${ring.size}`);
+    assert(ring.x > at.title.left && ring.x < at.title.right, `under the words, not beside them: ${ring.x}`);
 });
 
 test('flight start lens: with nothing in the way the picture stays as it was composed', () => {

@@ -123,8 +123,10 @@ const ease = (t) => t * t * (3 - 2 * t);
  * The hour's light, written into the scene's uniforms: `hour(p, dawn, brink)` with the song's progress `p` (0 to 1), the dawn after
  * it (0 to 1) and the height of the hills where the sun meets them; `morning` (mornings.js) says where it goes down and comes up, and in what colors. Returns the day it made (`{ night, dusk, height, sun, ... }`, the same object each time).
  */
-export function lightRig(U, { sky = null, from = 0, hours = null, mood = 'gold', morning = {}, air = null } = {}) {
+export function lightRig(U, { sky = null, from = 0, hours = null, mood = 'gold', morning = {}, air = null, deep = false } = {}) {
     const lean = SKIES[sky];
+    /** `deep`: where the night never gets dark, its end does, for the northern lights to be seen by. */
+    const dark = ({ at, night }) => deep && lean?.starry && night === 1 && (at === 1 || at === 0);
     const keysOf = (list, dawn) => list.map((key) => {
         const made = { ...key };
         for (const name of COLORS) {
@@ -135,13 +137,13 @@ export function lightRig(U, { sky = null, from = 0, hours = null, mood = 'gold',
         // And its dusk's and its night's own, as the dark comes on.
         const gloaming = !dawn && key.at === 0.76;
         if (gloaming) for (const [name, hex] of Object.entries(lean?.gloam ?? {})) made[name].copy(pigment(hex));
-        for (const [name, hex] of Object.entries((!gloaming && lean?.night) || {})) made[name].lerp(pigment(hex), 0.9 * key.night);
+        for (const [name, hex] of Object.entries((!gloaming && lean?.night) || {})) made[name].lerp(pigment(hex), (dark(key) ? 0.25 : 0.9) * key.night);
         // An evening gives way to the night; a morning's own colors stay once they've come.
         const own = dawn ? (morning.sky && MOODS[morning.sky]) || MOODS.gold : MOODS[mood];
         const much = dawn && morning.sky ? 0.86 * (1 - key.night) ** 0.5 : (mood === 'gold' || (gloaming && lean?.gloam) ? 0 : 0.92) * key.dusk ** 0.42 * (1 - key.night) ** 0.5;
         for (const [name, hex] of Object.entries(own)) made[name].lerp(pigment(hex), much);
         made.air *= lean?.air ?? 1;
-        made.stars *= lean?.starry ?? 1;
+        made.stars *= dark(key) ? 1 : lean?.starry ?? 1;
         made.mist = Math.min(1, key.mist + (lean?.mist ?? 0));
         made.clouds += lean?.clouds ?? 0;
         if (air && !dawn) {

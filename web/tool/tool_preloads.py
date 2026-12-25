@@ -29,7 +29,7 @@ SKIP = {"page.js", "kit.js", "embed.js"}
 EXTRA = [WEB / "js" / "public" / "reference-cards.js"]  # mounted by page.js, but not a tool  # the page's own script, and helpers that aren't tools
 
 FLIGHT = WEB / "js" / "public" / "flight-page.js"
-PICTURE = [WEB / "js" / name for name in ("kite-watercolor.js", "flight-count.js", "flight-world/index.js")]  # its import()s
+PICTURE = [WEB / "js" / name for name in ("kite-watercolor.js", "flight-one-paper.js", "flight-count.js", "flight-world/index.js")]  # its import()s
 FILES = WEB / "js" / "public" / "flight-files.js"
 
 

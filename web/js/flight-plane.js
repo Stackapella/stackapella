@@ -28,7 +28,7 @@ const PLANE = 1.4; // the plane's size, and what's below is by it: on a wide pic
 const LINKS = 28; // of its streamer
 const SEGMENT = 0.115;
 const FLOW = 5.8; // units a second that what's sung runs down it: a vibrato's waves are about a unit long, three along the tail, and the slow ones under them as long as it is
-const AFTER = 22; // how soon its height is where it's sung, a spring's second: a moment after its nose, which takes it there
+const AFTER = 30; // how soon its height is where it's sung, a spring's second: a moment after its nose, which takes it there
 const WIDE = 0.44; // how far those go to a side, at its end
 const [SWAY, FULL] = [0.23, 0.6]; // how far a wave takes it to a side at the very most, and the swing, in semitones, that comes near it: half a semitone is seen on a phone, two are no wilder
 /** How much paler than the land's own light the paper is, 0 to 1, and how wide its ink edge, in its own units: the palest of three, so the plane is found at sunset too (Hillel, 2026-12-23). */

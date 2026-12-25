@@ -22,9 +22,10 @@ FLOWN = """(async () => { const db = await import('/js/db.js'); const parts = aw
 
 
 def small(f, card, most=300):
-    f.wait(f"{card}.getBoundingClientRect().bottom <= innerHeight", timeout=5, what="the card, settled where it stays")
+    f.wait(f"{card}.getBoundingClientRect().bottom <= innerHeight", timeout=10, what="the card, settled where it stays")  # on a phone it opens about 6.5 s after the song
     box = f.js(f"(() => {{ const r = {card}.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; }})()")
-    assert box[0] >= 0 and box[2] <= box[4] and box[3] <= box[5] and box[3] - box[1] < most, f"{f.size}: the card's place: {box}"
+    badge = 38 if f.js("!!document.querySelector('[data-kite-badge]')") else 0  # a new badge has a line of its own on the card, that once
+    assert box[0] >= 0 and box[2] <= box[4] and box[3] <= box[5] and box[3] - box[1] < most + badge, f"{f.size}: the card's place: {box}"
     tight = f.js(f"[...{card}.querySelectorAll('button, a')].filter((b) => b.offsetHeight < 36).map((b) => b.textContent)")
     assert not tight, f"hard to tap: {tight}"
     return round(box[3] - box[1])

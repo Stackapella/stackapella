@@ -591,6 +591,8 @@ def spanish(f):
     f.go("/es", READY)
     assert f.js("document.documentElement.lang") == "es", "the Spanish page says its language"
     assert "armonía" in f.js("document.querySelector('h1').textContent").lower(), "the headline is in Spanish"
+    end = f.js("Math.max(...[...document.querySelectorAll('.lnf-play-w > *')].filter((el) => el.offsetParent && getComputedStyle(el).visibility !== 'hidden').map((el) => el.getBoundingClientRect().right)) - innerWidth")
+    assert end <= -16, f"Play's longer Spanish words end inside the page's edge: {end}"
     assert f.js("document.querySelector('link[rel=canonical]')?.getAttribute('href') ?? ''").endswith("/es"), "the Spanish page's own address"
     for scene in (0, 1, 2, 3, 4):
         f.run(f"document.getElementById('lnf-s{scene}').scrollIntoView({{ block: 'center' }})")

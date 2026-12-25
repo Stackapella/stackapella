@@ -25,7 +25,7 @@ OUTPUTS = """(() => {
     };
 })()"""
 LISTEN = "document.querySelector('[data-kite-listen-change]')"
-HEARD = f"{LISTEN}.querySelector('.truncate').textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
+HEARD = f"({LISTEN}.querySelector('.truncate') ?? {LISTEN}).textContent.trim()"  # what's seen; a screen reader has "Listening on:" before it
 BEST = "document.querySelector('[data-kite-best]')"  # that headphones are best, said by the button
 KEPT = "JSON.parse(localStorage.getItem('stackapella.flight.sound'))"
 ROUTE = "document.querySelector('[data-kite-route-choice]')"
@@ -49,6 +49,8 @@ def fly(f, answer=None, marked=None):
 
 
 def heard(f, words, what):
+    if words == "Headphones or a speaker?":
+        words = t(f, "kite.sound.best")  # the line itself asks, so headphones are named once
     f.wait(f"{LISTEN} && {HEARD} === {json.dumps(words)}", what=f"{what}: {words}")
     # Headphones are best (Hillel, 2026-12-24), said by the button until they're on: whole on the screen, and read with it.
     line = f.js("(() => { const line = document.querySelector('[data-kite-best]'); const r = line?.getBoundingClientRect(); return line && { words: line.textContent.trim(), whole: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, read: document.querySelector('[data-kite-start-button]').getAttribute('aria-describedby') === line.id }; })()")

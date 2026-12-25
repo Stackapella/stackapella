@@ -14,6 +14,8 @@
 
 /* ---------- the head: its links on the painting, the page scrolls with it ---------- */
 :root.pp .yc { --top: 84px; } :root.pp .yc .yc-top { padding-inline: var(--pp-pad); font-size: 16px; } :root.pp .yc-logo { gap: 11px; font-size: 21px; } :root.pp .yc-logo > svg:not(.s-hat) { width: 30px; height: 30px; }
+/* The Santa hat fits the smaller mark, whole on a phone's low bar. */
+:root.pp .yc-logo > .s-hat { left: -7px; top: calc(50% - 20px); width: 28px; height: 30px; }
 :root.pp .yc .yc-top { position: absolute; top: 0; background: none; color: var(--ink); } :root.pp .yc-nav a { color: var(--ink); text-shadow: 0 0 10px rgb(10 14 40 / .9); } :root.pp .yc-open { background: #fffcf5; border: 0; color: #3a2b28; }
 :root.pp .yc-stage { padding-top: calc(var(--top) + 28px); }
 :root.pp .yc-hero { z-index: 0; padding-bottom: 262px; color: var(--ink); } :root.pp .yc-hero .pp-sky { inset: calc(-1 * (var(--top) + 28px)) 0 0; }

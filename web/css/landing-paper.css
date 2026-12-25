@@ -501,6 +501,9 @@
     :root:not([data-skin='game']) .lnf-close .s-close-say { flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1.2; text-align: start; }
     :root:not([data-skin='game']) .lnf-faq details p { padding-inline-end: 12px; font-size: 16px; }
 }
+@media (max-width: 399px) {
+    :root:not([data-skin='game']) .lnf-stage .lnf-play-w:lang(es) small.lnf-meta { display: none !important; } /* the longer words would run off a phone's edge; the song's card right under them says both */
+}
 @media (max-width: 359px) {
     :root:not([data-skin='game']) .lnf-world { --lab: 116px; }
     :root:not([data-skin='game']) .lnf-lb b { font-size: 18px; }
@@ -515,7 +518,7 @@
     :root:not([data-skin='game']) .lnf-board-parts span[data-status]::before { width: 11px; height: 11px; }
     :root:not([data-skin='game']) .lnf-board-parts thead th:first-child { width: 35%; }
     :root:not([data-skin='game']) .lnf-dot { display: none; }
-    :root:not([data-skin='game']) .lnf-stage .lnf-play:lang(es) { gap: 10px; font-size: 13.5px; } :root:not([data-skin='game']) .lnf-stage .lnf-play-w:lang(es) small.lnf-meta { display: none !important; } /* the song's card right under it says both */
+    :root:not([data-skin='game']) .lnf-stage .lnf-play:lang(es) { gap: 10px; font-size: 13.5px; }
 }
 
 /* Spanish runs longer: a lane's role takes two lines, and a few big things a step down. */

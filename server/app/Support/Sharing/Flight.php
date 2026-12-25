@@ -57,6 +57,13 @@ final class Flight
     /** A ring's letter: caught, missed, or passed by for the other line at a fork. */
     public const RINGS = '/^[cmo]+$/D';
 
+    /** The share of its rings that wins two stars and three, and the most that singing in tune and a long note add to it (web/js/flight-praise.js). */
+    private const TWO_STARS = 0.5;
+
+    private const THREE_STARS = 0.9;
+
+    private const VOICE_ADDS = 0.2;
+
     /** Seconds a line may run past the mix: the count-in it's heard through, and the glide at the end. */
     private const SPARE_SECONDS = 30;
 
@@ -91,6 +98,28 @@ final class Flight
             'y' => $high > $low ? ((float) $pitches[(int) round($i / $steps * (count($pitches) - 1))] - $low) / ($high - $low) : 0.5,
             'caught' => $letter === 'c',
         ], str_split($flight['rings']), array_keys(str_split($flight['rings'])));
+    }
+
+    /**
+     * The stars it won, 0 to 3, as its end card gave them (web/js/flight-praise.js, starsFor). The card adds a little for singing in tune and for a long note, which
+     * only the app knows (`won`): taken no higher than its rings could have come to with all of that, and no lower than they come to alone. Without
+     * `won`, a link from before it, the rings alone; 0 for a flight with none to catch.
+     *
+     * @param  array{rings: string, forks?: string|null, won?: int|null, ...}  $flight
+     */
+    public static function won(array $flight): int
+    {
+        $rings = strlen($flight['rings']);
+        $caught = substr_count($flight['rings'].($flight['forks'] ?? ''), 'c');
+
+        if ($rings === 0) {
+            return 0;
+        }
+
+        $starsFor = static fn (float $share): int => $caught > 0 && $share >= self::THREE_STARS ? 3 : ($caught > 0 && $share >= self::TWO_STARS ? 2 : 1);
+        $alone = $starsFor($caught / $rings);
+
+        return min($starsFor(round($caught / $rings + self::VOICE_ADDS, 9)), max($alone, (int) ($flight['won'] ?? $alone)));
     }
 
     /** Whether the bytes are a line at all: whole readings, each silent or a pitch a voice could have. */
@@ -177,8 +206,8 @@ final class Flight
     /**
      * As it's kept: every field, in its own type, whatever was left out.
      *
-     * @param  array{v: int, land: int, octave: int, shift: int, open?: float|int|null, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, moment?: string|null, round?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}  $flight
-     * @return array{v: int, land: int, octave: int, shift: int, open: float|null, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null, moment: string|null, round?: string, with?: list<array{v: int, octave: int, open: float|null, part: string|null, fork: string|null, from: float, line: string, rings: string, forks: string|null}>}
+     * @param  array{v: int, land: int, octave: int, shift: int, open?: float|int|null, part: string, fork?: string|null, from: float|int, line: string, rings: string, forks?: string|null, moment?: string|null, won?: int|null, round?: string|null, with?: list<array{partId?: string, v: int, octave: int, open?: float|int|null, part?: string|null, fork?: string|null, from: float|int, line: string, rings?: string|null, forks?: string|null}>|null}  $flight
+     * @return array{v: int, land: int, octave: int, shift: int, open: float|null, part: string, fork: string|null, from: float, line: string, rings: string, forks: string|null, moment: string|null, won?: int, round?: string, with?: list<array{v: int, octave: int, open: float|null, part: string|null, fork: string|null, from: float, line: string, rings: string, forks: string|null}>}
      */
     public static function kept(array $flight): array
     {
@@ -195,6 +224,8 @@ final class Flight
             'rings' => $flight['rings'],
             'forks' => $flight['forks'] ?? null,
             'moment' => FlightPainting::known($flight['moment'] ?? null),
+            // Only when the app said, and as far as its rings bear it out.
+            ...(($flight['won'] ?? null) !== null ? ['won' => self::won($flight)] : []),
             // Only when it's heard as one.
             ...(($flight['round'] ?? null) !== null ? ['round' => $flight['round']] : []),
             // Only when there are some: a flight sung alone is kept as it always was.
@@ -233,7 +264,7 @@ final class Flight
         $version = $harmony->templateVersion;
 
         return $version !== null && $harmony->flight !== null && $this->shown($harmony)
-            ? [...$harmony->flight, 'template' => ['id' => $version->template->slug, 'version' => $version->version], 'song' => self::song($version), 'beatZeroSeconds' => ($harmony->beat_zero_ms ?? 0) / 1000]
+            ? [...array_diff_key($harmony->flight, ['won' => 0]), 'template' => ['id' => $version->template->slug, 'version' => $version->version], 'song' => self::song($version), 'beatZeroSeconds' => ($harmony->beat_zero_ms ?? 0) / 1000]
             : null;
     }
 

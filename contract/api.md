@@ -3703,7 +3703,7 @@ way).
 
 **A flight of Fly the Song** (docs/fly-replay-plan.md, step 2): optional `flight`, what the page needs to fly the plane as it was
 sung, beside the mix it's heard with. `{ "v": 2, "land": 3141592653, "octave": -12, "shift": 3, "open": 2.5, "part": "soprano", "fork": null,
-"from": -1.6, "line": "<base64>", "rings": "ccmc", "forks": null, "moment": "comet" }`, and no other field (`422`):
+"from": -1.6, "line": "<base64>", "rings": "ccmc", "forks": null, "moment": "comet", "won": 2 }`, and no other field (`422`):
 - `v`, the version of the game's rules it was flown by, 1 or 2 (2 since 2026-12-23), so it's flown again by the same: one kept from before that says none is 1, and a page
   that doesn't know the version yet flies it by the newest it has, never an error; `land`, the country's number, 0 to 281474976710655 (since 2026-12-23; before, to 4294967295): it says too which of the game's books of chances it's read by, so a shared flight is the
   same land for ever; a page that doesn't know the book yet shows the newest it has, never an error; `octave`, how far the tune is from the voice (-24 to 24,
@@ -3718,6 +3718,8 @@ sung, beside the mix it's heard with. `{ "v": 2, "land": 3141592653, "octave": -
   They're shown as sent and never judged again;
 - `moment` (optional, since 2026-12-22, at most 40 characters), the rare moment the flight had, by the game's name for it, or null: the link's picture is then our
   own painting of it, where there is one. A name the server doesn't know is kept as null, never a `422`. No words of the page or the card say it.
+- `won` (optional, since 2026-12-25), the stars its end card gave, 0 to 3, for the link's picture: singing in tune and a long note add to the rings there, and nothing else sent says so. Kept no
+  higher than its rings could have come to with all of that, and no lower than they come to alone. Left out or null, the picture counts them from the rings. No answer gives it back;
 - `round` (optional, since 2026-12-24, at most 40 characters), for a flight heard as a round: the key of the part the singer's own voice comes in again as, behind itself, or null. The mix
   has the one voice twice, and a page draws the second plane from `line`, later by as many beats as that part comes in after `part`. `422` when the song isn't a round, when
   that part hasn't the notes of the one flown some beats later, or beside `with`. `harmonies.flight` gives it back as `round`, only when it's set. A page or an app from before it was known plays the same mix with one plane;

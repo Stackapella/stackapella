@@ -172,11 +172,15 @@ void main() {
                 while (i < POINTS && run[i] < far) i += 1;
                 return (i - 1 + clamp((far - run[i - 1]) / Math.max(run[i] - run[i - 1], 1e-5))) / POINTS;
             };
+            // They ease to their places, and the tail folds or swings at the eye quicker than that: until they're there they share what's left of it, or they'd lie in a heap at its end.
+            const furthest = Math.max(FIRST, ...worn.map((one) => one.s ?? 0));
+            const fits = clamp((run[POINTS] * 0.97 - FIRST) / Math.max(furthest - FIRST, 1e-5));
+            const shared = (far) => (far > FIRST ? FIRST + (far - FIRST) * fits : far);
             worn.forEach((one, i) => {
                 one.since += dt;
                 const k = clamp(one.since / SLIPS);
                 one.s = one.s === null || still ? (one.at ? FIRST * 0.4 : spot[i]) : one.s + (spot[i] - one.s) * Math.min(1, dt * 7);
-                const s = Math.min(upTo(one.s), reaches);
+                const s = Math.min(upTo(shared(one.s)), reaches);
                 along(s, here);
                 along(Math.min(1, s + 0.03), on);
                 along(Math.max(0, s - 0.03), off);

@@ -81,6 +81,28 @@ test('victory: a minor song stays minor, a part of one note still comes home, a 
     assert(victory({ caught, rings: 7, line: [], home: null }).length === 0, 'a song with no chords has no sound');
 });
 
+test('victory: a card that lets the sky be seen first has its stars ring on it, and nothing else moves', async () => {
+    const course = await song();
+    for (const quiet of [false, true]) {
+        const now = victoryOf(course, flown(course), { quiet, stars: 3 });
+        const later = victoryOf(course, flown(course), { quiet, stars: 3, card: 5.5 });
+        const rung = (score) => score.filter((n) => n.star !== undefined).map((n) => n.at);
+        assert(rung(now).length === 3 && rung(now)[0] < 6, `${rung(now)}`);
+        assert(Math.abs(rung(later)[0] - 6) < 1e-9, `the first rings as the card has come: ${rung(later)}`);
+        rung(later).forEach((at, i) => assert(Math.abs(at - rung(later)[0] - (rung(now)[i] - rung(now)[0])) < 1e-9, 'as far apart as ever'));
+        const before = (score) => JSON.stringify(score.filter((n) => n.at < rung(now)[0] - 1e-9));
+        assert(before(now) === before(later) && now.length === later.length, 'all that comes before them is the same');
+        assert(JSON.stringify(victoryOf(course, flown(course), { quiet, card: 5.5 })) === JSON.stringify(victoryOf(course, flown(course), { quiet })), 'no stars, nothing to wait for');
+    }
+});
+
+test('victory: in a video whose morning is a little later for the lights, the strings come when they always did, so nothing falls silent', async () => {
+    const course = await song();
+    const strings = (light) => of(victoryOf(course, flown(course), { light, until: light + 8.7 }), 'strings').map(({ at }) => at).sort((a, b) => a - b).at(-1);
+    assert(strings(LIGHT + 2) === strings(LIGHT) && strings(LIGHT) === LIGHT - 2, `${strings(LIGHT + 2)}, ${strings(LIGHT)}`);
+    assert(of(victoryOf(course, flown(course), { light: LIGHT + 2, until: LIGHT + 10.7 }), 'glow').length === 0 && of(victoryOf(course, flown(course), { light: LIGHT + 6 }), 'glow').length > 0, 'the lights\' own strings only where they have the sky');
+});
+
 test('victory: made a piece at a time, played it never clips, home is the top of it, and it leaves the sunrise its quiet', async () => {
     const course = await song();
     const ctx = new OfflineAudioContext(2, 48000 * 9, 48000);
@@ -106,6 +128,40 @@ test('victory: made a piece at a time, played it never clips, home is the top of
     assert(power(4.12, 4.6) > 1.5 * power(1.2, 2.8) && power(4.12, 4.6) > power(5.6, 6.2), 'home is the top of it');
     assert(power(LIGHT, LIGHT + 0.5) < 0.1 * power(4.12, 4.6), `as the light comes, and the first bird: ${power(LIGHT, LIGHT + 0.5)} after ${power(4.12, 4.6)}`);
     assert(peak(8, 9) < 0.01, `the sunrise: ${peak(8, 9)}`);
+});
+
+test('victory: made a few notes with each frame, it is the same sound, and each note is made before its time', async () => {
+    const course = await song();
+    const score = victoryOf(course, flown(course));
+    const played = async (slowly) => {
+        const ctx = new OfflineAudioContext(2, 48000 * 9, 48000);
+        const bells = bellsFor(ctx, course);
+        while (bells.more());
+        let made = 0;
+        for (const kind of ['createOscillator', 'createBufferSource']) {
+            const real = ctx[kind].bind(ctx);
+            ctx[kind] = () => ((made += 1), real());
+        }
+        // By a clock on which any note takes too long, so how fast this computer is says nothing: only what's due soon is made at once.
+        const clock = performance.now;
+        let ms = 0;
+        performance.now = () => (ms += 10);
+        let stop;
+        try {
+            stop = playVictory(ctx, score, 0, bells, { slowly });
+        } finally {
+            performance.now = clock;
+        }
+        const first = made;
+        // A frame of the picture each half a second of the sound: as slow as it gets. No time to spare in any of them, so only what's due is made.
+        for (let at = 0.5; slowly && at < 9; at += 0.5) ctx.suspend(at).then(() => (stop.more(0), ctx.resume()));
+        const sound = await ctx.startRendering();
+        return { first, made, sides: [0, 1].map((side) => sound.getChannelData(side)) };
+    };
+    const [whole, slow] = [await played(false), await played(true)];
+    assert(slow.first < whole.made / 2 && slow.made === whole.made, `${slow.first} at once, ${slow.made} of ${whole.made} in all`);
+    const apart = Math.max(...whole.sides.map((data, side) => data.reduce((most, v, i) => Math.max(most, Math.abs(v - slow.sides[side][i])), 0)));
+    assert(apart < 2e-3, `${apart} apart`);
 });
 
 test('victory: stopped, it is silent in a fifth of a second', async () => {

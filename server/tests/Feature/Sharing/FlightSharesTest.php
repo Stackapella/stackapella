@@ -24,16 +24,19 @@ use App\Models\TemplateGuide;
 use App\Models\TemplateVersion;
 use App\Models\User;
 use App\Services\Sharing\FlightCard;
+use App\Services\Sharing\SongCard;
 use App\Support\Flags;
 use App\Support\Sharing\Flight;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\HarmonyFiles;
+use App\Support\Sharing\SongSheet;
 use App\Support\Templates\FlySong;
 use App\Support\Usage\Plans;
 use App\Support\Web\AppShell;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -231,6 +234,72 @@ final class FlightSharesTest extends TestCase
             $this->assertIsArray($size);
             $this->assertSame([1200, 630, 'image/jpeg'], [$size[0], $size[1], $size['mime']]);
             $this->assertLessThan(300_000, strlen($card));
+        }
+    }
+
+    public function test_on_its_songs_own_watercolor_the_card_keeps_every_word_and_the_stars_won(): void
+    {
+        $stories = storage_path('framework/testing/stories-'.getmypid());
+        File::ensureDirectoryExists($stories.'/media/a-song');
+        File::put($stories.'/paintings.json', (string) json_encode(['a-song' => ['picture' => '2'], 'no-sheet' => ['picture' => '1'], 'odd' => 'not a painting']));
+        $blank = imagecreatetruecolor(1200, 630);
+        $this->assertNotFalse($blank);
+        imagefill($blank, 0, 0, (int) imagecolorallocate($blank, 251, 245, 232));
+        imagejpeg($blank, $stories.'/media/a-song/2-wc-card.jpg', 95);
+        config(['content.stories' => $stories]);
+
+        $of = static fn (string $slug): ?string => SongSheet::path((new TemplateVersion)->setRelation('template', new Template(['slug' => $slug])));
+        $sheet = $of('a-song');
+        $this->assertSame([$stories.'/media/a-song/2-wc-card.jpg', $sheet, null, null, null], [$sheet, $of('a-song-uk'), $of('no-sheet'), $of('odd'), SongSheet::path(null)]);
+
+        // A song with a place painted for the game has that one's.
+        copy((string) $sheet, $stories.'/media/a-song/place-wc-card.jpg');
+        $this->assertSame($stories.'/media/a-song/place-wc-card.jpg', $of('a-song'));
+
+        foreach (['Joy', 'Twinkle, Twinkle, Little Star', str_repeat('A long title ', 9), str_repeat('W', 80)] as $title) {
+            $card = app(SongCard::class)->render((string) $sheet, $title, 'Sung by Dana', 2);
+            $this->assertLessThanOrEqual(SongCard::MAX_BYTES, strlen($card));
+            $drawn = imagecreatefromstring($card);
+            $this->assertNotFalse($drawn);
+
+            // Nothing outside the middle square, where some apps cut it.
+            foreach ([200, 280, 284, 916, 1000] as $x) {
+                for ($y = 0; $y < 630; $y += 3) {
+                    $this->assertGreaterThan(600, array_sum(array_slice(imagecolorsforindex($drawn, (int) imagecolorat($drawn, $x, $y)), 0, 3)), "{$title}: {$x}, {$y}");
+                }
+            }
+            // Two stars, side by side in the middle, and nothing where a third would be.
+            $blue = static fn (int $x, int $y): int => imagecolorsforindex($drawn, (int) imagecolorat($drawn, $x, $y))['blue'];
+            $this->assertSame([true, true, false], [$blue(551, 356) < 170, $blue(649, 356) < 170, $blue(692, 349) < 170], $title);
+        }
+
+        File::deleteDirectory($stories);
+    }
+
+    public function test_its_rings_win_the_stars_the_end_card_gives_for_them(): void
+    {
+        $this->assertSame([3, 3, 2, 2, 1, 1, 0], array_map(static fn (string $rings): int => Flight::won(['rings' => $rings]), ['cccccccccc', 'cccccccccm', 'ccccccccmm', 'cccccmmmmm', 'ccccmmmmmm', 'mm', '']));
+    }
+
+    /** The end card adds a little for a voice in tune: the app says what it gave, and it's held to what those rings could have come to. */
+    public function test_the_stars_its_end_card_gave_are_kept_as_far_as_its_rings_bear_them_out(): void
+    {
+        $won = static fn (string $rings, ?int $said, ?string $forks = null): int => Flight::won(['rings' => $rings, 'forks' => $forks, 'won' => $said]);
+        $this->assertSame([3, 2, 2], [$won('cccccccmmm', 3), $won('cccccccmmm', null), $won('cccccccmmm', 1)], 'seven of ten: two alone, three in tune');
+        $this->assertSame([2, 2, 1], [$won('cccmmmmmmm', 3), $won('cccmmmmmmm', 2), $won('ccmmmmmmmm', 3)], 'fewer rings, never more than they could give');
+        $this->assertSame([1, 0, 2], [$won('mmmm', 3), $won('', 3), $won('coomm', 1, 'mccmm')], 'none caught, none to catch, and the second line\'s count');
+
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['rings' => 'cm', 'won' => 3])]);
+        $this->assertSame(2, $harmony->flight['won'] ?? null);
+        $this->assertArrayNotHasKey('won', (array) $this->onThePage($harmony));
+        $given = $this->getJson('/api/harmonies/'.$harmony->public_id.'/flight');
+        $this->assertMatchesContract($given, 'harmonies.flight', 200);
+        $this->assertArrayNotHasKey('won', (array) $this->shareHarmony($project, with: ['flight' => self::flight(['won' => null])])->flight);
+
+        foreach ([4, -1, 'many', 1.5] as $wrong) {
+            $this->startHarmony($project, Wav::stereo(2.0), ['flight' => self::flight(['won' => $wrong])])->assertUnprocessable()->assertJsonValidationErrors('flight.won');
         }
     }
 

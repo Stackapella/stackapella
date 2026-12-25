@@ -70,7 +70,7 @@ def journey(f):
     beats = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes).filter((n, i, all) => !i || all[i - 1][3] !== n[3]).map((n) => n[0])")
     early = [state for state, beat in zip(states, beats) if beat < turn]
     assert early.count("t") >= 0.6 * len(early), f"flat, the first lines' rings are caught: {states}"
-    f.wait("document.querySelector('[data-kite-fly-line]:not(:disabled)')", timeout=20, what="the line to fly again")
+    f.wait("document.querySelector('[data-kite-end] [data-kite-fly-line]:not(:disabled)')", timeout=20, what="the end card, open, with the line to fly again")
     ways = f.js(WAYS)
     assert ways == ["Fly again", "Another song"], ways
     # One next step, never two: the line that needs it, and which it is.

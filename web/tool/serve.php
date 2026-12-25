@@ -116,6 +116,15 @@ if (preg_match($serverPaths, $path) === 1) {
     return true;
 }
 
+// A song's watercolor, which the server serves in production (SongMedia): the linked content's, or another of our paintings in its place, so nothing here is a gap.
+if (preg_match('#^/song-media/([a-z0-9-]+/(?:\d|place)-wc-(?:wide-|tall-)?\d+\.webp)$#', $path, $painting) === 1) {
+    $file = $repo.'/server/database/templates/stories/media/'.$painting[1];
+    header('Content-Type: image/webp');
+    readfile(is_file($file) ? $file : $root.'/icons/fly/songs/amazing-grace.webp');
+
+    return true;
+}
+
 // The library's songs, as the server keeps them, for the scoring guard (tests/score-guard.test.js) to sing a course's
 // song steps without a server: only a plain id, only from that folder.
 if (preg_match('#^/tests/templates/([a-z0-9-]+)\.json$#', $path, $song) === 1) {

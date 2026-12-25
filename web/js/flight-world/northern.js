@@ -2,11 +2,10 @@
 // under it does, laid wet in wet over the night that's there, with the paper's grain in them. They come from the hills toward you, stand over you, and
 // melt into the first pink of the morning. The winter's own (sky.js, auroraAt) are another painting, and stay as they were.
 //
-// A rare gift of a flight (wonders/moments.js, `northern`), and of a film that asks for them (`lights`). They're painted on a small sheet of their own, which the
+// Over the end of every flight, behind its fireworks (Hillel, 2026-12-25; books/4.js, `lights`); in the third book a rare gift (wonders/moments.js, `northern`), and in a film that asks for them (`lights`). They're painted on a small sheet of their own, which the
 // sky and the water both read, so a phone paints them a little at a time. `lightsAt` is their whole evening as numbers, and pure.
 
 import * as THREE from 'three';
-import { LIGHT } from '../flight-victory.js';
 import { pigment } from './paint.js';
 import { dice } from './worlds.js';
 
@@ -15,6 +14,15 @@ const AQUA = pigment(0x63bfd8);
 
 /** How much longer the morning waits for them in the film, in seconds, so they have the sky to themselves. In the game it's `waits` (wonders/rare-house.js), and shorter: the card is there by then. */
 export const ALONE = 6;
+
+/** What they're painted in, from the hem to the tips: rose, jade, aqua, blue and lilac; and three more, one of them on each flight by its number. */
+export const INKS = [
+    [[0.93, 0.58, 0.76], [0.54, 0.93, 0.76], [0.38, 0.79, 0.90], [0.44, 0.49, 0.95], [0.80, 0.55, 0.90]],
+    [[0.95, 0.90, 0.56], [0.52, 0.95, 0.62], [0.28, 0.83, 0.72], [0.28, 0.60, 0.88], [0.52, 0.48, 0.92]],
+    [[0.62, 0.95, 0.80], [0.60, 0.86, 0.93], [0.78, 0.64, 0.95], [0.93, 0.54, 0.80], [0.90, 0.46, 0.62]],
+    [[0.82, 0.92, 1.00], [0.46, 0.91, 0.93], [0.32, 0.73, 0.96], [0.36, 0.48, 0.96], [0.64, 0.50, 0.95]],
+];
+export const inksOf = (inks = INKS[0]) => ({ value: inks.map((ink) => new THREE.Vector3(...ink)) });
 const HELD = 0.18; // how much more of them a held note brings
 export const PACE = 0.18; // how fast they move: a fold crosses in five or six seconds
 
@@ -72,7 +80,7 @@ vec3 northern(vec3 c, vec3 d, float much) {
 
 // The sheet: every way you can look ahead, closest set low down, where they hang. `uAs`: their own clock, how near, how tall, how far turned.
 export const CURTAINS = /* glsl */ `
-varying vec2 vUv; uniform sampler2D uNoise; uniform vec4 uAs; uniform vec2 uOwn; // for a line's own light: 1, and how light the sky is
+varying vec2 vUv; uniform sampler2D uNoise; uniform vec4 uAs; uniform vec3 uInks[5]; uniform vec2 uOwn; // for a line's own light: 1, and how light the sky is
 const int STEPS = 30;
 // Where a curtain hangs, across the valley (as a slope), for how far off it is (in doublings of its height): it winds as a river does, in folds.
 float hangs(float u, float k, float t) {
@@ -107,10 +115,10 @@ void main() {
             float q = h / uAs.z / (0.36 + 0.9 * ray);
             float a = g * exp(-q * 1.45) * (1.0 - smoothstep(1.7, 2.2, up)) * (0.26 + 1.1 * ray) * smoothstep(0.0, 0.05, h) * smoothstep(near, near + 0.9, u) * (1.0 - smoothstep(4.2, 5.4, u)) * share;
             // A blush under the hem, then jade, aqua, the night's own blue, and lilac at the tips.
-            vec3 ink = mix(vec3(0.93, 0.58, 0.76), vec3(0.54, 0.93, 0.76), smoothstep(0.02, 0.11, q));
-            ink = mix(ink, vec3(0.38, 0.79, 0.90), smoothstep(0.10, 0.28, q));
-            ink = mix(ink, vec3(0.44, 0.49, 0.95), smoothstep(0.24, 0.55, q));
-            ink = mix(ink, vec3(0.80, 0.55, 0.90), smoothstep(0.55, 1.15, q));
+            vec3 ink = mix(uInks[0], uInks[1], smoothstep(0.02, 0.11, q));
+            ink = mix(ink, uInks[2], smoothstep(0.10, 0.28, q));
+            ink = mix(ink, uInks[3], smoothstep(0.24, 0.55, q));
+            ink = mix(ink, uInks[4], smoothstep(0.55, 1.15, q));
             if (uOwn.x > 0.5) {
                 // Never a blush in a line's own, that says something's wrong: gold at the hem, jade, teal, and the violet of the rings; deeper by day, as paint is on a pale sky.
                 ink = mix(mix(vec3(0.94, 0.94, 0.52), vec3(1.0, 0.82, 0.30), uOwn.y), mix(vec3(0.50, 0.95, 0.74), vec3(0.24, 0.80, 0.60), uOwn.y), smoothstep(0.03, 0.14, q));
@@ -137,12 +145,23 @@ const lastOf = (course) => course.calls?.last ?? course.notes.at(-1).beat; // th
  * The lights at a moment. `course`: the song; `beat`: where in it; `after`: seconds since its end; `dawn`: 0 to 1.
  * The last line begins under the darkest sky there is. A first breath of them comes a bar before the last note; that note, held, brings them down the
  * valley. They stand back for the fireworks, low; rise through the last sparks, and have the sky to themselves until the morning takes them, from the
- * hem up. Returns `{ much, near, tall, rose }`.
+ * hem up. Returns `{ much, near, tall, rose }`. `every`: on a flight whose night always has them (books/4.js) they don't stand back: they're there, clear, behind
+ * the first firework, go on opening while the rest go up, and take twice as long to melt into the morning.
  */
-export function lightsAt(course, { beat, after = 0, dawn = 0 }) {
+export function lightsAt(course, { beat, after = 0, dawn = 0, every = false }) {
     const last = lastOf(course);
     const breath = between(last - 3.5, last - 0.5, beat);
     const held = between(last - 0.5, course.beats + 0.5, beat);
+    if (every) {
+        const opens = between(0.2, 3, after);
+        const fills = between(1, 8.5, after);
+        return {
+            much: (0.12 * breath + 0.48 * held + 0.08 * opens + 0.32 * between(4.5, 9, after)) * (1 - between(0.1, 0.62, dawn)),
+            near: 0.05 + 0.1 * breath + 0.4 * held + 0.1 * opens + 0.4 * fills,
+            tall: 0.6 + 0.2 * breath + 0.5 * held + 0.15 * opens + 0.6 * fills - 0.5 * between(0, 0.6, dawn),
+            rose: clamp(dawn / 0.6),
+        };
+    }
     const show = between(0.3, 2.4, after);
     const alone = between(5.8, 9, after);
     return {
@@ -161,19 +180,29 @@ export const HANGS = { film: [[7.4], [9.8]], game: [[7.4, 8.5, 9.6, 10.7, 11.8],
 
 /**
  * Lights them: gives the thing to call each frame, once the hour's own light is set. `film`: as fine as they can be; `seed`: the flight's number, for how
- * they hang on this one; `light`: when the morning comes, in seconds after the song. Null where the graphics can't hold the paint: that night has none.
+ * they hang on this one. Each frame's `sails` is `sailing`, below. Null where the graphics can't hold the paint: that night has none.
  */
-export function northernLights(U, { course, bake, keep, still = false, phone = false, film = false, aspect = 1, seed = 0, light = LIGHT + ALONE }) {
+export function northernLights(U, { course, bake, keep, still = false, phone = false, film = false, every = false, aspect = 1, seed = 0 }) {
     const [across, up, turns] = SHEETS[film ? 'film' : phone ? 'phone' : 'wide'];
     const sheets = [0, 1, 2].slice(film ? 1 : 0).map(() => bake.sheet(across, up, { fine: true }));
     if (!sheets[0]) return null;
     const as = { value: new THREE.Vector4() };
-    const paint = keep(bake.brush(CURTAINS, { uNoise: U.uNoise, uAs: as, uOwn: { value: new THREE.Vector2(0, 0) } }));
+    const uInks = inksOf();
+    const paint = keep(bake.brush(CURTAINS, { uNoise: U.uNoise, uAs: as, uOwn: { value: new THREE.Vector2(0, 0) }, uInks }));
     const roll = dice(seed ^ 0x6e6f72);
     const hangs = HANGS[film ? 'film' : 'game'][aspect > 1 ? 1 : 0];
     const hung = hangs[Math.floor(roll() * hangs.length)];
     const hand = !film && roll() < 0.5 ? -1 : 1;
-    U.uNorthHow.value.set(hand * (aspect > 1 ? 1.6 : 1), aspect > 1 ? 1.3 : 1, 0);
+    // On every flight, so never the same two flights running: their colors, how wide they lie and how tall they stand are its number's too.
+    const inks = every ? INKS[Math.floor(roll() * INKS.length)] : INKS[0];
+    inks.forEach((ink, i) => uInks.value[i].set(...ink));
+    const [jade, aqua] = inks === INKS[0] ? [JADE, AQUA] : [new THREE.Color(...inks[1]), new THREE.Color(...inks[2])];
+    const [wide, high] = every ? [0.88 + 0.3 * roll(), 0.88 + 0.26 * roll()] : [1, 1];
+    U.uNorthHow.value.set(hand * wide * (aspect > 1 ? 1.6 : 1), aspect > 1 ? 1.3 : 1, 0);
+    const asNow = (now) => {
+        const its = lightsAt(course, { ...now, every });
+        return { ...its, tall: its.tall * high };
+    };
     let after = 0;
     let turn = 0; // parts of the next sheet painted
     let melting = 0; // seconds since the last one was finished
@@ -183,9 +212,9 @@ export function northernLights(U, { course, bake, keep, still = false, phone = f
     U.uNorthSheet.value = U.uNorthWas.value = sheets[0].texture;
     U.uNorthMelt.value = 1;
     const last = lastOf(course);
-    return ({ beat, dt, dawn, camera, plane }) => {
+    return ({ beat, dt, dawn, camera, plane, sails = 0 }) => {
         after = beat > course.beats ? after + dt : 0;
-        const { much, near, tall, rose } = lightsAt(course, { beat, after, dawn });
+        const { much, near, tall, rose } = asNow({ beat, after, dawn });
         // By the song's own time, never the clock's, so a flight seen again has the same sky.
         U.uNorthHow.value.z = hung + PACE * (still ? 9.5 : Math.min(0, beat - course.beats) * course.secondsPerBeat + after);
         const swell = still ? 0 : HELD * U.uHeld.value * (1 - between(0, 1.5, after)); // a note that's held brings them on a little: from the flight's own state, so it's the same seen again
@@ -210,7 +239,7 @@ export function northernLights(U, { course, bake, keep, still = false, phone = f
                 if (!turn) {
                     // As they'll be when it's the one that's seen, half melted in.
                     const soon = 1.5 * MELTS;
-                    const then = lightsAt(course, { beat: beat + soon / course.secondsPerBeat, after: beat > course.beats ? after + soon : 0, dawn });
+                    const then = asNow({ beat: beat + soon / course.secondsPerBeat, after: beat > course.beats ? after + soon : 0, dawn });
                     as.value.set(U.uNorthHow.value.z + (still ? 0 : PACE * soon), then.near, then.tall, rose);
                 }
                 paint(sheets[2], turn / turns, (turn + 1) / turns);
@@ -219,14 +248,14 @@ export function northernLights(U, { course, bake, keep, still = false, phone = f
         }
         // A breath of them on the land: the edges that catch the light, and the mist.
         const lit = U.uNorth.value.x * (1 - rose);
-        U.uRim.value.lerp(JADE, 0.3 * lit);
-        U.uFill.value.lerp(AQUA, 0.1 * lit);
-        U.uCloudLit.value.lerp(AQUA, 0.3 * lit);
+        U.uRim.value.lerp(jade, 0.3 * lit);
+        U.uFill.value.lerp(aqua, 0.1 * lit);
+        U.uCloudLit.value.lerp(aqua, 0.3 * lit);
         const by = U.uNorthBy.value;
         if (plane) {
             const [x, y, z] = [plane.x - camera.position.x, plane.y - camera.position.y, plane.z - camera.position.z];
             const far = Math.hypot(x, y, z) || 1;
-            by.set(x / far, y / far, z / far, 0.6 * (1 - between(0, 2, after)) + 0.4 * between(0, 0.3, after - light - SOARS[0])); // none while it's out of the picture
+            by.set(x / far, y / far, z / far, 0.6 * (1 - between(0, 2, after)) + 0.4 * sails); // none while it's out of the picture
         }
     };
 }
@@ -242,6 +271,8 @@ const along = (k) => {
     const p = (j) => WAY[Math.min(WAY.length - 1, Math.max(0, j))];
     return [0, 1, 2].map((a) => 0.5 * (2 * p(i)[a] + (p(i + 1)[a] - p(i - 1)[a]) * t + (2 * p(i - 1)[a] - 5 * p(i)[a] + 4 * p(i + 1)[a] - p(i + 2)[a]) * t * t + (3 * p(i)[a] - p(i - 1)[a] - 3 * p(i + 1)[a] + p(i + 2)[a]) * t * t * t));
 };
+/** How much of its own clear sky the plane has as it comes, 0 to 1: by the clock that brings it, for where it was till then is no place in the picture. */
+export const sailing = (after, light) => between(0, 0.8, after - light - SOARS[0]);
 /** Where the plane sails under the last of the lights, `after` seconds from the last note, the morning coming at `light`: `[across, up, off]`, as WAY; null when it isn't there. */
 export function soaring(after, light) {
     const k = (after - light - SOARS[0]) / (SOARS[1] - SOARS[0]);

@@ -2,34 +2,22 @@
 // addition to counting stars we can do a 1, 2, 3 kind of top level score, along with ... accuracy, how long you held the pitches"). Pure: the end card
 // (views/kite.js, components/flight-stars.js) shows it.
 //
-//   starsFor(result)          1, 2 or 3; 0 only where there were no rings to catch
+//   starsFor(result)          1, 2 or 3; 0 only where there were no rings to catch (flight-star.js)
 //   praiseFor(result, ...)    one line, fitted to how it went, never the one said last time
 //   toldOf(result)            the three things known: rings, how much was in tune, the longest note held
 //
 // The rings give the stars. Singing in tune and holding a note only ever add to them: nobody loses a star by letting go early, by a note too quick to have a
 // ring of its own, or by a mic nothing could be heard well in. Never kept, sent or compared with anyone's.
 
+import { starsFor } from './flight-star.js';
 import { tk } from './i18n.js';
 
-const [TWO, THREE] = [0.5, 0.9]; // of the rings, with what the voice adds
-const ADDS = { tune: 0.15, held: 0.05 }; // the most each adds
-const IN_TUNE = [0.5, 0.9]; // of what was sung: where it begins to add, and adds all it can
-const HELD = [1, 3]; // seconds, the same
+export { starsFor };
+
 const LONG = 4; // seconds: a note worth a word of its own
 const TUNEFUL = 0.88; // of what was sung, the same
 const SAID = 1; // seconds: a shorter hold isn't told
 const KIND = 0.5; // of what was sung: less in tune than this isn't told either, since it would only be a bad mark
-
-const between = ([from, to], x) => Math.min(1, Math.max(0, ((x ?? 0) - from) / (to - from)));
-
-/** One star for flying it, two for half of it, three for nearly all: `stars` of `rings` caught, `tune` 0 to 1 or null, `longest` in seconds. */
-export function starsFor({ stars, rings, tune = null, longest = 0 }) {
-    if (!rings) return 0;
-    const share = stars / rings;
-    if (share >= 1) return 3;
-    const all = share + ADDS.tune * between(IN_TUNE, tune) + ADDS.held * between(HELD, longest);
-    return stars && all >= THREE - 1e-9 ? 3 : stars && all >= TWO - 1e-9 ? 2 : 1;
-}
 
 /** What's true of every flight in its row, however it went: so a line never promises more than was sung. */
 export const PRAISE = {

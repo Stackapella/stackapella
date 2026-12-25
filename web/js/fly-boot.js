@@ -11,6 +11,9 @@
     var sheet = null;
     var bar = null; // the browser bar's color before
     var on = false;
+    var ENOUGH = 12000; // bytes: enough to tell a line by, and here before the app's modules are sent for
+    var QUICK = 200; // bytes in a millisecond, of a line shared with the page's other first files (so about 4 megabits a second): a slower one has no room for a picture
+    var waits = false; // the song's watercolor hasn't been sent for
     // The browser's own record of what has loaded holds 250 files unless told: the opening counts them (js/fly-paper.js), from inside the app too.
     if (window.performance && performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(1000);
 
@@ -18,6 +21,7 @@
         if (on) return;
         on = true;
         api.song = null; // the address says which
+        api.first = true;
         unroll();
         root.style.background = PAPER;
         var meta = document.querySelector('meta[name="theme-color"]');
@@ -30,10 +34,42 @@
         }
         if (api.paint) return api.paint(sheet);
         if (document.querySelector('script[data-fly-painter]')) return;
+        // Small, and what's seen first: before the app's modules. The song's own watercolor comes too where the line has room for it; on a slow one the game's files
+        // have it to themselves, and its script is sent for once the start is there (another song's cards show theirs).
+        send('/js/fly-paper.js');
+        waits = true;
+        line(function (quick) {
+            if (quick) painted();
+        });
+    }
+    function painted() {
+        if (waits) send('/js/fly-song-painting.js');
+        waits = false;
+    }
+    /** Tells `then` whether the line is a quick one, by how the page's first files came: once, as soon as enough of them have. A browser that can't say is taken to be. */
+    function line(then) {
+        if (!window.PerformanceObserver || !window.PerformanceResourceTiming || !('encodedBodySize' in window.PerformanceResourceTiming.prototype)) return then(true);
+        var bytes = 0;
+        var from = Infinity;
+        var to = 0;
+        var watch = new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (file) {
+                if (bytes >= ENOUGH || !file.encodedBodySize || !file.responseStart) return;
+                bytes += file.encodedBodySize;
+                from = Math.min(from, file.responseStart);
+                to = Math.max(to, file.responseEnd);
+            });
+            if (bytes < ENOUGH) return;
+            watch.disconnect();
+            then(bytes > QUICK * (to - from));
+        });
+        watch.observe({ type: 'resource', buffered: true });
+    }
+    function send(src) {
         var script = document.createElement('script');
-        script.src = '/js/fly-paper.js';
+        script.src = src;
         script.async = true;
-        script.setAttribute('fetchpriority', 'high'); // small, and what's seen first: before the app's modules
+        script.setAttribute('fetchpriority', 'high');
         script.setAttribute('data-fly-painter', '');
         document.head.appendChild(script);
     }
@@ -59,6 +95,7 @@
     function again(song) {
         if (!on || (sheet && api.song === song)) return;
         var before = sheet;
+        api.first = false;
         api.song = song;
         hush(); // the one before's line
         unroll();
@@ -70,10 +107,12 @@
             else mine.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }).finished.then(gone, gone);
         }
         if (api.paint) api.paint(sheet);
+        if (api.chosen) api.chosen(sheet, song); // js/fly-song-painting.js
     }
     /** Nothing more is laid on it: the light painting already there (js/fly-paper.js), or null, and the waiting line gone. */
     function take() {
         api.taken = true;
+        api.covered = !!(api.covers && api.covers()); // the song's own watercolor is over it (js/fly-song-painting.js), and washed away from a live one that's whole
         hush();
         return api.under || null;
     }
@@ -81,6 +120,8 @@
     function hush() {
         api.hushed = true;
         if (api.quiet) api.quiet(); // js/fly-paper.js
+        if (api.wash) api.wash(); // js/fly-song-painting.js
+        painted();
     }
     /** How much of the live picture is made, 0 to 1 (js/kite-watercolor.js watercolorSceneSoon): the light painting fills in by it. */
     function making(k) {

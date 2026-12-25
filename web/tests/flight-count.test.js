@@ -1,5 +1,5 @@
-// The end's count of the rings caught, one more as each goes up (js/flight-count.js): in the game, on a shared flight's page, in a saved video and in the film.
-import { countAt, countLeft, countSheet, countSteps, HOLD, pressed, roundNumber, showCount } from '/js/flight-count.js';
+// The end's count of the rings caught, one more as each goes up (js/flight-count.js): in the game, on a shared flight's page and in a saved video.
+import { countAt, countLeft, countSteps, HOLD, pressed, roundNumber } from '/js/flight-count.js';
 import { opensAt, victoryOf } from '/js/flight-victory.js';
 import { courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -61,59 +61,4 @@ test('ring count: the number has its own place in any language\'s words', () => 
     const { before, after } = roundNumber((n) => `${n} de 28 aros`, 28);
     assert(before === '' && after === ' de 28 aros');
     assert(roundNumber((n) => `Rings: ${n}`, 9).before === 'Rings: ');
-});
-
-test('ring count: only the number changes on the sheet, and only in its own place', () => {
-    for (const title of [null, 'Amazing Grace']) {
-        const sheet = countSheet({ said: (n) => `${n} of 28 rings`, caught: 28, title, width: 600, k: 0.5 });
-        const seen = [1.3, 1.6, 2, 2.4, 60].map((at) => {
-            const { canvas } = sheet.at(at);
-            return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-        });
-        const { width, height } = seen[0];
-        let [left, right] = [width, 0];
-        for (const { data } of seen.slice(1)) {
-            for (let i = 0; i < data.length; i += 4) {
-                if (Math.abs(data[i] - seen[0].data[i]) < 9) continue; // more than a canvas's own rounding
-                const x = (i / 4) % width;
-                [left, right] = [Math.min(left, x), Math.max(right, x)];
-            }
-        }
-        assert(right > left && right - left < width * 0.25 && height > 0, `${title}: changes from ${left} to ${right} of ${width}`);
-    }
-});
-
-test('ring count: on a page it is for the eye alone, follows the picture\'s clock, and goes', async () => {
-    const host = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position: fixed; width: 390px; display: flex; bottom: 0;' }));
-    try {
-        let seconds = null;
-        const off = showCount(host, { said: (n) => `${n} of 28 rings`, caught: 17, since: () => seconds });
-        const canvas = host.querySelector('canvas');
-        const frames = async () => { for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)); };
-        await frames();
-        assert(canvas.getAttribute('aria-hidden') === 'true' && canvas.dataset.ringCount === '0' && canvas.style.opacity === '0', 'nothing before the end');
-        const at = JSON.stringify(canvas.getBoundingClientRect());
-        for (const [when, n] of [[1.25, 1], [2.73, 17], [9, 17]]) {
-            seconds = when;
-            await frames();
-            assert(Number(canvas.dataset.ringCount) === n, `${canvas.dataset.ringCount} at ${when}`);
-            assert(JSON.stringify(canvas.getBoundingClientRect()) === at, 'it moved');
-        }
-        await new Promise((done) => off(done));
-        assert(!host.childElementCount, 'gone');
-    } finally {
-        host.remove();
-    }
-});
-
-test('ring count: the card comes with the first ring and says 1, never a 0 to a singer who caught some', () => {
-    const { at, steps } = countSheet({ said: (n) => `${n} of 24 rings`, caught: 24, width: 600, k: 0.5 });
-    assert(at(steps[0].at - 0.12).alpha === 0 && at(steps[0].at + 0.1).alpha === 1, 'it comes as the first opens');
-    const [early, first] = [steps[0].at - 0.05, steps[0].at + 0.09].map((when) => {
-        const { canvas } = at(when);
-        return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    });
-    let changed = 0;
-    for (let i = 0; i < early.length; i += 4) changed += Math.abs(early[i] - first[i]) > 90 ? 1 : 0;
-    assert(changed < 400, `the same number before it opens as with it: ${changed}`);
 });

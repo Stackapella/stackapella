@@ -18,6 +18,10 @@
 //   air.breeze                                                  the wind at its edge on the grass, -1 to 1, the side it's on
 //   air.caught()                                                through a ring
 
+//   movesTo({ ahead, from, heard, soon, part, beat })           what the nose goes by, and nearRing(part, beat) what the wind does: `part` that plane's own (flight-middle.js)
+
+import { noteAt, ringBeat } from './kite-game.js';
+
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 /** A spring that goes a little past and settles (`damp` under 1), in steps small enough for a slow phone's frame. */
@@ -55,6 +59,29 @@ function wander(roll, [soonest, latest], omega) {
  * this far is no move. `weight`: the spring it goes there on, quicker into a move than out of it, as paper settles; `gives`: how far that goes past.
  */
 export const TILT = { up: 0.6, down: 0.28, far: 4.2, calm: 0.16, weight: [17, 9], gives: 0.86 };
+
+const [EYES, HINT] = [0.16, 0.3]; // seconds a pilot sees a ring coming, and how much of the way there the nose tips before it's sung
+
+/**
+ * How far, up, in semitones, a plane at `from` is about to go: to the pitch that's `heard` this very moment, `ahead` of it. Flown again, to the one just coming (`soon`,
+ * flight-line.js, SOONER). Live nobody knows that (`soon` undefined), so with the voice on its note it only tips a little toward the next, and the voice does the rest.
+ * `part`: whose rings (`{ course, lift }`, flight-middle.js); null, sung freely, none.
+ */
+export function movesTo({ ahead, from, heard, soon, part, beat }) {
+    if ((soon ?? null) !== null) {
+        const ring = part?.course.notes[noteAt(part.course, beat)];
+        const passed = !ring || beat < ring.beat || beat > ringBeat(ring); // level through each ring, then the next move
+        return passed && Math.abs(ahead) < 0.8 && Math.abs(soon - from) > 0.8 ? soon - from : ahead; // each move flown to its end first; less is a vibrato's own turn
+    }
+    if (!part || soon !== undefined || heard === null || Math.abs(ahead) >= 0.6) return ahead;
+    const { course, lift } = part;
+    const i = course.notes.findIndex((note) => note.beat > beat);
+    if (i < 1 || (course.notes[i].beat - beat) * course.secondsPerBeat >= EYES || Math.abs(from - course.notes[i - 1].midi - lift) >= 1) return ahead;
+    return clamp((course.notes[i].midi + lift - from) * HINT, -2, 2);
+}
+
+/** How close a plane is to a ring of its own part, 0 to 1: the wind lets it be there. */
+export const nearRing = (part, beat) => (part ? Math.max(0, 1 - (Math.min(...part.course.notes.map((note) => Math.abs(ringBeat(note) - beat))) * part.course.secondsPerBeat) / 0.5) : 0);
 
 /** The wind: how far it rolls the plane, and moves it to a side, at the most. The pitch never does either. */
 export const WIND = { roll: 0.06, drift: 0.1 };

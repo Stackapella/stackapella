@@ -25,7 +25,6 @@
 // world given up half made is let go too.
 
 import * as THREE from 'three';
-import { LIGHT } from '../flight-victory.js';
 import { brushUniforms, nightStrokes, touches } from './brush.js';
 import { bendsFrom } from './canyon.js';
 import { liftOff, misting, stir } from './close.js';
@@ -48,6 +47,7 @@ import { LANDS, NATURE, seasoned } from './places.js';
 import { lineLights } from './line-lights.js';
 import { ALONE, northernLights } from './northern.js';
 import { openingFor } from './opening.js';
+import { hasLandmark, landmark, rise } from './landmark.js';
 import { greatRange } from './range.js';
 import { awayPose, banksFor, RESTS } from './home.js';
 import { AZIMUTH, GARDEN, gardenAt, morningFor } from './mornings.js';
@@ -73,7 +73,7 @@ const ease = (t) => {
 const between = (a, b, x) => ease((x - a) / (b - a));
 
 /** `course.song`: `{ id, genre }`, for its world; `world` names one outright; `seed` is this flight's own number, for a land of its own (wander.js); left out, it's the song's, the same every time. `afar`, for a film: what you fly through is seen from the first; `lights`, for a film too: the northern lights over its night, whatever its number (northern.js). */
-export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, seed: flight = null, world = worldFor(song, flight), phone = false, still = false, afar = false, lights = false, aspect = 16 / 9, opening: named = null, ending = null, BEAT, UNIT, made: disposables = [] }) {
+export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, seed: flight = null, world = worldFor(song, flight), phone = false, still = false, afar = false, lights = false, filmed = false, aspect = 16 / 9, opening: named = null, ending = null, BEAT, UNIT, made: disposables = [] }) {
     yield* mixNoise();
     const keep = (thing) => {
         disposables.push(thing);
@@ -102,7 +102,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const journey = journeyFor(world, course, seed, today.own ? fartherOf(world, flight) : null);
     const morning = morningFor(world, seed, today.own);
     const opening = openingFor({ seed: pictureSeed(world, seed), course, aspect, flip: morning.flip, name: named, among: kind.openings, sea: kind.land === 'isle', BEAT });
-    const stage = stageFor(world, course, flight); // what happens on this flight, and when
+    const stage = stageFor(world, course, flight, { filmed }); // what happens on this flight, and when
     const garden = gardenAt(world, flight, ending) && !stage.dawn;
     if (garden) {
         Object.assign(morning, GARDEN);
@@ -111,7 +111,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const lay = layOfTheLand({ course, journey, seed, nature, morning, opening, today, avoid: stage.avoid, BEAT, UNIT });
     const listen = listening(U, { course, BEAT, before: BEFORE, after: MORNING, still, keep });
     const mood = kind.moods[Math.floor(roll() * kind.moods.length)];
-    const hour = lightRig(U, { sky: kind.sky, from: kind.from ?? 0, hours: kind.hours, mood: today.mood ?? mood, morning, air: today.air });
+    const hour = lightRig(U, { sky: kind.sky, from: kind.from ?? 0, hours: kind.hours, mood: today.mood ?? mood, morning, air: today.air, deep: !!stage.lights });
     roll(); // kept, so a song's world stays as it was
     if (kind.stars) {
         // A night with no moon in it: the Milky Way leans over the valley from the side away from the sun, and the first star stands clear of it.
@@ -153,13 +153,17 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         works.raise({ ...leg, start, stop }, dice(leg.seed), leg.build);
     });
     const home = works.settle();
+    const stands = hasLandmark(song) ? rise({ lay, course, aspect, BEAT, clear }) : null; // the song's own landmark
+    if (stands) [[stands.x, stands.beat, 5], ...stands.glade].forEach((place) => taken(...place));
+    const distant = landmark(scene, U, { song, place: stands, BEAT, keep });
     yield;
     const alive = life(scene, U, { lay: seen, journey, opening, course, world, phone, still, afar, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home || stage.dawn ? null : morning.cross, homely: !!home, today, busy: stage.busy }); // one thing comes home at a time
     yield;
     const wonder = wonders(scene, U, { world, course, lay: seen, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, clear, air: alive.air, stage, seed, range, bake });
     yield;
+    const every = !!stage.lights && !stage.wonders.some(({ name }) => name === 'aurora'); // the winter has its own on most flights
     const waits = lights ? ALONE : stage.waits; // how much longer the night is, for them
-    const north = lights || stage.moments.some(({ name }) => name === 'northern') ? northernLights(U, { course, bake, keep, still, phone, film: lights, aspect, seed, light: LIGHT + waits }) : null;
+    const north = lights || every || stage.moments.some(({ name }) => name === 'northern') ? northernLights(U, { course, bake, keep, still, phone, film: lights, every: every && !lights, aspect, seed }) : null;
     const lines = lineLights(scene, U, { course, bake, keep, still, phone, aspect, seed, north: !!north });
     yield;
     const land = ground(scene, U, { lay, course, BEAT, pigments, phone, keep, opening });
@@ -273,13 +277,14 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     }
     const walls = lay.lips.filter((lip) => lip.up);
 
-    function update({ beat, time, camera, plane = null, state = null, dt = 0, left = 1 }) {
+    function update({ beat, time, camera, plane = null, state = null, dt = 0, left = 1, sails = 0 }) {
         eye = camera.position.z;
         edge.update(left, plane);
         U.uShade.value.set(opening.eye.x, opening.eye.z, opening.away * (opening.frame.tall ? 0.72 : 0.8), 0.86 * (1 - ease(left * 1.6)));
         listen.update(state, dt);
         const floor = lay.now(beat + 9).floor;
         range.update(beat / course.beats);
+        distant?.update(beat, dt);
         if (sea) {
             clouding(beat, time);
             U.uSeaShown.value = ease((left - 0.3) / 0.6);
@@ -312,7 +317,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         else U.uSpan.value.set(0, 0, 0, 0);
         grass.update(camera, floor);
         wonder.update({ beat, dt, camera, plane });
-        north?.({ beat, dt, dawn: dawning, camera, plane });
+        north?.({ beat, dt, dawn: dawning, camera, plane, sails });
         lines?.({ state, beat, dt, camera, plane, night: U.uNight.value, tier });
         if (today.air?.rain && wonder.bow === null) {
             // A shower goes over, out on the side away from the sun, and has rained itself out before the evening.
@@ -461,6 +466,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         height: lay.height,
         /** How far from the water a place is, under 0 in it; and whether something stands within `r` of it, or, once `rests` or `homeward` has been asked, a tree before it. */
         shore: lay.shore,
+        landmark: stands,
         clear: (x, beat, r) => clear(x, beat, r) || (!!place && grow.between(place.from, x, lay.height(x, beat), -beat * BEAT, r)),
         floor: (beat) => lay.now(beat).floor,
         pixels,

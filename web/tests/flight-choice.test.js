@@ -1,6 +1,7 @@
 // Which country a flight crosses (js/flight-choice.js; docs/fly-worlds-plan.md, "Never the same twice running"): never like the last ones, lovely
 // at first, with a rare moment as often as its odds say and a first one before long; and what's kept of it stays small.
 import { chanceOf, chooseLand, flownNow, landAsked, lookOf, NEW, recordFrom } from '/js/flight-choice.js';
+import { picked } from '/js/flight-world/books.js';
 import { drawOf, happens, momentsFor, MOMENTS, ODDS } from '/js/flight-world/wonders/moments.js';
 import { dice, seedOf, worldFor } from '/js/flight-world/worlds.js';
 import { courseFrom } from '/js/kite-game.js';
@@ -113,8 +114,8 @@ test('flight choice: a new singer\'s first flights are in fair weather, each wit
         }
     }
     assert(plain <= 6, `${plain} of 120 in mist or rain`);
-    assert(chooseLand(course, NEW, { first: true }) === 26, 'the first Amazing Grace is the one picked by eye');
-    assert(chooseLand(course, flownNow(NEW, course, 26), { first: true }) !== 26, 'and never twice');
+    assert(chooseLand(course, NEW, { first: true }) === picked(26), 'the first Amazing Grace is the one picked by eye');
+    assert(chooseLand(course, flownNow(NEW, course, picked(26)), { first: true }) !== picked(26), 'and never twice');
 });
 
 test('flight choice: what is kept is a handful of numbers, and anything else is read as nothing', async () => {

@@ -64,7 +64,7 @@ test('flight given: offline it is spent here at once, and the account is told at
 
 test('flight given: made, failed or stopped spends nothing; saved or shared does; the share menu closed does not', () =>
     singer(takes, async (told) => {
-        const sheet = (done) => ({ ...ShareSheet.methods, access: 'free', titled: 'A song', fileName: 'a.mp4', harmony: null, video: null, $refs: {}, $nextTick: () => {}, flight: { takeId: 't1', film: () => ({ done, stop: () => {}, canvas: {} }) } });
+        const sheet = (done) => ({ ...ShareSheet.methods, access: 'free', titled: 'A song', fileName: 'a.mp4', harmony: null, video: null, $refs: {}, $nextTick: () => {}, flight: { takeId: 't1', film: () => ({ done, seen: Promise.resolve(), stop: () => {}, canvas: {} }) } });
         const failed = sheet(Promise.reject(new DOMException('stopped', 'AbortError')));
         await failed.makeFilm();
         const made = sheet(Promise.resolve(new Blob(['x'], { type: 'video/mp4' })));

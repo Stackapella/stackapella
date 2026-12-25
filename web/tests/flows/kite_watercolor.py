@@ -48,11 +48,16 @@ def journey(f):
     through = f.js(f"{ROOT}.dataset.kiteThrough")
     assert through == "28", f"{through} of 28, {f.js(ROOT + '.dataset.kiteRingStates')}"
     f.run("await new Promise((r) => setTimeout(r, 3800))")
+    f.wait("document.querySelector('[data-kite-end]')", timeout=10, what="the end card: on a phone the sky is seen whole first")
     f.no_sideways("the end")
     f.shot("end-stars")
     # The card (Hillel's own design, 2026-12-24) leaves the stars and the sunrise the top of the picture.
     card = "document.querySelector('[data-kite-end]').getBoundingClientRect().height"
-    assert f.js(card) < f.js("innerHeight") * 0.72, f"the end card is {f.js(card)} px tall over the stars"
+    if f.js("innerWidth >= 1000 && innerWidth > innerHeight"):  # on a computer it stands at the left, and all the rest is the picture's
+        assert f.js("document.querySelector('[data-kite-end]').getBoundingClientRect().right") < f.js("innerWidth") * 0.5, "the end card leaves the picture its right half"
+    else:
+        badge = 38 if f.js("!!document.querySelector('[data-kite-badge]')") else 0  # its own line, on the one flight that earned it
+        assert f.js(card) - badge < f.js("innerHeight") * 0.72, f"the end card is {f.js(card)} px tall over the stars"
     assert f.js("[...document.querySelectorAll('[data-kite-end] button, [data-kite-end] a')].filter((b) => !b.offsetHeight).length") == 0, "nothing is hidden behind More"
     f.run("await new Promise((r) => setTimeout(r, 7000))")
     f.shot("end-sunrise")

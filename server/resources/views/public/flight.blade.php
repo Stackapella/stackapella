@@ -70,8 +70,8 @@
             </div>
             <div class="fs-end" style="display: none;" data-end data-shown="flex">
                 <div class="fly-sheet">
-                    <p class="fly-title" translate="no">{{ $harmony['title'] }}</p>
-                    <p class="fly-text fs-stars" data-stars data-says="{{ __('sharing.page.flight.stars', ['stars' => '#', 'rings' => strlen($flight['rings'])]) }}">{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
+                    <p class="fly-title" translate="no" data-late>{{ $harmony['title'] }}</p>
+                    <p class="fly-text fs-stars" data-told="rings" data-stars data-says="{{ __('sharing.page.flight.stars', ['stars' => '#', 'rings' => strlen($flight['rings'])]) }}">{{ __('sharing.page.flight.stars', ['stars' => $stars, 'rings' => strlen($flight['rings'])]) }}</p>
                     @if ($links['sing'])
                         <a href="{{ $links['sing'] }}" class="fly-btn" data-sing>@include('public._flight-icon', ['icon' => 'pair'])<span>{{ $sing }}</span></a>
                     @elseif ($links['fly'])

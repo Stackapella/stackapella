@@ -1,5 +1,6 @@
 // The northern lights over a song's own night (js/flight-world/northern.js).
-import { ALONE, lightsAt, northernLights, northernUniforms, soaring } from '/js/flight-world/northern.js';
+import { numbered } from '/js/flight-world/books.js';
+import { ALONE, INKS, lightsAt, northernLights, northernUniforms, sailing, soaring } from '/js/flight-world/northern.js';
 import { LIGHT } from '/js/flight-victory.js';
 import { assert, test } from './harness.js';
 
@@ -38,10 +39,47 @@ test('northern lights: nothing flashes, and nothing jumps', () => {
     }
 });
 
+test('northern lights: on a flight that always has them they are clear behind the first firework and never stand back, and melt slowly into the morning', () => {
+    const every = (after, dawn = 0) => lightsAt(course, { beat: 48, after, dawn, every: true });
+    let was = every(0);
+    for (let after = 0.1; after < 12.8; after += 0.1) {
+        const now = every(after);
+        for (const field of ['much', 'near', 'tall']) assert(now[field] >= was[field] - 1e-9 && now[field] - was[field] < 0.05, `${field} at ${after}: ${was[field]} to ${now[field]}`);
+        was = now;
+    }
+    for (let after = 2.6; after < 4.5; after += 0.1) assert(every(after).much > 0.55 && every(after).much < 0.75, `clear, and softer than the sparks: ${every(after).much}`);
+    assert(every(9).much > 0.95, 'then all there');
+    for (let dawn = 0; dawn < 1; dawn += 0.01) assert(every(13, dawn).much - every(13, dawn + 0.01).much < 0.05 && every(13, dawn + 0.01).much <= every(13, dawn).much, `and go slowly: ${dawn}`);
+    assert(every(13, 0.4).much > 0.2 && every(13, 0.62).much === 0, 'some of them still in the first pink, none by the sun');
+    for (let beat = 40; beat <= 48; beat += 0.5) assert(JSON.stringify(lightsAt(course, { beat, every: true })) === JSON.stringify(lightsAt(course, { beat })) || beat > 47.9, `up to the last note as they always came: ${beat}`);
+});
+
+test('northern lights: each such flight has its own colors, side and shape, the same again whenever it is seen', () => {
+    const seen = (seed, every) => {
+        const U = { uNoise: {}, uHeld: { value: 0 }, uStars: { value: 1 } };
+        northernUniforms(U);
+        let given = null;
+        const bake = { sheet: () => ({ texture: 'sheet' }), brush: (_, uniforms) => ((given = uniforms), () => {}) };
+        northernLights(U, { course, bake, keep: (one) => one, phone: true, seed, every });
+        const inks = given.uInks.value.map((ink) => ink.toArray());
+        return JSON.stringify([inks, U.uNorthHow.value.toArray()]);
+    };
+    const many = Array.from({ length: 60 }, (_, i) => numbered(i * 977));
+    assert(new Set(many.map((flight) => seen(flight, true))).size > 55, 'no two alike');
+    assert(new Set(many.map((flight) => JSON.stringify(JSON.parse(seen(flight, true))[0]))).size === INKS.length, 'all the colors come');
+    assert(new Set(many.map((flight) => JSON.stringify(JSON.parse(seen(flight, false))[0]))).size === 1, 'the gift and the film keep theirs');
+    for (const flight of many.slice(0, 9)) assert(seen(flight, true) === seen(flight, true), 'the same again');
+});
+
 test('northern lights: the plane is out of the picture while they have the sky, and sails in as the first light comes, before it comes home', () => {
     assert(!soaring(light - 1.5, light) && !soaring(light + 2.7, light), 'not in the seconds they have alone, nor once it comes home');
     const there = Array.from({ length: 60 * 20 }, (_, i) => soaring(i / 60, light)).filter(Boolean);
     assert(there.length > 3.5 * 60, 'long enough to be seen');
+    // The lights thin round it by the clock that brings it: by another they were thin at once as it was put at the picture's edge, a jump on a phone (the animator, 2026-12-25).
+    for (let i = 0; i < 60 * 20; i++) {
+        assert(soaring(i / 60, light) || i / 60 > light || !sailing(i / 60, light), `nothing cleared for it before it's there: ${i / 60}`);
+        assert(Math.abs(sailing((i + 1) / 60, light) - sailing(i / 60, light)) < 0.04, 'and never in a step');
+    }
     assert(there[0][0] > 1.2 && there.at(-1)[0] < -1.2, `it comes and goes out of the picture: ${there[0]}, ${there.at(-1)}`);
     there.forEach((one, i) => i && assert(Math.hypot(one[0] - there[i - 1][0], one[1] - there[i - 1][1]) * 60 < 0.9, `never in a hurry: ${i}`));
 });

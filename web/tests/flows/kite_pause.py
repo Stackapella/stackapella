@@ -66,6 +66,12 @@ def goes_on(f, what, go, line):
     return f.js("window.fakeSinger.c.currentTime") - before
 
 
+def clear_of_sheet(f):
+    """How far down the middle of the screen is off the paused sheet, which on a phone stands over the plane or under it: a share of its height."""
+    top, bottom = f.js("(() => { const { top, bottom } = document.querySelector('.fly-paused .fly-sheet').getBoundingClientRect(); return [top / innerHeight, bottom / innerHeight]; })()")
+    return 0.16 if top > 0.2 else (1 + bottom) / 2
+
+
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
@@ -82,7 +88,7 @@ def journey(f):
     # In the first line there's no line before it to be counted from: back to the song's own start.
     f.wait(f"{BEAT} > {lines[0]} + 3", timeout=40, what="into the first line")
     holds(f, "in the first line", lambda: tap(f, 0.3, 0.62))
-    goes_on(f, "from the song's start, by a tap outside the sheet", lambda: tap(f, 0.5, 0.16), lines[0])
+    goes_on(f, "from the song's start, by a tap outside the sheet", lambda: tap(f, 0.5, clear_of_sheet(f)), lines[0])
 
     # A tap low in the sky in the middle of the second line, on none of its buttons.
     f.wait(f"{BEAT} > {lines[1]} + 5", timeout=40, what="well into the second line")

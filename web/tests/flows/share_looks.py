@@ -13,7 +13,8 @@ from help_shots import clear_projects, guides_ready, new_song, sung_takes  # noq
 from kite import PHASE  # noqa: E402
 from share_update import open_share  # noqa: E402
 
-PAPER = "rgb(248, 241, 226)"
+PAPER = "rgb(248, 241, 226)"  # a notice's
+SHEET = "rgb(254, 250, 242)"  # a window's, the torn white one
 LOOK = """((el) => { const s = getComputedStyle(el); const h = el.querySelector('h2'); const b = el.querySelector('.btn-primary') && getComputedStyle(el.querySelector('.btn-primary'));
     return { paper: s.backgroundColor, edge: s.borderImageSource, head: h && getComputedStyle(h).fontFamily.split(',')[0].replace(/["']/g, ''), button: b?.backgroundColor ?? null, words: b?.fontFamily.split(',')[0].replace(/["']/g, '') ?? null }; })"""
 FACES = "[...document.fonts].filter((face) => /Alegreya/.test(face.family) && face.status !== 'unloaded').length"
@@ -29,7 +30,7 @@ FAINT = r"""((root) => { const g = document.createElement('canvas').getContext('
     return out; })"""
 
 # A button's words that go past its own edges: they're cut off there, and nothing scrolls to say so (a guest's "ake a free account to sha", 2026-12-24).
-CUT = r"""((root) => [...root.querySelectorAll('.btn-primary, .btn-secondary, .fly-btn, .fly-tile')].filter((b) => b.getClientRects().length).flatMap((b) => { const box = b.getBoundingClientRect(); const words = document.createRange(); words.selectNodeContents(b);
+CUT = r"""((root) => [...root.querySelectorAll('.btn-primary, .btn-secondary, .fly-btn, .fly-send')].filter((b) => b.getClientRects().length).flatMap((b) => { const box = b.getBoundingClientRect(); const words = document.createRange(); words.selectNodeContents(b);
     const past = [...words.getClientRects()].some((r) => r.width > 2 && (r.left < box.left + 4 || r.right > box.right - 4 || r.top < box.top - 1 || r.bottom > box.bottom + 1)); return past ? [b.innerText.trim()] : []; }))"""
 
 
@@ -43,7 +44,7 @@ def paper_sheet(f, where):
     """The sheet open now is the game's: its paper and edge, its lettering, the app's face on its buttons, every word readable."""
     f.wait("document.fonts.check('800 28px Alegreya')", what="the lettering")
     look = f.js(f"{LOOK}(document.querySelector('body > .fixed > [role=dialog]'))")
-    assert look["paper"] == PAPER and ("paper-torn" if f.js("!!document.querySelector('[role=dialog] > :is([data-flight-share], [data-flight-plus])')") else "paper-edge") in look["edge"] and look["head"] == "Alegreya", f"{where}: {look}"
+    assert look["paper"] == SHEET and "sheet-white" in look["edge"] and look["head"] == "Alegreya", f"{where}: {look}"
     assert look["button"] in (None, "rgb(59, 44, 42)") and look["words"] in (None, "Figtree"), f"{where}: {look}"
     faint = f.js(f"{FAINT}(document.querySelector('body > .fixed > [role=dialog]'))")
     assert not faint, f"{where}: under 4.5 to 1: {faint}"

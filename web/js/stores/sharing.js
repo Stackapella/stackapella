@@ -89,10 +89,11 @@ export async function shareProject({ title, visibility = 'unlisted', partId = nu
                 if (body.choirParts) count('own_choir_shared'); // a choir in a voice like theirs, shared (labelled AI)
                 return created;
             } catch (error) {
-                // A server older than this page doesn't know how open a flight's rings were: shared without it, never lost.
-                if (error?.code === 'validation_failed' && error.errors?.flight && 'open' in (body.flight ?? {})) {
-                    const { open: unknown, ...flown } = body.flight;
-                    console.info('The server does not take how open the rings were', unknown);
+                // A server older than this page doesn't know the stars its end card gave, or how open a flight's rings were: shared without them, never lost.
+                const newer = ['won', 'open'].find((field) => field in (body.flight ?? {}));
+                if (error?.code === 'validation_failed' && error.errors?.flight && newer) {
+                    const { [newer]: unknown, ...flown } = body.flight;
+                    console.info(`The server does not take a flight's ${newer}`, unknown);
                     body.flight = flown;
                     continue;
                 }

@@ -157,6 +157,7 @@ function sungLine(template, { course, octave, forks = '' }) {
 export async function musicFor(template, flown, { joined = false } = {}) {
     const { take, line } = flown;
     const score = scoreOf(template, flown, { joined });
+    await late(0); // the page let in: this and handing the take over are two long pieces on a phone, and its fireworks are up
     const real = !thrifty() && (await Promise.race([late(PATIENCE), keysFor(score.notes).catch((error) => {
         console.info('The piano and strings did not come; the game\'s own play', error?.message ?? error);
         return false;

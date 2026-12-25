@@ -58,8 +58,8 @@ export const FlightPlus = {
                 <StripeLink at="plus" />
                 <!-- What they agree to by pressing it is right under the button, also on a phone, where the way out is last. -->
                 <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <button type="button" class="fly-btn is-soft order-3 sm:order-1 sm:w-[175px]" @click="$emit('close')">{{ t('common.notNow') }}</button>
-                    <button v-if="!selfHosted() && stripeLink.at !== 'plus'" type="button" class="fly-btn order-1 min-w-0 sm:order-2 sm:flex-1" :disabled="busy" :aria-busy="busy" data-plus-go @click="go">{{ price ? t(PLANS[interval].buy, { price: money(price.amountCents) }) : t('plus.subscribe') }}</button>
+                    <button type="button" class="fly-btn is-soft is-tall order-3 sm:order-1 sm:w-[175px]" @click="$emit('close')">{{ t('common.notNow') }}</button>
+                    <button v-if="!selfHosted() && stripeLink.at !== 'plus'" type="button" class="fly-btn order-1 min-w-0 sm:order-2 sm:flex-1" :disabled="busy" :aria-busy="busy" data-plus-go @click="go"><Icon name="starFilled" :size="19" class="shrink-0" style="color: #e9a93a;" />{{ price ? t(PLANS[interval].buy, { price: money(price.amountCents) }) : t('plus.subscribe') }}</button>
                     <p v-if="price" class="fly-small order-2 text-center sm:order-3 sm:basis-full" data-plus-renews>{{ t(PLANS[interval].renews) }} {{ price.taxInclusive ? t('plus.taxIncluded') : t('plus.taxAdded') }}</p>
                 </div>
             </div>

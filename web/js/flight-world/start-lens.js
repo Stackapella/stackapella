@@ -81,6 +81,14 @@ export function startLens({ width, height, plane, horizon, ring, title, button }
             at.x = ahead > 0 ? Math.min(set.right + 6 + at.size / 2, width - EDGE - at.size / 2) : Math.max(set.left - 6 - at.size / 2, EDGE + at.size / 2);
         }
     } else if (y + size / 2 > button.top - 8 || y - size / 2 < title.bottom + 4) {
+        // Between the words and the button when it fits there, as large as it was or nearly: whole, and where the plane is pointed.
+        const room = button.top - title.bottom - 12;
+        if (room >= 0.8 * size) {
+            at.size = Math.min(size, room);
+            at.y = between(title.bottom + 4 + at.size / 2, y, button.top - 8 - at.size / 2);
+            return { ...lens, ring: at, plane: set };
+        }
+        // Else beside the words, over the plane.
         const over = set.top - BACK - 8;
         at.size = Math.min(size, Math.max(RING, over));
         at.y = set.top - 4 - Math.max(at.size, over) / 2;

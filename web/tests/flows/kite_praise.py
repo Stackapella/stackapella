@@ -49,6 +49,9 @@ def journey(f):
         spoken = f.js(f"{CARD}.getAttribute('aria-label')")
         assert spoken.startswith(f"{line} {won} star") and all(much in spoken for much in told.values()), f"{way}: said to a screen reader: {spoken}"
         said.append(line)
+        # A badge it earned is on the card with the rest, never a message over the picture; the next flight's card has its own only.
+        badge = f.js("[document.querySelector('[data-kite-badge]')?.innerText ?? '', !!document.querySelector('[data-toast-tone=badge]')]")
+        assert badge[0].startswith("New badge") is (way == "great") and not badge[1], f"{way}: a new badge: {badge}"
         if way == "great":
             come_back(f, line)
             on_its_side(f)
@@ -58,11 +61,30 @@ def journey(f):
     f.js(SUNG.replace("OFF", WAYS["middling"][0]))
     f.wait(f"{PHASE} === 'done'", timeout=90, what="flown once more: the end")
     f.run("document.querySelector('[data-kite] canvas').click()")
-    f.wait(STARS, timeout=2, what="the card, hurried")
+    f.wait(CARD, timeout=2, what="the card, hurried")
     assert f.js(f"{STARS}.getAnimations({{ subtree: true }}).length") == 0, "a hurried card's stars are still being painted"
+    # The card was there small, so its line of praise fades in with the tap (0.3 s) instead of coming with the card.
+    f.wait(f"!!{CARD} && getComputedStyle(document.querySelector('[data-kite-praise]')).opacity === '1'", timeout=1, what="hurried: the line of praise")
     line = f.js("document.querySelector('[data-kite-praise]').textContent")
-    assert f.js("getComputedStyle(document.querySelector('[data-kite-praise]')).opacity") == "1" and "etter" in line, f"hurried: {line}"
+    assert "etter" in line, f"hurried: {line}"
     f.shot("hurried-better")
+
+    # Not a sound sung: nothing to watch, nothing to share, and to fly again is the one dark button.
+    again(f)
+    f.js("(() => { const { c, gain } = window.fakeSinger; gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); return true; })()")
+    f.wait(f"{PHASE} === 'done'", timeout=90, what="nothing sung: the end")
+    f.wait(CARD, timeout=6, what="nothing sung: its card, with no wait")
+    f.wait("!document.querySelector('[data-kite-watch]')", timeout=20, what="nothing sung: nothing to watch")
+    f.shot("nothing-sung")
+    ways = f.js("[!!document.querySelector('[data-kite-share]'), document.querySelector('[data-kite-again]').classList.contains('is-soft'), document.querySelectorAll('[data-kite-end] .fly-btn:not(.is-soft, .is-line, .is-next)').length]")
+    assert ways == [False, False, 1], f"nothing sung: no Share, and Fly again the one dark button: {ways}"
+
+    f.run("document.querySelector('[data-kite-again]').click()")  # nothing was kept to sing over, so it's the first moment at once
+    lift(f)
+    f.js(SUNG.replace("OFF", WAYS["great"][0]))
+    f.wait(f"{PHASE} === 'done'", timeout=90, what="sung again: the end")
+    f.wait(CARD, timeout=12, what="sung again: its card, open")  # its stars are there from the song's end, on the small sheet
+    f.wait("document.querySelector('[data-kite-delete]:not(:disabled)')", timeout=30, what="kept")
 
     # The fullest card there is: a guest, asked to keep it, in Spanish. Never scrolled, on the smallest phone too.
     f.run("""const { account } = await import('/js/stores/account.js'); account.config = { ...account.config, flySong: true }; account.me = null;

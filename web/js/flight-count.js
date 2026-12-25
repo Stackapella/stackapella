@@ -1,9 +1,7 @@
 // The end's count of the rings caught (Hillel, 2026-12-23: "should it animate counting up as the rings go up like in a video game?"): one more as each
-// ring opens in the sky and its note sounds, by the very times those go by (flight-victory.js), never a clock of its own. The game and a shared flight's page
-// (`showCount`), a saved video (flight-film.js) and the film of Amazing Grace all count by it, on one sheet of paper that never moves.
+// ring opens in the sky and its note sounds, by the very times those go by (flight-victory.js), never a clock of its own. Only the numbers and their times are here:
+// where they're written is the end card itself (flight-one-paper.js), and the same sheet in a saved video (flight-film-paper.js).
 
-import { goes } from './flight-cards.js';
-import { INK, numberOn, RED, titleOn } from './flight-paper.js';
 import { opensAt } from './flight-victory.js';
 
 export const HOLD = 0.083; // seconds a number stays at the least: the last rings open 2 or 3 frames apart, and that would be a flicker
@@ -48,68 +46,12 @@ export function roundNumber(said, most) {
     return { before, after, most };
 }
 
-const COMES = 0.1; // seconds before the first ring opens: the card comes with it, and says 1. Never a 0 to a singer who has just caught them all
-const FADES = 0.16;
-const RESTS = 0.6; // and the number they came to has this long to be read before the game's end card, which says it again
+export const COMES = 0.1; // seconds before the first ring opens: the sheet comes with it, and says 1. Never a 0 to a singer who has just caught them all
+export const FADES = 0.16;
+const RESTS = 0.6; // and the number they came to has this long to be read before its sheet opens
+
+/** When all of it has been read and the sheet opens, in seconds from the song's end. */
+export const readAt = (caught) => opensAt(caught - 1, caught) + RESTS;
 
 /** Seconds until the count has been read and what comes after it may come, `since` the song's end by the picture's own clock (null: there's no picture any more). */
-export const countLeft = (caught, since) => (since === null ? 0 : opensAt(caught - 1, caught) + RESTS - since);
-
-/**
- * The count on its sheet, for a canvas: `said(n)` the words with a number in them, under `title` if there is one (else they're the sheet's own title). The
- * sheet is written once with the number's place left open, as wide as `caught` is; only the number changes. `at(seconds)`, from the song's end: the canvas
- * to lay down, whole, and `alpha`, how far it has come.
- */
-export function countSheet({ said, caught, title = null, width, k = 1, seed = 2 }) {
-    const steps = countSteps(caught);
-    const first = steps[0]?.at ?? opensAt(0, 1); // none caught: it says so, then
-    const words = roundNumber(said, caught);
-    const places = {};
-    const margin = 40 * k;
-    const make = (height) => Object.assign(document.createElement('canvas'), { width: Math.round(width + 60 * k), height });
-    const written = make(Math.round(900 * k));
-    const height = titleOn(written.getContext('2d'), { title: title ?? words, line: title ? words : null, x: written.width / 2, top: margin, width, k, seed, places });
-    const canvas = make(Math.ceil(height + 2 * margin));
-    const g = canvas.getContext('2d');
-    return {
-        canvas, margin, height, steps,
-        at(seconds) {
-            const now = countAt(steps, Math.max(seconds, steps[0]?.at ?? seconds));
-            g.clearRect(0, 0, canvas.width, canvas.height);
-            g.drawImage(written, 0, 0);
-            numberOn(g, title ? places.line : places.title, now.n, { ...pressed(now), ink: title ? RED : INK });
-            return { canvas, alpha: Math.min(1, Math.max(0, (seconds - first + COMES) / FADES)) };
-        },
-    };
-}
-
-/**
- * The count on a page, in `host`, as the rings go up: `since()` is the picture's own seconds since the song's end (kite-watercolor.js), null before. Only
- * for the eye: the end card after it says the number once to everyone. Answers `off()`, which takes it away.
- */
-export function showCount(host, { said, caught, since }) {
-    const dpr = Math.min(3, devicePixelRatio || 1);
-    const wide = Math.min(host.clientWidth || innerWidth, 320);
-    const sheet = countSheet({ said, caught, width: wide * dpr, k: 0.3 * dpr });
-    const { canvas } = sheet;
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.dataset.ringCount = 0;
-    Object.assign(canvas.style, { width: `${canvas.width / dpr}px`, height: `${canvas.height / dpr}px`, flex: 'none', opacity: 0 });
-    host.append(canvas);
-    let raf = requestAnimationFrame(function frame() {
-        raf = requestAnimationFrame(frame);
-        if (!host.isConnected) return void cancelAnimationFrame(raf);
-        const seconds = since();
-        if (seconds === null) return;
-        canvas.style.opacity = sheet.at(seconds).alpha;
-        canvas.dataset.ringCount = countAt(sheet.steps, seconds).n;
-        if (seconds > sheet.steps.at(-1).at + DRIES) cancelAnimationFrame(raf); // all of them, and dry: nothing more to draw
-    });
-    let gone = false;
-    return function off(done = () => {}) {
-        if (gone) return;
-        gone = true;
-        cancelAnimationFrame(raf);
-        goes(canvas, () => (canvas.remove(), done()));
-    };
-}
+export const countLeft = (caught, since) => (since === null ? 0 : readAt(caught) - since);
