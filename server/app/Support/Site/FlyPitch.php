@@ -9,9 +9,9 @@ use App\Support\Templates\FlySong;
 
 /**
  * Fly the Song's one card on the public pages (site/_fly-pitch.blade.php), wherever new people come in: the first line of Twinkle
- * flown over the game's own land, and the same words under a line of the page's own (lang site.fly_pitch.lines). Every one opens the
- * game on Twinkle, whatever the page is about: the first flight is an easy one (Hillel, 2026-12-23). At most one a page, after what
- * the visitor came for, and only while the game is open to everyone (the fly_song switch). Never on an embedded tool, a legal page, a
+ * flown over the game's own land, and the same words under a line of the page's own (lang site.fly_pitch.lines). A song's page opens
+ * the game on that song, and a part's page on that part of it (Hillel, 2026-12-25); every other page on Twinkle, an easy first
+ * flight. At most one a page, after what the visitor came for, and only while the game is open to everyone (the fly_song switch). Never on an embedded tool, a legal page, a
  * comparison, or a page that sells a director something else.
  */
 final class FlyPitch
@@ -39,11 +39,12 @@ final class FlyPitch
 
     /**
      * The card for a page of this family: its line and its link. `$key` picks the line where a family has more than one (a tool's or
-     * a guide's slug, or a line's own name). Null while the game isn't open to everyone.
+     * a guide's slug, or a line's own name). `$to` is the game's address for the page's own song or part (FlySong::link and part),
+     * where it has one. Null while the game isn't open to everyone.
      *
      * @return array{family: string, title: string, url: string}|null
      */
-    public static function card(string $family, ?string $key = null): ?array
+    public static function card(string $family, ?string $key = null, ?string $to = null): ?array
     {
         if (! FlyPage::live()) {
             return null;
@@ -57,7 +58,7 @@ final class FlyPitch
         return [
             'family' => $family,
             'title' => (string) __('site.fly_pitch.lines.'.$name),
-            'url' => FlyPage::game([], self::ref($family)),
+            'url' => $to ?? FlyPage::game([], self::ref($family)),
         ];
     }
 

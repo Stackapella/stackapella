@@ -111,8 +111,9 @@ final class FlySongTest extends TestCase
 
         $this->on();
         $page = $this->page('amazing-grace');
-        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?ref=song-fly')).'" class="fly-pitch-go" data-fly-pitch-go>', $page);
+        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=amazing-grace&ref=song-fly')).'" class="fly-pitch-go" data-fly-pitch-go>', $page);
         $this->assertSame(1, substr_count($page, 'data-fly-pitch='));
+        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?song=silent-night&ref=song-fly')).'" class="fly-pitch-go"', $this->page('silent-night'));
         // After the song's player and its Learn: the card never comes before what the page is for.
         $this->assertTrue(strpos($page, 'data-learn') < strpos($page, 'data-fly-pitch') && strpos($page, 'data-fly-pitch') < strpos($page, 'id="parts"'));
     }

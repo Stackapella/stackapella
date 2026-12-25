@@ -66,12 +66,13 @@ final class PartPageFlyTest extends TestCase
         }
     }
 
-    public function test_on_the_card_stands_under_the_player_and_opens_the_game_on_twinkle(): void
+    public function test_on_the_card_stands_under_the_player_and_opens_the_game_on_this_part(): void
     {
         $this->fly(true);
-        foreach (['/songs/amazing-grace/alto', '/songs/amazing-grace/soprano', '/songs/silent-night/alto'] as $path) {
+        foreach (['/songs/amazing-grace/alto', '/songs/amazing-grace/soprano', '/songs/silent-night/alto', '/es/songs/amazing-grace/alto'] as $path) {
             $html = $this->page($path);
-            $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?ref=part-fly')).'" class="fly-pitch-go" data-fly-pitch-go>', $html, $path);
+            [$part, $song] = array_reverse(explode('/', $path));
+            $this->assertStringContainsString('<a href="'.e(Hosts::app("/fly-the-song?song={$song}&part={$part}&ref=part-fly")).'" class="fly-pitch-go" data-fly-pitch-go>', $html, $path);
             $this->assertSame(1, substr_count($html, 'data-fly-pitch-go'));
             // After the player's panel and Learn this part, before How to learn it.
             $this->assertTrue(strpos($html, 'data-part-start') < strpos($html, 'data-fly-pitch') && strpos($html, 'data-fly-pitch') < strpos($html, 'id="how-h"'));

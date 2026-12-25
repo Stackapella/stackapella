@@ -155,7 +155,7 @@
             </div>
         </div>
         @if (($songPart['fly'] ?? null) !== null)
-            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('part')])
+            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('part', to: $songPart['fly']['card'])])
         @endif
 
         {{-- How to learn it: the player's three ways as three numbered steps, in columns from 900 px. --}}

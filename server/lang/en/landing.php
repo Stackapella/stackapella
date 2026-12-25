@@ -17,7 +17,7 @@ return [
     'lede_more' => 'Learn a part, sing it over the others, and share a song where every voice is yours.',
     'lede_free' => 'Learning is free.',
     'play' => 'Play :song',
-    'stop' => 'Stop',
+    'stop' => 'Stop :song', // as long as Play's words, so nothing beside them moves or leaves a gap
     // Under Play's words: what a press commits to (the length is both times through).
     'play_meta' => ':count voices · :length',
     'hint' => 'Tap a voice to hear it alone',

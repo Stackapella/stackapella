@@ -106,7 +106,13 @@ final class FlyPitchTest extends TestCase
         $this->assertSame(1, substr_count($on, 'data-fly-pitch='), 'one a page');
         $this->assertStringContainsString('data-fly-pitch="'.$family.'"', $on);
         $this->assertStringContainsString('<h2 id="fly-pitch-h">'.e(__('site.fly_pitch.lines.'.$line)).'</h2>', $on);
-        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?ref='.FlyPitch::ref($family))).'" class="fly-pitch-go" data-fly-pitch-go>', $on);
+        // A song's page opens the game on that song and a part's on that part (Hillel, 2026-12-25), any other on Twinkle, unsaid.
+        $about = match ($family) {
+            'song' => 'song=amazing-grace&',
+            'part' => 'song=amazing-grace&part=alto&',
+            default => '',
+        };
+        $this->assertStringContainsString('<a href="'.e(Hosts::app('/fly-the-song?'.$about.'ref='.FlyPitch::ref($family))).'" class="fly-pitch-go" data-fly-pitch-go>', $on);
         $this->assertNotFalse(strpos($on, $before), $before);
         $this->assertTrue(strpos($on, $before) < strpos($on, 'data-fly-pitch='), 'what the page is for comes first');
         // The switch adds the card and changes nothing else.
@@ -114,7 +120,7 @@ final class FlyPitchTest extends TestCase
         // The painting waits until it's near, and the page itself asks for no film, no sound and no mic for it.
         $card = (string) preg_match('#<aside class="fly-pitch.*?</aside>#s', $on, $found) ? $found[0] : '';
         $this->assertMatchesRegularExpression('#<img src="/icons/fly/pitch-wide\.webp" alt="[^"]+" width="1600" height="655" loading="lazy" decoding="async">#', $card);
-        foreach (['<video', '<audio', 'data-loop', 'song='] as $never) {
+        foreach (['<video', '<audio', 'data-loop', ...($about === '' ? ['song='] : [])] as $never) {
             $this->assertStringNotContainsString($never, $card);
         }
     }

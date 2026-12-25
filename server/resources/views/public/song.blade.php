@@ -156,7 +156,7 @@
 
         {{-- Fly the Song's card, on the page of a song it can fly, only while the game is open to everyone and can fly it here (App\Support\Templates\FlySong). --}}
         @if (($flyUrl ?? null) !== null)
-            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('song')])
+            @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('song', to: $flyUrl)])
         @endif
 
         {{-- How each part goes: a row a part, its tag, its range on the page's one scale and its guide voice, then where it
