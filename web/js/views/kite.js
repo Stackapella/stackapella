@@ -2373,12 +2373,13 @@ export const KiteView = {
             const own = again.friend?.own ? again.friend : null;
             const counted = !!own || !!ui.layers; // by its own rings: the card may say another's
             const caught = counted ? `${again.rings}${again.forks ?? ''}`.split('c').length - 1 : ui.result.stars;
+            const known = Promise.resolve(again.known); // one led by an earlier voice (`shownAs`) has nothing more to go with it
             ui.sharing = {
                 parts: [{ id: slot.id, name: slot.name || partName(again.part ?? song.part), color: slot.color }],
                 flight: {
                     takeId: newest.takeId ?? newest.id, data: { ...flightData(again), ...(counted || !ui.result.praise ? {} : { won: ui.result.praise.won }), ...(again.inRound ? { round: again.round.part } : {}), ...(own ? { with: own.stack.map(flightBeside) } : {}) }, stars: caught, rings: counted ? again.rings.length : ui.result.rings, seconds: take.at + take.samples.length / take.sampleRate,
                     back: `/fly-the-song?flown=${encodeURIComponent(newest.id)}`,
-                    mix: async () => again.known.then(async () => flightMix({ voices: await voicesToJoin(template, again, engine.ctx), part: slot, line, sampleRate: engine.ctx?.sampleRate ?? 48000, choirParts: again.choir?.parts, guides: again.harmony ? [again.hers.recording.id] : [] })),
+                    mix: async () => known.then(async () => flightMix({ voices: await voicesToJoin(template, again, engine.ctx), part: slot, line, sampleRate: engine.ctx?.sampleRate ?? 48000, choirParts: again.choir?.parts, guides: again.harmony ? [again.hers.recording.id] : [] })),
                     choir: !!again.choir, get seen() { return hereSeen(); }, guests: opensForGuests(picker.songs, song.id),
                     toVideo: video, film: null, filmSeconds: filmSeconds(again.course, again.country),
                 },
@@ -2394,7 +2395,7 @@ export const KiteView = {
             /** The same flight as a video file, made from a tap (flight-film.js). */
             function filmOf({ words, title, onProgress }) {
                 return filmFlight({
-                    course: again.course, octave: again.octave, line, country: again.country, voices: again.known.then(() => voicesOf(again, undefined, engine.ctx)), words, onProgress, cents: centsOf(again),
+                    course: again.course, octave: again.octave, line, country: again.country, voices: known.then(() => voicesOf(again, undefined, engine.ctx)), words, onProgress, cents: centsOf(again),
                     beside: besideIt(again) && { planes: besideIt(again).planes, order: besideIt(again).order, setOut: () => setOutWith(again) },
                     birds: prefs.sounds ? birdsAgain(engine.ctx, again.course, { line, country: again.country, quiet: quiet(), alone: !besideIt(again), filmed: true }) : null,
                     title, game: t('kite.title'), credit: again.rings.length ? (n) => t('kite.end.stars', { stars: n, rings: again.rings.length }) : null, won: ui.result?.praise?.won ?? 0, quiet: quiet(),

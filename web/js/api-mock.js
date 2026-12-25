@@ -92,6 +92,7 @@ export async function mockFetch(url, init = {}) {
     const operation = init.operation ?? 'admin.me';
     (globalThis.mockCalls ??= []).push(operation); // for the flows: which operations a screen called
     if (operation === 'upload') {
+        globalThis.mockUpload = init.body; // for the flows: the sound a share sent
         // A presigned PUT: the mock has no storage, so it takes the file (or refuses it, by scenario).
         await new Promise((resolve) => setTimeout(resolve, 120));
         return new Response(null, { status: scenarios().includes('upload:upload_failed') ? 403 : 200 });
