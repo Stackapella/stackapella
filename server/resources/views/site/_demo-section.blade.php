@@ -5,18 +5,18 @@
             @php($line = in_array($demo['kind'], ['mixer', 'learn'], true) ? \App\Support\Pages\Landing::hero() : null)
             @php($line = in_array($demo['kind'], ['studio', 'stack', 'voices'], true) ? \App\Support\Pages\Landing::lineOf($demo['song']) : $line)
             @if (! in_array($demo['kind'], ['mixer', 'studio', 'stack', 'learn', 'voices'], true) || $line !== null)
-                <section class="s-wrap s-sec s-demosec" aria-labelledby="demo-h">
+                <section class="s-wrap s-sec s-demosec s-demosec-{{ $demo['kind'] }}" aria-labelledby="demo-h">
                     <div class="s-demohead">
-                        <h2 id="demo-h" class="s-title">{{ $demo['title'] }}</h2>
+                        <h2 id="demo-h" class="s-title">{{ \App\Support\Site\Title::red((string) $demo['title'], \App\Support\Site\Title::tail((string) $demo['title'])) }}</h2>
                         <p class="s-lede">{{ $demo['lead'] }}</p>
                     </div>
                     @if ($demo['kind'] === 'mixer')
                         <x-site.demo src="/js/public/demos/mixer.js" fit="content" :caption="$demo['caption']" :start="$demo['start']" :label="$demo['title']">
-                            <x-site.mixer :song="$line" id="demo-mixer" />
+                            <x-site.mixer :song="$line" id="demo-mixer" class="pp-sheet pp-sheet-white" />
                         </x-site.demo>
                     @elseif ($demo['kind'] === 'studio')
                         <x-site.demo src="/js/public/demos/mixer.js" fit="content" :caption="$demo['caption']" :start="$demo['start']" :label="$demo['title']">
-                            <x-site.mixer :song="$line" id="demo-studio" :studio="true" />
+                            <x-site.mixer :song="$line" id="demo-studio" :studio="true" class="pp-sheet pp-sheet-white" />
                         </x-site.demo>
                     @elseif ($demo['kind'] === 'stack')
                         {{-- The stack (js/public/demos/stack.js; A cappella, Friends and family): the mixer with the first part of `order` alone, and Add bringing in the next over it. Each page has its own words. --}}
@@ -26,7 +26,7 @@
                         <x-site.demo src="/js/public/demos/stack.js" fit="content" :caption="$demo['caption']" :start="$demo['start']" :label="$demo['title']">
                             <div class="s-stack" data-stack data-order="{{ implode(',', $demo['order']) }}" @if ($demo['forward'] ?? false) data-forward @endif>
                                 <script type="application/json" data-stack-words>@json($stackWords)</script>
-                                <x-site.mixer :song="$line" id="demo-stack" :on="[$demo['order'][0]]">
+                                <x-site.mixer :song="$line" id="demo-stack" :on="[$demo['order'][0]]" class="pp-sheet pp-sheet-white">
                                     <button type="button" class="s-stack-add" data-stack-add><x-site.icon name="plus" size="18" /><span data-label>{{ $demo['add'][$demo['order'][1]] }}</span></button>
                                 </x-site.mixer>
                                 <p class="s-stack-say" role="status" data-stack-say>{{ $demo['steps'][$demo['order'][0]] }}</p>
@@ -92,7 +92,7 @@
                         {{-- Find your comfortable note: the app's own card (js/public/voice-capture.js), mounted on the start; the still
                              frame is only its outline and first words, so there's one card, never a second version. --}}
                         @php($nd = (array) \Illuminate\Support\Facades\Lang::get('pages.site.note_demo'))
-                        <x-site.demo src="/js/public/demos/comfortable-note.js" fit="content" :caption="$demo['caption']" :start="$demo['start']" :label="$demo['title']">
+                        <x-site.demo src="/js/public/demos/comfortable-note.js" fit="content" sheet :caption="$demo['caption']" :start="$demo['start']" :label="$demo['title']">
                             <div class="s-capture" data-capture data-why-denied="{{ $nd['why_denied'] }}" data-why-no-mic="{{ $nd['why_no_mic'] }}" data-why-unsupported="{{ $nd['why_unsupported'] }}">
                                 <script type="application/json" data-capture-words>@json($nd['card'])</script>
                                 <div class="s-capture-card" data-capture-card>

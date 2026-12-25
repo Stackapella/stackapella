@@ -90,16 +90,15 @@ final class ComingUpTest extends TestCase
         $this->travelTo('2026-11-20 12:00:00');
         $html = (string) $this->get('/songs')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<section class="s-wrap s-sh-next" aria-label="Coming up" data-coming-up\s*>#', $html);
-        // Hanukkah's card shown, in its collection's tone, with its Hanukkah songs and the way to the page; the rest hidden.
-        // The lamp isn't in the card here: /songs's Jewish panel already draws it (never twice on a page).
-        $this->assertMatchesRegularExpression('#<aside class="s-jcount s-tone-jewish-songs s-sh-next-card"[^>]*data-key="hanukkah"[^>]*data-from="2026-12-04"[^>]*data-evening[^>]*>\s*<p id="next-\d+-k" class="s-jcount-k" data-kick>Coming up</p>#', $html);
+        $this->assertMatchesRegularExpression('#<section class="s-wrap sh-next" aria-label="Coming up" data-coming-up\s*>#', $html);
+        // Hanukkah's card shown, the lamp in its corner, with its Hanukkah songs and the way to the page; the rest hidden.
+        $this->assertMatchesRegularExpression('#<aside class="fc pp-sheet[^"]*"[^>]*data-key="hanukkah"[^>]*data-from="2026-12-04"[^>]*data-evening[^>]*>\s*<div class="fc-when" data-festival-top>.*?<p id="next-\d+-k" class="pp-eb" data-kick>Coming up</p>#s', $html);
         $this->assertMatchesRegularExpression('#data-key="hanukkah"(?:(?!</aside>).)*In 14 days(?:(?!</aside>).)*From sundown, Friday 4 December(?:(?!</aside>).)*href="/songs/maoz-tzur"(?:(?!</aside>).)*All \d+ Jewish <span class="s-nw">songs#s', $html);
         $this->assertMatchesRegularExpression('#data-key="christmas"[^>]*hidden#', $html);
         // Christmas, a little further, is the smaller line under it.
-        $this->assertMatchesRegularExpression('#<p class="s-sh-next-also" data-also="\d+"\s*>Also coming up: <a href="/songs/christmas-carols" class="s-lk">Christmas</a>, <span data-when>In 35 days</span></p>#', $html);
+        $this->assertMatchesRegularExpression('#<p class="fc-also" data-also="\d+"\s*>Also coming up: <a href="/songs/christmas-carols" class="pp-lk">Christmas</a>, <span data-when>In 35 days</span></p>#', $html);
         // The Jewish songs' panel first in the grid, each panel with its usual place for the script.
-        preg_match_all('#<section id="band-([a-z-]+)" class="s-sh-panel[^"]*"[^>]*data-order="(\d+)"#', $html, $panels);
+        preg_match_all('#<section id="band-([a-z-]+)" class="[^"]*\bsh-set\b[^"]*"[^>]*data-order="(\d+)"#', $html, $panels);
         $this->assertSame('jewish-songs', $panels[1][0]);
         $this->assertStringContainsString('<script type="module" src="/js/public/coming-up.js"></script>', $html);
 

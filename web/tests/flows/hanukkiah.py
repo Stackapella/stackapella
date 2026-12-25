@@ -1,7 +1,7 @@
 """The Jewish songs' hanukkiah counts the night (App\\Support\\Pages\\Hanukkiah, js/public/hanukkiah.js; Hillel,
 2026-11-12: "have it so the right number of lights are lit when you view it for the day of the holiday"): on the
 device's own date and time, the shamash and that night's candles from the right, the rest a wick with no flame; outside
-Hanukkah every candle is lit. The page's hero and its /songs panel both. Needs the real server (a site page)."""
+Hanukkah every candle is lit. The page's card and /songs's Coming up both. Needs the real server (a site page), near Hanukkah."""
 import json
 import sys
 from pathlib import Path
@@ -36,6 +36,13 @@ def lamps_on(f, when, path):
 
 
 def journey(f):
+    # The cards come from the server by its own date (/songs has the festivals of the next 60 days, the Jewish songs page the
+    # next one): past Hanukkah there is no lamp to look at, whatever the device's date says, until about October.
+    f.go("/songs", "document.querySelector('h1')")
+    if not f.js("!!document.querySelector('[data-festival][data-key=hanukkah]')"):
+        assert f.js("document.querySelectorAll('svg.s-hk').length") == 0, "a lamp with no Hanukkah card"
+        print("     not checked: Hanukkah is over 60 days away on the server, so no lamp is due")
+        return
     for when, night, label in [((2026, 12, 1, 12, 0), None, "outside"), ((2026, 12, 4, 17, 0), 1, "night-1"), ((2026, 12, 7, 20, 0), 4, "night-4")]:
         lamps = lamps_on(f, when, "/songs/jewish-songs")
         assert len(lamps) == 1, f"one lamp, in the next festival's card: {lamps}"
@@ -46,16 +53,11 @@ def journey(f):
         assert lamp["box"][1] >= 0 and lamp["right"] >= 8 and lamp["box"][3] >= 44, f"{label}: the lamp is cut or too small: {lamp}"
         f.no_sideways(label)
         f.shot(label)
-    # The /songs panel's lamp counts the same night.
+    # On /songs the festival's own card (Coming up) has the lamp, counting the same night.
     panel = lamps_on(f, (2026, 12, 7, 20, 0), "/songs")
     assert len(panel) == 1 and panel[0]["lit"] == [0, 1, 2, 3, 4], f"/songs's lamp on night 4: {panel}"
     f.js("document.querySelector('svg.s-hk').scrollIntoView({ block: 'center' })")
     f.shot("songs-night-4")
-    # A song's hero shows the lamp only on a Hanukkah song (the arranger's check: Lecha Dodi, a Sabbath hymn, showed it).
-    f.go("/songs/maoz-tzur", "document.querySelector('h1')")
-    assert f.js("document.querySelectorAll('.s-sg-hero svg.s-hk').length") == 1, "Maoz Tzur's hero has the lamp"
-    f.go("/songs/lecha-dodi", "document.querySelector('h1')")
-    assert f.js("document.querySelectorAll('.s-sg-hero svg.s-hk').length") == 0, "Lecha Dodi's hero has no lamp"
 
 
 run("hanukkiah", journey)

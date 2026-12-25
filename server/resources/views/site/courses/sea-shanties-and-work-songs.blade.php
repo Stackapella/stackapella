@@ -22,8 +22,9 @@
 @php($history = \App\Support\Pages\SeaShantiesPage::history())
 @php($faq = \App\Support\Pages\SeaShantiesPage::faq($sh, $outline))
 @php($first = \App\Support\Pages\SeaShantiesPage::firstLesson())
-<main class="cp cp-sh">
-    <section class="s-wrap cp-sh-hero" aria-labelledby="page-h">
+<main class="pc cp cp-sh">
+    <section class="s-wrap cp-sh-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="cp-sh-hero-text">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <p class="cp-sh-status">
@@ -49,7 +50,7 @@
         </div>
 
         {{-- Haul Away, Joe's first exchange: the call, then your answer, its last word the pull. --}}
-        <figure class="cp-sh-card" data-sh data-tempo="{{ $joe['tempo'] }}" data-span="{{ $joe['span'] }}" data-crew="{{ json_encode($joe['crew']) }}">
+        <figure class="cp-sh-card pp-sheet pp-sheet-white" data-sh data-tempo="{{ $joe['tempo'] }}" data-span="{{ $joe['span'] }}" data-crew="{{ json_encode($joe['crew']) }}">
             <p class="cp-sh-card-top"><span translate="no">{{ $joe['song'] }}</span><span>{{ $sh['card']['where'] }}</span></p>
             <div class="cp-sh-lines">
                 <p class="cp-sh-callline"><span class="cp-sh-who">{{ $sh['card']['shantyman'] }}</span><span class="cp-sh-sung" translate="no" lang="en">{{ $joe['call'] }}</span></p>
@@ -79,7 +80,7 @@
                 <div class="cp-sh-voyage-head">
                     <div>
                         <p class="cp-sh-kick">{{ __('pages.site.course_units') }}</p>
-                        <h2 id="units-h" class="cp-sh-h2">{{ $sh['units_title'][0] }} <em>{{ $sh['units_title'][1] }}</em></h2>
+                        <h2 id="units-h" class="cp-sh-h2 pp-t">{{ $sh['units_title'][0] }} <em>{{ $sh['units_title'][1] }}</em></h2>
                     </div>
                     <ul class="cp-sh-legend">
                         <li><span class="cp-sh-dot cp-sh-dot-lead" aria-hidden="true"></span>{{ $sh['legend']['lead'] }}</li>
@@ -91,7 +92,7 @@
                     @foreach ($units as $unit)
                         @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
                         @php($unitName = __('pages.site.course_unit', ['n' => $loop->iteration]))
-                        <li class="cp-sh-unit" data-unit="{{ $loop->iteration }}">
+                        <li class="cp-sh-unit pp-sheet pp-sheet-white" data-unit="{{ $loop->iteration }}">
                             <span class="cp-sh-node" aria-hidden="true"></span>
                             <div class="cp-sh-crew">
                                 <ul class="cp-sh-voices" aria-label="{{ __('site.courses.pages.sea-shanties-and-work-songs.sh.voices_label', ['n' => $loop->iteration]) }}">
@@ -136,7 +137,7 @@
             <div class="cp-sh-work-head">
                 <div>
                     <p class="cp-sh-kick">{{ $sh['first_kick'] }}</p>
-                    <h2 id="first-h" class="cp-sh-h2">{{ $sh['first_title'][0] }} <em>{{ $sh['first_title'][1] }}</em></h2>
+                    <h2 id="first-h" class="cp-sh-h2 pp-t">{{ $sh['first_title'][0] }} <em>{{ $sh['first_title'][1] }}</em></h2>
                 </div>
                 <p class="cp-sh-work-lead">{{ $first['headline'] }}</p>
             </div>
@@ -163,7 +164,7 @@
             <div class="cp-sh-work-head">
                 <div>
                     <p class="cp-sh-kick">{{ $sh['work_kick'] }}</p>
-                    <h2 id="work-h" class="cp-sh-h2">{{ $sh['work_title'][0] }} <em>{{ $sh['work_title'][1] }}</em></h2>
+                    <h2 id="work-h" class="cp-sh-h2 pp-t">{{ $sh['work_title'][0] }} <em>{{ $sh['work_title'][1] }}</em></h2>
                 </div>
                 @if ($history['pull'] !== null)
                     <p class="cp-sh-work-lead">{{ $history['pull']['headline'] }}</p>
@@ -188,10 +189,10 @@
 
     {{-- What the app listens for, scored and not, beside a take that's a sample, said as one. --}}
     <section class="s-wrap cp-sh-listen-sec" aria-labelledby="hears-h">
-        <div class="cp-sh-listen">
+        <div class="cp-sh-listen pp-night">
             <div>
                 <p class="cp-sh-kick">{{ __('pages.site.course_hears') }}</p>
-                <h2 id="hears-h" class="cp-sh-h2">{{ $sh['listen_title'][0] }} <em>{{ $sh['listen_title'][1] }}</em></h2>
+                <h2 id="hears-h" class="cp-sh-h2 pp-t">{{ $sh['listen_title'][0] }} <em>{{ $sh['listen_title'][1] }}</em></h2>
                 <div class="cp-sh-scores">
                     <div>
                         <h3 class="cp-sh-score-h cp-sh-score-yes">{{ $sh['scored'] }}</h3>
@@ -223,7 +224,7 @@
         <section class="cp-sh-books" aria-labelledby="books-h">
             <div class="s-wrap">
                 <p class="cp-sh-kick">{{ $sh['books_kick'] }}</p>
-                <h2 id="books-h" class="cp-sh-h2">{{ $sh['books_title'][0] }} <em>{{ $sh['books_title'][1] }}</em></h2>
+                <h2 id="books-h" class="cp-sh-h2 pp-t">{{ $sh['books_title'][0] }} <em>{{ $sh['books_title'][1] }}</em></h2>
                 <ol class="cp-sh-years">
                     @foreach ($history['books'] as $year)
                         <li>
@@ -270,7 +271,7 @@
 
     @if ($faq !== [])
         <section class="s-wrap cp-sh-fine" aria-labelledby="faq-h">
-            <h2 id="faq-h" class="cp-sh-h2">{{ $sh['faq_title'] }}</h2>
+            <h2 id="faq-h" class="cp-sh-h2 pp-t">{{ $sh['faq_title'] }}</h2>
             @include('site.courses._faq', ['page' => ['faq' => $faq]])
         </section>
     @endif

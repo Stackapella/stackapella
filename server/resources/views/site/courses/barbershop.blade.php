@@ -26,8 +26,9 @@
 @php($count = \App\Support\Site\BarbershopPage::counts($outline, app()->getLocale()))
 @php($lessonCount = $count['lessons'])
 @php($num = 0)
-<main class="cp cp-barbershop cp-bb2" data-bb>
-    <section class="cp-bb2-intro" aria-labelledby="page-h">
+<main class="pc cp cp-barbershop cp-bb2" data-bb>
+    <section class="cp-bb2-intro pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-bb2-intro-grid">
             <div class="cp-bb2-intro-copy">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
@@ -45,10 +46,11 @@
     </section>
 
     @php($wobbleH = \App\Support\Site\BarbershopPage::title($love['wobble']['title'], $love['wobble']['title_em'] ?? ''))
-    <section class="cp-bb2-verse" aria-labelledby="wobble-h" data-bb-tuner>
+    <section class="cp-bb2-verse pp-night pc-night" aria-labelledby="wobble-h" data-bb-tuner>
+        @include('site.courses._night')
         <div class="s-wrap s-sec">
             <p class="cp-bb2-label">{{ $love['wobble']['kick'] }}</p>
-            <h2 id="wobble-h" class="cp-bb2-h2">{{ $wobbleH[0] }}@if ($wobbleH[1] !== '') <em>{{ $wobbleH[1] }}</em>@endif</h2>
+            <h2 id="wobble-h" class="cp-bb2-h2 pp-t">{{ $wobbleH[0] }}@if ($wobbleH[1] !== '') <em>{{ $wobbleH[1] }}</em>@endif</h2>
             <div class="cp-bb2-tuner-row">
                 <div>
                     <p class="cp-bb2-lede">{{ $love['wobble']['lead'] }}</p>
@@ -80,7 +82,7 @@
         <div class="cp-bb2-chorus-grid">
             <div class="cp-bb2-chorus-head">
                 <p class="cp-bb2-label">{{ $love['chord']['kick'] }}</p>
-                <h2 id="chord-h" class="cp-bb2-h2">{{ $chordH[0] }}@if ($chordH[1] !== '') <em>{{ $chordH[1] }}</em>@endif</h2>
+                <h2 id="chord-h" class="cp-bb2-h2 pp-t">{{ $chordH[0] }}@if ($chordH[1] !== '') <em>{{ $chordH[1] }}</em>@endif</h2>
                 <p class="cp-bb2-lede">{{ $love['chord']['lead'] }}@include('site.courses._cites', ['keys' => ['language', 'about']])</p>
             </div>
             {{-- Drawn true: rungs 4 to 8 evenly spaced, and the piano's B flat 31 cents above rung 7, 13% of the way to
@@ -133,7 +135,7 @@
     <section class="cp-bb2-bridge" aria-labelledby="story-h">
         <div class="s-wrap s-sec">
             <p class="cp-bb2-label">{{ $love['story']['kick'] }}</p>
-            <h2 id="story-h" class="cp-bb2-h2">{{ $storyH[0] }}@if ($storyH[1] !== '') <em>{{ $storyH[1] }}</em>@endif</h2>
+            <h2 id="story-h" class="cp-bb2-h2 pp-t">{{ $storyH[0] }}@if ($storyH[1] !== '') <em>{{ $storyH[1] }}</em>@endif</h2>
             <p class="cp-bb2-lede">{{ $love['story']['lead'] }}</p>
             <ol class="cp-bb2-timeline">
                 @foreach (array_filter($beats, fn (array $b): bool => (int) $b[0] < 1941) as [$year, $text, $cites])
@@ -157,7 +159,7 @@
     @php($insideH = \App\Support\Site\BarbershopPage::title($love['inside']['title'], $love['inside']['title_em'] ?? ''))
     <section class="s-wrap s-sec cp-bb2-inside" aria-labelledby="seats-h">
         <p class="cp-bb2-label">{{ $love['inside']['kick'] }}</p>
-        <h2 id="seats-h" class="cp-bb2-h2">{{ $insideH[0] }}@if ($insideH[1] !== '') <em>{{ $insideH[1] }}</em>@endif</h2>
+        <h2 id="seats-h" class="cp-bb2-h2 pp-t">{{ $insideH[0] }}@if ($insideH[1] !== '') <em>{{ $insideH[1] }}</em>@endif</h2>
         <p class="cp-bb2-lede">{{ $love['inside']['lead'] }}</p>
         <figure class="cp-bb2-phrase" data-bb-phrase="{{ json_encode($phrase) }}">
             <div class="cp-bb2-phrase-row">
@@ -186,11 +188,11 @@
 
     @if ($outline !== null)
         <section class="s-wrap s-sec cp-bb2-billsec" aria-labelledby="units-h">
-            <div class="cp-bb2-bill">
+            <div class="cp-bb2-bill pp-sheet pp-sheet-white">
                 <div class="cp-bb2-bill-head">
                     <p class="cp-bb2-presents">{{ $love['bill']['presents'] }}</p>
                     <p class="cp-bb2-label"><span aria-hidden="true">★ </span>{{ $love['bill']['kick'] }}<span aria-hidden="true"> ★</span></p>
-                    <h2 id="units-h" class="cp-bb2-h2">{{ str_replace(':count', $count['lessonsWords'], $love['bill']['title']) }} <em>{{ str_replace(':acts', $count['unitsWords'], $love['bill']['title_em']) }}</em></h2>
+                    <h2 id="units-h" class="cp-bb2-h2 pp-t">{{ str_replace(':count', $count['lessonsWords'], $love['bill']['title']) }} <em>{{ str_replace(':acts', $count['unitsWords'], $love['bill']['title_em']) }}</em></h2>
                     <ul class="cp-bb2-promises">
                         @foreach ((array) $page['outcomes'] as $outcome)
                             <li>{{ $outcome }}</li>
@@ -232,7 +234,7 @@
         {{-- The readout as the meter shows it: a ±30 cent scale, the band where a held note rings (within 6 cents of
              pure, js/just.js RING.locked), and a note just above it, which the take calls 6 cents high. --}}
         @php($cx = fn (float $c): float => round(($c + 30) / 60 * 100, 2))
-        <figure class="cp-bb2-dial" aria-hidden="true">
+        <figure class="cp-bb2-dial pp-night" aria-hidden="true">
             <p class="cp-bb2-dial-top"><span>{{ $love['hears']['note'] }}</span><b>{{ $love['hears']['holding'] }}</b></p>
             <div class="cp-bb2-dial-scale">
                 <svg viewBox="0 0 100 60" preserveAspectRatio="none">
@@ -255,7 +257,7 @@
     <section class="s-wrap s-sec cp-bb2-rules" aria-labelledby="rules-h">
         <div class="cp-bb2-sign">
             <p class="cp-bb2-label">{{ $love['rules']['kick'] }}</p>
-            <h2 id="rules-h" class="cp-bb2-h2">{{ $love['rules']['title'] }}</h2>
+            <h2 id="rules-h" class="cp-bb2-h2 pp-t">{{ $love['rules']['title'] }}</h2>
             <div class="cp-bb2-rules-grid">
                 <div><h3>{{ $page['titles']['who'] }}</h3><p>{{ $love['rules']['who'] }}</p><h3>{{ $page['titles']['need'] }}</h3><p>{{ $love['rules']['need'] }}</p></div>
                 <div><h3>{{ $page['titles']['safety'] }}</h3><ol class="cp-bb2-safety">@foreach ((array) $page['safety'] as $line)<li><span class="cp-bb2-safety-n" aria-hidden="true">{{ \App\Support\Site\BarbershopPage::roman($loop->iteration) }}.</span><span>{{ $line }}</span></li>@endforeach</ol></div>
@@ -266,17 +268,47 @@
     <section class="s-wrap s-sec cp-bb2-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-bb2-label">{{ $love['fine'] }}</p>
-            <h2 id="faq-h" class="cp-bb2-h2">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-bb2-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         {{-- The answers say the course's own count of lessons. --}}
         @php($faqPage = [...$page, 'faq' => \App\Support\Site\BarbershopPage::faq((array) $page['faq'], $lessonCount)])
         @include('site.courses._faq', ['page' => $faqPage])
     </section>
 
-    <section class="cp-bb2-tag" aria-labelledby="join-h" data-bb-tag-stage>
+
+    <section class="s-wrap cp-bb2-also" aria-labelledby="also-h">
+        <h2 id="also-h" class="cp-bb2-label">{{ $page['titles']['related'] }}</h2>
+        @include('site.courses._related')
+    </section>
+
+    <section class="s-wrap cp-bb2-notes" aria-labelledby="notes-h">
+        <details data-bb-open>
+            <summary><h2 id="notes-h" class="cp-bb2-label">{{ __('pages.site.sources') }} <span class="cp-bb2-notes-n">({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+            <h3 class="cp-bb2-label">{{ __('pages.site.course_songs') }}</h3>
+            <ul>
+                @foreach ((array) $page['songs'] as [$song, $credit])
+                    <li><b translate="no">{{ $song }}</b> {{ $credit }}</li>
+                @endforeach
+            </ul>
+        </details>
+    </section>
+    <script type="module" src="/js/public/barbershop.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="cp-bb2-tag s-ink pp-end" aria-labelledby="join-h" data-bb-tag-stage>
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap s-sec cp-bb2-tag-in">
             <p class="cp-bb2-label">{{ $love['tag']['kick'] }}</p>
-            <h2 id="join-h" class="cp-bb2-h2">{{ $love['tag']['title'] }}</h2>
+            <h2 id="join-h" class="cp-bb2-h2 pp-t">{{ $love['tag']['title'] }}</h2>
             <p class="cp-bb2-lede">{{ $love['tag']['lead'] }}</p>
             {{-- The swipe in time: x = 20 + 88 a second; the baritone bends G to B flat (1.1 to 2.3 s), and
                  the chord lands on F (3.2 s), where the spark lights again, as in the intro. --}}
@@ -301,27 +333,4 @@
             @endunless
         </div>
     </section>
-
-    <section class="s-wrap cp-bb2-also" aria-labelledby="also-h">
-        <h2 id="also-h" class="cp-bb2-label">{{ $page['titles']['related'] }}</h2>
-        @include('site.courses._related')
-    </section>
-
-    <section class="s-wrap cp-bb2-notes" aria-labelledby="notes-h">
-        <details data-bb-open>
-            <summary><h2 id="notes-h" class="cp-bb2-label">{{ __('pages.site.sources') }} <span class="cp-bb2-notes-n">({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-            <h3 class="cp-bb2-label">{{ __('pages.site.course_songs') }}</h3>
-            <ul>
-                @foreach ((array) $page['songs'] as [$song, $credit])
-                    <li><b translate="no">{{ $song }}</b> {{ $credit }}</li>
-                @endforeach
-            </ul>
-        </details>
-    </section>
-    <script type="module" src="/js/public/barbershop.js"></script>
 </main>

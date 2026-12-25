@@ -101,7 +101,7 @@ final class AiVoiceLabelsTest extends TestCase
 
         $part = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
         // The part page's Be the voice card (Hillel's mockup, 2026-11-29): the AI part's own ask and note, its age line apart.
-        $this->assertStringContainsString('data-be-voice="alto"><span>'.e(__('pages.song.ai.wanted')).'</span>', $part);
+        $this->assertStringContainsString('data-be-voice="alto"><span class="pp-t">'.e(__('pages.song.ai.wanted')).'</span>', $part);
         $this->assertStringContainsString(e(__('pages.song.ai.why')), $part);
         $this->assertStringNotContainsString(e(__('pages.song.be_voice_why')), $part);
     }

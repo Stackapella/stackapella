@@ -15,8 +15,9 @@
 @php($holdAt = \App\Support\Pages\BreathAndStaminaPage::holdAt())
 @php($units = \App\Support\Pages\BreathAndStaminaPage::units($page, $outline))
 @php($mapMeta = \App\Support\Pages\BreathAndStaminaPage::mapMeta($page, $outline))
-<main class="cp cp-br">
-    <section class="cp-br-hero" aria-labelledby="page-h">
+<main class="pc cp cp-br">
+    <section class="cp-br-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-br-hero-grid">
@@ -39,7 +40,7 @@
 
             {{-- The held note, drawn at its end (9.4 s, stopped clean); the script breathes it in and holds it again
                  while it's in view, unless motion is reduced. --}}
-            <div class="cp-br-held" data-br-held data-hold="{{ \App\Support\Pages\BreathAndStaminaPage::HOLD }}" data-in="{{ $held['phases']['in'] }}" data-holding="{{ $held['phases']['hold'] }}" data-done="{{ $held['phases']['done'] }}">
+            <div class="cp-br-held pp-sheet pp-sheet-white" data-br-held data-hold="{{ \App\Support\Pages\BreathAndStaminaPage::HOLD }}" data-in="{{ $held['phases']['in'] }}" data-holding="{{ $held['phases']['hold'] }}" data-done="{{ $held['phases']['done'] }}">
                 <p class="cp-br-held-top" aria-hidden="true">
                     <span class="cp-br-held-phase" data-br-held-phase>{{ $held['phases']['done'] }}</span>
                     <span><b data-br-held-count>{{ $hold }}</b> {{ $held['unit'] }}</span>
@@ -64,7 +65,7 @@
          to 12 across x(b) = 20 + 560b/12: two count dots, the note from beat 3 to 9 (its six beats numbered), the
          on-time band (0.12 s either side of 9) and the line at its end. --}}
     <section class="s-wrap cp-br-demosec" aria-labelledby="demo-h">
-        <div class="cp-br-demo" data-br-demo
+        <div class="cp-br-demo pp-night" data-br-demo
             data-ready="{{ $demo['ready'] }}" data-count="{{ $demo['count'] }}" data-holding="{{ $demo['holding'] }}" data-too-soon="{{ $demo['too_soon'] }}"
             data-on-time="{{ $demo['on_time'] }}" data-early-near="{{ $demo['early_near'] }}" data-early-far="{{ $demo['early_far'] }}"
             data-late-near="{{ $demo['late_near'] }}" data-late-far="{{ $demo['late_far'] }}" data-ran-out="{{ $demo['ran_out'] }}"
@@ -74,7 +75,7 @@
             <p class="cp-br-demo-bar"><span class="cp-br-demo-live"><span class="cp-br-dot" aria-hidden="true"></span>{{ $demo['live'] }}</span><span>{{ $demo['lesson'] }}</span></p>
             <div class="cp-br-demo-in">
                 <div>
-                    <h2 id="demo-h" class="cp-br-demo-h">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-br-demo-h pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-br-demo-lead">{{ $demo['lead'] }}</p>
                     <fieldset class="cp-br-pick">
                         <legend><span aria-hidden="true">1 · </span>{{ $demo['listen_h'] }}</legend>
@@ -129,7 +130,7 @@
     <section class="s-wrap cp-br-sec" aria-labelledby="ending-h">
         <p class="cp-br-kick"><span>01</span><span class="cp-br-kbar" style="--k: 10%" aria-hidden="true"></span><span>{{ $page['kicks']['ending'] }}</span></p>
         <div class="cp-br-headrow">
-            <h2 id="ending-h" class="cp-br-title">{{ $page['titles']['ending'] }}</h2>
+            <h2 id="ending-h" class="cp-br-title pp-t">{{ $page['titles']['ending'] }}</h2>
             <p class="cp-br-sidelead">{{ $page['ending']['lead'] }}</p>
         </div>
         <div class="cp-br-ends">
@@ -176,7 +177,7 @@
         <section class="s-wrap cp-br-sec" aria-labelledby="units-h">
             <p class="cp-br-kick"><span>03</span><span class="cp-br-kbar" style="--k: 30%" aria-hidden="true"></span><span>{{ $page['kicks']['course'] }}</span></p>
             <div class="cp-br-headrow cp-br-headrow-map">
-                <h2 id="units-h" class="cp-br-title">{{ $page['titles']['units'] }}</h2>
+                <h2 id="units-h" class="cp-br-title pp-t">{{ $page['titles']['units'] }}</h2>
                 <p class="cp-br-meta">{{ $mapMeta }}</p>
             </div>
             @php([$leadBefore, $leadAfter] = \App\Support\Pages\BreathAndStaminaPage::aroundMark($page['units_lead']))
@@ -185,7 +186,7 @@
                 @foreach ($units as $unit)
                     @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
                     @php($unitName = __('pages.site.course_unit', ['n' => $loop->iteration]))
-                    <li class="cp-br-unit cp-br-unit-{{ $loop->iteration }}">
+                    <li class="cp-br-unit cp-br-unit-{{ $loop->iteration }} pp-sheet pp-sheet-white">
                         <p class="cp-br-phrase" aria-hidden="true">@foreach ($unit['lessons'] as $lesson)<span></span>@endforeach<b class="cp-br-comma">,</b></p>
                         <p class="cp-br-unit-n"><x-site.skin :game="$stage" :serious="$unitName" />@if ($loop->first) · {{ __('pages.site.course_free') }}@endif</p>
                         <h3>{{ $unit['title'] }}</h3>
@@ -209,11 +210,12 @@
         </section>
     @endif
 
-    <section class="cp-br-band" aria-labelledby="easy-h">
+    <section class="cp-br-band pp-night pc-night" aria-labelledby="easy-h">
+        @include('site.courses._night')
         <div class="s-wrap">
             <p class="cp-br-kick"><span>04</span><span class="cp-br-kbar" style="--k: 40%" aria-hidden="true"></span><span>{{ $page['kicks']['pacing'] }}</span></p>
             <div class="cp-br-headrow">
-                <h2 id="easy-h" class="cp-br-title">{{ $page['titles']['easy'] }}</h2>
+                <h2 id="easy-h" class="cp-br-title pp-t">{{ $page['titles']['easy'] }}</h2>
                 <p class="cp-br-sidelead">{{ $page['easy']['lead'] }}</p>
             </div>
             <figure class="cp-br-pace">
@@ -241,7 +243,7 @@
     <section class="s-wrap cp-br-sec" aria-labelledby="try-h">
         <p class="cp-br-kick"><span>05</span><span class="cp-br-kbar" style="--k: 50%" aria-hidden="true"></span><span>{{ $page['kicks']['try'] }}</span></p>
         <div class="cp-br-headrow">
-            <h2 id="try-h" class="cp-br-title">{{ $page['titles']['try'] }}</h2>
+            <h2 id="try-h" class="cp-br-title pp-t">{{ $page['titles']['try'] }}</h2>
             <p class="cp-br-sidelead">{{ $page['try']['lead'] }}</p>
         </div>
         <ol class="cp-br-steps">
@@ -260,7 +262,7 @@
         <div class="cp-br-listen">
             <div>
                 <p class="cp-br-kick"><span>06</span><span class="cp-br-kbar" style="--k: 60%" aria-hidden="true"></span><span>{{ $page['kicks']['listening'] }}</span></p>
-                <h2 id="inside-h" class="cp-br-title">{{ $page['titles']['inside'] }}</h2>
+                <h2 id="inside-h" class="cp-br-title pp-t">{{ $page['titles']['inside'] }}</h2>
                 <ul class="cp-br-hears">
                     @foreach ((array) $page['hears'] as $by => $lines)
                         @foreach ((array) $lines as $line)
@@ -284,7 +286,7 @@
 
     <section class="s-wrap cp-br-sec" aria-labelledby="facts-h">
         <p class="cp-br-kick"><span>07</span><span class="cp-br-kbar" style="--k: 70%" aria-hidden="true"></span><span>{{ $page['kicks']['facts'] }}</span></p>
-        <h2 id="facts-h" class="cp-br-title">{{ $page['titles']['facts'] }}</h2>
+        <h2 id="facts-h" class="cp-br-title pp-t">{{ $page['titles']['facts'] }}</h2>
         <ul class="cp-br-facts">
             @foreach ((array) $page['facts'] as [$text, $source, $url])
                 <li>
@@ -298,7 +300,7 @@
 
     <section class="s-wrap cp-br-sec" aria-labelledby="who-h">
         <p class="cp-br-kick"><span>08</span><span class="cp-br-kbar" style="--k: 80%" aria-hidden="true"></span><span>{{ $page['kicks']['who'] }}</span></p>
-        <h2 id="who-h" class="cp-br-title">{{ $page['titles']['who'] }}</h2>
+        <h2 id="who-h" class="cp-br-title pp-t">{{ $page['titles']['who'] }}</h2>
         <div class="cp-br-who">
             <div><h3 class="cp-br-label">{{ $page['titles']['for'] }}</h3><ul class="cp-br-lines">@foreach ((array) $page['who'] as $line)<li>{{ $line }}</li>@endforeach</ul></div>
             <div><h3 class="cp-br-label">{{ $page['titles']['need'] }}</h3><ul class="cp-br-lines">@foreach ((array) $page['need'] as $line)<li>{{ $line }}</li>@endforeach</ul></div>
@@ -316,16 +318,24 @@
     <section class="s-wrap cp-br-sec cp-br-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-br-kick" aria-hidden="true"><span>09</span><span class="cp-br-kbar" style="--k: 90%"></span></p>
-            <h2 id="faq-h" class="cp-br-title">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-br-title pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="s-wrap cp-br-closesec" aria-labelledby="join-h">
+    <script type="module" src="/js/public/breath-and-stamina.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="s-wrap cp-br-closesec s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="cp-br-close">
             <div>
                 <p class="cp-br-kick cp-br-kick-close">{{ $page['kicks']['close'] }}</p>
-                <h2 id="join-h" class="cp-br-close-h">{{ $page['titles']['join'] }}</h2>
+                <h2 id="join-h" class="cp-br-close-h pp-t">{{ $page['titles']['join'] }}</h2>
                 <p class="cp-br-close-lead">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
                 <p class="cp-br-btns">
                     @if ($open)
@@ -351,5 +361,4 @@
             @include('site.courses._related')
         </div>
     </section>
-    <script type="module" src="/js/public/breath-and-stamina.js"></script>
 </main>

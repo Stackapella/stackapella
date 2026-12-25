@@ -21,6 +21,8 @@
 @section('arcade')
 @endsection
 
+@section('paper', 'paper-songs')
+
 @section('head')
     <meta name="description" content="{{ $description }}">
     <meta property="og:site_name" content="{{ __('meta.brand') }}">
@@ -36,82 +38,86 @@
 
 @section('content')
     <x-site.header />
-    {{-- .sp-part: the part pages in Hillel's site style (docs/site-style-rollout.md, row 1), an elevation scoped as the song pages' .sp-song. --}}
-    <main class="sp-part">
-        {{-- The top, two columns from 900 px (Hillel's redesign, 2026-11-10: "it makes better use of space"), top-aligned
-             since his Be the voice mockup (2026-11-29): the trail, the heading, the lead, the part's own line and its facts
-             in one ruled row at left; at right Be the voice as a card, then every part as a chip to switch to, this one
-             filled. Then the player as one full-width panel, with the way into the app at its foot. A phone stacks it all
-             in the same order. --}}
-        <section class="s-wrap s-head s-spart" aria-labelledby="page-h">
-            <div class="s-spart-hero s-spart-top">
-                <div>
+    <main>
+        {{-- The top, in the morning's valley (Hillel's drawings, 2026-12-24; web/css/paper-songs.css): the trail, the heading and
+             the lead at left; at right one sheet, every part as a tile to switch to, this one filled in its color, then the
+             part's own line and its facts; Be the voice, where it's asked, on a sheet above it. Then the player on a sheet of
+             its own over the painting's foot, with the way into the app under it. A phone stacks it all in the same order. --}}
+        <section class="pp-top pt-top" aria-labelledby="page-h">
+            <x-site.sky hour="morning" />
+            <div class="s-wrap pt-hero">
+                <div class="pt-words">
                     <nav class="s-crumb" aria-label="{{ __('site.song_part.crumb') }}"><a href="/songs">{{ __('site.song_part.songs') }}</a><span aria-hidden="true">/</span>@if ($songPart['home'] !== null)<a href="{{ $songPart['home']['path'] }}">{{ $songPart['home']['name'] }}</a><span aria-hidden="true">/</span>@endif<a href="{{ $s['pageUrl'] }}" translate="no">{{ $s['title'] }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $p['name'] }}</span></nav>
-                    <h1 id="page-h">{{ $heading }}</h1>
-                    <p class="s-lead">{{ __($melody ? 'site.song_part.lead_melody' : 'site.song_part.lead', $fill) }}</p>
+                    <h1 id="page-h" @class(['sg-long' => mb_strlen($heading) > 30])>{{ \App\Support\Site\Title::red($heading, str_contains($heading, ': ') ? \Illuminate\Support\Str::afterLast($heading, ': ') : null, row: true) }}</h1>
+                    <p class="s-lede">{{ __($melody ? 'site.song_part.lead_melody' : 'site.song_part.lead', $fill) }}</p>
                     {{-- Welcome back (part_welcome_back): hidden until js/public/part-back.js finds this device opened this part
                          on an earlier day; then one quiet line, in the part note's place and look, into the app at this part. --}}
                     @if (\App\Support\Pages\SongParts::welcomeBack() && $s['free'])
-                        <p class="s-spart-note" data-part-back hidden><a href="{{ $songPart['backUrl'] }}" class="s-lk" data-part-back-go>{{ __('site.song_part.back', ['song' => $s['title'], 'part' => mb_strtolower($p['name'])]) }}</a></p>
+                        <p class="pt-back" data-part-back hidden><a href="{{ $songPart['backUrl'] }}" class="pp-lk" data-part-back-go>{{ __('site.song_part.back', ['song' => $s['title'], 'part' => mb_strtolower($p['name'])]) }}</a></p>
                     @endif
                     {{-- Its versions, where the UK sings it another way (site._song-versions), above the part's own facts. --}}
                     @include('site._song-versions', ['versions' => $songPart['versions'] ?? [], 'song' => $s['pageSlug']])
-                    @if (\Illuminate\Support\Facades\Lang::has('song_parts.'.$s['slug'].'.'.$p['key']))
-                        <p class="s-spart-note">{{ __('song_parts.'.$s['slug'].'.'.$p['key']) }}</p>
-                    @endif
-                    <dl class="s-spart-facts">
-                        <div><dt>{{ __('site.song_part.range') }}</dt><dd translate="no">{{ __('site.song_part.range_value', $fill) }}</dd></div>
-                        <div><dt>{{ __('site.song_part.key') }}</dt><dd translate="no">{{ \App\Support\Languages\NoteNames::name($s['key']) }}</dd></div>
-                        <div><dt>{{ __('site.song_part.voice') }}</dt><dd>
-                            @if ($songPart['guide']['realVoice'])
-                                @if ($songPart['guide']['credit'] !== null && $songPart['guide']['creditHandle'] !== null)
-                                    <a href="{{ '/@'.$songPart['guide']['creditHandle'] }}" class="s-lk">{{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}</a>
-                                @elseif ($songPart['guide']['credit'] !== null)
-                                    {{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}
-                                @else
-                                    {{ __('site.song_part.sung_by_anon') }}
-                                @endif
-                            @elseif (($songPart['guide']['source'] ?? null) === 'ai')
-                                @include('site._ai-voice', ['basedOn' => $songPart['guide']['aiBasedOn'] ?? null, 'wanted' => null]) <a href="/about/ai-voices" class="s-lk">{{ __('pages.song.ai.about') }}</a>
-                            @else
-                                {{ __('site.song_part.synth') }}
-                            @endif
-                        </dd></div>
-                    </dl>
                     {{-- The song's chords for guitar and ukulele (App\Support\Pages\ChordPages), while chord_pages is on, English pages only. --}}
                     @if (($songPart['chordsUrl'] ?? null) !== null)
-                        <p class="s-chords-link"><a href="{{ $songPart['chordsUrl'] }}" class="s-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
+                        <p class="s-chords-link"><a href="{{ $songPart['chordsUrl'] }}" class="pp-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
                     @endif
                 </div>
-                <div class="s-spart-side">
+                <div class="pt-side">
                     {{-- Be the voice as a card above Switch part (Hillel, 2026-11-29: "'be the voice' should be hghlighted in teh
                          top right", his mockup shots-review/be-the-voice/hillel-mockup.png): the ask with a round arrow to it,
                          the note, then who it's for and how guide voices work. Only while no real singer guides the part,
-                         behind lend_voice. Its dot is the part's own colour. --}}
+                         behind lend_voice. --}}
                     @php($ai = ($songPart['guide']['source'] ?? null) === 'ai')
                     @if (! $songPart['guide']['realVoice'] && \App\Support\Pages\SongParts::lendVoice())
-                        <aside class="s-spart-bv s-v{{ (int) collect($songPart['parts'])->search(fn (array $other): bool => $other['current']) + 1 }}" aria-labelledby="bv-h">
-                            <h2 id="bv-h" class="s-spart-bv-h"><a href="{{ $songPart['startUrl'] }}" class="s-spart-bv-go" data-be-voice="{{ $p['key'] }}"><span>{{ $ai ? __('pages.song.ai.wanted') : __('pages.song.be_voice', ['part' => mb_strtolower($p['name'])]) }}</span><span class="s-spart-bv-arrow" aria-hidden="true"><x-site.icon name="arrow" size="18" /></span></a></h2>
-                            <p class="s-spart-bv-why">{{ __($ai ? 'pages.song.ai.why' : 'pages.song.be_voice_why') }}</p>
-                            <p class="s-spart-bv-foot"><span>{{ __('pages.song.be_voice_age') }}</span> <a href="/features/real-voices" class="s-lk">{{ __('pages.landing.guide.more') }}</a></p>
+                        <aside class="pp-sheet pp-sheet-lilac pt-voice s-v{{ (int) collect($songPart['parts'])->search(fn (array $other): bool => $other['current']) + 1 }}" aria-labelledby="bv-h">
+                            <h2 id="bv-h"><a href="{{ $songPart['startUrl'] }}" data-be-voice="{{ $p['key'] }}"><span class="pp-t">{{ $ai ? __('pages.song.ai.wanted') : __('pages.song.be_voice', ['part' => mb_strtolower($p['name'])]) }}</span><span class="pt-voice-go" aria-hidden="true"><x-site.icon name="arrow" size="18" /></span></a></h2>
+                            <p>{{ __($ai ? 'pages.song.ai.why' : 'pages.song.be_voice_why') }}</p>
+                            <p class="pt-voice-foot"><span>{{ __('pages.song.be_voice_age') }}</span> <a href="/features/real-voices" class="pp-lk">{{ __('pages.landing.guide.more') }}</a></p>
                         </aside>
                     @endif
-                    <h2 id="switch-h" class="s-kick s-spart-switch">{{ __('site.song_part.switch') }}</h2>
-                    <ul class="s-spart-chips" aria-labelledby="switch-h">
-                        @foreach ($songPart['parts'] as $other)
-                            <li>
-                                @if ($other['current'])
-                                    <span class="s-spart-chip s-v{{ $loop->iteration }}" aria-current="page"><b>{{ $other['name'] }}</b><span translate="no">{{ __('site.song_part.other_range', ['low' => \App\Support\Languages\NoteNames::name($other['lowName']), 'high' => \App\Support\Languages\NoteNames::name($other['highName'])]) }}</span>@if ($other['melody'])<span class="s-spart-tag">{{ __('site.song_part.melody_tag') }}</span>@endif</span>
+                    <div class="pp-sheet pt-switch">
+                        <h2 id="switch-h" class="pp-eb">{{ __('site.song_part.switch') }}</h2>
+                        <ul class="pt-tiles" aria-labelledby="switch-h">
+                            @foreach ($songPart['parts'] as $other)
+                                @php($range = __('site.song_part.other_range', ['low' => \App\Support\Languages\NoteNames::name($other['lowName']), 'high' => \App\Support\Languages\NoteNames::name($other['highName'])]))
+                                <li>
+                                    @if ($other['current'])
+                                        <span class="pt-tile s-v{{ ($loop->iteration - 1) % 4 + 1 }}" aria-current="page"><b class="pp-t">{{ $other['name'] }}</b>@if ($other['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif <span class="pt-range"><span translate="no">{{ $range }}</span> · {{ __('site.song_part.yours') }}</span></span>
+                                    @else
+                                        <a href="{{ $other['url'] }}" class="pt-tile s-v{{ ($loop->iteration - 1) % 4 + 1 }}"><b class="pp-t">{{ $other['name'] }}</b>@if ($other['melody']) <span class="sb-tune">{{ __('site.song_part.melody_tag') }}</span>@endif <span class="pt-range" translate="no">{{ $range }}</span></a>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if (\Illuminate\Support\Facades\Lang::has('song_parts.'.$s['slug'].'.'.$p['key']))
+                            <p class="pt-note">{{ __('song_parts.'.$s['slug'].'.'.$p['key']) }}</p>
+                        @endif
+                        <dl class="pt-facts">
+                            <div><dt>{{ __('site.song_part.range') }}</dt><dd translate="no">{{ __('site.song_part.range_value', $fill) }}</dd></div>
+                            <div><dt>{{ __('site.song_part.key') }}</dt><dd translate="no">{{ \App\Support\Languages\NoteNames::name($s['key']) }}</dd></div>
+                            <div><dt>{{ __('site.song_part.voice') }}</dt><dd>
+                                @if ($songPart['guide']['realVoice'])
+                                    @if ($songPart['guide']['credit'] !== null && $songPart['guide']['creditHandle'] !== null)
+                                        <a href="{{ '/@'.$songPart['guide']['creditHandle'] }}" class="pp-lk">{{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}</a>
+                                    @elseif ($songPart['guide']['credit'] !== null)
+                                        {{ __('site.song_part.sung_by', ['name' => $songPart['guide']['credit']]) }}
+                                    @else
+                                        {{ __('site.song_part.sung_by_anon') }}
+                                    @endif
+                                @elseif (($songPart['guide']['source'] ?? null) === 'ai')
+                                    @include('site._ai-voice', ['basedOn' => $songPart['guide']['aiBasedOn'] ?? null, 'wanted' => null]) <a href="/about/ai-voices" class="pp-lk">{{ __('pages.song.ai.about') }}</a>
                                 @else
-                                    <a href="{{ $other['url'] }}" class="s-spart-chip s-v{{ $loop->iteration }}"><b>{{ $other['name'] }}</b><span translate="no">{{ __('site.song_part.other_range', ['low' => \App\Support\Languages\NoteNames::name($other['lowName']), 'high' => \App\Support\Languages\NoteNames::name($other['highName'])]) }}</span>@if ($other['melody'])<span class="s-spart-tag">{{ __('site.song_part.melody_tag') }}</span>@endif</a>
+                                    {{ __('site.song_part.synth') }}
                                 @endif
-                            </li>
-                        @endforeach
-                    </ul>
+                            </dd></div>
+                        </dl>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <div class="s-spart-panel">
+        <div class="s-wrap pt-panel-wrap">
+            <div class="pp-sheet pp-sheet-white pt-panel">
                 @if ($s['free'])
                     <div class="s-spart-player" data-part-player></div>
                     <script type="application/json" data-part-player-data>@json(\App\Support\Pages\SongPartPage::player($songPart))</script>
@@ -121,59 +127,62 @@
                          earlier day and within the app's one-ask rules (js/public/part-plus.js), the play-through line takes the
                          offer's place, with Not now inline: never a second row saying it again. --}}
                     @if (\App\Support\Pages\SongParts::plusLine())
-                        <div class="s-spart-take" data-pp-take>
-                            <a href="{{ $songPart['startUrl'] }}&amp;take=louder" class="btn-secondary s-spart-take-go" data-pp-take-go><x-site.icon name="headphones" size="18" /> {{ __('site.song_part.take') }}</a>
-                            <p class="s-spart-take-offer" data-pp-take-offer>{{ __('site.song_part.take_offer') }}</p>
-                            <p class="s-spart-take-offer s-spart-plus" role="status" data-pp-plus hidden>{{ __('site.song_part.plus_line', ['part' => mb_strtolower($p['name']), 'song' => $s['title']]) }} <button type="button" class="s-spart-plus-not" data-pp-plus-not>{{ __('site.song_part.plus_not') }}</button></p>
+                        <div class="pt-take" data-pp-take>
+                            <a href="{{ $songPart['startUrl'] }}&amp;take=louder" class="btn-secondary pt-take-go" data-pp-take-go><x-site.icon name="headphones" size="18" /> {{ __('site.song_part.take') }}</a>
+                            <p class="pt-take-offer" data-pp-take-offer>{{ __('site.song_part.take_offer') }}</p>
+                            <p class="pt-take-offer pt-plus" role="status" data-pp-plus hidden>{{ __('site.song_part.plus_line', ['part' => mb_strtolower($p['name']), 'song' => $s['title']]) }} <button type="button" class="pt-plus-not" data-pp-plus-not>{{ __('site.song_part.plus_not') }}</button></p>
                         </div>
                     @endif
                 @endif
                 {{-- One primary: Learn this part, the page's step into the app (Hillel's pick, 2026-12-13: "a clearer primary step");
                      the player's Play is the player's own control. --}}
-                <div class="s-spart-foot">
+                <div class="pt-foot">
                     <p>{{ __($s['free'] ? 'site.song_part.foot' : (($songPart['withheld'] ?? false) ? 'site.song_part.withheld_note' : 'site.song_part.plus_note')) }}</p>
                     {{-- The primary and Share as one row, so the foot never gains one (game mode stacks the foot's items), and what
                          Learn this part costs right under it, never pushed to the row's far end on a wide screen. --}}
-                    <div class="s-spart-go">
-                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0;max-width:100%">
-                        <a href="{{ $songPart['startUrl'] }}" class="btn-primary" style="flex:1 1 auto" data-part-start>{{ __('site.song_part.start') }} <x-site.icon name="arrow" size="18" /></a>
-                        @include('site._share', ['surface' => 'page-part', 'url' => $songPart['canonical'], 'title' => $s['title'], 'text' => __('site.share.text_part', ['part' => mb_strtolower($p['name']), 'song' => $s['title']])])
+                    <div class="pt-go">
+                    <div class="pt-go-row">
+                        <a href="{{ $songPart['startUrl'] }}" class="btn-primary btn-lg" data-part-start>{{ __('site.song_part.start') }} <x-site.icon name="arrow" size="18" /></a>
+                        @include('site._share', ['surface' => 'page-part', 'url' => $songPart['canonical'], 'title' => $s['title'], 'lg' => true, 'text' => __('site.share.text_part', ['part' => mb_strtolower($p['name']), 'song' => $s['title']])])
                     </div>
                     {{-- What it costs, said before the tap (the whole-app UX review, item 15): outside the songs a guest sings
                          whole (config templates.free), the app asks for a free account after the first line. --}}
                     @unless (in_array($s['slug'], (array) config('templates.free'), true))
-                        <p class="s-spart-cost" data-part-cost>{{ __('site.song_part.start_cost') }}</p>
+                        <p class="pt-cost" data-part-cost>{{ __('site.song_part.start_cost') }}</p>
                     @endunless
                     </div>
                 </div>
             </div>
-@if (($songPart['fly'] ?? null) !== null)
+        </div>
+        @if (($songPart['fly'] ?? null) !== null)
             @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('part')])
-@endif
-        </section>
+        @endif
 
         {{-- How to learn it: the player's three ways as three numbered steps, in columns from 900 px. --}}
-        <section class="s-wrap s-sec2 s-spart-how" aria-labelledby="how-h">
-            <h2 id="how-h">{{ __('site.song_part.how', $fill) }}</h2>
-            <ol class="s-spart-steps">
+        <section class="s-wrap pt-how" aria-labelledby="how-h">
+            @php($how = __('site.song_part.how', $fill))
+            <h2 id="how-h" class="pp-t">{{ \App\Support\Site\Title::red($how, str_contains($how, 'the '.$fill['part']) ? \Illuminate\Support\Str::after($how, \Illuminate\Support\Str::before($how, 'the '.$fill['part'])) : \Illuminate\Support\Str::after($how, \Illuminate\Support\Str::before($how, $fill['part']))) }}</h2>
+            <div class="pp-sheet pp-cells pt-steps"><ol>
                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.song_part.steps') as $step)
-                    <li><span class="s-spart-step-k">{{ __('site.song_part.step', ['n' => sprintf('%02d', $loop->iteration), 'name' => __('site.song_part.player.'.['hear', 'withOthers', 'sing'][$loop->index])]) }}</span><p>{{ $step }}</p></li>
+                    <li><p class="pt-step pp-t"><span aria-hidden="true">{{ $loop->iteration }}</span> {{ __('site.song_part.player.'.['hear', 'withOthers', 'sing'][$loop->index]) }}</p><p>{{ $step }}</p></li>
                 @endforeach
-            </ol>
+            </ol></div>
+            <div class="sg-ways">
             {{-- Directors find their singers' parts here (the carol season's part searches, 2026-11-28): one plain line to
                  their page, on every part page but a round's. Its tag is the song pages' own (config counts.sources). --}}
             @unless ($songPart['round'])
-                <p class="s-carols-link s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
+                <p class="s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="pp-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
                 {{-- Director path fix 4: under it, one quiet line to the set picker (set_links on); the renderer gives it the page's language. --}}
                 @if (\App\Support\Pages\SongParts::setLinks())
-                    <p class="s-spart-set-way"><a href="{{ \App\Support\Languages\SiteLanguages::path(app()->getLocale(), '/set') }}?song={{ $s['slug'] }}&amp;ref=part-page-set" class="s-lk" data-part-set>{{ __('site.song_part.set_way') }}</a></p>
+                    <p><a href="{{ \App\Support\Languages\SiteLanguages::path(app()->getLocale(), '/set') }}?song={{ $s['slug'] }}&amp;ref=part-page-set" class="pp-lk" data-part-set>{{ __('site.song_part.set_way') }}</a></p>
                 @endif
             @endunless
+            </div>
         </section>
 
         {{-- About the song, two columns from 900 px: its name and credits at left, its story and the ways on at right. --}}
         @if (($s['about'] ?? null) !== null || $s['description'] !== '')
-            @include('site._song-about', ['heading' => __('site.song_part.about', $fill), 'credits' => $s['credits'], 'text' => $s['about'] ?? $s['description'], 'songPage' => [$s['pageUrl'], __('site.song_part.song_page', $fill)], 'home' => $songPart['home']])
+            @include('site._song-about', ['heading' => __('site.song_part.about', $fill), 'credits' => $s['credits'], 'text' => $s['about'] ?? $s['description'], 'songPage' => [$s['pageUrl'], __('site.song_part.song_page', $fill)], 'home' => $songPart['home'], 'red' => $s['title']])
         @endif
 
         @include('site.tools._about', ['tie' => __('site.song_part.tie'), 'tryLink' => __('site.song_part.try_link'), 'try' => $songPart['startUrl'], 'links' => ['app' => \App\Support\Http\Hosts::app('/')]])

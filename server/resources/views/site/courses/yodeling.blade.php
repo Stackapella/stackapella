@@ -15,8 +15,9 @@
 @php($tryUrl = $open ? $courseStart : $links['start'])
 @php($tryLabel = $open ? __('pages.site.course_try') : __('pages.site.course_start'))
 @php($yo = \App\Support\Pages\YodelingPage::class)
-<main class="cp cp-yodel cp-yo3" data-yo>
-    <section class="cp-yo3-hero" aria-labelledby="page-h">
+<main class="pc cp cp-yodel cp-yo3" data-yo>
+    <section class="cp-yo3-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-yo3-hero-grid">
             <div class="cp-yo3-hero-copy">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
@@ -53,19 +54,12 @@
                 </div>
             @endif
         </div>
+    </section>
 
-        <div class="s-wrap cp-yo3-outcomes-wrap">
-            <h2 class="cp-yo3-kick">{{ $page['titles']['outcomes'] }}</h2>
-            <ol class="cp-yo3-outcomes">
-                @foreach ((array) $page['outcomes'] as $outcome)
-                    <li>{{ $outcome }}</li>
-                @endforeach
-            </ol>
-        </div>
-
+    <section aria-labelledby="outcomes-h">
         {{-- The panorama: head voice's line above the treeline, chest voice's on the valley floor, the call jumping
              between them and the valley's two answers, smaller and further off. Drawn as it sounds when Call is pressed. --}}
-        <figure class="cp-yo3-pano" data-yo-valley>
+        <div class="s-wrap cp-yo3-lift"><figure class="cp-yo3-pano pp-sheet pp-sheet-white" data-yo-valley>
             <svg viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 320 V215 L170 160 L330 195 L520 95 L690 175 L860 62 L1040 150 L1210 104 L1440 172 V320 Z" class="cp-yo3-far" />
                 <path d="M496 103 L520 95 L540 104 L528 108 L520 104 L508 110 Z M836 70 L860 62 L884 72 L870 77 L860 72 L848 78 Z" class="cp-yo3-snow" />
@@ -85,13 +79,22 @@
             <span class="cp-yo3-pano-note cp-yo3-pano-call" aria-hidden="true">{{ $love['pano']['call'] }}</span>
             <span class="cp-yo3-pano-note cp-yo3-pano-echo" aria-hidden="true">{{ $love['pano']['echo'] }}</span>
             <figcaption class="sr-only">{{ $love['art_note'] }}</figcaption>
-        </figure>
+        </figure></div>
+
+        <div class="s-wrap cp-yo3-outcomes-wrap">
+            <h2 id="outcomes-h" class="cp-yo3-kick">{{ $page['titles']['outcomes'] }}</h2>
+            <ol class="cp-yo3-outcomes">
+                @foreach ((array) $page['outcomes'] as $outcome)
+                    <li>{{ $outcome }}</li>
+                @endforeach
+            </ol>
+        </div>
     </section>
 
     <section class="cp-yo3-sky" aria-labelledby="throat-h">
         <div class="s-wrap cp-yo3-sec">
             @include('site.courses._yodeling-mark', ['kick' => $love['throat']['kick'], 'at' => 'throat', 'tone' => 'head'])
-            <h2 id="throat-h" class="cp-yo3-h2 cp-yo3-h2-head">{{ $love['throat']['title'] }}</h2>
+            <h2 id="throat-h" class="cp-yo3-h2 cp-yo3-h2-head pp-t">{{ $love['throat']['title'] }}</h2>
             <div class="cp-yo3-cols">
                 <p class="cp-yo3-lede">{{ $love['throat']['lead'] }}@include('site.courses._cites', ['keys' => ['jasa']])</p>
                 <p class="cp-yo3-body">{{ $love['throat']['break'] }}@include('site.courses._cites', ['keys' => ['ncvs', 'jasa']])</p>
@@ -138,7 +141,7 @@
     <section class="cp-yo3-warm" aria-labelledby="story-h">
         <div class="s-wrap cp-yo3-sec">
             @include('site.courses._yodeling-mark', ['kick' => $love['story']['kick'], 'at' => 'story'])
-            <h2 id="story-h" class="cp-yo3-h2">{{ $love['story']['title'] }}</h2>
+            <h2 id="story-h" class="cp-yo3-h2 pp-t">{{ $love['story']['title'] }}</h2>
             <p class="cp-yo3-lede">{{ $love['story']['lead'] }}@include('site.courses._cites', ['keys' => ['innsbruck', 'myswitzerland']])</p>
             <ol class="cp-yo3-story">
                 @foreach ((array) $love['story']['beats'] as [$year, $text, $cites])
@@ -158,7 +161,7 @@
 
     <section class="cp-yo3-sky" aria-labelledby="world-h">
         <div class="s-wrap cp-yo3-sec">
-            <h2 id="world-h" class="cp-yo3-h2 cp-yo3-h2-head">{{ $love['world']['kick'] }}</h2>
+            <h2 id="world-h" class="cp-yo3-h2 cp-yo3-h2-head pp-t">{{ $love['world']['kick'] }}</h2>
             <ul class="cp-yo3-world">
                 @foreach ((array) $love['world']['lines'] as [$where, $text, $cites])
                     <li><p class="cp-yo3-where">{{ $where }}</p><p>{{ $text }}@include('site.courses._cites', ['keys' => $cites])</p></li>
@@ -170,7 +173,7 @@
     <section class="cp-yo3-warm" aria-labelledby="horn-h">
         <div class="s-wrap cp-yo3-sec">
             @include('site.courses._yodeling-mark', ['kick' => $love['horn']['kick'], 'at' => 'horn'])
-            <h2 id="horn-h" class="cp-yo3-h2">{{ $love['horn']['title'] }}</h2>
+            <h2 id="horn-h" class="cp-yo3-h2 pp-t">{{ $love['horn']['title'] }}</h2>
             <p class="cp-yo3-lede">{{ $love['horn']['lead'] }}@include('site.courses._cites', ['keys' => ['myswitzerland']])</p>
             <div class="cp-yo3-horn-row">
                 <figure class="cp-yo3-horn" data-yo-horn>
@@ -213,7 +216,7 @@
         <section class="cp-yo3-warm" id="trail" aria-labelledby="units-h">
             <div class="s-wrap cp-yo3-sec">
                 @include('site.courses._yodeling-mark', ['kick' => $love['trail']['kick'], 'at' => 'trail'])
-                <h2 id="units-h" class="cp-yo3-h2">{{ $page['titles']['units'] }}</h2>
+                <h2 id="units-h" class="cp-yo3-h2 pp-t">{{ $page['titles']['units'] }}</h2>
                 <ol class="cp-yo3-trail">
                     @foreach ($outline['units'] as $unit)
                         @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
@@ -226,7 +229,7 @@
                                     <span class="cp-yo3-tip" role="img" aria-label="{{ $love['sign']['mountain'] }}" title="{{ $love['sign']['mountain'] }}"></span>
                                 @endif
                             </p>
-                            <div class="cp-yo3-unit">
+                            <div class="cp-yo3-unit pp-sheet pp-sheet-white">
                                 <h3>{{ $unit['title'] }}</h3>
                                 @isset($page['units_say'][$loop->index])
                                     <p class="cp-yo3-small">{{ $page['units_say'][$loop->index] }}</p>
@@ -249,7 +252,7 @@
             <div class="cp-yo3-flip">
                 <div>
                     @include('site.courses._yodeling-mark', ['kick' => $love['flip']['kick'], 'at' => 'flip', 'tone' => 'head'])
-                    <h2 id="try-h" class="cp-yo3-h2 cp-yo3-h2-head">{{ $page['titles']['try'] }}</h2>
+                    <h2 id="try-h" class="cp-yo3-h2 cp-yo3-h2-head pp-t">{{ $page['titles']['try'] }}</h2>
                     <p class="cp-yo3-small">{{ $page['try']['lead'] }}</p>
                     <ol class="cp-yo3-steps">
                         @foreach ((array) $page['try']['steps'] as $step)
@@ -274,10 +277,11 @@
         </div>
     </section>
 
-    <section class="cp-yo3-night" aria-labelledby="inside-h">
+    <section class="cp-yo3-night pp-night pc-night" aria-labelledby="inside-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-yo3-sec cp-yo3-app">
             <div>
-                <h2 id="inside-h" class="cp-yo3-h2">{{ $page['titles']['inside'] }}</h2>
+                <h2 id="inside-h" class="cp-yo3-h2 pp-t">{{ $page['titles']['inside'] }}</h2>
                 <p class="cp-yo3-lede">{{ $page['measures'] }}</p>
                 <p class="cp-yo3-body"><x-site.say :text="$page['scoring']" /></p>
                 <p class="cp-yo3-meter" aria-hidden="true">@foreach (range(1, 8) as $flip)<span @class(['cp-yo3-meter-on' => $flip <= 6])></span>@endforeach</p>
@@ -301,31 +305,13 @@
             <div class="cp-yo3-fine">
                 <div>
                     <p class="cp-yo3-kick">{{ $love['fine'] }}</p>
-                    <h2 id="faq-h" class="cp-yo3-h2">{{ $page['titles']['faq'] }}</h2>
+                    <h2 id="faq-h" class="cp-yo3-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
                 </div>
                 @include('site.courses._faq')
             </div>
         </div>
     </section>
 
-    <section class="cp-yo3-night cp-yo3-summit" aria-labelledby="join-h">
-        <svg class="cp-yo3-summit-range" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H1440 V18 L1300 40 L1150 22 L980 58 L860 30 L720 4 L560 46 L390 30 L260 52 L120 34 L0 60 Z" /></svg>
-        <div class="s-wrap cp-yo3-summit-in">
-            {{-- The summit cross, as the Säntis's top has one. --}}
-            <svg class="cp-yo3-cross" viewBox="0 0 40 64" aria-hidden="true"><path d="M17 0 H23 V16 H38 V22 H23 V64 H17 V22 H2 V16 H17 Z" /></svg>
-            @include('site.courses._yodeling-mark', ['kick' => $love['summit']['kick'], 'at' => 'summit'])
-            <h2 id="join-h" class="cp-yo3-h2">{{ $page['titles']['join'] }}</h2>
-            <p class="cp-yo3-echo" aria-hidden="true"><span>{{ $love['summit']['echo'] }}</span><span>{{ $love['summit']['echo'] }}</span></p>
-            <p class="cp-yo3-lede">{{ $open ? $love['summit']['line'] : __('pages.site.course_soon') }}</p>
-            <p class="cp-yo3-ctas cp-yo3-center">
-                <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
-                <button type="button" class="cp-yo3-play" data-yo-call data-play="{{ $love['call'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-yo3-play-icon" aria-hidden="true"></span><span data-yo-label>{{ $love['call'] }}</span></button>
-            </p>
-            @if ($open)
-                <p class="cp-yo3-quiet">{{ __('pages.site.course_join_note') }}</p>
-            @endif
-        </div>
-    </section>
 
     <section class="cp-yo3-paper cp-yo3-end" aria-labelledby="also-h">
         <div class="s-wrap">
@@ -342,4 +328,29 @@
         </div>
     </section>
     <script type="module" src="/js/public/yodeling.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="cp-yo3-night cp-yo3-summit s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+        <svg class="cp-yo3-summit-range" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H1440 V18 L1300 40 L1150 22 L980 58 L860 30 L720 4 L560 46 L390 30 L260 52 L120 34 L0 60 Z" /></svg>
+        <div class="s-wrap cp-yo3-summit-in">
+            {{-- The summit cross, as the Säntis's top has one. --}}
+            <svg class="cp-yo3-cross" viewBox="0 0 40 64" aria-hidden="true"><path d="M17 0 H23 V16 H38 V22 H23 V64 H17 V22 H2 V16 H17 Z" /></svg>
+            @include('site.courses._yodeling-mark', ['kick' => $love['summit']['kick'], 'at' => 'summit'])
+            <h2 id="join-h" class="cp-yo3-h2 pp-t">{{ $page['titles']['join'] }}</h2>
+            <p class="cp-yo3-echo" aria-hidden="true"><span>{{ $love['summit']['echo'] }}</span><span>{{ $love['summit']['echo'] }}</span></p>
+            <p class="cp-yo3-lede">{{ $open ? $love['summit']['line'] : __('pages.site.course_soon') }}</p>
+            <p class="cp-yo3-ctas cp-yo3-center">
+                <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
+                <button type="button" class="cp-yo3-play" data-yo-call data-play="{{ $love['call'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-yo3-play-icon" aria-hidden="true"></span><span data-yo-label>{{ $love['call'] }}</span></button>
+            </p>
+            @if ($open)
+                <p class="cp-yo3-quiet">{{ __('pages.site.course_join_note') }}</p>
+            @endif
+        </div>
+    </section>
 </main>

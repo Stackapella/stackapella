@@ -32,7 +32,7 @@ final class PlusCoursesTest extends TestCase
     public function test_the_band_says_every_course_is_free_and_leads_to_them_all(): void
     {
         $section = $this->section();
-        $this->assertStringContainsString(e(__('pages.pricing.courses_title')), $section);
+        $this->assertStringContainsString(e(__('pages.pricing.courses_title')), strip_tags($section)); // its last word is red
         $this->assertStringContainsString('href="/courses"', $section);
         // Free courses, without a Coming soon: /courses says which are still to come.
         $this->assertStringNotContainsString(__('pages.nav.coming_soon'), $section);

@@ -31,7 +31,7 @@ LESSONS = {
     "ol-4-letters": "a Ukrainian New Year song",
     "ol-4-figure": "Four notes, round and round",
     "ol-4-swallow": "a little swallow has flown in",
-    "ol-4-challenge": "sixteen lessons ago",
+    "ol-4-challenge": "Your first Japanese line, from lesson 1, and now",
 }
 
 

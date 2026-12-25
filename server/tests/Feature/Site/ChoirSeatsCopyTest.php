@@ -68,7 +68,9 @@ final class ChoirSeatsCopyTest extends TestCase
         app(Flags::class)->set('plus_teams', 'on', null, 'test');
         app(Flags::class)->set('choir_seats', 'on', null, 'test');
         $this->get('/pricing')->assertOk()->assertSee($pointer)->assertSee('one trial per director')->assertDontSee('next rehearsal');
-        $this->get('/')->assertOk()->assertSee($pointer);
+        // The home asks the pointer's question in bold and links its answer, so it's read as one line of words.
+        $home = (string) preg_replace('/\s+/', ' ', strip_tags((string) $this->get('/')->assertOk()->getContent()));
+        $this->assertStringContainsString($pointer, $home);
         $this->get('/for/organizations')->assertOk()->assertSee('One plan for the whole organization')->assertSee('/contact?topic=plans', false)->assertDontSee('A free year for every member');
         $this->get('/for')->assertOk()->assertSee('one plan for every choir and class, by invoice')->assertDontSee('a free year of Plus for every member');
         $this->get('/for/music-teachers')->assertOk()->assertSee('a free code for 5 students lets you try it.')->assertSee('contact us for a class license (about $99 a class a year, by purchase order)')->assertDontSee('a class licence covers up to 60 students for a year')->assertSee('Ask about a class license')->assertSee('can have one plan for every choir and class, by invoice.')->assertDontSee('a free year for every member')->assertSee('/contact?topic=plans', false);

@@ -42,7 +42,7 @@ final class ArrowEndTest extends TestCase
             $head = substr($words, 0, -strlen($last));
 
             $this->assertStringContainsString(
-                'ref=for-choirs-collection" class="s-lk"><span>'.e($head).' <span class="s-nw">'.e(ltrim($last)).'<svg ',
+                'ref=for-choirs-collection" class="pp-lk"><span>'.e($head).' <span class="s-nw">'.e(ltrim($last)).' <svg ',
                 $html,
                 $path,
             );

@@ -32,8 +32,8 @@ final class CloseBandTest extends TestCase
         $paths = ['songs' => '/songs', 'courses' => '/courses', 'tools' => '/tools', 'pricing' => '/pricing'];
         foreach ($paths as $page => $path) {
             $html = (string) $this->get($path)->assertOk()->getContent();
-            $this->assertSame(1, substr_count($html, 'class="s-ink s-close"'), "{$path}: one closing band");
-            $band = substr($html, (int) strpos($html, 'class="s-ink s-close"'));
+            $this->assertSame(1, substr_count($html, 'class="s-ink s-close pp-close"'), "{$path}: one closing band");
+            $band = substr($html, (int) strpos($html, 'class="s-ink s-close pp-close"'));
             $band = substr($band, 0, (int) strpos($band, '</section>'));
             $this->assertStringContainsString('/learn/1-comfortable', $band, "{$path}: Start singing goes to lesson 1");
             $this->assertStringContainsString(e(__('pages.site.close.'.$page.'.em')), $band, "{$path}: its own line");

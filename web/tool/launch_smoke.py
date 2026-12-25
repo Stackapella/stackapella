@@ -6,8 +6,8 @@ sign-ups and no writes. Each check prints PASS or FAIL; any FAIL exits 1.
     python3 web/tool/launch_smoke.py --now           # today: the site still on the beta host, coming soon
     python3 web/tool/launch_smoke.py --public stackapella.com --app app.stackapella.com --old beta.stackapella.com --www www.stackapella.com --share <id>
 
-After the switch: signed out, the landing renders in both skins with no console errors and its Start
-reaches lesson 1 on the app with no early-access gate; /pricing, /how-it-works, /help and /courses
+After the switch: signed out, the landing renders with no console errors, in the one look for a new visitor
+and for one with the old game look saved, and its Start reaches lesson 1 on the app with no early-access gate; /pricing, /how-it-works, /help and /courses
 render; a long song page's first story picture answers as an image at its src, and the page has no
 console errors scrolled to its end; www and the old public host 301 to the public site with the same path (and /h/<id> with
 --share); the old host's ?app is the moving page (a fresh device goes on to the app); robots.txt allows search on the public site and
@@ -115,32 +115,35 @@ def page(chrome, url, what, wait="document.querySelector('h1')", scroll=False):
         return False
 
 
-def choose_skin(chrome, public, skin):
-    """The skin kept for `public`, set on its own origin: robots.txt loaded there first, waited for (a cold
-    start just after a deploy can take seconds), and tried once more if the storage isn't ready yet."""
+def keep_appearance(chrome, public, kept):
+    """What a browser has saved of the look on `public` (None: nothing, a new visitor), set on its own origin: robots.txt
+    loaded there first, waited for (a cold start just after a deploy can take seconds), and tried once more if the storage
+    isn't ready yet."""
     origin = json.dumps(f"https://{public}")
+    change = "removeItem('stackapella.appearance')" if kept is None else f"setItem('stackapella.appearance', {json.dumps(json.dumps(kept))})"
     for attempt in (1, 2):
         try:
             chrome.goto(f"https://{public}/robots.txt", wait=f"location.origin === {origin} && document.readyState === 'complete'", timeout=60)
-            chrome.evaluate(f"localStorage.setItem('stackapella.appearance', JSON.stringify({{ skin: {json.dumps(skin)}, at: Date.now() }}))")
+            chrome.evaluate(f"localStorage.{change}")
             return
         except (RuntimeError, TimeoutError) as error:
             if attempt == 2:
                 raise
-            print(f"   (the {skin} skin couldn't be kept yet, trying again: {str(error)[:80]})")
+            print(f"   (the saved look couldn't be set yet, trying again: {str(error)[:80]})")
             time.sleep(2)
 
 
 def landing(chrome, public, app, now):
-    for skin in ("game", "serious"):
-        choose_skin(chrome, public, skin)
+    # There is one look since 2026-12-24 (theme-boot.js): the calm one, whatever a browser saved before.
+    for who, kept in (("a new visitor", None), ("a visitor with the old game look saved", {"skin": "game", "at": int(time.time() * 1000)})):
+        keep_appearance(chrome, public, kept)
         # Until the page is complete: funnel.js, a module that runs after the HTML, writes from=start into
         # every Start. Read sooner (an h1 alone), the first check after a deploy raced it and lost.
-        if not page(chrome, f"https://{public}/", f"the landing on {public} renders in the {skin} skin with no console errors",
+        if not page(chrome, f"https://{public}/", f"the landing on {public} renders for {who} with no console errors",
                     wait="document.querySelector('h1') && document.readyState === 'complete'"):
             continue
         shown = chrome.evaluate("document.documentElement.dataset.skin")
-        say(shown == skin, f"the landing shows the {skin} skin", f"data-skin {shown}")
+        say(shown == "serious", f"the landing shows {who} the one look", f"data-skin {shown}")
     start = chrome.evaluate(f"[...document.querySelectorAll('a[href]')].map((a) => a.href).find((h) => h.startsWith('https://{app}/learn')) ?? null")
     if now:
         say(start is None, "today: no Start to lesson 1 yet (coming soon)", f"found {start}")

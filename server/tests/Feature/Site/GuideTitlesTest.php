@@ -7,6 +7,7 @@ namespace Tests\Feature\Site;
 use App\Http\Controllers\Public\DocumentPagesController;
 use App\Support\Flags;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\Headings;
 use Tests\TestCase;
 
 /**
@@ -39,7 +40,7 @@ final class GuideTitlesTest extends TestCase
                     continue;
                 }
 
-                $html = (string) $this->get("{$prefix}/guides/{$slug}")->assertOk()->getContent();
+                $html = Headings::plain((string) $this->get("{$prefix}/guides/{$slug}")->assertOk()->getContent());
                 preg_match('#<title>(.*?)</title>#s', $html, $shown);
                 if (! str_starts_with(html_entity_decode($shown[1] ?? '', ENT_QUOTES), trim($title[1]))) {
                     $wrong[] = "{$language} {$slug}: <title> is \"".($shown[1] ?? '')."\", not \"{$title[1]}\"";

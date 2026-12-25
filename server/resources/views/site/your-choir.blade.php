@@ -24,7 +24,7 @@
 @php($views = $stage !== null ? array_values(array_filter(['hero', 'real', 'split', $stage['four'] ? 'four' : null, 'yours'])) : ($pic ? ['hero', 'four', 'lead', 'yours'] : ['hero', 'yours']))
 @php($pinned = count($views))
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('meta.dir') }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('meta.dir') }}" class="pp">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -34,6 +34,7 @@
     @endif
     <title>{{ $title }}</title>
     @include('pages._head')
+    <x-site.night-first />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#050403" data-dark="#050403" data-light="#f5eee1">
     @if (config('hosts.pass_domain'))
@@ -41,7 +42,8 @@
     @endif
     <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
-    <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url($web, '/css/your-choir.css') }}">
+    {{-- Its own sheet with the painted look over it (Hillel, 2026-12-24; css/paper.css, paper-kit.css and paper-choir.css), in one request. --}}
+    <link rel="stylesheet" href="{{ \App\Support\Site\HomeCss::url($web, 'paper-choir') }}">
     {{-- Language and appearance's own rules, as the site's sheet has them (css/look-menu.css). --}}
     <link rel="stylesheet" href="{{ \App\Support\Http\StaticVersions::url($web, '/css/look-menu.css') }}">
 </head>
@@ -54,7 +56,7 @@
         @if ($stage !== null)
             <script type="application/json" data-yc-data>@json($stage['play'])</script>
         @endif
-        <header class="yc-top" data-yc-top>
+        <header class="yc-top pp-night" data-yc-top>
             <a href="/" class="yc-logo s-brand" aria-label="{{ __('landing.home') }}">{{ \App\Support\Site\Icons::hat() }}{{ \App\Support\Site\Icons::mark(26) }}<span>{{ __('meta.brand') }}</span></a>
             <nav class="yc-nav" aria-label="{{ __('landing.pages') }}">
                 <a href="/songs">{{ __('pages.nav.songs') }}</a>
@@ -69,10 +71,9 @@
         <main>
             <div class="yc-pin">
                 <div class="yc-stage" data-yc-stage role="group" aria-label="{{ $pic ? __('site.your_choir.picture.label') : __('site.your_choir.stage.label') }}">
-                    <div class="yc-bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-
                     {{-- The first screen: the headline, the one press that starts the experience, and the way in. --}}
-                    <section class="yc-sc yc-hero" id="yc-s0" data-s="hero" aria-labelledby="yc-h0">
+                    <section class="yc-sc yc-hero pp-night" id="yc-s0" data-s="hero" aria-labelledby="yc-h0">
+                        <x-site.sky hour="night" />
                         <div class="yc-cap">
                             <div>
                                 <p class="yc-eyebrow"><span class="yc-dots4" aria-hidden="true"><i class="yc-v1"></i><i class="yc-v2"></i><i class="yc-v3"></i><i class="yc-v4"></i></span>{{ __('site.your_choir.eyebrow') }}</p>
@@ -101,8 +102,10 @@
                     </section>
 
                     @if ($pic)
+                        <div class="yc-pair-row">
                         {{-- One voice, four parts: the picture opened, in words (AI named once, here and on the lanes' chips). --}}
                         <section class="yc-sc" id="yc-s1" data-s="four" aria-labelledby="yc-hp">
+                            <div class="pp-sheet yc-sheet">
                             <div class="yc-cap">
                                 <div>
                                     {{-- No eyebrow when its words are empty (one would echo the heading). --}}
@@ -114,11 +117,13 @@
                                 <p class="yc-say">{{ __('site.your_choir.picture.two.body') }}</p>
                             </div>
                             @include('site._yc-mini', ['lanes' => $picture['parts'], 'chip' => __('site.your_choir.stage.ai_chip')])
+                            </div>
                         </section>
 
                         {{-- You + choir: the singer's own recording as the lead, the AI parts around it (the voice line becomes
                              "You · Your recording", the soprano gives way to it). --}}
                         <section class="yc-sc" id="yc-s2" data-s="lead" aria-labelledby="yc-hl">
+                            <div class="pp-sheet yc-sheet">
                             <div class="yc-cap">
                                 <div>
                                     @if ((string) __('site.your_choir.lead_scene.kick') !== '')
@@ -129,7 +134,9 @@
                                 <p class="yc-say">{{ __('site.your_choir.lead_scene.body') }}</p>
                             </div>
                             @include('site._yc-mini', ['you' => ['name' => __('site.your_choir.lead_scene.you'), 'chip' => __('site.your_choir.lead_scene.you_chip'), 'notes' => $picture['you']['notes']], 'lanes' => $picture['parts'], 'keep' => ['alto', 'tenor', 'bass'], 'chip' => __('site.your_choir.stage.ai_chip')])
+                            </div>
                         </section>
+                        </div>
                     @endif
 
                     @if ($stage !== null)
@@ -178,11 +185,9 @@
                         <div class="yc-cap">
                             <div>
                                 <p class="yc-kick">{{ __('site.your_choir.s4.kick') }}</p>
-                                <h2 id="yc-hy" class="yc-h2">{{ __('site.your_choir.s4.title') }}</h2>
-                                {{-- The mark's four bars: the choir that's yours to make. --}}
-                                <span class="yc-mark" aria-hidden="true"><i class="yc-v1"></i><i class="yc-v2"></i><i class="yc-v3"></i><i class="yc-v4"></i></span>
+                                <h2 id="yc-hy" class="yc-h2">{{ \App\Support\Site\Title::red(__('site.your_choir.s4.title')) }}</h2>
                             </div>
-                            <div>
+                            <div class="pp-sheet pp-sheet-white pp-cells" style="--cols: 3">
                                 <ol class="yc-steps">
                                     @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.your_choir.steps') as $step)
                                         <li class="yc-v{{ $loop->iteration }}"><span class="yc-n" aria-hidden="true">{{ $loop->iteration }}</span><div><h3>{{ $step['title'] }}</h3><p>{{ $step['body'] }}</p></div></li>
@@ -199,7 +204,7 @@
                     @if ($pic)
                         {{-- The picture's lanes: the visitor's one voice line (the song's tune), then the four parts the AI
                              sings from it, each chipped AI. Notes only: no sound, no singer, no control. --}}
-                        <div class="yc-world" aria-hidden="true">
+                        <div class="yc-world pp-sheet pp-sheet-white" aria-hidden="true">
                             <div class="yc-deck" data-yc-lanes>
                                 @php($lanes = [['seg' => 'you', 'lane' => $picture['you'], 'n' => 1], ...array_map(static fn (array $lane, int $i): array => ['seg' => 'ai', 'lane' => $lane, 'n' => $i % 4 + 1], $picture['parts'], array_keys($picture['parts']))])
                                 @foreach ($lanes as $l)
@@ -230,7 +235,7 @@
                         {{-- The lanes, in every scene of the stage: the real one, then the AI ones (each says which it is,
                              once, on its label). A note is the app's glass gem with its syllable; nothing here is a
                              control: the one player is the dock's. --}}
-                        <div class="yc-world" aria-hidden="true">
+                        <div class="yc-world pp-sheet pp-sheet-white" aria-hidden="true">
                             <div class="yc-deck" data-yc-lanes>
                                 @php($lanes = [['seg' => 'real', 'lane' => $stage['real']['lane'], 'n' => 1], ...array_map(static fn (array $lane, int $i): array => ['seg' => 'ai', 'lane' => $lane, 'n' => $i % 4 + 1], $stage['ai']['lanes'], array_keys($stage['ai']['lanes']))])
                                 @foreach ($lanes as $l)
@@ -257,8 +262,8 @@
                 </div>
             </div>
 
-            {{-- From here the page scrolls like a page, in the stage's dress: the same type, glass and lanes, and at the
-                 foot of each section a floor of lanes that, while the song plays, is the song itself. --}}
+            {{-- From here the page scrolls like a page, on paper: the library as one white sheet of lanes, friends in the golden hour,
+                 what happens to your voice on lilac, the questions under plain rules, and the night at the end. --}}
             <div class="yc-tail" data-yc-tail>
                 {{-- The ways in: the library's songs, each as its tune's opening in glass (never a photo on this page), and
                      (once its switch is on) a song of your own. --}}
@@ -266,7 +271,7 @@
                     <div class="yc-cap">
                         <div>
                             <p class="yc-kick">{{ __('site.your_choir.ways.library.kick') }}</p>
-                            <h2 id="yc-ways" class="yc-h2">{{ $own !== null ? __('site.your_choir.ways.title_hum') : __('site.your_choir.ways.title') }}</h2>
+                            <h2 id="yc-ways" class="yc-h2">{{ \App\Support\Site\Title::red($own !== null ? __('site.your_choir.ways.title_hum') : __('site.your_choir.ways.title'), $own !== null ? null : \App\Support\Site\Title::tail(__('site.your_choir.ways.title'))) }}</h2>
                         </div>
                         <div>
                             <h3 class="yc-h4">{{ __('site.your_choir.ways.library.heading') }}</h3>
@@ -275,7 +280,7 @@
                         </div>
                     </div>
                     @if ($songs !== [])
-                        <ul class="yc-library">
+                        <ul class="yc-library pp-sheet pp-sheet-white">
                             @foreach ($songs as $song)
                                 <li class="yc-v{{ $loop->iteration }}">
                                     <a href="{{ $song['url'] }}" class="yc-song">
@@ -291,7 +296,7 @@
                         </ul>
                     @endif
                     @if ($own !== null)
-                        <article class="yc-glass yc-own">
+                        <article class="yc-own pp-sheet">
                             <div>
                                 <p class="yc-kick">{{ __('site.your_choir.ways.own.kick') }}</p>
                                 <h3 class="yc-h4">{{ __('site.your_choir.ways.own.heading') }}</h3>
@@ -303,7 +308,6 @@
                         </article>
                     @endif
                     <p class="yc-learn">{{ __('site.your_choir.learn') }}</p>
-                    <div class="yc-floor" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></div>
                 </section>
 
                 {{-- What happens to your voice: plain facts, AI named once, on one panel of glass. --}}
@@ -311,11 +315,12 @@
                     {{-- Better with friends (own_choir_together): a high voice and a low voice, each part's lane saying whose
                          singing its AI voice is made from (the shared words), the song's own notes. No button: the way in
                          is the hero's; a friend is invited from the ready choir. --}}
-                    <section class="yc-sec yc-friends" aria-labelledby="yc-fr">
+                    <section class="yc-sec yc-friends s-ink pp-scene" aria-labelledby="yc-fr">
+                        <x-site.sky hour="golden" /><i class="pp-tear pp-tear-up" aria-hidden="true"></i>
                         <div class="yc-cap">
                             <div>
                                 <p class="yc-kick">{{ __('site.your_choir.friends.kick') }}</p>
-                                <h2 id="yc-fr" class="yc-h2">{{ __('site.your_choir.friends.heading') }}</h2>
+                                <h2 id="yc-fr" class="yc-h2">{{ \App\Support\Site\Title::red(__('site.your_choir.friends.heading')) }}</h2>
                             </div>
                             <div>
                                 <p class="yc-say">{{ __('site.your_choir.friends.body') }}</p>
@@ -324,7 +329,7 @@
                                 <p class="yc-note">{{ __('site.your_choir.friends.ai') }}</p>
                             </div>
                         </div>
-                        <ul class="yc-library yc-pair" aria-hidden="true">
+                        <ul class="yc-library yc-pair pp-sheet pp-sheet-white pp-day" aria-hidden="true">
                             @foreach ($parts as $lane)
                                 @php($mine = in_array($lane['part'], ['soprano', 'alto'], true))
                                 <li class="yc-v{{ $loop->iteration }}">
@@ -340,14 +345,13 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <div class="yc-floor" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></div>
                     </section>
                 @endif
 
                 <section class="yc-sec" aria-labelledby="yc-voice">
                     <div class="yc-cap yc-cap-top">
-                        <h2 id="yc-voice" class="yc-h2">{{ __('site.your_choir.voice.title') }}</h2>
-                        <div class="yc-glass yc-facts-panel">
+                        <h2 id="yc-voice" class="yc-h2">{{ \App\Support\Site\Title::red(__('site.your_choir.voice.title'), \App\Support\Site\Title::tail(__('site.your_choir.voice.title'))) }}</h2>
+                        <div class="yc-facts-panel pp-sheet pp-sheet-lilac">
                             <ul class="yc-facts">
                                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.your_choir.voice.facts') as $fact)
                                     <li>{{ $fact }}</li>
@@ -356,7 +360,6 @@
                             <p class="yc-more"><a href="/about/ai-voices" class="yc-lk">{{ __('site.your_choir.more') }}</a> · <a href="/help/your-choir" class="yc-lk">{{ __('site.your_choir.help') }}</a>@if ($gallery !== null) · <a href="{{ $gallery }}" class="yc-lk" data-yc-gallery>{{ __('site.choir_gallery.see') }}</a>@endif</p>
                         </div>
                     </div>
-                    <div class="yc-floor" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></div>
                 </section>
 
                 <section class="yc-sec" aria-labelledby="yc-faq">
@@ -376,26 +379,27 @@
                                 @php($faq['own_songs'][1] = (string) __('site.your_choir.own_songs_hum'))
                             @endif
                             @foreach ($faq as $qa)
-                                <details class="yc-glass" name="yc-faq" @if ($loop->first) open @endif>
+                                <details name="yc-faq" @if ($loop->first) open @endif>
                                     <summary>{{ $qa[0] }}<span class="yc-orb bubble" aria-hidden="true"><span class="yc-plus-i"><x-site.icon name="plus" size="16" /></span><span class="yc-minus-i"><x-site.icon name="minus" size="16" /></span></span></summary>
                                     <p>{{ strtr((string) $qa[1], [':price_month' => $price['month'], ':price_year' => $price['year']]) }}</p>
                                 </details>
                             @endforeach
                         </div>
                     </div>
-                    <div class="yc-floor" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></div>
                 </section>
 
-                {{-- The end: the mark's bars, left-aligned as the mark always is (Hillel: "always keep our logo bars left
-                     aligned"), and one plain button, no heading or lines again (Hillel: "feels like the text is too
+                {{-- The end: the night, and one plain button in it, no heading or lines again (Hillel: "feels like the text is too
                      repetitive", "the 'try it' block is also repeated"). --}}
-                <section class="yc-sec yc-close" aria-label="{{ __('site.your_choir.start_voice') }}">
-                    <span class="yc-mark" aria-hidden="true"><i class="yc-v1"></i><i class="yc-v2"></i><i class="yc-v3"></i><i class="yc-v4"></i></span>
-                    <p class="yc-go"><a href="{{ $try }}" class="yc-prim" data-your-choir-try>{{ __('site.your_choir.start_voice') }} <x-site.icon name="arrow" size="18" /></a></p>
+                <section class="yc-sec yc-close s-ink pp-close pp-close-only" aria-label="{{ __('site.your_choir.start_voice') }}">
+                    <div class="s-close-in">
+                        <x-site.shore />
+                        <i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+                        <div class="s-close-act"><p class="yc-go"><a href="{{ $try }}" class="yc-prim" data-your-choir-try>{{ __('site.your_choir.start_voice') }} <x-site.icon name="arrow" size="18" /></a></p></div>
+                    </div>
                 </section>
             </div>
         </main>
-        <div class="yc-foot-wrap"><x-site.footer /></div>
+        <div class="yc-foot-wrap"><x-site.footer :quiet="false" /></div>
 
         @if ($stage !== null)
             {{-- The dock: it stays through the whole page. The one player: Play and Stop, the time, who is heard, and the

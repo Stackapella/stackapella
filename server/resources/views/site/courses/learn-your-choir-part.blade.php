@@ -30,8 +30,9 @@
 @if ($unitPages !== [])
     @section('lesson-pages-inline', '1')
 @endif
-<main class="cp cp-lcp" data-lcp data-part="soprano">
-    <section class="s-wrap cp-lcp-hero" aria-labelledby="page-h">
+<main class="pc cp cp-lcp" data-lcp data-part="soprano">
+    <section class="s-wrap cp-lcp-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div>
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <p class="cp-lcp-status">
@@ -62,7 +63,7 @@
         </div>
 
         {{-- The score: the course's song's first two lines in four parts, from its template. --}}
-        <div class="cp-lcp-score" data-lcp-score data-tempo="{{ $score['tempo'] }}">
+        <div class="cp-lcp-score pp-sheet pp-sheet-white" data-lcp-score data-tempo="{{ $score['tempo'] }}">
             <div class="cp-lcp-score-head">
                 <div>
                     <p class="s-kick" id="lcp-pick-h">{{ $lcp['score']['kick'] }}</p>
@@ -111,7 +112,7 @@
     <section class="s-wrap cp-lcp-sec cp-lcp-learn" aria-labelledby="learn-h">
         <div>
             <p class="s-kick">{{ __('pages.site.course_learn') }}</p>
-            <h2 id="learn-h" class="cp-lcp-h2">{{ $lcp['learn_h'] }}</h2>
+            <h2 id="learn-h" class="cp-lcp-h2 pp-t">{{ $lcp['learn_h'] }}</h2>
         </div>
         <ol class="cp-lcp-outcomes">
             @foreach ((array) ($page['learn'] ?? []) as $point)
@@ -127,11 +128,11 @@
             <div class="cp-lcp-units-head">
                 <div>
                     <p class="s-kick">{{ __('pages.site.course_units') }}</p>
-                    <h2 id="units-h" class="cp-lcp-h2">{{ $lcp['units_h'] }}</h2>
+                    <h2 id="units-h" class="cp-lcp-h2 pp-t">{{ $lcp['units_h'] }}</h2>
                 </div>
                 <p class="cp-lcp-count">{{ __('pages.site.course_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</p>
             </div>
-            <ol class="cp-lcp-units">
+            <ol class="cp-lcp-units pp-sheet pp-sheet-white">
                 @foreach ($outline['units'] as $unit)
                     <li class="cp-lcp-unit">
                         <p class="cp-lcp-unit-top"><span class="cp-lcp-mark" aria-hidden="true">{{ \App\Support\Site\ChoirPartScore::mark($loop->index) }}</span><span class="cp-lcp-unit-n">{{ __('pages.site.course_unit', ['n' => $loop->iteration]) }}</span></p>
@@ -161,7 +162,7 @@
     @if ($first !== null)
         <section class="s-wrap cp-lcp-sec" aria-labelledby="try-h">
             <p class="s-kick">{{ $lcp['try']['kick'] }}</p>
-            <h2 id="try-h" class="cp-lcp-h2">{{ $lcp['try']['title'] }}</h2>
+            <h2 id="try-h" class="cp-lcp-h2 pp-t">{{ $lcp['try']['title'] }}</h2>
             <p class="cp-lcp-p">{{ $first['intro'] }}</p>
             <ol class="cp-lcp-try">
                 <li>
@@ -208,7 +209,7 @@
     <section class="s-wrap cp-lcp-sec cp-lcp-hears" aria-labelledby="hears-h">
         <div>
             <p class="s-kick">{{ __('pages.site.course_hears') }}</p>
-            <h2 id="hears-h" class="cp-lcp-h2">{{ $lcp['hears_h'] }}</h2>
+            <h2 id="hears-h" class="cp-lcp-h2 pp-t">{{ $lcp['hears_h'] }}</h2>
             <p class="cp-lcp-p">{{ $lcp['hears'] }}</p>
             @if (isset($page['scoring']))
                 <p class="cp-lcp-p"><x-site.say :text="$page['scoring']" /></p>
@@ -252,7 +253,7 @@
     @if ($findings !== [])
         <section class="s-wrap cp-lcp-sec" aria-labelledby="science-h">
             <p class="s-kick">{{ $lcp['science']['kick'] }}</p>
-            <h2 id="science-h" class="cp-lcp-h2">{{ $lcp['science']['title'] }}</h2>
+            <h2 id="science-h" class="cp-lcp-h2 pp-t">{{ $lcp['science']['title'] }}</h2>
             <ol class="cp-lcp-found">
                 @foreach ($findings as $finding)
                     <li>
@@ -317,16 +318,17 @@
     </section>
 
     <section class="s-wrap cp-lcp-sec" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-lcp-h2">{{ $lcp['faq_h'] }}</h2>
+        <h2 id="faq-h" class="cp-lcp-h2 pp-t">{{ $lcp['faq_h'] }}</h2>
         @include('site.courses._faq')
     </section>
 
     {{-- New to harmony: the beginner course, beside Amazing Grace's four parts (its unit 7), lit as they sound. --}}
-    <section class="s-ink cp-lcp-today" aria-labelledby="today-h">
+    <section class="s-ink cp-lcp-today pp-night pc-night" aria-labelledby="today-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-lcp-today-in">
             <div>
                 <p class="s-kick">{{ __('pages.site.course_today_kick') }}</p>
-                <h2 id="today-h" class="cp-lcp-h2 cp-lcp-h2-l">{{ $lcp['today']['title'][0] }} <em>{{ $lcp['today']['title'][1] }}</em></h2>
+                <h2 id="today-h" class="cp-lcp-h2 cp-lcp-h2-l pp-t">{{ $lcp['today']['title'][0] }} <em>{{ $lcp['today']['title'][1] }}</em></h2>
                 <p class="cp-lcp-p">{{ __('pages.site.course_today_body') }}</p>
                 <p class="cp-lcp-btns"><a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a></p>
             </div>
@@ -350,22 +352,6 @@
         </div>
     </section>
 
-    {{-- The close: the way in, between a bar line and the final double bar. --}}
-    <section class="s-wrap cp-lcp-sec" aria-labelledby="close-h">
-        <div class="cp-lcp-close">
-            <p class="s-kick">{{ $lcp['close']['kick'] }}</p>
-            <h2 id="close-h" class="cp-lcp-h2 cp-lcp-h2-l">{{ $lcp['close']['title'] }}</h2>
-            <p class="cp-lcp-p">{{ $open ? __('pages.site.course_join_open') : __('pages.site.course_soon') }}</p>
-            <p class="cp-lcp-btns">
-                @if ($open)
-                    <a href="{{ $courseStart }}" class="btn-primary btn-lg">{{ __('pages.site.course_try') }} <x-site.icon name="arrow" size="18" /></a>
-                @else
-                    <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a>
-                @endif
-                <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
-            </p>
-        </div>
-    </section>
 
     <section class="s-wrap cp-lcp-sec" aria-labelledby="more-h">
         <h2 id="more-h" class="s-kick">{{ __('pages.site.course_more', ['group' => $group['name'] ?? '']) }}</h2>
@@ -401,4 +387,23 @@
         </section>
     @endif
     <script type="module" src="/js/public/learn-your-choir-part.js"></script>
+
+    @include('site.courses._before-close')
+    {{-- The close: the way in, between a bar line and the final double bar. --}}
+    <section class="s-wrap cp-lcp-sec s-ink pp-end" aria-labelledby="close-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+        <div class="cp-lcp-close">
+            <p class="s-kick">{{ $lcp['close']['kick'] }}</p>
+            <h2 id="close-h" class="cp-lcp-h2 cp-lcp-h2-l pp-t">{{ $lcp['close']['title'] }}</h2>
+            <p class="cp-lcp-p">{{ $open ? __('pages.site.course_join_open') : __('pages.site.course_soon') }}</p>
+            <p class="cp-lcp-btns">
+                @if ($open)
+                    <a href="{{ $courseStart }}" class="btn-primary btn-lg">{{ __('pages.site.course_try') }} <x-site.icon name="arrow" size="18" /></a>
+                @else
+                    <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a>
+                @endif
+                <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
+            </p>
+        </div>
+    </section>
 </main>

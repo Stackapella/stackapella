@@ -1,6 +1,7 @@
 {{-- What the app listens for and how a lesson is scored (stars in the game skin, the measure in the
      serious), beside two real screens of the course (web/tool/course_shots.py). --}}
-<section class="s-ink" aria-labelledby="inside-h">
+<section class="s-ink pp-night pc-night" aria-labelledby="inside-h">
+    @include('site.courses._night')
     <div class="s-wrap s-sec s-split cp-inside">
         <div>
             <h2 id="inside-h" class="s-title">{{ $page['titles']['inside'] }}</h2>

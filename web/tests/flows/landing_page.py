@@ -31,6 +31,7 @@ and a phone:
 - the keyboard: Try the first lesson, then Play, are the first controls in the page's main part, the lanes are one stop (the arrows move between them,
   Space hears one alone), and focus on a step's link brings it into view;
 - light and dark by the top line's switch;
+- the first painting follows the visitor's own hour, one fetched, its words and the browser bar with it;
 - reduced motion: nothing is pinned, every scene shows, and the song still plays with its gems lit in place;
 - it's the site's home: its canonical address, the site's footer with its links, the Start links marked for the funnel
   (from=start), its counts sent as the landing's (site_visit and its section), and the candidates' old addresses lead
@@ -164,8 +165,7 @@ def glass(f):
     assert not g["old"], f"no gem keeps the old outline or filter: {g}"
 
 
-# Where the first screen's controls sit on the page: both Plays, Try the first lesson and the three ways in. (By night on a wide screen the
-# player is docked in the first screen, so its own Play is the only one.)
+# Where the first screen's controls sit on the page: both Plays, Try the first lesson and the three ways in.
 CONTROLS = "['.lnf-play', '.lnf-song-go', '.lnf-try', '.lnf-paths'].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top + scrollY), Math.round(b.width), Math.round(b.height)]; })"
 
 
@@ -251,7 +251,7 @@ def one_look(f):
     f.run("document.cookie = 'sa_theme=' + encodeURIComponent(JSON.stringify({ skin: 'game', gameMode: 'dark', mode: 'light', at: Date.now() })) + '; path=/'; localStorage.removeItem('stackapella.appearance');")
     f.go("/", READY)
     assert f.js("document.documentElement.dataset.skin + ' ' + document.documentElement.dataset.theme") == "serious warm-light", "someone who had game mode on, in calm and in their own light"
-    assert "Alegreya" in f.js("getComputedStyle(document.querySelector('.lnf-h1')).fontFamily"), "the painted home's own type"
+    assert "Alegreya" in f.js("getComputedStyle(document.querySelector('.lnf-h1')).fontFamily"), "the page's own type"
     loaded = f.js("performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /landing-game|site-game|game-toggle|game-css|toggle\\.css|vt323|bungee|pixel/i.test(n))")
     assert not loaded, f"the arcade's files fetched: {loaded}"
     f.no_sideways("the home, after game mode")
@@ -338,6 +338,7 @@ def chord(base, size):
         f.wait(f"{card}.hasAttribute('data-loading')", timeout=2, what="the press answers at once")
         assert "Loading the voices" in f.js(said) and f.js("document.querySelector('[data-chord-play]').getAttribute('aria-busy')") == "true", f"it says it's loading: {f.js(said)!r}"
         f.wait(f"{card}.hasAttribute('data-playing')", timeout=60, what="the chord playing once its voices are in")
+        f.wait(f"Object.values({rows}).some(Boolean)", timeout=5, what="the rows lit")  # a frame after the card says it's playing
         alone = f.js(rows)
         assert alone == {"top": "wait", "you": "on", "low": "wait"}, f"the middle voice alone first, the guides waiting: {alone}"
         assert "middle" in f.js(said), f"a screen reader hears it: {f.js(said)!r}"
@@ -416,6 +417,11 @@ def page(f, before):
     assert inside == [], f"nothing scrolls inside itself: {inside}"
     places = f.js("[...document.querySelectorAll('.lnf-sc, .lnf-tail .lnf-cap, .lnf-faq, .lnf-plans, .lnf-slabs')].map((el) => getComputedStyle(el).position)")
     assert all(place in ("static", "relative") for place in places), f"the page's pieces are in its flow: {places}"
+    # Hillel's redesign (2026-12-24): one column down the page, and each path's paper leans while its words stay level.
+    edges = f.js("[...document.querySelectorAll('.lnf-slabs, .lnf-paths ul, .lnf-dirband, .lnf-plan, .lnf-asks > *')].filter((el) => innerWidth >= 1280 && el.offsetWidth > 1100).map((el) => { const r = el.getBoundingClientRect(); return [Math.round((r.left + r.right) / 2 - document.documentElement.clientWidth / 2), Math.round(r.width)]; })")
+    assert all(abs(middle) <= 2 and width <= 1216 for middle, width in edges), f"every wide piece stands on the one column: {edges}"
+    level = f.js("[...document.querySelectorAll('.lnf-path :is(b, span, small)')].map((el) => { for (let at = el; at && !at.matches('.lnf-paths'); at = at.parentElement) { const t = getComputedStyle(at).transform; if (t !== 'none' && Math.abs(new DOMMatrix(t).b) > 0.0001) return at.className || at.tagName; } return ''; })")
+    assert level and not any(level), f"the paths' words are level: {level}"
     # The top line: smaller on the way down, whole again on the way up.
     f.run("window.scrollTo(0, document.documentElement.scrollHeight)")
     time.sleep(0.6)
@@ -456,6 +462,45 @@ def unchosen(f):
             assert f.js("window.__firstPaint") == want, f"{path} on a {device} device: {f.js('window.__firstPaint')}, not {want}"
     f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": first})
     f.scheme(os.environ.get("FLOW_SCHEME", "dark"))
+
+
+SKY = """(() => { const name = (p) => (/icons.home.(sunrise|afternoon|sunset|evening)(-phone)?[.]avif/.exec(p) || [])[0]?.split('/').pop();
+    const paint = getComputedStyle(document.querySelector('.lnf-sky')).backgroundImage, ink = getComputedStyle(document.querySelector('.lnf-lede')).color.match(/[0-9]+/g).map(Number);
+    return { hour: document.documentElement.dataset.hour, shown: name(paint), fetched: [...new Set(performance.getEntriesByType('resource').map((r) => name(r.name)).filter(Boolean))],
+        words: ink[0] > 128 ? 'light' : 'dark', bar: document.querySelector('meta[name=theme-color]').content, asked: document.cookie.includes('hour') || Object.keys(localStorage).some((k) => k.includes('hour')) }; })()"""
+
+LAST = "[...document.querySelectorAll('.pp-shore [data-late]')].map((e) => /home.([a-z]+)[.]/.exec(e.srcset || e.src)[1])"
+
+
+def hours(f):
+    """The first painting is the visitor's own hour (Hillel, 2026-12-24): only that one is fetched, the words over it are its own, nothing about
+    the hour is kept; the dark theme is always the night, and ?hour= shows another. Without the script, a light page is the morning's sunrise."""
+    f.run("document.cookie = 'sa_theme=; path=/; max-age=0'; localStorage.removeItem('stackapella.appearance');")  # nothing chosen: the look is the device's
+    try:
+        for scheme, hour, painting in (("light", 4, "evening"), ("light", 5, "sunrise"), ("light", 10, "sunrise"), ("light", 11, "afternoon"), ("light", 16, "afternoon"),
+                                       ("light", 17, "sunset"), ("light", 20, "sunset"), ("light", 21, "evening"), ("light", 0, "evening"), ("dark", 9, "evening"), ("dark", 18, "evening")):
+            f.scheme(scheme).hour(hour).go("/", READY)
+            sky, want = f.js(SKY), f"{painting}{'-phone' if f.size == 'phone' else ''}.avif"
+            assert sky["shown"] == want and set(sky["fetched"]) <= {want}, f"{hour} o'clock, {scheme}: {want} and no other painting: {sky}"
+            assert sky["words"] == ("light" if painting == "evening" else "dark"), f"{hour} o'clock, {scheme}: the words are that sky's own: {sky}"
+            assert sky["bar"] == ("#11163a" if painting == "evening" else "#f8f1e3"), f"{hour} o'clock, {scheme}: the browser bar goes on from the painting: {sky}"
+            assert not sky["asked"], f"the hour is kept nowhere: {sky}"
+            f.no_sideways(f"{hour} o'clock, {scheme}")
+        # At night in the light theme the paper starts under the painting, and the bar is paper once someone scrolls.
+        f.scheme("light").hour(23).go("/", READY)
+        assert f.js("getComputedStyle(document.querySelector('.lnf')).backgroundColor") == "rgb(248, 241, 227)", "the page under the night is paper"
+        assert f.js(LAST) == ['late', 'late'], f"the page that begins in the village at night ends elsewhere: {f.js(LAST)}"
+        f.run("scrollTo(0, 400)")
+        f.wait("document.querySelector('meta[name=theme-color]').content === '#f8f1e3' && getComputedStyle(document.querySelector('.lnf-nav a')).color === 'rgb(58, 43, 40)'", timeout=5, what="the bar on paper once scrolled")
+        f.run("scrollTo(0, 0)")
+        f.wait("document.querySelector('meta[name=theme-color]').content === '#11163a'", timeout=5, what="the night's bar at the top again")
+        f.hour(None).go("/?hour=18", READY)
+        assert f.js(SKY)["hour"] == "sunset", "?hour=18 shows the sunset"
+        assert f.js(LAST) == ['night', 'night'], f"a day's page ends over the village: {f.js(LAST)}"
+        f.run("document.documentElement.removeAttribute('data-hour')")
+        assert f.js(SKY)["shown"].startswith("sunrise"), "a light page without the script is the morning"
+    finally:
+        f.scheme(os.environ.get("FLOW_SCHEME", "dark")).hour(9)
 
 
 def theme(f):
@@ -604,6 +649,7 @@ def main():
             first_frame(f)
             page(f, play_and_solo(f))
             theme(f)
+            hours(f)
             one_look(f)
             keyboard(f)
             home(f)

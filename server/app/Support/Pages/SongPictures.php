@@ -16,6 +16,9 @@ namespace App\Support\Pages;
  * 2. FEATURED, the site's pick where a song has more than one;
  * 3. the first SCENES lists for it.
  *
+ * What the card shows is that picture's watercolor (SongPaintings; Hillel, 2026-12-24), and the photo itself only where it
+ * has none.
+ *
  * A song with none (no reviewed story, or only pages) has none (null): its card sets its title large in its collection's
  * palette instead (site._song-picture).
  */
@@ -35,9 +38,9 @@ final class SongPictures
         'angels-we-have-heard-on-high' => ['4'], 'are-you-sleeping' => ['5'], 'asleep-in-the-deep' => ['4'],
         'auld-lang-syne' => ['1'], 'ave-verum-corpus' => ['4'], 'away-in-a-manger' => ['4'], 'balm-in-gilead' => ['4'],
         'be-thou-my-vision' => ['4'], 'befiehl-du-deine-wege' => ['4'], 'blow-boys-blow' => ['1'], 'blow-the-man-down' => ['3'],
-        'brahms-lullaby' => ['4'], 'bully-in-the-alley' => ['4'], 'cantique-de-jean-racine' => ['1'], 'christ-the-lord-is-risen-today' => ['5'], 'christians-awake' => ['1'],
+        'brahms-lullaby' => ['4'], 'bully-in-the-alley' => ['5'], 'cantique-de-jean-racine' => ['1'], 'christ-the-lord-is-risen-today' => ['5'], 'christians-awake' => ['1'],
         'come-thou-fount' => ['5'], 'come-ye-thankful-people' => ['3'], 'comin-thro-the-rye' => ['5'],
-        'coventry-carol' => ['4'], 'daisy-bell' => ['4'], 'danny-boy' => ['3'], 'deck-the-halls' => ['2'],
+        'coventry-carol' => ['4'], 'daisy-bell' => ['4'], 'danny-boy' => ['3', '4'], 'deck-the-halls' => ['2'],
         'deep-river' => ['4'], 'didnt-my-lord-deliver-daniel' => ['2'], 'dies-irae-mozart' => ['4'], 'ding-dong-merrily-on-high' => ['1'], 'down-by-the-old-mill-stream' => ['3'],
         'drunken-sailor' => ['1'], 'echad-mi-yodea' => ['4'], 'ein-keloheinu' => ['1'], 'el-cant-dels-ocells' => ['4'],
         'eliyahu-hanavi' => ['3'], 'every-time-i-feel-the-spirit' => ['1'], 'ezekiel-saw-the-wheel' => ['3'],
@@ -48,7 +51,7 @@ final class SongPictures
         'holy-holy-holy' => ['4'], 'home-on-the-range' => ['1', '2'], 'i-saw-three-ships' => ['4'],
         'i-will-bow-and-be-simple' => ['1'], 'in-dulci-jubilo' => ['1'], 'in-the-bleak-midwinter' => ['1'],
         'it-came-upon-the-midnight-clear' => ['5'], 'it-is-well' => ['5'], 'jerusalem' => ['4'],
-        'jingle-bells' => ['4'], 'joy-to-the-world' => ['4'], 'keep-on-the-sunny-side' => ['3'], 'ki-lo-naeh' => ['5'],
+        'jingle-bells' => ['4'], 'joy-to-the-world' => ['4'], 'keep-on-the-sunny-side' => ['4'], 'ki-lo-naeh' => ['5'],
         'la-paloma' => ['1'], 'lacrimosa-mozart' => ['5'], 'las-mananitas' => ['5'], 'leave-her-johnny' => ['1'], 'lecha-dodi' => ['1'],
         'let-me-call-you-sweetheart' => ['5'], 'lift-every-voice' => ['5'], 'loch-lomond' => ['3', '4'],
         'locus-iste' => ['1'], 'londons-burning' => ['5'], 'maoz-tzur' => ['1'], 'michael-row' => ['4'],
@@ -57,7 +60,7 @@ final class SongPictures
         'o-holy-night' => ['4'], 'o-little-town-of-bethlehem' => ['2'], 'o-sacred-head-now-wounded' => ['4'], 'o-the-beautiful-treasure' => ['3'],
         'ode-to-joy' => ['5'], 'oh-how-lovely' => ['3'], 'once-in-royal-davids-city' => ['1'],
         'oy-chanukah' => ['2', '3'], 'pastores-a-belen' => ['4'], 'praise-to-the-lord' => ['5'],
-        'red-red-rose' => ['5'], 'riu-riu-chiu' => ['3'], 'row-row-row' => ['3'], 'sakura-sakura' => ['1'], 'see-amid-the-winters-snow' => ['1'],
+        'red-red-rose' => ['5'], 'riu-riu-chiu' => ['3'], 'row-row-row' => ['3', '5'], 'sakura-sakura' => ['1'], 'see-amid-the-winters-snow' => ['1'],
         'shall-we-gather' => ['1'], 'shchedryk' => ['1'], 'shema-yisrael' => ['1', '2'], 'shenandoah' => ['3'], 'shoshanat-yaakov' => ['5'],
         'silent-night' => ['1'], 'simple-gifts' => ['2', '3', '4'], 'skye-boat-song' => ['2'],
         'spanish-ladies' => ['4'], 'steal-away' => ['2'], 'sweet-adeline' => ['4'], 'swing-low' => ['3'],
@@ -71,35 +74,25 @@ final class SongPictures
 
     /** The scene a song's card shows where it has more than one and the first isn't the best: by name, from SCENES. */
     public const FEATURED = [
-        'home-on-the-range' => '2', 'loch-lomond' => '4', 'oy-chanukah' => '3', 'simple-gifts' => '3', 'the-holly-and-the-ivy' => '3',
+        'danny-boy' => '4', 'home-on-the-range' => '2', 'loch-lomond' => '4', 'oy-chanukah' => '3', 'row-row-row' => '5', 'simple-gifts' => '3',
+        'the-holly-and-the-ivy' => '3',
     ];
 
-    /**
-     * Where a picture's frame centres it, as CSS object-position, where the middle of the top half (the default) would cut
-     * what matters.
-     */
-    public const FOCUS = [
-        'amazing-grace' => '50% 20%', 'white-coral-bells' => '50% 40%', 'the-holly-and-the-ivy' => '50% 45%',
-        'will-ye-no-come-back-again' => '50% 35%', 'deck-the-halls' => '50% 30%', 'maoz-tzur' => '50% 65%',
-        'coventry-carol' => '50% 70%',
-    ];
-
-    /** A picture this much wider or taller than its frame is shown whole, on a mat, rather than cropped (a strip of music, a tall cup). */
-    private const WHOLE_BELOW = 0.56;
-
-    private const WHOLE_ABOVE = 3.0;
+    /** Where a frame centres a picture, as CSS object-position, when nothing says better: the middle of its top half. */
+    public const FOCUS = '50% 25%';
 
     /** The licences that ask for a credit wherever the picture is shown (SongMedia::LICENCES); the rest ask for none. */
     private const ATTRIBUTION = ['CC-BY-4.0'];
 
     /**
      * A song's featured picture as a card shows it, its alt in the page's language (English where the record has none), or
-     * null when it has none. One of its SCENES: a picture placed in its story, or one added for its card alone
-     * ("placement": "card" in media.json: the song photos, 2026-11-18), so a story's translations are untouched.
+     * null when it has none: its watercolor, or the photo where it has no painting. One of its SCENES: a picture placed in
+     * its story, or one added for its card alone ("placement": "card" in media.json: the song photos, 2026-11-18), so a
+     * story's translations are untouched. `wide`: the frame is (SongPaintings::of).
      *
-     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, whole: bool, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
+     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, strip: string, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
      */
-    public static function featured(string $slug): ?array
+    public static function featured(string $slug, bool $wide = true): ?array
     {
         $scenes = self::SCENES[$slug] ?? [];
         if ($scenes === []) {
@@ -108,7 +101,7 @@ final class SongPictures
         $story = SongStories::read($slug);
         $hero = ($story['reviewed'] ?? false) === true && is_string($story['hero'] ?? null) ? $story['hero'] : null;
 
-        return self::choose($slug, $hero, SongMedia::forPage($slug, $scenes, app()->getLocale(), static fn (string $caption): string => e($caption)));
+        return self::choose($slug, $hero, SongMedia::forPage($slug, $scenes, app()->getLocale(), static fn (string $caption): string => e($caption)), app()->getLocale(), $wide);
     }
 
     /** A credit's words before its licence's name, with the comma that joins them (none when the credit is the name alone). */
@@ -152,9 +145,9 @@ final class SongPictures
 
     /**
      * @param  array<string, array<string, mixed>>  $images  SongMedia::forPage()'s, by name
-     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, whole: bool, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
+     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, strip: string, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
      */
-    private static function choose(string $slug, ?string $hero, array $images): ?array
+    private static function choose(string $slug, ?string $hero, array $images, string $language = 'en', bool $wide = true): ?array
     {
         // Only its scenes (SCENES), never a page, and only one the site has sizes for.
         $scenes = self::SCENES[$slug] ?? [];
@@ -169,23 +162,24 @@ final class SongPictures
         };
         /** @var array<string, mixed> $image */
         $image = $images[$name];
-        $ratio = (int) $image['width'] / (int) $image['height'];
+        $painting = SongPaintings::of($slug, (string) $name, $language, $wide);
         $attribution = in_array($image['licence'] ?? null, self::ATTRIBUTION, true);
-        $credit = $attribution && is_string($image['credit'] ?? null) && $image['credit'] !== '' ? $image['credit'] : null;
+        $credit = $painting['credit'] ?? $image['credit'] ?? null;
+        $credit = $attribution && is_string($credit) && $credit !== '' ? $credit : null;
         $licenceName = $attribution ? (string) ($image['licenceName'] ?? '') : null;
 
         return [
             'name' => $name,
-            'src' => (string) $image['src'],
+            'src' => $painting['src'] ?? (string) $image['src'],
             // Its 480 and 960 px sizes: a card is never wider than about 600 px, so the 1440 is left out.
-            'srcset' => implode(', ', array_filter(array_map('trim', explode(',', (string) ($image['srcset'] ?? ''))), static fn (string $size): bool => $size !== '' && ! str_ends_with($size, ' 1440w'))),
-            'width' => (int) $image['width'],
-            'height' => (int) $image['height'],
-            'alt' => (string) ($image['alt'] ?? ''),
-            // Game mode's pixel art of it (SongMedia::PIXEL), or null.
-            'pixel' => is_string($image['pixel'] ?? null) ? $image['pixel'] : null,
-            'focus' => self::FOCUS[$slug] ?? '50% 25%',
-            'whole' => $ratio < self::WHOLE_BELOW || $ratio > self::WHOLE_ABOVE,
+            'srcset' => $painting['srcset'] ?? implode(', ', array_filter(array_map('trim', explode(',', (string) ($image['srcset'] ?? ''))), static fn (string $size): bool => $size !== '' && ! str_ends_with($size, ' 1440w'))),
+            'width' => $painting['width'] ?? (int) $image['width'],
+            'height' => $painting['height'] ?? (int) $image['height'],
+            'alt' => $painting['alt'] ?? (string) ($image['alt'] ?? ''),
+            // Game mode's pixel art of the photo (SongMedia::PIXEL), or null; a painting stays a painting.
+            'pixel' => $painting === null && is_string($image['pixel'] ?? null) ? $image['pixel'] : null,
+            'focus' => $painting['focus'] ?? self::FOCUS,
+            'strip' => $painting['strip'] ?? self::FOCUS,
             // Only where its licence asks for one: the song's page credits every picture in full.
             'credit' => $credit,
             // The credit's words before its licence's name, which the card links once ("ECetc Church Photos, via Wikimedia

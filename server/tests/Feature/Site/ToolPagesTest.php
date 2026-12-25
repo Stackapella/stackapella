@@ -8,6 +8,7 @@ use App\Support\Http\Hosts;
 use App\Support\Site\SitePages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
+use Tests\Support\Headings;
 use Tests\TestCase;
 
 /**
@@ -34,7 +35,7 @@ final class ToolPagesTest extends TestCase
         foreach (SitePages::TOOLS as $slug) {
             $words = (array) Lang::get('site.tools.pages.'.$slug);
             $this->assertSame((string) $words['title'].' | '.__('meta.brand'), SitePages::title((string) $words['title']), "{$slug}'s title is too long to carry the name in search");
-            $html = (string) $this->get('/tools/'.$slug)->assertOk()->getContent();
+            $html = Headings::plain((string) $this->get('/tools/'.$slug)->assertOk()->getContent());
 
             $this->assertSame(1, substr_count($html, '<h1'), "{$slug} has one h1");
             $this->assertStringContainsString('>'.e((string) $words['headline']).'</h1>', $html);
@@ -81,7 +82,7 @@ final class ToolPagesTest extends TestCase
     {
         foreach (array_intersect(['pitch-pipe', 'tuning-forks', 'drone'], SitePages::TOOLS) as $slug) {
             $words = (array) Lang::get('site.tools.pages.'.$slug);
-            $html = (string) $this->get('/tools/'.$slug)->getContent();
+            $html = Headings::plain((string) $this->get('/tools/'.$slug)->getContent());
 
             $this->assertGreaterThanOrEqual(8, count((array) $words['faq']), "{$slug} answers the questions people ask");
             foreach ((array) $words['guide'] as $section) {

@@ -41,8 +41,8 @@ def journey(f):
     assert uk["current"] == ["uk"] and uk["canonical"].endswith(f"/songs/{SONG}"), f"UK chosen, one address: {uk}"
     assert f.js("document.querySelector('#song-mixer [data-score]')?.dataset.slug") == f"{SONG}-uk", "the player sings the UK file"
     assert "Noel" in f.js("document.querySelector('.s-ver-note')?.textContent ?? ''"), "the UK version names its tune"
-    assert "CAROL" not in f.js("document.querySelector('.s-lead')?.textContent ?? ''"), "the lead is the UK version's, not the US tune's"
-    f.wait("document.querySelector('[data-score-view]')?.hasAttribute('data-engraved')", what="the UK version's engraved score")
+    assert "CAROL" not in f.js("document.querySelector('.s-lede')?.textContent ?? ''"), "the lead is the UK version's, not the US tune's"
+    f.wait("document.querySelector('[data-score-view]')?.hasAttribute('data-drawn')", what="the UK version's lanes")
     f.wait("document.fonts.status === 'loaded'", what="fonts")
     f.no_sideways("the song page, UK version")
     f.shot("song-uk")
@@ -55,9 +55,12 @@ def journey(f):
     f.go(f"/songs/{SONG}/alto", "document.querySelector('[data-song-versions]')?.dataset.version === 'uk'")
     part = state(f)
     assert part["current"] == ["uk"] and part["canonical"].endswith(f"/songs/{SONG}/alto"), f"the alto's UK page: {part}"
-    hrefs = f.js("JSON.stringify([...document.querySelectorAll('a.s-spart-chip')].map((a) => a.getAttribute('href')))")
+    hrefs = f.js("JSON.stringify([...document.querySelectorAll('a.pt-tile')].map((a) => a.getAttribute('href')))")
     assert all(h.endswith("?version=uk") for h in json.loads(hrefs)), f"every part chip keeps the version: {hrefs}"
-    f.wait("document.querySelector('[data-ui=part-lane] svg, [data-ui=part-lane] canvas')", what="the alto's part, drawn")
+    # The lanes are drawn once the player is on screen; on a phone it starts below the first one.
+    f.wait("document.querySelector('[data-ui=part-lane]')", what="the alto's player")
+    f.js("document.querySelector('[data-ui=part-lane]').scrollIntoView({ block: 'center' })")
+    f.wait("document.querySelector('[data-ui=part-lanes] [data-beat]')", what="the alto's part, drawn")
     f.no_sideways("the alto's page, UK version")
     f.shot("part-uk")
     f.run(f"localStorage.removeItem('stackapella.songVersion.{SONG}')")

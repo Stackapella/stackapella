@@ -33,8 +33,9 @@
 @php($sources = \App\Support\Site\ImprovisingHarmonyPage::sources($facts))
 {{-- The sample take: lesson 1's part, every note sung on it but one, pulled onto the tune's own note. --}}
 @php($pulled = 7)
-<main class="cp cp-imp">
-    <section class="cp-imp-hero" aria-labelledby="page-h">
+<main class="pc cp cp-imp">
+    <section class="cp-imp-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-imp-top">
@@ -61,7 +62,7 @@
             </div>
 
             {{-- The player: the lane on its eight rows, then its plays beside the four lights steps. --}}
-            <div class="cp-imp-player" data-im-demo data-stage="0" data-tempo="{{ $lane['tempo'] }}" data-span="{{ $lane['span'] }}" data-chords="{{ json_encode($lane['chords']) }}"
+            <div class="cp-imp-player pp-sheet pp-sheet-white" data-im-demo data-stage="0" data-tempo="{{ $lane['tempo'] }}" data-span="{{ $lane['span'] }}" data-chords="{{ json_encode($lane['chords']) }}"
                 data-say-tune="{{ $demo['say_tune'] }}" data-say-both="{{ $demo['say_both'] }}" data-say-you="{{ $demo['say_you'] }}" data-after="{{ $demo['after'] }}">
                 <p class="cp-imp-bar"><span class="cp-imp-live"><i aria-hidden="true"></i>{{ $ih['player']['kick'] }}</span><span translate="no">{{ $ih['player']['song'] }}</span></p>
                 <figure class="cp-imp-fig">
@@ -133,7 +134,7 @@
     <section class="s-wrap cp-imp-sec cp-imp-rule" aria-labelledby="rule-h">
         <div>
             <p class="cp-imp-kick">{{ $ih['rule_kick'] }}</p>
-            <h2 id="rule-h" class="cp-imp-h2">{{ $ruleH[0] }}<em>{{ $ruleH[1] }}</em>{{ $ruleH[2] }}</h2>
+            <h2 id="rule-h" class="cp-imp-h2 pp-t">{{ $ruleH[0] }}<em>{{ $ruleH[1] }}</em>{{ $ruleH[2] }}</h2>
             <p class="cp-imp-lede">{{ $page['rule']['lead'] }}</p>
             <p class="cp-imp-p">{{ $page['rule']['body'] }}</p>
         </div>
@@ -168,7 +169,7 @@
     {{-- Why it works: each rule in plain words, over the course's own checked fact that backs it. --}}
     <section class="s-wrap cp-imp-sec cp-imp-why" aria-labelledby="why-h">
         <p class="cp-imp-kick">{{ $ih['science']['kick'] }}</p>
-        <h2 id="why-h" class="cp-imp-h2 cp-imp-h2-s">{{ $scienceH[0] }}<em>{{ $scienceH[1] }}</em>{{ $scienceH[2] }}</h2>
+        <h2 id="why-h" class="cp-imp-h2 cp-imp-h2-s pp-t">{{ $scienceH[0] }}<em>{{ $scienceH[1] }}</em>{{ $scienceH[2] }}</h2>
         <ol class="cp-imp-why-list">
             @foreach ((array) $ih['science']['cards'] as $key => [$title, $plain])
                 @continue(! isset($facts[$key]))
@@ -188,7 +189,7 @@
         <section class="cp-imp-index" aria-labelledby="units-h">
             <div class="s-wrap">
                 <div class="cp-imp-index-head">
-                    <h2 id="units-h" class="cp-imp-h2">{{ $indexH[0] }}<em>{{ $indexH[1] }}</em>{{ $indexH[2] }}</h2>
+                    <h2 id="units-h" class="cp-imp-h2 pp-t">{{ $indexH[0] }}<em>{{ $indexH[1] }}</em>{{ $indexH[2] }}</h2>
                     @if ($outline !== null)
                         <p class="cp-imp-index-note">{{ __('site.courses.pages.improvising-harmony.ih.index_note', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</p>
                     @endif
@@ -197,7 +198,7 @@
                     @foreach ($index as $unit)
                         @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
                         @php($unitName = __('pages.site.course_unit', ['n' => $loop->iteration]))
-                        <li class="cp-imp-unit" data-unit="{{ $loop->iteration }}">
+                        <li class="cp-imp-unit pp-sheet pp-sheet-white" data-unit="{{ $loop->iteration }}">
                             <div class="cp-imp-unit-head">
                                 <div>
                                     <p class="cp-imp-kick"><x-site.skin :game="$stage" :serious="$unitName" /></p>
@@ -250,7 +251,7 @@
             </figure>
             <div class="cp-imp-try-in">
                 <div>
-                    <h2 id="try-h" class="cp-imp-h2">{{ $tryH[0] }}<em>{{ $tryH[1] }}</em>{{ $tryH[2] }}</h2>
+                    <h2 id="try-h" class="cp-imp-h2 pp-t">{{ $tryH[0] }}<em>{{ $tryH[1] }}</em>{{ $tryH[2] }}</h2>
                     <p class="cp-imp-try-lead">{{ $page['try']['lead'] }}</p>
                     <p class="cp-imp-try-after">{{ $page['try']['after'] }}</p>
                 </div>
@@ -267,7 +268,7 @@
     <section class="s-wrap cp-imp-sec cp-imp-one" aria-labelledby="one-h">
         <div>
             <p class="cp-imp-kick">{{ $ih['one']['kick'] }}</p>
-            <h2 id="one-h" class="cp-imp-h2 cp-imp-h2-s">{{ $oneH[0] }}<em>{{ $oneH[1] }}</em>{{ $oneH[2] }}</h2>
+            <h2 id="one-h" class="cp-imp-h2 cp-imp-h2-s pp-t">{{ $oneH[0] }}<em>{{ $oneH[1] }}</em>{{ $oneH[2] }}</h2>
             <p class="cp-imp-p">{{ $ih['one']['lead'] }}</p>
             @if ($one['why'] !== '')
                 <p class="cp-imp-one-why">{{ $one['why'] }}</p>
@@ -287,10 +288,11 @@
 
     {{-- What the app listens for, beside a take plainly marked as a sample: lesson 1's part, one note pulled onto the
          tune (the course's own example measure, "76% on pitch"), never a singer's score. --}}
-    <section class="cp-imp-dark" aria-labelledby="hears-h">
+    <section class="cp-imp-dark pp-night pc-night" aria-labelledby="hears-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-imp-hears">
             <div>
-                <h2 id="hears-h" class="cp-imp-h2">{{ $hearsH[0] }}<em>{{ $hearsH[1] }}</em>{{ $hearsH[2] }}</h2>
+                <h2 id="hears-h" class="cp-imp-h2 pp-t">{{ $hearsH[0] }}<em>{{ $hearsH[1] }}</em>{{ $hearsH[2] }}</h2>
                 <p class="cp-imp-lede">{{ $page['measures'] }}</p>
                 <p class="cp-imp-p"><x-site.say :text="$page['scoring']" /></p>
             </div>
@@ -319,7 +321,7 @@
 
     <section class="s-wrap cp-imp-sec" aria-labelledby="facts-h">
         <p class="cp-imp-kick">{{ $page['titles']['facts'] }}</p>
-        <h2 id="facts-h" class="cp-imp-h2 cp-imp-h2-s">{{ $factsH[0] }}<em>{{ $factsH[1] }}</em>{{ $factsH[2] }}</h2>
+        <h2 id="facts-h" class="cp-imp-h2 cp-imp-h2-s pp-t">{{ $factsH[0] }}<em>{{ $factsH[1] }}</em>{{ $factsH[2] }}</h2>
         <ol class="cp-imp-time">
             @foreach (\App\Support\Site\ImprovisingHarmonyPage::ARCHIVE as $key)
                 @continue(! isset($facts[$key]))
@@ -358,7 +360,7 @@
     </section>
 
     <section class="s-wrap cp-imp-sec cp-imp-faq" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-imp-h2">{{ $page['titles']['faq'] }}</h2>
+        <h2 id="faq-h" class="cp-imp-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
         @include('site.courses._faq')
     </section>
 
@@ -372,14 +374,17 @@
         </ol>
     </section>
 
-    <section class="cp-imp-dark cp-imp-join" aria-labelledby="join-h">
+    <script type="module" src="/js/public/improvising-harmony.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="cp-imp-dark cp-imp-join s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap">
             <span class="cp-imp-join-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-            <h2 id="join-h" class="cp-imp-h2">{{ $joinH[0] }}<em>{{ $joinH[1] }}</em>{{ $joinH[2] }}</h2>
+            <h2 id="join-h" class="cp-imp-h2 pp-t">{{ $joinH[0] }}<em>{{ $joinH[1] }}</em>{{ $joinH[2] }}</h2>
             @include('site.courses._join')
             <h3 class="cp-imp-kick">{{ $page['titles']['related'] }}</h3>
             @include('site.courses._related')
         </div>
     </section>
-    <script type="module" src="/js/public/improvising-harmony.js"></script>
 </main>

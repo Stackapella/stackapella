@@ -52,18 +52,18 @@ final class Drawings
     /**
      * A part's own notes as bars, a small piano roll in the part's colour: across is time, up is
      * pitch (within the part's range), each bar as long as its note. Each bar carries its beat and
-     * length, so the player lights it while it sounds and marks it once sung.
+     * length, so the player lights it while it sounds and marks it once sung. $thick is a bar's height, as a share of the row.
      *
      * @param  list<array{beat: float, length: float, pitch: int}>  $notes
      * @param  array{low: int, high: int}  $range
      */
-    public static function roll(array $notes, array $range, float $end, int $w = 300, int $h = 40): HtmlString
+    public static function roll(array $notes, array $range, float $end, int $w = 300, int $h = 40, float $thick = 0.26): HtmlString
     {
         $low = min($range['low'], ...array_column($notes, 'pitch') ?: [$range['low']]);
         $high = max($range['high'], ...array_column($notes, 'pitch') ?: [$range['high']]);
         $steps = max(1, $high - $low);
         // Bars a quarter of the row tall, so a part's shape reads even on a small phone.
-        $bar = $h * 0.26;
+        $bar = $h * $thick;
         // Glass (the app's gem recipe, web/js/glass.js): the body in the part's colour, then a
         // colour-free depth and a gloss over it. The gradients' ids are this drawing's own, so a
         // drawing in a hidden place never takes another's.

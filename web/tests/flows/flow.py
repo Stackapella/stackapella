@@ -53,6 +53,9 @@ class Flow:
         # until a choice (Hillel, 2026-11-17: "Auto everywhere, calm"). Dark unless asked, the look every flow was written
         # against; the gate runs the flows that care under both.
         self.scheme(os.environ.get("FLOW_SCHEME", "dark"))
+        # Nine in the morning, whenever the flows run: the home's first painting follows the visitor's clock (App/Support/Site/GamePreload).
+        self.hour_pin = None
+        self.hour(int(os.environ.get("FLOW_HOUR", "9")))
         self.step = 0
         # Substrings of console errors this journey causes on purpose. Without a server, the
         # app's start-up calls (the catalogue, the account, coming soon, Admin > Live's heartbeat) are 404s, all handled.
@@ -76,6 +79,14 @@ class Flow:
         """From now on the device prefers `value` ('light' or 'dark'; '' is the browser's own), on this page and the next."""
         if BROWSER == "chrome":
             self.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": value or ""}]})
+        return self
+
+    def hour(self, value):
+        """From the next page on it's `value` o'clock for the painted pages (0 to 23; None is the machine's own clock)."""
+        if BROWSER == "chrome":
+            if self.hour_pin:
+                self.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": self.hour_pin})
+            self.hour_pin = None if value is None else self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": f"window.__stackapellaHour = {value};"})["identifier"]
         return self
 
     def go(self, path, wait=None):

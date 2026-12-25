@@ -9,6 +9,7 @@ use App\Support\Http\Hosts;
 use App\Support\Site\SitemapPaths;
 use App\Support\Site\SitePages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\Headings;
 use Tests\TestCase;
 
 /**
@@ -55,7 +56,7 @@ final class PlayersForPageTest extends TestCase
         $this->assertSame((string) $words['title'].' | '.__('meta.brand'), SitePages::title((string) $words['title']), 'the title carries the name');
         $this->assertLessThanOrEqual(155, mb_strlen((string) $words['description']));
 
-        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $html = Headings::plain((string) $this->get(self::PAGE)->assertOk()->getContent());
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertStringContainsString(e((string) $words['headline']).'</h1>', $html);
         $this->assertStringContainsString('href="'.e(Hosts::app('/?song=amazing-grace&play=guitar&ref=for-players')).'"', $html);

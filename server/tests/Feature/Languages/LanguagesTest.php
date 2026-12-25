@@ -604,8 +604,8 @@ final class LanguagesTest extends TestCase
         $this->assertStringContainsString('himno popular estadounidense (1829)', $song);
         $this->assertStringContainsString('Aprende: soprano', $song);
         // Each part's range on its Find your part card, in Spanish note names.
-        $this->assertMatchesRegularExpression('/class="s-sg-range"[^>]*>[^<]*Do\d/u', $song);
-        $this->assertDoesNotMatchRegularExpression('/class="s-sg-range"[^>]*>[^<]*\bC\d/u', $song);
+        $this->assertMatchesRegularExpression('/class="sg-range"[^>]*>[^<]*Do\d/u', $song);
+        $this->assertDoesNotMatchRegularExpression('/class="sg-range"[^>]*>[^<]*\bC\d/u', $song);
 
         $english = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<dt>Kind of song</dt><dd>[^<]*Hymn#u', $english);

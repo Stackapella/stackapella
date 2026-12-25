@@ -27,11 +27,12 @@
 @php($units = \App\Support\Pages\SightSingingPage::units($page, $outline))
 @php($board = \App\Support\Pages\SightSingingPage::hymnBoard((array) $page['songs']))
 @php($headX = \App\Support\Pages\SightSingingPage::headX())
-<main class="cp cp-ss">
+<main class="pc cp cp-ss">
     {{ \App\Support\Pages\SightSingingPage::glyphDefs(['gClef', 'noteheadBlack', 'accidentalSharp', 'accidentalFlat']) }}
 
     {{-- do: the hero. --}}
-    <section class="cp-ss-hero" aria-labelledby="page-h">
+    <section class="cp-ss-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-ss-hero-grid">
@@ -54,7 +55,7 @@
                         @endforeach
                     </ul>
                 </div>
-                <figure class="cp-ss-ladder" data-ss-ladder>
+                <figure class="cp-ss-ladder pp-sheet pp-sheet-white" data-ss-ladder>
                     <p class="cp-ss-ladder-head"><span class="cp-ss-label">{{ $love['ladder']['title'] }}</span><span>{{ $love['ladder']['tap'] }}</span></p>
                     <div class="cp-ss-rungs" role="group" aria-label="{{ $love['ladder_alt'] }}">
                         @foreach (\App\Support\Pages\SightSingingPage::RUNGS as $semis)
@@ -109,7 +110,7 @@
         <div class="cp-ss-head-split">
             <div>
                 <p class="cp-ss-step"><span class="cp-ss-sol">{{ $names[1] }}</span><span>{{ $page['kicks']['demo'] }} · @if ($line['url'] !== null)<a href="{{ $line['url'] }}">{{ $lineLabel }}</a>@else{{ $lineLabel }}@endif</span></p>
-                <h2 id="demo-h" class="cp-ss-h2">{{ \App\Support\Pages\SightSingingPage::heading($demo['title'], $demo['title_em']) }}</h2>
+                <h2 id="demo-h" class="cp-ss-h2 pp-t">{{ \App\Support\Pages\SightSingingPage::heading($demo['title'], $demo['title_em']) }}</h2>
             </div>
             <p class="cp-ss-aside">{{ $demo['lead'] }}</p>
         </div>
@@ -165,7 +166,7 @@
     <section class="s-wrap cp-ss-sec cp-ss-story" aria-labelledby="story-h">
         <p class="cp-ss-step"><span class="cp-ss-sol">{{ $names[2] }}</span><span>{{ $page['kicks']['story'] }}</span></p>
         <div class="cp-ss-head-split">
-            <h2 id="story-h" class="cp-ss-h2">{{ $page['titles']['story'] }}</h2>
+            <h2 id="story-h" class="cp-ss-h2 pp-t">{{ $page['titles']['story'] }}</h2>
             <p class="cp-ss-sub">{{ $love['story_sub'] }}</p>
         </div>
         <ol class="cp-ss-bars">
@@ -203,8 +204,8 @@
         <section class="cp-ss-unitsec" aria-labelledby="units-h">
             <div class="s-wrap cp-ss-sec">
                 <p class="cp-ss-step"><span class="cp-ss-sol">{{ $names[4] }}</span><span>{{ $page['kicks']['units'] }} · {{ __('pages.site.course_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</span></p>
-                <h2 id="units-h" class="cp-ss-h2 cp-ss-h2-wide">{{ \App\Support\Pages\SightSingingPage::heading($page['titles']['units'], $love['units_em']) }}</h2>
-                <ol class="cp-ss-units">
+                <h2 id="units-h" class="cp-ss-h2 cp-ss-h2-wide pp-t">{{ \App\Support\Pages\SightSingingPage::heading($page['titles']['units'], $love['units_em']) }}</h2>
+                <ol class="cp-ss-units pp-sheet pp-sheet-white">
                     @foreach ($units as $unit)
                         <li class="cp-ss-unit" data-unit="{{ $unit['n'] }}">
                             <div class="cp-ss-unit-head">
@@ -236,7 +237,7 @@
     {{-- la: the science. --}}
     <section class="s-wrap cp-ss-sec cp-ss-science" aria-labelledby="science-h">
         <p class="cp-ss-step"><span class="cp-ss-sol">{{ $names[5] }}</span><span>{{ $page['kicks']['science'] }}</span></p>
-        <h2 id="science-h" class="cp-ss-h2">{{ $page['titles']['science'] }}</h2>
+        <h2 id="science-h" class="cp-ss-h2 pp-t">{{ $page['titles']['science'] }}</h2>
         <ol class="cp-ss-cards">
             @foreach ((array) $love['science'] as [$title, $text, $cites])
                 <li>
@@ -255,7 +256,7 @@
         <div class="s-wrap cp-ss-sec cp-ss-band-grid">
             <div>
                 <p class="cp-ss-step"><span class="cp-ss-sol">{{ $names[6] }}</span><span>{{ $page['kicks']['margin'] }}</span></p>
-                <h2 id="margin-h" class="cp-ss-h2">{{ $page['titles']['margin'] }}</h2>
+                <h2 id="margin-h" class="cp-ss-h2 pp-t">{{ $page['titles']['margin'] }}</h2>
                 <p class="cp-ss-measures">{{ $page['measures'] }}</p>
             </div>
             <ul class="cp-ss-margin">
@@ -269,7 +270,7 @@
     {{-- Before you begin, and the songs on the hymn board. --}}
     <section class="s-wrap cp-ss-sec cp-ss-begin" aria-labelledby="begin-h">
         <p class="cp-ss-step"><span>{{ $page['kicks']['begin'] }}</span></p>
-        <h2 id="begin-h" class="cp-ss-h2">{{ $page['titles']['who'] }}</h2>
+        <h2 id="begin-h" class="cp-ss-h2 pp-t">{{ $page['titles']['who'] }}</h2>
         <div class="cp-ss-begin-grid">
             <div>
                 <h3 class="cp-ss-col-h">{{ $love['for_you'] }}</h3>
@@ -281,7 +282,7 @@
                 <h3 class="cp-ss-col-h cp-ss-col-h-next">{{ $page['titles']['safety'] }}</h3>
                 <ul class="cp-ss-rows">@foreach ((array) $page['safety'] as $item)<li>{{ $item }}</li>@endforeach</ul>
             </div>
-            <div class="cp-ss-board">
+            <div class="cp-ss-board pp-night">
                 <h3 class="cp-ss-col-h"><span>{{ __('pages.site.course_songs') }}</span><span>{{ $love['board']['name'] }}</span></h3>
                 <ul>
                     @foreach ($board as $song)
@@ -297,16 +298,31 @@
     <section class="s-wrap cp-ss-sec cp-ss-faqsec" aria-labelledby="faq-h">
         <div>
             <p class="cp-ss-step"><span>{{ $page['kicks']['questions'] }}</span></p>
-            <h2 id="faq-h" class="cp-ss-h2">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-ss-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
+
+    <section class="s-wrap cp-ss-sources" aria-labelledby="notes-h">
+        <details data-ss-sources>
+            <summary><h2 id="notes-h" class="cp-ss-label">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/sight-singing.js"></script>
+
+    @include('site.courses._before-close')
     {{-- do, high: the close. --}}
-    <section class="cp-ss-close" aria-labelledby="join-h">
+    <section class="cp-ss-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-ss-sec cp-ss-close-in">
             <p class="cp-ss-step"><span class="cp-ss-sol">{{ $names[0] }}</span><span>{{ $page['kicks']['close'] }}</span></p>
-            <h2 id="join-h" class="cp-ss-join">{{ \App\Support\Pages\SightSingingPage::heading($page['titles']['join'], $love['join_em']) }}</h2>
+            <h2 id="join-h" class="cp-ss-join pp-t">{{ \App\Support\Pages\SightSingingPage::heading($page['titles']['join'], $love['join_em']) }}</h2>
             <p class="cp-ss-lead">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
             <p class="cp-ss-btns cp-ss-close-btns">
                 <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
@@ -320,16 +336,4 @@
             @include('site.courses._related')
         </div>
     </section>
-
-    <section class="s-wrap cp-ss-sources" aria-labelledby="notes-h">
-        <details data-ss-sources>
-            <summary><h2 id="notes-h" class="cp-ss-label">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/sight-singing.js"></script>
 </main>

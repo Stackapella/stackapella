@@ -8,7 +8,9 @@
      before you begin and singing safely; the questions; the close; the sources. Every wave is drawn to its scale from its
      rate and width (App\Support\Pages\VibratoPage), moves only while on screen and sits still under reduced motion, and
      every sound is a voices.js voice whose vibrato is an LFO on its pitch, on the audio clock (js/public/vibrato.js),
-     never by itself. The words are lang/en/site.php courses.pages.vibrato; no drawn people. --}}
+     never by itself. The words are lang/en/site.php courses.pages.vibrato; no drawn people. Since Hillel's drawings of
+     2026-12-24 it's one of the painted pages (css/paper-course.css): the golden hour at the top, the readings on torn
+     paper, the pitch line in the plane's red, what the app hears on the night, and the night at the end. --}}
 @php($vi = \App\Support\Pages\VibratoPage::class)
 @php($demo = $page['demo'])
 @php($units = $vi::units($page, $outline))
@@ -20,6 +22,7 @@
 @php($wave = $vi::WAVE)
 @php($bloom = $vi::BLOOM)
 @php($n = fn (float $x): string => $vi::number($x))
+@php($title = fn (string $key): \Illuminate\Support\HtmlString => \App\Support\Site\Title::red((string) $page['titles'][$key], (string) ($page['titles_red'][$key] ?? '')))
 @if ($vi::linksEveryLesson($units))
     @section('lesson-pages-inline', '1')
 @endif
@@ -31,13 +34,14 @@
     data-pitches="{{ implode(',', $vi::PITCHES) }}" data-bloom-from="{{ $bloom['from'] }}" data-bloom-tau="{{ $bloom['tau'] }}" data-bloom-secs="{{ $bloom['secs'] }}">
 
     {{-- The hero: the words at left, the held note's pitch trace at right. --}}
-    <section class="cp-vi-hero" aria-labelledby="page-h">
+    <section class="cp-vi-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-vi-hero-grid">
                 <div>
                     <p class="cp-vi-kick">{{ $page['eyebrow'] }}</p>
-                    <h1 id="page-h" class="cp-vi-h1">{{ $h1Before }}<span class="cp-vi-wavy">{{ $page['hero_wave'] }}</span>{{ $h1After }}</h1>
+                    <h1 id="page-h" class="cp-vi-h1">{{ $h1Before }}<em class="pp-row"><span class="cp-vi-wavy">{{ $page['hero_wave'] }}</span>{{ $h1After }}</em></h1>
                     <p class="cp-vi-lead">{{ $page['hero_lead'] }}</p>
                     <ul class="cp-vi-facts">
                         @foreach ((array) $page['hero_facts'] as $fact)
@@ -49,7 +53,7 @@
                         <a href="#units-h" class="btn-secondary btn-lg">{{ $page['see_lessons'] }}</a>
                     </p>
                 </div>
-                <figure class="cp-vi-trace">
+                <figure class="cp-vi-trace pp-sheet pp-sheet-white">
                     <p class="cp-vi-trace-top"><span><span class="cp-vi-dot" aria-hidden="true"></span>{{ $page['trace']['label'] }}</span><span data-vi-note translate="no">{{ $vi::noteName($vi::PITCHES['mid']) }}</span></p>
                     <div class="cp-vi-trace-box">
                         <span class="cp-vi-grid cp-vi-grid-up" aria-hidden="true"></span>
@@ -63,6 +67,7 @@
                         <span class="cp-vi-bloom-at" style="--at: {{ round($bloom['from'] / $bloom['secs'] * 100, 2) }}%" aria-hidden="true"><span>{{ $page['trace']['bloom'] }}</span></span>
                         <span class="cp-vi-axis cp-vi-axis-straight" aria-hidden="true">{{ $page['trace']['straight'] }}</span>
                         <span class="cp-vi-head" data-vi-head hidden aria-hidden="true"></span>
+                        <img class="cp-vi-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" fetchpriority="low" decoding="async">
                     </div>
                     <p class="cp-vi-secs" aria-hidden="true">@foreach (range(0, (int) $bloom['secs']) as $s)<span>{{ str_replace(':n', (string) $s, $page['trace']['secs']) }}</span>@endforeach</p>
                     <div class="cp-vi-trace-foot">
@@ -84,7 +89,7 @@
         <div class="cp-vi-headrow">
             <div>
                 <p class="cp-vi-kick">{{ $page['kicks']['surfaces'] }}</p>
-                <h2 id="kinds-h" class="cp-vi-title">{{ $page['titles']['kinds'] }}</h2>
+                <h2 id="kinds-h" class="cp-vi-title pp-t">{{ $title('kinds') }}</h2>
             </div>
             <div>
                 <p class="cp-vi-side">{{ $page['kinds_body'] }}</p>
@@ -101,7 +106,7 @@
         </div>
         <ul class="cp-vi-kinds">
             @foreach ($vi::kinds($page) as $kind)
-                <li class="cp-vi-kind cp-vi-kind-{{ $kind['key'] }}">
+                <li class="cp-vi-kind cp-vi-kind-{{ $kind['key'] }} pp-sheet pp-sheet-white">
                     <div class="cp-vi-kind-box">
                         <span class="cp-vi-grid cp-vi-grid-mid" aria-hidden="true"></span>
                         <svg viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
@@ -119,14 +124,14 @@
         <p class="cp-vi-say" role="status" data-vi-say>{{ $demo['ready'] }}</p>
 
         <h2 id="outcomes-h" class="cp-vi-kick cp-vi-aims-h">{{ $page['titles']['outcomes'] }}</h2>
-        <ol class="cp-vi-aims">
+        <div class="pp-sheet pp-cells" style="--cols: 4"><ol class="cp-vi-aims">
             @foreach ((array) $page['outcomes'] as $outcome)
                 <li>
-                    <p class="cp-vi-aim-top"><span class="cp-vi-aim-n">0{{ $loop->iteration }}</span><svg viewBox="0 0 120 56" preserveAspectRatio="none" aria-hidden="true">@include('site.courses._vibrato-wave', ['spec' => $vi::aims()[$loop->index] ?? ['shape' => 'even']])</svg></p>
+                    <p class="cp-vi-aim-top"><span class="cp-vi-aim-n">{{ $loop->iteration }}</span><svg viewBox="0 0 120 56" preserveAspectRatio="none" aria-hidden="true">@include('site.courses._vibrato-wave', ['spec' => $vi::aims()[$loop->index] ?? ['shape' => 'even']])</svg></p>
                     <p>{{ $outcome }}</p>
                 </li>
             @endforeach
-        </ol>
+        </ol></div>
     </section>
 
     @include('site.courses._vibrato-divider', ['i' => 1])
@@ -137,17 +142,18 @@
             <div class="cp-vi-headrow cp-vi-headrow-end">
                 <div>
                     <p class="cp-vi-kick">{{ $page['kicks']['stones'] }}</p>
-                    <h2 id="units-h" class="cp-vi-title">{{ $page['titles']['units'] }}</h2>
+                    <h2 id="units-h" class="cp-vi-title pp-t">{{ $title('units') }}</h2>
                 </div>
                 <p class="cp-vi-count">{{ __('pages.site.course_size', ['units' => count($units), 'lessons' => $outline['lessons'] ?? 0]) }}</p>
             </div>
             <div class="cp-vi-river" aria-hidden="true">
                 <svg viewBox="0 0 1120 120" preserveAspectRatio="none">@include('site.courses._vibrato-wave', ['spec' => ['shape' => 'grow', 'w' => 1120, 'h' => 120, 'secs' => 7, 'rate' => $wave['rate'], 'cents' => $wave['cents'], 'scale' => 0.68, 'from' => 0.2, 'to' => 0.85, 'speed' => 0.5, 'n' => 560]])</svg>
                 <ol style="--units: {{ count($units) }}">@foreach ($units as $unit)<li>{{ $loop->iteration }}</li>@endforeach</ol>
+                <img class="cp-vi-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" loading="lazy" decoding="async">
             </div>
             <ol class="cp-vi-units">
                 @foreach ($units as $unit)
-                    <li class="cp-vi-unit">
+                    <li class="cp-vi-unit pp-sheet pp-sheet-white">
                         <p class="cp-vi-unit-top"><span><x-site.skin :game="__('pages.site.course_stage', ['n' => $loop->iteration])" :serious="__('pages.site.course_unit', ['n' => $loop->iteration])" /></span><span>{{ $unit['guide'] }}</span></p>
                         <h3>{{ $unit['title'] }}</h3>
                         <p class="cp-vi-unit-say">{{ $unit['say'] }}</p>
@@ -155,9 +161,9 @@
                             @foreach ($unit['lessons'] as $lesson)
                                 <li>
                                     @if ($lesson['url'] !== null)
-                                        <a href="{{ $lesson['url'] }}"><span class="cp-vi-lesson-n">{{ $lesson['n'] }}</span><span class="cp-vi-lesson-name"><b>{{ $lesson['name'] }}</b>@if ($lesson['line'] !== '')<span>{{ $lesson['line'] }}</span>@endif @if ($loop->parent->first && $loop->first)<span class="cp-vi-free">{{ __('pages.site.course_free') }}</span>@endif</span></a>
+                                        <a href="{{ $lesson['url'] }}"><span class="cp-vi-lesson-n">{{ (int) $lesson['n'] }}</span><span class="cp-vi-lesson-name"><b>{{ $lesson['name'] }}</b>@if ($lesson['line'] !== '')<span>{{ $lesson['line'] }}</span>@endif @if ($loop->parent->first && $loop->first)<span class="cp-vi-free">{{ __('pages.site.course_free') }}</span>@endif</span></a>
                                     @else
-                                        <span class="cp-vi-lesson-n">{{ $lesson['n'] }}</span><span class="cp-vi-lesson-name"><b>{{ $lesson['name'] }}</b> @if ($loop->parent->first && $loop->first)<span class="cp-vi-free">{{ __('pages.site.course_free') }}</span>@endif</span>
+                                        <span class="cp-vi-lesson-n">{{ (int) $lesson['n'] }}</span><span class="cp-vi-lesson-name"><b>{{ $lesson['name'] }}</b> @if ($loop->parent->first && $loop->first)<span class="cp-vi-free">{{ __('pages.site.course_free') }}</span>@endif</span>
                                     @endif
                                 </li>
                             @endforeach
@@ -174,7 +180,7 @@
     <section class="s-wrap cp-vi-sec cp-vi-wade" aria-labelledby="try-h">
         <div>
             <p class="cp-vi-kick">{{ $demo['wade_kick'] }}</p>
-            <h2 id="try-h" class="cp-vi-title">{{ $page['titles']['try'] }}</h2>
+            <h2 id="try-h" class="cp-vi-title pp-t">{{ $title('try') }}</h2>
             <p class="cp-vi-side">{{ $page['try']['lead'] }}</p>
             <p class="cp-vi-small">{{ $page['try']['hint'] }}</p>
             <ol class="cp-vi-steps">
@@ -185,9 +191,9 @@
             </ol>
         </div>
         <div>
-            <div class="cp-vi-deck">
+            <div class="cp-vi-deck pp-sheet pp-sheet-white">
                 <p class="cp-vi-deck-bar"><span><span class="cp-vi-dot" aria-hidden="true"></span><span data-vi-status>{{ $page['deck']['try'] }}</span></span><span>{{ $demo['lesson'] }}</span></p>
-                <h3 class="cp-vi-deck-h">{{ $demo['own'] }}</h3>
+                <h3 class="cp-vi-deck-h pp-t">{{ $demo['own'] }}</h3>
                 <div class="cp-vi-deck-box">
                     <span class="cp-vi-grid cp-vi-grid-top" aria-hidden="true"></span>
                     <span class="cp-vi-grid cp-vi-grid-mid" aria-hidden="true"></span>
@@ -219,25 +225,29 @@
 
     {{-- Under the surface: what the app listens for and calls each wave, 5.5 to 7 over one second of six waves, and the
          three facts about the wave. --}}
-    <section class="cp-vi-under" aria-labelledby="inside-h">
+    <section class="cp-vi-under pp-night" aria-labelledby="inside-h">
+        <x-site.shore />
+        <i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear" aria-hidden="true"></i>
         <div class="s-wrap cp-vi-under-grid">
             <div>
                 <p class="cp-vi-kick">{{ $page['kicks']['under'] }}</p>
-                <h2 id="inside-h" class="cp-vi-title">{{ $page['titles']['inside'] }}</h2>
+                <h2 id="inside-h" class="cp-vi-title pp-t">{{ $title('inside') }}</h2>
                 <p class="cp-vi-side">{{ $page['measures'] }}</p>
                 <p class="cp-vi-side">{{ $vi::measure($page) }}</p>
                 <p class="cp-vi-small"><x-site.say :text="$page['scoring']" /></p>
+            </div>
+            <div class="cp-vi-found pp-sheet pp-day">
                 <div class="cp-vi-big">
                     <p class="cp-vi-big-n"><span>{{ $n($vi::NATURAL[0]) }}</span> <span class="cp-vi-big-to">{{ $page['big']['to'] }}</span> <span>{{ $n($vi::NATURAL[1]) }}</span> <span class="cp-vi-big-line">{{ $page['big']['line'] }}@include('site.courses._cites', ['keys' => ['prame', 'sundberg']])</span></p>
                     <svg viewBox="0 0 520 56" preserveAspectRatio="none" aria-hidden="true">@include('site.courses._vibrato-wave', ['spec' => ['shape' => 'even', 'w' => 520, 'h' => 56, 'secs' => 1, 'rate' => $wave['rate'], 'cents' => $wave['cents'], 'scale' => 0.4, 'speed' => 0.6, 'n' => 260]])</svg>
                     <p class="cp-vi-strip"><span>{{ $page['big']['start'] }}</span><span>{{ str_replace(':n', (string) $wave['rate'], $page['big']['strip']) }}@include('site.courses._cites', ['keys' => ['prame']])</span><span>{{ $page['big']['end'] }}</span></p>
                 </div>
-            </div>
             <ul class="cp-vi-cards" aria-label="{{ $page['titles']['facts'] }}">
                 @foreach ((array) $page['facts'] as [$text, $source, $keys])
                     <li><p>{{ $text }}@include('site.courses._cites', ['keys' => $keys])</p><p class="cp-vi-card-src">{{ $source }}</p></li>
                 @endforeach
             </ul>
+            </div>
         </div>
     </section>
 
@@ -247,11 +257,11 @@
             <div class="cp-vi-headrow">
                 <div>
                     <p class="cp-vi-kick">{{ $page['kicks']['years'] }}</p>
-                    <h2 id="years-h" class="cp-vi-title">{{ $page['titles']['years'] }}</h2>
+                    <h2 id="years-h" class="cp-vi-title pp-t">{{ $title('years') }}</h2>
                 </div>
                 <p class="cp-vi-side">{{ $page['years_lead'] }}</p>
             </div>
-            <ol class="cp-vi-years">
+            <div class="pp-sheet pp-sheet-white cp-vi-past"><ol class="cp-vi-years">
                 @foreach ($years as $year)
                     <li>
                         <p class="cp-vi-year">{{ $year['year'] }}</p>
@@ -261,14 +271,14 @@
                         </div>
                     </li>
                 @endforeach
-            </ol>
+            </ol></div>
         </section>
     @endif
 
     {{-- On the bank: who it's for, what you need and the songs, then singing it safely. --}}
     <section class="s-wrap cp-vi-sec" aria-labelledby="bank-h">
         <p class="cp-vi-kick">{{ $page['kicks']['bank'] }}</p>
-        <h2 id="bank-h" class="cp-vi-title">{{ $page['titles']['bank'] }}</h2>
+        <h2 id="bank-h" class="cp-vi-title pp-t">{{ $title('bank') }}</h2>
         <div class="cp-vi-bank">
             <div><h3>{{ $page['titles']['who'] }}</h3><ul class="cp-vi-ticks">@foreach ((array) $page['who'] as $item)<li><x-site.icon name="check" size="16" /><span>{{ $item }}</span></li>@endforeach</ul></div>
             <div><h3>{{ $page['titles']['need'] }}</h3><ul class="cp-vi-ticks">@foreach ((array) $page['need'] as $item)<li><x-site.icon name="check" size="16" /><span>{{ $item }}</span></li>@endforeach</ul></div>
@@ -281,10 +291,10 @@
                 </ul>
             </div>
         </div>
-        <div class="cp-vi-calm">
+        <div class="cp-vi-calm pp-sheet pp-sheet-lilac">
             <div>
                 <h3 class="cp-vi-kick">{{ $page['titles']['safety'] }}</h3>
-                <p class="cp-vi-calm-h">{{ $page['titles']['gentle'] }}</p>
+                <p class="cp-vi-calm-h pp-t">{{ $page['titles']['gentle'] }}</p>
                 <p class="cp-vi-side">{{ $page['gentle']['lead'] }}</p>
             </div>
             <ul class="cp-vi-calm-points">
@@ -300,28 +310,9 @@
     <section class="s-wrap cp-vi-sec cp-vi-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-vi-kick">{{ $page['kicks']['questions'] }}</p>
-            <h2 id="faq-h" class="cp-vi-title">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-vi-title pp-t">{{ $title('faq') }}</h2>
         </div>
         @include('site.courses._faq')
-    </section>
-
-    {{-- The close: the headline over a faint wave that blooms, the way in, and the courses that go with it. --}}
-    <section class="cp-vi-close" aria-labelledby="join-h">
-        <svg viewBox="0 0 1440 260" preserveAspectRatio="none" class="cp-vi-close-wave" aria-hidden="true">@include('site.courses._vibrato-wave', ['spec' => ['shape' => 'grow', 'w' => 1440, 'h' => 260, 'secs' => 3.67, 'rate' => $wave['rate'], 'cents' => $wave['cents'], 'scale' => 1.4, 'from' => 0.45, 'to' => 0.8, 'speed' => 0.5, 'n' => 600]])</svg>
-        <div class="s-wrap cp-vi-close-in">
-            <p class="cp-vi-kick">{{ $page['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-vi-close-h">{{ $page['titles']['join'] }}</h2>
-            <p class="cp-vi-side">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
-            <p class="cp-vi-btns">
-                <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
-                <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
-            </p>
-            @if ($open)
-                <p class="cp-vi-small">{{ __('pages.site.course_join_note') }}</p>
-            @endif
-            <h3 class="cp-vi-kick cp-vi-related-h">{{ $page['titles']['related'] }}</h3>
-            @include('site.courses._related')
-        </div>
     </section>
 
     <section class="s-wrap cp-vi-sources" aria-labelledby="sources-h">
@@ -331,6 +322,31 @@
                 <li id="src-{{ $loop->iteration }}">@if ($url !== null)<a href="{{ $url }}" rel="noopener">{{ $label }}</a>@else{{ $label }}@endif</li>
             @endforeach
         </ol>
+    </section>
+
+    @include('site.courses._before-close')
+    {{-- The close: the night the page ends in (css/paper.css, .pp-close), the headline, the way in, and the courses that go with it on a sheet. --}}
+    <section class="cp-vi-close s-ink pp-close" aria-labelledby="join-h">
+        <div class="s-close-in">
+            <x-site.shore />
+            <i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+            <p class="cp-vi-kick">{{ $page['kicks']['close'] }}</p>
+            <h2 id="join-h" class="cp-vi-close-h">{{ $page['titles']['join'] }}</h2>
+            <div class="s-close-act">
+                <p class="cp-vi-side">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
+                <div class="cp-vi-btns">
+                    <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
+                    <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
+                </div>
+                @if ($open)
+                    <p class="cp-vi-small">{{ __('pages.site.course_join_note') }}</p>
+                @endif
+            </div>
+            <div class="cp-vi-with s-explore pp-day">
+                <h3 class="s-explore-h">{{ $page['titles']['related'] }}</h3>
+                @include('site.courses._related')
+            </div>
+        </div>
     </section>
     <script type="module" src="/js/public/vibrato.js"></script>
 </main>

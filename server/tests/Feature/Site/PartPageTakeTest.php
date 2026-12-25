@@ -36,13 +36,13 @@ final class PartPageTakeTest extends TestCase
         $this->tracksPlus(true);
 
         $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<a href="[^"]*\?song=amazing-grace&amp;part=alto[^"]*&amp;take=louder" class="btn-secondary s-spart-take-go" data-pp-take-go>#', $html);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*\?song=amazing-grace&amp;part=alto[^"]*&amp;take=louder" class="btn-secondary pt-take-go" data-pp-take-go>#', $html);
         $this->assertStringContainsString(e(__('site.song_part.take')), $html);
         // The line waits, hidden, for the part to play through; it names the part in lower case and the song.
-        $this->assertStringContainsString('<p class="s-spart-take-offer s-spart-plus" role="status" data-pp-plus hidden>'.e(__('site.song_part.plus_line', ['part' => 'alto', 'song' => 'Amazing Grace'])), $html);
+        $this->assertStringContainsString('<p class="pt-take-offer pt-plus" role="status" data-pp-plus hidden>'.e(__('site.song_part.plus_line', ['part' => 'alto', 'song' => 'Amazing Grace'])), $html);
         // In the button's box, where it takes the offer's place: the button stays the one action.
         $this->assertSame(1, substr_count($html, 'take=louder'), 'one way to take it');
-        $this->assertMatchesRegularExpression('#<div class="s-spart-take" data-pp-take>.*data-pp-take-go.*data-pp-plus hidden.*</div>#s', $html);
+        $this->assertMatchesRegularExpression('#<div class="pt-take" data-pp-take>.*data-pp-take-go.*data-pp-plus hidden.*</div>#s', $html);
         $this->assertStringContainsString('data-pp-plus-not>'.e(__('site.song_part.plus_not')).'</button>', $html);
 
     }
@@ -53,7 +53,7 @@ final class PartPageTakeTest extends TestCase
 
         // Hillel, 2026-11-28: no one-song price and no December pass; the first song free, then Plus.
         $this->get('/songs/amazing-grace/alto')->assertOk()
-            ->assertSee('<p class="s-spart-take-offer" data-pp-take-offer>'.e(__('site.song_part.take_offer')).'</p>', false)
+            ->assertSee('<p class="pt-take-offer" data-pp-take-offer>'.e(__('site.song_part.take_offer')).'</p>', false)
             ->assertDontSee('$2.99')->assertDontSee('$4.99')->assertDontSee('December');
     }
 

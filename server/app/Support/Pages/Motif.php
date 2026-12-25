@@ -11,7 +11,7 @@ use Illuminate\Support\HtmlString;
  * Scottish songs, the star lantern on the villancicos, the wheat sheaf on the Thanksgiving and harvest hymns, an oval box on the Shaker songs. Each is two drawings of one size in server/resources/motifs, the
  * serious one (gradients, quiet) and the arcade one (pixel-crisp on a 4-unit grid), put in one svg so the skin picks
  * (input.css, .s-obj); their ids start with the collection's key, so two never clash on a page. Drawn on the
- * collection's hero, its /songs panel and its link card (server/tool/link_cards.py asks for this same drawing). Marks
+ * collection's link card (server/tool/link_cards.py asks for it), and on its page until the painted pages (2026-12-24). Marks
  * only, no drawn people; still, as every motif is. The Jewish songs' hanukkiah is its own (Hanukkiah), as its lights
  * count the night.
  */

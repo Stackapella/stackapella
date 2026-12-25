@@ -30,8 +30,9 @@
 @php($widths = \App\Support\Site\DictionPage::widths())
 @php($line = \App\Support\Site\DictionPage::grace())
 @php($lessonPages = \App\Support\Site\DictionPage::lessonPages($page['slug']))
-<main class="cp cp-dn" data-di>
-    <section class="cp-dn-hero" aria-labelledby="page-h">
+<main class="pc cp cp-dn" data-di>
+    <section class="cp-dn-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-dn-top">
@@ -54,7 +55,7 @@
                         <a href="{{ $outline !== null ? '#units-h' : '#outcomes-h' }}" class="btn-secondary btn-lg">{{ $outline !== null ? $page['see_lessons'] : $page['see_aims'] }}</a>
                     </p>
                 </div>
-                <figure class="cp-dn-map">
+                <figure class="cp-dn-map pp-sheet pp-sheet-white">
                     <p class="cp-dn-map-head"><span class="cp-dn-kick">{{ $map['kick'] }}</span><span class="cp-dn-mono">{{ $map['unit'] }}</span></p>
                     <svg viewBox="0 0 480 290" class="cp-dn-map-art" role="img" aria-label="{{ $map['note'] }}">
                         @foreach ($drawn['xs'] as [$x, $hz])
@@ -114,7 +115,7 @@
 
     {{-- The featured demo: a vowel made of filters. --}}
     <section class="s-wrap cp-dn-demosec" aria-labelledby="demo-h">
-        <div class="cp-dn-deck" data-di-demo data-say="{{ $demo['say'] }}" data-after="{{ $demo['after'] }}" data-say-hold="{{ $demo['say_hold'] }}" data-read="{{ $demo['read'] }}" data-notes="{{ json_encode($demo['notes']) }}">
+        <div class="cp-dn-deck pp-night" data-di-demo data-say="{{ $demo['say'] }}" data-after="{{ $demo['after'] }}" data-say-hold="{{ $demo['say_hold'] }}" data-read="{{ $demo['read'] }}" data-notes="{{ json_encode($demo['notes']) }}">
             <p class="cp-dn-bar"><span class="cp-dn-live"><span class="cp-dn-rec" aria-hidden="true"></span>{{ $demo['live'] }}</span><span>{{ $demo['tag'] }}</span></p>
             <div class="cp-dn-screen">
                 <p class="cp-dn-read" aria-hidden="true"><b>[<span data-di-ipa>{{ $drawn['points']['ah']['ipa'] }}</span>]</b><span class="cp-dn-read-key" data-di-vowel>{{ $map['vowels']['ah'] }}</span><span class="cp-dn-mono"><span data-di-note>{{ $demo['notes']['C3'] }}</span> · <span data-di-formants>{{ strtr($demo['read'], [':f1' => '730', ':f2' => '1090']) }}</span></span></p>
@@ -134,7 +135,7 @@
             </div>
             <div class="cp-dn-deck-foot">
                 <div>
-                    <h2 id="demo-h" class="cp-dn-deck-h">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-dn-deck-h pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-dn-deck-p">{{ $demo['lead'] }}</p>
                     <p class="cp-dn-deck-p">{{ $demo['how'] }}@include('site.courses._cites', ['keys' => ['ccrma', 'unsw']])</p>
                 </div>
@@ -185,7 +186,7 @@
             <p class="cp-dn-gone-after">{{ $plain['gone_after'] }}@include('site.courses._cites', ['keys' => ['unsw']])</p>
         </div>
         <div class="cp-dn-split">
-            <h2 id="plain-h" class="cp-dn-h2">{{ $dn::marked($plain['title_marked'], 'cp-dn-em') }}</h2>
+            <h2 id="plain-h" class="cp-dn-h2 pp-t">{{ $dn::marked($plain['title_marked'], 'cp-dn-em') }}</h2>
             <div>
                 <p class="cp-dn-body">{{ $plain['lead'] }}@include('site.courses._cites', ['keys' => ['unsw']])</p>
                 <p class="cp-dn-body">{{ $plain['formants'] }}@include('site.courses._cites', ['keys' => ['unsw']])</p>
@@ -210,7 +211,7 @@
         </ul>
         <div class="cp-dn-pair">
             {{-- The second demo: four "tah"s on a click, the t on the beat (A) or just before it (B). --}}
-            <div class="cp-dn-deck cp-dn-beat" data-di-beat data-say-a="{{ $beat['say_a'] }}" data-say-b="{{ $beat['say_b'] }}" data-after="{{ $beat['after'] }}">
+            <div class="cp-dn-deck cp-dn-beat pp-night" data-di-beat data-say-a="{{ $beat['say_a'] }}" data-say-b="{{ $beat['say_b'] }}" data-after="{{ $beat['after'] }}">
                 <p class="cp-dn-bar"><span class="cp-dn-live"><span class="cp-dn-rec" aria-hidden="true"></span>{{ $beat['kick'] }}</span><span class="cp-dn-ipa" aria-hidden="true">{{ $dn::TAH }}</span></p>
                 <div class="cp-dn-beat-in">
                     <h3 class="cp-dn-deck-h">{{ $beat['title'] }}</h3>
@@ -260,7 +261,7 @@
     <section class="cp-dn-archive" aria-labelledby="archive-h">
         <div class="s-wrap">
             <p class="cp-dn-head"><span class="cp-dn-kick cp-dn-kick-amber">{{ $love['kicks']['archive'] }}</span><span class="cp-dn-ipa">{{ $love['archive']['range'] }}</span></p>
-            <h2 id="archive-h" class="cp-dn-h2">{{ $dn::marked($love['archive']['title_marked'], 'cp-dn-it') }}</h2>
+            <h2 id="archive-h" class="cp-dn-h2 pp-t">{{ $dn::marked($love['archive']['title_marked'], 'cp-dn-it') }}</h2>
             {{-- The first two years, then the rest folded on a phone (open on a wide screen). --}}
             @php($rows = (array) $love['archive']['rows'])
             @foreach ([array_slice($rows, 0, 2), array_slice($rows, 2)] as $part)
@@ -289,13 +290,13 @@
     @if ($outline !== null)
         <section class="s-wrap cp-dn-sec cp-dn-course" aria-labelledby="units-h">
             <p class="cp-dn-head"><span class="cp-dn-kick">{{ $love['kicks']['climb'] }}</span><span class="cp-dn-count">{{ __('pages.site.course_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</span></p>
-            <h2 id="units-h" class="cp-dn-h2 cp-dn-h2-wide">{{ $page['titles']['units'] }}</h2>
+            <h2 id="units-h" class="cp-dn-h2 cp-dn-h2-wide pp-t">{{ $page['titles']['units'] }}</h2>
             <p class="cp-dn-climb" aria-hidden="true">
                 @foreach ($dn::CLIMB as $step)
                     @unless ($loop->first)<x-site.icon name="arrow" size="16" />@endunless<span>{{ $step }}</span>
                 @endforeach
             </p>
-            <ol class="cp-dn-units">
+            <ol class="cp-dn-units pp-sheet pp-sheet-white">
                 @php($n = 0)
                 @foreach ($outline['units'] as $unit)
                     @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
@@ -325,7 +326,7 @@
     <section class="s-wrap cp-dn-sec cp-dn-first" aria-labelledby="try-h">
         <div>
             <p class="cp-dn-kick">{{ $love['kicks']['first'] }}</p>
-            <h2 id="try-h" class="cp-dn-h2">{{ $dn::marked($lesson['title_marked'], 'cp-dn-it') }}</h2>
+            <h2 id="try-h" class="cp-dn-h2 pp-t">{{ $dn::marked($lesson['title_marked'], 'cp-dn-it') }}</h2>
             <p class="cp-dn-lede cp-dn-first-lead">{{ $page['try']['lead'] }}</p>
             @if ($line !== [])
                 <figure class="cp-dn-card cp-dn-line">
@@ -349,7 +350,7 @@
             <p class="cp-dn-note">{{ $page['try']['after'] }}</p>
         </div>
         <div class="cp-dn-card cp-dn-inside">
-            <h2 id="inside-h" class="cp-dn-h3 cp-dn-serif">{{ $page['titles']['inside'] }}</h2>
+            <h2 id="inside-h" class="cp-dn-h3 cp-dn-serif pp-t">{{ $page['titles']['inside'] }}</h2>
             <dl class="cp-dn-hears">
                 <div><dt>{{ $lesson['hears'][0] }}</dt><dd>{{ $lesson['hears'][1] }}</dd></div>
                 <div class="cp-dn-hears-ear"><dt>{{ $lesson['ear'][0] }}</dt><dd>{{ $lesson['ear'][1] }}</dd></div>
@@ -361,7 +362,7 @@
 
     <section class="s-wrap cp-dn-sec cp-dn-margin" aria-labelledby="facts-h">
         <p class="cp-dn-kick">{{ $love['kicks']['notes'] }}</p>
-        <h2 id="facts-h" class="cp-dn-h2">{{ $love['facts_title'] }}</h2>
+        <h2 id="facts-h" class="cp-dn-h2 pp-t">{{ $love['facts_title'] }}</h2>
         @php($facts = (array) $love['facts'])
         @foreach ([array_slice($facts, 0, 2, true), array_slice($facts, 2, null, true)] as $part)
             @if ($loop->last && ! $loop->first)
@@ -396,7 +397,7 @@
     {{-- The questions, one open at a time, an answer that names other courses linking them; the same answers as structured
          data for search (as site.courses._faq gives them). --}}
     <section class="s-wrap cp-dn-sec cp-dn-fine" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-dn-h2">{{ $page['titles']['faq'] }}</h2>
+        <h2 id="faq-h" class="cp-dn-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
         <div class="cp-faq cp-dn-faq">
             @foreach ((array) $page['faq'] as [$question, $answer])
                 <details @if ($loop->first) open @endif>
@@ -415,10 +416,29 @@
         <x-site.json-ld :data="$dn::faqData((array) $page['faq'])" />
     </section>
 
-    <section class="cp-dn-close" aria-labelledby="join-h">
+
+    <section class="s-wrap cp-dn-sources" aria-labelledby="notes-h">
+        <details data-di-sources>
+            <summary><h2 id="notes-h" class="cp-dn-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/diction.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="cp-dn-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-dn-close-in">
             <p class="cp-dn-kick">{{ $love['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-dn-close-h">{{ $dn::marked($love['close_marked'], 'cp-dn-it') }}</h2>
+            <h2 id="join-h" class="cp-dn-close-h pp-t">{{ $dn::marked($love['close_marked'], 'cp-dn-it') }}</h2>
             @if ($line !== [])
                 <p class="cp-dn-ipa cp-dn-close-ipa" lang="en" aria-hidden="true">{{ $dn::ipa($line) }}</p>
             @endif
@@ -436,16 +456,4 @@
             </div>
         </div>
     </section>
-
-    <section class="s-wrap cp-dn-sources" aria-labelledby="notes-h">
-        <details data-di-sources>
-            <summary><h2 id="notes-h" class="cp-dn-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/diction.js"></script>
 </main>

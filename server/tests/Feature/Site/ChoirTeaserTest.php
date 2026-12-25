@@ -35,7 +35,7 @@ final class ChoirTeaserTest extends TestCase
 
         $html = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
         $this->assertStringContainsString('aria-controls="choir-soon">'.e(__('pages.song.choir.button')).'</button>', $html);
-        $this->assertStringContainsString('<p class="s-sg-note" id="choir-soon" hidden>'.e(__('pages.song.choir.soon')).'</p>', $html);
+        $this->assertStringContainsString('<p class="sg-note" id="choir-soon" hidden>'.e(__('pages.song.choir.soon')).'</p>', $html);
         $this->assertStringContainsString('<script type="module" src="/js/public/choir-teaser.js"></script>', $html);
         // Its words lead with the arrangement and the 30 seconds, and say AI once.
         $soon = (string) __('pages.song.choir.soon');

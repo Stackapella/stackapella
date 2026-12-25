@@ -4113,15 +4113,14 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 /* Another part picked in "I sing": its bar dims, its words stay readable (the UX review: never under AA). */
 .s-xpart[data-faded] .s-xbar i { opacity: .3; }
 /* A song's featured picture (site._song-picture, App\Support\Pages\SongPictures): a frame of a fixed shape (nothing
-   moves as it loads), the picture cropped to it round its focus, or whole on a mat when it's far from the frame's shape. A
-   song with no picture of a place or thing shows its opening words, set large in its collection's palette. Never a drawn
+   moves as it loads), the picture cropped to it round its focus. A song
+   with no picture of a place or thing shows its opening words, set large in its collection's palette. Never a drawn
    person, never its music. */
 .s-fpic { position: relative; display: block; overflow: hidden; margin: 0; background: color-mix(in srgb, var(--color-cream) 7%, var(--color-panel)); }
 .s-fpic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus, 50% 25%); }
-.s-fpic-whole img { object-fit: contain; object-position: 50% 50%; padding: 10px; }
 :root[data-theme$="-dark"] .s-fpic img { filter: brightness(.9); }
-.s-fpic-credit { position: absolute; inset-inline-end: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 999px; background: rgb(0 0 0 / .62); color: #faf5ee; font-size: 11.5px; }
-.s-fpic-credit a { color: inherit; text-decoration: underline; }
+.s-fpic-credit { position: absolute; inset-inline-end: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 11px; background: rgb(0 0 0 / .62); color: #faf5ee; font-size: 11.5px; text-wrap: balance; }
+.s-fpic-credit a { color: inherit; text-decoration: underline; white-space: nowrap; }
 .s-fpic-words { display: flex; align-items: flex-end; padding: 20px 22px 18px; background: var(--tb); }
 .s-fpic-words::before { content: '“'; position: absolute; top: -34px; inset-inline-end: 14px; font-family: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; font-size: 180px; line-height: 1; color: var(--ta); opacity: .22; }
 .s-fpic-words span { position: relative; font-size: clamp(22px, 2.3vw, 29px); line-height: 1.12; color: var(--ta); text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -4437,6 +4436,8 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-sh-pic-song { position: absolute; z-index: 2; inset-inline-start: 20px; top: 14px; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--tb) 88%, transparent); color: #F7F1E6; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .s-sh-pic-song::after { content: ''; position: absolute; inset: -6px -2px; }
 .s-sh-pic-song:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* On a phone the picture's credit (CC BY) fills the top, so the song's name stands under its two lines, never over it. */
+@media (max-width: 599px) { .s-sh-pic-wrap:has(.s-fpic-credit) .s-sh-pic-song { top: 54px; } }
 .s-sh-panel-in.s-sh-panel-pictured { padding-top: 120px; }
 .s-sh-panel-pictured h3 { text-shadow: 0 1px 2px rgb(0 0 0 / .5), 0 0 16px rgb(0 0 0 / .45); }
 .s-sh-panel-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; } /* wraps: a long Spanish heading in the arcade font pushed "All" off a phone */

@@ -44,7 +44,7 @@ final class SongPartViewTest extends TestCase
         $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
 
         $this->assertStringContainsString('<title>Amazing Grace Alto Part: Free Learning Track | Stackapella</title>', $html);
-        $this->assertStringContainsString('<h1 id="page-h">Amazing Grace: alto part</h1>', $html);
+        $this->assertSame('Amazing Grace: alto part', $this->heading($html));
         $this->assertStringContainsString('B3 to B4', $html);
         $this->assertStringContainsString('<div class="s-spart-player" data-part-player></div>', $html);
         $this->assertSame(1, preg_match('/<script type="application\/json" data-part-player-data>(.*?)<\/script>/s', $html, $m));
@@ -97,10 +97,10 @@ final class SongPartViewTest extends TestCase
         config(['flags.set_links' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
         app(Flags::class)->set('set_links', 'on', null, 'Set links and handouts');
         $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#choir-directors\?ref=for-choirs-songs".*?</p>\s*<p class="s-spart-set-way"><a href="/set\?song=amazing-grace&amp;ref=part-page-set" class="s-lk" data-part-set>'.preg_quote(e(__('site.song_part.set_way')), '#').'</a></p>#s', $html);
+        $this->assertMatchesRegularExpression('#choir-directors\?ref=for-choirs-songs".*?</p>\s*<p><a href="/set\?song=amazing-grace&amp;ref=part-page-set" class="pp-lk" data-part-set>'.preg_quote(e(__('site.song_part.set_way')), '#').'</a></p>#s', $html);
         $this->assertContains('part-page-set', (array) config('counts.sources'));
         // Send your director this song (next batch 2026-11-30, item 4): the Spanish picker, with this song in it.
-        $this->get('/es/songs/amazing-grace/alto')->assertOk()->assertSee('<a href="/es/set?song=amazing-grace&amp;ref=part-page-set" class="s-lk" data-part-set>¿Lo cantas en un coro? Envía a quien lo dirige un enlace con todas las voces</a>', false);
+        $this->get('/es/songs/amazing-grace/alto')->assertOk()->assertSee('<a href="/es/set?song=amazing-grace&amp;ref=part-page-set" class="pp-lk" data-part-set>¿Lo cantas en un coro? Envía a quien lo dirige un enlace con todas las voces</a>', false);
         // A round's page has no directors' line, so no set line either.
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-set', false);
     }
@@ -113,7 +113,7 @@ final class SongPartViewTest extends TestCase
         // Row, Row, Row Your Boat, a round, since 2026-12-23.
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-cost', false);
         $this->assertNotContains('silent-night', (array) config('templates.free'));
-        $this->get('/songs/silent-night/alto')->assertOk()->assertSee('<p class="s-spart-cost" data-part-cost>'.e(__('site.song_part.start_cost')).'</p>', false);
+        $this->get('/songs/silent-night/alto')->assertOk()->assertSee('<p class="pt-cost" data-part-cost>'.e(__('site.song_part.start_cost')).'</p>', false);
         $this->get('/es/songs/silent-night/alto')->assertOk()->assertSee('Con una cuenta gratis', false);
     }
 
@@ -121,27 +121,35 @@ final class SongPartViewTest extends TestCase
     {
         $html = (string) $this->get('/songs/amazing-grace/soprano')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<h1 id="page-h">Amazing Grace: the melody (soprano)</h1>', $html);
+        $this->assertSame('Amazing Grace: the melody (soprano)', $this->heading($html));
     }
 
-    public function test_the_page_has_hillels_redesign_chips_panel_steps_and_about(): void
+    /** The page's one h1 as it's read: its second half is in the painted red, a span of its own. */
+    private function heading(string $html): string
     {
-        // Hillel's redesign (2026-11-10): every part a chip to switch to, this one current and not a link; the player in
-        // one panel with the way into the app at its foot; the steps named as the player names its ways; the About with
-        // the song's page.
+        $this->assertSame(1, preg_match('#<h1 id="page-h"[^>]*>(.*?)</h1>#s', $html, $h1));
+
+        return trim((string) preg_replace('/\s+/', ' ', strip_tags($h1[1])));
+    }
+
+    public function test_the_page_has_hillels_part_tiles_panel_steps_and_about(): void
+    {
+        // Hillel's drawings (2026-12-24): every part a tile to switch to, this one filled, "your part" and not a link; the
+        // player on one sheet with the way into the app at its foot; the steps named as the player names its ways; the
+        // About with the song's page.
         $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<span class="s-spart-chip s-v2" aria-current="page"><b>Alto</b>', $html);
+        $this->assertStringContainsString('<span class="pt-tile s-v2" aria-current="page"><b class="pp-t">Alto</b>', $html);
         foreach (['soprano', 'tenor', 'bass'] as $other) {
-            $this->assertMatchesRegularExpression('#<a href="[^"]*/songs/amazing-grace/'.$other.'" class="s-spart-chip s-v\\d">#', $html);
+            $this->assertMatchesRegularExpression('#<a href="[^"]*/songs/amazing-grace/'.$other.'" class="pt-tile s-v\\d">#', $html);
         }
-        $this->assertStringNotContainsString('/songs/amazing-grace/alto" class="s-spart-chip', $html);
-        $this->assertMatchesRegularExpression('#<div class="s-spart-panel">\s*<div class="s-spart-player" data-part-player></div>#', $html);
+        $this->assertStringNotContainsString('/songs/amazing-grace/alto" class="pt-tile', $html);
+        $this->assertMatchesRegularExpression('#<div class="pp-sheet pp-sheet-white pt-panel">\s*<div class="s-spart-player" data-part-player></div>#', $html);
         $this->assertStringContainsString(e(__('site.song_part.foot')), $html);
-        foreach (['01 · Your part', '02 · With the others', '03 · Sing it'] as $step) {
-            $this->assertStringContainsString($step, $html);
+        foreach (['Your part', 'With the others', 'Sing it'] as $n => $step) {
+            $this->assertStringContainsString('<span aria-hidden="true">'.($n + 1).'</span> '.$step.'</p>', $html);
         }
-        $this->assertStringContainsString('class="s-spart-about s-spart-about-ruled"', $html);
+        $this->assertStringContainsString('sg-ruled', $html);
         $this->assertStringContainsString(e(__('site.song_part.song_page', ['song' => 'Amazing Grace'])), $html);
     }
 
@@ -156,7 +164,7 @@ final class SongPartViewTest extends TestCase
         $this->get('/songs/amazing-grace')->assertOk()
             ->assertSee('id="about-song-h"', false)
             ->assertSee(e($first), false)
-            ->assertDontSee('s-spart-about-ruled', false);
+            ->assertDontSee('sg-ruled', false);
     }
 
     public function test_every_part_page_title_is_how_people_search_it_within_sixty_characters(): void

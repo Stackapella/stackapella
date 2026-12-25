@@ -29,8 +29,9 @@
 @php($strips = [[['lead', true], ['pad', false]], [['lead', true], ['doo', false]], [['lead', false], ['answer', false]], [['pad', false], ['answer', false], ['doo', false]]])
 {{-- A lesson with its own page links to it, by its name. --}}
 @php($pages = collect(\App\Support\Pages\Lessons::pages($page['slug']))->filter(static fn (array $p): bool => ($p['kind'] ?? '') === 'lesson')->pluck('url', 'name')->all())
-<main class="cp cp-bv">
-    <section class="s-wrap cp-bv-hero" aria-labelledby="page-h">
+<main class="pc cp cp-bv">
+    <section class="s-wrap cp-bv-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
         <div class="cp-bv-top">
             <div>
@@ -54,7 +55,7 @@
             </div>
         </div>
 
-        <div class="cp-bv-panel" data-bv data-tempo="{{ $hero['tempo'] }}" data-span="{{ $hero['span'] }}">
+        <div class="cp-bv-panel pp-sheet pp-sheet-white" data-bv data-tempo="{{ $hero['tempo'] }}" data-span="{{ $hero['span'] }}">
             <div class="cp-bv-panel-head">
                 <p class="s-kick cp-bv-quiet">{{ $bv['panel']['kick'] }}</p>
                 <p class="cp-bv-panel-note">{{ $bv['panel']['note'] }}</p>
@@ -92,10 +93,10 @@
     @if ($outline !== null)
         <section class="s-wrap cp-bv-sec" aria-labelledby="units-h">
             <div class="cp-bv-units-head">
-                <h2 id="units-h" class="cp-bv-h2">{{ $bv['units_h'] }}</h2>
+                <h2 id="units-h" class="cp-bv-h2 pp-t">{{ $bv['units_h'] }}</h2>
                 <p class="cp-bv-count">{{ __('pages.site.course_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</p>
             </div>
-            <ol class="cp-bv-units">
+            <ol class="cp-bv-units pp-sheet pp-sheet-white">
                 @foreach ($outline['units'] as $unit)
                     @php($u = $loop->index)
                     <li class="cp-bv-unit s-v{{ $u % 4 + 1 }}">
@@ -147,7 +148,7 @@
         <div class="cp-bv-try">
             <div>
                 <p class="s-kick">{{ $bv['try']['kick'] }}</p>
-                <h2 id="try-h" class="cp-bv-h2 cp-bv-h2-s">{{ $bv['try']['title'] }}</h2>
+                <h2 id="try-h" class="cp-bv-h2 cp-bv-h2-s pp-t">{{ $bv['try']['title'] }}</h2>
                 <p class="cp-bv-p">{{ $bv['try']['lead'] }}</p>
             </div>
             <div>
@@ -165,9 +166,9 @@
          the pad's note marked, the pad), then three points, each with a strip of its idea. --}}
     <section class="s-wrap cp-bv-sec" aria-labelledby="why-h">
         <p class="s-kick">{{ $bv['science']['kick'] }}</p>
-        <h2 id="why-h" class="cp-bv-h2 cp-bv-why-h">{{ $bv['science']['title'] }}</h2>
+        <h2 id="why-h" class="cp-bv-h2 cp-bv-why-h pp-t">{{ $bv['science']['title'] }}</h2>
         <p class="cp-bv-p">{{ $bv['science']['lead'] }}</p>
-        <div class="cp-bv-panel cp-bv-panel-why">
+        <div class="cp-bv-panel pp-sheet pp-sheet-white cp-bv-panel-why">
             <p class="s-kick cp-bv-quiet">{{ $bv['science']['panel']['kick'] }}</p>
             <figure class="cp-bv-fig">
                 <div class="cp-bv-tracks cp-bv-tracks-why" aria-hidden="true">
@@ -229,7 +230,7 @@
          header is its year where the source gives one. --}}
     <section class="s-wrap cp-bv-sec" aria-labelledby="story-h">
         <p class="s-kick">{{ $bv['story']['kick'] }}</p>
-        <h2 id="story-h" class="cp-bv-h2">{{ $bv['story']['title'] }}</h2>
+        <h2 id="story-h" class="cp-bv-h2 pp-t">{{ $bv['story']['title'] }}</h2>
         <p class="cp-bv-p">{{ $bv['story']['lead'] }}</p>
         <div class="cp-bv-session">
             @foreach (['pad' => 1, 'doo' => 2, 'answer' => 3, 'stack' => 4] as $kind => $v)
@@ -254,7 +255,7 @@
         <div class="cp-bv-hears">
             <div>
                 <p class="s-kick">{{ __('pages.site.course_hears') }}</p>
-                <h2 id="hears-h" class="cp-bv-h2 cp-bv-h2-s">{{ $bv['hears_h'] }}</h2>
+                <h2 id="hears-h" class="cp-bv-h2 cp-bv-h2-s pp-t">{{ $bv['hears_h'] }}</h2>
                 @foreach ((array) $bv['hears'] as $line)
                     <p class="cp-bv-p">{{ $line }}</p>
                 @endforeach
@@ -321,11 +322,12 @@
     </section>
 
     {{-- New to harmony: the beginner course, beside Amazing Grace's four parts as the course sings them. --}}
-    <section class="s-ink cp-bv-today" aria-labelledby="today-h">
+    <section class="s-ink cp-bv-today pp-night pc-night" aria-labelledby="today-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-bv-today-in">
             <div>
                 <p class="s-kick">{{ $bv['today']['kick'] }}</p>
-                <h2 id="today-h" class="cp-bv-h2 cp-bv-h2-l">{{ $bv['today']['title'] }}</h2>
+                <h2 id="today-h" class="cp-bv-h2 cp-bv-h2-l pp-t">{{ $bv['today']['title'] }}</h2>
                 <p class="cp-bv-p">{{ $bv['today']['body'] }}</p>
                 <p class="cp-bv-btns"><a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a></p>
             </div>
@@ -348,17 +350,37 @@
     </section>
 
     <section class="s-wrap cp-bv-sec cp-bv-faq" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-bv-h2">{{ $bv['faq_h'] }}</h2>
+        <h2 id="faq-h" class="cp-bv-h2 pp-t">{{ $bv['faq_h'] }}</h2>
         @include('site.courses._faq')
     </section>
 
+
+    {{-- The numbered notes the claims point to, folded on a phone and open on a wide screen (js/public/backing-vocals.js). --}}
+    <section class="s-wrap cp-bv-sources" aria-labelledby="notes-h">
+        <details data-bv-sources>
+            <summary><h2 id="notes-h" class="s-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2><span class="cp-faq-sign" aria-hidden="true"><x-site.icon name="plus" size="16" /></span></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/backing-vocals.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
     {{-- The close: the hero's lanes again, the guide on the lead and every backing lane yours, then the way in and the
          group's other courses. --}}
-    <section class="s-wrap cp-bv-sec" aria-labelledby="close-h">
-        <div class="cp-bv-panel cp-bv-close">
+    <section class="s-wrap cp-bv-sec s-ink pp-end" aria-labelledby="close-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+        <div class="cp-bv-panel pp-sheet pp-sheet-white cp-bv-close">
             <div>
                 <p class="s-kick">{{ $bv['close']['kick'] }}</p>
-                <h2 id="close-h" class="cp-bv-h2 cp-bv-h2-l">{{ $bv['close']['title'] }}</h2>
+                <h2 id="close-h" class="cp-bv-h2 cp-bv-h2-l pp-t">{{ $bv['close']['title'] }}</h2>
                 <p class="cp-bv-p">{{ $open ? $bv['close']['body'] : __('pages.site.course_soon') }}</p>
                 <p class="cp-bv-btns">
                     <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
@@ -390,17 +412,4 @@
             </ul>
         </div>
     </section>
-
-    {{-- The numbered notes the claims point to, folded on a phone and open on a wide screen (js/public/backing-vocals.js). --}}
-    <section class="s-wrap cp-bv-sources" aria-labelledby="notes-h">
-        <details data-bv-sources>
-            <summary><h2 id="notes-h" class="s-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2><span class="cp-faq-sign" aria-hidden="true"><x-site.icon name="plus" size="16" /></span></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/backing-vocals.js"></script>
 </main>

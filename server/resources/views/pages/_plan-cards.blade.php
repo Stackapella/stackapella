@@ -10,13 +10,13 @@
 @php($replace = [':free_songs' => (string) $plans['freeSongs'], ':free_storage' => $plans['freeStorage'], ':storage' => $plans['storage']])
 @php($courses = app(\App\Support\Flags::class)->on('plus_courses'))
 <div class="s-plans s-plans-2">
-    <section class="s-plan" aria-labelledby="{{ $id }}-free">
+    <section class="s-plan pp-sheet pp-sheet-white" aria-labelledby="{{ $id }}-free">
         <{{ $h }} id="{{ $id }}-free" class="s-plan-h">{{ __('pages.landing.plans_free') }}</{{ $h }}>
         <p class="s-plan-for">{{ __('pages.landing.plans_free_for') }}</p>
         <p class="s-price">{{ \App\Support\Pages\Prices::format(0, $price['currency']) }}</p>
         <p class="s-note">{{ __('pages.landing.plans_free_note') }}</p>
         <div class="s-plan-cta">
-            <a href="{{ $start }}" class="{{ $plans['checkoutOpen'] ? 'btn-secondary' : 'btn-primary' }} btn-lg" data-funnel-start>{{ __('pages.landing.start') }}</a>
+            <a href="{{ $start }}" class="{{ $plans['checkoutOpen'] ? 'btn-secondary' : 'btn-primary' }} btn-lg" data-funnel-start>{{ __('pages.landing.start') }} <x-site.icon name="arrow" size="18" /></a>
             <p class="s-note">{{ __('pages.pricing.free_note') }}</p>
         </div>
         <p class="s-plan-k">{{ __('pages.landing.plans_free_includes') }}</p>
@@ -27,7 +27,8 @@
             @endforeach
         </ul>
     </section>
-    <section class="s-plan s-plan-plus" aria-labelledby="{{ $id }}-plus">
+    <section class="s-plan s-plan-plus pp-sheet pp-sheet-white" aria-labelledby="{{ $id }}-plus">
+        <svg class="s-plan-star" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5c1.700 0 8 15.500 9.300 16.400S58 22.500 58.500 24.200 46.500 35.300 46 36.900s4 16.500 2.600 17.600S33.700 47 32 47s-15.200 8.500-16.600 7.500S18.500 38.500 18 36.900 5 25.900 5.500 24.200s15.900-1.900 17.200-2.800S30.300 5 32 5z" fill="#e8a93a" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/></svg>
         <{{ $h }} id="{{ $id }}-plus" class="s-plan-h">{{ __('pages.landing.plans_plus') }} @unless ($plans['checkoutOpen'])<span class="s-plan-soon">{{ __('pages.landing.plans_soon') }}</span>@endunless</{{ $h }}>
         <p class="s-plan-for">{{ __('pages.landing.plans_plus_for') }}</p>
         <p class="s-price s-when-year">{{ $price['yearAsMonth'] }} <small>{{ __('pages.landing.plans_month') }}</small></p>
@@ -37,7 +38,7 @@
         {{-- No free trial (Hillel, 2026-11-21: "better to charge people from the start"): Get Plus. --}}
         <div class="s-plan-cta">
             @if ($plans['checkoutOpen'])
-                <a href="{{ $plus }}" class="btn-primary btn-lg">{{ __('pages.landing.plans_get') }}</a>
+                <a href="{{ $plus }}" class="btn-primary btn-lg">{{ __('pages.landing.plans_get') }} <x-site.icon name="arrow" size="18" /></a>
                 <p class="s-note">{{ __('pages.pricing.plus_note') }}</p>
             @else
                 <p class="s-plan-paused">{{ __('pages.landing.plans_paused') }}</p>

@@ -18,7 +18,7 @@
         <button type="button" class="fly-pitch-pause" data-fly-pitch-pause aria-label="{{ __('site.fly_pitch.pause') }}" hidden><x-site.icon name="pause" size="16" /></button>
     </div>
     <div class="fly-pitch-hold">
-        <div class="fly-pitch-slip" data-fly-pitch-slip>
+        <div class="fly-pitch-slip pp-sheet pp-day" data-fly-pitch-slip>
             <p class="fly-pitch-name"><b>{{ __('site.fly_pitch.name') }}</b> <span>{{ __('site.fly_pitch.kind') }}</span></p>
             <h2 id="fly-pitch-h">{{ $card['title'] }}</h2>
             <p class="fly-pitch-line"><span>{{ __('site.fly_pitch.higher') }}</span> <span>{{ __('site.fly_pitch.lower') }}</span></p>

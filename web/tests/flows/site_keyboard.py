@@ -105,8 +105,8 @@ def journey(f):
     assert f.js("document.activeElement.checked") is True, "Space turns Only what's different on"
 
     f.go("/songs/choral-classics", "document.querySelector('[data-player]')")
-    tab_to(f, ".s-xcoll-try [data-hear-alone]")
-    assert f.js("[...document.querySelectorAll('.s-xpart-name')].every((n) => !/[a-z][A-Z]/.test(n.textContent))"), "a part's name and its tag run together"
+    tab_to(f, ".sb-try [data-hear-alone]")
+    assert f.js("[...document.querySelectorAll('.sb-part')].every((n) => !/[a-z][A-Z]/.test(n.textContent))"), "a part's name and its tag run together"
     f.shot("collection")
 
 

@@ -16,8 +16,8 @@ use Tests\TestCase;
 
 /**
  * The Scottish songs and the villancicos (Hillel's new collections, 2026-11-12; the demand check): each a collection page
- * once four of its songs are open, in its own tone with its whole-object motif (the thistle, the star lantern), a panel on
- * /songs, and the villancicos leading the Spanish /songs in the carol season. Songs are tagged here as the arranger's
+ * once four of its songs are open, a panel on /songs, and the villancicos leading the Spanish /songs in
+ * the carol season. Songs are tagged here as the arranger's
  * files will tag them ("scottish", "villancico"), on songs that are open in the test catalogue.
  */
 final class NewCollectionsPageTest extends TestCase
@@ -46,20 +46,18 @@ final class NewCollectionsPageTest extends TestCase
         $this->get('/songs')->assertOk()->assertDontSee('href="/songs/scottish-songs"', false)->assertDontSee('href="/songs/villancicos"', false);
     }
 
-    public function test_the_scottish_page_lists_its_songs_in_its_tone_with_its_thistle_and_folk_keeps_its_own(): void
+    public function test_the_scottish_page_lists_its_songs_and_folk_keeps_its_own(): void
     {
         $songs = ['auld-lang-syne', 'loch-lomond', 'the-water-is-wide', 'danny-boy'];
         $this->tag($songs, 'scottish');
 
         $html = (string) $this->get('/songs/scottish-songs')->assertOk()->getContent();
         $this->assertStringContainsString('<title>Scottish Songs for Choir: Auld Lang Syne and More</title>', $html);
-        $this->assertStringContainsString('class="s-xhero s-tone s-tone-scottish-songs"', $html);
+        $this->assertStringContainsString('class="pp-top sb-top', $html);
         $this->assertStringContainsString('Robert Burns wrote its words in 1788', $html);
-        // The thistle, both skins' drawings, its ids its own.
-        $this->assertStringContainsString('class="s-tone-motif s-obj"', $html);
-        $this->assertStringContainsString('class="s-obj-serious"', $html);
-        $this->assertStringContainsString('class="s-obj-game"', $html);
-        $this->assertStringContainsString('id="scottish-songs-', $html);
+        // In the painted valley since 2026-12-24: its songs' watercolors, no drawn motif (that one is its link card's).
+        $this->assertStringContainsString('pp-sky', $html);
+        $this->assertStringNotContainsString('s-obj', $html);
         foreach ($songs as $slug) {
             $this->assertStringContainsString('href="/songs/'.$slug.'"', $html, $slug);
         }
@@ -81,8 +79,7 @@ final class NewCollectionsPageTest extends TestCase
 
         $html = (string) $this->get('/songs/villancicos')->assertOk()->getContent();
         $this->assertStringContainsString('<title>Villancicos: Spanish Christmas Carols for Choir</title>', $html);
-        $this->assertStringContainsString('class="s-xhero s-tone s-tone-villancicos"', $html);
-        $this->assertStringContainsString('id="villancicos-', $html);
+        $this->assertStringContainsString('class="pp-top sb-top', $html);
 
         // A villancico's trail leads to its own page, ahead of the carols page.
         $this->assertStringContainsString('href="/songs/villancicos"', (string) $this->get('/songs/silent-night')->assertOk()->getContent());
@@ -119,8 +116,7 @@ final class NewCollectionsPageTest extends TestCase
 
         $html = (string) $this->get('/songs/thanksgiving-hymns')->assertOk()->getContent();
         $this->assertStringContainsString('<title>'.e(SitePages::title('Thanksgiving and Harvest Hymns for Choir')).'</title>', $html);
-        $this->assertStringContainsString('class="s-xhero s-tone s-tone-thanksgiving-hymns"', $html);
-        $this->assertStringContainsString('id="thanksgiving-hymns-', $html);
+        $this->assertStringContainsString('class="pp-top sb-top', $html);
         $this->assertStringNotContainsString('thanksgiving-songs', $html);
         foreach ($songs as $slug) {
             $this->assertStringContainsString('href="/songs/'.$slug.'"', $html, $slug);
@@ -155,8 +151,7 @@ final class NewCollectionsPageTest extends TestCase
 
         $html = (string) $this->get('/songs/shaker-songs')->assertOk()->getContent();
         $this->assertStringContainsString('<title>'.e(SitePages::title('Shaker Songs for Choir: Simple Gifts and More')).'</title>', $html);
-        $this->assertStringContainsString('class="s-xhero s-tone s-tone-shaker-songs"', $html);
-        $this->assertStringContainsString('id="shaker-songs-', $html);
+        $this->assertStringContainsString('class="pp-top sb-top', $html);
         foreach (['simple-gifts', ...$songs] as $slug) {
             $this->assertStringContainsString('href="/songs/'.$slug.'"', $html, $slug);
         }
@@ -180,14 +175,13 @@ final class NewCollectionsPageTest extends TestCase
         }
     }
 
-    public function test_choral_classics_lists_its_five_by_name_in_its_own_palette_with_no_motif_and_is_their_home(): void
+    public function test_choral_classics_lists_its_five_by_name_and_is_their_home(): void
     {
         // The coordinator (2026-11-13, the SEO audit): the composed choir pieces no other page collects.
         $songs = ['ave-verum-corpus', 'brahms-lullaby', 'now-is-the-month-of-maying', 'with-cat-like-tread', 'the-lord-bless-you'];
         $html = (string) $this->get('/songs/choral-classics')->assertOk()->getContent();
         $this->assertStringContainsString('<title>'.e(SitePages::title('Choral Classics: Mozart, Brahms, Morley and More')).'</title>', $html);
-        $this->assertStringContainsString('class="s-xhero s-tone s-tone-choral-classics"', $html);
-        $this->assertStringNotContainsString('s-tone-motif', $html, 'no motif');
+        $this->assertStringContainsString('class="pp-top sb-top', $html);
         foreach ($songs as $slug) {
             $this->assertStringContainsString('href="/songs/'.$slug.'"', $html, $slug);
             $this->assertStringContainsString('href="/songs/choral-classics"', (string) $this->get('/songs/'.$slug)->assertOk()->getContent(), $slug.' is home');
@@ -210,7 +204,7 @@ final class NewCollectionsPageTest extends TestCase
         }
     }
 
-    public function test_a_motif_is_drawn_only_for_a_collection_that_has_one(): void
+    public function test_a_link_cards_motif_is_drawn_only_for_a_collection_that_has_one(): void
     {
         $this->assertSame('', (string) Motif::svg('hymns', 'x'));
         $this->assertStringNotContainsString('s-obj-game', (string) Motif::svg('villancicos', 'mo', false));

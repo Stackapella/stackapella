@@ -9,7 +9,7 @@
 @php($board = [[150, 'w'], [128, 'k'], [104, 'b'], [66, 'r'], [30, 'g']])
 @php($headId = $headId ?? 'demo-h')
 @php($sample = $sample ?? null)
-        <div class="cp-pt2-demo" data-pt-demo @if ($headId === 'demo-h') id="bullseye" @endif @if (is_array($sample)) data-sample="{{ json_encode(array_values($sample)) }}" @endif
+        <div class="cp-pt2-demo pp-night" data-pt-demo @if ($headId === 'demo-h') id="bullseye" @endif @if (is_array($sample)) data-sample="{{ json_encode(array_values($sample)) }}" @endif
             data-asking="{{ $demo['asking'] }}" data-listen="{{ $demo['listen'] }}" data-turn="{{ $demo['turn'] }}"
             data-sharp="{{ $demo['sharp'] }}" data-flat="{{ $demo['flat'] }}" data-dead-on="{{ $demo['dead_on'] }}"
             data-unheard="{{ $demo['unheard'] }}" data-summary="{{ $demo['summary'] }}" data-none="{{ $demo['none'] }}"

@@ -136,7 +136,7 @@ final class FlightSharesTest extends TestCase
         // Its page: one of its two rings caught, the app's own import map, and three.js allowed there and on no other share's page.
         $shown = $this->get('/h/'.$harmony->public_id)->assertOk();
         $shown->assertSee('data-flight', false)->assertSee('1 of 2 rings')->assertSee(app(AppShell::class)->importMap(), false)->assertSee('data-report-open', false);
-        // The game's lettering is asked for here, and on no other share's page.
+        // The game's lettering is asked for here, and on no other share's page (Alegreya itself is every painted page's title face; its Sans is the game's).
         $shown->assertSee('/fonts/alegreya-latin-800.woff2', false)->assertSee('/fonts/alegreya-sans-latin-700.woff2', false);
         $scripts = static fn (TestResponse $page): string => (string) collect(explode('; ', (string) $page->headers->get('Content-Security-Policy')))->first(static fn (string $rule): bool => str_starts_with($rule, 'script-src'));
         // Beside what every page may run: three.js and the import map that names it, never Vue nor the app's other scripts.
@@ -153,7 +153,7 @@ final class FlightSharesTest extends TestCase
         $this->app->forgetInstance(Flags::class);
         $this->app->forgetInstance(Flight::class);
         $plain = $this->get('/h/'.$harmony->public_id)->assertOk()->assertDontSee('data-flight', false)->assertSee('data-player', false);
-        $plain->assertDontSee($flight['line'], false)->assertDontSee('importmap', false)->assertDontSee('alegreya', false);
+        $plain->assertDontSee($flight['line'], false)->assertDontSee('importmap', false)->assertDontSee('alegreya-sans', false);
         $this->assertSame((string) $this->get('/h/'.$this->plainHarmony()->public_id)->assertOk()->headers->get('Content-Security-Policy'), (string) $plain->headers->get('Content-Security-Policy'));
         $this->assertSame(str_replace(' '.implode(' ', app(AppShell::class)->drawingSources()), '', $scripts($shown)), $scripts($plain), 'nothing else differs');
     }

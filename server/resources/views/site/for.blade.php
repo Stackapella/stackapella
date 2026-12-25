@@ -6,6 +6,8 @@
      lead to writing to us (Hillel: a plain email, no list). Words: lang/en/site.php `for`. --}}
 @extends('public.layout')
 
+@section('paper', 'paper-for')
+
 @section('head')
     @include('pages._head')
 @endsection
@@ -17,10 +19,14 @@
 @php($try = is_array($page['try'] ?? null) && ($page['slug'] !== 'coaches' || \App\Support\Site\SitePages::soon('coaching')) ? $page['try'] : null)
 @php($try = $signup ? [__('pages.site.coach_apply'), \App\Support\Http\Hosts::app('/coach/apply')] : $try)
 
+@php($red = fn (string $title, bool $row = false): \Illuminate\Support\HtmlString => \App\Support\Site\Title::red($title, \App\Support\Site\Title::tail($title), $row))
+
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main>
-        <section class="s-wrap s-featurehead" aria-labelledby="page-h">
+        <section class="s-featurehead pp-top" aria-labelledby="page-h">
+            <x-site.sky flip />
+            <div class="s-wrap">
             <div @class(['s-split', 's-solo' => empty($page['pic'])])>
                 <div>
                     <x-site.crumbs :trail="[[__('pages.site.who_crumb'), '/for'], [$page['name']]]" :ld="true" />
@@ -29,7 +35,7 @@
                     @elseif ($page['slug'] === 'coaches' && \App\Support\Site\SitePages::soon('coaching'))
                         <p class="s-soonpill"><x-site.soon quiet /></p>
                     @endif
-                    <h1 id="page-h">{{ $page['headline'] }}</h1>
+                    <h1 id="page-h">{{ $red((string) $page['headline'], true) }}</h1>
                     <p class="s-lede">{{ $page['lead'] }}</p>
                     @if (in_array($page['slug'], ['choir-singers', 'choir-directors'], true))
                         @include('site._carols-link', ['line' => __('site.carols.links.'.$page['slug'])])
@@ -67,15 +73,16 @@
                     </div>
                 </div>
                 @if (! empty($page['shot']) && \App\Support\Site\HelpGuide::shot($page['shot']) !== null)
-                    <div class="s-card3d s-heroshot"><x-site.appshot :id="$page['shot']" :alt="$page['shot_alt'] ?? ''" /></div>
+                    <div class="s-heroshot pp-sheet pp-sheet-white"><x-site.appshot :id="$page['shot']" :alt="$page['shot_alt'] ?? ''" /></div>
                 @elseif (str_starts_with((string) ($page['pic'] ?? ''), 'icon:'))
-                    <div class="s-card3d s-iconhero" aria-hidden="true">
+                    <div class="s-iconhero pp-sheet pp-sheet-white" aria-hidden="true">
                         <span class="gem"><x-site.icon :name="substr($page['pic'], 5)" size="44" /></span>
                         <span class="s-stackbig">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
                     </div>
                 @elseif (! empty($page['pic']))
-                    <div class="s-card3d s-heropic"><x-site.pic :name="$page['pic']" :hero="$draw['hero']" :pics="$draw['pics']" /></div>
+                    <div class="s-heropic pp-sheet pp-sheet-white"><x-site.pic :name="$page['pic']" :hero="$draw['hero']" :pics="$draw['pics']" /></div>
                 @endif
+            </div>
             </div>
         </section>
 
@@ -83,10 +90,10 @@
 
         @if ($page['notes'] !== [])
             <section class="s-wrap s-sec" aria-label="{{ $page['headline'] }}">
-                <div class="s-details">
+                <div class="s-details pp-sheet">
                     @foreach ($page['notes'] as $section)
                         <article class="s-v{{ $loop->index % 4 + 1 }}">
-                            <h2><i class="gem" aria-hidden="true"></i>{{ $section['heading'] }}</h2>
+                            <h2 class="pp-t"><i class="gem" aria-hidden="true"></i>{{ $section['heading'] }}</h2>
                             <p>{{ $section['body'] }}</p>
                             @if (! empty($section['points']))
                                 <ul class="s-ticks">
@@ -115,16 +122,18 @@
 
         {{-- The section with a drawing: the page's spotlight, on the ink band. --}}
         @foreach ($page['rows'] as $section)
-            <section class="s-ink" aria-labelledby="row-{{ $loop->iteration }}">
+            <section class="s-ink pp-scene" aria-labelledby="row-{{ $loop->iteration }}">
+                <x-site.sky hour="golden" />
+                <i class="pp-tear pp-tear-up" aria-hidden="true"></i>
                 <div class="s-wrap s-split">
                     <div>
-                        <h2 id="row-{{ $loop->iteration }}" class="s-rowtitle">{{ $section['heading'] }}</h2>
+                        <h2 id="row-{{ $loop->iteration }}" class="s-rowtitle pp-t">{{ $red((string) $section['heading']) }}</h2>
                         <p class="s-lede">{{ $section['body'] }}</p>
                         @if (is_string($section['soon'] ?? null))
                             <p class="s-soonline"><x-site.soon /> {{ $section['soon'] }}</p>
                         @endif
                     </div>
-                    <div class="s-card3d"><x-site.pic :name="$section['pic']" :hero="$draw['hero']" :pics="$draw['pics']" /></div>
+                    <div class="pp-scene-pic pp-sheet pp-sheet-white"><x-site.pic :name="$section['pic']" :hero="$draw['hero']" :pics="$draw['pics']" /></div>
                 </div>
             </section>
         @endforeach
@@ -163,7 +172,7 @@
         @if ($cards !== [])
             <section class="s-wrap s-sec" aria-labelledby="cards-h">
                 <div class="s-headrow">
-                    <h2 id="cards-h" class="s-kick">{{ __('pages.site.uses') }}</h2>
+                    <h2 id="cards-h" class="pp-t">{{ \App\Support\Site\Title::red((string) __('pages.site.uses'), \App\Support\Site\Title::tail((string) __('pages.site.uses'))) }}</h2>
                     <a href="/features" class="s-arrow">{{ __('pages.site.all_features') }} <x-site.icon name="arrow" size="16" /></a>
                 </div>
                 @include('site._tiles', ['tiles' => array_slice($cards, 0, 3)])
@@ -176,15 +185,15 @@
         @if (! empty($page['guides']))
             <section class="s-wrap s-sec" aria-labelledby="guides-h">
                 <div class="s-headrow">
-                    <h2 id="guides-h" class="s-kick">{{ __('pages.guides.eyebrow') }}</h2>
+                    <h2 id="guides-h" class="pp-t">{{ __('pages.guides.eyebrow') }}</h2>
                     <a href="/guides" class="s-arrow">{{ __('pages.guides.all') }} <x-site.icon name="arrow" size="16" /></a>
                 </div>
-                <ul class="s-cards">
+                <div class="pp-sheet pp-sheet-white pp-cells" style="--cols: {{ min(3, count((array) $page['guides'])) }}"><ul class="s-cards">
                     @foreach ((array) $page['guides'] as $guideSlug)
                         @php($guideDoc = app(\App\Support\Legal\LegalText::class)->read($guideSlug, folder: 'guides'))
                         <li><a href="/guides/{{ $guideSlug }}" class="s-card"><b>{{ $guideDoc['title'] }}</b><span>{{ $guideDoc['description'] }}</span></a></li>
                     @endforeach
-                </ul>
+                </ul></div>
             </section>
         @endif
 
@@ -195,7 +204,7 @@
 
         {{-- The other audiences, as chips. --}}
         <section class="s-wrap s-sec" aria-labelledby="also-h">
-            <h2 id="also-h" class="s-kick">{{ __('pages.site.also_for') }}</h2>
+            <h2 id="also-h" class="pp-t">{{ __('pages.site.also_for') }}</h2>
             <ul class="s-chips">
                 @foreach (\App\Support\Site\SitePages::who() as $other)
                     @continue($other['url'] === '/for/'.$page['slug'])
@@ -204,29 +213,25 @@
             </ul>
         </section>
 
-        <section class="s-ink" aria-labelledby="end-h">
-            <div class="s-wrap s-final">
-                <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
-                <h2 id="end-h">{{ $page['end']['title'] ?? __('pages.site.final_title') }}</h2>
-                <p>{{ $page['end']['body'] ?? __('pages.site.final_body') }}</p>
-                <p class="s-final-btns">
-                    @if ($try !== null && ($page['group_first'] ?? false) && is_string($page['group_start'] ?? null))
-                        <a href="{{ \App\Support\Http\Hosts::app('/groups?start=1&ref='.$page['group_start']) }}" class="btn-primary btn-lg"><x-site.skin :game="__('site.game.co_op_start')" :serious="__('pages.site.group_start')" /> <x-site.icon name="arrow" size="18" /></a>
-                        <a href="{{ $try[1] }}" class="btn-secondary btn-lg">{{ $try[0] }}</a>
-                    @elseif ($try !== null)
-                        <a href="{{ $try[1] }}" class="btn-primary btn-lg">{{ $try[0] }} <x-site.icon name="arrow" size="18" /></a>
-                        @if (is_string($page['group_start'] ?? null))
-                            <a href="{{ \App\Support\Http\Hosts::app('/groups?start=1&ref='.$page['group_start']) }}" class="btn-secondary btn-lg"><x-site.skin :game="__('site.game.co_op_start')" :serious="__('pages.site.group_start')" /></a>
-                        @endif
-                    @elseif ($page['end']['plus'] ?? false)
-                        <a href="/pricing" class="btn-primary btn-lg">{{ __('pages.site.see_plus') }} <x-site.icon name="arrow" size="18" /></a>
-                        <a href="{{ $links['start'] }}" class="btn-secondary btn-lg">{{ __('pages.site.start') }}</a>
-                    @else
-                        <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.start') }} <x-site.icon name="arrow" size="18" /></a>
+        <x-site.night :title="$page['end']['title'] ?? __('pages.site.final_title')">
+            <div class="pp-close-btns">
+                @if ($try !== null && ($page['group_first'] ?? false) && is_string($page['group_start'] ?? null))
+                    <a href="{{ \App\Support\Http\Hosts::app('/groups?start=1&ref='.$page['group_start']) }}" class="btn-primary btn-lg"><x-site.skin :game="__('site.game.co_op_start')" :serious="__('pages.site.group_start')" /> <x-site.icon name="arrow" size="18" /></a>
+                    <a href="{{ $try[1] }}" class="btn-secondary btn-lg">{{ $try[0] }}</a>
+                @elseif ($try !== null)
+                    <a href="{{ $try[1] }}" class="btn-primary btn-lg">{{ $try[0] }} <x-site.icon name="arrow" size="18" /></a>
+                    @if (is_string($page['group_start'] ?? null))
+                        <a href="{{ \App\Support\Http\Hosts::app('/groups?start=1&ref='.$page['group_start']) }}" class="btn-secondary btn-lg"><x-site.skin :game="__('site.game.co_op_start')" :serious="__('pages.site.group_start')" /></a>
                     @endif
-                </p>
+                @elseif ($page['end']['plus'] ?? false)
+                    <a href="/pricing" class="btn-primary btn-lg">{{ __('pages.site.see_plus') }} <x-site.icon name="arrow" size="18" /></a>
+                    <a href="{{ $links['start'] }}" class="btn-secondary btn-lg">{{ __('pages.site.start') }}</a>
+                @else
+                    <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.start') }} <x-site.icon name="arrow" size="18" /></a>
+                @endif
             </div>
-        </section>
+            <p>{{ $page['end']['body'] ?? __('pages.site.final_body') }}</p>
+        </x-site.night>
     </main>
     <x-site.footer />
 @endsection

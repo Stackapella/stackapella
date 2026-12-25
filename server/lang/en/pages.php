@@ -55,7 +55,7 @@ return [
             'bars_length' => ':count bars · :length',
             'preview_all' => '{2} Preview · both parts|{3} Preview · all three parts|{4} Preview · all four parts|[5,*] Preview · all :count parts',
             'preview_one' => 'Preview · :part only',
-            'bars' => 'Bars :from–:to of :count',
+            'bars' => 'Bars :from to :to of :count',
             'bar' => 'Bar :from of :count',
             'prev' => 'The bars before',
             'next' => 'The next bars',
@@ -165,6 +165,19 @@ return [
     'songs' => [
         // A round's note after its title in the A to Z, as the song file writes it ("Row, Row, Row Your Boat (round)").
         'round_note' => '(round)',
+        // The credits of the songs' watercolors whose photo's licence asks for one wherever it's shown (CC BY), as
+        // stories/paintings.json has them (SongPaintings).
+        'painted' => [
+            'and-the-glory-of-the-lord' => 'Painted from an etching by John Sanders, 1774, Wellcome Collection, CC BY 4.0',
+            'are-you-sleeping' => 'Painted from a photo by AlSepPhoenix, CC BY 4.0',
+            'away-in-a-manger' => 'Painted from a print after a painting by J. F. Herring senior, Wellcome Collection, CC BY 4.0',
+            'come-thou-fount' => 'Painted from a photo by ECetc Church Photos, CC BY 4.0',
+            'for-unto-us-a-child-is-born' => 'Painted from an engraving by J. Henshall after Thomas Hosmer Shepherd, Wellcome Collection, CC BY 4.0',
+            'o-come-all-ye-faithful' => 'Painted from a wood engraving, Wellcome Collection, CC BY 4.0',
+            'red-red-rose' => 'Painted from a photo by Юрий Д.К., CC BY 4.0',
+            'riu-riu-chiu' => 'Painted from a photo by Magnus Hjalmarsson / Uppsala University Library, CC BY 4.0',
+            'shoshanat-yaakov' => 'Painted from Ludvig Messmann\'s watercolor, 1890, Göteborgs stadsmuseum, CC BY 4.0',
+        ],
         // The songbook's title and meta, saying what people search for (the SEO audit, 2026-11-13).
         'title' => 'Songs to Learn in Harmony: Free SATB Parts',
         'description' => 'Carols, hymns, spirituals, rounds, folk and Jewish songs, each arranged in parts. Hear any part on its own, learn yours, then sing it with the others.',
@@ -194,6 +207,10 @@ return [
             'also' => 'Also coming up:',
         ],
         'all_short' => 'All :count',
+        // Whose watercolor a collection's small photo is, and the chip that opens the rest of the collections.
+        'pictured' => 'Pictured: :song',
+        'more_kinds' => ':count more',
+        'more_kinds_label' => 'More kinds of song',
         'try' => 'Try it',
         'try_note' => 'Tap a part again to bring all of them back. Sing yours alone, then with the others.',
         // Under the score card (Hillel, 2026-11-18: staff notes by default): each staff's letter plays its part alone.
@@ -417,6 +434,15 @@ return [
         'try' => 'Try it with a song',
         // Over the guide's own headings at the side (Hillel's 2026-12 site style).
         'in_this' => 'In this guide',
+        // The small picture in "What is harmony": two lanes for each of the three ways it names (Hillel's drawings, 2026-12-24).
+        'ways' => [
+            ['Parallel', 'Follows the tune at the same distance.'],
+            ['Holding', 'Stays on one note while the tune moves.'],
+            ['Contrary', 'Goes down while the tune goes up.'],
+        ],
+        'ways_key' => 'In each pair the top lane is the tune and the lower lane is the harmony.',
+        // How many guides each group on /guides holds.
+        'group_count' => '{1} :count guide|[2,*] :count guides',
         'start' => 'Start this song',
         'song' => 'About the song',
         'next' => 'Next guides',
@@ -467,7 +493,7 @@ return [
         // a line with its key phrase in colour, Start singing (lesson 1), a caption true of what it says, then the other
         // four pages with their counts (x-site.close-band, App\Support\Site\Explore).
         'close' => [
-            'home' => ['title' => 'Sing', 'em' => 'your first note.', 'line' => 'Try the first lesson without an account.'],
+            'home' => ['title' => 'Sing', 'em' => 'your first note.'],
             'songs' => ['title' => 'Pick a part', 'em' => 'and start.', 'line' => 'Free, in your browser. Hear every song without an account.'],
             'courses' => ['title' => 'Not sure where to begin?', 'em' => 'Start with lesson 1.', 'line' => 'Try the first lesson of any course without an account.'],
             'tools' => ['title' => 'Tuned up?', 'em' => 'Now sing a part.', 'line' => 'Lesson 1 is free in your browser, with no account and nothing to install.'],
@@ -1075,9 +1101,13 @@ return [
         'plans_choirs_pointer' => 'Running a choir? Choir plans from :choir25_price a year.',
         'plans_free' => 'Free for the whole choir until 14 days after its first rehearsal, for at least 30 days and at most 60, with no card. Pay by card, invoice or purchase order.',
         'compare_short' => 'The difference, in short',
+        // Yes and no in the comparison, said in words (Hillel's drawings, 2026-12-24).
+        'included' => 'Included',
+        'not_included' => 'Not included',
         'compare_all' => 'See every detail',
         'courses_browse' => 'Browse all courses',
         'glossary_title' => 'Words on this page',
+        'glossary_red' => 'on this page', // the title's phrase in red, as it stands in the title in each language
         'glossary' => [
             ['Each part on its own (stems)', 'Every voice of your song as a separate audio file, so you can balance or edit them yourself.'],
             ['WAV', 'Full-quality audio, the kind music software works with.'],

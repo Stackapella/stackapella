@@ -1,17 +1,17 @@
 {{-- About Stackapella (docs/tools/below-the-fold.md): the page's one accent block, below a tool's guide or the hub's
-     cards. A headline tied to this tool (`tie`; the range test's result can replace it through data-try-line), the
+     cards: a sheet of paper, its benefits numbered (Hillel's drawings, 2026-12-24; css/paper-kit.css). A headline tied to this tool (`tie`; the range test's result can replace it through data-try-line), the
      shared lede, one real app screen (the help shot of the alto being recorded) with a small stack card beside it,
      three benefits, this page's way into the app (?ref=tool-<tool>; "Open the app" for a visitor who's signed in) and
      the proof line. Words: site.tools.index and the tool's own `tie` and `try_link`. --}}
 @php($ix = (array) \Illuminate\Support\Facades\Lang::get('site.tools.index'))
 <section class="s-wrap s-sec s-about" aria-labelledby="about-h">
-    <div class="s-about-panel">
+    <div class="s-about-panel pp-sheet">
         <p class="s-about-by"><span aria-hidden="true">{{ \App\Support\Site\Icons::mark(24) }}</span>{{ $ix['by'] }}</p>
-        <h2 id="about-h" data-try-line>{{ $tie }}</h2>
+        <h2 id="about-h" data-try-line>{{ \App\Support\Site\Title::red((string) $tie) }}</h2>
         <p class="s-about-lede">{{ $ix['about_lede'] }}</p>
         <div class="s-about-vis">
-            <div class="s-about-shot"><x-site.appshot id="learn-a-part--recording" :alt="$ix['shot_alt']" /></div>
-            <div class="s-about-stack" role="img" aria-label="{{ $ix['stack']['label'] }}">
+            <div class="s-about-shot pp-sheet pp-sheet-white"><x-site.appshot id="learn-a-part--recording" :alt="$ix['shot_alt']" /></div>
+            <div class="s-about-stack pp-sheet pp-sheet-white" role="img" aria-label="{{ $ix['stack']['label'] }}">
                 <p class="s-about-stack-h" aria-hidden="true">{{ $ix['stack']['title'] }}<span>{{ $ix['stack']['sub'] }}</span></p>
                 <div aria-hidden="true">
                     <div class="s-about-lane s-v1"><i></i><b>{{ $ix['stack']['parts'][0] }}</b><svg class="s-about-wave" viewBox="0 0 100 22" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><rect x="0.0" y="4.7" width="1.5" height="12.7" rx=".75"/><rect x="2.6" y="2.1" width="1.5" height="17.9" rx=".75"/><rect x="5.2" y="2.3" width="1.5" height="17.5" rx=".75"/><rect x="7.8" y="4.3" width="1.5" height="13.4" rx=".75"/><rect x="10.4" y="4.9" width="1.5" height="12.2" rx=".75"/><rect x="13.0" y="6.6" width="1.5" height="8.8" rx=".75"/><rect x="15.6" y="7.6" width="1.5" height="6.9" rx=".75"/><rect x="18.2" y="5.4" width="1.5" height="11.1" rx=".75"/><rect x="20.8" y="5.2" width="1.5" height="11.6" rx=".75"/><rect x="23.4" y="4.6" width="1.5" height="12.8" rx=".75"/><rect x="26.0" y="2.0" width="1.5" height="18.0" rx=".75"/><rect x="28.6" y="3.5" width="1.5" height="15.1" rx=".75"/><rect x="31.2" y="10.2" width="1.5" height="1.6" rx=".75"/><rect x="33.8" y="10.2" width="1.5" height="1.6" rx=".75"/><rect x="36.4" y="7.4" width="1.5" height="7.2" rx=".75"/><rect x="39.0" y="7.1" width="1.5" height="7.9" rx=".75"/><rect x="41.6" y="5.1" width="1.5" height="11.8" rx=".75"/><rect x="44.2" y="3.2" width="1.5" height="15.6" rx=".75"/><rect x="46.8" y="3.8" width="1.5" height="14.3" rx=".75"/><rect x="49.4" y="1.8" width="1.5" height="18.5" rx=".75"/><rect x="52.0" y="2.7" width="1.5" height="16.6" rx=".75"/><rect x="54.6" y="5.8" width="1.5" height="10.5" rx=".75"/><rect x="57.2" y="7.0" width="1.5" height="8.1" rx=".75"/><rect x="59.8" y="7.6" width="1.5" height="6.9" rx=".75"/><rect x="62.4" y="5.2" width="1.5" height="11.6" rx=".75"/><rect x="65.0" y="10.2" width="1.5" height="1.6" rx=".75"/><rect x="67.6" y="10.2" width="1.5" height="1.6" rx=".75"/><rect x="70.2" y="3.3" width="1.5" height="15.4" rx=".75"/><rect x="72.8" y="4.1" width="1.5" height="13.9" rx=".75"/><rect x="75.4" y="4.4" width="1.5" height="13.1" rx=".75"/><rect x="78.0" y="6.4" width="1.5" height="9.3" rx=".75"/><rect x="80.6" y="7.6" width="1.5" height="6.8" rx=".75"/><rect x="83.2" y="6.7" width="1.5" height="8.6" rx=".75"/><rect x="85.8" y="5.0" width="1.5" height="12.0" rx=".75"/><rect x="88.4" y="4.4" width="1.5" height="13.2" rx=".75"/><rect x="91.0" y="3.8" width="1.5" height="14.4" rx=".75"/><rect x="93.6" y="3.9" width="1.5" height="14.3" rx=".75"/><rect x="96.2" y="3.8" width="1.5" height="14.4" rx=".75"/><rect x="98.8" y="10.2" width="1.5" height="1.6" rx=".75"/></svg></div>

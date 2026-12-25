@@ -4,10 +4,10 @@
 @if ($fit !== [])
     <section class="s-wrap s-sec" aria-labelledby="fit-h">
         <div class="s-headrow">
-            <h2 id="fit-h" class="s-kick">{{ __('pages.site.fit_courses') }}</h2>
+            <h2 id="fit-h" class="pp-t">{{ __('pages.site.fit_courses') }}</h2>
             <a href="/courses" class="s-arrow">{{ __('pages.site.all_courses') }} <x-site.icon name="arrow" size="16" /></a>
         </div>
-        <ul class="s-cards s-coursecards">
+        <div class="pp-sheet pp-sheet-white pp-cells" style="--cols: {{ min(3, count($fit)) }}"><ul class="s-cards s-coursecards">
             @foreach ($fit as $slug)
                 <li class="s-neon{{ $loop->index % 3 + 1 }}">
                     <a href="/courses/{{ $slug }}" class="s-card">
@@ -16,6 +16,6 @@
                     </a>
                 </li>
             @endforeach
-        </ul>
+        </ul></div>
     </section>
 @endif

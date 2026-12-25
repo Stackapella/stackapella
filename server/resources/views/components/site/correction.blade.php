@@ -1,7 +1,7 @@
 {{-- Suggest a correction (Hillel, 2026-11-12: "a way for readers to submit corrections and suggestions";
      docs/corrections-plan.md): a quiet link at the end of a song, part, course, lesson or tool page that opens a sheet
      (a dialog, never the browser's own) with what kind of correction it is, what's wrong, and a source if they have one.
-     js/public/correction.js sends it to POST /api/corrections with the page's type, path, title and language, and
+     js/public/correction.js (loaded by js/public/site.js at the first press) sends it to POST /api/corrections with the page's type, path, title and language, and
      nothing about the reader (no email, no account). The courses lead triages them in Inbox > Corrections. --}}
 @props(['type', 'title'])
 @php($id = 'correction-'.$type)
@@ -38,6 +38,3 @@
         </div>
     </form>
 </dialog>
-@once
-    <script type="module" src="/js/public/correction.js"></script>
-@endonce

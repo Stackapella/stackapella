@@ -140,8 +140,8 @@ final class VibratoPageTest extends TestCase
     {
         app(Flags::class)->set('lang_es', 'on', null, 'Spanish checked');
         $this->get(self::SITE.'/es/courses/vibrato')->assertOk()
-            ->assertSee('Deja que llegue la <span class="cp-vi-wavy">onda</span>.', false)
-            ->assertSee('Preguntas desde la orilla')
+            ->assertSee('Deja que llegue la <em class="pp-row"><span class="cp-vi-wavy">onda</span>.</em>', false)
+            ->assertSee('Preguntas <em>desde la orilla</em>', false)
             ->assertSee('Para la app, una onda de menos de ±12 cents es lisa, y un vibrato va de 4,5 a 7,5 ondas por segundo');
     }
 }

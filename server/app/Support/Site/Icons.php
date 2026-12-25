@@ -48,6 +48,7 @@ final class Icons
         // A microphone with two sound arcs (Hillel: no drawn people, ever).
         'coach' => '<rect x="5" y="3" width="6" height="10" rx="3"/><path d="M2.5 10.5a5.5 5.5 0 0 0 11 0M8 16v4M5 20h6"/><path d="M16.5 8.5c1.3 1.2 1.3 3.8 0 5M19.3 6c2.7 2.6 2.7 7.4 0 10"/>',
         'vote' => '<path d="M7 11V20M7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.7 9H19a1.5 1.5 0 0 1 1.5 1.8l-1.6 7.5A2 2 0 0 1 17 20H7M3 11h4v9H3z"/>',
+        'note' => '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
         'plus' => '<path d="M12 5v14M5 12h14"/>',
         'minus' => '<path d="M5 12h14"/>',
         'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',

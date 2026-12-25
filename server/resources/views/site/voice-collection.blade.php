@@ -11,6 +11,8 @@
 @section('arcade')
 @endsection
 
+@section('paper', 'paper-songs')
+
 @section('head')
     <meta name="description" content="{{ __($words.'.description') }}">
     <meta property="og:site_name" content="{{ __('meta.brand') }}">
@@ -30,12 +32,13 @@
 @section('content')
     <x-site.header />
     <main>
-        <section class="s-xhero s-tone s-tone-song" aria-labelledby="page-h">
-            <div @class(['s-wrap s-xhero-in s-xcoll-in', 's-xcoll-has-try' => $try !== null])>
-                <div class="s-xhero-text">
+        <section class="pp-top sb-top" aria-labelledby="page-h">
+            <x-site.sky hour="morning" />
+            <div class="s-wrap sb-hero">
+                <div class="sb-words">
                     <x-site.crumbs :trail="[[__('site.song_part.songs'), '/songs'], [__($words.'.crumb')]]" />
-                    <h1 id="page-h">{{ __($words.'.headline') }} <em class="s-xserif">{{ __($words.'.headline_em') }}</em></h1>
-                    <p class="s-lead">{{ __($words.'.lead', ['count' => count($rows)]) }}</p>
+                    <h1 id="page-h">{{ __($words.'.headline') }} <em>{{ __($words.'.headline_em') }}</em></h1>
+                    <p class="s-lede">{{ __($words.'.lead', ['count' => count($rows)]) }}</p>
                     <div class="s-actions s-actions-row">
                         <a href="#parts" class="btn-primary btn-lg">{{ __($shared.'.pick') }} <span aria-hidden="true">↓</span></a>
                     </div>
@@ -43,22 +46,22 @@
                 {{-- Beside the heading from 900 px: the best-known song people search a part of, its opening in four parts
                      (x-site.mixer), this voice's part lit. --}}
                 @if ($try !== null)
-                    <div class="s-sh-try s-xcoll-try">
-                        <x-site.mixer :song="$try" id="try-mixer"><span class="s-sh-try-k">{{ __('pages.songs.try') }}</span><x-slot:foot>{{ __('pages.songs.try_note') }}</x-slot:foot></x-site.mixer>
+                    <div class="sb-try">
+                        <x-site.mixer :song="$try" id="try-mixer" class="pp-sheet pp-sheet-white"><span class="pp-eb sb-try-k">{{ __('pages.songs.try') }}</span><x-slot:foot>{{ __('pages.songs.try_note') }}</x-slot:foot></x-site.mixer>
                     </div>
                 @endif
             </div>
         </section>
 
         {{-- Every song's part in this voice, easiest first, as the voice-type pages list theirs. --}}
-        <section id="parts" class="s-wrap s-sec2 s-vt-parts s-v{{ \App\Support\Pages\VoiceTypePage::COLOURS[$key] }}" aria-labelledby="parts-h">
+        <section id="parts" class="s-wrap sb-voice s-v{{ \App\Support\Pages\VoiceTypePage::COLOURS[$key] }}" aria-labelledby="parts-h">
             <div>
-                <p class="s-kick">{{ trans_choice($shared.'.count', count($rows), ['count' => count($rows)]) }}</p>
-                <h2 id="parts-h">{{ __($words.'.list') }}</h2>
+                <p class="pp-eb">{{ trans_choice($shared.'.count', count($rows), ['count' => count($rows)]) }}</p>
+                <h2 id="parts-h" class="pp-t">{{ __($words.'.list') }}</h2>
                 <p>{{ __($shared.'.list_lead') }}</p>
             </div>
             <div>
-                <ul class="s-vt-songs">
+                <ul class="s-vt-songs pp-sheet pp-sheet-white">
                     @foreach ($rows as $row)
                         <li>
                             <a href="{{ $row['href'] }}">
@@ -75,14 +78,14 @@
         </section>
 
         {{-- What the page is for, its voice type's page, and a For choirs lead-in. --}}
-        <section class="s-wrap s-sec2 s-xfrom" aria-labelledby="from-h">
-            <h2 id="from-h">{{ __($shared.'.from') }} <em class="s-xserif">{{ __($shared.'.from_em') }}</em></h2>
+        <section class="s-wrap sb-from" aria-labelledby="from-h">
+            <h2 id="from-h" class="pp-t">{{ __($shared.'.from') }} <em>{{ __($shared.'.from_em') }}</em></h2>
             <div>
                 @foreach ((array) \Illuminate\Support\Facades\Lang::get($words.'.intro') as $paragraph)
                     <p>{{ $paragraph }}</p>
                 @endforeach
-                <p class="s-xsee">{{ __($shared.'.see') }} <a href="/voice-types/{{ $key }}" class="s-lk">{{ __($words.'.type_link') }}</a>, <a href="/guides/find-your-voice-type" class="s-lk">{{ __($shared.'.find_link') }}</a></p>
-                <p><a href="/for/choir-directors?ref=for-choirs-collection" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" size="16" /></a></p>
+                <p>{{ __($shared.'.see') }} <a href="/voice-types/{{ $key }}" class="pp-lk">{{ __($words.'.type_link') }}</a>, <a href="/guides/find-your-voice-type" class="pp-lk">{{ __($shared.'.find_link') }}</a></p>
+                <p><a href="/for/choir-directors?ref=for-choirs-collection" class="pp-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" size="18" spaced /></a></p>
             </div>
         </section>
 

@@ -22,8 +22,9 @@
 {{-- A lesson with its own page links to it, by its name. --}}
 @php($pages = collect(\App\Support\Pages\Lessons::pages($page['slug']))->filter(static fn (array $p): bool => ($p['kind'] ?? '') === 'lesson')->pluck('url', 'name')->all())
 @php($lessons = $outline['lessons'] ?? 16)
-<main class="cp cp-folk">
-    <section class="s-wrap cp-fo-hero" aria-labelledby="page-h">
+<main class="pc cp cp-folk">
+    <section class="s-wrap cp-fo-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="cp-fo-strap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <p class="cp-fo-sc cp-fo-red">
@@ -129,12 +130,12 @@
 
     {{-- Now Playing: the shared course deck (.cp-dk), Drunken Sailor's third line as shape notes over its words. --}}
     <section class="s-wrap cp-dk-demosec cp-fo-demosec" aria-labelledby="demo-h">
-        <div class="cp-dk-demo cp-fo-demo" data-fo-demo data-sixth="bright" data-tempo="{{ $line['tempo'] }}" data-home="{{ $line['home'] }}"
+        <div class="cp-dk-demo cp-fo-demo pp-night" data-fo-demo data-sixth="bright" data-tempo="{{ $line['tempo'] }}" data-home="{{ $line['home'] }}"
             data-bright="{{ $demo['bright'] }}" data-dark="{{ $demo['dark'] }}" data-held-bright="{{ $demo['held_bright'] }}" data-held-dark="{{ $demo['held_dark'] }}" data-after="{{ $demo['after'] }}">
             <p class="cp-dk-demo-bar"><span class="cp-dk-live"><span class="cp-dk-rec" aria-hidden="true"></span>{{ $demo['kick'] }}</span><span><x-site.skin :game="$demo['lesson']" :serious="$fo['demo']['lesson']" /></span></p>
             <div class="cp-dk-demo-in">
                 <div>
-                    <h2 id="demo-h" class="cp-dk-demo-h cp-fo-demo-h">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-dk-demo-h cp-fo-demo-h pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-dk-demo-lead">{{ $demo['lead'] }}</p>
                     <p class="cp-dk-btns">
                         <button type="button" class="cp-dk-play cp-dk-play-b" data-fo-play="dark" data-play="{{ $demo['play_dark'] }}" data-stop="{{ $demo['stop'] }}" aria-pressed="false"><span class="cp-dk-play-icon" aria-hidden="true"></span><span data-label>{{ $demo['play_dark'] }}</span></button>
@@ -191,7 +192,7 @@
     <section class="s-wrap cp-fo-sec cp-fo-modes" aria-labelledby="modes-h">
         <div>
             <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $page['kicks']['modes'] }}</p>
-            <h2 id="modes-h" class="cp-fo-title">{{ $page['titles']['modes'] }}</h2>
+            <h2 id="modes-h" class="cp-fo-title pp-t">{{ $page['titles']['modes'] }}</h2>
             <p class="cp-fo-lede">{{ $page['modes']['lead'] }}</p>
             <p class="cp-fo-quiet">{{ $fo['modes']['note'] }}</p>
         </div>
@@ -214,12 +215,13 @@
         </div>
     </section>
 
-    <section class="s-ink cp-fo-grace" aria-labelledby="ornaments-h">
+    <section class="s-ink cp-fo-grace pp-night pc-night" aria-labelledby="ornaments-h">
+        @include('site.courses._night')
         <div class="s-wrap">
             <div class="cp-fo-grace-head">
                 <div>
                     <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $page['kicks']['grace'] }}</p>
-                    <h2 id="ornaments-h" class="cp-fo-title">{{ $page['titles']['ornaments'] }}</h2>
+                    <h2 id="ornaments-h" class="cp-fo-title pp-t">{{ $page['titles']['ornaments'] }}</h2>
                 </div>
                 <p class="cp-fo-lede">{{ $page['ornaments']['lead'] }} {{ $fo['grace_more'] }}</p>
             </div>
@@ -263,10 +265,10 @@
         <section class="s-wrap cp-fo-sec cp-fo-verses" aria-labelledby="units-h">
             <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $page['kicks']['verses'] }}</p>
             <div class="cp-fo-verses-head">
-                <h2 id="units-h" class="cp-fo-title">{{ $page['titles']['units'] }}</h2>
+                <h2 id="units-h" class="cp-fo-title pp-t">{{ $page['titles']['units'] }}</h2>
                 <p class="cp-fo-count">{{ __('pages.site.course_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</p>
             </div>
-            <ol class="cp-fo-sheet">
+            <ol class="cp-fo-sheet pp-sheet pp-sheet-white">
                 @php($first = 1)
                 @foreach ($outline['units'] as $unit)
                     @php($sh = $verseShapes[$loop->index % 4])
@@ -294,7 +296,7 @@
     <section class="s-wrap cp-fo-sec cp-fo-strike" aria-labelledby="try-h">
         <div>
             <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $page['kicks']['strike'] }}</p>
-            <h2 id="try-h" class="cp-fo-title">{{ $page['titles']['try'] }}</h2>
+            <h2 id="try-h" class="cp-fo-title pp-t">{{ $page['titles']['try'] }}</h2>
             <p class="cp-fo-lede">{{ $page['try']['lead'] }}</p>
             <div class="cp-fo-call">
                 <p class="cp-fo-label">{{ $fo['call'] }}</p>
@@ -315,11 +317,12 @@
     </section>
 
     {{-- What the app listens for, beside a real screen of lesson 1 (web/tool/course_shots.py) and how a take is said. --}}
-    <section class="s-ink cp-fo-ear" aria-labelledby="inside-h">
+    <section class="s-ink cp-fo-ear pp-night pc-night" aria-labelledby="inside-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-fo-ear-in">
             <div>
                 <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $fo['ear']['kick'] }}</p>
-                <h2 id="inside-h" class="cp-fo-title">{{ $page['titles']['inside'] }}</h2>
+                <h2 id="inside-h" class="cp-fo-title pp-t">{{ $page['titles']['inside'] }}</h2>
                 <dl class="cp-fo-rows">
                     @foreach ((array) $fo['ear']['rows'] as [$name, $what])
                         <div><dt class="cp-fo-sc">{{ $name }}</dt><dd>{{ $what }}</dd></div>
@@ -342,7 +345,7 @@
 
     <section class="s-wrap cp-fo-sec cp-fo-wallsec" aria-labelledby="facts-h">
         <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $page['kicks']['wall'] }}</p>
-        <h2 id="facts-h" class="cp-fo-title">{{ $page['titles']['facts'] }}</h2>
+        <h2 id="facts-h" class="cp-fo-title pp-t">{{ $page['titles']['facts'] }}</h2>
         <ul class="cp-fo-clippings">
             @foreach ((array) $page['facts'] as [$text, $source, $url])
                 <li class="cp-fo-clip">
@@ -358,7 +361,7 @@
 
     <section class="s-wrap cp-fo-sec cp-fo-singer" aria-labelledby="singer-h">
         <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $page['kicks']['singer'] }}</p>
-        <h2 id="singer-h" class="cp-fo-title">{{ $page['titles']['singer'] }}</h2>
+        <h2 id="singer-h" class="cp-fo-title pp-t">{{ $page['titles']['singer'] }}</h2>
         <div class="cp-fo-singer-grid">
             <div>
                 <h3 class="cp-fo-label">{{ $page['titles']['who'] }}</h3>
@@ -385,12 +388,20 @@
     <section class="s-wrap cp-fo-sec cp-fo-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-fo-kick"><span class="cp-fo-star" aria-hidden="true">✶</span> {{ $page['kicks']['questions'] }}</p>
-            <h2 id="faq-h" class="cp-fo-title">{{ $fo['faq_h'] }}</h2>
+            <h2 id="faq-h" class="cp-fo-title pp-t">{{ $fo['faq_h'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-fo-close" aria-labelledby="join-h">
+    <script type="module" src="/js/public/folk-and-early-music.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="cp-fo-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-fo-close-in">
             <p class="cp-fo-close-shapes" aria-hidden="true">
                 @foreach ($verseShapes as $sh)
@@ -398,7 +409,7 @@
                 @endforeach
             </p>
             <p class="cp-fo-kick">{{ $page['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-fo-title cp-fo-join">{{ $fo['join'][0] }} <em>{{ $fo['join'][1] }}</em></h2>
+            <h2 id="join-h" class="cp-fo-title cp-fo-join pp-t">{{ $fo['join'][0] }} <em>{{ $fo['join'][1] }}</em></h2>
             <p class="cp-fo-lede">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
             @if ($open)
                 <p class="cp-join-note">{{ __('pages.site.course_join_note') }}</p>
@@ -417,5 +428,4 @@
             </div>
         </div>
     </section>
-    <script type="module" src="/js/public/folk-and-early-music.js"></script>
 </main>

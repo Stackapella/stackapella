@@ -34,7 +34,7 @@ final class CorrectionFormTest extends TestCase
                 $this->assertStringContainsString('name="kind" value="'.$kind->value.'"', $html, $path.' '.$kind->value);
             }
             $this->assertStringContainsString('class="s-fix-trap" aria-hidden="true"', $html);
-            $this->assertStringContainsString('/js/public/correction.js', $html);
+            $this->assertStringContainsString('/js/public/site.js', $html, 'which loads the sheet\'s own script at the first press');
         }
 
         $this->assertStringNotContainsString('data-correction-open', (string) $this->get('/pricing')->getContent(), 'not on every page');

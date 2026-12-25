@@ -27,8 +27,9 @@
 @if ($lessonLinks !== [])
     @section('lesson-pages-inline', '1')
 @endif
-<main class="cp-wh" data-wh>
-    <section class="s-wrap cp-wh-hero" aria-labelledby="page-h">
+<main class="pc cp-wh" data-wh>
+    <section class="s-wrap cp-wh-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="cp-wh-hero-copy">
             <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />
             <p class="cp-wh-pills">
@@ -52,7 +53,7 @@
 
         @if ($hero['notes'] !== [])
             @php($h = $love['hero'])
-            <figure class="cp-wh-card" data-wh-hero
+            <figure class="cp-wh-card pp-sheet pp-sheet-white" data-wh-hero
                 data-notes="{{ \App\Support\Pages\WhistlingPage::notesJson($hero) }}"
                 data-beats="{{ $hero['beats'] }}" data-tempo="{{ $hero['tempo'] }}" data-base="{{ \App\Support\Pages\WhistlingPage::SAMPLE_BASE }}"
                 data-tolerance="{{ \App\Support\Pages\WhistlingPage::TOLERANCE }}" data-so-far="{{ $h['so_far'] }}" data-done-words="{{ $h['done'] }}"
@@ -96,11 +97,11 @@
             <div class="cp-wh-head">
                 <div>
                     <p class="cp-wh-kick">{{ __('pages.site.course_units') }}</p>
-                    <h2 id="units-h" class="cp-wh-title">{{ $love['units_title'] }}</h2>
+                    <h2 id="units-h" class="cp-wh-title pp-t">{{ $love['units_title'] }}</h2>
                 </div>
                 <p class="cp-wh-count-all cp-wh-mono">{{ __('pages.site.course_size', ['units' => count($units), 'lessons' => $outline['lessons']]) }}</p>
             </div>
-            <ol class="cp-wh-units">
+            <ol class="cp-wh-units pp-sheet pp-sheet-white">
                 @foreach ($units as $unit)
                     @php($d = $drawings[$loop->index] ?? null)
                     @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
@@ -150,7 +151,7 @@
         <section class="s-wrap cp-wh-sec cp-wh-first" aria-labelledby="first-h">
             <div>
                 <p class="cp-wh-kick">{{ $love['first']['kick'] }}</p>
-                <h2 id="first-h" class="cp-wh-title">{{ $love['first']['title'] }}</h2>
+                <h2 id="first-h" class="cp-wh-title pp-t">{{ $love['first']['title'] }}</h2>
                 <p class="cp-wh-body">{{ \App\Support\Pages\WhistlingPage::stepText('wh-1-find', 1) }}</p>
             </div>
             <div class="cp-wh-first-card">
@@ -179,7 +180,7 @@
         <section class="s-wrap cp-wh-sec cp-wh-finale" aria-labelledby="finale-h">
             <div>
                 <p class="cp-wh-kick">{{ $love['finale']['kick'] }}</p>
-                <h2 id="finale-h" class="cp-wh-title">{{ $love['finale']['title'] }}</h2>
+                <h2 id="finale-h" class="cp-wh-title pp-t">{{ $love['finale']['title'] }}</h2>
                 <p class="cp-wh-body">{{ $lastCard['headline'] }}</p>
                 <ul class="cp-wh-points cp-wh-points-3">
                     @foreach ($lastCard['points'] as [$title, $detail])
@@ -206,7 +207,7 @@
         <div class="cp-wh-hears">
             <div>
                 <p class="cp-wh-kick">{{ __('pages.site.course_hears') }}</p>
-                <h2 id="hears-h" class="cp-wh-title">{{ $love['hears']['title'] }}</h2>
+                <h2 id="hears-h" class="cp-wh-title pp-t">{{ $love['hears']['title'] }}</h2>
                 <p class="cp-wh-body">{{ $love['hears']['lead'] }}</p>
                 <dl class="cp-wh-split">
                     <div><dt>{{ $love['hears']['scored'] }}</dt><dd>{{ $love['hears']['scored_text'] }}</dd></div>
@@ -258,7 +259,7 @@
     <section class="s-wrap cp-wh-sec cp-wh-science" aria-labelledby="science-h">
         <div>
             <p class="cp-wh-kick">{{ $love['science']['kick'] }}</p>
-            <h2 id="science-h" class="cp-wh-title">{{ $love['science']['title'] }}</h2>
+            <h2 id="science-h" class="cp-wh-title pp-t">{{ $love['science']['title'] }}</h2>
             <p class="cp-wh-body">{{ $love['science']['lead'] }}</p>
         </div>
         <ol class="cp-wh-cards">
@@ -273,7 +274,7 @@
 
     <section class="s-wrap cp-wh-sec" aria-labelledby="speech-h">
         <p class="cp-wh-kick">{{ $love['speech']['kick'] }}</p>
-        <h2 id="speech-h" class="cp-wh-title">{{ $love['speech']['title'] }}</h2>
+        <h2 id="speech-h" class="cp-wh-title pp-t">{{ $love['speech']['title'] }}</h2>
         <ol class="cp-wh-speech">
             @foreach ((array) $love['speech']['items'] as [$big, $text, $cites])
                 <li>
@@ -311,7 +312,7 @@
     </section>
 
     <section class="s-wrap cp-wh-sec cp-wh-faq" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-wh-title">{{ $love['faq_title'] }}</h2>
+        <h2 id="faq-h" class="cp-wh-title pp-t">{{ $love['faq_title'] }}</h2>
         @include('site.courses._faq', ['page' => ['faq' => $faqs]])
     </section>
 

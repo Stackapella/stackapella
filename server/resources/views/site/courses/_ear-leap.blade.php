@@ -2,7 +2,7 @@
      by ear, the songs that start with each as hints, no mic. Used by the Ear training page and, in the
      shared demo slot, by Music teachers and schools; its words are always Ear training's. --}}
         @php($demo = (array) \Illuminate\Support\Facades\Lang::get('site.courses.pages.ear-training.demo'))
-        <div class="cp-dk-demo" data-ear-demo
+        <div class="cp-dk-demo pp-night" data-ear-demo
             data-round="{{ $demo['round'] }}" data-listen="{{ $demo['listen'] }}" data-yes="{{ $demo['yes'] }}" data-no="{{ $demo['no'] }}" data-score="{{ $demo['score'] }}"
             data-next="{{ $demo['next'] }}" data-again="{{ $demo['again'] }}" data-three="{{ $demo['leap']['three'] }}" data-four="{{ $demo['leap']['four'] }}" data-five="{{ $demo['leap']['five'] }}">
             <p class="cp-dk-demo-bar"><span class="cp-dk-live"><span class="cp-dk-rec" aria-hidden="true"></span>{{ $demo['kick'] }}</span><span>{{ $demo['lesson'] }}</span></p>

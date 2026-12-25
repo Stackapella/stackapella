@@ -1,0 +1,81 @@
+/* The painted page of the AI choir (Hillel's drawing, 2026-12-24; docs/design-rules.md, "The painted pages"): site/your-choir, a document of its
+   own like the home page, so this comes after css/your-choir.css, css/paper.css and css/paper-kit.css in one sheet. The night at its top, the
+   lanes on white paper half over it, each scene on a sheet, friends in the golden hour, the voice's facts on lilac, the night again at its end.
+   The lanes, their player and what they say are css/your-choir.css's and js/public/your-choir.js's, unchanged. */
+:root.pp .yc { --pad: var(--pp-pad); background: none; }
+:root.pp .yc :focus-visible { outline: 3px solid var(--c4); } :root.pp .yc :is(.pp-night, .s-ink, .yc-foot-wrap) :focus-visible { outline-color: #ffd98a; }
+:root.pp .yc :is(.yc-h1, .yc-h2, .yc-h3, .yc-h4, .yc-steps h3) { font-family: var(--title); font-weight: 800; font-variant-numeric: lining-nums; } :root.pp .yc :is(.yc-h1, .yc-h2) em { font-style: normal; color: var(--em); }
+:root.pp .yc-h1 { margin-top: 10px; font-size: clamp(44px, 6.39vw, 92px); letter-spacing: -.012em; line-height: 1.05; } :root.pp .yc-h1 :is(span, em) { display: inline; }
+:root.pp .yc-h2 { font-size: clamp(38px, 4.17vw, 60px); letter-spacing: -.01em; line-height: 1.05; } :root.pp .yc-h4 { font-size: 27px; letter-spacing: 0; line-height: 1.12; }
+:root.pp .yc-kick, :root.pp .yc-eyebrow { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; color: var(--red); } :root.pp :is(.yc-bars, .yc-dots4) { display: none; }
+:root.pp .yc-say { max-width: 500px; font-size: 17.5px; line-height: 1.5; color: var(--ink); } :root.pp .yc-note, :root.pp .yc-learn { font-size: 15px; font-weight: 500; line-height: 1.5; }
+:root.pp .yc-lk { font-size: 16.5px; text-decoration-thickness: 1.5px !important; }
+:root.pp .yc-prim { height: 56px; padding: 0 28px; border-radius: 28px; font-size: 17px; font-weight: 700; } :root.pp .yc-quiet { height: 56px; border: 0; box-shadow: inset 0 0 0 1.5px var(--ink); font-size: 17px; }
+
+/* ---------- the head: its links on the painting, the page scrolls with it ---------- */
+:root.pp .yc { --top: 84px; } :root.pp .yc .yc-top { padding-inline: var(--pp-pad); font-size: 16px; } :root.pp .yc-logo { gap: 11px; font-size: 21px; } :root.pp .yc-logo > svg:not(.s-hat) { width: 30px; height: 30px; }
+:root.pp .yc .yc-top { position: absolute; top: 0; background: none; color: var(--ink); } :root.pp .yc-nav a { color: var(--ink); text-shadow: 0 0 10px rgb(10 14 40 / .9); } :root.pp .yc-open { background: #fffcf5; border: 0; color: #3a2b28; }
+:root.pp .yc-stage { padding-top: calc(var(--top) + 28px); }
+:root.pp .yc-hero { z-index: 0; padding-bottom: 344px; color: var(--ink); } :root.pp .yc-hero .pp-sky { inset: calc(-1 * (var(--top) + 28px)) 0 0; } :root.pp .yc-hero .pp-sky-night > i:first-child { background-position: 50% 0; background-size: cover; }
+:root.pp .yc-hero .yc-cap { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px 64px; } :root.pp .yc-hero .yc-eyebrow { color: #f6dca2; }
+:root.pp .yc-hero :is(.yc-h1, .yc-say, .yc-note, .yc-eyebrow) { text-shadow: 0 1px 10px rgb(10 14 40 / .9), 0 0 3px rgb(10 14 40 / .6); } :root.pp .yc-hero .yc-h1 { text-shadow: 0 2px 24px rgb(10 14 40 / .8); } :root.pp .yc-hero .yc-say { margin-bottom: 0; font-size: 18.5px; line-height: 1.55; } :root.pp .yc-hero .yc-note { color: #ddd9f0; } :root.pp .yc-tips { margin: 10px 0 20px; }
+:root.pp .yc-hero .yc-note { color: #f3f0ff; } :root.pp .yc-hero .pp-sky::after { background: linear-gradient(90deg, rgb(10 14 52 / .74), rgb(10 14 52 / .5)); } :root.pp .yc-hero .yc-prim { box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 40px rgb(255 214 120 / .5); } :root.pp .yc-hero .yc-quiet { background: rgb(20 26 64 / .86); }
+
+/* ---------- the lanes: flat bars in the part's color, on white paper half over the painting ---------- */
+:root.pp .yc .gem-note { border: 0; border-radius: 8px; background: var(--c); --gem-ink: #1b1206; } :root.pp .yc .gem-note:not([data-ring]) { box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2), inset 0 1px 0 rgb(255 255 255 / .22); } :root.pp .yc .gem-note::before, :root.pp .yc .gem-note::after { display: none; }
+:root.pp .yc .gem-note[data-state='settled'] { background: color-mix(in srgb, var(--c) 45%, var(--card)); } :root.pp[data-theme$='-light'] .yc .gem-note, :root.pp .yc .pp-day .gem-note { --gem-ink: #fff; }
+:root.pp .yc-world.pp-sheet { position: relative; z-index: 1; box-sizing: border-box; height: 400px; margin: -176px var(--pp-pad) 0; --ppb: calc((100cqw - 262px) / 13); --ph: calc(256px + var(--ppb)); } :root.pp .yc-deck { inset: 22px 24px 20px; }
+:root.pp .yc-ln { margin-top: 6px; border: 0; border-radius: 10px; box-shadow: none; } :root.pp[data-theme] .yc-ln, :root.pp .yc-ln { background: color-mix(in srgb, var(--c) 15%, var(--card)); }
+:root.pp .yc-ln.yc-real { margin-bottom: 26px; overflow: hidden; } :root.pp .yc[data-picture] .yc-deck::after { content: ''; position: absolute; inset-inline: 6px; top: calc((100% - 50px) / 5 + 12px); border-top: 2px dashed var(--dash); }
+:root.pp .yc-ln::before { box-sizing: border-box; width: 250px; border-inline-end: 1px solid rgb(58 43 40 / .12); background: color-mix(in srgb, var(--c) 15%, var(--card)); }
+:root.pp .yc-world .yc-g { --gem-hl: 26px; height: 26px; top: calc(8% + var(--y) * 44%); }
+:root.pp .yc-lb { left: 12px; width: auto; gap: 2px; } :root.pp .yc-lb b { gap: 9px; font: 800 20px/1.1 var(--title); letter-spacing: 0; } :root.pp .yc-lb small { padding-inline-start: 41px; display: block; font-size: 13px; line-height: 1.2; color: var(--ink); }
+:root.pp .yc .yc-orb.bubble-sm { width: 32px; height: 32px; border: 0; background: var(--c); box-shadow: none; font: 800 14px/1 Figtree, system-ui, sans-serif; color: #1b1206; } :root.pp[data-theme$='-light'] .yc .yc-orb.bubble-sm, :root.pp .yc .pp-day .yc-orb.bubble-sm { color: #fff; } :root.pp .yc .yc-orb.bubble-sm::before { display: none; }
+:root.pp .yc .yc-chip { height: 22px; padding: 0 8px; border: 0; background: var(--btn); font: 700 11.5px/1 Figtree, system-ui, sans-serif; letter-spacing: .06em; color: var(--btn-ink); }
+
+/* ---------- one voice in, and you with the choir: two sheets side by side ---------- */
+:root.pp .yc-stage .yc-pair-row { order: 2; display: grid; gap: 26px; margin: 60px var(--pp-pad) 0; } @media (min-width: 900px) { :root.pp .yc-pair-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:root.pp .yc-stage .yc-pair-row .yc-sc { display: block; padding: 0; } :root.pp .yc-sheet.pp-sheet { box-sizing: border-box; height: 100%; padding: 30px 30px 26px; }
+:root.pp .yc-pair-row .yc-cap { display: block; } :root.pp .yc-pair-row .yc-h2 { font-size: clamp(34px, 3.2vw, 46px); } :root.pp .yc-pair-row .yc-h2 em { display: block; } :root.pp .yc-pair-row .yc-say { max-width: none; margin: 10px 0 18px; }
+:root.pp .yc-mini { gap: 4px; } :root.pp .yc-song .yc-orb { --c: inherit; } :root.pp .yc-song-tr i { height: 15px; } :root.pp .yc-song, :root.pp[data-theme] .yc-song { border: 0; border-radius: 8px; background: color-mix(in srgb, var(--c) 15%, var(--card)); box-shadow: none; } :root.pp .yc-song b { font: 800 clamp(19px, 1.7vw, 24px)/1.1 var(--title); letter-spacing: 0; }
+:root.pp .yc-mini .yc-song { grid-template-columns: 206px minmax(0, 1fr); grid-template-rows: none; gap: 12px; height: 52px; padding: 0 10px; transform: none; } :root.pp .yc-mini .yc-song b { flex-wrap: nowrap; font-size: 19px; } :root.pp .yc-mini .yc-song b .yc-orb { width: 26px; height: 26px; font-size: 12px; } :root.pp .yc-mini .yc-song:hover { box-shadow: none; }
+/* the stage's own scenes, once a singer's voices are there */
+:root.pp .yc-stage > .yc-sc:not(.yc-hero) { padding-top: 84px; }
+
+/* ---------- how it works ---------- */
+:root.pp .yc-stage > .yc-sc.yc-yours { padding-bottom: 0; } :root.pp .yc-yours .yc-cap { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+:root.pp .yc-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: baseline; align-content: start; padding: 20px 26px; } :root.pp .yc-steps li > div { display: contents; } :root.pp .yc-n { width: auto; height: auto; border: 0; background: none; font: 800 46px/1 var(--title); font-variant-numeric: lining-nums; color: var(--red); }
+:root.pp .yc-steps h3 { margin: 0; font-size: 27px; line-height: 1.12; letter-spacing: 0; } :root.pp .yc-steps p { display: block; grid-column: 1 / -1; margin-top: 8px; font-size: 16.5px; line-height: 1.5; color: var(--ink); }
+
+/* ---------- the rest: the library, a song of your own, friends, the voice's facts, the questions ---------- */
+:root.pp .yc-tail { padding-bottom: 0; background: none; } :root.pp .yc .yc-sec { display: block; min-height: 0; margin-top: 84px; padding: 0 var(--pp-pad); } :root.pp .yc-ways .yc-cap { align-items: end; gap: 16px 64px; } :root.pp .yc-ways .yc-cap .yc-say { margin-bottom: 0; } :root.pp .yc-sec .yc-more { margin-top: 4px; }
+:root.pp .yc .yc-library.pp-sheet { display: grid; gap: 6px; margin-top: 24px; padding: 18px; perspective: none; } :root.pp .yc-library li { transform: none; } :root.pp .yc-library .yc-song { grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); height: 64px; padding: 0 18px; } :root.pp .yc-library a.yc-song:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:root.pp .yc-own.pp-sheet { gap: 14px 50px; margin-top: 22px; padding: 28px 34px; } :root.pp .yc-own .yc-h4 { font-size: 36px; } :root.pp .yc-own .yc-say { max-width: none; margin-bottom: 14px; } :root.pp .yc-own .yc-quiet { height: 44px; padding: 0 18px; background: var(--card); font-size: 15px; }
+:root.pp .yc-learn { margin-top: 16px; font-size: 16px; }
+:root.pp .yc .yc-friends.pp-scene { display: grid; gap: 26px 56px; padding: 130px var(--pp-pad); } @media (min-width: 900px) { :root.pp .yc .yc-friends.pp-scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; } }
+:root.pp .yc-friends > .yc-cap { display: block; text-shadow: 0 1px 10px rgb(40 22 10 / .9), 0 0 3px rgb(40 22 10 / .6); } :root.pp:not([data-theme$='-light']) .yc-friends > .yc-cap { text-shadow: 0 1px 10px rgb(10 14 52 / .95); } :root.pp .yc-friends :is(.yc-kick, .yc-h2 em) { color: #ffd98a; } :root.pp .yc-friends .yc-h2 { font-size: clamp(38px, 4.03vw, 58px); }
+:root.pp .yc-friends .yc-say { max-width: 480px; margin-top: 14px; font-size: 18px; line-height: 1.55; } :root.pp .yc-friends .yc-note { color: #fff6e0; } :root.pp .yc .yc-pair.pp-sheet { gap: 5px; margin: 0; } :root.pp .yc-pair .yc-song { grid-template-columns: 214px minmax(0, 1fr); height: 56px; padding: 0 12px; } :root.pp .yc-pair .yc-song b { font-size: 20px; } :root.pp .yc-pair .yc-song b small { font: 500 14px/1.2 Figtree, system-ui, sans-serif; opacity: 1; }
+:root.pp .yc-cap-top { gap: 20px 60px; } @media (min-width: 900px) { :root.pp .yc-cap-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); } }
+:root.pp .yc-facts-panel.pp-sheet { padding: 18px 32px 14px; transform: none; } :root.pp .yc-facts li { padding: 14px 0; border-bottom: 2px dashed var(--dash); font-size: 17px; line-height: 1.5; } :root.pp .yc-facts-panel .yc-more { margin-top: 8px; font-size: 16px; } :root.pp .yc-facts-panel .yc-lk { margin-block: 0; }
+:root.pp .yc-faq { display: block; transform: none; } :root.pp .yc-faq details, :root.pp .yc-faq details[open] { border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+:root.pp .yc-faq summary { gap: 16px; padding: 8px 4px; border-radius: 0; font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: 0; } :root.pp .yc-faq summary:hover { color: var(--em); } :root.pp .yc .yc-faq summary .yc-orb { border: 0; background: var(--tan); box-shadow: none; color: var(--ink); } :root.pp .yc-faq summary .yc-orb::before { display: none; } :root.pp .yc-faq details p { max-width: none; padding: 0 44px 20px 4px; font-size: 16.5px; line-height: 1.55; }
+
+/* ---------- the night at the end, and the foot in it ---------- */
+:root.pp .yc .yc-close.pp-close { display: block; margin-top: 96px; padding: 0; } :root.pp .yc-close .s-close-act { top: 17cqw; } :root.pp .yc-close .s-close-act .yc-go { justify-content: center; max-width: none; padding: 0; background: none; }
+:root.pp .yc-close .yc-prim { height: 70px; padding: 0 30px 0 34px; border-radius: 35px; background: #fff6e0; color: #3a2b28 !important; font-size: 21px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); }
+:root.pp .yc .yc-foot-wrap { padding: 0; border: 0; background: #141a40; }
+
+@media (max-width: 899px) {
+    :root.pp .yc-hero { padding-bottom: 210px; } :root.pp .yc-hero .yc-cap { grid-template-columns: minmax(0, 1fr); gap: 18px; } :root.pp .yc-hero .yc-say { font-size: 17.5px; } :root.pp .yc-go { gap: 14px; } :root.pp .yc :is(.yc-prim, .yc-quiet) { box-sizing: border-box; min-height: 48px; }
+    :root.pp .yc-world.pp-sheet { height: 452px; margin: -160px 12px 0; --ph: 12px; --ppb: calc((100cqw - 18px) / 12); } :root.pp .yc-deck { inset: 14px 12px; } :root.pp .yc-g { top: calc(46% + var(--y) * 26%); } :root.pp .yc-ln.yc-real { margin-bottom: 22px; } :root.pp .yc[data-picture] .yc-deck::after { top: calc((100% - 46px) / 5 + 10px); }
+    :root.pp .yc-ln::before { display: none; } :root.pp .yc-world .yc-g { --gem-hl: 16px; height: 16px; top: calc(46% + var(--y) * 26%); } :root.pp .yc-lb small { display: none; } :root.pp .yc-lb { left: 10px; top: 7px; } :root.pp .yc-lb b { font-size: 17px; } :root.pp .yc .yc-lb .yc-orb.bubble-sm { width: 22px; height: 22px; font-size: 11px; }
+    :root.pp .yc-stage .yc-pair-row { margin: 40px 12px 0; } :root.pp .yc-stage > .yc-sc:not(.yc-hero) { padding-top: 64px; } :root.pp .yc .yc-sec { margin-top: 64px; }
+    :root.pp .yc-library:not(.yc-pair) .yc-song { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; height: 88px; padding: 10px 14px 6px; }
+    :root.pp .yc .yc-library.pp-sheet { margin-inline: -12px; padding: 12px; } :root.pp .yc-own.pp-sheet { margin-inline: -12px; padding: 24px 22px; } :root.pp .yc .yc-friends.pp-scene { padding-block: 104px 100px; }
+    :root.pp .yc-close .s-close-act { padding-top: 140px !important; } :root.pp .yc-close .yc-prim { width: auto; max-width: 100%; }
+}
+@media (max-width: 599px) {
+    :root.pp .yc-sheet.pp-sheet { padding: 24px 18px 20px; } :root.pp :is(.yc-mini, .yc-pair) .yc-song { grid-template-columns: 146px minmax(0, 1fr); gap: 8px; height: 62px; } :root.pp .yc-mini .yc-song b { flex-wrap: wrap; gap: 3px 7px; font-size: 17px; } :root.pp .yc-facts-panel.pp-sheet { margin-inline: -12px; padding: 12px 20px; }
+    :root.pp .yc-hero .yc-go .yc-prim { width: 100%; }
+}
+@media (max-width: 359px) { :root.pp .yc-close .yc-prim { padding: 0 20px; font-size: 18px; } :root.pp .yc-quiet { white-space: normal; } }

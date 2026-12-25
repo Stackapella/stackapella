@@ -8,7 +8,7 @@
      with no part yours (a song page: nothing looks picked until it is). A part's `line`, when given, is its row's small
      line (a song page's "Melody"), with its `rangeLine` after it ("· B3 to E5", one unbroken piece), else its role. --}}
 @props(['song', 'id' => 'mixer', 'studio' => false, 'on' => null, 'picked' => true])
-<div @class(['s-mixer', 's-mixer-studio' => $studio]) id="{{ $id }}" data-player role="group" aria-labelledby="{{ $id }}-title">
+<div {{ $attributes->class(['s-mixer', 's-mixer-studio' => $studio]) }} id="{{ $id }}" data-player role="group" aria-labelledby="{{ $id }}-title">
     <script type="application/json" data-song>@json($song)</script>
     <div class="s-mix-head">
         <button type="button" class="s-play" data-play aria-label="{{ __('pages.landing.hero.play') }}" data-label-play="{{ __('pages.landing.hero.play') }}" data-label-stop="{{ __('pages.landing.hero.stop') }}">

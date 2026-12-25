@@ -41,8 +41,8 @@ final class HelpGuideTest extends TestCase
 
         $this->assertSame(1, substr_count($html, '<h1'));
         $page->assertSee('aria-current="page"', false)
-            ->assertSee('href="/help/'.$slugs[0].'" class="s-card s-pager-prev" rel="prev"', false)
-            ->assertSee('href="/help/'.$slugs[2].'" class="s-card s-pager-next" rel="next"', false);
+            ->assertSee('href="/help/'.$slugs[0].'" class="s-card s-pager-prev pp-sheet pp-sheet-white" rel="prev"', false)
+            ->assertSee('href="/help/'.$slugs[2].'" class="s-card s-pager-next pp-sheet pp-sheet-white" rel="next"', false);
         foreach (HelpGuide::sections($slugs[1]) as $section) {
             $page->assertSee('<h2 id="'.$section['id'].'">', false)->assertSee('href="#'.$section['id'].'"', false);
         }

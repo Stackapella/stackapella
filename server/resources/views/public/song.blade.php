@@ -1,11 +1,13 @@
 {{-- A song's page at /songs/<slug> (SongPagesController::show; Hillel's design, Danny Boy v2, "Responsive wrapping
      fixes", and his "the definitive page for each song", docs/seo-growth-plan.md; the hero's player, Hillel 2026-11-13,
-     "it should be easy to hear the song on the song page", option C of the song page review): the hero in the palette of
-     the page that collects it, with the whole song to play, each part's row heard alone and picked ("I sing this"), and
-     Learn naming the part you pick under the rows; every verse, one sung line a line; "How each part goes", each part's
+     "it should be easy to hear the song on the song page", option C of the song page review): the top in the
+     morning's valley (Hillel's drawings, 2026-12-24; web/css/paper-songs.css), with the whole song to play in lanes, each
+     part's heard alone, and the part you sing picked on a sheet at left, with Learn naming it; every verse, one sung line a line; "How each part goes", each part's
      range on one scale, its one true tag and where it goes in the words; then its story (SongStories) with its contents,
      timeline, questions and numbered sources, else its About; what to sing next; the page's last word. --}}
 @extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['pageTitle'])])
+
+@section('paper', 'paper-songs')
 
 @section('head')
     {{-- How it looks when shared: the song's own card (SongCards) once the server has drawn it,
@@ -47,26 +49,24 @@
         @php($byKey = collect($cards)->keyBy('key'))
         @php($line['parts'] = array_map(static fn (array $part): array => $byKey->has($part['key']) ? [...$part, 'line' => __('pages.song.tag.'.$tagOf($byKey->get($part['key']))), 'rangeLine' => $rangeOf($byKey->get($part['key']))] : $part, $line['parts']))
     @endif
-    <main class="sp-song" data-sg-page>
+    <main data-sg-page>
         {{-- Learn's part for each pick (js/public/song-page.js follows the player's "I sing this"). --}}
         @if ($first !== null)
             <script type="application/json" data-learn-parts data-first="{{ $first['key'] }}">@json(collect($cards)->mapWithKeys(fn (array $card): array => [$card['key'] => ['name' => mb_strtolower($card['name']), 'href' => $learn[$card['key']]]]))</script>
         @endif
-        {{-- The top, in its collection's palette: where you are, the song, its lead and facts as chips; beside it on a wide
-             screen (under it on a phone), the whole song to play, a row a part, and under the rows Learn the part you
-             pick (the tune's until you pick), Share, and Check my range. --}}
-        <section class="s-xhero s-tone s-tone-{{ $tone }} s-sg-hero" aria-labelledby="page-h">
-            {{-- Its collection's motif, where it's true of the song: the hanukkiah only on a Hanukkah song (the arranger's check:
-                 Lecha Dodi, a Sabbath hymn, showed it); the other Jewish songs keep the palette without it. --}}
-            @include('site._tone-motif', ['key' => $tone === 'jewish-songs' && ! in_array('hanukkah', $song['genre'], true) ? '' : $tone])
+        {{-- The top: where you are, the song, its facts as chips and its lead, then on a sheet the part you sing (the tune's until
+             you pick), Learn it, Share, and Check my range; beside them on a wide screen (under them on a phone), the whole
+             song to play, a lane a part. --}}
+        <section class="pp-top sg-top" aria-labelledby="page-h">
+            <x-site.sky hour="morning" />
             {{-- With its player, the two columns are one player (js/public/mixer.js): the part picked at left, the score's
                  card at right (Hillel's design, 2026-11-16). --}}
-            <div @class(['s-wrap s-xhero-in s-xcoll-in', 's-xcoll-has-try' => $line !== null || $song['previewUrl'] !== null, 's-sg-scored' => $line !== null]) @if ($line !== null) id="song-mixer" data-player role="group" aria-labelledby="song-mixer-title" @endif>
-                <div class="s-xhero-text">
+            <div class="s-wrap sg-hero" @if ($line !== null) id="song-mixer" data-player role="group" aria-labelledby="song-mixer-title" @endif>
+                <div class="sg-text">
                     <x-site.crumbs :trail="[[__('pages.song.eyebrow'), '/songs'], ...($home !== null ? [[$home['name'], $home['path']]] : []), [$song['title'], null, true]]" :ld="true" />
-                    <h1 id="page-h" translate="no">{{ $song['title'] }}</h1>
-                    <ul class="s-sg-chips">
-                        <li class="s-sg-chip-free">{{ __(($song['account'] ?? false) ? 'pages.song.free_account' : 'pages.song.free') }}</li>
+                    <h1 id="page-h" @class(['sg-long' => mb_strlen($song['title']) > 24]) translate="no">{{ \App\Support\Site\Title::last($song['title']) }}</h1>
+                    <ul class="sg-chips">
+                        <li class="sg-free">{{ __(($song['account'] ?? false) ? 'pages.song.free_account' : 'pages.song.free') }}</li>
                         <li>{{ ($score['voicing'] ?? null) !== null ? __('pages.song.score.voicing.'.$score['voicing'], ['count' => count($song['parts'])]) : __('pages.songs.parts', ['count' => count($song['parts'])]) }}</li>
                         @if (\Illuminate\Support\Facades\Lang::has('pages.song.difficulty.'.$song['difficulty']))
                             <li>{{ __('pages.song.difficulty.'.$song['difficulty']) }}</li>
@@ -84,32 +84,36 @@
                     </ul>
                     {{-- The facts first, then the lead (Hillel's design, 2026-11-16). --}}
                     {{-- Another version shown (SongVersions: the UK's), its own description, since the story's lead tells the song's own tune. --}}
-                    <p class="s-lead">{{ $story !== null && $story['lead'] !== '' && $song['slug'] === $song['pageSlug'] ? $story['lead'] : $song['description'] }}</p>
+                    <p class="s-lede">{{ $story !== null && $story['lead'] !== '' && $song['slug'] === $song['pageSlug'] ? $story['lead'] : $song['description'] }}</p>
                     {{-- Its versions, where the UK sings it another way (site._song-versions): small, under the lead. --}}
                     @include('site._song-versions', ['versions' => $song['versions'] ?? [], 'song' => $song['pageSlug']])
                     @if ($line !== null)
                         {{-- Your part: the tune's until you choose (it shows chosen, and is: the player sings it forward and
                              Learn names it). One radio a part, read by the player as its picks. --}}
-                        <div class="s-sg-pick">
-                            <p class="s-sg-pick-h" id="song-pick-h">{{ __('pages.song.score.pick') }}</p>
-                            <div class="s-sg-seg" role="radiogroup" aria-labelledby="song-pick-h">
+                        <div class="pp-sheet sg-pick">
+                            <p class="pp-eb" id="song-pick-h">{{ __('pages.song.score.pick') }}</p>
+                            <div class="sg-seg" role="radiogroup" aria-labelledby="song-pick-h">
                                 @foreach ($line['parts'] as $part)
                                     @php($mine = $part['key'] === $line['you'])
-                                    <button type="button" role="radio" aria-checked="{{ $mine ? 'true' : 'false' }}" tabindex="{{ $mine ? '0' : '-1' }}" data-pick="{{ $part['key'] }}" aria-label="{{ $mine ? __('pages.landing.hero.your_part', ['part' => $part['name']]) : __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label="{{ __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label-you="{{ __('pages.landing.hero.your_part', ['part' => $part['name']]) }}">{{ $part['name'] }}</button>
+                                    <button type="button" role="radio" class="s-v{{ $part['color'] }}" aria-checked="{{ $mine ? 'true' : 'false' }}" tabindex="{{ $mine ? '0' : '-1' }}" data-pick="{{ $part['key'] }}" aria-label="{{ $mine ? __('pages.landing.hero.your_part', ['part' => $part['name']]) : __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label="{{ __('pages.landing.hero.mine_label', ['part' => $part['name']]) }}" data-label-you="{{ __('pages.landing.hero.your_part', ['part' => $part['name']]) }}">{{ $part['name'] }}</button>
                                 @endforeach
                             </div>
+                            @include('public._song-actions')
+                        </div>
+                    @else
+                        <div class="pp-sheet sg-pick">
+                            @include('public._song-actions')
                         </div>
                     @endif
-                    @include('public._song-actions')
                 </div>
                 @if ($line !== null)
-                    <div class="s-sh-try s-xcoll-try s-sg-try">
+                    <div class="sg-try">
                         {{-- An AI part may sing here: the page names it on its part (aiVoices, mixer.js); other players never play one. --}}
                         @include('public._song-score', ['line' => [...$line, 'aiVoices' => true]])
                     </div>
                 @elseif ($song['previewUrl'] !== null)
-                    <div class="s-step s-v1 s-listen">
-                        <h2>{{ __('pages.song.listen') }}</h2>
+                    <div class="pp-sheet pp-sheet-white sg-listen">
+                        <h2 class="pp-t">{{ __('pages.song.listen') }}</h2>
                         <p>{{ __('pages.song.listen_note') }}</p>
                         <audio controls preload="none" src="{{ $song['previewUrl'] }}" type="{{ $song['previewType'] }}"></audio>
                     </div>
@@ -120,9 +124,9 @@
         {{-- The whole score, opened from the card's "Full score": as a printed octavo reads, its title block and its rights
              line here, its systems engraved by js/public/score.js. Never where the song is withheld (no player, no score). --}}
         @if ($line !== null)
-            <section class="s-wrap s-score-full" id="song-full-score" data-score-full-view aria-labelledby="song-full-score-h" hidden>
+            <section class="s-wrap s-score-full sg-full" id="song-full-score" data-score-full-view aria-labelledby="song-full-score-h" hidden>
                 <div class="s-score-full-head">
-                    <h2 id="song-full-score-h">{{ __('pages.song.score.full_title.'.($score['voicing'] ?? 'parts'), ['title' => $song['title'], 'count' => count($line['parts'])]) }}</h2>
+                    <h2 id="song-full-score-h" class="pp-t">{{ __('pages.song.score.full_title.'.($score['voicing'] ?? 'parts'), ['title' => $song['title'], 'count' => count($line['parts'])]) }}</h2>
                     <button type="button" class="btn-secondary" data-score-full-close>{{ __('pages.song.score.close') }}</button>
                 </div>
                 <div class="s-score-paper" translate="no">
@@ -137,12 +141,12 @@
 
         {{-- Every verse, one sung line a line, stanzas apart; a long line wraps under itself (a hanging indent). --}}
         @if ($lines !== [])
-            <section class="s-band s-sg-words" aria-labelledby="verse-h">
-                <div class="s-wrap s-sg-words-in">
+            <section class="sg-words" aria-labelledby="verse-h">
+                <div class="s-wrap sg-words-in">
                     <div>
-                        <h2 id="verse-h" class="s-h2">{{ __('pages.song.words_heading') }}</h2>
+                        <h2 id="verse-h" class="pp-t">{{ \App\Support\Site\Title::last(__('pages.song.words_heading')) }}</h2>
                         @if ($song['credits'] !== [])
-                            <p class="s-song-credits">@foreach ($song['credits'] as $credit)<span>{{ $credit }}</span>@endforeach</p>
+                            <p class="sg-credits">@foreach ($song['credits'] as $credit)<span>{{ $credit }}</span>@endforeach</p>
                         @endif
                     </div>
                     @include('public._song-words', ['lines' => $lines, 'labels' => $labels ?? [], 'intro' => $wordsIntro ?? '', 'sungLanguage' => $sungLanguage ?? null, 'toggle' => \App\Support\Pages\SongPage::meaningToggle($lines)])
@@ -159,31 +163,33 @@
              goes in the words (kept whole and unfolded: it's the page's facts) and its own page to practice it. Nothing to
              pick here: the hero's player picks. --}}
         @if ($cards !== [])
-            <section id="parts" class="s-wrap s-sec2 s-sg-parts" aria-labelledby="parts-h">
-                <div class="s-sg-head">
-                    <h2 id="parts-h" class="s-h2">{{ __('pages.song.how') }}</h2>
-                    <p class="s-sub">{{ __('pages.song.how_lead') }}</p>
+            <section id="parts" class="s-wrap sg-parts" aria-labelledby="parts-h">
+                <div class="sg-head">
+                    <h2 id="parts-h" class="pp-t">{{ \App\Support\Site\Title::last(__('pages.song.how'), 2) }}</h2>
+                    <div>
+                    <p>{{ __('pages.song.how_lead') }}</p>
                     @php($keyTempo = \App\Support\Pages\SongPage::keyTempo($song['key'] ?? '', (float) ($song['tempo'] ?? 0), (bool) ($song['changesKey'] ?? false), (bool) ($song['changesMetre'] ?? false)))
                     @if ($keyTempo !== null)
-                        <p class="s-sg-keyline">{{ $keyTempo }}</p>
+                        <p class="sg-keyline">{{ $keyTempo }}</p>
                     @endif
+                    </div>
                 </div>
-                <ul class="s-sg-how">
+                <ul class="pp-sheet pp-sheet-white sg-how">
                     @foreach ($cards as $card)
-                        <li id="{{ $card['key'] }}" class="s-sg-how-row s-v{{ $card['color'] }}" data-part="{{ $card['key'] }}">
-                            <div class="s-sg-how-facts">
-                                <span class="s-disc" aria-hidden="true">{{ mb_substr($card['name'], 0, 1) }}</span>
-                                <h3>{{ $card['name'] }}</h3>
-                                <span class="s-sg-tag">{{ __('pages.song.tag.'.$tagOf($card)) }}</span>
-                                <p class="s-sg-range" translate="no">{{ __('pages.song.range', ['low' => \App\Support\Pages\Carols::signs($card['low']), 'high' => \App\Support\Pages\Carols::signs($card['high'])]) }}</p>
-                                <span class="s-sg-bar" aria-hidden="true"><i style="--lo: {{ $card['from'] }}%; --hi: {{ $card['to'] }}%"></i></span>
+                        <li id="{{ $card['key'] }}" class="sg-row s-v{{ $card['color'] }}" data-part="{{ $card['key'] }}">
+                            <div class="sg-facts">
+                                <span class="sg-disc" aria-hidden="true">{{ mb_substr($card['name'], 0, 1) }}</span>
+                                <h3 class="pp-t">{{ $card['name'] }}</h3>
+                                <span class="sg-tag">{{ __('pages.song.tag.'.$tagOf($card)) }}</span>
+                                <p class="sg-range" translate="no">{{ __('pages.song.range', ['low' => \App\Support\Pages\Carols::signs($card['low']), 'high' => \App\Support\Pages\Carols::signs($card['high'])]) }}</p>
+                                <span class="sb-bar" aria-hidden="true"><i style="--lo: {{ $card['from'] }}%; --hi: {{ $card['to'] }}%"></i></span>
                                 {{-- Its guide voice: a real singer's, credited as its part page credits it, or the app's own with the ask to sing it. --}}
                                 @php($guide = $guides[$card['key']] ?? null)
-                                <p class="s-sg-voice">
+                                <p class="sg-voice">
                                     @if ($guide !== null && $guide['realVoice'])
                                         <b>{{ __('pages.song.voice_real') }}</b>
                                         @if ($guide['credit'] !== null && $guide['creditHandle'] !== null)
-                                            <a href="{{ '/@'.$guide['creditHandle'] }}" class="s-lk">{{ __('site.song_part.sung_by', ['name' => $guide['credit']]) }}</a>
+                                            <a href="{{ '/@'.$guide['creditHandle'] }}" class="pp-lk">{{ __('site.song_part.sung_by', ['name' => $guide['credit']]) }}</a>
                                         @elseif ($guide['credit'] !== null)
                                             <span>{{ __('site.song_part.sung_by', ['name' => $guide['credit']]) }}</span>
                                         @endif
@@ -193,17 +199,17 @@
                                     @else
                                         <span>{{ __('pages.song.voice_generated') }}</span>
                                         @if ($lendVoice)
-                                            <a href="{{ $learn[$card['key']] }}" class="s-lk" data-be-voice="{{ $card['key'] }}">{{ __('pages.song.be_voice', ['part' => mb_strtolower($card['name'])]) }}</a>
+                                            <a href="{{ $learn[$card['key']] }}" class="pp-lk" data-be-voice="{{ $card['key'] }}">{{ __('pages.song.be_voice', ['part' => mb_strtolower($card['name'])]) }}</a>
                                         @endif
                                     @endif
                                 </p>
                             </div>
-                            <div class="s-sg-how-text">
+                            <div class="sg-row-text">
                                 @if (\Illuminate\Support\Facades\Lang::has('song_parts.'.$song['slug'].'.'.$card['key']))
-                                    <p class="s-sg-part-note">{{ __('song_parts.'.$song['slug'].'.'.$card['key']) }}</p>
+                                    <p class="sg-part-note">{{ __('song_parts.'.$song['slug'].'.'.$card['key']) }}</p>
                                 @endif
                                 @if ($card['url'] !== null)
-                                    <a href="{{ $card['url'] }}" class="s-lk s-sg-practise" data-part-link="{{ $card['key'] }}">{{ __('pages.song.practise', ['part' => mb_strtolower($card['name'])]) }} <x-site.icon name="arrow" size="16" /></a>
+                                    <a href="{{ $card['url'] }}" class="btn-secondary sg-practice" data-part-link="{{ $card['key'] }}">{{ __('pages.song.practise', ['part' => mb_strtolower($card['name'])]) }} <x-site.icon name="arrow" size="16" /></a>
                                 @endif
                             </div>
                         </li>
@@ -213,7 +219,7 @@
                 @php($aiParts = collect($guides)->contains('source', 'ai'))
                 @php($asking = $lendVoice && collect($guides)->contains('realVoice', false))
                 @if ($asking || $aiParts)
-                    <p class="s-sg-voices-note">@if ($asking){{ __($aiParts ? 'pages.song.ai.note' : 'pages.song.be_voice_note') }} <a href="/features/real-voices" class="s-lk">{{ __('pages.landing.guide.more') }}</a>@endif @if ($aiParts)<a href="/about/ai-voices" class="s-lk">{{ __('pages.song.ai.about') }}</a>@endif</p>
+                    <p class="sg-voices-note">@if ($asking){{ __($aiParts ? 'pages.song.ai.note' : 'pages.song.be_voice_note') }} <a href="/features/real-voices" class="pp-lk">{{ __('pages.landing.guide.more') }}</a>@endif @if ($aiParts)<a href="/about/ai-voices" class="pp-lk">{{ __('pages.song.ai.about') }}</a>@endif</p>
                 @endif
             </section>
         @endif
@@ -222,53 +228,46 @@
             @include('public._song-story', ['story' => $story, 'song' => $song, 'quoteN' => $quoteN, 'genres' => array_map(static fn (string $genre): string => \App\Support\Languages\SongWords::genre($genre), $song['genre'])])
         @elseif ($song['about'] !== null)
             {{-- Its About, as its part pages tell it (site._song-about), until it has a story. --}}
-            @include('site._song-about', ['heading' => __('site.song_part.about', ['song' => $song['title']]), 'credits' => $lines === [] ? $song['credits'] : [], 'text' => $song['about'], 'songPage' => null, 'home' => null, 'ruled' => false])
+            @include('site._song-about', ['heading' => __('site.song_part.about', ['song' => $song['title']]), 'credits' => $lines === [] ? $song['credits'] : [], 'text' => $song['about'], 'songPage' => null, 'home' => null, 'ruled' => false, 'red' => $song['title']])
         @endif
 
         {{-- What to sing next: the story's own picks, each with why, else three more at its level; then its collection. --}}
         @if (($story['next'] ?? []) !== [] || $more !== [])
-            <section class="s-wrap s-sec2" aria-labelledby="more-h">
-                <h2 id="more-h" class="s-h2">{{ __('pages.song.more') }}</h2>
+            <section class="s-wrap sg-more-songs" aria-labelledby="more-h">
+                <h2 id="more-h" class="pp-t">{{ __('pages.song.more') }}</h2>
                 @if (($story['next'] ?? []) !== [])
-                    <ul class="s-sg-next">
+                    <div class="pp-sheet pp-sheet-white pp-cells sg-next"><ul>
                         @foreach ($story['next'] as $next)
                             <li><a href="/songs/{{ $next['slug'] }}"><b translate="no">{{ $next['title'] }}</b><span>{{ \Illuminate\Support\Str::ucfirst($next['reason']) }}</span></a></li>
                         @endforeach
-                    </ul>
+                    </ul></div>
                 @else
-                    <ul class="s-songs s-more-songs">
+                    <div class="pp-sheet pp-sheet-white pp-cells sg-next"><ul>
                         @foreach ($more as $other)
-                            <li class="s-neon{{ $loop->index % 3 + 1 }}">
-                                <a href="/songs/{{ $other['slug'] }}" class="s-song">
-                                    <span class="s-row">
-                                        <x-site.song-glyph :ranges="$other['ranges']" />
-                                        <span class="s-badge s-badge-free">{{ __('pages.song.free') }}</span>
-                                    </span>
-                                    <span><span class="s-t" translate="no">{{ $other['title'] }}</span><span class="s-k">{{ __('pages.songs.parts', ['count' => count($other['parts'])]) }}@if ($other['genre'] !== []) · {{ \App\Support\Languages\SongWords::genre($other['genre'][0]) }}@endif</span></span>
-                                </a>
-                            </li>
+                            <li><a href="/songs/{{ $other['slug'] }}"><b translate="no">{{ $other['title'] }}</b><span>{{ __('pages.songs.parts', ['count' => count($other['parts'])]) }}@if ($other['genre'] !== []) · {{ \App\Support\Languages\SongWords::genre($other['genre'][0]) }}@endif · {{ __('pages.song.free') }}</span></a></li>
                         @endforeach
-                    </ul>
+                    </ul></div>
                 @endif
+                <div class="sg-ways">
                 @include('site._collection-link', ['home' => $home])
                 {{-- The part pages' line to the directors' page (site/song-part), on every song but a round. --}}
                 @unless (\App\Support\Pages\SongParts::round($song['genre']))
-                    <p class="s-carols-link s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
+                    <p class="s-directors-link"><a href="/for/choir-directors?ref=for-choirs-songs" class="pp-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" spaced /></a></p>
                 @endunless
                 {{-- Its chords for guitar and ukulele (App\Support\Pages\ChordPages), while chord_pages is on, English pages only. --}}
                 @if (($chordsUrl ?? null) !== null)
-                    <p class="s-carols-link s-chords-link"><a href="{{ $chordsUrl }}" class="s-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
+                    <p class="s-chords-link"><a href="{{ $chordsUrl }}" class="pp-lk" data-chords-link><x-site.arrow-end :text="__('site.song_chords.link')" spaced /></a></p>
                 @endif
-                <p class="s-more"><a href="/songs" class="btn-secondary">{{ __('pages.songs.headline') }}</a></p>
+                <p><a href="/songs" class="btn-secondary">{{ __('pages.songs.headline') }}</a></p>
+                </div>
             </section>
         @endif
 
         {{-- The page's own last word. --}}
         <section class="s-wrap" aria-labelledby="end-h">
-            <div class="s-end">
-                <span class="s-stackbig" aria-hidden="true"><b class="s-v1" style="width: 100%"></b><b class="s-v2" style="width: 74%"></b><b class="s-v3" style="width: 88%"></b><b class="s-v4" style="width: 62%"></b></span>
+            <div class="pp-sheet pp-sheet-lilac sg-end">
                 <div>
-                    <h2 id="end-h">{{ __('pages.song.end_title', ['title' => $song['title']]) }}</h2>
+                    <h2 id="end-h" class="pp-t">{{ \App\Support\Site\Title::red(__('pages.song.end_title', ['title' => $song['title']])) }}</h2>
                     <p>{{ __('pages.song.end_free') }}</p>
                 </div>
                 {{-- The hero's Learn again, following the pick (js/public/song-page.js). --}}

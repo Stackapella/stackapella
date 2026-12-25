@@ -247,16 +247,16 @@ final class SongStoriesTest extends TestCase
         $html = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
 
         // The story's words, not the template's verses: its note with its source, each stanza's label, sung in its language.
-        $this->assertStringContainsString('<div class="s-prose s-sg-words-intro"><p>As Ann Writer printed them<sup class="s-cite"><a href="#source-1" aria-label="Source 1">[1]</a></sup>', $html);
-        $this->assertStringContainsString('<span class="s-sg-label">Verse 1</span>', $html);
-        $this->assertStringContainsString('<span class="s-sg-sung" translate="no" lang="en">Line one of verse 1,</span>', $html);
+        $this->assertStringContainsString('<div class="s-prose sg-words-intro"><p>As Ann Writer printed them<sup class="s-cite"><a href="#source-1" aria-label="Source 1">[1]</a></sup>', $html);
+        $this->assertStringContainsString('<span class="sg-label pp-eb">Verse <b class="pp-t">1</b></span>', $html);
+        $this->assertStringContainsString('<span class="sg-sung" translate="no" lang="en">Line one of verse 1,</span>', $html);
         $verse = SongPage::verses(Template::query()->with('currentVersion')->where('slug', 'amazing-grace')->firstOrFail())[0][0] ?? null;
         $this->assertIsString($verse, 'the template has verses to replace');
         $band = (string) strstr((string) strstr($html, 'id="song-words"'), '</section>', true);
         $this->assertStringNotContainsString(e($verse), $band, 'no template verse in the words band');
         // Five stanzas: three show, the other two fold under Show all 5 verses.
-        $this->assertMatchesRegularExpression('#Verse 3</span>.*<details class="s-sg-more">\s*<summary class="btn-secondary">'.preg_quote(__('pages.song.all_verses', ['count' => 5]), '#').'</summary>.*Verse 4</span>.*Verse 5</span>.*</details>#s', $html);
-        $this->assertSame(1, substr_count($html, '<details class="s-sg-more">'));
+        $this->assertMatchesRegularExpression('#Verse <b class="pp-t">3</b></span>.*<details class="sg-more">\s*<summary class="pp-chip">'.preg_quote(__('pages.song.all_verses', ['count' => 5]), '#').'.*</summary>.*Verse <b class="pp-t">4</b></span>.*Verse <b class="pp-t">5</b></span>.*</details>#s', $html);
+        $this->assertSame(1, substr_count($html, '<details class="sg-more">'));
     }
 
     public function test_full_words_with_quotes_and_ampersands_read_as_written_never_double_escaped(): void
@@ -307,7 +307,7 @@ final class SongStoriesTest extends TestCase
             $this->assertStringContainsString('<a href="#'.$id.'">', $html, $id.' in the contents');
         }
         $this->assertStringNotContainsString('<section id="sing-next"', $html, 'its Sing next is the page\'s More songs');
-        $this->assertMatchesRegularExpression('#<ol class="s-sst-tl">.*1816.*written down.*1818.*printed#s', $html);
+        $this->assertMatchesRegularExpression('#<ol class="st-tl">.*1816.*written down.*1818.*printed#s', $html);
         // Every source numbered and its own id, as the citations link them; the questions answered on the page and as FAQ data.
         $story = SongStories::story('amazing-grace');
         $this->assertNotNull($story);
@@ -317,14 +317,14 @@ final class SongStoriesTest extends TestCase
         $this->assertStringContainsString('<h4>Who wrote it?</h4>', $html);
         $this->assertStringContainsString('"@type":"FAQPage"', $html);
         // Every verse, one sung line a line.
-        $this->assertMatchesRegularExpression('#<div id="song-words" class="s-sg-lyrics">\s*<p>\s*<span class="s-sg-line">\s*<span class="s-sg-sung" translate="no"(?: lang="en")?>Amazing grace[^<]*</span>\s*</span>\s*<span class="s-sg-line">#', $html);
+        $this->assertMatchesRegularExpression('#<div id="song-words" class="sg-lyrics">\s*<p>\s*<span class="sg-line">\s*<span class="sg-sung" translate="no"(?: lang="en")?>Amazing grace[^<]*</span>\s*</span>\s*<span class="sg-line">#', $html);
 
         // A song with no story keeps its About, and the page's composition data alone.
         File::delete($this->dir.'/amazing-grace.md');
         $plain = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
-        $this->assertStringNotContainsString('class="s-wrap s-sec2 s-sst"', $plain);
+        $this->assertStringNotContainsString('class="s-wrap st"', $plain);
         $this->assertStringNotContainsString('"@type":"FAQPage"', $plain);
-        $this->assertStringContainsString(__('site.song_part.about', ['song' => 'Amazing Grace']), $plain);
+        $this->assertStringContainsString(__('site.song_part.about', ['song' => 'Amazing Grace']), strip_tags($plain)); // the song's name is in the painted red
     }
 
     /**
@@ -404,22 +404,22 @@ final class SongStoriesTest extends TestCase
     {
         config(['flags.lend_voice' => ['kind' => 'feature', 'values' => ['off', 'on']]]);
         app(SyncOfficialTemplates::class)->handle();
-        $this->assertStringNotContainsString('s-spart-bv', (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent());
+        $this->assertStringNotContainsString('pt-voice', (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent());
 
         // Hillel, 2026-11-29: "'be the voice' should be hghlighted in teh top right", from his mockup: the ask with its
         // arrow, the note, then who it's for and how guide voices work; above Switch part, said once.
         app(Flags::class)->set('lend_voice', 'on', null, 'Lend your voice');
         $tenor = (string) $this->get('/songs/amazing-grace/tenor')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<div class="s-spart-side">\s*<aside class="s-spart-bv s-v3" aria-labelledby="bv-h">\s*<h2 id="bv-h" class="s-spart-bv-h"><a href="[^"]+" class="s-spart-bv-go" data-be-voice="tenor"><span>'.preg_quote(e(__('pages.song.be_voice', ['part' => 'tenor'])), '#').'</span>.*?'.preg_quote(e(__('pages.song.be_voice_why')), '#').'.*?'.preg_quote(e(__('pages.song.be_voice_age')), '#').'.*?href="/features/real-voices".*?</aside>\s*<h2 id="switch-h"#s', $tenor);
+        $this->assertMatchesRegularExpression('#<div class="pt-side">\s*<aside class="pp-sheet pp-sheet-lilac pt-voice s-v3" aria-labelledby="bv-h">\s*<h2 id="bv-h"><a href="[^"]+" data-be-voice="tenor"><span class="pp-t">'.preg_quote(e(__('pages.song.be_voice', ['part' => 'tenor'])), '#').'</span>.*?'.preg_quote(e(__('pages.song.be_voice_why')), '#').'.*?'.preg_quote(e(__('pages.song.be_voice_age')), '#').'.*?href="/features/real-voices".*?</aside>\s*<div class="pp-sheet pt-switch">\s*<h2 id="switch-h"#s', $tenor);
         $this->assertSame(1, substr_count($tenor, 'data-be-voice='), 'said once');
-        $this->assertLessThan(strpos($tenor, 's-spart-side'), strpos($tenor, 's-spart-facts'), 'the facts at left');
+        $this->assertGreaterThan(strpos($tenor, 'id="switch-h"'), strpos($tenor, 'class="pt-facts"'), 'the facts under the parts, on their sheet');
 
         // A real singer guides the alto: no card, and Switch part leads the column.
         $grace = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
         TemplateGuide::factory()->create(['template_version_id' => $grace->current_version_id, 'part_key' => 'alto', 'is_default' => true, 'published_at' => now()->subDay()]);
         $alto = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
-        $this->assertStringNotContainsString('s-spart-bv', $alto);
-        $this->assertMatchesRegularExpression('#<div class="s-spart-side">\s*<h2 id="switch-h"#', $alto);
+        $this->assertStringNotContainsString('pt-voice', $alto);
+        $this->assertMatchesRegularExpression('#<div class="pt-side">\s*<div class="pp-sheet pt-switch">\s*<h2 id="switch-h"#', $alto);
     }
 
     public function test_a_song_page_says_its_key_and_tempo_in_one_quiet_line_and_its_schema_names_the_key(): void
@@ -433,7 +433,7 @@ final class SongStoriesTest extends TestCase
 
         app(SyncOfficialTemplates::class)->handle();
         $html = (string) $this->get('/songs/amazing-grace')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<p class="s-sg-keyline">Key of [A-G][♭♯]? (major|minor) · about \d+ beats a minute</p>#u', $html);
+        $this->assertMatchesRegularExpression('#<p class="sg-keyline">Key of [A-G][♭♯]? (major|minor) · about \d+ beats a minute</p>#u', $html);
         $this->assertMatchesRegularExpression('#"musicalKey":"[A-G][^"]* (major|minor)"#u', $html);
     }
 
@@ -465,7 +465,7 @@ final class SongStoriesTest extends TestCase
         $this->assertFalse(SongPage::meaningToggle($lines), 'a short song shows its meanings, no button');
 
         $html = (string) $this->view('public._song-words', ['lines' => $lines, 'toggle' => SongPage::meaningToggle($lines)]);
-        $this->assertMatchesRegularExpression('#<span class="s-sg-script" translate="no"\s+lang="he"\s+dir="auto">צוּר מִשֶּׁלּוֹ אָכַלְנוּ</span>\s*<span class="s-sg-sung" translate="no">Tzur mishelo achalnu</span>\s*<span class="s-sg-meaning">The Rock whose food we have eaten</span>#u', $html);
+        $this->assertMatchesRegularExpression('#<span class="sg-script" translate="no"\s+lang="he"\s+dir="auto">צוּר מִשֶּׁלּוֹ אָכַלְנוּ</span>\s*<span class="sg-sung" translate="no">Tzur mishelo achalnu</span>\s*<span class="sg-meaning">The Rock whose food we have eaten</span>#u', $html);
         $this->assertStringNotContainsString('data-meaning-toggle', $html);
 
         // A long song (more than 16 sung lines) with meanings gets the button, shown as hiding them: they show without the script.
@@ -486,15 +486,15 @@ final class SongStoriesTest extends TestCase
         $story['hero'] = '1';
         $story['opening'] .= "<!--figure:2-->\n<!--figure:9-->\n";
 
-        $html = (string) $this->view('public._song-story', ['story' => $story, 'song' => ['title' => 'Test Song'], 'quoteN' => null]);
+        $html = (string) $this->view('public._song-story', ['story' => $story, 'song' => ['title' => 'Test Song', 'slug' => 'test-song'], 'quoteN' => null]);
         // Its own size, lazy (the story is below the fold), with its caption, date, library and call number, licence and original.
         $this->assertMatchesRegularExpression('#<img src="/media/test-song/1-960.webp"\s+srcset="[^"]+"\s+sizes="[^"]+"\s+width="960" height="1240" alt="The first printing&\#039;s title page"\s+loading="lazy"\s+decoding="async">#', $html);
         $this->assertStringContainsString('1816 · Library of Congress, M1.A1', $html);
-        $this->assertStringContainsString('<a href="https://www.loc.gov/item/example/" class="s-lk">'.e(__('pages.song.story.original')).'</a>', $html);
+        $this->assertStringContainsString('<a href="https://www.loc.gov/item/example/" class="pp-lk">'.e(__('pages.song.story.original')).'</a>', $html);
         // A placed picture with a credit and a licence link; a missing one draws nothing.
         $this->assertStringContainsString('Ann Photographer', $html);
-        $this->assertStringContainsString('<a href="https://creativecommons.org/licenses/by/4.0/" class="s-lk" rel="license">CC BY 4.0</a>', $html);
-        $this->assertSame(2, substr_count($html, '<figure class="s-fig">'));
+        $this->assertStringContainsString('<a href="https://creativecommons.org/licenses/by/4.0/" class="pp-lk" rel="license">CC BY 4.0</a>', $html);
+        $this->assertSame(2, substr_count($html, '<figure class="s-fig st-fig">'));
         $this->assertStringNotContainsString('<!--figure:', $html);
     }
 }

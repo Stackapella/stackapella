@@ -1,0 +1,47 @@
+/* The painted free tool (Hillel's drawings, 2026-12-24; docs/design-rules.md, "The painted pages"), after css/paper.css and css/paper-kit.css:
+   site/tool. The morning lies behind the trail and the key, and on a wide screen behind the top of the tool's own sheet; on a phone only behind the
+   trail, so the tool keeps its whole screen. The tool itself is js/public/tool-layout.js, dressed by its data-ui names; its height isn't changed on a phone. */
+:root.pp .s-tbrand { position: relative; z-index: 2; border: 0; flex-wrap: wrap; } /* a long name and the key: two rows on the smallest phone */
+:root.pp .s-tbrand .s-crumb { font-size: 15px; text-shadow: 0 0 10px rgb(var(--halo) / .95); } :root.pp .s-tbrand .s-crumb :is(a, span) { color: var(--ink); } :root.pp .s-tbrand .s-crumb [aria-current] { font-weight: 700; }
+:root.pp .s-tbrand-key > * { background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); }
+:root.pp .s-tbrand-key button { color: var(--ink); }
+:root.pp .s-tool-sky.pp-top { padding-bottom: 0; }
+:root.pp .s-tool-sky .pp-sky { inset: calc(-1 * (var(--pp-bar) + 48px)) 0 auto; height: calc(var(--pp-bar) + 88px); } :root.pp .s-tool-sky .pp-sky > i:first-child { background-position: 50% 12%; }
+@media (max-width: 767px) { :root.pp .s-tool-sky .pp-sky .pp-tear { height: 40px; background-size: auto 40px; } :root.pp .s-tool-sky .s-tool { position: relative; padding-top: 28px; } :root.pp .s-tool-sky [data-ui='tool'] { min-height: calc(100svh - var(--tool-top) - 28px); } }
+@media (min-width: 768px) {
+    :root.pp .s-tbrand { min-height: 78px; padding-top: 16px; }
+    :root.pp .s-tool-sky .pp-sky { top: calc(-1 * (var(--pp-bar) + 78px)); height: 500px; } :root.pp .s-tool-sky .pp-sky > i:first-child { background-position: 50% min(-380px, -26.4vw); }
+    :root.pp .s-tool-sky .s-tool:not([data-state]) { min-height: calc(var(--tool-room, 600px) - 6px); }
+    :root.pp .s-tool-sky [data-ui='tool'] { box-sizing: border-box; max-width: 600px; padding: 24px 28px 26px; border: 1px solid transparent; border-image: var(--sheet-white) 72 fill / 36px / 18px round; background: linear-gradient(var(--paper-white), var(--paper-white)) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat; }
+    :root.pp .s-tool-sky [data-ui='tool-main'] { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+}
+/* Its parts: picked is ink, a panel is the wash behind the notes, Play the way in. */
+:root.pp .s-tool [data-ui='tool-hero'] [data-key-name] { font-family: var(--title); font-weight: 800; letter-spacing: 0; }
+:root.pp .s-tool [data-ui='tool-panel'] { border-radius: 12px; background: var(--box-tool); } :root.pp { --box-tool: #3b3a80; } :root.pp[data-theme$='-light'] { --box-tool: #e6e0f6; }
+:root.pp .s-tool [data-ui='tool-label'] { letter-spacing: .16em; color: var(--color-muted); }
+:root.pp .s-tool .filter-chip:not([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); }
+:root.pp .s-tool-say { margin-inline: auto; }
+/* A choice of a few (js/public/tool-layout.js): each a pill of its own, the row as tall as it was. */
+:root.pp .s-tool :has(> [data-segment]) { gap: 6px; padding: 0; background: none; } :root.pp .s-tool [data-segment] { min-height: 48px; } :root.pp .s-tool [data-segment]:not([aria-pressed='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); } :root.pp .s-tool [data-segment]:focus-visible { outline-offset: -4px; }
+:root.pp .s-tool :has(> [data-step]) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); }
+@media (min-width: 768px) { :root.pp .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { display: grid; place-items: center; box-sizing: border-box; width: 160px; height: 160px; margin-inline: auto; background: url('/icons/fly/pitch-ring.webp') center / contain no-repeat; font-size: 84px; line-height: 1; } :root.pp:lang(es) .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { font-size: 62px; } }
+
+/* ---------- what it is, and how to use it ---------- */
+:root.pp main > :is(.s-sec, .s-sec2) { padding-top: clamp(52px, 5.6vw, 80px); } :root.pp main > .s-about.s-sec { padding-top: 48px; } :root.pp main > .s-tool-more.s-sec2 { margin-top: 62px; padding-top: 0; } :root.pp .s-tool-more .s-teyebrow { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; text-transform: uppercase; color: var(--red); }
+:root.pp body.s-arcade main .s-tool-more h1 { margin-top: 8px; font-size: clamp(38px, 4.73vw, 68px); letter-spacing: -.012em; } :root.pp .s-tool-more h1 em.pp-row { display: block; }
+:root.pp .s-tool-top .s-tool-lede { max-width: 480px; font-size: 19px; line-height: 1.5; color: var(--ink); } @media (min-width: 900px) { :root.pp .s-tool-top { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 60px; align-items: end; } }
+:root.pp body.s-arcade .s-tool-more .s-kick { margin-top: 30px; color: var(--color-muted); }
+:root.pp .s-tool-howto { margin-top: 10px; } :root.pp .s-tool-howto > .s-tool-how { max-width: none; } @media (min-width: 900px) { :root.pp .s-tool-more .s-tool-howto > .s-tool-how { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0; } }
+:root.pp .s-tool-howto li { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 16px; padding: 16px 24px 18px; font-size: 16.5px; line-height: 1.5; color: var(--ink); }
+:root.pp .s-tool-howto li::before { display: block; width: auto; height: auto; border-radius: 0; background: none; font: 800 40px/1 var(--title); font-variant-numeric: lining-nums; color: var(--red); }
+:root.pp .s-tool-related { font-size: 16.5px; } :root.pp .s-tool-related a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
+/* ---------- worth knowing: a heading at the left, its words at the right, a dashed line between ---------- */
+:root.pp body.s-arcade .s-tool-guide h2 { font: 800 clamp(29px, 2.5vw, 36px)/1.1 var(--title); letter-spacing: -.008em; } :root.pp .s-tool-guide h2 { text-wrap: balance; } :root.pp .s-tool-guide h2 em { font-style: normal; color: var(--em); }
+:root.pp .s-tool-guide p { max-width: 760px; font-size: 18px; line-height: 1.6; color: var(--ink); } :root.pp .s-tool-guide p + p { margin-top: 14px; }
+:root.pp .s-tool-guides { margin-top: 20px; } :root.pp .s-tool-guides > .s-tool-guide { padding-block: 34px 36px; } :root.pp .s-tool-guides > .s-tool-guide + .s-tool-guide { margin-top: 0; border-top: 2px dashed var(--dash); }
+@media (min-width: 900px) { :root.pp .s-tool-guides > .s-tool-guide { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 60px; padding-block: 44px 46px; } }
+:root.pp .s-tool-table.pp-sheet { max-width: 760px; box-sizing: border-box; margin-top: 22px; padding: 12px 16px 8px; } @media (max-width: 599px) { :root.pp .s-tool-table.pp-sheet { padding: 12px 8px 8px; } }
+
+:root.pp .s-tool-faq > h2 { font-size: clamp(38px, 3.9vw, 56px); } :root.pp .s-tool-faq > .s-faq { margin-top: 14px; }
+@media (min-width: 900px) { :root.pp .s-tool-faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 60px; align-items: start; } :root.pp .s-tool-faq > .s-faq { max-width: none; margin-top: 0; } }

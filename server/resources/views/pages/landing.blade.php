@@ -21,7 +21,7 @@
 @php($song = $stage['title'] ?? '')
 <!DOCTYPE html>
 @php($web = (string) config('app.web_path'))
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('meta.dir') }}" data-gs>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('meta.dir') }}" data-gs class="pp">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -34,16 +34,17 @@
     @include('pages._head')
     <x-site.json-ld :data="\App\Support\Site\StructuredData::landing($price, $questions)" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-    <meta name="theme-color" content="#11163a" data-dark="#050403" data-light="#f5eee1" data-calm-dark="#11163a" data-calm-light="#f8f1e3">
+    <meta name="theme-color" content="#11163a" data-dark="#050403" data-light="#f5eee1" data-calm-dark="#11163a" data-calm-light="#f8f1e3" data-calm-night="#11163a">
     @if (config('hosts.pass_domain'))
         <meta name="theme-cookie-domain" content="{{ config('hosts.pass_domain') }}">
     @endif
-    {{-- The first painting and its headline's face, fetched at once for the light or dark, and the width, it's shown in
-         (App\Support\Site\GamePreload reads this; css/landing-paper.css shows them). --}}
-    <meta name="calm-first" data-light="/icons/home/morning.avif" data-light-phone="/icons/home/morning-phone.avif" data-dark="/icons/home/evening.avif" data-dark-phone="/icons/home/evening-phone.avif" data-font="/fonts/alegreya-latin-800.woff2">
+    {{-- The first painting and its headline's face, fetched at once for the hour (dark is always the night) and the width
+         it's shown in (App\Support\Site\GamePreload reads this; css/landing-paper.css shows them). --}}
+    <meta name="calm-first" data-morning="/icons/home/sunrise.avif" data-morning-phone="/icons/home/sunrise-phone.avif" data-afternoon="/icons/home/afternoon.avif" data-afternoon-phone="/icons/home/afternoon-phone.avif" data-sunset="/icons/home/sunset.avif" data-sunset-phone="/icons/home/sunset-phone.avif" data-night="/icons/home/evening.avif" data-night-phone="/icons/home/evening-phone.avif" data-font="/fonts/alegreya-latin-800.woff2">
     {{ \App\Support\Site\GamePreload::tag() }}
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
-    {{-- css/landing.css and css/landing-paper.css in one, without their comments (App\Support\Site\HomeCss). The second is
+    {{-- css/landing.css, css/paper.css (the pieces every public page shares) and css/landing-paper.css in one, without their
+         comments (App\Support\Site\HomeCss). The last is
          Hillel's painted home of 2026-12-24: paper, torn edges and the valley from morning to night. --}}
     <link rel="stylesheet" href="{{ \App\Support\Site\HomeCss::url($web, 'home') }}">
     {{-- Language and appearance's own rules, as the site's sheet has them (css/look-menu.css, the same way). --}}
@@ -94,7 +95,7 @@
                      for, each with its one next step. --}}
                 <section class="lnf-sc" id="lnf-s0" data-s="0" aria-labelledby="lnf-h0">
                     <div class="lnf-cap">
-                        <div class="lnf-pa lnf-sky" aria-hidden="true"><i class="lnf-glow"></i><i class="lnf-tear"></i></div>
+                        <div class="lnf-pa lnf-sky" aria-hidden="true"><i class="lnf-glow"></i><i class="pp-tear"></i></div>
                         {{-- The promise and what makes it so (Hillel's lede A, 2026-11-23): the guide voice. --}}
                         <div class="lnf-hgroup">
                             <h1 id="lnf-h0" class="lnf-h1"><span>{{ __('landing.hero.before') }}</span> <em>{{ __('landing.hero.em') }}</em></h1>
@@ -114,26 +115,13 @@
                     {{-- The song you can play, on its own sheet of paper right under the promise (Hillel's drawing, 2026-12-24). Its
                          name and Play stand over the lanes in the calm look; game mode has them in its first screen. --}}
                     @if ($stage !== null)
-                        <div class="lnf-player">
+                        <div class="lnf-player pp-sheet pp-sheet-white">
                             <div class="lnf-pa lnf-song">
                                 <button type="button" class="lnf-song-go" data-lnf-play aria-label="{{ __('pages.landing.hero.play') }}" data-label-play="{{ __('pages.landing.hero.play') }}" data-label-stop="{{ __('pages.landing.hero.stop') }}"><span class="lnf-i-play"><x-site.icon name="play" size="30" /></span><span class="lnf-i-stop"><x-site.icon name="stop" size="26" /></span></button>
                                 <div>
                                     <h2 class="lnf-song-h">{{ $song }}</h2>
                                     <p><span class="lnf-meta">{{ __('landing.play_meta', ['count' => count($stage['lanes']), 'length' => $stage['seconds']]) }}</span><span class="lnf-load" data-lnf-load data-loading="{{ __('landing.loading') }}" data-failed="{{ __('landing.failed') }}"></span></p>
                                 </div>
-                            </div>
-                            <div class="lnf-foot">
-                                {{-- Who is heard, then who wrote it, each in full on its own line, wrapping where it must (Hillel,
-                                     2026-11-24: the credit is never cut short). The song's credit is written in English, so a page
-                                     in another language says the singers' line alone. --}}
-                                @if ($stage['credit'] !== null || $stage['credited'] !== null)
-                                    <p class="lnf-cred">
-                                        <span>{{ $stage['credit'] ?? $stage['credited'] }}</span>
-                                        @if (app()->getLocale() === 'en' && $stage['credit'] !== null && $stage['song_credit'] !== null)
-                                            <span>{{ $stage['song_credit'] }}</span>
-                                        @endif
-                                    </p>
-                                @endif
                             </div>
                             {{-- The four lanes, in every scene of the stage: a lane is one button (hear this voice alone, again for
                                  all four), its notes as glass gems with their syllables, and the way to learn that part. --}}
@@ -178,11 +166,36 @@
                                     <i class="lnf-beam" aria-hidden="true"></i>
                                 </div>
                             </div>
+                            <div class="lnf-foot">
+                                {{-- Who is heard, then who wrote it, each in full on its own line, wrapping where it must (Hillel,
+                                     2026-11-24: the credit is never cut short). The song's credit is written in English, so a page
+                                     in another language says the singers' line alone. --}}
+                                @if ($stage['credit'] !== null || $stage['credited'] !== null)
+                                    <p class="lnf-cred">
+                                        <span>{{ $stage['credit'] ?? $stage['credited'] }}</span>
+                                        @if (app()->getLocale() === 'en' && $stage['credit'] !== null && $stage['song_credit'] !== null)
+                                            <span>{{ $stage['song_credit'] }}</span>
+                                        @endif
+                                    </p>
+                                @endif
+                            </div>
                             {{-- What is being heard, as the song builds: who sings, who has just joined, then all four (the
                                  script writes it and tells a screen reader the same words). --}}
                             <p class="lnf-now" aria-hidden="true" data-lnf-now data-first="{{ __('landing.build.first', ['part' => ':part']) }}" data-join="{{ __('landing.build.join', ['part' => ':part']) }}" data-all="{{ __('landing.build.all') }}" data-alone="{{ __('landing.build.alone', ['part' => ':part']) }}"></p>
                         </div>
                     @endif
+                    {{-- What there is, by its real numbers, each a way in: right under the song (Hillel's redesign of the page, 2026-12-24). --}}
+                    <div class="lnf-slabs">
+                        @foreach (['courses' => '/courses', 'songs' => '/songs', 'tools' => $toolsUrl] as $key => $href)
+                            @php($slab = (array) \Illuminate\Support\Facades\Lang::get('landing.free.'.$key))
+                            <a href="{{ $href }}" class="lnf-slab lnf-v{{ $loop->iteration === 1 ? 1 : ($loop->iteration === 2 ? 3 : 4) }}">
+                                <strong>{{ $counts[$key] }}</strong>
+                                <b>{{ $slab[0] }}</b>
+                                <span>{{ $slab[1] }}</span>
+                                <i aria-hidden="true"><x-site.icon name="arrow" size="18" /></i>
+                            </a>
+                        @endforeach
+                    </div>
                     {{-- Find your path: learners, singers making their own a cappella, and leaders preparing a choir,
                          each with what they get and its one next step, the choir's way in on the first screen. Singers
                          hear of Hear yourself as a choir while it's live (own_choir). A step into the app says so. --}}
@@ -196,6 +209,8 @@
                             @foreach (['learn' => ['/for/learners', false, 'go'], 'make' => ['/for/singers', false, 'go'], 'lead' => ['/for/choir-directors?ref=for-choirs-landing', false, 'go']] as $key => [$href, $inApp, $go])
                                 <li class="lnf-path lnf-v{{ $loop->iteration === 1 ? 1 : ($loop->iteration === 2 ? 3 : 4) }}">
                                     <a href="{{ $href }}" data-lnf-path="{{ $key }}"@if ($go !== 'go') data-lnf-go-title @endif>
+                                        {{-- The paper and the picture lean; the words stay level. --}}
+                                        <i class="lnf-lean pp-sheet pp-sheet-white" aria-hidden="true"></i>
                                         <picture class="lnf-pa"><source type="image/avif" srcset="/icons/home/path-{{ $key }}.avif"><img src="/icons/home/path-{{ $key }}.webp" alt="" width="680" height="408" loading="lazy" decoding="async"></picture>
                                         <small class="lnf-who">{{ __('landing.paths.'.$key.'.eyebrow') }}@if ($key === 'learn' && filled(__('landing.paths.learn.badge'))) <i class="lnf-badge">{{ __('landing.paths.learn.badge') }}</i>@endif</small>
                                         <b>{{ __('landing.paths.'.$key.'.who') }}</b>
@@ -218,7 +233,7 @@
                             <p class="lnf-kick">{{ __('landing.moment.kick') }}</p>
                             <h2 id="lnf-h1" class="lnf-h2">{{ __('landing.moment.title_before') }} <em>{{ __('landing.moment.title_em') }}</em></h2>
                         </div>
-                        <div class="lnf-glass lnf-chord-card" data-chord-moment data-alone="{{ __('landing.moment.alone') }}" data-chord="{{ __('landing.moment.chord') }}">
+                        <div class="lnf-glass pp-sheet pp-sheet-white lnf-chord-card" data-chord-moment data-alone="{{ __('landing.moment.alone') }}" data-chord="{{ __('landing.moment.chord') }}">
                             <p class="lnf-chord-k">{{ __('landing.moment.lesson') }}</p>
                             <h3 class="lnf-chord-t">{{ __('landing.moment.title') }}</h3>
                             <div class="lnf-chord" aria-hidden="true">
@@ -255,20 +270,20 @@
 
             {{-- Then free, the plans and the questions, the finale. --}}
             <div class="lnf-tail" data-lnf-tail>
-                {{-- 5, free to learn: what there is, by its real numbers, each a way in; then the first step. --}}
+                {{-- 5, free to learn: the first step, and the free lessons beside it. --}}
                 <section class="lnf-sc" id="lnf-s5" data-s="5" aria-labelledby="lnf-h5">
                     <div class="lnf-pa lnf-gold" aria-hidden="true">
                         <picture><source type="image/avif" srcset="/icons/home/golden.avif"><img src="/icons/home/golden.webp" alt="" width="1440" height="636" loading="lazy" decoding="async"></picture>
-                        <i class="lnf-tear lnf-tear-top"></i><i class="lnf-tear"></i>
+                        <i class="pp-tear pp-tear-up"></i><i class="pp-tear"></i>
                     </div>
                     <div class="lnf-cap">
                         <h2 id="lnf-h5" class="lnf-h2">{{ __('landing.free.before') }} <em>{{ __('landing.free.em') }}</em></h2>
                         <p class="lnf-say">{{ __('landing.free.body') }}</p>
                     </div>
                     {{-- Lesson 1, previewed (the UX review's item, 2026-11-23): its last step as the app shows it, in the app's
-                         own words, still and without the mic; an example note, said so. Start lesson one beside it. --}}
+                         own words, still and without the mic; an example note, said so. the first lesson beside it. --}}
                     <div class="lnf-lessonrow">
-                    <figure class="lnf-glass lnf-lesson">
+                    <figure class="lnf-glass pp-sheet pp-sheet-white lnf-lesson">
                         <div class="lnf-ls-card" aria-hidden="true">
                             <p class="lnf-ls-top"><span>{{ \App\Support\Site\AppWords::fill('course.lessonNumber', ['number' => 1]) }}</span><span class="lnf-ls-bars"><i></i><i></i></span></p>
                             <p class="lnf-ls-ask">{{ \App\Support\Site\AppWords::get('capture.listening') }}</p>
@@ -283,29 +298,22 @@
                         @endif
                     </figure>
                     </div>
-                    <div class="lnf-go lnf-after"><a href="{{ $links['start'] }}" class="lnf-prim" data-funnel-start>{{ __('landing.free.start') }} <small class="lnf-app">{{ __('landing.paths.app') }}</small> <x-site.icon name="arrow" size="18" /></a>
-                        {{-- The landing's one seasonal line (Hillel, 2026-11-10), quiet; it hides by itself after 26 December
-                             (Carols::linked). --}}
-                        @if (\App\Support\Pages\Carols::linked())
-                            <a href="{{ \App\Support\Pages\Carols::PATH }}" class="lnf-arrow lnf-carols"><span>{{ __('pages.landing.carols') }}</span></a>
-                        @endif
-                        {{-- Play along's one line, only while guitar and ukulele players' page is there (the play_along switch;
-                             docs/play-along-plan.md), laid out as the carols line is. --}}
-                        @if (\App\Support\Site\SitePages::forOpen('guitarists-and-ukulele-players'))
-                            <a href="/for/guitarists-and-ukulele-players" class="lnf-arrow lnf-carols" data-play-along-line><span>{{ __('landing.free.play_along') }}</span></a>
-                        @endif
+                    <div class="lnf-go lnf-after"><a href="{{ $links['start'] }}" class="lnf-prim" data-funnel-start>{{ __('landing.hero.try') }} <small class="lnf-app">{{ __('landing.paths.app') }}</small> <x-site.icon name="arrow" size="18" /></a>
                         <a href="/for/learners" class="lnf-arrow lnf-more"><span>{{ __('landing.paths.learn.go') }}</span><x-site.icon name="arrow" size="16" /></a>
-                    </div>
-                    <div class="lnf-slabs">
-                        @foreach (['courses' => '/courses', 'songs' => '/songs', 'tools' => $toolsUrl] as $key => $href)
-                            @php($slab = (array) \Illuminate\Support\Facades\Lang::get('landing.free.'.$key))
-                            <a href="{{ $href }}" class="lnf-glass lnf-slab lnf-v{{ $loop->iteration === 1 ? 1 : ($loop->iteration === 2 ? 3 : 4) }}">
-                                <strong>{{ $counts[$key] }}</strong>
-                                <b>{{ $slab[0] }}</b>
-                                <span>{{ $slab[1] }}</span>
-                                <i aria-hidden="true"><x-site.icon name="arrow" size="18" /></i>
-                            </a>
-                        @endforeach
+                        @if (\App\Support\Pages\Carols::linked() || \App\Support\Site\SitePages::forOpen('guitarists-and-ukulele-players'))
+                            <div class="lnf-also">
+                                {{-- The landing's one seasonal line (Hillel, 2026-11-10), quiet; it hides by itself after 26 December
+                                     (Carols::linked). --}}
+                                @if (\App\Support\Pages\Carols::linked())
+                                    <a href="{{ \App\Support\Pages\Carols::PATH }}" class="lnf-arrow lnf-carols"><span>{{ __('pages.landing.carols') }}</span><x-site.icon name="arrow" size="16" /></a>
+                                @endif
+                                {{-- Play along's one line, only while guitar and ukulele players' page is there (the play_along switch;
+                                     docs/play-along-plan.md), laid out as the carols line is. --}}
+                                @if (\App\Support\Site\SitePages::forOpen('guitarists-and-ukulele-players'))
+                                    <a href="/for/guitarists-and-ukulele-players" class="lnf-arrow lnf-carols" data-play-along-line><span>{{ __('landing.free.play_along') }}</span><x-site.icon name="arrow" size="16" /></a>
+                                @endif
+                            </div>
+                        @endif
                     </div>
                     {{-- (No Game mode card: the top line's switch is the one way in, Hillel, 2026-11-24.) --}}
                     <div class="lnf-floor" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></div>
@@ -319,44 +327,52 @@
                 @php($choirPointer = \App\Support\Site\Teams::seats() ? strtr(__('pages.pricing.plans_choirs_pointer'), \App\Support\Site\ChoirPlans::prices($price['currency'] ?? 'usd')) : null)
                 @php($choirPrice = $choirPointer === null ? null : trim((string) preg_replace('/^[^?]*\?/u', '', $choirPointer)))
                 @php([$dPlain, $dAccent] = \App\Support\Site\PathPages::split((string) __('site.for_directors.headline')))
-                <section class="lnf-sc lnf-dirband" id="lnf-s6" data-s="6" aria-labelledby="lnf-h6">
+                <section class="lnf-sc lnf-dirband pp-sheet pp-sheet-lilac" id="lnf-s6" data-s="6" aria-labelledby="lnf-h6">
                     <div class="lnf-cap">
                         <p class="lnf-kick">{{ __('landing.paths.lead.eyebrow') }}</p>
                         <h2 id="lnf-h6" class="lnf-h2">{{ $dPlain }} <em>{{ $dAccent }}</em></h2>
                         <p class="lnf-say">{{ __('landing.paths.lead.what') }} {{ \App\Support\Site\Teams::text('site.for_directors.note') }}</p>
                         <div class="lnf-go"><a href="/for/choir-directors?ref=for-choirs-landing" class="lnf-prim">{{ __('landing.paths.lead.who') }} <x-site.icon name="arrow" size="18" /></a>@if ($choirPrice !== null) <span class="lnf-pa lnf-from">{{ $choirPrice }}</span>@endif</div>
                     </div>
-                    <figure class="lnf-glass lnf-board">
+                    <figure class="lnf-glass pp-sheet pp-sheet-white lnf-board">
                         <div aria-hidden="true">
                             <p class="lnf-board-h"><b>{{ $song }}</b></p>
-                            <div class="lnf-board-parts">
-                                @foreach (['soprano', 'alto', 'tenor', 'bass'] as $part)
-                                    @php($member = collect((array) \Illuminate\Support\Facades\Lang::get('pages.site.choir_demo.members'))->first(static fn (array $m): bool => $m[1] === $part))
-                                    <div @class(['lnf-v'.$loop->iteration, 'lnf-board-none' => $member === null])>
-                                        <i class="lnf-pa lnf-dot">{{ mb_substr(__('pages.landing.hero.parts.'.$part), 0, 1) }}</i><b>{{ __('pages.landing.hero.parts.'.$part) }}</b>
-                                        @if ($member !== null)
-                                            <span data-status="{{ $member[2] }}"><b>{{ $member[0] }}</b>{{ __('pages.site.choir_demo.status.'.$member[2]) }}</span>
-                                        @else
-                                            <span>{{ __('site.for_directors.view.nobody') }}</span>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
+                            <table class="lnf-board-parts">
+                                <thead><tr><th>{{ __('landing.board.part') }}</th><th>{{ __('landing.board.singer') }}</th><th>{{ __('landing.board.progress') }}</th></tr></thead>
+                                <tbody>
+                                    @foreach (['soprano', 'alto', 'tenor', 'bass'] as $part)
+                                        @php($member = collect((array) \Illuminate\Support\Facades\Lang::get('pages.site.choir_demo.members'))->first(static fn (array $m): bool => $m[1] === $part))
+                                        <tr @class(['lnf-v'.$loop->iteration, 'lnf-board-none' => $member === null])>
+                                            <th><i class="lnf-dot">{{ mb_substr(__('pages.landing.hero.parts.'.$part), 0, 1) }}</i> {{ __('pages.landing.hero.parts.'.$part) }}</th>
+                                            @if ($member !== null)
+                                                <td><b>{{ $member[0] }}</b></td><td><span data-status="{{ $member[2] }}">{{ __('pages.site.choir_demo.status.'.$member[2]) }}</span></td>
+                                            @else
+                                                <td colspan="2">{{ __('site.for_directors.view.nobody') }}</td>
+                                            @endif
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
                         <figcaption>{{ __('site.for_directors.view.caption') }}</figcaption>
                     </figure>
                 </section>
 
-                {{-- 7, the plans and four questions: the landing's own prices, lists and answers. --}}
+                {{-- 7, the plans: the landing's own prices and lists, Free across the page and Plus under it. --}}
                 <section class="lnf-sc" id="lnf-s7" data-s="7" aria-labelledby="lnf-h7">
                     <div class="lnf-cap">
                         <h2 id="lnf-h7" class="lnf-h2 lnf-h2-two">{{ __('landing.plans.title') }} <em>{{ __('landing.plans.title_more') }}</em></h2>
-                        <p class="lnf-say">{{ \App\Support\Site\Teams::text('landing.plans.body') }} <a href="/pricing" class="lnf-lk lnf-ar">{{ __('pages.landing.plans_compare') }}</a></p>
+                        <p class="lnf-say">{{ \App\Support\Site\Teams::text('landing.plans.body') }} <a href="/pricing" class="lnf-lk lnf-ar">{{ __('pages.landing.plans_compare') }}</a>
+                            {{-- While choir_seats is on, a choir group is its own yearly plan, not Plus: asked first, then the way there. --}}
+                            @if ($choirPointer !== null)
+                                <span class="lnf-choirs"><b>{{ $choirPrice === $choirPointer ? '' : trim(mb_substr($choirPointer, 0, -mb_strlen($choirPrice))) }}</b> <a href="/for/choir-directors?ref=for-choirs-landing">{{ $choirPrice }}</a></span>
+                            @endif
+                        </p>
                     </div>
                     @php($replace = [':free_songs' => (string) $plans['freeSongs'], ':free_storage' => $plans['freeStorage'], ':storage' => $plans['storage']])
                     <div class="lnf-money">
                         <div class="lnf-plans">
-                            <div class="lnf-glass lnf-plan">
+                            <div class="lnf-glass pp-sheet pp-sheet-white lnf-plan">
                                 <h3>{{ __('pages.landing.plans_free') }}</h3>
                                 <p class="lnf-price">{{ \App\Support\Pages\Prices::format(0, $price['currency']) }}</p>
                                 <p class="lnf-note">{{ __('pages.landing.plans_free_note') }}</p>
@@ -368,7 +384,7 @@
                                 </ul>
                                 <a href="{{ $links['start'] }}" class="lnf-pa lnf-plan-go" data-funnel-start>{{ __('landing.hero.try') }} <x-site.icon name="arrow" size="18" /></a>
                             </div>
-                            <div class="lnf-glass lnf-plan lnf-plus">
+                            <div class="lnf-glass pp-sheet pp-sheet-white lnf-plan lnf-plus">
                                 <svg class="lnf-pa lnf-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" /></svg>
                                 <h3>{{ __('pages.landing.plans_plus') }} @unless ($plans['checkoutOpen'])<span class="lnf-soon">{{ __('pages.landing.plans_soon') }}</span>@endunless</h3>
                                 {{-- The monthly price, the yearly beside it (the marketing review, 2026-11-22). --}}
@@ -376,37 +392,36 @@
                                      what's billed once a year, in the visitor's currency. --}}
                                 <p class="lnf-price">{{ $price['yearAsMonth'] }} <small>{{ __('pages.landing.plans_month') }}</small></p>
                                 <p class="lnf-note">{{ __('pages.landing.plans_billed_year', ['year' => $price['year']]) }} @unless ($plans['checkoutOpen']){{ __('pages.landing.plans_paused') }}@endunless</p>
-                                <ul>
-                                    @foreach (\App\Support\Pages\Landing::list('plans_plus_list', ai: false) as [$gain, $fact])
+                                <a href="/pricing" class="lnf-pa lnf-compare">{{ __('pages.landing.plans_compare') }} <x-site.icon name="arrow" size="18" /></a>
+                                @php($gains = \App\Support\Pages\Landing::list('plans_plus_list', ai: false))
+                                <ul style="--rows: {{ (int) ceil(count($gains) / 2) }}">
+                                    @foreach ($gains as [$gain, $fact])
                                         <li><x-site.icon name="check" size="16" /><span><b>{{ $gain }}</b> {{ strtr($fact, $replace) }}</span></li>
                                     @endforeach
                                 </ul>
-                                {{-- While choir_seats is on, a choir group is its own yearly plan, not Plus. --}}
-                                @if ($choirPointer !== null)
-                                    <p class="lnf-note lnf-choirs"><a href="/for/choir-directors?ref=for-choirs-landing">{{ $choirPointer }}</a></p>
-                                @endif
-                                <a href="/pricing" class="lnf-pa lnf-compare">{{ __('pages.landing.plans_compare') }} <x-site.icon name="arrow" size="18" /></a>
                             </div>
-                        </div>
-                        <div class="lnf-faq">
-                            <h3 class="lnf-pa lnf-faq-h">{{ __('pages.landing.faq_title') }}</h3>
-                            @foreach ($questions as $qa)
-                                <details class="lnf-glass" name="lnf-faq">
-                                    <summary>{{ $qa[0] }}<span aria-hidden="true"><span class="lnf-plus-i"><x-site.icon name="plus" size="16" /></span><span class="lnf-minus-i"><x-site.icon name="minus" size="16" /></span></span></summary>
-                                    <p>{{ $qa[1] }}</p>
-                                </details>
-                            @endforeach
                         </div>
                     </div>
                     <div class="lnf-floor" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></div>
                 </section>
 
+                {{-- The four questions, a section of their own (Hillel's redesign, 2026-12-24). --}}
+                <section class="lnf-sc lnf-asks" aria-labelledby="lnf-h-asks">
+                    <h2 id="lnf-h-asks" class="lnf-h2">{{ __('pages.landing.faq_title') }}</h2>
+                    <div class="lnf-faq">
+                        @foreach ($questions as $qa)
+                            <details class="lnf-glass" name="lnf-faq">
+                                <summary>{{ $qa[0] }}<span aria-hidden="true"><span class="lnf-plus-i"><x-site.icon name="plus" size="16" /></span><span class="lnf-minus-i"><x-site.icon name="minus" size="16" /></span></span></summary>
+                                <p>{{ $qa[1] }}</p>
+                            </details>
+                        @endforeach
+                    </div>
+                </section>
+
                 {{-- 8, the close: the five marketing pages' one closing band (components/site/close-band.blade.php; Hillel,
                      2026-11-16, of what the old landing had: bring back only "Explore Stackapella"), dressed by this page's
-                     sheet: the mark's four bars, the page's line, Start singing, and the other four pages. --}}
-                <x-site.close-band page="home" :href="$links['start']" funnel :cue="__('landing.paths.app')" class="lnf-sc lnf-close" id="lnf-s8" data-s="8">
-                    <picture class="lnf-pa lnf-night" aria-hidden="true"><source type="image/avif" srcset="/icons/home/night.avif"><img src="/icons/home/night.webp" alt="" width="1440" height="878" loading="lazy" decoding="async"></picture>
-                    <i class="lnf-pa lnf-tear lnf-tear-top" aria-hidden="true"></i><i class="lnf-pa lnf-tear lnf-tear-night" aria-hidden="true"></i>
+                     sheet: the mark's four bars, the page's line, the first lesson (its button says it needs no account), and the other four pages. --}}
+                <x-site.close-band page="home" :href="$links['start']" funnel :start="__('landing.hero.try')" :cue="__('landing.close_cue')" class="lnf-sc lnf-close" id="lnf-s8" data-s="8" late>
                     <span class="lnf-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                 </x-site.close-band>
                 {{-- A mudeo arrival's letter (the email's link leads here). --}}
@@ -427,7 +442,7 @@
             </div>
         </main>
         {{-- The site's own foot (its links to every part of the site, its count and its script), dressed by this page's sheet. --}}
-        <div class="lnf-foot-wrap"><x-site.footer /></div>
+        <div class="lnf-foot-wrap"><x-site.footer :quiet="false" /></div>
 
         {{-- The dock, in every scene and down the page: the play disc (the player's own button), the time, the line being
              sung with the next under it, and Start singing. --}}

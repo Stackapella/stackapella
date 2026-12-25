@@ -22,8 +22,9 @@
 @php($take = $v['take'])
 @php($grace = $v['grace'])
 @php($reads = $v['reads'])
-<main class="cp cp-hum">
-    <section class="s-wrap cp-hum-hero" aria-labelledby="page-h">
+<main class="pc cp cp-hum">
+    <section class="s-wrap cp-hum-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="cp-hum-top">
             <div class="cp-hum-copy">
                 <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />
@@ -48,7 +49,7 @@
             </div>
 
             {{-- The ribbon: the four sounds, each a quarter, its name and sound under it. --}}
-            <figure class="cp-hum-ribbon" data-hum-ribbon data-sing="{{ $hero['sing'] }}">
+            <figure class="cp-hum-ribbon pp-sheet pp-sheet-white" data-hum-ribbon data-sing="{{ $hero['sing'] }}">
                 <div class="cp-hum-ribbon-head">
                     <button type="button" class="cp-hum-play" data-hum-play data-play="{{ $hum['ribbon']['play'] }}" data-stop="{{ $hum['ribbon']['stop'] }}" aria-pressed="false"><span class="cp-hum-play-icon" aria-hidden="true"></span><span data-label>{{ $hum['ribbon']['play'] }}</span></button>
                     <p class="cp-hum-ribbon-name"><b>{{ $hum['ribbon']['kick'] }}</b> <span>{{ $hum['ribbon']['note'] }}</span></p>
@@ -83,10 +84,10 @@
                 <p class="s-kick">{{ __('pages.site.course_units') }}</p>
                 <p class="cp-hum-count">{{ __('pages.site.course_size', ['units' => count($units), 'lessons' => $v['lessons']]) }}</p>
             </div>
-            <h2 id="units-h" class="cp-hum-h2">{{ $hum['units_h'] }}</h2>
+            <h2 id="units-h" class="cp-hum-h2 pp-t">{{ $hum['units_h'] }}</h2>
             <ol class="cp-hum-units">
                 @foreach ($units as $unit)
-                    <li class="cp-hum-unit s-v{{ $unit['part'] }}">
+                    <li class="cp-hum-unit s-v{{ $unit['part'] }} pp-sheet pp-sheet-white">
                         <div class="cp-hum-unit-top">
                             <p class="cp-hum-unit-n"><x-site.skin :game="$unit['stage']" :serious="$unit['unit']" /></p>
                             <p class="cp-hum-glyph" translate="no" aria-hidden="true">{{ $hum['ribbon']['sounds'][$loop->index][0] ?? '' }}</p>
@@ -126,7 +127,7 @@
     @if ($v['science'] !== [])
         <section class="s-wrap cp-hum-sec" aria-labelledby="science-h">
             <p class="s-kick">{{ $hum['science']['kick'] }}</p>
-            <h2 id="science-h" class="cp-hum-h2">{{ $hum['science']['title'] }}</h2>
+            <h2 id="science-h" class="cp-hum-h2 pp-t">{{ $hum['science']['title'] }}</h2>
             <ol class="cp-hum-science">
                 @foreach ($v['science'] as $card)
                     <li class="s-v{{ $card['part'] }}">
@@ -162,7 +163,7 @@
             <div class="cp-hum-story">
                 <div>
                     <p class="s-kick">{{ $hum['story']['kick'] }}</p>
-                    <h2 id="story-h" class="cp-hum-h2">{{ $hum['story']['title'] }}</h2>
+                    <h2 id="story-h" class="cp-hum-h2 pp-t">{{ $hum['story']['title'] }}</h2>
                 </div>
                 <ol class="cp-hum-years">
                     @foreach ($v['story'] as $stop)
@@ -218,7 +219,7 @@
         <section class="s-wrap cp-hum-sec" aria-labelledby="try-h">
             <div class="cp-hum-try s-v1">
                 <p class="s-kick">{{ $hum['try']['kick'] }}</p>
-                <h2 id="try-h" class="cp-hum-h2">{{ __('site.courses.pages.humming-and-lip-trills.hum.try.title', ['name' => $v['try']['name']]) }}</h2>
+                <h2 id="try-h" class="cp-hum-h2 pp-t">{{ __('site.courses.pages.humming-and-lip-trills.hum.try.title', ['name' => $v['try']['name']]) }}</h2>
                 <figure class="cp-hum-try-art">
                     <svg viewBox="0 0 560 140" aria-hidden="true" focusable="false">
                         <g class="cp-hum-is-trill">
@@ -275,11 +276,12 @@
     @endif
 
     {{-- New to harmony: the beginner course, beside Amazing Grace's four parts as the course sings them. --}}
-    <section class="s-ink cp-hum-today" aria-labelledby="today-h">
+    <section class="s-ink cp-hum-today pp-night pc-night" aria-labelledby="today-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-hum-today-in">
             <div>
                 <p class="s-kick">{{ __('pages.site.course_today_kick') }}</p>
-                <h2 id="today-h" class="cp-hum-h2 cp-hum-h2-l">{{ __('pages.site.course_today_title') }}</h2>
+                <h2 id="today-h" class="cp-hum-h2 cp-hum-h2-l pp-t">{{ __('pages.site.course_today_title') }}</h2>
                 <p class="cp-hum-p">{{ __('pages.site.course_today_body') }}</p>
                 <p class="cp-hum-btns"><a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a></p>
             </div>
@@ -297,33 +299,11 @@
     {{-- Questions, with only the course's own answers, then the close: the first lesson again, beside the four sounds. --}}
     <section class="s-wrap cp-hum-sec" aria-labelledby="faq-h">
         <div class="cp-side">
-            <h2 id="faq-h" class="cp-hum-h2">{{ $hum['questions'] }}</h2>
+            <h2 id="faq-h" class="cp-hum-h2 pp-t">{{ $hum['questions'] }}</h2>
             @include('site.courses._faq')
         </div>
     </section>
 
-    <section class="s-wrap cp-hum-sec" aria-labelledby="close-h">
-        <div class="cp-hum-close">
-            <p class="cp-hum-close-sounds" aria-hidden="true">
-                @foreach ((array) $hum['ribbon']['sounds'] as [$sound])
-                    <b class="s-v{{ $loop->iteration }}" translate="no">{{ $sound }}</b>
-                @endforeach
-            </p>
-            <h2 id="close-h" class="cp-hum-h2 cp-hum-h2-l">{{ $hum['close']['title'] }}</h2>
-            <p class="cp-hum-p">{{ $hum['close']['body'] }}</p>
-            @if ($open)
-                <p class="cp-hum-close-note">{{ __('pages.site.course_join_note') }}</p>
-            @endif
-            <p class="cp-hum-btns">
-                @if ($open)
-                    <a href="{{ $courseStart }}" class="btn-primary btn-lg">{{ __('pages.site.course_try') }} <x-site.icon name="arrow" size="18" /></a>
-                @else
-                    <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a>
-                @endif
-                <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
-            </p>
-        </div>
-    </section>
 
     <section class="s-wrap cp-hum-sec" aria-labelledby="more-h">
         <h2 id="more-h" class="s-kick">{{ __('pages.site.course_more', ['group' => $group['name'] ?? '']) }}</h2>
@@ -365,4 +345,29 @@
         </section>
     @endif
     <script type="module" src="/js/public/humming-and-lip-trills.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="s-wrap cp-hum-sec s-ink pp-end" aria-labelledby="close-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+        <div class="cp-hum-close">
+            <p class="cp-hum-close-sounds" aria-hidden="true">
+                @foreach ((array) $hum['ribbon']['sounds'] as [$sound])
+                    <b class="s-v{{ $loop->iteration }}" translate="no">{{ $sound }}</b>
+                @endforeach
+            </p>
+            <h2 id="close-h" class="cp-hum-h2 cp-hum-h2-l pp-t">{{ $hum['close']['title'] }}</h2>
+            <p class="cp-hum-p">{{ $hum['close']['body'] }}</p>
+            @if ($open)
+                <p class="cp-hum-close-note">{{ __('pages.site.course_join_note') }}</p>
+            @endif
+            <p class="cp-hum-btns">
+                @if ($open)
+                    <a href="{{ $courseStart }}" class="btn-primary btn-lg">{{ __('pages.site.course_try') }} <x-site.icon name="arrow" size="18" /></a>
+                @else
+                    <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a>
+                @endif
+                <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
+            </p>
+        </div>
+    </section>
 </main>

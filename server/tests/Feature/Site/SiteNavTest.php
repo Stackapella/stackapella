@@ -78,20 +78,23 @@ final class SiteNavTest extends TestCase
         $this->assertStringNotContainsString('href="/for/learners" class="s-flink"', $foot[0]);
     }
 
-    public function test_the_landing_shows_free_courses_and_free_tools_after_how_it_works(): void
+    public function test_the_landing_shows_the_courses_songs_and_tools_under_its_song_and_lesson_one_after_how_it_works(): void
     {
         $html = (string) $this->get('/')->assertOk()->getContent();
 
-        // The four steps on the stage, then the scene that says what's free, each of its three a way in.
+        // The four steps on the stage, then the scene with lesson one.
         $share = strpos($html, 'id="lnf-s4"');
         $free = strpos($html, 'id="lnf-s5"');
         $this->assertNotFalse($share);
         $this->assertNotFalse($free);
         $this->assertLessThan($free, $share);
         $scene = substr($html, (int) $free, (int) strpos($html, 'id="lnf-s7"') - (int) $free);
-        $this->assertStringContainsString('href="/courses"', $scene);
-        $this->assertStringContainsString('href="/songs"', $scene);
-        $this->assertStringContainsString('href="'.SitePages::toolsHome().'"', $scene);
+        // What's free, by its numbers, each a way in, stands right under the song (Hillel's redesign, 2026-12-24).
+        $numbers = substr($html, (int) strpos($html, 'class="lnf-slabs"'), 4000);
+        $this->assertLessThan($share, strpos($html, 'class="lnf-slabs"'));
+        $this->assertStringContainsString('href="/courses"', $numbers);
+        $this->assertStringContainsString('href="/songs"', $numbers);
+        $this->assertStringContainsString('href="'.SitePages::toolsHome().'"', $numbers);
         $this->assertStringContainsString('/learn/1-comfortable', $scene);
     }
 }

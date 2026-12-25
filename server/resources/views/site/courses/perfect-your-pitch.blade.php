@@ -28,8 +28,9 @@
 @php($units = $outline !== null ? \App\Support\Site\PerfectYourPitchPage::units($outline, (string) $page['slug']) : [])
 @php($rings = ['g', 'r', 'b', 'k'])
 @php($ringNames = array_values((array) $love['rings']))
-<main class="cp cp-pt2" data-pt>
-    <section class="s-wrap cp-pt2-hero" aria-labelledby="page-h">
+<main class="pc cp cp-pt2" data-pt>
+    <section class="s-wrap cp-pt2-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
         <div class="cp-pt2-hero-grid">
             <div class="cp-pt2-hero-copy">
@@ -51,7 +52,7 @@
                     @endforeach
                 </ul>
             </div>
-            <div class="cp-pt2-hero-demo">
+            <div class="cp-pt2-hero-demo pp-sheet pp-sheet-white">
                 @include('site.courses._pt-bullseye', ['sample' => \App\Support\Site\PerfectYourPitchPage::SAMPLE])
             </div>
         </div>
@@ -92,7 +93,7 @@
         <div class="cp-pt2-pair">
             <div>
                 <p class="cp-pt2-kick">{{ $page['kicks']['anchor'] }}</p>
-                <h2 id="relative-h" class="cp-pt2-h2">{{ $page['titles']['relative'] }}</h2>
+                <h2 id="relative-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['relative'] }}</h2>
                 <p class="cp-pt2-lede">{{ $page['relative']['lead'] }}</p>
                 <p class="cp-pt2-small">{{ $page['relative']['body'] }}</p>
                 <p class="cp-pt2-tap">{{ $anchor['tap'] }} <x-site.icon name="arrow" size="16" /></p>
@@ -112,11 +113,12 @@
         </div>
     </section>
 
-    <section class="cp-pt2-band" aria-labelledby="ring-h">
+    <section class="cp-pt2-band pp-night pc-night" aria-labelledby="ring-h">
+        @include('site.courses._night')
         <div class="s-wrap s-sec cp-pt2-pair">
             <div>
                 <p class="cp-pt2-kick">{{ $page['kicks']['target'] }}</p>
-                <h2 id="ring-h" class="cp-pt2-h2">{{ $page['titles']['ring'] }}</h2>
+                <h2 id="ring-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['ring'] }}</h2>
                 <p class="cp-pt2-lede">{{ $page['ring']['lead'] }}</p>
                 <p class="cp-pt2-three"><b aria-hidden="true">3</b> <span>{{ $page['ring']['body'] }}@include('site.courses._cites', ['keys' => ['beats']])</span></p>
             </div>
@@ -135,13 +137,13 @@
     @if ($outline !== null)
         <section class="s-wrap s-sec cp-pt2-endsec" aria-labelledby="units-h">
             <p class="cp-pt2-kick">{{ strtr($love['ends']['kick'], $counts) }}</p>
-            <h2 id="units-h" class="cp-pt2-h2">{{ $page['titles']['units'] }}</h2>
+            <h2 id="units-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['units'] }}</h2>
             <p class="cp-pt2-small">{{ $love['ends']['lead'] }}</p>
             <ol class="cp-pt2-ends">
                 @foreach ($units as $unit)
                     @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
                     @php($end = str_replace(':n', (string) $loop->iteration, $page['end_n']).' · '.($ringNames[$loop->index] ?? ''))
-                    <li class="cp-pt2-end cp-pt2-end-{{ $rings[$loop->index % 4] }}">
+                    <li class="cp-pt2-end cp-pt2-end-{{ $rings[$loop->index % 4] }} pp-sheet pp-sheet-white">
                         <p class="cp-pt2-end-top"><span class="cp-pt2-end-n"><x-site.skin :game="$stage" :serious="$end" /></span><span class="cp-pt2-end-count">{{ str_replace(':n', (string) count($unit['lessons']), $love['ends']['count']) }}</span></p>
                         <h3>{{ $unit['title'] }}</h3>
                         @isset($page['units_say'][$loop->index])
@@ -162,7 +164,7 @@
         <div class="cp-pt2-pair cp-pt2-first-top">
             <div>
                 <p class="cp-pt2-kick">{{ $page['kicks']['first'] }}</p>
-                <h2 id="try-h" class="cp-pt2-h2">{{ $page['titles']['try'] }}</h2>
+                <h2 id="try-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['try'] }}</h2>
                 <p class="cp-pt2-lede">{{ $page['try']['lead'] }}</p>
             </div>
             <figure class="cp-pt2-traces">
@@ -184,11 +186,12 @@
         <p class="cp-pt2-small">{{ $page['try']['after'] }}</p>
     </section>
 
-    <section class="cp-pt2-band cp-pt2-readsec" aria-labelledby="inside-h">
+    <section class="cp-pt2-band cp-pt2-readsec pp-night pc-night" aria-labelledby="inside-h">
+        @include('site.courses._night')
         <div class="s-wrap s-sec cp-pt2-pair">
             <div>
                 <p class="cp-pt2-kick">{{ $page['kicks']['readout'] }}</p>
-                <h2 id="inside-h" class="cp-pt2-h2">{{ $page['titles']['inside'] }}</h2>
+                <h2 id="inside-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['inside'] }}</h2>
                 <p class="cp-pt2-lede">{{ $page['measures'] }}</p>
                 <p class="cp-pt2-small"><x-site.say :text="$page['scoring']" /></p>
             </div>
@@ -214,7 +217,7 @@
 
     <section class="s-wrap s-sec cp-pt2-range" aria-labelledby="facts-h">
         <p class="cp-pt2-kick">{{ $page['kicks']['range'] }}</p>
-        <h2 id="facts-h" class="cp-pt2-h2">{{ $page['titles']['facts'] }}</h2>
+        <h2 id="facts-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['facts'] }}</h2>
         <ul class="cp-pt2-facts">
             @foreach ((array) $love['facts'] as [$text, $source, $cites])
                 <li>
@@ -228,11 +231,11 @@
 
     <section class="s-wrap s-sec cp-pt2-kit" aria-labelledby="kit-h">
         <p class="cp-pt2-kick">{{ $page['kicks']['kit'] }}</p>
-        <h2 id="kit-h" class="cp-pt2-h2">{{ $page['titles']['kit'] }}</h2>
+        <h2 id="kit-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['kit'] }}</h2>
         <div class="cp-pt2-kit-grid">
             <div><h3 class="cp-pt2-kit-h">{{ $page['titles']['who'] }}</h3><ul class="cp-pt2-ticks">@foreach ((array) $page['who'] as $line)<li><span class="cp-pt2-tickdot" aria-hidden="true"></span><span>{{ $line }}</span></li>@endforeach</ul></div>
             <div><h3 class="cp-pt2-kit-h">{{ $page['titles']['need'] }}</h3><ul class="cp-pt2-ticks">@foreach ((array) $page['need'] as $line)<li><span class="cp-pt2-tickdot" aria-hidden="true"></span><span>{{ $line }}</span></li>@endforeach</ul></div>
-            <div class="cp-pt2-rules">
+            <div class="cp-pt2-rules pp-night">
                 <h3>{{ $page['titles']['safety'] }}</h3>
                 <ul>@foreach ((array) $page['safety'] as $line)<li>{{ $line }}</li>@endforeach</ul>
                 <h3>{{ __('pages.site.course_songs') }}</h3>
@@ -248,31 +251,11 @@
     <section class="s-wrap s-sec cp-pt2-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-pt2-kick">{{ $page['kicks']['questions'] }}</p>
-            <h2 id="faq-h" class="cp-pt2-h2">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-pt2-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-pt2-close" aria-labelledby="join-h">
-        <div class="s-wrap s-sec cp-pt2-close-in">
-            <svg viewBox="0 0 88 88" class="cp-pt2-badge" aria-hidden="true">
-                @foreach ([[43, 'w'], [36, 'k'], [28, 'b'], [19, 'r'], [9, 'g']] as [$r, $c])
-                    <circle cx="44" cy="44" r="{{ $r }}" class="cp-pt2-ring cp-pt2-{{ $c }}" />
-                @endforeach
-            </svg>
-            <h2 id="join-h" class="cp-pt2-h2 cp-pt2-close-h">{{ $page['titles']['join'] }}</h2>
-            <p class="cp-pt2-lede">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
-            <p class="cp-pt2-ctas">
-                <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
-                <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
-            </p>
-            @if ($open)
-                <p class="cp-pt2-quiet">{{ __('pages.site.course_join_note') }}</p>
-            @endif
-            <h3 class="cp-pt2-kick cp-pt2-related-h">{{ $page['titles']['related'] }}</h3>
-            @include('site.courses._related')
-        </div>
-    </section>
 
     <section class="s-wrap cp-pt2-notes" aria-labelledby="notes-h">
         <details data-pt-open>
@@ -285,4 +268,27 @@
         </details>
     </section>
     <script type="module" src="/js/public/perfect-your-pitch.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="cp-pt2-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+        <div class="s-wrap s-sec cp-pt2-close-in">
+            <svg viewBox="0 0 88 88" class="cp-pt2-badge" aria-hidden="true">
+                @foreach ([[43, 'w'], [36, 'k'], [28, 'b'], [19, 'r'], [9, 'g']] as [$r, $c])
+                    <circle cx="44" cy="44" r="{{ $r }}" class="cp-pt2-ring cp-pt2-{{ $c }}" />
+                @endforeach
+            </svg>
+            <h2 id="join-h" class="cp-pt2-h2 cp-pt2-close-h pp-t">{{ $page['titles']['join'] }}</h2>
+            <p class="cp-pt2-lede">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
+            <p class="cp-pt2-ctas">
+                <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
+                <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
+            </p>
+            @if ($open)
+                <p class="cp-pt2-quiet">{{ __('pages.site.course_join_note') }}</p>
+            @endif
+            <h3 class="cp-pt2-kick cp-pt2-related-h">{{ $page['titles']['related'] }}</h3>
+            @include('site.courses._related')
+        </div>
+    </section>
 </main>

@@ -22,8 +22,9 @@
 @php($sources = (array) $love['sources'])
 @php($tryUrl = $open ? $courseStart : $links['start'])
 @php($tryLabel = $open ? __('pages.site.course_try') : __('pages.site.course_start'))
-<main class="cp-cl" data-cl>
-    <section class="s-wrap cp-cl-hero" aria-labelledby="page-h">
+<main class="pc cp-cl" data-cl>
+    <section class="s-wrap cp-cl-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="cp-cl-hero-copy">
             <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />
             <p class="cp-cl-pills">
@@ -48,7 +49,7 @@
         </div>
 
         @if ($phrase !== [])
-            <figure class="cp-cl-card">
+            <figure class="cp-cl-card pp-sheet pp-sheet-white">
                 <figcaption class="cp-cl-card-head"><span>{{ str_replace(':name', (string) ($units[0]['lessons'][0] ?? ''), (string) $love['score']['lesson']) }}</span><span>{{ $love['score']['piece'] }}</span></figcaption>
                 <div class="cp-cl-score" role="img" aria-label="{{ $love['score']['label'] }}" data-cl-score data-notes="{{ json_encode($phrase) }}" data-key="{{ \App\Support\Pages\ClassicalCoursePage::KEY }}" data-pickup="{{ \App\Support\Pages\ClassicalCoursePage::PICKUP }}" data-legato="{{ $love['score']['legato'] }}"></div>
                 <ul class="cp-cl-legend" aria-hidden="true">
@@ -71,7 +72,7 @@
         <section class="s-wrap cp-cl-sec cp-cl-try" aria-labelledby="try-h">
             <div>
                 <p class="cp-cl-kick">{{ $try['kick'] }}</p>
-                <h2 id="try-h" class="cp-cl-title">{{ $try['title'] }}</h2>
+                <h2 id="try-h" class="cp-cl-title pp-t">{{ $try['title'] }}</h2>
                 <p class="cp-cl-body">{{ $try['lead'] }}</p>
                 <p class="cp-cl-steps-kick">{{ $try['steps_kick'] }}</p>
                 <ol class="cp-cl-steps">
@@ -112,14 +113,14 @@
             <div class="cp-cl-head">
                 <div>
                     <p class="cp-cl-kick">{{ $love['units_kick'] }}</p>
-                    <h2 id="units-h" class="cp-cl-title">{{ $love['units_title'] }}</h2>
+                    <h2 id="units-h" class="cp-cl-title pp-t">{{ $love['units_title'] }}</h2>
                 </div>
                 <p class="cp-cl-count">{{ __('pages.site.course_size', ['units' => count($units), 'lessons' => $outline['lessons']]) }}</p>
             </div>
             <ol class="cp-cl-units">
                 @foreach ($units as $unit)
                     @php($line = \App\Support\Pages\ClassicalCoursePage::unitLine($page['learn'][$loop->index] ?? null))
-                    <li class="cp-cl-unit s-v{{ $loop->index % 4 + 1 }}">
+                    <li class="cp-cl-unit s-v{{ $loop->index % 4 + 1 }} pp-sheet pp-sheet-white">
                         <svg class="cp-cl-staff" viewBox="0 0 260 46" preserveAspectRatio="none" aria-hidden="true">
                             @foreach ([22, 27, 32, 37, 42] as $y)
                                 <path d="M0 {{ $y }} H260" class="cp-cl-staff-line" />
@@ -149,7 +150,7 @@
 
     <section class="s-wrap cp-cl-sec" aria-labelledby="practice-h">
         <p class="cp-cl-kick">{{ $love['practice_kick'] }}</p>
-        <h2 id="practice-h" class="cp-cl-title">{{ $love['practice_title'] }}</h2>
+        <h2 id="practice-h" class="cp-cl-title pp-t">{{ $love['practice_title'] }}</h2>
         <ul class="cp-cl-rules">
             @foreach ((array) $love['practice'] as [$from, $title, $text, $cites, $unit])
                 <li class="cp-cl-rule s-v{{ $unit }}">
@@ -165,7 +166,7 @@
         <div class="s-wrap cp-cl-hears">
             <div>
                 <p class="cp-cl-kick">{{ __('pages.site.course_hears') }}</p>
-                <h2 id="hears-h" class="cp-cl-title">{{ $love['hears_title'] }}</h2>
+                <h2 id="hears-h" class="cp-cl-title pp-t">{{ $love['hears_title'] }}</h2>
                 @if (isset($page['scoring']))
                     <p class="cp-cl-body"><x-site.say :text="$page['scoring']" /></p>
                 @endif
@@ -192,7 +193,7 @@
     <section class="s-wrap cp-cl-sec cp-cl-concert">
         <div class="cp-cl-programme">
             <p class="cp-cl-kick">{{ __('pages.site.course_songs') }}</p>
-            <h2 id="songs-h" class="cp-cl-programme-h">{{ $love['programme'] }}</h2>
+            <h2 id="songs-h" class="cp-cl-programme-h pp-t">{{ $love['programme'] }}</h2>
             @if ($status !== null)
                 <p class="cp-cl-programme-note">{{ $status }}</p>
             @endif
@@ -220,7 +221,7 @@
 
     <section class="s-wrap cp-cl-sec" aria-labelledby="notes-h">
         <p class="cp-cl-kick">{{ $love['notes_kick'] }}</p>
-        <h2 id="notes-h" class="cp-cl-title">{{ $love['notes_title'] }}</h2>
+        <h2 id="notes-h" class="cp-cl-title pp-t">{{ $love['notes_title'] }}</h2>
         <ol class="cp-cl-notes">
             @foreach ((array) $love['notes'] as [$when, $title, $text, $cites])
                 <li>
@@ -259,13 +260,30 @@
         <section class="s-wrap cp-cl-sec cp-cl-faqsec" aria-labelledby="faq-h">
             <div>
                 <p class="cp-cl-kick">{{ $love['faq_kick'] }}</p>
-                <h2 id="faq-h" class="cp-cl-title">{{ $love['faq_title'] }}</h2>
+                <h2 id="faq-h" class="cp-cl-title pp-t">{{ $love['faq_title'] }}</h2>
             </div>
             @include('site.courses._faq')
         </section>
     @endif
 
-    <section class="s-wrap cp-cl-sec cp-cl-close" aria-labelledby="close-h">
+
+    <section class="s-wrap cp-cl-sources" aria-labelledby="sources-h">
+        <h2 id="sources-h" class="cp-cl-kick">{{ __('pages.site.sources') }}</h2>
+        <ol>
+            @foreach ($sources as [$label, $url])
+                <li id="src-{{ $loop->iteration }}">@if ($url)<a href="{{ $url }}" rel="noopener">{{ $label }}</a>@else{{ $label }}@endif</li>
+            @endforeach
+        </ol>
+    </section>
+    <script type="module" src="/js/public/classical-singing-basics.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="s-wrap cp-cl-sec cp-cl-close s-ink pp-end" aria-labelledby="close-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <svg class="cp-cl-close-staff" viewBox="0 0 260 46" preserveAspectRatio="none" aria-hidden="true">
             @foreach ([22, 27, 32, 37, 42] as $y)
                 <path d="M0 {{ $y }} H260" class="cp-cl-staff-line" />
@@ -274,7 +292,7 @@
             <path d="M252 22 V42" class="cp-cl-staff-bar" /><path d="M257 22 V42" class="cp-cl-staff-end" />
         </svg>
         <p class="cp-cl-dc" lang="it">{{ $love['close_kick'] }}</p>
-        <h2 id="close-h" class="cp-cl-title">{{ $love['close_title'] }}</h2>
+        <h2 id="close-h" class="cp-cl-title pp-t">{{ $love['close_title'] }}</h2>
         <p class="cp-cl-body">{{ $open ? $love['close'] : __('pages.site.course_soon') }}</p>
         <p class="cp-cl-actions">
             <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
@@ -291,14 +309,4 @@
             @endforeach
         </ul>
     </section>
-
-    <section class="s-wrap cp-cl-sources" aria-labelledby="sources-h">
-        <h2 id="sources-h" class="cp-cl-kick">{{ __('pages.site.sources') }}</h2>
-        <ol>
-            @foreach ($sources as [$label, $url])
-                <li id="src-{{ $loop->iteration }}">@if ($url)<a href="{{ $url }}" rel="noopener">{{ $label }}</a>@else{{ $label }}@endif</li>
-            @endforeach
-        </ol>
-    </section>
-    <script type="module" src="/js/public/classical-singing-basics.js"></script>
 </main>

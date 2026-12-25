@@ -119,20 +119,20 @@ final class JewishSongsPageTest extends TestCase
         $html = (string) $this->get('/songs/jewish-songs')->assertOk()->getContent();
 
         $this->assertStringContainsString('<title>Jewish Songs for Hanukkah, Passover and Shabbat</title>', $html);
-        $this->assertStringContainsString('class="s-xhero s-tone s-tone-jewish-songs"', $html);
+        $this->assertStringContainsString('class="pp-top sb-top', $html);
         $this->assertStringContainsString('Hanukkah', $html);
-        $this->assertMatchesRegularExpression('#<p class="s-jcount-d" data-when\s*>23 days</p>#', $html);
+        $this->assertMatchesRegularExpression('#<b data-when\s*>23 days</b>#', $html);
         $this->assertStringContainsString('Sundown, Friday 4 December', $html);
         // Hanukkah's songs as rows to learn in time, each to its page (Hillel's redesign of the card).
         $this->assertStringContainsString('Learn in time for the first candle', $html);
-        $this->assertMatchesRegularExpression('#<ul class="s-jcount-songs">\s*<li><a href="/songs/maoz-tzur"><b translate="no">Maoz Tzur</b>#', $html);
+        $this->assertMatchesRegularExpression('#<ul>\s*<li><a href="/songs/maoz-tzur"><b translate="no">Maoz Tzur</b>#', $html);
         // Under the songs, never one of them, a line to our Hanukkah guide before Hanukkah; the intro ends with a For choirs lead-in.
-        $this->assertMatchesRegularExpression('#</ul>\s*<p class="s-jcount-learn" data-guide>Singing them with a choir\? <a href="/guides/hanukkah-songs-for-choir" class="s-lk">Read our guide</a></p>\s*</aside>#', $html);
+        $this->assertMatchesRegularExpression('#</ul>\s*<p class="fc-guide" data-guide>Singing them with a choir\? <a href="/guides/hanukkah-songs-for-choir" class="pp-lk">Read our guide</a></p>#', $html);
         $this->assertDoesNotMatchRegularExpression('#<li><a href="/guides/#', $html);
         $this->assertStringContainsString('href="/for/choir-directors?ref=for-choirs-collection"', $html);
         // The intro is its own section after the songs, not in the hero.
-        $this->assertMatchesRegularExpression('#id="songbook".*<section class="s-wrap s-sec2 s-xfrom" aria-labelledby="from-h">.*Union Hymnal#s', $html);
-        preg_match_all('#class="s-xplace">([^<]+)<#', $html, $tags);
+        $this->assertMatchesRegularExpression('#id="songbook".*<section class="s-wrap sb-from" aria-labelledby="from-h">.*Union Hymnal#s', $html);
+        preg_match_all('#class="sb-place">([^<]+)<#', $html, $tags);
         $this->assertNotEmpty($tags[1]);
         $this->assertSame('Hanukkah', $tags[1][0], 'the coming festival\'s songs first');
 
@@ -140,9 +140,9 @@ final class JewishSongsPageTest extends TestCase
         $this->travelTo('2026-12-08 12:00:00');
         $on = (string) $this->get('/songs/jewish-songs')->assertOk()->getContent();
         // And its songs are to sing now, not to learn in time; the script has both lines for the visitor's own day.
-        $this->assertMatchesRegularExpression('#<p class="s-jcount-learn" data-learn data-t-learn="Learn in time for the first candle" data-t-learn-on="Sing them this week">Sing them this week</p>#', $on);
+        $this->assertMatchesRegularExpression('#<p class="fc-learn pp-eb" data-learn data-t-learn="Learn in time for the first candle" data-t-learn-on="Sing them this week">Sing them this week</p>#', $on);
         $this->assertStringNotContainsString('data-guide', $on);
-        $this->assertStringNotContainsString('href="/guides/hanukkah-songs-for-choir" class="s-lk"', $on);
+        $this->assertStringNotContainsString('href="/guides/hanukkah-songs-for-choir" class="pp-lk"', $on);
     }
 
     public function test_its_search_title_leads_with_hanukkah_from_three_weeks_before_to_its_last_day(): void

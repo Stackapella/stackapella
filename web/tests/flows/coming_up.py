@@ -29,11 +29,11 @@ LOOK = """JSON.stringify((() => {
   return {
     box: !!box && !box.hidden, cards: shown.length, key: card?.dataset.key ?? null,
     kick: text(card?.querySelector('[data-kick]')), when: text(card?.querySelector('[data-when]')), until: text(card?.querySelector('[data-until]')),
-    songs: card ? card.querySelectorAll('.s-jcount-songs a').length : 0, link: card?.querySelector('.s-jcount-all')?.getAttribute('href') ?? null,
+    songs: card ? card.querySelectorAll('.fc-songs li a').length : 0, link: card?.querySelector('.fc-all a')?.getAttribute('href') ?? null,
     also: also ? also.textContent.replace(/\\s+/g, ' ').trim() : null,
     learn: text(card?.querySelector('[data-learn]')), guide: !!card?.querySelector('[data-guide]') && !!text(card.querySelector('[data-guide]')),
-    panels: [...document.querySelectorAll('.s-sh-grid > [data-band]')].map((p) => p.dataset.band),
-    orders: [...document.querySelectorAll('.s-sh-grid > [data-band]')].map((p) => Number(p.dataset.order)),
+    panels: [...document.querySelectorAll('.sh-grid > [data-band]')].map((p) => p.dataset.band),
+    orders: [...document.querySelectorAll('.sh-grid > [data-band]')].map((p) => Number(p.dataset.order)),
   };
 })())"""
 
@@ -42,7 +42,7 @@ def songs_on(f, when):
     y, m, d, h = when
     script = f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_NOW.format(year=y, month=m - 1, day=d, hour=h, minute=0)})["identifier"]
     try:
-        f.go("/songs", "document.querySelector('.s-sh-grid')")
+        f.go("/songs", "document.querySelector('.sh-grid')")
         f.wait("document.readyState === 'complete' && document.fonts.status === 'loaded'", what="the page and its scripts")
         assert f.js("new Date().getDate()") == d, "the device's date wasn't set"
         return json.loads(f.js(LOOK))
@@ -105,7 +105,7 @@ def check(f, today, cards, label):
 
 
 def journey(f):
-    f.go("/songs", "document.querySelector('.s-sh-grid')")
+    f.go("/songs", "document.querySelector('.sh-grid')")
     cards = json.loads(f.js(CARDS))
     days = []
     for c in cards:

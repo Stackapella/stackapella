@@ -4,6 +4,8 @@
      previous and next pages. On a phone the contents fold. --}}
 @extends('public.layout', ['title' => \App\Support\Site\SitePages::title($meta['title'])])
 
+{{-- Painted (Hillel, 2026-12-24; css/paper-help.css): a strip of sky over a page to read, its sections ruled with dashes, its pictures on white paper. --}}
+@section('paper', 'paper-help')
 {{-- Calm: people read here (the arcade-versus-calm rule). --}}
 @section('calm', true)
 
@@ -13,10 +15,12 @@
 
 @section('content')
     @include('pages._header')
-    <main class="s-wrap s-guide sr-doc">
+    <main class="pp-top pp-read">
+        <x-site.sky hour="strip" />
+        <div class="s-wrap s-guide sr-doc">
         <header class="s-guide-head">
             <x-site.crumbs :trail="[[__('pages.help.eyebrow'), '/help'], [$title]]" :ld="true" />
-            <h1 id="page-h">{{ $title }}</h1>
+            <h1 id="page-h">{{ \App\Support\Site\Title::red($title, \App\Support\Site\Title::tail($title)) }}</h1>
             <p class="s-lead">{{ $meta['description'] }}</p>
         </header>
 
@@ -73,7 +77,7 @@
                         @endif
                     @endforeach
                     @if ($tall->isNotEmpty())
-                        </div><div class="s-stepshot-pic">
+                        </div><div class="s-stepshot-pic pp-sheet pp-sheet-white">
                             @foreach ($tall as $block)
                                 @include('pages.help._shot', ['shot' => $block['shot'], 'alt' => $block['alt']])
                             @endforeach
@@ -87,7 +91,7 @@
             </div>
 
             <div class="sr-doc-end">
-                <section class="sr-stuck" aria-labelledby="stuck-h">
+                <section class="sr-stuck pp-sheet" aria-labelledby="stuck-h">
                     <h2 id="stuck-h">{{ __('pages.help.stuck') }}</h2>
                     <p>{{ __('pages.help.stuck_line') }}</p>
                     <p class="sr-stuck-btns"><a href="{{ $contactUrl }}" class="sr-stuck-btn">{{ __('pages.help.contact_link') }}</a>@php([$before, $after] = explode(':email', __('pages.help.contact_email'), 2) + [1 => ''])<span>{{ $before }}<a href="mailto:{{ config('site.contact_email') }}">{{ config('site.contact_email') }}</a>{{ $after }}</span></p>
@@ -96,14 +100,15 @@
                 @if ($pager['prev'] || $pager['next'])
                     <nav class="s-pager" aria-label="{{ __('pages.help.pager') }}">
                         @if ($pager['prev'])
-                            <a href="/help/{{ $pager['prev']['slug'] }}" class="s-card s-pager-prev" rel="prev"><span>{{ __('pages.help.prev') }}</span><b><span class="sr-arrow" aria-hidden="true">&larr;</span> {{ $pager['prev']['title'] }}</b></a>
+                            <a href="/help/{{ $pager['prev']['slug'] }}" class="s-card s-pager-prev pp-sheet pp-sheet-white" rel="prev"><span>{{ __('pages.help.prev') }}</span><b><span class="sr-arrow" aria-hidden="true">&larr;</span> {{ $pager['prev']['title'] }}</b></a>
                         @endif
                         @if ($pager['next'])
-                            <a href="/help/{{ $pager['next']['slug'] }}" class="s-card s-pager-next" rel="next"><span>{{ __('pages.help.next') }}</span><b>{{ $pager['next']['title'] }} <span class="sr-arrow" aria-hidden="true">&rarr;</span></b></a>
+                            <a href="/help/{{ $pager['next']['slug'] }}" class="s-card s-pager-next pp-sheet pp-sheet-white" rel="next"><span>{{ __('pages.help.next') }}</span><b>{{ $pager['next']['title'] }} <span class="sr-arrow" aria-hidden="true">&rarr;</span></b></a>
                         @endif
                     </nav>
                 @endif
             </div>
+        </div>
         </div>
     </main>
     @include('pages._footer')

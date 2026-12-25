@@ -3,8 +3,8 @@
      lesson's name over its title (lang/en/lessons.php); nothing when none of its lessons has a page. --}}
 @php($acrossLessons = \App\Support\Pages\Lessons::across($path))
 @if ($acrossLessons !== [])
-    {{-- Inside a guide's own column (`nested`) it takes that column's width; elsewhere a band of its own. --}}
-    <nav class="{{ ($nested ?? false) ? 'mt-10' : 's-wrap s-sec2' }}" aria-labelledby="across-h" data-lessons-across>
+    {{-- Inside a guide's own column (`nested`) it takes that column's width; elsewhere a band of its own; `sheet` puts it on paper. --}}
+    <nav class="{{ ($nested ?? false) ? 'mt-10' : 's-wrap s-sec2' }}{{ ($sheet ?? false) ? ' pp-sheet' : '' }}" aria-labelledby="across-h" data-lessons-across>
         <h2 id="across-h" class="s-kick">{{ __('site.lessons.across') }}</h2>
         {{-- `stacked`: one card a row, each with an arrow, for a page's narrower column (Hillel's width design, 2026-11-11). --}}
         <ul @class(['mt-4', 's-cards s-tool-cards' => ! ($stacked ?? false), 's-across-stack s-tool-cards' => $stacked ?? false])>

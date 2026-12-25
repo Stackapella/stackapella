@@ -674,7 +674,7 @@ body { margin: 0; background: var(--ground); }
 .lnf-slab b { display: block; margin-top: 10px; font-size: clamp(19px, 1.7vw, 24px); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; } .lnf-slab > span { display: block; margin-top: 6px; color: var(--mute); font-size: 16px; line-height: 1.4; }
 .lnf-slab i { position: absolute; inset-inline-end: 26px; top: 26px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 /* Lesson 1, previewed (the free section): its last step as the app shows it, in the app's own words, still, without the
-   mic; the held note is a glass note, the found note in the first part's colour; Start lesson one beside it. */
+   mic; the held note is a glass note, the found note in the first part's colour; the first lesson's button beside it. */
 .lnf-lessonrow { display: grid; gap: 22px; justify-items: center; }
 .lnf-lesson { width: min(100%, 400px); margin: 0; padding: 18px 22px 16px; border-radius: 28px; }
 .lnf-ls-card { display: grid; justify-items: center; gap: 4px; text-align: center; }

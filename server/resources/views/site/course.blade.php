@@ -18,6 +18,9 @@
 @php($outline = \App\Support\Site\SitePages::courseOutline($page['slug']))
 
 @section('course', $page['slug'])
+{{-- The course drawn as a painted page (Hillel, 2026-12-24) has its own sheet; the other designed ones share one, each with its own demo
+     (css/paper-courses.css); a course with no page of its own has the shared pieces. --}}
+@section('paper', match (true) { $page['slug'] === 'vibrato' => 'paper-course', view()->exists('site.courses.'.$page['slug']) => 'paper-courses', default => 'paper' })
 
 @section('content')
     <x-site.header :app-url="$links['app']" />
@@ -173,12 +176,13 @@
         </section>
     </main>
     @endif
-    {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
-    @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('course', ($page['slug'] ?? '') === 'perfect-your-pitch' ? 'pitch' : null)])
+    {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch); a designed page that ends in the night has it,
+         and the line for a correction, above that (site/courses/_before-close). --}}
+    @includeUnless($__env->hasSection('close-inline'), 'site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('course', ($page['slug'] ?? '') === 'perfect-your-pitch' ? 'pitch' : null)])
     {{-- Every lesson's own page (docs/seo-lesson-pages-plan.md), under either look; a designed page that links every lesson
          itself says so with @section('lesson-pages-inline', '1') and the list isn't repeated (the course redesigns, 2026-11-18). --}}
     @unless ($__env->hasSection('lesson-pages-inline'))
         @include('site.courses._lesson-pages', ['course' => $page['slug']])
     @endunless
-    <x-site.footer />
+    <x-site.footer :correct="! $__env->hasSection('close-inline')" />
 @endsection

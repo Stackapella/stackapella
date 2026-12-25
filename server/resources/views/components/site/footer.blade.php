@@ -1,4 +1,4 @@
-@props(['festive' => false])
+@props(['festive' => false, 'quiet' => true, 'correct' => true])
 {{-- The public site's foot: the mark and its line with our social links, the pages in four labelled
      columns (two on a phone), and the company at the bottom, with the licence's credit once it's
      open source or self-hosted (off the nexus, only the pages that are there). Links are plain words, underlined only
@@ -22,10 +22,15 @@
      neither are their links: Help (without What's new) and Legal stay. --}}
 @php($groups = config('app.is_nexus', true) ? $groups : [...array_diff_key($groups, array_flip(['learn', 'reference', 'product', 'company'])), 'help' => array_diff_key($groups['help'], ['whats_new' => true])])
 {{-- Suggest a correction, at the end of a song, part, course, lesson or tool page: the page's controller shares
-     `correction` (its type and title, App\Support\Site\Correction::share). --}}
+     `correction` (its type and title, App\Support\Site\Correction::share); `correct` false on a page that has it already, above its last band. --}}
 @php($correction = \App\Support\Site\Correction::here())
-@if ($correction !== null)
+@if ($correct && $correction !== null)
     <div class="s-wrap s-fix-wrap"><x-site.correction :type="$correction['type']" :title="$correction['title']" /></div>
+@endif
+{{-- The valley's shore at night over the foot of a page that ends without words; css/paper-kit.css leaves it out under a page's own night
+     ending, and a page with a frame of its own (the home) says `quiet` false. --}}
+@if ($quiet)
+    <div class="pp-quiet" aria-hidden="true"><x-site.shore /><i class="pp-tear pp-tear-up"></i><i class="pp-tear pp-tear-dark"></i></div>
 @endif
 <footer class="s-wrap s-footer">
     <div class="s-foot-grid">

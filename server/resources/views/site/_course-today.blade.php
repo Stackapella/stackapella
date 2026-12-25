@@ -1,5 +1,6 @@
 {{-- What works today, for a course still coming: the beginner course, beside the real course map. --}}
-<section class="s-ink" aria-labelledby="today-h">
+<section class="s-ink pp-night pc-night" aria-labelledby="today-h">
+    @include('site.courses._night')
     <div class="s-wrap s-split">
         <div>
             <p class="s-kick">{{ __('pages.site.course_today_kick') }}</p>

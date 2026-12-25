@@ -6,6 +6,8 @@
      Game mode keeps its arcade dress over the same markup. --}}
 @extends('public.layout')
 
+@section('paper', 'paper-for')
+
 @section('head')
     @include('pages._head')
 @endsection
@@ -20,7 +22,9 @@
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main class="s-aud">
-        <section class="s-wrap s-aud-head" aria-labelledby="page-h">
+        <section class="s-aud-hero pp-top" aria-labelledby="page-h">
+            <x-site.sky />
+            <div class="s-wrap s-aud-head">
             <div>
                 <x-site.crumbs :trail="[[__('pages.site.who_crumb'), '/for'], [$page['name']]]" :ld="true" />
                 {{-- The page names its people (Hillel, 2026-11-24), over the promise in two tones as the design draws it. --}}
@@ -36,7 +40,8 @@
             </div>
             {{-- A real screen of the app that shows the promise. --}}
             @php($shot = \App\Support\Site\PathPages::shot($page['slug']))
-            <div class="s-aud-shot"><x-site.appshot :id="$shot['id']" :alt="$shot['alt']" /></div>
+            <div class="s-aud-shot pp-sheet pp-sheet-white"><x-site.appshot :id="$shot['id']" :alt="$shot['alt']" /></div>
+            </div>
         </section>
 
         {{-- The steps at a glance, each to its section. --}}
@@ -84,7 +89,7 @@
                     {{-- Songs: learners' easiest first, singers' harder first, each to its page. --}}
                     @if (in_array($key, ['hear', 'pick'], true) && $content['songs'] !== [])
                         <div class="s-headrow"><h3 class="s-kick">{{ $labels['songs'] ?? __('pages.songs.all_songs') }}</h3><a href="/songs" class="s-arrow">{{ __('pages.songs.all_songs') }} <x-site.icon name="arrow" size="16" /></a></div>
-                        <ul class="s-aud-songs">
+                        <ul class="s-aud-songs pp-sheet pp-sheet-white">
                             @foreach ($content['songs'] as $song)
                                 <li><a href="{{ $song['url'] }}"><span class="s-aud-disc" aria-hidden="true"><x-site.icon name="play" size="14" /></span><b>{{ $song['name'] }}</b><small class="s-aud-level s-aud-{{ $song['level'] ?? 'beginner' }}">{{ $song['summary'] }}</small></a></li>
                             @endforeach
@@ -97,7 +102,7 @@
                     {{-- The way to sing it: the course or the studio first, dark, then the courses that fit. --}}
                     @if (in_array($key, ['sing', 'record'], true))
                         <div class="s-headrow"><h3 class="s-kick">{{ $labels['courses'] }}</h3><a href="/courses" class="s-arrow">{{ __('pages.site.all_courses') }} <x-site.icon name="arrow" size="16" /></a></div>
-                        <ul class="s-aud-courses">
+                        <ul class="s-aud-courses pp-sheet pp-sheet-white">
                             @foreach ($content['features'] as $card)
                                 <li class="s-aud-first"><a href="{{ $card['url'] }}"><small>{{ __('pages.landing.start_here') }}</small><b>{{ $card['name'] }}</b><span>{{ $card['summary'] }}</span><i aria-hidden="true"><x-site.icon name="arrow" size="18" /></i></a></li>
                             @endforeach
@@ -108,7 +113,7 @@
                     @endif
                     @if (in_array($key, ['sing', 'mix'], true) && $content['tools'] !== [])
                         <div class="s-headrow"><h3 class="s-kick">{{ $labels['tools'] ?? __('site.tools.index.eyebrow') }}</h3><a href="{{ $content['toolsMore'][0] }}" class="s-arrow">{{ $content['toolsMore'][1] }} <x-site.icon name="arrow" size="16" /></a></div>
-                        <ul class="s-aud-tools">
+                        <ul class="s-aud-tools pp-sheet">
                             @foreach ($content['tools'] as $tool)
                                 <li><a href="{{ $tool['url'] }}"><b>{{ $tool['name'] }}</b><span>{{ $tool['summary'] }}</span></a></li>
                             @endforeach
@@ -189,14 +194,10 @@
         {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}
         @include('site._fly-pitch', ['card' => \App\Support\Site\FlyPitch::card('for', $learners ? null : 'songs')])
 
-        @php([$ePlain, $eAccent] = \App\Support\Site\PathPages::split((string) $page['end']['title']))
-        <section class="s-wrap s-aud-end" aria-labelledby="end-h">
-            {{-- The four bars as the logo has them: one left edge (design rules). --}}
-            <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
-            <h2 id="end-h">{{ $ePlain }} <em>{{ $eAccent }}</em></h2>
-            <p class="s-final-btns"><a href="{{ $first }}" class="btn-primary btn-lg"@if ($learners) data-funnel-start @endif>{{ $page['start'] }} <x-site.icon name="arrow" size="18" /></a></p>
+        <x-site.night :title="$page['end']['title']" class="s-aud-end">
+            <a href="{{ $first }}" class="btn-primary btn-lg"@if ($learners) data-funnel-start @endif>{{ $page['start'] }} <x-site.icon name="arrow" size="18" /></a>
             <p>{{ $page['end']['body'] }}</p>
-        </section>
+        </x-site.night>
     </main>
     <x-site.footer />
 @endsection

@@ -52,7 +52,7 @@ if (box) {
         const t = { one: card.dataset.tOne, other: card.dataset.tOther, tonight: card.dataset.tTonight, today: card.dataset.tToday };
         card.hidden = i !== order[0];
         card.querySelector('[data-kick]').textContent = s.on ? card.dataset.tKickOn : card.dataset.tKick;
-        const soon = card.querySelector('[data-when]');
+        const soon = card.querySelector('b[data-when]');
         soon.textContent = when(festivals[i], s, t);
         soon.hidden = s.on;
         card.querySelector('[data-start]').hidden = s.on;
@@ -69,11 +69,13 @@ if (box) {
             also.querySelector('[data-when]').textContent = s.on ? card.querySelector('[data-until]').textContent : when(festivals[i], s, t);
         }
     });
+    // The line about the next one is written once, and stands on the card shown.
+    if (order.length) cards[order[0]].querySelector('[data-festival-top]')?.append(...box.querySelectorAll('[data-alsos]'));
     box.hidden = order.length === 0;
     box.dataset.pick = order.length ? cards[order[0]].dataset.key : '';
 
     // That festival's collection panel first, the rest in their usual order.
-    const grid = document.querySelector('.s-sh-grid');
+    const grid = document.querySelector('[data-bands]');
     const first = order.length ? cards[order[0]].dataset.band : null;
     if (grid) {
         const panels = [...grid.querySelectorAll(':scope > [data-band]')];

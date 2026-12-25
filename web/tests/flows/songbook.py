@@ -43,14 +43,14 @@ def journey(f):
     assert f.js("document.querySelector('[data-index-search]').value") == "grace", "the list's search took the hero's words"
     assert f.js(SHOWN) >= 1 and f.js(f"{SHOWN} < {total}"), "the list narrowed"
 
-    # The song to try, on staves (Hillel, 2026-11-18): the song page's score card, engraved from the notes in the page,
-    # one system at a time at every width; each staff's letter plays its part alone (tap-to-solo).
-    f.wait("document.querySelector('#try-mixer [data-score-view]')?.hasAttribute('data-engraved')", what="the song to try's score")
-    shown = f.js("[...document.querySelectorAll('#try-mixer [data-score-systems] svg')].filter((s) => !s.hasAttribute('hidden')).length")
-    assert shown == 1, f"the song to try shows one system at a time ({shown})"
+    # The song to try, in lanes (Hillel's drawings, 2026-12-24): the song page's card, from the notes in the page, one page of
+    # bars at a time in every lane; each lane's name plays its part alone (tap-to-solo).
+    f.wait("document.querySelector('#try-mixer [data-score-view]')?.hasAttribute('data-drawn')", what="the song to try's lanes")
+    shown = f.js("[...document.querySelectorAll('#try-mixer [data-staff]')].map((s) => [...s.querySelectorAll('[data-system]')].filter((p) => !p.hidden).length).join()")
+    assert set(shown.split(",")) == {"1"}, f"the song to try shows one page of bars at a time ({shown})"
     assert not f.js("!!document.querySelector('#try-mixer .s-channels')"), "no rows of bars"
     rows = f.js("document.querySelectorAll('#try-mixer [data-hear-alone]').length")
-    assert rows >= 2, f"the song to try has a letter per part ({rows})"
+    assert rows >= 2, f"the song to try has a name per part ({rows})"
     f.run("document.querySelector('#try-mixer [data-hear-alone]').click()")
     assert f.js("document.querySelector('#try-mixer [data-hear-alone]').getAttribute('aria-pressed')") == "true", "a part heard alone"
     f.shot("songbook")

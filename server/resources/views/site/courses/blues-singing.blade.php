@@ -29,8 +29,9 @@
 @php($demo = $love['demo'])
 @php($roll = $blues::demo())
 @php($firstSteps = $blues::firstLesson())
-<main class="cp cp-bl">
-    <section class="cp-hero cp-bl-hero" aria-labelledby="page-h">
+<main class="pc cp cp-bl">
+    <section class="cp-hero cp-bl-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-hero-grid cp-bl-hero-grid">
             <div class="cp-hero-copy">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
@@ -54,7 +55,7 @@
             </div>
             <figure class="cp-bl-cover">
                 <div class="cp-bl-sheet" role="img" aria-label="{{ $love['cover']['alt'] }}">
-                    <div class="cp-bl-sheet-in" aria-hidden="true">
+                    <div class="cp-bl-sheet-in pp-night" aria-hidden="true">
                         <p class="cp-bl-sheet-top"><span>{{ $love['cover']['place'] }}</span><span>1924</span></p>
                         <p class="cp-bl-sheet-title" translate="no">@foreach ($cover['lines'] as $word)<span>{{ $word }}</span>@endforeach<em>{{ $cover['last'] }}</em></p>
                         <ol class="cp-bl-sheet-lines">
@@ -71,14 +72,14 @@
     </section>
 
     <section class="s-wrap cp-dk-demosec cp-bl-demosec" aria-labelledby="demo-h">
-        <div class="cp-dk-demo cp-bl-demo" data-bl-demo data-version="printed"
+        <div class="cp-dk-demo cp-bl-demo pp-night" data-bl-demo data-version="printed"
             data-line="{{ json_encode($roll['line']) }}" data-words="{{ json_encode(array_column($roll['notes'], 'word')) }}"
             data-blue="{{ $blues::BLUE }}" data-bright="{{ $blues::BRIGHT }}" data-beats="{{ $blues::BEATS }}" data-turn="{{ $blues::TURN }}"
             data-printed="{{ $demo['printed'] }}" data-plain="{{ $demo['plain'] }}" data-after="{{ $demo['after'] }}">
             <p class="cp-dk-demo-bar"><span class="cp-dk-live"><span class="cp-dk-rec" aria-hidden="true"></span>{{ $demo['kick'] }}</span><span>{{ $demo['lesson'] }}</span></p>
             <div class="cp-dk-demo-in">
                 <div>
-                    <h2 id="demo-h" class="cp-dk-demo-h">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-dk-demo-h pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-dk-demo-lead">{{ $demo['lead'] }}</p>
                     <p class="cp-dk-btns">
                         <button type="button" class="cp-dk-play" data-bl-play="printed" data-play="{{ $demo['play_printed'] }}" data-stop="{{ $demo['stop'] }}" aria-pressed="false"><span class="cp-dk-play-icon" aria-hidden="true"></span><span data-label>{{ $demo['play_printed'] }}</span></button>
@@ -125,7 +126,7 @@
             <div class="cp-bl-form-head">
                 <div>
                     <p class="cp-bl-kick">{{ __('pages.site.course_learn') }}</p>
-                    <h2 id="learn-h" class="cp-bl-h2">{{ $love['learn_title'][0] }} <em>{{ $love['learn_title'][1] }}</em></h2>
+                    <h2 id="learn-h" class="cp-bl-h2 pp-t">{{ $love['learn_title'][0] }} <em>{{ $love['learn_title'][1] }}</em></h2>
                 </div>
                 <p class="cp-bl-aside">{{ $love['learn_note'] }}</p>
             </div>
@@ -164,7 +165,7 @@
 
     <section class="s-wrap cp-bl-works" aria-labelledby="works-h">
         <p class="cp-bl-kick">{{ $love['works']['kick'] }}</p>
-        <h2 id="works-h" class="cp-bl-h2">{{ $love['works']['title'][0] }} <em>{{ $love['works']['title'][1] }}</em></h2>
+        <h2 id="works-h" class="cp-bl-h2 pp-t">{{ $love['works']['title'][0] }} <em>{{ $love['works']['title'][1] }}</em></h2>
         <ol class="cp-bl-cards">
             @foreach ((array) $love['works']['cards'] as [$title, $text, $cites])
                 <li @class(['cp-bl-card', 'cp-bl-card-blue' => $loop->index === 1])>
@@ -199,7 +200,7 @@
             <div class="cp-bl-form-head">
                 <div>
                     <p class="cp-bl-kick">{{ $love['archive']['kick'] }}</p>
-                    <h2 id="archive-h" class="cp-bl-h2">{{ $love['archive']['title'][0] }} <em>{{ $love['archive']['title'][1] }}</em></h2>
+                    <h2 id="archive-h" class="cp-bl-h2 pp-t">{{ $love['archive']['title'][0] }} <em>{{ $love['archive']['title'][1] }}</em></h2>
                 </div>
                 <p class="cp-bl-aside">{{ $love['archive']['lead'] }}</p>
             </div>
@@ -223,7 +224,7 @@
             </div>
             <ol class="cp-bl-units">
                 @foreach ($outline['units'] as $unit)
-                    <li @class(['cp-bl-unit', 'cp-bl-unit-blue' => $loop->index === 1])>
+                    <li @class(['cp-bl-unit pp-sheet pp-sheet-white', 'cp-bl-unit-blue' => $loop->index === 1])>
                         <p class="cp-bl-unit-top"><span class="cp-bl-unit-num" aria-hidden="true">{{ $loop->iteration }}</span>@isset($love['unit_songs'][$loop->index])<span class="cp-bl-unit-song" translate="no">{{ $love['unit_songs'][$loop->index] }}</span>@endisset</p>
                         <h3><span class="sr-only"><x-site.skin :game="__('pages.site.course_stage', ['n' => $loop->iteration])" :serious="__('pages.site.course_unit', ['n' => $loop->iteration])" />: </span>{{ $unit['title'] }}</h3>
                         <ol class="cp-bl-lessons">
@@ -242,7 +243,7 @@
             <div class="cp-bl-form-head">
                 <div>
                     <p class="cp-bl-kick">{{ $love['first']['kick'] }}</p>
-                    <h2 id="first-h" class="cp-bl-h2">{{ $love['first']['title'][0] }} <em>{{ $love['first']['title'][1] }}</em></h2>
+                    <h2 id="first-h" class="cp-bl-h2 pp-t">{{ $love['first']['title'][0] }} <em>{{ $love['first']['title'][1] }}</em></h2>
                 </div>
                 <p class="cp-bl-aside">{{ $love['first']['lead'] }}</p>
             </div>
@@ -348,14 +349,33 @@
     <section class="s-wrap cp-bl-faq" aria-labelledby="faq-h">
         <div>
             <p class="cp-bl-kick">{{ $love['questions']['kick'] }}</p>
-            <h2 id="faq-h" class="cp-bl-h2">{{ $love['questions']['title'][0] }} <em>{{ $love['questions']['title'][1] }}</em></h2>
+            <h2 id="faq-h" class="cp-bl-h2 pp-t">{{ $love['questions']['title'][0] }} <em>{{ $love['questions']['title'][1] }}</em></h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="s-wrap cp-bl-close" aria-labelledby="join-h">
+
+    <section class="s-wrap cp-bl-sources" aria-labelledby="notes-h">
+        <details data-bl-sources>
+            <summary><h2 id="notes-h" class="cp-bl-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/blues-singing.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="s-wrap cp-bl-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <p class="cp-bl-kick">{{ $love['close']['kick'] }}</p>
-        <h2 id="join-h" class="cp-bl-h2">{{ $love['close']['title'][0] }} <em>{{ $love['close']['title'][1] }}</em></h2>
+        <h2 id="join-h" class="cp-bl-h2 pp-t">{{ $love['close']['title'][0] }} <em>{{ $love['close']['title'][1] }}</em></h2>
         <p class="cp-bl-close-p">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
         <p class="cp-join-btns">
             <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
@@ -372,16 +392,4 @@
             @endforeach
         </ul>
     </section>
-
-    <section class="s-wrap cp-bl-sources" aria-labelledby="notes-h">
-        <details data-bl-sources>
-            <summary><h2 id="notes-h" class="cp-bl-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/blues-singing.js"></script>
 </main>

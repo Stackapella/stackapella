@@ -10,10 +10,10 @@
 // blocked, Sing it stopped, and the reason was a line under the lane, off the screen): the others play at once, and a
 // mic that can't be had says so in a chip on the lane itself, where the eye is; once it's allowed (or plugged in) the
 // player listens again by itself, mid-song.
-// A small toggle at the lane's corner shows the part as moving notes or as sheet music (part-sheet.js: your part, the
-// tune cued above it, lit as it sounds). Sheet music first (Hillel, 2026-11-18: "make the sheet music the default
-// choice, if someone toggles game mode then auto switch the song to notes"): game mode turned on shows the notes, now
-// or as the page opens; a view picked by hand is kept for that skin on this device.
+// A small toggle under it shows the part in lanes (part-lanes.js: the tune faint over your part, a few bars at a time) or as
+// sheet music (part-sheet.js: your part, the tune cued above it, lit as it sounds). Lanes first, the printed score one tap
+// away (Hillel's drawings, 2026-12-24); a view picked by hand is kept on this device. In lanes, Sing it shows the app's own
+// moving lane, where your voice is drawn.
 // The part sings with its real singer's voice where it has one, and a small toggle swaps it for the synth.
 // "Open in the app" takes the song and the part there (startUrl: /?song=<slug>&part=<key>). The words come
 // from the page, in its language. A Plus song (the API refuses it signed out) never mounts a player: the
@@ -21,15 +21,15 @@
 // Tested in tests/flows/part_player.py.
 
 import { mount as mountLane } from '../embed/lane.js';
+import { mountPartLanes } from './part-lanes.js';
 import { playState } from './play-state.js';
 import { segmented } from './tool-layout.js';
 import { whenHuman } from '../automated.js';
 
 // The view picked by hand ('lane' or 'sheet'): this device's choice, a convenience (nothing breaks without it). The key's ending is
-// from when there were two looks, so a view picked before 2026-12-24 still counts.
+// from when there were two looks, so a view picked before 2026-12-24 still counts, in the other look too when that's the only one.
 const VIEW_KEY = 'stk-part-view:serious';
-const LANE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="5" width="8" height="4" rx="2"/><rect x="13" y="10" width="8" height="4" rx="2"/><rect x="6" y="15" width="9" height="4" rx="2"/></svg>';
-const SHEET_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6h20M2 9.5h20M2 13h20M2 16.5h20M2 20h20" opacity=".55"/><ellipse cx="9" cy="16.5" rx="2.6" ry="1.9" fill="currentColor" stroke="none" transform="rotate(-20 9 16.5)"/><path d="M11.4 15.8V4.5" stroke-width="1.8"/></svg>';
+const OLD_VIEW_KEY = 'stk-part-view:game';
 const attr = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /** Seconds of singing heard before "Is this part for me?" answers (docs/next-features-2026-11-29.md, feature 2). */
@@ -85,22 +85,26 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
     // goes in the order it's seen (Play and the time at the left, the modes at the right, the real voice's choice beside
     // them; under 640 px the modes take a line of their own), then the lane the panel's width, taller on a wide screen.
     el.innerHTML = `
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-3" data-part-head>
-            <button type="button" class="btn-primary min-h-14 min-w-0 gap-3 rounded-full px-8 text-[1.0625rem]" data-ui="part-play"><span class="h-4 w-3.5 shrink-0 bg-current [clip-path:polygon(0_0,100%_50%,0_100%)]" aria-hidden="true" data-play-icon></span><span data-play-label></span></button>
-            <span class="font-mono text-sm tabular-nums text-muted" data-ui="part-time">0:00</span>
-            <span class="hidden text-sm tabular-nums text-cream" data-ui="part-score"></span>
-            <div class="w-full sm:ml-auto sm:w-auto" data-ui="part-modes"></div>
-            <div class="hidden w-full sm:w-auto" data-ui="part-voice"></div>
+        <div class="pl-head" data-part-head>
+            <button type="button" class="btn-primary pl-play" data-ui="part-play"><span aria-hidden="true" data-play-icon></span><span data-play-label></span></button>
+            <span class="pl-time" data-ui="part-time">0:00</span>
+            <span class="hidden pl-score" data-ui="part-score"></span>
+            <div class="pl-modes" data-ui="part-modes"></div>
+            <div class="hidden pl-voice" data-ui="part-voice"></div>
         </div>
-        <div class="relative mt-4 h-56 overflow-hidden rounded-3xl bg-raised sm:h-72 lg:h-96 data-[view=sheet]:h-[28rem] sm:data-[view=sheet]:h-96" data-ui="part-lane">
-            <div class="s-score-paper absolute inset-x-0 top-0 bottom-16 z-[5] overflow-y-auto px-3 py-4 sm:px-6" translate="no" data-ui="part-sheet" hidden></div>
+        <div class="pl-box" data-ui="part-lane">
+            <div class="s-score-paper pl-sheet" translate="no" data-ui="part-sheet" hidden></div>
+            <div class="pl-lanes" translate="no" data-ui="part-lanes" hidden></div>
             <p class="absolute inset-x-3 top-3 z-10 mx-auto w-fit max-w-full rounded-2xl bg-panel/95 px-4 py-2 text-center text-sm font-semibold text-warn shadow-lg" role="alert" data-ui="part-mic" hidden></p>
-            <div class="absolute right-3 bottom-3 z-10 flex gap-1 rounded-full bg-panel p-1 shadow-lg" role="group" aria-label="${attr(words.view)}" data-ui="part-view">
-                <button type="button" class="seg-option min-h-11 w-11 rounded-full px-0" data-view="lane" aria-pressed="true" aria-label="${attr(words.viewLane)}" title="${attr(words.viewLane)}">${LANE_ICON}</button>
-                <button type="button" class="seg-option min-h-11 w-11 rounded-full px-0" data-view="sheet" aria-pressed="false" aria-label="${attr(words.viewSheet)}" title="${attr(words.viewSheet)}">${SHEET_ICON}</button>
+        </div>
+        <div class="pl-under">
+            <p data-ui="part-bars"></p>
+            <div class="pl-view" role="group" aria-label="${attr(words.view)}" data-ui="part-view">
+                <button type="button" class="pp-chip" data-view="lane" aria-pressed="true">${attr(words.viewLane)}</button>
+                <button type="button" class="pp-chip" data-view="sheet" aria-pressed="false">${attr(words.viewSheet)}</button>
             </div>
         </div>
-        <p class="mt-3 min-h-5 text-sm text-muted" role="status" data-ui="part-status"></p>
+        <p class="pl-status" role="status" data-ui="part-status"></p>
         <a class="mt-1 inline-block py-2 text-sm font-semibold text-cream underline underline-offset-4 hover:text-[var(--primary)]" data-ui="part-open" hidden></a>`;
     const $ = (hook) => el.querySelector(`[data-ui="${hook}"]`);
     const playButton = $('part-play');
@@ -114,8 +118,8 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
 
     const lane = mountLane($('part-lane'), { song: { slug, part, url }, words, open: listen }); // listen: a stand-in mic for the flows
 
-    // The lane or the sheet music, from the toggle at the lane's corner; a hand-picked view is kept per skin.
-    // The sheet's code (part-sheet.js and the engraver) once the player is first seen: a part page read without it, or one
+    // The lanes or the sheet music, from the toggle under them; a hand-picked view is kept.
+    // The song's lanes, and the sheet's code (part-sheet.js and the engraver) once the player is first seen: a part page read without it, or one
     // showing the notes, never fetches it, and the song isn't read for it before then (the page's request budget, 2026-12-11).
     const seen = new Promise((done) => {
         const watch = new IntersectionObserver((entries) => {
@@ -141,11 +145,22 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
                 });
         },
     };
-    // The sheet is taller than the lane on a phone (a line of music needs the room), and ends above the toggle's strip.
+    // In lanes the box shows the lanes, or while you sing, the app's own moving lane with your voice on it.
+    const lanes = mountPartLanes($('part-lanes'), { lane, part, words, bars: $('part-bars'), seen });
+    const canvas = $('part-lane').querySelector('canvas');
+    let shownView = 'lane';
+    let mode = 'part';
+    const face = () => {
+        const still = shownView === 'lane' && mode !== 'sing';
+        $('part-lane').dataset.view = shownView === 'sheet' ? 'sheet' : still ? 'lanes' : 'sing';
+        if (canvas) canvas.style.visibility = shownView === 'lane' && !still ? '' : 'hidden';
+        lanes.mode(mode);
+        lanes.show(still).catch((error) => console.warn('The lanes could not be drawn', error)); // i18n-ignore: a song that can't be read has said so (failed)
+        $('part-bars').hidden = !still;
+    };
     const view = (key, remember = true) => {
-        $('part-lane').dataset.view = key;
-        const canvas = $('part-lane').querySelector('canvas');
-        if (canvas) canvas.style.visibility = key === 'sheet' ? 'hidden' : ''; // the strip under the sheet stays plain
+        shownView = key;
+        face();
         for (const button of $('part-view').querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === key));
         sheet.show(key === 'sheet').catch((error) => console.warn('The sheet music could not be drawn', error)); // i18n-ignore
         if (!remember) return;
@@ -159,15 +174,15 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         const button = event.target instanceof Element ? event.target.closest('[data-view]') : null;
         if (button) view(button.dataset.view);
     });
-    /** The view picked by hand here, else the sheet music. */
+    /** The view picked by hand here, else the lanes. */
     const preferred = () => {
         let picked = null;
         try {
-            picked = localStorage.getItem(VIEW_KEY);
+            picked = localStorage.getItem(VIEW_KEY) ?? localStorage.getItem(OLD_VIEW_KEY);
         } catch (error) {
             console.warn('The view choice is not read on this device', error); // i18n-ignore
         }
-        return picked === 'lane' ? 'lane' : 'sheet';
+        return picked === 'sheet' ? 'sheet' : 'lane';
     };
     view(preferred(), false);
     const show = { playing: false, starting: false };
@@ -205,8 +220,6 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
 
     function paint() {
         const label = show.starting ? words.loading : show.playing ? words.pause : words.play;
-        playButton.className = `${show.playing ? 'btn-secondary' : 'btn-primary'} relative min-h-14 min-w-0 flex-1 gap-3 rounded-full text-[1.0625rem] sm:flex-none sm:px-8`;
-        playButton.querySelector('[data-play-icon]').className = `shrink-0 bg-current ${show.playing ? 'size-3.5 rounded-[3px]' : 'h-4 w-3.5 [clip-path:polygon(0_0,100%_50%,0_100%)]'}`;
         playButton.querySelector('[data-play-label]').textContent = label ?? '';
         playButton.dataset.state = show.starting ? 'starting' : show.playing ? 'playing' : 'paused';
     }
@@ -217,7 +230,7 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         gone = true;
         console.warn('The part player could not load', error);
         lane.destroy();
-        for (const hook of ['part-lane', 'part-modes', 'part-play', 'part-time', 'part-voice']) $(hook).hidden = true; // the sheet and its toggle are in the lane's box
+        for (const hook of ['part-lane', 'part-bars', 'part-view', 'part-modes', 'part-play', 'part-time', 'part-voice']) $(hook).hidden = true; // the sheet and its toggle are in the lane's box
         say(words.unavailable);
     };
     const start = (mode) => {
@@ -234,7 +247,6 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         });
     };
 
-    let mode = 'part';
     const modes = segmented($('part-modes'), [
         // Shorter words under 400 px (Part | All | Sing), when the page gives them: the row never wraps.
         { key: 'part', label: words.hear ?? '', short: words.hearShort ?? '' },
@@ -248,6 +260,7 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
             const wasPlaying = show.playing;
             lane.pause();
             mode = key;
+            face();
             hint();
             singing();
             if (wasPlaying) start(key);

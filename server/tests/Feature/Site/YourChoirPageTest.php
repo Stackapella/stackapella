@@ -13,6 +13,7 @@ use App\Support\Admin\StaffDevice;
 use App\Support\Flags;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
+use Tests\Support\Headings;
 use Tests\TestCase;
 
 /**
@@ -70,7 +71,8 @@ final class YourChoirPageTest extends TestCase
         $this->assertStringContainsString('AI harmony', (string) __('site.your_choir.lead'));
         $this->assertStringContainsString('AI', implode(' ', (array) __('site.your_choir.voice.facts')));
         // No photos on this page (Hillel, 2026-11-20): the library's songs are lanes of their tunes' notes.
-        $this->assertStringNotContainsString('<img', $html);
+        // No photos: the only picture is the painted night the page ends in.
+        $this->assertStringNotContainsString('<img', (string) preg_replace('#<picture class="pp-shore".*?</picture>#s', '', $html));
         // Its own link card, in the stage's look (tool/link_cards.py), and its words for a share.
         $this->assertStringContainsString('<meta property="og:image" content="'.url('/icons/og/ai-harmony-singing.png').'">', $html);
         // Its search title says AI singing; its heading stays the page's name (marketing).
@@ -145,7 +147,8 @@ final class YourChoirPageTest extends TestCase
         $this->assertStringContainsString('<script type="module" src="/js/public/your-choir.js"></script>', $html);
         // The library's four songs, each a lane of its tune's opening notes, and still no photo.
         $this->assertSame(4, substr_count($html, 'class="yc-song"'));
-        $this->assertStringNotContainsString('<img', $html);
+        // No photos: the only picture is the painted night the page ends in.
+        $this->assertStringNotContainsString('<img', (string) preg_replace('#<picture class="pp-shore".*?</picture>#s', '', $html));
         // One real lane and two AI ones, each saying once which it is; the real one first, on its own song.
         $this->assertSame(1, substr_count($html, 'data-seg="real"'));
         $this->assertSame(2, substr_count($html, 'data-seg="ai"'));
@@ -234,9 +237,9 @@ final class YourChoirPageTest extends TestCase
         $this->assertStringContainsString('yc-friends', $together);
         $this->assertStringContainsString(e((string) __('site.your_choir.faq_friends')[0]), $together);
         // Said once: the section's heading, with no second line under the steps.
-        $this->assertSame(1, substr_count($together, e(__('site.your_choir.friends.heading'))));
+        $this->assertSame(1, substr_count(Headings::plain($together), e(__('site.your_choir.friends.heading'))));
         // Still one try block: the friends section carries no button.
-        $friends = (string) strstr((string) strstr($together, 'class="yc-sec yc-friends"'), '</section>', true);
+        $friends = (string) strstr((string) strstr($together, 'class="yc-sec yc-friends '), '</section>', true);
         // Two parts each, every lane saying whose and the same small AI chip; how the AI sings them is said once.
         $this->assertSame(2, substr_count($friends, '· '.e(__('site.your_choir.friends.you')).'<'));
         $this->assertSame(2, substr_count($friends, '· '.e(__('site.your_choir.friends.friend')).'<'));

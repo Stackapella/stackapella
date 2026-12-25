@@ -1,21 +1,22 @@
-{{-- A song's featured picture (App\Support\Pages\SongPictures; Hillel, 2026-11-18: "pick an image from each song to use as
-     the featured image"): in a frame of a fixed shape, so the page never moves as it loads, lazy, its 480 and 960 px
-     sizes for `sizes`, with its alt. Cropped to the frame, centred on its `focus`, unless it's far from the frame's shape
-     (a strip of music, a tall cup): then whole, on a mat. Its credit only where its licence asks for one; the song's page
-     credits every picture in full. A song without one shows its opening words set large in its collection's palette (`tone`).
-     `class` is the frame's, `sizes` the picture's (a phone asks for 240 px, so it takes the 480 file at 2x and the 960 only
-     at 3x: the cards and panels stayed over their weight budget fetching 960s on every phone, 2026-11-20). With `background`, it's the quiet ground under a title (the
-     song cards, Hillel, 2026-11-18: "more of a background element"): always cropped, and nothing at all without a picture,
-     the title's palette standing in. --}}
+{{-- A song's featured picture (App\Support\Pages\SongPictures; Hillel, 2026-11-18: "pick an image from each song to use
+     as the featured image"), painted in watercolor (SongPaintings, 2026-12-24): in a frame of a fixed shape, so the
+     page never moves as it loads, lazy, its 480 and 960 px sizes for `sizes`, with its alt. Cropped to the frame,
+     centred on its `focus`. Its credit only where its licence asks for one; the song's page credits every picture in
+     full. A song without one shows its opening words set large in its collection's palette (`tone`). `class` is the
+     frame's, `sizes` the picture's (a phone asks for 240 px, so it takes the 480 file at 2x and the 960 only at 3x:
+     the cards and panels stayed over their weight budget fetching 960s on every phone, 2026-11-20). With
+     `background`, it's the quiet ground under a title (the song cards, Hillel, 2026-11-18: "more of a background
+     element"): always cropped, and nothing at all without a picture, the title's palette standing in. `credited` false where
+     the page says its credit in words beside it (site/_picture-credit). `strip`: the frame is a narrow one, four times as wide as it's tall. --}}
 @if ($picture !== null)
-    <figure @class([$class, 's-fpic', 's-fpic-bg' => $background ?? false, 's-fpic-whole' => $picture['whole'] && ! ($background ?? false)]) style="--focus: {{ $picture['focus'] }}">
+    <figure @class([$class, 's-fpic', 's-fpic-bg' => $background ?? false]) style="--focus: {{ ($strip ?? false) ? $picture['strip'] : $picture['focus'] }}">
         <img src="{{ $picture['src'] }}" @if ($picture['srcset'] !== '') srcset="{{ $picture['srcset'] }}" sizes="{{ $sizes }}" @endif width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="{{ $picture['alt'] }}" loading="lazy" decoding="async">
         {{-- Game mode's pixel art of it, in its place (Hillel, 2026-11-18: "for game mode can we apply a pixel art effect"): a
              few KB, drawn large in crisp blocks; never fetched in calm, where it isn't shown. --}}
         @if (($background ?? false) && ($picture['pixel'] ?? null) !== null)
             <img class="s-fpic-px" src="{{ $picture['pixel'] }}" width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="" loading="lazy" decoding="async">
         @endif
-        @if ($picture['credit'] !== null)
+        @if ($picture['credit'] !== null && ($credited ?? true))
             {{-- The credit as its licence asks, the licence's name linked once (SongPictures: creditBefore). --}}
             <figcaption class="s-fpic-credit">{{ $picture['creditBefore'] }}@if ($picture['licenceUrl'] !== null)
                 <a href="{{ $picture['licenceUrl'] }}" rel="license">{{ $picture['licenceName'] }}</a>@else{{ $picture['licenceName'] }}@endif</figcaption>

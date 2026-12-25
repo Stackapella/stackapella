@@ -8,6 +8,8 @@
 @section('arcade')
 @endsection
 
+@section('paper', 'paper-tool')
+
 @section('head')
     @include('pages._head')
     {{-- Each tool installs as itself ("Tuner"), and works offline once visited (/tools-sw.js, registered by page.js). --}}
@@ -18,6 +20,7 @@
 
 @php($ix = (array) \Illuminate\Support\Facades\Lang::get('site.tools.index'))
 @php($mic = (array) \Illuminate\Support\Facades\Lang::get('pages.site.note_demo'))
+@php($red = fn (string $title, bool $row = false): \Illuminate\Support\HtmlString => \App\Support\Site\Title::red($title, \App\Support\Site\Title::tail($title), $row))
 @php($cardWords = (array) ($page['card'] ?? []))
 
 @section('content')
@@ -27,7 +30,10 @@
     @include('site.tools._brand-row', ['onTool' => true, 'toolName' => (string) $page['name'], 'toolSlug' => (string) $page['slug'], 'trail' => \App\Support\Site\SitePages::hubLive() ? [[__('pages.nav.tools'), '/tools'], [(string) $page['name']]] : null])
     <main>
 
-        <section class="s-wrap" aria-label="{{ $page['name'] }}">
+        {{-- The valley in the morning behind the trail and the key, and behind the tool's own sheet on a wide screen (css/paper-tool.css). --}}
+        <section class="s-tool-sky pp-top" aria-label="{{ $page['name'] }}">
+            <x-site.sky flip />
+            <div class="s-wrap">
             <div class="s-tool" data-tool="{{ $page['slug'] }}" data-src="{{ $page['module'] }}" data-mount="{{ $page['mount'] }}" data-denied="{{ $mic['why_denied'] }}" data-no-mic="{{ $mic['why_no_mic'] }}" data-unsupported="{{ $mic['why_unsupported'] }}">
                 <script type="application/json" data-tool-words>@json($cardWords)</script>
                 {{-- What the tool takes besides its words (the key finder's songs): mount options, so it needs no request. --}}
@@ -42,6 +48,7 @@
             @if ($lesson !== null)
                 <script type="application/json" data-tool-lesson>@json($lesson)</script>
             @endif
+            </div>
         </section>
 
         {{-- The page's heading comes after the tool (the shared tool layout has none: docs/tools-plan.md, "Tool page
@@ -52,16 +59,16 @@
             <div class="s-tool-top">
                 <div>
                     <p class="s-teyebrow">{{ $page['eyebrow'] ?? $ix['eyebrow'] }}</p>
-                    <h1 id="page-h">{{ $page['headline'] }}</h1>
+                    <h1 id="page-h">{{ $red((string) $page['headline'], true) }}</h1>
                 </div>
                 <p class="s-lede s-tool-lede">{{ $page['lead'] }}</p>
             </div>
             <h2 class="s-kick">{{ $ix['how'] }}</h2>
-            <ol class="s-tool-how">
+            <div class="pp-sheet pp-cells s-tool-howto" style="--cols: {{ min(3, count((array) $page['how'])) }}"><ol class="s-tool-how">
                 @foreach ((array) $page['how'] as $line)
-                    <li>{{ $line }}</li>
+                    <li><span>{{ $line }}</span></li>
                 @endforeach
-            </ol>
+            </ol></div>
             @if ($also !== [])
                 <p class="s-tool-related s-tool-also">{{ $ix['also'] }} @foreach ($also as $other)<a href="/tools/{{ $other['slug'] }}" class="s-lk">{{ $other['name'] }}</a>@if (! $loop->last)<span aria-hidden="true"> · </span>@endif @endforeach</p>
             @endif
@@ -74,11 +81,11 @@
              reader without the script: its words are the page's `chart`, its rows the server's. --}}
         @if ($chart !== null && is_array($page['chart'] ?? null))
             <section class="s-wrap s-sec2 s-tool-guide" aria-labelledby="chart-h">
-                <h2 id="chart-h">{{ $page['chart']['heading'] }}</h2>
+                <h2 id="chart-h">{{ $red((string) $page['chart']['heading']) }}</h2>
                 @foreach ((array) ($page['chart']['body'] ?? []) as $paragraph)
                     <p>{{ $paragraph }}</p>
                 @endforeach
-                <div class="s-tool-table"><table>
+                <div class="s-tool-table pp-sheet pp-sheet-white pp-table"><table>
                     <caption>{{ $page['chart']['caption'] }}</caption>
                     <thead><tr><th scope="col">{{ $page['chart']['note'] }}</th><th scope="col">{{ $page['chart']['hz'] }}</th><th scope="col">{{ $page['chart']['midi'] }}</th></tr></thead>
                     <tbody>@foreach ($chart as $row)<tr><th scope="row">{{ $row['name'] }}</th><td>{{ $row['hz'] }}</td><td>{{ $row['midi'] }}</td></tr>@endforeach</tbody>
@@ -92,12 +99,12 @@
         <div class="s-wrap s-sec2 s-tool-guides">
         @foreach ((array) ($page['guide'] ?? []) as $section)
             <section class="s-tool-guide" aria-labelledby="guide-{{ $loop->iteration }}">
-                <h2 id="guide-{{ $loop->iteration }}">{{ $section['heading'] }}</h2>
+                <h2 id="guide-{{ $loop->iteration }}">{{ $red((string) $section['heading']) }}</h2>
                 @foreach ((array) $section['body'] as $paragraph)
                     <p>{{ $paragraph }}</p>
                 @endforeach
                 @if (! empty($section['table']))
-                    <div class="s-tool-table"><table>
+                    <div class="s-tool-table pp-sheet pp-sheet-white pp-table"><table>
                         <thead><tr>@foreach ((array) $section['table']['head'] as $cell)<th scope="col">{{ $cell }}</th>@endforeach</tr></thead>
                         <tbody>@foreach ((array) $section['table']['rows'] as $row)<tr>@foreach ((array) $row as $cell)@if ($loop->first)<th scope="row">@if (isset($section['table']['links'][$loop->parent->index]))<a href="{{ $section['table']['links'][$loop->parent->index] }}" class="s-lk">{{ $cell }}</a>@else{{ $cell }}@endif</th>@else<td>{{ $cell }}</td>@endif @endforeach</tr>@endforeach</tbody>
                     </table></div>
@@ -124,8 +131,8 @@
         @include('site.tools._about', ['tie' => $page['tie'], 'tryLink' => $page['try_link']])
 
         @if (! empty($page['faq']))
-            <section class="s-wrap s-sec" aria-labelledby="faq-h">
-                <h2 id="faq-h" class="s-kick">{{ $ix['faq'] }}</h2>
+            <section class="s-wrap s-sec s-tool-faq" aria-labelledby="faq-h">
+                <h2 id="faq-h" class="pp-t">{{ $ix['faq'] }}</h2>
                 <div class="s-faq s-faq-round">
                     @foreach ((array) $page['faq'] as [$question, $answer])
                         <details>

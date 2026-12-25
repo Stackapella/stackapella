@@ -2,7 +2,8 @@
      to navigate back (where it makes sense) ie. at the top of each tool"): each step a quiet link back up, the page
      itself last and not a link. `trail` is a list of [label, address], the last step [label] alone; `ld` also gives
      the same trail to search as BreadcrumbList data (StructuredData::breadcrumbs), for a page whose own data has none,
-     so the two can't drift. A long trail wraps (input.css .s-crumb). --}}
+     so the two can't drift. A long trail wraps (input.css .s-crumb), but on
+     a phone's painted pages it stays on one line (paper-kit.css). --}}
 @props(['trail', 'ld' => false])
 <nav {{ $attributes->class(['s-crumb']) }} aria-label="{{ __('pages.site.crumb') }}">
     @foreach ($trail as $step)

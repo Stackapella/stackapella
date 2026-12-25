@@ -62,7 +62,7 @@ final class StoryPicturesTest extends TestCase
         }
 
         $html = (string) $this->get('/songs/'.$slug)->assertOk()->getContent();
-        preg_match_all('#<figure class="s-fig">\s*<img ([^>]*)>#', $html, $figures);
+        preg_match_all('#<figure class="s-fig[^"]*">\s*<span class="st-frame[^>]*><img ([^>]*)>#', $html, $figures);
         $this->assertNotEmpty($figures[1], "{$slug}: its pictures are drawn");
         foreach ($figures[1] as $attributes) {
             $this->assertMatchesRegularExpression('/ width="\d+" height="\d+"/', ' '.$attributes, "{$slug}: sized");
@@ -71,7 +71,8 @@ final class StoryPicturesTest extends TestCase
             $this->assertStringContainsString('sizes="', $attributes);
             $this->assertDoesNotMatchRegularExpression('/alt=""/', $attributes, "{$slug}: alt text");
         }
-        $this->assertSame(count($figures[1]), substr_count($html, '"@type":"ImageObject"'), "{$slug}: an ImageObject for each picture");
+        // The song's own watercolor leads the story (2026-12-24); the story's pictures are the ones search is told of.
+        $this->assertSame(count(SongStories::story($slug)['images']), substr_count($html, '"@type":"ImageObject"'), "{$slug}: an ImageObject for each of the story's pictures");
         $this->assertStringContainsString('"license":"', $html);
     }
 }

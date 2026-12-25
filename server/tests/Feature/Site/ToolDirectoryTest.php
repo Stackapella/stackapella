@@ -6,6 +6,7 @@ namespace Tests\Feature\Site;
 
 use App\Support\Site\Icons;
 use App\Support\Site\SitePages;
+use App\Support\Site\Title;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
 use Tests\TestCase;
@@ -64,7 +65,7 @@ final class ToolDirectoryTest extends TestCase
         $tool = SitePages::TOOLS[0];
         $html = (string) $this->get('/tools/'.$tool)->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-try-line>'.e(SitePages::tool($tool)['tie']).'</h2>', $html);
+        $this->assertStringContainsString('data-try-line>'.e(Title::red((string) SitePages::tool($tool)['tie'])).'</h2>', $html);
         // "See all N tools", its last word kept with its arrow (x-site.arrow-end).
         $this->assertStringContainsString('href="/tools" class="s-lk">'.Icons::after(str_replace(':count', (string) count(SitePages::TOOLS), (string) Lang::get('site.tools.index.see_all')), spaced: true), $html);
         foreach (array_diff(SitePages::TOOLS, [$tool]) as $other) {
@@ -77,7 +78,7 @@ final class ToolDirectoryTest extends TestCase
 
         // The hub has the About panel with its own headline and no directory (its cards are the list).
         $hub = (string) $this->get('/tools')->assertOk()->getContent();
-        $this->assertStringContainsString('data-try-line>'.e((string) Lang::get('site.tools.index.tie')).'</h2>', $hub);
+        $this->assertStringContainsString('data-try-line>'.e(Title::red((string) Lang::get('site.tools.index.tie'))).'</h2>', $hub);
         $this->assertStringNotContainsString('class="s-wrap s-sec s-tdir"', $hub);
     }
 

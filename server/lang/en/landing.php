@@ -147,6 +147,10 @@ return [
         // With own_choir: the scene's one way on to /your-choir.
         'choir' => 'Hear yourself as an AI choir: your first song is free',
     ],
+    // The choir directors' picture of a choir's list: its columns (Hillel's redesign, 2026-12-24).
+    'board' => ['part' => 'Part', 'singer' => 'Singer', 'progress' => 'Progress'],
+    // On the closing button, after Try the first lesson.
+    'close_cue' => 'without an account',
     'free' => [
         'before' => 'New to harmony?',
         'em' => 'Start here.',
@@ -157,7 +161,6 @@ return [
         'courses' => ['Courses, every one free', 'Pitch, harmony, vibrato, barbershop and more.'],
         'songs' => ['Songs to learn, part by part', 'Hymns, carols, folk songs and rounds.'],
         'tools' => ['Free tools, no account', 'A tuner, a metronome, a range test, a drone.'],
-        'start' => 'Start lesson one',
     ],
     'choir' => [
         'before' => 'For one voice, or a',

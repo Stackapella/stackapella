@@ -176,7 +176,9 @@ final class LandingStagePageTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-chord-play'));
         $page->assertSee('Hear a chord from Amazing Grace')->assertSee('Hear yourself in a chord.')->assertSee('Learn a part by ear.')
             ->assertDontSee('Learn the soprano part')->assertSee('4 voices · '.$stage['seconds'])
-            ->assertSee('Start lesson one')->assertSee('class="lnf-start"', false);
+            ->assertDontSee('Start lesson one')->assertSee('class="lnf-start"', false);
+        // Every main button says the same thing (Hillel's redesign, 2026-12-24): the first one's, the free lessons', the Free card's and the close's.
+        $this->assertSame(4, substr_count($html, 'Try the first lesson'));
         // Stop is a stop: the word and the square, never a pause.
         $this->assertStringNotContainsStringIgnoringCase('pause', strip_tags((string) strstr((string) strstr($html, '<header class="lnf-top"'), '<div class="lnf-foot-wrap">', true)));
         // All eight scenes are in the page, in order, for a reader with no script: five on the stage, three after it
@@ -194,12 +196,32 @@ final class LandingStagePageTest extends TestCase
         $this->assertMatchesRegularExpression('/<html[^>]*\bdata-gs\b/', (string) $page->getContent());
     }
 
+    public function test_the_redesigned_order(): void
+    {
+        $this->amazingGrace();
+
+        // Hillel's redesign of the page (2026-12-24): the numbers right under the song, before the three ways in; one button and one
+        // second link for who is new; the choir's list with its columns named; Free over Plus; and the questions after the plans.
+        $html = (string) $this->get('/')->assertOk()->getContent();
+        $at = 0;
+        foreach (['class="lnf-player ', 'class="lnf-slabs"', 'class="lnf-paths"', 'id="lnf-s1"', 'id="lnf-s5"', 'class="lnf-board-parts"', 'id="lnf-s7"', 'lnf-plan lnf-plus"', 'id="lnf-h-asks"', 'id="lnf-s8"'] as $piece) {
+            $next = strpos($html, $piece);
+            $this->assertNotFalse($next, $piece);
+            $this->assertGreaterThan($at, $next, $piece);
+            $at = $next;
+        }
+        foreach (['<th>Part</th><th>Singer</th><th>Progress</th>', 'without an account</small>'] as $words) {
+            $this->assertStringContainsString($words, $html);
+        }
+        $this->get('/es')->assertOk()->assertSee('<th>Voz</th><th>Cantante</th><th>Avance</th>', false)->assertSee('sin cuenta</small>', false);
+    }
+
     public function test_lesson_one_is_previewed_in_the_apps_own_words_without_the_mic(): void
     {
         $this->amazingGrace();
 
         $html = (string) $this->get('/')->assertOk()->getContent();
-        $at = strpos($html, 'class="lnf-glass lnf-lesson"');
+        $at = strpos($html, ' lnf-lesson"');
         $this->assertNotFalse($at, 'the preview is in the free section');
         $this->assertGreaterThan(strpos($html, 'id="lnf-s5"'), $at);
         $card = substr($html, $at, (int) strpos($html, '</figure>', $at) - $at);
@@ -207,7 +229,7 @@ final class LandingStagePageTest extends TestCase
             $this->assertStringContainsString(e(AppWords::get($key)), $card, $key);
         }
         $this->assertStringContainsString('>A3<', $card);
-        // Still: no control in it and nothing that asks for the mic; Start lesson one beside it is the way in.
+        // Still: no control in it and nothing that asks for the mic; the first lesson's button beside it is the way in.
         $this->assertStringNotContainsString('<button', $card);
         $this->assertStringNotContainsString('<a ', $card);
         $this->assertStringNotContainsString('getUserMedia', $html);
@@ -305,7 +327,7 @@ final class LandingStagePageTest extends TestCase
 
         foreach (['/', '/es'] as $path) {
             $html = (string) $this->get($path)->assertOk()->getContent();
-            // Its own sheet with its look's in it (css/landing.css and css/landing-paper.css, the painted home), without
+            // Its own sheet with its look's in it (css/landing.css, css/paper.css and css/landing-paper.css, the painted home), without
             // comments (HomeCss), and Language and appearance's; none of the site's sheets, and nothing of the arcade's (docs/one-look-plan.md).
             $this->assertSame(2, preg_match_all('/<link rel="stylesheet"/', $html), $path);
             $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/site-css/look\.css\?v=[0-9a-f]{12}">#', $html, $path);
@@ -316,9 +338,26 @@ final class LandingStagePageTest extends TestCase
                 $this->assertStringNotContainsString($piece, $html, $path);
             }
         }
+        // The first painting is chosen by the visitor's own hour, in the page (GamePreload): the page is the same for everyone, so it can be
+        // kept at the edge, and names a painting for each hour and each width, all of them there.
+        $this->travelTo(now()->setTime(8, 0));
+        $morning = (string) $this->get('/')->getContent();
+        $this->travelTo(now()->setTime(22, 0));
+        preg_match('/<meta name="calm-first"[^>]*>/', $morning, $first);
+        preg_match('/<meta name="calm-first"[^>]*>/', (string) $this->get('/')->getContent(), $late);
+        $this->assertSame($first, $late);
+        $this->travelBack();
+        $this->assertStringNotContainsString('data-hour=', $morning);
+        foreach (['morning', 'afternoon', 'sunset', 'night'] as $hour) {
+            foreach (['', '-phone'] as $width) {
+                $this->assertSame(1, preg_match('/ data-'.$hour.$width.'="([^"]+)"/', $first[0], $painting), $hour.$width);
+                $this->assertFileExists(config('app.web_path').$painting[1]);
+                $this->assertStringContainsString($painting[1], (string) file_get_contents(config('app.web_path').'/css/landing-paper.css'), $hour.$width);
+            }
+        }
         // Every class the page uses is in its sheets (or is one the player's script adds).
         $html = (string) $this->get('/')->getContent();
-        $sheet = file_get_contents(config('app.web_path').'/css/landing.css').file_get_contents(config('app.web_path').'/css/landing-paper.css').file_get_contents(config('app.web_path').'/css/look-menu.css');
+        $sheet = file_get_contents(config('app.web_path').'/css/landing.css').file_get_contents(config('app.web_path').'/css/paper.css').file_get_contents(config('app.web_path').'/css/landing-paper.css').file_get_contents(config('app.web_path').'/css/look-menu.css');
         preg_match_all('/class="([^"]*)"/', $html, $found);
         $classes = array_unique(array_filter(explode(' ', implode(' ', $found[1]))));
         $missing = array_values(array_filter($classes, static fn (string $class): bool => ! str_contains($sheet, '.'.$class)));

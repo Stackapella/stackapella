@@ -48,7 +48,7 @@ final class BarbershopPageTest extends TestCase
         $acts = (new \NumberFormatter('en', \NumberFormatter::SPELLOUT))->format(count($outline['units']));
         $this->assertStringContainsString(ucfirst((string) $words).' short lessons, <em>in '.$acts.' acts.</em>', $html);
         // No placeholder is left showing.
-        $this->assertSame(1, preg_match('/<main class="cp cp-barbershop.*?<\/main>/s', $html, $main));
+        $this->assertSame(1, preg_match('/<main class="pc cp cp-barbershop.*?<\/main>/s', $html, $main));
         $this->assertDoesNotMatchRegularExpression('/:(n|count|acts)\b/', strip_tags($main[0] ?? ''));
     }
 

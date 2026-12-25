@@ -1114,13 +1114,19 @@ export const LearnView = {
             this.beginSharpen();
         },
         /**
-         * A take's result: its stars' sound as the last lands (two or three), and focus on its
-         * heading, so a screen reader says the measure and Tab goes on to Listen back and the rest.
+         * A new take's result: focus on its heading, so a screen reader says the measure and Tab goes on to Listen back and
+         * the rest. Every take, not only the first: in turns the last result stays until the next replaces it, and the button
+         * pressed was disabled while it was scored, so its focus is gone. Nothing heard: back on that button, to go again.
          */
+        result(now) {
+            if (!now || this.entry?.boss) return;
+            if (this.takeResult) this.focusWhenShown('[data-result-heading]');
+            else if (this.turns) this.focusWhenShown('[data-turn-go]');
+        },
+        /** A take's result: its stars' sound as the last lands (two or three). */
         takeResult(now, before) {
             if (this.entry?.boss) return; // a boss's round: no stars, so no stars' sound; its line says the percent
             if (now && !before && now.stars >= 2) starsSound(now.stars, 0.35 + (now.stars - 1) * 0.3);
-            if (now && !before) this.focusWhenShown('[data-result-heading]');
         },
         step(now) {
             this.reachStep(now);

@@ -7,17 +7,29 @@ namespace App\Support\Site;
 use App\Support\Http\StaticVersions;
 
 /**
- * The home page's stylesheets as they travel (the painted home, 2026-12-24): its own two files in one, and Language
- * and appearance's, each without the comments its file is explained with. Those were over a third of the bytes that hold
+ * The painted look's stylesheets as they travel (2026-12-24): the home page's files in one, the pieces every other public
+ * page shares (the public layout links them after the page's family sheet), and Language and appearance's, each without
+ * the comments its file is explained with. Those were over a third of the bytes that hold
  * the first paint; nothing else is touched, so every rule stands where its file has it. The files themselves
- * (css/landing.css, css/landing-paper.css, css/look-menu.css) stay the ones to edit. Served at /site-css/<name>.css by
+ * (css/landing.css, css/paper.css and the others) stay the ones to edit. Served at /site-css/<name>.css by
  * Public\SiteCssController, beside the page families' (SiteCss).
  */
 final class HomeCss
 {
     /** Each address's name and the files in it, in the order they cascade. */
     public const SHEETS = [
-        'home' => ['/css/landing.css', '/css/landing-paper.css'],
+        'home' => ['/css/landing.css', '/css/paper.css', '/css/landing-paper.css'],
+        'paper' => ['/css/paper.css', '/css/paper-kit.css'],
+        'paper-songs' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-songs.css'],
+        'paper-pages' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-pages.css'],
+        'paper-course' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-course.css'],
+        'paper-courses' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-courses.css'],
+        'paper-learn' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-learn.css'],
+        'paper-tool' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-tool.css'],
+        'paper-for' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-for.css'],
+        'paper-about' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-about.css'],
+        'paper-help' => ['/css/paper.css', '/css/paper-kit.css', '/css/paper-help.css'],
+        'paper-choir' => ['/css/your-choir.css', '/css/paper.css', '/css/paper-kit.css', '/css/paper-choir.css'],
         'look' => ['/css/look-menu.css'],
     ];
 

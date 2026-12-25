@@ -18,7 +18,7 @@
             </a>
         @endif
         @if ($directory['groups'] !== [])
-            <nav class="s-tdir-all" aria-label="{{ $ix['directory'] }}">
+            <nav class="s-tdir-all pp-sheet pp-sheet-white" aria-label="{{ $ix['directory'] }}">
                 @foreach ($directory['groups'] as $group)
                     <div class="s-tdir-grp s-v{{ $group['colour'] }}">
                         <h3><i aria-hidden="true"></i>{{ $ix['groups'][$group['key']] }}</h3>

@@ -6,23 +6,28 @@
     @include('pages._head')
 @endsection
 
+@section('paper', 'paper-about')
+
 @section('content')
     <x-site.header :app-url="$links['app']" />
     {{-- Hillel's 2026-12 Compare design (design-rules.md, "Site style"): the title at left, the lead and its date at right;
          the comparisons as numbered rows under an ink rule, each "Stackapella and" its app, the one line, a round arrow. --}}
     <main class="cmp sr-compare">
-        <section class="s-wrap s-featurehead cmp-head cmp-top sr-cmp-head" aria-labelledby="page-h">
+        <section class="s-featurehead cmp-head sr-cmp-head pp-top" aria-labelledby="page-h">
+            <x-site.sky />
+            <div class="s-wrap cmp-top">
             <div>
                 <p class="s-eyebrow">{{ __('site.compare.index.eyebrow') }}</p>
-                <h1 id="page-h">{{ __('site.compare.index.headline') }}</h1>
+                <h1 id="page-h">{{ \App\Support\Site\Title::red(__('site.compare.index.headline'), \App\Support\Site\Title::tail(__('site.compare.index.headline'))) }}</h1>
             </div>
             <div>
                 <p class="s-lede">{{ __('site.compare.index.lead') }}</p>
                 <p class="cmp-asof">{{ $common['asof'] }}</p>
             </div>
+            </div>
         </section>
         <section class="s-wrap sr-cmp-list" aria-labelledby="page-h">
-            <ol class="sr-cmp">
+            <ol class="sr-cmp pp-sheet pp-sheet-white">
                 @foreach ($pages as $item)
                     <li>
                         <a href="/compare/{{ $item['slug'] }}" class="sr-cmp-row">

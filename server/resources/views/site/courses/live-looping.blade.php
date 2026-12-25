@@ -18,8 +18,9 @@
 @php($facts = \App\Support\Site\LiveLoopingPage::facts())
 @php($sources = \App\Support\Site\LiveLoopingPage::sources())
 @php($first = \App\Support\Site\LiveLoopingPage::firstLesson())
-<main class="cp cp-ll">
-    <section class="s-wrap cp-ll-hero" aria-labelledby="page-h">
+<main class="pc cp cp-ll">
+    <section class="s-wrap cp-ll-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="cp-ll-copy">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-ll-meta">
@@ -49,7 +50,7 @@
 
         {{-- The loop: a ring a track, outside in, each note an arc where it sits in the 8 bars; the play bubble at the
              centre. --}}
-        <figure class="cp-ll-loop" data-ll data-tempo="{{ $loop8['tempo'] }}" data-span="{{ $loop8['span'] }}" data-length="{{ $loop8['length'] }}">
+        <figure class="cp-ll-loop pp-sheet pp-sheet-white" data-ll data-tempo="{{ $loop8['tempo'] }}" data-span="{{ $loop8['span'] }}" data-length="{{ $loop8['length'] }}">
             <div class="cp-ll-rings" style="--ll-turn: {{ $loop8['turn'] }}s">
                 <svg class="cp-ll-svg" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
                     @foreach ($loop8['rings'] as $ring)
@@ -88,7 +89,7 @@
     @if (isset($facts['ll-1-lock'], $facts['ll-1-longer']))
         <section class="s-wrap cp-ll-sec cp-ll-ruled" aria-labelledby="science-h">
             <p class="cp-ll-kick">{{ $ll['science']['kick'] }}</p>
-            <h2 id="science-h" class="cp-ll-h2">{{ $ll['science']['title'] }}</h2>
+            <h2 id="science-h" class="cp-ll-h2 pp-t">{{ $ll['science']['title'] }}</h2>
             <div class="cp-ll-science">
                 <div class="cp-ll-card">
                     <ul class="cp-ll-ms">
@@ -113,7 +114,7 @@
     {{-- Loops before pedals: a part on repeat, sung and written, then on record and tape, each from a lesson's fact. --}}
     <section class="s-wrap cp-ll-sec cp-ll-ruled" aria-labelledby="story-h">
         <p class="cp-ll-kick">{{ $ll['story']['kick'] }}</p>
-        <h2 id="story-h" class="cp-ll-h2">{{ $ll['story']['title'] }}</h2>
+        <h2 id="story-h" class="cp-ll-h2 pp-t">{{ $ll['story']['title'] }}</h2>
         <p class="cp-ll-p">{{ $ll['story']['lead'] }}</p>
         <div class="cp-ll-story">
             @foreach (\App\Support\Site\LiveLoopingPage::STORY as $ids)
@@ -143,11 +144,11 @@
             <div class="cp-ll-units-head">
                 <div>
                     <p class="cp-ll-kick">{{ __('pages.site.course_units') }}</p>
-                    <h2 id="units-h" class="cp-ll-h2">{{ $ll['units_h'] }}</h2>
+                    <h2 id="units-h" class="cp-ll-h2 pp-t">{{ $ll['units_h'] }}</h2>
                 </div>
                 <p class="cp-ll-mono">{{ __('pages.site.course_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</p>
             </div>
-            <ol class="cp-ll-arrange">
+            <ol class="cp-ll-arrange pp-sheet pp-sheet-white">
                 @foreach ($tracks as $unit)
                     <li class="cp-ll-unit s-v{{ $loop->index % 4 + 1 }}">
                         <h3><span class="cp-ll-track-n">{{ __('site.courses.pages.live-looping.ll.track', ['n' => $loop->iteration]) }}</span> <span class="sr-only">{{ __('pages.site.course_unit', ['n' => $loop->iteration]) }}: </span>{{ $unit['title'] }}</h3>
@@ -173,7 +174,7 @@
         <section class="s-wrap cp-ll-sec cp-ll-ruled cp-ll-try" aria-labelledby="try-h">
             <div>
                 <p class="cp-ll-kick">{{ $ll['try']['kick'] }}</p>
-                <h2 id="try-h" class="cp-ll-h2">{{ __('site.courses.pages.live-looping.ll.try.title', ['lesson' => $tracks[0]['lessons'][0]['title'] ?? '']) }}</h2>
+                <h2 id="try-h" class="cp-ll-h2 pp-t">{{ __('site.courses.pages.live-looping.ll.try.title', ['lesson' => $tracks[0]['lessons'][0]['title'] ?? '']) }}</h2>
                 <p class="cp-ll-p">{{ $first['headline'] }}</p>
                 <h3 class="cp-ll-mono cp-ll-before">{{ $ll['try']['before'] }}</h3>
                 <ul class="cp-ll-cards">
@@ -201,7 +202,7 @@
     <section class="s-wrap cp-ll-sec cp-ll-ruled cp-ll-hears" aria-labelledby="hears-h">
         <div>
             <p class="cp-ll-kick">{{ __('pages.site.course_hears') }}</p>
-            <h2 id="hears-h" class="cp-ll-h2">{{ $ll['hears_h'] }}</h2>
+            <h2 id="hears-h" class="cp-ll-h2 pp-t">{{ $ll['hears_h'] }}</h2>
             @foreach ((array) $ll['hears'] as $line)
                 <p class="cp-ll-p">{{ $line }}</p>
             @endforeach
@@ -269,31 +270,19 @@
 
     @if (($page['faq'] ?? []) !== [])
         <section class="s-wrap cp-ll-sec cp-ll-ruled cp-ll-faq" aria-labelledby="faq-h">
-            <h2 id="faq-h" class="cp-ll-h2">{{ $ll['faq_h'] }}</h2>
+            <h2 id="faq-h" class="cp-ll-h2 pp-t">{{ $ll['faq_h'] }}</h2>
             @include('site.courses._faq')
         </section>
     @endif
 
-    <section class="s-wrap cp-ll-sec cp-ll-close" aria-labelledby="close-h">
-        <p class="cp-ll-kick">{{ $ll['close']['kick'] }}</p>
-        <h2 id="close-h" class="cp-ll-h2 cp-ll-h2-l">{{ $ll['close']['title'] }}</h2>
-        <p class="cp-ll-p">{{ $ll['close']['line'] }}</p>
-        <div class="cp-ll-btns">
-            @if ($open)
-                <a href="{{ $courseStart }}" class="btn-primary btn-lg">{{ __('pages.site.course_try') }} <x-site.icon name="arrow" size="18" /></a>
-            @else
-                <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a>
-            @endif
-            <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
-        </div>
-    </section>
 
     {{-- New to harmony: the beginner course, beside a real screen of its map in the app. --}}
-    <section class="s-ink cp-ll-today cp-ll-dark" aria-labelledby="today-h">
+    <section class="s-ink cp-ll-today cp-ll-dark pp-night pc-night" aria-labelledby="today-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-ll-today-in">
             <div>
                 <p class="cp-ll-kick">{{ __('pages.site.course_today_kick') }}</p>
-                <h2 id="today-h" class="cp-ll-h2 cp-ll-h2-l">{{ __('pages.site.course_today_title') }}</h2>
+                <h2 id="today-h" class="cp-ll-h2 cp-ll-h2-l pp-t">{{ __('pages.site.course_today_title') }}</h2>
                 <p class="cp-ll-p">{{ __('pages.site.course_today_body') }}</p>
                 <div class="cp-ll-btns"><a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a></div>
             </div>
@@ -341,4 +330,20 @@
         </section>
     @endif
     <script type="module" src="/js/public/live-looping.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="s-wrap cp-ll-sec cp-ll-close s-ink pp-end" aria-labelledby="close-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+        <p class="cp-ll-kick">{{ $ll['close']['kick'] }}</p>
+        <h2 id="close-h" class="cp-ll-h2 cp-ll-h2-l pp-t">{{ $ll['close']['title'] }}</h2>
+        <p class="cp-ll-p">{{ $ll['close']['line'] }}</p>
+        <div class="cp-ll-btns">
+            @if ($open)
+                <a href="{{ $courseStart }}" class="btn-primary btn-lg">{{ __('pages.site.course_try') }} <x-site.icon name="arrow" size="18" /></a>
+            @else
+                <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.course_start') }} <x-site.icon name="arrow" size="18" /></a>
+            @endif
+            <a href="/courses" class="btn-secondary btn-lg">{{ __('pages.site.course_all') }}</a>
+        </div>
+    </section>
 </main>

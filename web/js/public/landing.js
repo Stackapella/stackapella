@@ -105,6 +105,14 @@ export function captionOf(joins, pass, beat, alone = false) {
     return { say: at === 0 ? 'first' : 'join', at };
 }
 
+/**
+ * How far to move the page so a reader keeps their place when the first painting changes height with the look (`was` and `is`:
+ * the theme and the painting's height; `y`, how far down they are). Nothing for a resize, or for who still sees the painting. Pure.
+ */
+export function heldBy(was, is, y) {
+    return was.theme !== is.theme && y >= was.height ? is.height - was.height : 0;
+}
+
 if (root) setUp();
 
 function setUp() {
@@ -421,6 +429,17 @@ function setUp() {
     const tailEl = root.querySelector('[data-lnf-tail]');
     const world = root.querySelector('.lnf-world');
 
+    /** At night in the light theme the browser's bar is the painting's at the top, and the paper's once scrolled (js/theme-boot.js sets the first). */
+    function nightBar(off) {
+        const page = document.documentElement.dataset, bar = document.querySelector('meta[name="theme-color"]');
+        if (bar && page.hour === 'night' && page.theme?.endsWith('-light')) bar.content = off ? bar.dataset.calmLight : bar.dataset.calmNight;
+    }
+    // Who comes at night in the light theme sees the village first, so the page ends at another place in the same night. Lazy, and far below:
+    // it's changed before either is asked for.
+    const { hour, theme } = document.documentElement.dataset;
+    if (hour === 'night' && theme?.endsWith('-light')) {
+        for (const from of root.querySelectorAll('.pp-shore [data-late]')) from[from.localName === 'img' ? 'src' : 'srcset'] = from.dataset.late;
+    }
     function onScroll() {
         queued = false;
         const y = window.scrollY;
@@ -433,7 +452,11 @@ function setUp() {
         root.toggleAttribute('data-away', (world?.getBoundingClientRect().bottom ?? 1) < 0);
         // The top line: smaller on the way down, back on the way up (and always whole at the very top).
         // Off the very top: the game look's top line takes its solid ground there (nothing shows through behind it).
-        root.toggleAttribute('data-scrolled', y >= 8);
+        const off = y >= 8;
+        if (off !== root.hasAttribute('data-scrolled')) {
+            root.toggleAttribute('data-scrolled', off);
+            nightBar(off);
+        }
         if (y < 40 || y < lastY - 4) delete root.dataset.top;
         else if (y > lastY + 4) root.dataset.top = 'small';
         lastY = y;
@@ -444,6 +467,19 @@ function setUp() {
         requestAnimationFrame(onScroll);
     }, { passive: true });
     addEventListener('resize', onScroll, { passive: true });
+
+    // The night's first painting is shorter than the day's, so a change between light and dark moves everything under it. A browser that
+    // holds a reader's place by itself (scroll anchoring) does so here too; in one that doesn't (Safari), the page moves by the same amount.
+    const first = root.querySelector('#lnf-s0 .lnf-cap');
+    if (first && 'ResizeObserver' in window && !CSS.supports('overflow-anchor', 'auto')) {
+        let was = { theme: document.documentElement.dataset.theme, height: first.offsetHeight };
+        new ResizeObserver(() => {
+            const is = { theme: document.documentElement.dataset.theme, height: first.offsetHeight };
+            const by = heldBy(was, is, window.scrollY);
+            was = is;
+            if (by !== 0) window.scrollBy({ top: by, behavior: 'instant' });
+        }).observe(first);
+    }
 
     if ('IntersectionObserver' in window) {
         // Each section comes in as it enters (motion allowed only; without a script, or with reduced motion, every section

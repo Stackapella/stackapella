@@ -24,8 +24,9 @@
 @php($bend = \App\Support\Site\GospelRunsArt::bend($blue['marks']))
 @php($tryUrl = $open ? $courseStart : $links['start'])
 @php($tryLabel = $open ? __('pages.site.course_try') : __('pages.site.course_start'))
-<main class="cp cp-gospel" data-gr>
-    <section class="cp-gr-hero" aria-labelledby="page-h">
+<main class="pc cp cp-gospel" data-gr>
+    <section class="cp-gr-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-gr-hero-in">
             <div class="cp-gr-hero-top">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
@@ -51,7 +52,7 @@
                 </div>
             </div>
         </div>
-        <div class="cp-gr-band">
+        <div class="cp-gr-band pp-night">
             <div class="s-wrap cp-gr-band-in">
                 <button type="button" class="cp-gr-btn cp-gr-btn-gold" data-gr-play="stairs" data-gr-run="{{ $run['data'] }}" data-play="{{ $love['hero']['play'] }}" data-stop="{{ $love['hero']['stop'] }}" aria-pressed="false"><span class="cp-gr-btn-icon" aria-hidden="true"></span><span data-label>{{ $love['hero']['play'] }}</span></button>
                 <p class="cp-gr-band-note">{{ $love['hero']['tap'] }} {{ $love['stairs']['note'] }}@include('site.courses._cites', ['keys' => ['jubilee']]) <span class="cp-gr-band-key">{{ $love['hero']['key'] }}</span></p>
@@ -78,7 +79,7 @@
     </section>
 
     <section class="s-wrap cp-gr-demosec" aria-labelledby="demo-h">
-        <div class="cp-gr-deck" data-gr-demo data-say="{{ $demo['say'] }}" data-after="{{ $demo['after'] }}">
+        <div class="cp-gr-deck pp-night" data-gr-demo data-say="{{ $demo['say'] }}" data-after="{{ $demo['after'] }}">
             <p class="cp-gr-deck-bar"><span class="cp-gr-live"><i aria-hidden="true"></i>{{ $demo['live'] }}</span><span>{{ $demo['tag'] }}</span></p>
             <div class="cp-gr-panels">
                 @foreach ((array) $demo['speeds'] as $g => $speed)
@@ -98,7 +99,7 @@
             </div>
             <div class="cp-gr-deck-cap">
                 <div>
-                    <h2 id="demo-h" class="cp-gr-h cp-gr-h-deck">{{ $heads['demo'][0] }} <em>{{ $heads['demo'][1] }}</em></h2>
+                    <h2 id="demo-h" class="cp-gr-h cp-gr-h-deck pp-t">{{ $heads['demo'][0] }} <em>{{ $heads['demo'][1] }}</em></h2>
                     <p class="cp-gr-deck-lead">{{ $demo['lead'] }}</p>
                     <button type="button" class="cp-gr-btn cp-gr-btn-gold" data-gr-play="run" data-play="{{ $demo['play'] }}" data-stop="{{ $demo['stop'] }}" aria-pressed="false"><span class="cp-gr-btn-icon" aria-hidden="true"></span><span data-label>{{ $demo['play'] }}</span></button>
                     <p class="cp-gr-say" role="status" data-gr-say>{{ $demo['ready'] }}</p>
@@ -127,7 +128,7 @@
 
     <section class="s-wrap s-sec cp-gr-plain" aria-labelledby="plain-h">
         <p class="cp-gr-kick">{{ $love['kicks']['plain'] }}</p>
-        <h2 id="plain-h" class="cp-gr-h">{{ $heads['plain'][0] }} <em>{{ $heads['plain'][1] }}</em></h2>
+        <h2 id="plain-h" class="cp-gr-h pp-t">{{ $heads['plain'][0] }} <em>{{ $heads['plain'][1] }}</em></h2>
         <figure class="cp-gr-melisma">
             <p class="cp-gr-mel" aria-hidden="true"><span class="cp-gr-mel-words">{{ $love['melisma']['words'] }}</span> <span>{{ $love['melisma']['syllables'] }}</span>@foreach ($run['steps'] as $step)<b style="--step: {{ $step }}">{{ $love['melisma']['vowel'] }}</b>@endforeach<span class="cp-gr-mel-end">{{ $love['melisma']['end'] }}</span></p>
             <figcaption>{{ $love['melisma']['note'] }}</figcaption>
@@ -152,7 +153,7 @@
                     @endforeach
                 </ol>
             </div>
-            <div class="cp-gr-deck cp-gr-smear" data-gr-smear data-say-clean="{{ $smear['say_clean'] }}" data-say-smear="{{ $smear['say_smear'] }}" data-after="{{ $smear['after'] }}">
+            <div class="cp-gr-deck cp-gr-smear pp-night" data-gr-smear data-say-clean="{{ $smear['say_clean'] }}" data-say-smear="{{ $smear['say_smear'] }}" data-after="{{ $smear['after'] }}">
                 <p class="cp-gr-deck-bar"><span class="cp-gr-live"><i aria-hidden="true"></i>{{ $smear['kick'] }}</span><span>{{ $smear['tag'] }}</span></p>
                 <div class="cp-gr-panels cp-gr-panels-two">
                     @foreach ($smeared['passes'] as $kind => $segments)
@@ -188,15 +189,16 @@
         </div>
     </section>
 
-    <section class="cp-gr-blue" aria-labelledby="blue-h">
+    <section class="cp-gr-blue pp-night pc-night" aria-labelledby="blue-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-gr-blue-in">
             <div>
                 <p class="cp-gr-kick">{{ $love['kicks']['blue'] }}</p>
-                <h2 id="blue-h" class="cp-gr-h">{{ $heads['blue'][0] }} <em>{{ $heads['blue'][1] }}</em></h2>
+                <h2 id="blue-h" class="cp-gr-h pp-t">{{ $heads['blue'][0] }} <em>{{ $heads['blue'][1] }}</em></h2>
                 <p class="cp-gr-body">{{ $blue['lead'] }}@include('site.courses._cites', ['keys' => ['rochester', 'temperley']])</p>
                 <p class="cp-gr-body">{{ $blue['measured'] }}@include('site.courses._cites', ['keys' => ['cutting']])</p>
             </div>
-            <div class="cp-gr-deck cp-gr-bend" data-gr-bend data-cents="{{ $blue['cents'] }}" data-hz="{{ $blue['hz'] }}"
+            <div class="cp-gr-deck cp-gr-bend pp-night" data-gr-bend data-cents="{{ $blue['cents'] }}" data-hz="{{ $blue['hz'] }}"
                 data-say-bend="{{ $blue['say_bend'] }}" data-say-hold="{{ $blue['say_hold'] }}" data-after="{{ $blue['after'] }}">
                 <p class="cp-gr-deck-bar"><span class="cp-gr-live"><i aria-hidden="true"></i>{{ $blue['kick'] }}</span><span>{{ $blue['tag'] }}</span></p>
                 <div class="cp-gr-bend-in">
@@ -224,7 +226,7 @@
     <section class="cp-gr-archive" aria-labelledby="archive-h">
         <div class="s-wrap s-sec">
             <p class="cp-gr-kick">{{ $love['kicks']['archive'] }}</p>
-            <h2 id="archive-h" class="cp-gr-h">{{ $heads['archive'][0] }} <em>{{ $heads['archive'][1] }}</em></h2>
+            <h2 id="archive-h" class="cp-gr-h pp-t">{{ $heads['archive'][0] }} <em>{{ $heads['archive'][1] }}</em></h2>
             <p class="cp-gr-sub">{{ $love['archive']['lead'] }}</p>
             {{-- The first two years, then the rest folded on a phone (open on a wide screen); each on a staff, its
                  note-head a little higher than the last. --}}
@@ -257,14 +259,14 @@
             <div class="cp-gr-head">
                 <div>
                     <p class="cp-gr-kick">{{ $love['kicks']['climb'] }}</p>
-                    <h2 id="units-h" class="cp-gr-h">{{ $heads['units'][0] }} <em>{{ $heads['units'][1] }}</em></h2>
+                    <h2 id="units-h" class="cp-gr-h pp-t">{{ $heads['units'][0] }} <em>{{ $heads['units'][1] }}</em></h2>
                 </div>
                 <p class="cp-gr-count">{{ __('site.courses.pages.gospel-runs.love.units_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</p>
             </div>
             <ol class="cp-gr-units">
                 @foreach ($outline['units'] as $unit)
                     {{-- Unit III, the blue note, in the blue note section's night. --}}
-                    <li @class(['cp-gr-unit', 'cp-gr-unit-night' => $loop->iteration === 3])>
+                    <li @class(['cp-gr-unit pp-sheet pp-sheet-white', 'cp-gr-unit-night' => $loop->iteration === 3])>
                         <p class="cp-gr-unit-n"><span class="cp-gr-unit-label"><x-site.skin :game="__('pages.site.course_stage', ['n' => $loop->iteration])" :serious="__('pages.site.course_unit', ['n' => $loop->iteration])" /></span>@if ($open && $loop->first)<a href="{{ $tryUrl }}" class="cp-gr-free">{{ __('pages.site.course_free') }}</a>@endif</p>
                         <h3>{{ $unit['title'] }}</h3>
                         @isset($page['units_say'][$loop->index])
@@ -286,7 +288,7 @@
         <div class="s-wrap s-sec cp-gr-first">
             <div>
                 <p class="cp-gr-kick">{{ $love['kicks']['first'] }}</p>
-                <h2 id="try-h" class="cp-gr-h">{{ $heads['try'][0] }} <em>{{ $heads['try'][1] }}</em></h2>
+                <h2 id="try-h" class="cp-gr-h pp-t">{{ $heads['try'][0] }} <em>{{ $heads['try'][1] }}</em></h2>
                 <p class="cp-gr-sub">{{ $page['try']['lead'] }}</p>
                 <ol class="cp-gr-lining">
                     @foreach ((array) $love['lining']['rows'] as [$who, $line])
@@ -305,7 +307,7 @@
 
     <section class="s-wrap s-sec cp-gr-margin" aria-labelledby="facts-h">
         <p class="cp-gr-kick">{{ $love['kicks']['notes'] }}</p>
-        <h2 id="facts-h" class="cp-gr-h">{{ $heads['facts'][0] }} <em>{{ $heads['facts'][1] }}</em></h2>
+        <h2 id="facts-h" class="cp-gr-h pp-t">{{ $heads['facts'][0] }} <em>{{ $heads['facts'][1] }}</em></h2>
         @php($facts = (array) $love['facts'])
         {{-- Three notes, then the rest folded at every width (secondary detail; the page's length pass, 2026-11-19). --}}
         @foreach ([array_slice($facts, 0, 3), array_slice($facts, 3)] as $part)
@@ -343,15 +345,34 @@
     </section>
 
     <section class="s-wrap s-sec cp-gr-fine" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-gr-h cp-gr-faq-h">{{ $heads['faq'][0] }} <em>{{ $heads['faq'][1] }}</em></h2>
+        <h2 id="faq-h" class="cp-gr-h cp-gr-faq-h pp-t">{{ $heads['faq'][0] }} <em>{{ $heads['faq'][1] }}</em></h2>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-gr-close" aria-labelledby="join-h">
+
+    <section class="s-wrap cp-gr-sources" aria-labelledby="notes-h">
+        <details data-gr-sources>
+            <summary><h2 id="notes-h" class="cp-gr-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/gospel-runs.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="cp-gr-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-gr-close-in">
             <div class="cp-gr-close-copy">
                 <p class="cp-gr-kick">{{ $love['kicks']['close'] }}</p>
-                <h2 id="join-h" class="cp-gr-h cp-gr-h-close">{{ $heads['join'][0] }} <em>{{ $heads['join'][1] }}</em></h2>
+                <h2 id="join-h" class="cp-gr-h cp-gr-h-close pp-t">{{ $heads['join'][0] }} <em>{{ $heads['join'][1] }}</em></h2>
                 <p class="cp-gr-body">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
                 <p class="cp-gr-btns">
                     <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
@@ -370,16 +391,4 @@
             </div>
         </div>
     </section>
-
-    <section class="s-wrap cp-gr-sources" aria-labelledby="notes-h">
-        <details data-gr-sources>
-            <summary><h2 id="notes-h" class="cp-gr-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/gospel-runs.js"></script>
 </main>

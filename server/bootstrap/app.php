@@ -242,7 +242,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/song-media/{slug}/{file}', SongMediaController::class)->where(['slug' => '[a-z0-9-]{1,80}', 'file' => '[a-z0-9-]{1,40}\.webp'])->middleware('throttle:public-pages')->name('song.media');
             Route::get('/course-css/{key}.css', CourseCssController::class)->where('key', '[a-z0-9.]{1,200}')->middleware('throttle:public-pages')->name('course.css');
             // A page family's stylesheets, only the rules the family can use (SiteCss; no session, kept a year at its ?v=).
-            Route::get('/site-css/{sheet}.css', SiteCssController::class)->where('sheet', '[a-z]{1,20}(-game)?')->middleware('throttle:public-pages')->name('site.css');
+            Route::get('/site-css/{sheet}.css', SiteCssController::class)->where('sheet', '[a-z]{1,20}(-[a-z]{1,20})?')->middleware('throttle:public-pages')->name('site.css');
 
             // The mudeo email's one-click unsubscribe (RFC 8058): signed, no session. GET shows the
             // button (no data-changing GET); the POST, from it or from the mail provider, does it.

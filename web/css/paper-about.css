@@ -1,0 +1,63 @@
+/* The painted About and comparisons (Hillel's drawings, 2026-12-24; docs/design-rules.md, "The painted pages"), after css/paper.css and
+   css/paper-kit.css: site/about, site/compare-page and their list, site/compare. */
+
+/* ---------- a comparison: its heading beside its lead on the morning, both products on paper, the table with ours tinted ---------- */
+:root.pp .cmp-head.pp-top { margin: 0; padding-top: 26px; padding-bottom: 120px; } :root.pp .cmp-head .cmp-top { gap: 24px 64px; }
+@media (min-width: 900px) { :root.pp .cmp-head .cmp-top { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: end; } }
+:root.pp main .cmp-head h1 { margin-top: 14px; font-size: clamp(44px, 6.67vw, 96px); overflow-wrap: break-word; }
+:root.pp .cmp-head .s-lede { max-width: 520px; margin: 0 0 8px; padding: 0; } :root.pp .cmp-head .s-eyebrow { text-shadow: 0 0 10px rgb(var(--halo) / .95); }
+:root.pp .cmp-asof { display: inline-flex; align-items: center; min-height: 32px; margin-top: 14px; padding: 0 11px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); font-size: 14.5px; font-weight: 600; font-variant-numeric: lining-nums; color: var(--ink); }
+@media (max-width: 899px) { :root.pp .cmp-head .cmp-top > div + .s-lede { margin-top: 0; } :root.pp .cmp-head .cmp-top { display: grid; } }
+/* On a phone their words are longer than the sky is high: the sky alone, as on a guide. */
+@media (max-width: 599px) { :root.pp :is(.cmp-head, .sr-about-top) .pp-sky > i:first-child { background-position: 50% 0; background-size: auto 190%; } }
+:root.pp .cmp > .s-sec { margin-top: 84px; padding-top: 0; } :root.pp .cmp > .cmp-for { margin-top: 8px; }
+:root.pp body.s-arcade .cmp .s-sec > .s-title { max-width: none; font-size: clamp(40px, 4.45vw, 64px); letter-spacing: -.0094em; } :root.pp body.s-arcade .cmp .cmp-row > .s-title { font-size: clamp(38px, 3.9vw, 56px); }
+:root.pp .cmp-two { gap: 24px; margin-top: 22px; } :root.pp .cmp-for .cmp-two { margin-top: 14px; }
+:root.pp body.s-arcade .cmp-card.pp-sheet { padding: 26px 30px 24px; } :root.pp .cmp-card h3 { font: 800 30px/1.1 var(--title); letter-spacing: -.006em; font-variant-numeric: lining-nums; } :root.pp .cmp-card .s-ticks { gap: 0; margin-top: 10px; } :root.pp .cmp-card .s-ticks li { padding: 6px 0; }
+:root.pp .cmp-tablewrap.pp-sheet { margin-top: 22px; padding: 14px 18px 10px; }
+:root.pp body.s-arcade .cmp-table tbody tr { border-top: 0; } :root.pp body.s-arcade .cmp-table :is(td, th) { border-radius: 0; font-variant-numeric: lining-nums; }
+:root.pp body.s-arcade .cmp-table .cmp-us { background: var(--plus); color: var(--ink); }
+:root.pp .cmp-src { display: inline-flex; white-space: nowrap; min-width: 0; height: auto; margin-inline-start: 3px; padding: 4px 1px; border: 0; border-radius: 4px; font-size: 11.5px; line-height: 1; vertical-align: super; color: var(--em); } :root.pp .cmp-src::before { content: '['; } :root.pp .cmp-src::after { content: ']'; } :root.pp .cmp-src:hover { color: var(--ink); }
+:root.pp .cmp-note { font-size: 15px; color: var(--color-muted); }
+@media (max-width: 759px) {
+    :root.pp .cmp-tablewrap.pp-sheet { padding: 8px 14px 10px; }
+    :root.pp body.s-arcade .cmp-table tbody tr { padding: 18px 0 16px; } :root.pp body.s-arcade .cmp-table tbody tr + tr { border-top: 2px dashed var(--dash); }
+    :root.pp .cmp-table tbody th { padding: 0 4px 6px; border: 0; font: 800 23px/1.15 var(--title); } :root.pp .cmp-table tbody td { padding: 8px 10px; border: 0; } :root.pp body.s-arcade .cmp-table td.cmp-us { margin-top: 4px; border-radius: 10px; }
+    :root.pp .cmp-table td::before { letter-spacing: .14em; color: inherit; opacity: .86; }
+}
+:root.pp .cmp-sources { padding-top: 40px; } :root.pp .cmp > .cmp-sources { margin-top: 70px; } :root.pp .cmp-sources::before { content: ''; grid-column: 1 / -1; margin-top: -40px; padding-bottom: 38px; border-top: 2px dashed var(--dash); }
+@media (min-width: 900px) { :root.pp .cmp-sources.cmp-row > h2 { grid-row: 2 / span 5; } }
+:root.pp body.s-arcade .cmp-sources .s-kick { color: var(--color-muted); } :root.pp .cmp-sources .cmp-note { margin-top: 0; max-width: none; } :root.pp .cmp-sources .cmp-note:first-of-type { font-size: 16px; color: var(--ink); }
+:root.pp .cmp-sources ol { margin: 8px 0 12px; padding: 0; list-style: none; counter-reset: src; font-size: 16px; line-height: 1.4; } :root.pp .cmp-sources li { display: flex; align-items: center; gap: 10px; min-height: 44px; break-inside: avoid; counter-increment: src; scroll-margin-top: 24px; }
+:root.pp .cmp-sources li::before { content: '[' counter(src) ']'; flex: none; font-size: 13px; font-weight: 700; color: var(--em); } :root.pp .cmp-sources li a { padding-block: 10px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } :root.pp .cmp-sources li:target a { color: var(--em); }
+/* The list of comparisons: one white sheet, a row each. */
+:root.pp .sr-cmp-list { margin-top: 8px; padding-bottom: 0; } :root.pp body.s-arcade .sr-cmp.pp-sheet { margin: 0; padding: 8px 26px; }
+:root.pp .sr-cmp li { border: 0; } :root.pp .sr-cmp li + li { border-top: 2px dashed var(--dash); }
+:root.pp .sr-cmp-n { font: 800 34px/1 var(--title); font-variant-numeric: lining-nums; color: var(--red); } :root.pp .sr-cmp-name > span, :root.pp .sr-cmp-sum { color: var(--color-muted); } :root.pp .sr-cmp-name b { font: 800 clamp(25px, 2.1vw, 30px)/1.12 var(--title); color: var(--ink); }
+:root.pp .sr-cmp-go { border: 0; background: var(--tan); color: var(--ink); } :root.pp .sr-cmp-row:hover .sr-cmp-name b { color: var(--em); } :root.pp .sr-cmp-row:hover .sr-cmp-go { background: var(--btn); color: var(--btn-ink); }
+@media (max-width: 599px) { :root.pp body.s-arcade .sr-cmp.pp-sheet { padding: 6px 14px; } }
+
+/* ---------- About: the title and the note on the morning, the three apps down a dotted line, the promises on paper ---------- */
+:root.pp .sr-about-top.pp-top { margin: 0; padding: 26px 0 0; } :root.pp .sr-about-top .pp-sky { bottom: auto; height: calc(var(--pp-bar) + 440px); }
+:root.pp .sr-about-top .sr-about-head { gap: 34px 64px; padding-block: 0; } :root.pp .sr-about-top .s-eyebrow { text-shadow: 0 0 10px rgb(var(--halo) / .95); }
+:root.pp main .sr-about-top h1 { text-wrap: balance; } :root.pp .sr-about-top .s-lede { max-width: 440px; margin-top: 16px; font-size: 20px; }
+@media (min-width: 900px) { :root.pp .sr-about-top .sr-about-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } :root.pp .sr-about-top .pp-sky { height: calc(var(--pp-bar) + 488px); } :root.pp .sr-about-top .sr-about-head > div:first-child { padding-top: 14px; } }
+:root.pp .sr-about-pic.pp-sheet { display: none; } @media (min-width: 1100px) { :root.pp .sr-about-pic.pp-sheet { display: block; box-sizing: border-box; width: 380px; max-width: 100%; margin: 150px 0 0 10px; padding: 11px 11px 24px; transform: rotate(-2.2deg) translateZ(0); } } :root.pp .sr-about-pic img { display: block; width: 100%; height: auto; border-radius: 3px; }
+:root.pp body.s-arcade .sr-about .sr-about-note.pp-sheet { padding: 40px 46px 34px; } :root.pp .sr-about-note > p { margin: 0 0 16px; font-size: 18px; line-height: 1.6; color: var(--ink); } :root.pp .sr-about-note > p:first-child { font-size: 21px; } :root.pp .sr-about-note a { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+:root.pp .sr-about-note .sr-sig { margin-top: 8px; padding-top: 20px; border-top: 2px dashed var(--dash); } :root.pp .sr-initials { box-sizing: border-box; width: 58px; height: 58px; background: url('/icons/fly/pitch-ring.webp') center / contain no-repeat; font-size: 16px; font-weight: 800; color: var(--ink); }
+:root.pp .sr-about-note .sr-sig .s-sig { font: 800 26px/1.2 var(--title); } :root.pp .sr-about-note .sr-sig .s-sig a { font-weight: 800; text-decoration: none; } :root.pp .sr-about-note .sr-sig .s-sig a:hover { text-decoration: underline; } :root.pp .sr-about-note .sr-role { font-size: 15.5px; color: var(--color-muted); }
+:root.pp.pp.pp .sr-about > .s-wrap.s-sec { background: none; } :root.pp .sr-about > .s-wrap.s-sec { padding-block: 0; margin-top: 84px; } :root.pp body.s-arcade .sr-about .s-title { font-size: clamp(38px, 3.9vw, 56px); } :root.pp body.s-arcade .sr-about #maker-h { font-size: clamp(40px, 4.17vw, 60px); }
+:root.pp .sr-about .s-maker { gap: 26px 64px; } @media (min-width: 900px) { :root.pp .sr-about .s-maker { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+:root.pp .s-maker-intro { max-width: 420px; margin-top: 14px; font-size: 18.5px; line-height: 1.55; color: var(--ink); }
+:root.pp .sr-about .sr-timeline { position: relative; gap: 0; margin-top: 10px; } :root.pp .sr-timeline::before { content: ''; position: absolute; inset-inline-start: 20px; top: 30px; bottom: 60px; border-inline-start: 3px dotted color-mix(in srgb, var(--ink) 40%, transparent); }
+:root.pp body.s-arcade .sr-timeline > li { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 20px; padding: 0 0 34px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:root.pp body.s-arcade .sr-timeline .s-disc { box-sizing: border-box; width: 42px; height: 42px; margin-top: -4px; border: 3px solid var(--c); border-radius: 50%; background: var(--card); box-shadow: none; font-size: 18px; font-weight: 800; color: var(--c); } :root.pp .sr-timeline .s-disc::before, :root.pp .sr-timeline .s-disc::after { display: none; }
+:root.pp .sr-timeline h3 { font: 800 27px/1.15 var(--title); font-variant-numeric: lining-nums; } :root.pp .sr-timeline li p { max-width: 600px; font-size: 17px; line-height: 1.55; color: var(--ink); }
+:root.pp .sr-timeline .s-video { max-width: 520px; margin-top: 14px; border-radius: 0; color: var(--ink); } :root.pp body.s-arcade .s-video-frame.pp-sheet { display: block; aspect-ratio: auto; padding: 9px 9px 20px; border-radius: 0; overflow: visible; }
+:root.pp .s-video-frame img { height: auto; aspect-ratio: 552 / 308; scale: none; clip-path: inset(0 6px round 10px); border-radius: 10px; background: none; object-fit: cover; } :root.pp .s-video-play { width: 60px; height: 60px; background: #211a18; box-shadow: none; } :root.pp .s-video-len { right: 20px; bottom: 32px; background: #211a18; } :root.pp .s-video-title { display: block; margin-top: 8px; font-size: 15px; font-weight: 700; } :root.pp .s-video:hover .s-video-title { text-decoration: underline; text-underline-offset: 4px; }
+:root.pp .sr-promises .s-title { margin-top: 6px; } :root.pp body.s-arcade .sr-promise-cards.pp-sheet { display: block; margin-top: 22px; padding: 30px 36px 16px; columns: 420px 2; column-gap: 50px; } :root.pp body.s-arcade .sr-promise-cards li { display: flex; gap: 12px; margin: 0 0 14px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; break-inside: avoid; font-size: 17.5px; line-height: 1.5; color: var(--ink); }
+:root.pp .sr-company { gap: 26px 64px; align-items: start; } :root.pp .sr-company .s-sub { max-width: 600px; margin-top: 12px; font-size: 18px; line-height: 1.55; color: var(--ink); }
+:root.pp body.s-arcade .sr-factbox.pp-sheet { padding: 24px 30px 14px; } :root.pp body.s-arcade .sr-factbox .s-factcard { gap: 0; margin: 8px 0 0; padding: 0; } :root.pp .sr-factbox .s-factcard > div { padding: 12px 0; } :root.pp .sr-factbox .s-factcard > div + div { border-top: 2px dashed var(--dash); }
+:root.pp .sr-factbox dt { font-size: 14px; color: var(--color-muted); } :root.pp .sr-factbox dd { margin-top: 2px; font-size: 17px; line-height: 1.45; font-variant-numeric: lining-nums; overflow-wrap: anywhere; } :root.pp .sr-factbox dd a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+:root.pp body.s-arcade .sr-about .s-letter.pp-sheet { padding: 36px 42px; } :root.pp .s-letter h2 { font: 800 clamp(32px, 2.8vw, 40px)/1.08 var(--title); } :root.pp .s-letter p { font-size: 18px; color: var(--ink); } :root.pp .s-letter .s-k { font-size: 12.5px; letter-spacing: .16em; color: var(--red); }
+@media (max-width: 599px) { :root.pp body.s-arcade .sr-about :is(.sr-about-note, .s-letter).pp-sheet { padding: 28px 22px 24px; } :root.pp body.s-arcade .sr-promise-cards.pp-sheet { padding: 24px 20px 10px; } :root.pp body.s-arcade :is(.sr-factbox, .cmp-card).pp-sheet { padding: 22px 20px 14px; } :root.pp body.s-arcade .sr-timeline > li { gap: 14px; } }

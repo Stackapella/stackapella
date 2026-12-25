@@ -32,8 +32,9 @@
 {{-- The note that isn't there: each harmonic's bar is its level in the demo (js: HARMONICS). --}}
 @php($levels = [100, 85, 70, 55, 45, 35])
 @php($story = (array) $love['story'])
-<main class="cp cp-acb">
-    <section class="cp-acb-hero" aria-labelledby="page-h">
+<main class="pc cp cp-acb">
+    <section class="cp-acb-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <div class="cp-acb-top">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
@@ -47,7 +48,7 @@
                 <h1 id="page-h">{{ $page['hero_title'] }}</h1>
             </div>
         </div>
-        <div class="cp-acb-floor">
+        <div class="cp-acb-floor pp-night">
             <div class="s-wrap">
                 <p class="cp-acb-strip"><span class="cp-acb-strip-floor">{{ __($tones['floor'], ['note' => $tones['notes'][0], 'hz' => (string) round($c2)]) }}</span><span>{{ $tones['spacing'] }}@include('site.courses._cites', ['keys' => ['unsw']])</span></p>
                 <div class="cp-acb-floor-grid">
@@ -73,14 +74,15 @@
         </div>
     </section>
 
-    <section class="cp-acb-floor cp-acb-demosec" aria-labelledby="demo-h">
+    <section class="cp-acb-floor cp-acb-demosec pp-night pc-night" aria-labelledby="demo-h">
+        @include('site.courses._night')
         <div class="s-wrap">
             <div class="cp-acb-demo" data-acb-demo
                 data-ready="{{ $demo['ready'] }}" data-after="{{ $demo['after'] }}"
                 data-say-0="{{ $demo['says'][0] }}" data-say-1="{{ $demo['says'][1] }}" data-say-2="{{ $demo['says'][2] }}">
                 <div class="cp-acb-demo-words">
                     <p class="cp-acb-kick">{{ $demo['live'] }} · {{ $demo['lesson'] }}</p>
-                    <h2 id="demo-h" class="cp-acb-h2">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-acb-h2 pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-acb-demo-lead">{{ $demo['lead'] }}</p>
                     <button type="button" class="cp-acb-play" data-acb-play aria-pressed="false"><span class="cp-acb-play-icon" aria-hidden="true"></span><span class="cp-acb-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-acb-stop">{{ $demo['stop'] }}</span></button>
                     <p class="cp-acb-say" role="status" data-acb-say>{{ $demo['ready'] }}</p>
@@ -113,7 +115,7 @@
         <div class="cp-acb-head cp-acb-head-ruled">
             <div>
                 <p class="cp-acb-kick">{{ $page['kicks']['story'] }}</p>
-                <h2 id="story-h" class="cp-acb-h2">{{ $page['titles']['story'] }}</h2>
+                <h2 id="story-h" class="cp-acb-h2 pp-t">{{ $page['titles']['story'] }}</h2>
             </div>
             <p class="cp-acb-mono">{{ __($page['story_count'], ['n' => count($story), 'from' => $story[0][0], 'to' => $story[count($story) - 1][0]]) }}</p>
         </div>
@@ -150,7 +152,7 @@
                 <div class="cp-acb-head">
                     <div>
                         <p class="cp-acb-kick">{{ $page['kicks']['units'] }}</p>
-                        <h2 id="units-h" class="cp-acb-h2">{{ $page['titles']['units'] }}</h2>
+                        <h2 id="units-h" class="cp-acb-h2 pp-t">{{ $page['titles']['units'] }}</h2>
                     </div>
                     <p class="cp-acb-units-note">{{ $page['units_note'] }}</p>
                 </div>
@@ -158,7 +160,7 @@
                     @foreach ($outline['units'] as $unit)
                         @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
                         @php($unitName = __('pages.site.course_unit', ['n' => $loop->iteration]))
-                        <li class="cp-acb-step" style="--step: {{ $loop->remaining }}">
+                        <li class="cp-acb-step pp-sheet pp-sheet-white" style="--step: {{ $loop->remaining }}">
                             <p class="cp-acb-mono cp-acb-step-n"><x-site.skin :game="$stage" :serious="$unitName" />@isset($page['unit_tags'][$loop->index]) · {{ $page['unit_tags'][$loop->index] }}@endisset</p>
                             <h3>{{ $unit['title'] }}</h3>
                             @isset($page['units_say'][$loop->index])
@@ -173,7 +175,7 @@
                     @endforeach
                 </ol>
             </div>
-            <div class="cp-acb-floor cp-acb-landing">
+            <div class="cp-acb-floor cp-acb-landing pp-night">
                 <p class="s-wrap cp-acb-strip"><span class="cp-acb-strip-floor">{{ strtr($page['units_floor'], $counts) }}</span><span>{{ $page['units_land'] }}</span></p>
             </div>
         </section>
@@ -181,14 +183,14 @@
 
     <section class="s-wrap cp-acb-sec cp-acb-science" aria-labelledby="science-h">
         <p class="cp-acb-kick">{{ $page['kicks']['science'] }}</p>
-        <h2 id="science-h" class="cp-acb-h2">{{ $page['titles']['science'] }}</h2>
+        <h2 id="science-h" class="cp-acb-h2 pp-t">{{ $page['titles']['science'] }}</h2>
         <div class="cp-acb-mf" data-acb-missing data-after="{{ $missing['after'] }}">
             <div class="cp-acb-mf-words">
                 <h3>{{ $missing['title'] }}</h3>
                 <p class="cp-acb-serif">{{ $missing['lead'] }}@include('site.courses._cites', ['keys' => ['jasa', 'libre']])</p>
                 <p class="cp-acb-mf-try">{{ $missing['try'] }}</p>
             </div>
-            <div class="cp-acb-mf-card">
+            <div class="cp-acb-mf-card pp-night">
                 <div class="cp-acb-bars" aria-hidden="true">
                     @foreach ($levels as $level)
                         <span @class(['cp-acb-bar', 'cp-acb-bar-fund' => $loop->first]) style="--h: {{ $level }}%" @if ($loop->first) data-acb-fund @endif></span>
@@ -212,11 +214,12 @@
         </ul>
     </section>
 
-    <section class="cp-acb-floor cp-acb-liner" aria-labelledby="margin-h">
+    <section class="cp-acb-floor cp-acb-liner pp-night pc-night" aria-labelledby="margin-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-acb-liner-grid">
             <div>
                 <p class="cp-acb-kick">{{ $page['kicks']['margin'] }}</p>
-                <h2 id="margin-h" class="cp-acb-h2">{{ $page['titles']['margin'] }}</h2>
+                <h2 id="margin-h" class="cp-acb-h2 pp-t">{{ $page['titles']['margin'] }}</h2>
                 <div class="cp-acb-inside">
                     <h3 class="cp-acb-kick">{{ $page['titles']['inside'] }}</h3>
                     <p>{{ $page['measures'] }}</p>
@@ -232,7 +235,7 @@
 
     <section class="s-wrap cp-acb-sec cp-acb-begin" aria-labelledby="begin-h">
         <p class="cp-acb-kick">{{ $page['kicks']['begin'] }}</p>
-        <h2 id="begin-h" class="cp-acb-h2">{{ $page['titles']['who'] }}</h2>
+        <h2 id="begin-h" class="cp-acb-h2 pp-t">{{ $page['titles']['who'] }}</h2>
         <div class="cp-acb-begin-grid">
             <div>
                 <h3 class="cp-acb-col-h">{{ $page['titles']['who_short'] }}</h3>
@@ -258,21 +261,40 @@
     <section class="s-wrap cp-acb-sec cp-acb-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-acb-kick">{{ $page['kicks']['questions'] }}</p>
-            <h2 id="faq-h" class="cp-acb-h2">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-acb-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-acb-close" aria-labelledby="join-h">
+
+    <section class="s-wrap cp-acb-sources" aria-labelledby="notes-h">
+        <details data-acb-sources>
+            <summary><h2 id="notes-h" class="cp-acb-mono pp-t">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/a-cappella-bass.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="cp-acb-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap">
             <ul class="cp-acb-parts" aria-hidden="true">
                 @foreach ((array) $page['close_parts'] as $part)
                     <li><span>{{ $part }}</span></li>
                 @endforeach
             </ul>
-            <h2 id="join-h" class="cp-acb-close-h">{{ $page['titles']['join'] }}</h2>
+            <h2 id="join-h" class="cp-acb-close-h pp-t">{{ $page['titles']['join'] }}</h2>
         </div>
-        <div class="cp-acb-floor">
+        <div class="cp-acb-floor pp-night">
             <div class="s-wrap">
                 <p class="cp-acb-strip"><span class="cp-acb-strip-floor">{{ $page['kicks']['close'] }}</span></p>
                 <div class="cp-acb-floor-grid">
@@ -294,16 +316,4 @@
             </div>
         </div>
     </section>
-
-    <section class="s-wrap cp-acb-sources" aria-labelledby="notes-h">
-        <details data-acb-sources>
-            <summary><h2 id="notes-h" class="cp-acb-mono">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/a-cappella-bass.js"></script>
 </main>

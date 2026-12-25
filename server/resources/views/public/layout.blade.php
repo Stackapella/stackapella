@@ -10,7 +10,7 @@
      among them (a help article, a guide) keeps its reading type under the arcade header. The legal pages stay off it
      (docs/decisions.md). A page in another language (/es/guides/...) is matched by its English path, so it takes the
      same screen (it didn't: game mode's Spanish pages had the arcade header but not its screen). --}}
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('meta.dir') }}" @if (\Illuminate\Support\Str::is(['/', 'how-it-works', 'pricing', 'help', 'help/*', 'features', 'features/*', 'courses', 'courses/*', 'songs', 'songs/*', 'compare', 'compare/*', 'about', 'for/*', 'guides', 'guides/*', 'whats-new'], ltrim(\App\Support\Languages\SiteLanguages::englishPath(request()->getPathInfo(), app()->getLocale()), '/') ?: '/') || $__env->hasSection('arcade')) data-gs @endif @if ($__env->hasSection('calm') && ! request()->is('help')) data-calm @endif>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('meta.dir') }}" @if (\Illuminate\Support\Str::is(['/', 'how-it-works', 'pricing', 'help', 'help/*', 'features', 'features/*', 'courses', 'courses/*', 'songs', 'songs/*', 'compare', 'compare/*', 'about', 'for/*', 'guides', 'guides/*', 'whats-new'], ltrim(\App\Support\Languages\SiteLanguages::englishPath(request()->getPathInfo(), app()->getLocale()), '/') ?: '/') || $__env->hasSection('arcade')) data-gs @endif @if ($__env->hasSection('calm') && ! request()->is('help')) data-calm @endif class="pp">
 <head>
     <meta charset="utf-8">
     {{-- Every public page's Open Graph locale (the Spanish parity pass, 2026-11-13: only the landing, courses and tools had
@@ -55,6 +55,9 @@
     @if ($courseCss !== null)
         <link rel="stylesheet" href="{{ $courseCss }}">
     @endif
+    {{-- The painted look (Hillel's drawings, 2026-12-24): the pieces every public page shares, over the site's own sheet. A page with a
+         layout of its own names the sheet that has both, as in section('paper', 'paper-songs') (HomeCss::SHEETS): still one request. --}}
+    <link rel="stylesheet" href="{{ \App\Support\Site\HomeCss::url($web, trim($__env->yieldContent('paper', 'paper'))) }}">
     @yield('head')
 </head>
 {{-- The arcade look on every public page; a page where people read or decide (help, legal, a guide)

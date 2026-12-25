@@ -27,8 +27,9 @@
 @php($semi = \App\Support\Pages\BeltingPage::semitoneY(...))
 @php($bx = \App\Support\Pages\BeltingPage::beatX(...))
 @php($fx = \App\Support\Pages\BeltingPage::hzX(...))
-<main class="cp cp-diction cp-fb" data-fb>
-    <section class="cp-hero cp-di-hero cp-fb-hero" aria-labelledby="page-h">
+<main class="pc cp cp-diction cp-fb" data-fb>
+    <section class="cp-hero cp-di-hero cp-fb-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <p class="cp-fb-chips"><span class="cp-hero-chip"><b>{{ __('pages.site.course_chip_free') }}</b>@if ($outline !== null)<span>{{ __('pages.site.course_chip_lessons', ['n' => $outline['lessons']]) }}</span>@endif</span><span class="cp-fb-tag">{{ $love['tag'] }}</span></p>
@@ -57,9 +58,9 @@
                     @endunless
                     {{-- The care, boxed like a printed notice, right under the way in (it holds every line of the hero's
                          own care line, so that line went). --}}
-                    <section class="cp-fb-notice cp-fb-care" aria-labelledby="care-h">
+                    <section class="cp-fb-notice pp-sheet pp-sheet-white cp-fb-care" aria-labelledby="care-h">
                         <p class="cp-di-kick">{{ $love['kicks']['care'] }}</p>
-                        <h2 id="care-h" class="cp-fb-care-h cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($page['titles']['care'], $ems['care']) }}</h2>
+                        <h2 id="care-h" class="cp-fb-care-h cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($page['titles']['care'], $ems['care']) }}</h2>
                         <p class="cp-fb-across" aria-hidden="true"><span>{{ $love['across'][0] }}</span><i></i><span>{{ $love['across'][1] }}</span><b>{{ $love['across'][2] }}</b></p>
                         <p class="cp-fb-care-lead">{{ $page['care']['lead'] }}</p>
                         <ol class="cp-fb-roman">
@@ -71,7 +72,7 @@
                     </section>
                 </div>
                 <div class="cp-fb-hero-side">
-                    <figure class="cp-hero-card cp-di-map cp-fb-call" data-fb-call>
+                    <figure class="cp-hero-card cp-di-map cp-fb-call pp-sheet pp-sheet-white" data-fb-call>
                         <p class="cp-fb-call-top"><span class="cp-fb-mono cp-fb-red">{{ $call['kick'] }}</span><span class="cp-fb-mono">{{ $call['pitch'] }} <span aria-hidden="true">&uarr;</span> &middot; {{ $call['time'] }} <span aria-hidden="true">&rarr;</span></span></p>
                         <svg viewBox="40 0 400 220" class="cp-di-map-art" aria-hidden="true">
                             @foreach (range(3, -2) as $s)
@@ -118,7 +119,7 @@
     </section>
 
     <section class="s-wrap cp-dk-demosec cp-fb-demosec" aria-labelledby="demo-h">
-        <div class="cp-dk-demo cp-dk-screen" data-fb-demo data-ready="{{ $demo['ready'] }}" data-after="{{ $demo['after'] }}" data-say-veiled="{{ $demo['say']['veiled'] }}" data-say-bright="{{ $demo['say']['bright'] }}">
+        <div class="cp-dk-demo cp-dk-screen pp-night" data-fb-demo data-ready="{{ $demo['ready'] }}" data-after="{{ $demo['after'] }}" data-say-veiled="{{ $demo['say']['veiled'] }}" data-say-bright="{{ $demo['say']['bright'] }}">
             <p class="cp-dk-demo-bar"><span class="cp-dk-live"><span class="cp-dk-rec" aria-hidden="true"></span>{{ $demo['live'] }}</span><span>{{ $demo['tag'] }}</span></p>
             <div class="cp-dk-stage">
                 <div class="cp-dk-roll cp-di-roll">
@@ -155,7 +156,7 @@
             </div>
             <div class="cp-dk-caption">
                 <div>
-                    <h2 id="demo-h" class="cp-dk-demo-h cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($demo['title'], $ems['demo']) }}</h2>
+                    <h2 id="demo-h" class="cp-dk-demo-h cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($demo['title'], $ems['demo']) }}</h2>
                     <p class="cp-dk-demo-lead">{{ $demo['lead'] }}</p>
                     <p class="cp-dk-demo-lead">{{ $demo['how'] }}@include('site.courses._cites', ['keys' => ['unsw']])</p>
                 </div>
@@ -189,7 +190,7 @@
         <div class="cp-di-plain-head">
             <div>
                 <p class="cp-di-kick">{{ $love['kicks']['plain'] }}</p>
-                <h2 id="plain-h" class="cp-di-title cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($plain['title'], $ems['plain']) }}</h2>
+                <h2 id="plain-h" class="cp-di-title cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($plain['title'], $ems['plain']) }}</h2>
                 <figure class="cp-fb-pull">
                     <blockquote><p>"{{ $plain['quote'] }}"</p></blockquote>
                     <figcaption class="cp-fb-mono">{{ $plain['quote_by'] }}@include('site.courses._cites', ['keys' => ['garcia']])</figcaption>
@@ -229,10 +230,11 @@
     </section>
 
     {{-- From the archive, on a dark ground: a year, a place and its stop, then the entry's own words pulled out. --}}
-    <section class="cp-di-archive cp-fb-archive" aria-labelledby="archive-h">
+    <section class="cp-di-archive cp-fb-archive pp-night pc-night" aria-labelledby="archive-h">
+        @include('site.courses._night')
         <div class="s-wrap s-sec">
             <p class="cp-di-kick">{{ $love['kicks']['archive'] }}</p>
-            <h2 id="archive-h" class="cp-di-title cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($love['archive']['title'], $ems['archive']) }}</h2>
+            <h2 id="archive-h" class="cp-di-title cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($love['archive']['title'], $ems['archive']) }}</h2>
             <p class="cp-fb-route cp-fb-mono" aria-hidden="true">{{ implode(' → ', (array) $love['archive']['route']) }}</p>
             {{-- The first two rows, then the rest folded on a phone (open on a wide screen). --}}
             @php($rows = (array) $love['archive']['rows'])
@@ -269,13 +271,13 @@
         <section class="cp-di-climbsec cp-fb-climb" aria-labelledby="units-h">
             <div class="s-wrap s-sec">
                 <p class="cp-di-kick">{{ $love['kicks']['climb'] }}</p>
-                <h2 id="units-h" class="cp-di-title cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($page['titles']['units'], $ems['units']) }}</h2>
+                <h2 id="units-h" class="cp-di-title cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($page['titles']['units'], $ems['units']) }}</h2>
                 <p class="cp-fb-count cp-fb-mono">{{ __('pages.site.course_size', ['units' => count($outline['units']), 'lessons' => $outline['lessons']]) }}</p>
                 <ol class="cp-di-units cp-fb-units">
                     @foreach ($outline['units'] as $unit)
                         @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
                         @php($unitName = __('pages.site.course_unit', ['n' => $loop->iteration]))
-                        <li class="cp-di-card cp-di-unit">
+                        <li class="cp-di-card cp-di-unit pp-sheet pp-sheet-white">
                             <p class="cp-di-unit-n"><span class="cp-di-unit-dot" aria-hidden="true">{{ $loop->iteration }}</span><x-site.skin :game="$stage" :serious="$unitName" /></p>
                             <h3>{{ $unit['title'] }}</h3>
                             @isset($page['units_say'][$loop->index])
@@ -302,7 +304,7 @@
     <section class="s-wrap s-sec cp-di-first cp-fb-first" aria-labelledby="try-h">
         <div>
             <p class="cp-di-kick">{{ $love['kicks']['first'] }}</p>
-            <h2 id="try-h" class="cp-di-title cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($page['titles']['try'], $ems['try']) }}</h2>
+            <h2 id="try-h" class="cp-di-title cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($page['titles']['try'], $ems['try']) }}</h2>
             <p class="cp-di-body">{{ $page['try']['lead'] }}</p>
             <ol class="cp-fb-steps">
                 @foreach ((array) $page['try']['steps'] as $step)
@@ -312,7 +314,7 @@
             <p class="cp-di-note">{{ $page['try']['after'] }}</p>
         </div>
         <div class="cp-di-card cp-di-inside cp-fb-inside">
-            <h2 id="inside-h" class="cp-di-h3">{{ $page['titles']['inside'] }}</h2>
+            <h2 id="inside-h" class="cp-di-h3 pp-t">{{ $page['titles']['inside'] }}</h2>
             <dl class="cp-fb-hears">
                 @foreach (['hears', 'ear'] as $side)
                     <div class="cp-fb-hears-{{ $side }}"><dt class="cp-fb-mono">{{ $love['listens'][$side][0] }}</dt><dd>{{ $love['listens'][$side][1] }}</dd></div>
@@ -325,7 +327,7 @@
 
     <section class="s-wrap s-sec cp-fb-margin" aria-labelledby="facts-h">
         <p class="cp-di-kick">{{ $love['kicks']['notes'] }}</p>
-        <h2 id="facts-h" class="cp-di-title cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($love['facts_title'], $ems['facts']) }}</h2>
+        <h2 id="facts-h" class="cp-di-title cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($love['facts_title'], $ems['facts']) }}</h2>
         @php($facts = (array) $love['facts'])
         @foreach ([array_slice($facts, 0, 2), array_slice($facts, 2)] as $part)
             @if ($loop->last && ! $loop->first)
@@ -355,15 +357,34 @@
     </section>
 
     <section class="s-wrap s-sec cp-di-fine" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-di-title">{{ $page['titles']['faq'] }}</h2>
+        <h2 id="faq-h" class="cp-di-title pp-t">{{ $page['titles']['faq'] }}</h2>
         @include('site.courses._faq')
     </section>
 
+
+    <section class="s-wrap cp-di-sources" aria-labelledby="notes-h">
+        <details data-fb-sources>
+            <summary><h2 id="notes-h" class="cp-di-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/belting.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
     {{-- The close on red, the page's one accent block, with the pitch lines behind it. --}}
-    <section class="cp-di-close cp-fb-close cp-fb-lines" aria-labelledby="join-h">
+    <section class="cp-di-close cp-fb-close cp-fb-lines s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap s-sec cp-di-close-in">
             <p class="cp-di-kick">{{ $love['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-di-title cp-fb-em">{{ \App\Support\Pages\BeltingPage::em($page['titles']['join'], $ems['join']) }}</h2>
+            <h2 id="join-h" class="cp-di-title cp-fb-em pp-t">{{ \App\Support\Pages\BeltingPage::em($page['titles']['join'], $ems['join']) }}</h2>
             <p class="cp-di-body">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
             <p class="cp-di-note">{{ $page['close_care'] }}</p>
             <p class="cp-join-btns">
@@ -377,16 +398,4 @@
             @include('site.courses._related')
         </div>
     </section>
-
-    <section class="s-wrap cp-di-sources" aria-labelledby="notes-h">
-        <details data-fb-sources>
-            <summary><h2 id="notes-h" class="cp-di-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/belting.js"></script>
 </main>

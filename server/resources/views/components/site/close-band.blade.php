@@ -4,18 +4,25 @@
      true of what it says, then "Explore Stackapella", the other four pages, each a tile with its bubble, its name and its
      fact, its number bold (App\Support\Site\Explore). `page` is one of Explore::PAGES; `href`
      is the page's way into lesson 1; `funnel` marks the landing's start for its funnel count. The landing passes its
-     voice bars in the slot, and `cue`, the words that say Start singing opens the app (the
-     landing's "in the app": a consultant's review, 2026-11-23). --}}
-@props(['page', 'href', 'funnel' => false, 'cue' => null])
-@php($words = (array) __('pages.site.close.'.$page))
-<section {{ $attributes->class(['s-ink', 's-close']) }} aria-labelledby="close-h">
+     voice bars in the slot, its button's own words (`start`) and `cue`, what the button adds more quietly ("without an account", so it has no line
+     under it). Since Hillel's drawings of 2026-12-24 it's the night the page ends in
+     (css/paper.css, .pp-close). A page that isn't one of the five gives its own `words` (title, em, line) and has no ways on; `late`
+     swaps in the night's other painting for who comes at night (the home's, js/public/landing.js). --}}
+@props(['page' => null, 'href', 'funnel' => false, 'cue' => null, 'start' => null, 'words' => null, 'late' => false, 'heading' => 'close-h'])
+@php($words ??= (array) __('pages.site.close.'.$page))
+<section {{ $attributes->class(['s-ink', 's-close', 'pp-close', 'pp-close-only' => $page === null]) }} aria-labelledby="{{ $heading }}">
     <div class="s-wrap s-close-in">
+        <x-site.shore :late="$late" />
+        <i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         {{ $slot }}
-        <h2 id="close-h"><span>{{ $words['title'] }}</span> <em class="s-hl-em">{{ $words['em'] }}</em></h2>
+        <h2 id="{{ $heading }}"><span>{{ $words['title'] }}</span> <em class="s-hl-em">{{ $words['em'] }}</em></h2>
         <div class="s-close-act">
-            <a href="{{ $href }}" class="btn-primary btn-lg" @if ($funnel) data-funnel-start @endif>{{ __('pages.site.start') }}@if ($cue !== null) <small class="s-close-cue">{{ $cue }}</small>@endif <x-site.icon name="arrow" size="18" /></a>
-            <p>{{ $words['line'] }}</p>
+            <a href="{{ $href }}" class="btn-primary btn-lg" @if ($funnel) data-funnel-start @endif>@if ($start !== null)<span class="s-close-say">{{ $start }} <small class="s-close-cue">{{ $cue }}</small></span>@else{{ __('pages.site.start') }}@if ($cue !== null) <small class="s-close-cue">{{ $cue }}</small>@endif @endif <x-site.icon name="arrow" size="18" /></a>
+            @isset($words['line'])
+                <p>{{ $words['line'] }}</p>
+            @endisset
         </div>
+        @if ($page !== null)
         <nav class="s-explore" aria-labelledby="explore-h">
             <p class="s-explore-h" id="explore-h"><x-site.skin heading :game="__('pages.site.explore.game')" :serious="__('pages.site.explore.title')" /></p>
             <ul>
@@ -32,5 +39,6 @@
                 @endforeach
             </ul>
         </nav>
+        @endif
     </div>
 </section>

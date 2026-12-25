@@ -1548,8 +1548,8 @@ return [
         'description' => 'AI harmony singing in a voice like yours: sing 30 seconds of a song you know and hear a real choir arrangement, every part sung by AI. First song free.',
         'eyebrow' => 'AI harmony singing',
         // The headline in two, its key phrase in the warm accent (design rules, the five pages' headline).
-        'headline_before' => 'Sing 30 seconds, and hear yourself as a',
-        'headline_em' => 'whole choir.',
+        'headline_before' => 'Sing 30 seconds, and hear yourself',
+        'headline_em' => 'as a whole choir.',
         // `lead` without own_choir_hum, `lead_hum` with it (the hummed-song path's own switch).
         'lead' => 'AI harmony from a real choir arrangement: sing about 30 seconds of a song you know, like Happy Birthday or Silent Night, and hear every part sung by AI in a voice like yours. Your first choir is free; more songs from our library come with Plus.',
         'lead_hum' => 'Sing about 30 seconds of a song you know, like Happy Birthday or Silent Night, and hear that song come back as a whole choir, every part sung by AI in a voice like yours. Your first choir is free; more songs from our library, or a tune you hum, come with Plus.',
@@ -1640,8 +1640,8 @@ return [
         // You + choir (ai-choir-page's scene, 2026-11-23): your own recording as the lead, the AI choir around it.
         'lead_scene' => [
             'kick' => '',
-            'title_before' => 'You, with',
-            'title_em' => 'the choir around you.',
+            'title_before' => 'You, with the choir',
+            'title_em' => 'around you.',
             'body' => 'Keep your own recording as the lead, and hear the AI parts sing around it.',
             'you' => 'You',
             'you_chip' => 'Your recording',
@@ -2849,7 +2849,9 @@ return [
         // The hero's chips, every part with this one filled (Hillel's redesign, 2026-11-10).
         'switch' => 'Switch part',
         'other_range' => ':low to :high',
-        'melody_tag' => 'Melody',
+        'melody_tag' => 'Tune',
+        // On the tile of the part this page is.
+        'yours' => 'your part',
         'song_page' => 'All about :song',
         'tie' => 'You\'ve heard your part. Now sing it with the others.',
         'try_link' => 'Learn this part, free',
@@ -2881,10 +2883,16 @@ return [
             'zoom' => 'Zoom',
             'zoomOut' => 'Zoom out',
             'zoomIn' => 'Zoom in',
-            // The lane or the part's sheet music (Hillel, 2026-11-18): a small toggle on the lane, remembered.
+            // The lanes or the part's sheet music (Hillel, 2026-11-18): a small toggle under them, remembered.
             'view' => 'How to show the part',
-            'viewLane' => 'Moving notes',
-            'viewSheet' => 'Sheet music',
+            'viewLane' => 'Lanes',
+            'viewSheet' => 'Score',
+            // The tune's lane over yours, and the line under them (Hillel's drawings, 2026-12-24).
+            'tune' => 'The tune',
+            'tuneMuted' => 'The tune, muted',
+            'bars' => 'Bars :from to :to of :count',
+            'bar' => 'Bar :from of :count',
+            'tempo' => ':bpm beats a minute',
             // "Is this part for me?" inside Sing it (docs/next-features-2026-11-29.md, feature 2): after about ten seconds of
             // singing, one line under the player, a better part linked; the page's own app link then carries part-fit.
             'fitWell' => 'This part sits well in your voice.',
@@ -9410,6 +9418,8 @@ return [
                     'related' => 'Good with this course',
                     'years' => 'A wave through the years',
                 ],
+                // The last words of those titles, in the page's red (App\Support\Site\Title).
+                'titles_red' => ['kinds' => 'a wobble', 'units' => 'to your own wave', 'try' => 'your voice', 'inside' => 'listens for', 'years' => 'through the years', 'bank' => 'you begin', 'faq' => 'on the bank'],
                 'outcomes' => [
                     'Hold a calm, straight note, the way choirs tune their chords.',
                     'Hear a straight tone, an even wave and a wobble apart.',

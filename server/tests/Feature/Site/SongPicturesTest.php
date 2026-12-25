@@ -82,8 +82,6 @@ final class SongPicturesTest extends TestCase
         // A public-domain picture carries no credit on its card (the song's page credits it); a CC BY one does.
         $this->assertNull($choose->invoke(null, 'simple-gifts', null, $images)['credit']);
         $this->assertSame('Credit 4', $choose->invoke(null, 'simple-gifts', '4', $images)['credit']);
-        // Far from the frame's shape, it's shown whole.
-        $this->assertTrue($choose->invoke(null, 'simple-gifts', null, ['2' => ['width' => 960, 'height' => 200] + $image('2')])['whole']);
         $this->assertNull($choose->invoke(null, 'simple-gifts', null, []));
     }
 
@@ -99,7 +97,7 @@ final class SongPicturesTest extends TestCase
             $this->assertStringContainsString('alt="'.e($picture['alt']).'"', $html, $card['slug']);
             $this->assertStringContainsString('width="'.$picture['width'].'" height="'.$picture['height'].'"', $html, $card['slug']);
         }
-        $this->assertStringContainsString('class="s-xpic s-fpic', $html);
+        $this->assertStringContainsString('class="sb-pic s-fpic', $html);
         $this->assertStringContainsString('loading="lazy" decoding="async"', $html);
         $this->assertStringContainsString('sizes="(min-width: 1200px) 370px', $html);
         // Its 480 and 960 px sizes only.
@@ -109,7 +107,7 @@ final class SongPicturesTest extends TestCase
     public function test_a_song_without_a_place_or_thing_shows_its_opening_words(): void
     {
         $line = ['words' => [['beat' => 0, 'text' => 'Abide', 'joins' => false, 'br' => false], ['beat' => 1, 'text' => 'with', 'joins' => false, 'br' => false], ['beat' => 2, 'text' => 'me;', 'joins' => false, 'br' => false], ['beat' => 3, 'text' => 'fast', 'joins' => false, 'br' => true], ['beat' => 4, 'text' => 'falls', 'joins' => false, 'br' => false]]];
-        $html = view('site._song-picture', ['picture' => null, 'song' => ['slug' => 'abide-with-me', 'title' => 'Abide with Me', 'line' => $line], 'tone' => 'hymns', 'class' => 's-xpic', 'sizes' => '100vw'])->render();
+        $html = view('site._song-picture', ['picture' => null, 'song' => ['slug' => 'abide-with-me', 'title' => 'Abide with Me', 'line' => $line], 'tone' => 'hymns', 'class' => 'sb-pic', 'sizes' => '100vw'])->render();
 
         $this->assertStringContainsString('s-fpic-words', $html);
         $this->assertStringContainsString('s-tone-hymns', $html);
@@ -117,7 +115,7 @@ final class SongPicturesTest extends TestCase
         $this->assertStringNotContainsString('<img', $html);
         $this->assertStringNotContainsString('<svg', $html);
         // No words: its title.
-        $this->assertStringContainsString('>Hum</span>', view('site._song-picture', ['picture' => null, 'song' => ['slug' => 'hum', 'title' => 'Hum', 'line' => null], 'class' => 's-xpic', 'sizes' => '100vw'])->render());
+        $this->assertStringContainsString('>Hum</span>', view('site._song-picture', ['picture' => null, 'song' => ['slug' => 'hum', 'title' => 'Hum', 'line' => null], 'class' => 'sb-pic', 'sizes' => '100vw'])->render());
     }
 
     public function test_each_songs_panel_shows_a_songs_picture_and_the_try_is_on_staves(): void
@@ -131,19 +129,20 @@ final class SongPicturesTest extends TestCase
                 $this->assertStringContainsString('src="'.$band['picture']['picture']['src'].'"', $html);
                 $this->assertContains($band['picture']['picture']['name'], SongPictures::SCENES[$band['picture']['slug']] ?? [], $band['key'].': its panel shows a page');
             }
-            $this->assertStringContainsString('class="s-sh-pic-song" translate="no">'.e($band['picture']['title']).'</a>', $html);
+            $this->assertStringContainsString('translate="no">'.e($band['picture']['title']).'</a>', $html);
             if (isset(SongsHub::PICTURES[$band['key']]) && in_array(SongsHub::PICTURES[$band['key']], app(SongCollections::class)->members($band['key']), true)) {
                 $this->assertSame('/songs/'.SongsHub::PICTURES[$band['key']], $band['picture']['url']);
             }
         }
         // No drawn motif in the panels.
-        $this->assertDoesNotMatchRegularExpression('#<section id="band-[a-z-]+" class="s-sh-panel[^>]*>\s*<svg#', $html);
+        $this->assertDoesNotMatchRegularExpression('#<section id="band-[a-z-]+" class="[^"]*sh-set[^>]*>\s*<svg#', $html);
 
-        // The song to try: the song page's score card, turning at every width, every note in the page, Full score a link.
-        $this->assertMatchesRegularExpression('#data-score data-slug="silent-night"\s+data-score-paged#', $html);
+        // The song to try: the song page's card in lanes, its first bars' notes in the page, Full score a link.
+        $this->assertMatchesRegularExpression('#data-score data-slug="silent-night"#', $html);
+        $this->assertStringContainsString('class="ln-page" data-system="0"', $html);
         $this->assertStringContainsString('data-score-song', $html);
-        $this->assertStringContainsString('href="/songs/silent-night#song-full-score" class="s-score-full-open"', $html);
-        $this->assertStringNotContainsString('s-score-dl', $html);
+        $this->assertStringContainsString('href="/songs/silent-night#song-full-score" class="ln-full"', $html);
+        $this->assertStringNotContainsString('ln-dl', $html);
         $this->assertStringContainsString('src="/js/public/score-soon.js"', $html);
         $this->assertStringNotContainsString('s-channels', $html);
     }

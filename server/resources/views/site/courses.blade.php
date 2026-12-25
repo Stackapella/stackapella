@@ -6,6 +6,8 @@
      course and Soon from the catalogue (CoursePagesController::index), never the mockup. Words: lang/en/site.php `courses`. --}}
 @extends('public.layout', ['title' => $meta['title']])
 
+@section('paper', 'paper-pages')
+
 @section('head')
     @include('pages._head')
 @endsection
@@ -13,22 +15,26 @@
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main>
-        <section class="s-wrap s-crs-head" aria-labelledby="page-h">
+        <section class="pp-top s-crs-top" aria-labelledby="page-h">
+            <x-site.sky flip />
+            <div class="s-wrap s-crs-head">
             <div>
                 <x-site.hub-eyebrow :words="__('pages.site.hub.courses.eyebrow')" :count="$total" />
                 {{-- Game's own title says what it is (Hillel, 2026-11-14: "Course select", for "Bonus stages"). --}}
                 <h1 id="page-h" class="s-hub-h1"><span><x-site.skin heading :game="__('pages.site.hub.courses.game_headline')" :serious="__('pages.site.hub.courses.headline')" /></span> <em class="s-hl-em"><x-site.skin heading :game="__('pages.site.hub.courses.game_headline_em')" :serious="__('pages.site.hub.courses.headline_em')" /></em></h1>
                 <p class="s-lede">{{ __('site.courses.index.lead_count', ['count' => $total]) }}</p>
             </div>
-            <div class="s-crs-start">
+            <div class="s-crs-start pp-sheet">
                 <p class="s-crs-start-k">{{ __('site.courses.index.start_kick') }}</p>
-                <h2 class="s-crs-start-h"><a href="/features/course">{{ __('site.courses.index.start_title') }} <br>{{ __('site.courses.index.start_title_2') }}</a></h2>
+                <h2 class="s-crs-start-h"><a href="/features/course">{{ __('site.courses.index.start_title') }} <em class="pp-row">{{ __('site.courses.index.start_title_2') }}</em></a></h2>
                 <p>{{ __('site.courses.index.start_body') }}</p>
-                <span class="s-crs-start-bar" aria-hidden="true">@for ($i = 0; $i < $beginner['units']; $i++)<b class="s-v{{ intdiv($i, 2) % 4 + 1 }}"></b>@endfor</span>
+                {{-- Its units as a dotted way, up and down like a tune: the ring is where you begin. --}}
+                <span class="s-crs-way" aria-hidden="true"><svg viewBox="0 0 500 112"><path d="M62 74C134 32 205 32 268 55S402 80 464 44" fill="none" stroke="currentColor" stroke-opacity=".42" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 12"/></svg>@foreach (array_slice([[12.5, 66], [24.7, 42.9], [36.7, 35.5], [48.1, 41.7], [59, 56.7], [70.4, 63.8], [81.8, 58.6], [92.9, 39]], 0, (int) $beginner['units']) as [$x, $y])<b style="--x: {{ $x }}; --y: {{ $y }}">{{ $loop->iteration }}</b>@endforeach<img class="s-crs-plane" src="/icons/home/plane.webp" alt="" width="160" height="103" fetchpriority="low" decoding="async"></span>
                 <div class="s-crs-start-go">
                     <a href="{{ $beginner['try'] }}" class="btn-primary btn-lg">{{ __('site.courses.index.start_button') }} <x-site.icon name="arrow" size="18" /></a>
                     <span class="s-crs-start-meta">{{ __('site.courses.index.start_meta', ['units' => $beginner['units'], 'lessons' => $beginner['lessons']]) }}</span>
                 </div>
+            </div>
             </div>
         </section>
 
@@ -51,16 +57,18 @@
         </div>
 
         @foreach ($groups as $key => $group)
-            <section class="s-wrap s-crs-group s-cg-{{ $key }}" aria-labelledby="group-{{ $key }}" data-course-group="{{ $key }}">
-                <div class="s-crs-group-head">
-                    <p class="s-crs-num" aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</p>
+            <section class="s-wrap s-crs-group pp-group s-cg-{{ $key }}" aria-labelledby="group-{{ $key }}" data-course-group="{{ $key }}">
+                <div class="pp-group-head">
+                    <div>
+                    <p class="pp-group-n" aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</p>
                     <h2 id="group-{{ $key }}">{{ $group['name'] }}</h2>
                     @if ($group['blurb'] !== '')
                         <p class="s-crs-blurb">{{ $group['blurb'] }}</p>
                     @endif
-                    <p class="s-crs-meta">{{ trans_choice('site.courses.index.group_meta', count($group['cards']), ['count' => count($group['cards'])]) }}@if ($group['soon'] > 0) · {{ __('site.courses.index.group_soon', ['count' => $group['soon']]) }}@endif</p>
+                    </div>
+                    <p class="pp-group-meta">{{ trans_choice('site.courses.index.group_meta', count($group['cards']), ['count' => count($group['cards'])]) }}@if ($group['soon'] > 0) · {{ __('site.courses.index.group_soon', ['count' => $group['soon']]) }}@endif</p>
                 </div>
-                <ul class="s-crs-cards">
+                <div class="pp-sheet pp-sheet-white pp-cells"><ul class="s-crs-cards">
                     @foreach ($group['cards'] as $card)
                         <li @class(['s-crs-card', 's-crs-soon' => ! $card['open']]) data-course-card data-text="{{ mb_strtolower($card['name'].' '.$card['summary']) }}">
                             <span class="s-crs-dot" aria-hidden="true"></span>
@@ -74,7 +82,7 @@
                             @endif
                         </li>
                     @endforeach
-                </ul>
+                </ul></div>
             </section>
         @endforeach
 

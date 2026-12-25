@@ -1,0 +1,323 @@
+/* The painted look's pieces that the home page doesn't use, for every other public page, after css/paper.css (whose head says how they're
+   served and named): the site's own names for its colors, small words and links, chips, the header, a page's painted top, sheets with dashed
+   cells, tables, questions, the four voices' lanes, a row of night to end on, and the quiet shore. */
+/* The site's own names for its colors (css/input.css) say these, so what isn't drawn anew is on this paper and in this ink too, whatever
+   colors were chosen for the app. A chosen accent is written on <html> itself, which only !important outranks. */
+:root.pp, :root.pp :is(.pp-night, .pp-day, .s-ink) {
+    --color-ink: var(--ground); --color-panel: var(--paper-white); --color-raised: var(--tan); --color-line: var(--edge); --color-edge: var(--edge);
+    --color-cream: var(--ink); --color-muted: color-mix(in srgb, var(--mute) 80%, var(--ink)); --color-subtle: var(--mute); --color-faint: var(--mute); --color-well: var(--tan);
+    --color-accent: var(--em) !important; --color-accent-strong: var(--em) !important; --color-accent-ink: var(--ground) !important;
+    --color-good: var(--c3); --color-warn: var(--c2);
+    --color-part-1: var(--c1); --color-part-ink-1: var(--c1); --color-part-text-1: var(--on-part); --color-part-2: var(--c2); --color-part-ink-2: var(--c2); --color-part-text-2: var(--on-part);
+    --color-part-3: var(--c3); --color-part-ink-3: var(--c3); --color-part-text-3: var(--on-part); --color-part-4: var(--c4); --color-part-ink-4: var(--c4); --color-part-text-4: var(--on-part);
+    --on-part: var(--btn-ink); --primary: var(--btn); --primary-ink: var(--btn-ink); --selected: var(--btn); --selected-ink: var(--btn-ink); --ring: var(--c4);
+    --s-hl-em: var(--em); --s-hl-em-on-ink: #f6c65b; --k-line: var(--edge); --k-line-strong: var(--mute); --k-band: #141a40; --k-band-ink: #fff6e0; --k-band-muted: #c9c4e2; --s-ink-bg: #141a40;
+    color-scheme: var(--scheme);
+}
+:root.pp body.s-arcade { --btn-soft: var(--card); --btn-soft-hover: var(--tan); --btn-soft-active: var(--tan); --btn-outline: inset 0 0 0 1.5px var(--ink); --btn-outline-pressed: inset 0 0 0 1.5px var(--ink); }
+
+:root.pp body.s-arcade :is(.pp-eb, .s-eyebrow, .s-kick, .sr-eyebrow) { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.5; letter-spacing: .16em; text-transform: uppercase; font-variant-numeric: lining-nums; color: var(--red); }
+:root.pp body.s-arcade :is(.s-eyebrow, .s-hub-eyebrow, .sr-eyebrow) :is(.s-dots, .s-hub-dots, .sr-dots) { display: none; }
+:root.pp .s-hub-eyebrow .s-n { color: inherit; font-weight: 700; }
+
+:root.pp .pp-lk { font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+:root.pp .pp-lk:hover { color: var(--em); }
+:root.pp .pp-lk-go { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17.5px; }
+:root.pp .pp-lk-go > svg { flex: none; }
+
+/* ---------- what you press ---------- */
+:root.pp body.s-arcade .btn-primary:where(:not(.btn-sm)) { min-height: 48px; padding-inline: 24px; border-radius: 28px; font-size: 16px; font-weight: 700; }
+:root.pp body.s-arcade :is(.btn-primary, .btn-secondary):where(.btn-lg) { gap: 10px; border-radius: 28px; font-weight: 700; min-height: 56px; padding-inline: 28px; font-size: 17px; }
+:root.pp body.s-arcade .btn-primary { background: var(--btn); box-shadow: 0 4px 12px rgb(58 43 40 / .28); transition: transform .15s ease; }
+:root.pp body.s-arcade .btn-primary:hover { transform: translateY(-2px); }
+:root.pp :is(.s-fchip, .s-crs-chip), :root.pp .pp-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
+:root.pp:not([data-theme$='-light']) { --chip-line: rgb(255 246 224 / .34); }
+:root.pp .pp-chip:is([aria-pressed='true'], [aria-current='true']), :root.pp :is(.s-fchip, .s-crs-chip)[aria-pressed='true'] { background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip { border: 0; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); font-size: 15px; font-weight: 600; }
+:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip:is([aria-pressed='true'], [aria-current='true'], .is-on) { background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip :is(span, .s-crs-n) { font-size: inherit; font-weight: 500; color: inherit; opacity: .8; }
+:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip i { width: 9px; height: 9px; }
+:root.pp .s-fbar .s-fbar-search { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--mute); color: var(--ink); }
+:root.pp .s-fbar .s-fbar-search:focus-within { box-shadow: inset 0 0 0 2.5px var(--c4); }
+:root.pp .s-fbar .s-fbar-search input { font-weight: 500; }
+:root.pp .s-fbar .s-fbar-search svg { color: var(--ink); }
+:root.pp :is(a, button, input, summary, label, [tabindex]):focus-visible { outline: 3px solid var(--c4); outline-offset: 3px; }
+:root.pp:not([data-theme$='-light']) :is(a, button, input, summary, [tabindex]):focus-visible, :root.pp :is(.pp-night, .s-footer) :focus-visible { outline-color: #ffd98a; }
+
+/* The way in with a round arrow at its end, as the home page has it. */
+:root.pp body.s-arcade .btn-primary.btn-lg.pp-go { min-height: 68px; gap: 20px; padding: 6px 12px 6px 30px; border-radius: 34px; font-size: 20px; box-shadow: 0 6px 18px rgb(58 43 40 / .35); }
+:root.pp .pp-go > svg { flex: none; box-sizing: border-box; width: 44px; height: 44px; padding: 12px; border-radius: 22px; background: var(--btn-ink); color: var(--btn); }
+/* A link with its arrow, at the end of a heading's row. */
+:root.pp .s-arrow { padding: 0; border: 0; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+:root.pp main .s-headrow { align-items: baseline; gap: 6px 30px; } :root.pp .s-headrow .s-arrow { min-height: 44px; align-items: center; padding: 0; border: 0; font-size: 16.5px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; color: var(--ink); } :root.pp .s-headrow .s-arrow:hover { color: var(--em); }
+
+/* ---------- a page's row, its header and its painted top ---------- */
+@media (min-width: 900px) { :root.pp { --pp-bar: calc(84px + env(safe-area-inset-top)); } :root.pp .s-wrap:where(:not(.s-footer)) { max-width: 1248px; padding-inline: 24px; } }
+:root.pp .s-top { position: relative; z-index: 45; height: var(--pp-bar); }
+:root.pp .s-top .s-brand { font-size: 21px; gap: 11px; }
+:root.pp .s-top .s-nav { gap: 6px; margin-inline-end: 6px; font-size: 16px; }
+:root.pp .s-top .s-nav a { color: var(--ink); text-decoration: none; }
+:root.pp .s-top .s-nav a::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 3px; background: none; }
+:root.pp .s-top .s-nav a { position: relative; }
+:root.pp .s-top .s-nav a[aria-current='page']::after { background: var(--em); }
+:root.pp .s-top .s-nav a:hover::after { background: color-mix(in srgb, var(--em) 45%, transparent); }
+:root.pp body.s-arcade .s-top > .btn-primary { min-height: 44px; padding-inline: 20px; border-radius: 22px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); font-size: 15.5px; font-weight: 700; }
+:root.pp .s-top .s-look { --lk-btn: var(--panel); --lk-btn-line: var(--edge); --lk-panel: var(--card); --lk-raised: var(--tan); --lk-mute: var(--ink); --lk-em: var(--em); }
+:root.pp .s-top .s-menu .s-iconbtn { background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); }
+:root.pp .s-top .s-menu .s-iconbtn::before, :root.pp .s-top .s-menu .s-iconbtn::after { display: none; }
+:root.pp .s-top .s-menu-panel { background: var(--card); box-shadow: 0 16px 40px rgb(20 20 50 / .3); }
+@media (max-width: 899px) { :root.pp .s-top .s-brand { font-size: 18px; gap: 9px; } :root.pp body.s-arcade .s-top > .btn-primary { padding-inline: 14px; font-size: 14.5px; } }
+
+/* <section class="pp-top"> with <x-site.sky>: the painting reaches up behind the header and is torn at its foot. What stands on it is ink, with
+   the sky's own light behind the letters. */
+:root.pp .pp-top { position: relative; z-index: 0; padding-bottom: 130px; }
+/* One torn edge for every page but the home, turned and moved along so no two meet alike: one file, kept from page to page. */
+:root.pp.pp.pp { --tear-2: var(--tear-1); } :root.pp .pp-tear-up { background-position: -760px 0; }
+:root.pp .pp-sky { position: absolute; z-index: -1; inset: calc(-1 * var(--pp-bar)) 0 0; overflow: hidden; background: var(--sky-under, #141a40); pointer-events: none; }
+:root.pp .pp-sky > i:first-child { position: absolute; inset: 0; background: var(--sky-pic) 50% min(0px, calc((1440px - 100vw) * .44)) / max(100%, 1440px) auto no-repeat; }
+:root.pp .pp-sky[data-flip] > i:first-child { transform: scaleX(-1); }
+:root.pp .pp-sky .pp-tear { background-position: 0 0; }
+:root.pp .pp-sky { --sky-pic: image-set(url('/icons/home/evening.avif') type('image/avif'), url('/icons/home/evening.webp') type('image/webp')); }
+:root.pp .pp-sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(10 14 52 / .66), rgb(10 14 52 / .3)); }
+:root.pp[data-theme$='-light'] .pp-sky:not(.pp-sky-night)::after { display: none; }
+:root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-strip) { --sky-under: #cfe0e8; --sky-pic: image-set(url('/icons/home/afternoon.avif') type('image/avif'), url('/icons/home/afternoon.webp') type('image/webp')); }
+:root.pp[data-theme$='-light'] .pp-sky-golden { --sky-under: #c9a56b; --sky-pic: image-set(url('/icons/home/golden.avif') type('image/avif'), url('/icons/home/golden.webp') type('image/webp')); }
+:root.pp .pp-sky-golden > i:first-child { background-position: 50% 46%; background-size: cover; }
+/* Only a strip of sky, let go into the paper: a page to read, as a help article. */
+:root.pp .pp-sky-strip { bottom: auto; height: 330px; background: none; }
+:root.pp .pp-sky-strip > i:first-child { -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+:root.pp .pp-sky-strip::after { -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+:root.pp .pp-sky-strip .pp-tear { display: none; }
+@media (max-width: 767px) {
+    :root.pp .pp-sky > i:first-child { background-position: 50% 100%; background-size: cover; }
+    :root.pp .pp-sky { --sky-pic: image-set(url('/icons/home/evening-phone.avif') type('image/avif'), url('/icons/home/evening-phone.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] .pp-sky-golden { --sky-pic: image-set(url('/icons/home/golden-phone.avif') type('image/avif'), url('/icons/home/golden-phone.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-strip) { --sky-pic: image-set(url('/icons/home/afternoon-phone.avif') type('image/avif'), url('/icons/home/afternoon-phone.webp') type('image/webp')); }
+    :root.pp .pp-top { padding-bottom: 96px; }
+}
+:root.pp .pp-top h1, :root.pp .pp-top .pp-h1 { margin: 10px 0 0; max-width: none; font-size: clamp(44px, 6.39vw, 92px); letter-spacing: -.011em; line-height: 1.05; text-shadow: 0 0 .32em rgb(var(--halo) / .8), 0 0 .06em rgb(var(--halo) / .45); }
+:root.pp .pp-top .s-lede { margin: 18px 0 0; max-width: 500px; font-size: 19px; font-weight: 500; line-height: 1.5; color: var(--ink); text-shadow: 0 0 12px rgb(var(--halo) / .95), 0 0 4px rgb(var(--halo) / .9); }
+:root.pp .pp-top .pp-sheet { text-shadow: none; }
+:root.pp .pp-top .s-crumb { color: var(--mute); font-size: 15px; }
+:root.pp .pp-top .s-crumb :is(a, span) { color: color-mix(in srgb, var(--mute) 60%, var(--ink)); } :root.pp .pp-top .s-crumb [aria-current] { color: var(--ink); font-weight: 700; }
+/* On a phone the trail keeps to one line in every language: it went to a second when the font came, and the page dropped with it. What's too
+   long is cut with dots, the page's own name first, or on a part's page its song's; the headline under it says both in full. */
+@media (max-width: 599px) {
+    :root.pp .s-crumb { flex-wrap: nowrap; column-gap: 5px; white-space: nowrap; } :root.pp .s-crumb > * { flex: none; }
+    :root.pp .s-crumb > :is([aria-current], a:nth-of-type(3)) { flex: 0 1 auto; display: block; min-width: 0; overflow: hidden; line-height: 44px; text-overflow: ellipsis; }
+    :root.pp .s-crumb > a:nth-of-type(3) ~ [aria-current] { flex: none; }
+}
+/* A top that is the night in both themes, as AI choir's. */
+:root.pp body:has(.pp-sky-night) .s-top { --ink: #f8f1e3; --em: #f6c65b; --panel: rgb(20 26 64 / .72); --edge: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --card: #232b61; --tan: #333c78; --mute: #c9c4e2; --color-muted: #c9c4e2; } /* its menus too: the night's paper under the night's letters */
+
+/* ---------- a list on one sheet, its cells parted by dashed lines ---------- */
+/* <div class="pp-sheet pp-sheet-white pp-cells"><ul>: as many columns as --cols, fewer on a narrow screen; a cell left out leaves no line behind it. */
+:root.pp .pp-cells { padding: 10px; }
+:root.pp .pp-cells > :is(ul, ol, dl) { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; overflow: hidden; list-style: none; }
+:root.pp .pp-cells > * > :is(li, div) { position: relative; box-sizing: border-box; min-width: 0; margin: -2px 0 0 -2px; padding: 20px 24px 10px; border: 0 dashed var(--dash); border-width: 2px 0 0 2px; border-radius: 0; background: none; box-shadow: none; }
+:root.pp .pp-cells > * > [hidden] { display: none; }
+@media (max-width: 899px) { :root.pp .pp-cells > :is(ul, ol, dl) { grid-template-columns: repeat(min(var(--cols, 3), 2), minmax(0, 1fr)); } }
+@media (max-width: 599px) { :root.pp .pp-cells { padding: 8px 4px; } :root.pp .pp-cells > :is(ul, ol, dl) { grid-template-columns: minmax(0, 1fr); } :root.pp .pp-cells > * > :is(li, div) { padding: 16px 18px 8px; } }
+/* A group's head: its number, its name and a word about it, and how many at the right. `--cg` is the group's color. */
+:root.pp .pp-group { display: block; padding-top: 0; margin-top: 64px; background: none; }
+:root.pp .pp-group-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 30px; margin-bottom: 18px; }
+:root.pp .pp-group-head > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 16px; }
+:root.pp .pp-group-n { margin: 0; font: 800 30px/1 var(--title); font-variant-numeric: lining-nums; color: var(--cg); }
+:root.pp .pp-group-head h2 { margin: 0; font: 800 clamp(34px, 3.2vw, 46px)/1.05 var(--title); letter-spacing: -.009em; }
+:root.pp .pp-group-head h2 + p { grid-column: 2; margin: 0; font-size: 17.5px; line-height: 1.5; color: var(--ink); }
+:root.pp .pp-group-meta { display: inline-flex; align-items: center; gap: 9px; margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: lining-nums; color: var(--color-muted); }
+:root.pp .pp-group-meta::before { content: ''; width: 26px; height: 7px; border-radius: 4px; background: var(--cg); }
+:root.pp .pp-g1 { --cg: var(--c1); } :root.pp .pp-g2 { --cg: var(--c2); } :root.pp .pp-g3 { --cg: var(--c3); } :root.pp .pp-g4 { --cg: var(--c4); }
+
+/* A card inside a sheet's cell, or a sheet itself, has no box of its own. */
+:root.pp body.s-arcade .pp-cells .s-cards { margin-top: 0; }
+:root.pp body.s-arcade .pp-cells .s-cards > li { padding: 0; }
+:root.pp body.s-arcade .pp-cells .s-cards .s-card { height: 100%; min-height: 0; padding: 18px 24px 20px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:root.pp .pp-cells .s-cards .s-card b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 18.5px; font-weight: 700; line-height: 1.28; } :root.pp .pp-cells .s-cards .s-card:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:root.pp .pp-cells .s-cards .s-card span:not(.s-soon) { font-size: 15.5px; line-height: 1.45; }
+:root.pp :is(.s-soon.s-open, .s-soonpill .s-soon) { padding: 2px 10px; border-radius: 12px; background: var(--box-3, var(--tan)); }
+:root.pp { --box: #333c78; --box-3: #234e63; } :root.pp[data-theme$='-light'], :root.pp .pp-day { --box: #f3ead8; --box-3: #dde8d8; }
+
+/* ---------- a painting across the page, torn above and below, its words at the left and a picture on white paper at the right ---------- */
+:root.pp .pp-scene { position: relative; z-index: 0; margin-top: 84px; padding: 128px 0 126px; background: none; color: #fff6e0; --ink: #fff6e0; --color-cream: #fff6e0; }
+:root.pp .pp-scene .pp-sky { inset: 0; } :root.pp .pp-scene .pp-sky-golden > i:first-child { background-position: 50% 50%; }
+:root.pp[data-theme$='-light'] .pp-scene .pp-sky.pp-sky-golden::after { display: block; background: linear-gradient(90deg, rgb(40 26 20 / .72), rgb(40 26 20 / .5) 44%, rgb(40 26 20 / 0) 74%); }
+:root.pp .pp-scene .pp-tear-up { z-index: 0; }
+:root.pp .pp-scene .s-split > div:first-child { text-shadow: 0 2px 14px rgb(40 22 10 / .8); } :root.pp:not([data-theme$='-light']) .pp-scene .s-split > div:first-child { text-shadow: 0 2px 14px rgb(10 14 52 / .9); }
+:root.pp body.s-arcade .pp-scene h2 { max-width: none; font-size: clamp(40px, 5vw, 72px); color: #fff6e0; } :root.pp body.s-arcade .pp-scene h2 em { color: #ffd98a; } :root.pp .pp-scene .s-lede { max-width: 480px; margin-top: 14px; font-size: 19px; line-height: 1.55; color: #fff6e0; }
+:root.pp .pp-scene .pp-sheet { --ink: #3a2b28; --color-cream: #3a2b28; --color-muted: #5e4a42; color: var(--ink); text-shadow: none; } :root.pp:not([data-theme$='-light']) .pp-scene .pp-sheet { --ink: #fff6e0; --color-cream: #fff6e0; --color-muted: #dcd6ee; }
+:root.pp:root .pp-scene .pp-sheet.pp-day { --ink: #3a2b28; --color-cream: #3a2b28; --color-muted: #5e4a42; }
+:root.pp .pp-scene-pic.pp-sheet { padding: 16px; } :root.pp .pp-scene-pic > .s-pic { min-height: 240px; border: 0; border-radius: 3px; background: var(--box); }
+:root.pp .pp-scene-pic .s-lane { height: auto; aspect-ratio: 320 / 96; } /* its notes fill the sheet, and its dot is round */
+:root.pp .pp-scene .s-soonline { color: #fff6e0; }
+@media (max-width: 899px) { :root.pp .pp-scene { margin-top: 64px; padding: 100px 0 96px; } :root.pp[data-theme$='-light'] .pp-scene .pp-sky.pp-sky-golden::after { background: rgb(40 26 20 / .7); } :root.pp[data-theme$='-light'] .pp-top:has(> .pp-sky-morning) .s-lede { color: #2c1f1c; } }
+
+/* A course page's dark band as the night (site/courses/_night), as Vibrato's "What the app listens for" is drawn: its words keep their own layout. */
+:root.pp .pc-night.pc-night { position: relative; z-index: 0; margin-top: 90px; padding-block: 118px 112px; border: 0; background: #141a40; color: #fff6e0; }
+:root.pp .pc-night > .pp-shore { position: absolute; inset: 0; overflow: hidden; } :root.pp .pc-night > .pp-shore img { height: 100%; aspect-ratio: auto; }
+:root.pp .pc-night > .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(14 18 48 / .8), rgb(14 18 48 / .72) 60%, rgb(14 18 48 / .5)); }
+:where(:root.pp .pc-night > :not(.pp-shore, .pp-tear)) { position: relative; z-index: 2; text-shadow: 0 1px 8px rgb(10 14 40 / .8); }
+:root.pp .pc-night :is(h2, .pp-t) { color: #fff6e0; } :root.pp .pc-night :is(h2, .pp-t) em { color: #ffd98a; } :root.pp .pc-night :is(button, figure, [class*='btn'], .s-card3d, .pp-night, .pp-sheet) { text-shadow: none; }
+:root.pp .pc-night .s-sec { padding-block: 0; }
+@media (max-width: 899px) { :root.pp .pc-night.pc-night { margin-top: 64px; padding-block: 92px 88px; } :root.pp .pc-night > .pp-shore::after { background: rgb(14 18 48 / .74); } }
+/* What follows Fly the Song's band stands as far from it as what went before. */
+:root.pp.pp.pp .fly-pitch + :is(.s-sec, .s-sec2) { padding-top: 0; }
+
+/* ---------- a table on its sheet, and the questions ---------- */
+/* The reference pages (site/reference, site/reference-index): the whole table fits a phone, and a card's room before it mounts is a little under its
+   shortest at its painted size (the octave's; tests/flows/site_reference.py). */
+@media (max-width: 599px) { :root.pp .sx-table { padding-inline: 8px; } :root.pp .sx-table table { font-size: 13px; } :root.pp .sx-table :is(th, td) { padding-inline: 3px; -webkit-hyphens: auto; hyphens: auto; } :root.pp .sx-table .sx-ref-row { gap: 6px; } }
+@media (min-width: 768px) { :root.pp [data-tool='ref-intervals']:not([data-state])[class*='495px'] { min-height: 475px; } :root.pp [data-tool='ref-chords']:not([data-state])[class*='560px'] { min-height: 540px; } }
+
+:root.pp .pp-table { padding: 20px; }
+:root.pp .pp-table table { width: 100%; min-width: 0; margin: 0; border-collapse: separate; border-spacing: 0; background: none; font-size: 16.5px; line-height: 1.4; }
+:root.pp .pp-table :is(th, td) { padding: 13px 14px; border: 0; border-bottom: 1.5px dashed var(--dash); text-align: start; vertical-align: top; font-weight: 400; color: var(--ink); }
+:root.pp .pp-table tbody th { font-weight: 700; }
+:root.pp .pp-table .s-table-sticky thead th { background: var(--paper-white); } :root.pp .pp-table .s-table-sticky thead th.s-col-plus { border-radius: 0; background: var(--plus); font-size: 12.5px; color: var(--ink); }
+:root.pp .pp-table .s-table-group :is(th, td) { padding-top: 26px; } :root.pp .pp-table tfoot .s-col-plus { border-radius: 0; }
+:root.pp .pp-table thead th { padding-block: 10px; border-bottom: 1.5px solid var(--ink); font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); }
+:root.pp .pp-table tbody:last-of-type tr:last-child > * { border-bottom: 0; }
+:root.pp .pp-table .s-col-plus { background: var(--plus); font-weight: 700; color: var(--ink); }
+@media (max-width: 599px) { :root.pp .pp-table { padding: 14px 8px; } :root.pp .pp-table table { font-size: 14.5px; } :root.pp .pp-table :is(th, td) { padding: 11px 8px; } :root.pp .pp-table thead th { font-size: 11.5px; letter-spacing: .08em; } }
+@media (max-width: 359px) { :root.pp .pp-table { padding: 14px 4px; } :root.pp .pp-table table { font-size: 13px; } :root.pp .pp-table :is(th, td) { padding: 10px 6px; } }
+
+:root.pp :is(.s-faq, .sx-faq-list) { margin-top: 0; border: 0; }
+:root.pp :is(.s-faq, .sx-faq) details { border: 0; border-bottom: 1.5px solid var(--line); }
+:root.pp :is(.s-faq, .sx-faq) summary { gap: 16px; min-height: 60px; padding: 8px 4px; font-size: 18px; font-weight: 700; line-height: 1.35; }
+:root.pp :is(.s-faq, .sx-faq) summary:hover { color: var(--em); }
+:root.pp :is(.s-faq-btn, .sx-faq-disc) { width: 36px; height: 36px; border-radius: 18px; background: var(--tan); box-shadow: none; color: var(--ink); }
+:root.pp .s-faq-btn::before, :root.pp .s-faq-btn::after { display: none; }
+:root.pp .cp-faq details { border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; background: none; } :root.pp .cp-faq summary { min-height: 60px; padding: 8px 4px; font-family: Figtree, system-ui, sans-serif; font-size: 18px; font-weight: 700; line-height: 1.35; color: var(--ink); } :root.pp .cp-faq summary:hover { color: var(--em); }
+:root.pp .cp-faq-sign { width: 36px; height: 36px; border: 0; background: var(--tan); color: var(--ink); } :root.pp .cp-faq details p { max-width: none; padding: 0 44px 20px 4px; font-size: 16.5px; line-height: 1.55; color: var(--color-muted); }
+:root.pp :is(.s-faq, .sx-faq) details p { max-width: none; margin: 0; padding: 0 44px 20px 4px; font-size: 16.5px; line-height: 1.55; color: var(--color-muted); }
+
+/* ---------- the four voices as lanes: Play, the line's name, a row for each (components/site/mixer) ---------- */
+:root.pp .s-ch.s-v1 { --tint: var(--l1, var(--t1)); } :root.pp .s-ch.s-v2 { --tint: var(--l2, var(--t2)); } :root.pp .s-ch.s-v3 { --tint: var(--l3, var(--t3)); } :root.pp .s-ch.s-v4 { --tint: var(--l4, var(--t4)); }
+:root.pp:not([data-theme$='-light']) { --l1: #4a3a55; --l2: #45405a; --l3: #234e63; --l4: #3b3a80; }
+:root.pp .s-mixer:not(.s-mixer-studio, .pp-sheet) .s-ch .s-disc { width: 40px; height: 40px; font-size: 17px; } /* a mixer not on paper: its disc keeps to its column */
+:root.pp body.s-arcade .s-mixer.pp-sheet { margin-top: 0; padding: 22px 24px 20px; border-radius: 0; }
+:root.pp .s-mixer.pp-sheet .s-mix-head { gap: 10px 14px; margin: 0; padding: 0; }
+:root.pp .s-mixer.pp-sheet .s-mix-head .s-t b { font: 800 clamp(24px, 2.1vw, 30px)/1.1 var(--title); }
+:root.pp .s-mixer.pp-sheet .s-mix-head .s-t > span { margin-top: 3px; font-size: 14.5px; font-weight: 600; color: var(--color-muted); }
+:root.pp .s-play { width: 54px; height: 54px; background: var(--btn); color: var(--btn-ink); box-shadow: 0 3px 10px rgb(58 43 40 / .3); }
+:root.pp .s-play::before { display: none; }
+:root.pp .s-mixer.pp-sheet .s-mix-lead { margin: 12px 0 8px; font-size: 14.5px; font-weight: 400; color: var(--color-muted); }
+:root.pp .s-mixer.pp-sheet .s-channels { gap: 6px; }
+:root.pp .s-mixer.pp-sheet .s-ch { grid-template: "disc name wave state" auto / 34px minmax(0, 124px) minmax(60px, 1fr) auto; gap: 0 10px; min-height: 64px; padding: 6px 10px; border-radius: 14px; background: var(--tint); box-shadow: none; }
+:root.pp .s-mixer.pp-sheet .s-ch::before { display: none; }
+:root.pp .s-mixer.pp-sheet .s-ch:is(.s-is-you, [data-solo]) { box-shadow: inset 0 0 0 2.5px var(--c); }
+:root.pp .s-mixer.pp-sheet .s-ch[data-off] { opacity: 1; }
+:root.pp .s-mixer.pp-sheet .s-ch .s-disc { width: 34px; height: 34px; border: 0; background: var(--c); box-shadow: none; color: var(--on-part); font-size: 14px; }
+:root.pp .s-mixer.pp-sheet .s-ch .s-disc::before, :root.pp .s-mixer.pp-sheet .s-ch .s-disc::after { display: none; }
+:root.pp .s-mixer.pp-sheet .s-ch-name { display: block; min-width: 0; line-height: 1.2; }
+:root.pp .s-mixer.pp-sheet .s-ch-name b { font: 800 21px/1.15 var(--title); color: var(--c); }
+:root.pp .s-mixer.pp-sheet .s-ch-name .s-ch-play { display: none; }
+:root.pp .s-mixer.pp-sheet .s-ch-name small { display: block; font-size: 13.5px; color: var(--color-muted); }
+:root.pp .s-mixer.pp-sheet .s-ch-wave { height: 40px; }
+:root.pp .s-roll .b { stroke: none; } :root.pp .s-roll .b ~ rect { display: none; } /* flat, as paper is: no gloss */
+:root.pp .s-mixer.pp-sheet .s-ch-mine { min-height: 44px; padding-inline: 14px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); font-size: 14px; font-weight: 700; }
+:root.pp .s-mixer.pp-sheet .s-ch-mine[aria-checked='true'] { background: var(--c); box-shadow: none; color: var(--on-part); }
+:root.pp .s-mixer.pp-sheet .s-mix-words { padding: 14px 0 0; text-align: center; }
+:root.pp .s-mixer.pp-sheet .s-lyrics { font: 800 23px/1.3 var(--title); }
+@media (max-width: 599px) {
+    :root.pp body.s-arcade .s-mixer.pp-sheet { padding: 18px 12px 18px; }
+    :root.pp .s-mixer.pp-sheet .s-mix-head { grid-template-columns: auto minmax(0, 1fr); }
+    :root.pp .s-mixer.pp-sheet .s-ch { grid-template: "disc name state" auto "disc wave state" 26px / 34px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px; }
+    :root.pp .s-mixer.pp-sheet .s-ch-wave { height: 24px; } :root.pp .s-mixer.pp-sheet .s-ch-name { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 8px; } :root.pp .s-mixer.pp-sheet .s-ch-name small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* A row of it: the last line at the left, the button at the right (site/x/_dark-band, form `row`). */
+:root.pp .pp-end { position: relative; max-width: none; margin-top: 80px; padding: 112px 0 104px; background: #141a40; color: #fff6e0; }
+:root.pp .pp-end .pp-shore { position: absolute; inset: 0; overflow: hidden; } :root.pp .pp-end .pp-shore img { height: 100%; aspect-ratio: auto; object-position: 50% 8%; }
+:root.pp .pp-end .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(14 18 48 / .68), rgb(14 18 48 / .54) 56%, rgb(14 18 48 / .1) 84%); }
+:root.pp .pp-end .sx-band { position: relative; z-index: 1; padding-block: 0; border-radius: 0; background: none; }
+:root.pp .pp-end .sx-band-head > div { flex: 1 1 520px; }
+:root.pp .pp-end h2 { max-width: 13em; font: 800 clamp(36px, 3.62vw, 52px)/1.05 var(--title); letter-spacing: -.01em; color: #fff6e0; text-shadow: 0 0 30px rgb(12 16 56 / .9), 0 2px 8px rgb(12 16 56 / .7); text-wrap: balance; }
+:root.pp .pp-end .sx-band-head p { margin-top: 8px; font-size: 17px; color: #f3eedf; text-shadow: 0 1px 8px rgb(10 14 40 / .8); }
+:root.pp .pp-end .sx-band-btn { gap: 12px; min-height: 68px; padding: 0 30px 0 34px; border-radius: 34px; background: #fff6e0; color: #3a2b28; font-size: 20px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); transition: transform .15s ease; }
+:root.pp .pp-end .sx-band-btn:hover { transform: translateY(-2px); }
+
+/* ---------- the free tools block, under every tool and the tools' hub (site/tools/_about): a sheet, its benefits numbered, the app in white frames ---------- */
+:root.pp .s-about-panel { padding: 30px 24px 28px; overflow: visible; }
+:root.pp .s-about-by { font-weight: 700; }
+:root.pp body.s-arcade .s-about h2 { font: 800 clamp(30px, 8.4vw, 40px)/1.04 var(--title); letter-spacing: -.01em; } :root.pp .s-about h2 em { font-style: normal; color: var(--em); }
+:root.pp body.s-arcade .s-about h2.s-about-result { font-size: clamp(24px, 6.4vw, 32px); line-height: 1.12; }
+:root.pp .s-about-lede { max-width: 480px; font-size: 18px; }
+:root.pp .s-about-ben { gap: 14px; counter-reset: about; } :root.pp .s-about-ben li { grid-template-columns: 22px 1fr; gap: 16px; align-items: baseline; counter-increment: about; }
+:root.pp .s-about-ben .s-who-ic { display: block; width: auto; height: auto; border: 0; background: none; box-shadow: none; } :root.pp .s-about-ben .s-who-ic :is(svg, picture) { display: none; }
+:root.pp .s-about-ben .s-who-ic::before { content: counter(about); position: static; display: block; width: auto; height: auto; background: none; box-shadow: none; font: 800 34px/1 var(--title); font-variant-numeric: lining-nums; color: var(--em); } :root.pp .s-about-ben .s-who-ic::after { display: none; }
+:root.pp .s-about-ben b { font-size: 18px; font-weight: 700; } :root.pp .s-about-ben li span:not(.s-who-ic) { margin-top: 0; font-size: 16px; line-height: 1.45; }
+:root.pp .s-about-proof { border-top: 2px dashed var(--dash); font-size: 15px; font-weight: 600; color: var(--ink); } :root.pp .s-about-proof svg { color: var(--c3); }
+:root.pp .s-about-shot.pp-sheet { padding: 10px; } :root.pp .s-about-stack.pp-sheet { padding: 16px 16px 14px; }
+@media (min-width: 900px) {
+    :root.pp .s-about-panel { padding: 46px 50px 44px; } :root.pp body.s-arcade .s-about h2 { margin-top: 14px; font-size: clamp(36px, 3.4vw, 48px); } :root.pp body.s-arcade .s-about h2.s-about-result { font-size: 34px; }
+    :root.pp .s-about-shot.pp-sheet { transform: rotate(1.6deg) translateZ(0); }
+}
+
+/* On the site's own base (css/input.css): the foot's icon loses its glass, a phone's links keep 44 px, and the band's title is a step smaller. */
+:root.pp .s-footer .s-iconbtn { color: #ddd9f0; } :root.pp .s-footer .s-iconbtn::before, :root.pp .s-footer .s-iconbtn::after { display: none; }
+@media (max-width: 899px) { :root.pp .s-footer .s-flink { min-height: 44px; } }
+:root.pp .pc .fly-pitch a.fly-pitch-go { color: #fffaf0; text-decoration: none; } :root.pp main.cp-vibrato .fly-pitch a.fly-pitch-go b { color: #fffaf0; }
+:root.pp body.s-arcade .fly-pitch h2 { font-size: clamp(28px, 2.64vw, 38px); line-height: 1.04; }
+
+/* More free tools (site/tools/_directory): every other tool on one white sheet, its groups in their colors; the next tool to try a sheet of its own. */
+:root.pp body.s-arcade .s-tdir h2 { font: 800 clamp(32px, 3.2vw, 46px)/1.05 var(--title); letter-spacing: -.013em; } :root.pp .s-tdir-head p { margin-top: 6px; font-size: 17px; color: var(--color-muted); }
+:root.pp .s-tdir-head .s-lk { min-height: 44px; font-size: 16.5px; font-weight: 700; }
+:root.pp body.s-arcade .sx-tdir .s-tfeat { min-height: 76px; margin-top: 22px; padding: 14px 18px 14px 26px; border: 0; border-radius: 16px; background: var(--box-3); box-shadow: none; color: var(--ink); } :root.pp body.s-arcade .sx-tdir .s-tfeat:hover { background: color-mix(in srgb, var(--box-3) 90%, var(--c3)); }
+:root.pp .sx-tdir .s-tfeat b { font-size: 18px; font-weight: 700; color: var(--ink); } :root.pp .sx-tdir .s-tfeat b + span { color: var(--ink); } :root.pp .sx-tdir .sx-round-arrow { width: 44px; height: 44px; background: var(--c3); color: var(--card); }
+:root.pp body.s-arcade .s-tdir-all { margin-top: 18px; padding: 24px 22px 10px; }
+:root.pp .s-tdir-grp { --ci: var(--c); } :root.pp .s-tdir-grp h3 { gap: 9px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--c); } :root.pp .s-tdir-grp h3 i { width: 22px; height: 6px; border-radius: 3px; }
+:root.pp[data-theme$='-light'] .s-tdir-grp h3 { color: color-mix(in srgb, var(--c) 90%, #000); } :root.pp:not([data-theme$='-light']) .s-tdir-grp h3 { color: color-mix(in srgb, var(--c) 68%, #fff); }
+:root.pp .s-tdir-grp ul { gap: 0 20px; margin-top: 4px; }
+:root.pp body.s-arcade .sx-tdir .s-tdir-grp a { min-height: 56px; margin: 0; padding: 7px 0; border: 0; border-radius: 0; background: none; box-shadow: none; } :root.pp .s-tdir-grp li + li a { border-top: 2px dashed var(--dash) !important; }
+:root.pp .s-tdir-grp b { font-size: 16.5px; font-weight: 700; } :root.pp .sx-tdir .s-tdir-grp b + span { margin-top: 0; font-size: 14px; line-height: 1.3; color: var(--color-muted); } :root.pp .sx-tdir .s-tdir-grp a:hover b { color: var(--em); }
+@media (max-width: 899px) { :root.pp .s-tdir-grp li:nth-child(2) a { border-top: 0 !important; } }
+@media (max-width: 479px) { :root.pp .s-tdir-grp ul { grid-template-columns: minmax(0, 1fr); } :root.pp .s-tdir-grp li:nth-child(2) a { border-top: 2px dashed var(--dash) !important; } }
+@media (min-width: 900px) { :root.pp body.s-arcade .s-tdir-all { padding: 30px 36px 12px; columns: 4 200px; column-gap: 34px; } }
+
+/* An ending's buttons side by side: the way in, and a quieter one (components/site/night). */
+:root.pp .pp-close-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 20px; margin: 0; }
+:root.pp body.s-arcade .pp-close .btn-secondary { border: 0; background: rgb(20 26 64 / .82); box-shadow: inset 0 0 0 1.5px #fff6e0; color: #fff6e0; }
+
+/* The closing band on a computer: a long line a little smaller, its sheet as wide as the page's other sheets, and lower when it leads nowhere else. */
+@media (min-width: 900px) {
+    :root.pp :is(.sr-guides, .sr-pricing) .pp-close h2 { font-size: 5.28cqw; }
+    :root.pp .pp-close:not(.lnf-close) .s-explore { margin-inline: calc(var(--pp-pad) - 14px); }
+    :root.pp .pp-close:not(.lnf-close, :has(.s-explore)) .pp-shore { height: calc(100cqw * 660 / 1440); overflow: hidden; }
+    :root.pp .pp-close:not(.lnf-close, :has(.s-explore)) .pp-tear-dark { top: calc(100cqw * 660 / 1440 - 65px); }
+}
+/* The closing band on a narrow screen: its line in as many rows as it takes, the button always under it. (The home page's own line is placed by hand.) */
+@media (max-width: 899px) {
+    :root.pp .pp-close:not(.lnf-close) > .s-close-in { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); }
+    :root.pp .pp-close:not(.lnf-close) .pp-shore { grid-area: 1 / 1 / 3 / 2; }
+    :root.pp .pp-close:not(.lnf-close) h2 { position: relative; top: auto; grid-area: 1 / 1; padding-top: 78px; font-size: clamp(38px, 11.4cqw, 76px); text-wrap: balance; }
+    :root.pp .pp-close:not(.lnf-close) .s-close-act { position: relative; top: auto; grid-area: 2 / 1; align-self: start; padding-block: 26px 130px; }
+    :root.pp .pp-close:not(.lnf-close) .s-explore { grid-area: 3 / 1; }
+}
+
+/* A low band of the night with one line and its button, side by side on a computer (a comparison's end). */
+:root.pp .pp-band { --primary: #fff6e0; --primary-ink: #3a2b28; position: relative; margin-top: 80px; padding: 112px 0 104px; background: linear-gradient(90deg, rgb(14 18 48 / .72), rgb(14 18 48 / .58) 56%, rgb(14 18 48 / .2) 84%), image-set(url('/icons/home/evening.avif') type('image/avif'), url('/icons/home/evening.webp') type('image/webp')) 50% 8% / max(100%, 1440px) auto #141a40; }
+:root.pp body.s-arcade main .pp-band h2 { font-size: clamp(38px, 3.62vw, 52px); color: #fff6e0; text-shadow: 0 0 30px rgb(12 16 56 / .9), 0 2px 8px rgb(12 16 56 / .7); }
+:root.pp .pp-band .s-lede { max-width: 60ch; margin-top: 8px; font-size: 17px; color: #f8f1e3; text-shadow: 0 0 10px rgb(10 14 40 / .95), 0 1px 4px rgb(10 14 40 / .9); }
+:root.pp body.s-arcade .pp-band .btn-primary.btn-lg { height: 68px; min-height: 0; padding: 0 30px 0 34px; border-radius: 34px; background: #fff6e0; color: #3a2b28; font-size: 20px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); }
+/* A list with check marks, on paper or beside it. */
+:root.pp .s-ticks svg { color: var(--c3); } :root.pp .pp-sheet .s-ticks li { gap: 11px; font-size: 17px; line-height: 1.45; color: var(--ink); }
+
+/* A page that ends without words has the village's shore over its foot (components/site/footer prints it; left out where the page has a night
+   ending of its own). */
+:root.pp .pp-quiet { position: relative; height: 250px; margin-top: 90px; overflow: hidden; background: #141a40; }
+:root.pp .pp-quiet .pp-shore img { position: absolute; left: 50%; bottom: -172px; width: max(100%, 1100px); max-width: none; aspect-ratio: auto; transform: translateX(-50%); }
+:root.pp main:has(> :is(.pp-close, .pp-end, .pp-band):last-child, > :is(.pp-close, .pp-end, .pp-band) + script:last-child) ~ .pp-quiet { display: none; }
+@media (max-width: 899px) { :root.pp .pp-end { padding: 104px 0 100px; } :root.pp .pp-quiet { height: 200px; margin-top: 64px; } }
+
+@media (prefers-reduced-motion: reduce) { :root.pp body.s-arcade :is(.btn-primary, .sx-band-btn), :root.pp .pp-end .sx-band-btn { transition: none; } :root.pp body.s-arcade .btn-primary:hover, :root.pp .pp-end .sx-band-btn:hover { transform: none; } }
+/* On paper from a printer: the words, without the paintings. */
+/* On a phone a closing's words stand on the stars themselves: a little more night under them. */
+@media (max-width: 899px) { :root.pp .pp-close:not(.lnf-close) .pp-shore { position: relative; } :root.pp .pp-close:not(.lnf-close) .pp-shore::after, :root.pp .pp-end .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(14 18 48 / .58), rgb(14 18 48 / .58) 58%, rgb(14 18 48 / 0)); } }
+/* Words on a painting hold without their shadows (4.5:1, large ones 3:1), so the night is deeper behind the last words, and across a phone's top. */
+@media (min-width: 900px) { :root.pp .pp-close:not(.lnf-close) .pp-shore { position: relative; } :root.pp .pp-close:not(.lnf-close) .pp-shore::after { content: ''; position: absolute; inset: 0; background: radial-gradient(54% 36% at 50% 19%, rgb(10 14 52 / .6), rgb(10 14 52 / .54) 55%, rgb(10 14 52 / 0)); } }
+@media (max-width: 899px) { :root.pp .pp-sky::after { background: linear-gradient(90deg, rgb(10 14 52 / .7), rgb(10 14 52 / .58)); } }
+@media (max-width: 767px) { :root.pp[data-theme$='-light'] .pp-sky.pp-sky-strip::after { display: block; background: linear-gradient(rgb(250 244 230 / .3), rgb(250 244 230 / .82) 84px); } }
+@media print { :root.pp :is(.pp-sky, .pp-shore, .pp-tear, .pp-quiet, .fly-pitch) { display: none !important; } :root.pp body, :root.pp .pp-sheet { background: none; } }
+/* An upright tablet's top is taller than its painting at its own size. */
+@media (min-width: 768px) and (max-width: 899px) { :root.pp .s-aud-hero .pp-sky > i:first-child { background-position: 50% 0; background-size: cover; } }

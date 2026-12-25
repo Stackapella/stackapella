@@ -3,12 +3,12 @@
      split on a blank line) and the ways on at right: the song's own page (`songPage`, [address, words], from a part page)
      and the page that collects it (`home`, SongCollections::home). A rule above it unless `ruled` is false (the song page,
      where the verse band already sets it apart). --}}
-<section class="s-wrap s-sec2" aria-labelledby="about-song-h">
-    <div @class(['s-spart-about', 's-spart-about-ruled' => $ruled ?? true])>
+<section class="s-wrap sg-about" aria-labelledby="about-song-h">
+    <div @class(['sg-about-in', 'sg-ruled' => $ruled ?? true])>
         <div>
-            <h2 id="about-song-h">{{ $heading }}</h2>
+            <h2 id="about-song-h" class="pp-t">{{ \App\Support\Site\Title::red($heading, $red ?? null) }}</h2>
             @foreach ($credits as $credit)
-                <p class="s-spart-credit">{{ $credit }}</p>
+                <p class="sg-credit">{{ $credit }}</p>
             @endforeach
         </div>
         <div>
@@ -16,12 +16,12 @@
                 <p>{{ $paragraph }}</p>
             @endforeach
             @if ($songPage !== null || $home !== null)
-                <p class="s-spart-links">
+                <p class="sg-ways">
                     @if ($songPage !== null)
-                        <a href="{{ $songPage[0] }}" class="s-lk">{{ $songPage[1] }}</a>
+                        <a href="{{ $songPage[0] }}" class="pp-lk">{{ $songPage[1] }}</a>
                     @endif
                     @if ($home !== null)
-                        <a href="{{ $home['path'] }}" class="s-lk"><x-site.arrow-end :text="$home['more']" spaced /></a>
+                        <a href="{{ $home['path'] }}" class="pp-lk"><x-site.arrow-end :text="$home['more']" spaced /></a>
                     @endif
                 </p>
             @endif

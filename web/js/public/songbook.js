@@ -4,6 +4,19 @@
 // is plain links without this script (the server narrows it for ?q=), so search engines and everyone else read it all.
 // Tested in tests/flows/songbook.py.
 
+// The top's collections: on a computer the first few, and a button for the rest. The page comes that way, so
+// nothing moves when this loads; with scripts off the sheet shows them all (paper-songs.css).
+const more = document.querySelector('[data-more]');
+
+if (more) {
+    more.querySelector('button').addEventListener('click', () => {
+        const list = more.closest('[data-more-list]');
+        list.removeAttribute('data-short');
+        more.hidden = true;
+        list.querySelector('[data-more-item] a')?.focus();
+    });
+}
+
 const index = document.querySelector('[data-songbook-index]');
 
 if (index) {

@@ -1,7 +1,7 @@
 """A song page's part picker (public/song.blade.php, js/public/song-page.js, js/public/mixer.js; Hillel's design,
 2026-11-16): "Which part do you sing?" sits at left with one part chosen from the start, the tune's, and Learn names it,
-under the picker and at the page's close. Choosing another makes it yours: its staff in the score is the tinted one and
-both Learns name it and open the app on it. A staff's letter hears a part alone, and the pick holds while it does. How
+under the picker and at the page's close. Choosing another makes it yours: its lane in the card is marked and
+both Learns name it and open the app on it. A lane's name hears a part alone, and the pick holds while it does. How
 each part goes has nothing to pick, and each of its rows links to its part page. Needs the real server (a site page)."""
 import json
 import sys
@@ -28,9 +28,9 @@ def journey(f):
     assert "soprano" in before["labels"][0].lower() and before["mine"] == ["soprano"] and before["chosen"] == ["soprano"], f"the tune's part shows chosen, and is: {before}"
     assert f.js("document.querySelectorAll('[data-pick]').length") == 4, "one choice a part"
     assert f.js("Math.min(...[...document.querySelectorAll('[data-pick]')].map((b) => b.getBoundingClientRect().height))") >= 44, "each choice is big enough to tap"
-    assert f.js("document.querySelectorAll('.s-sg-how-row a[data-part-link]').length") >= 2, "How each part goes links each part's page"
+    assert f.js("document.querySelectorAll('.sg-row a[data-part-link]').length") >= 2, "How each part goes links each part's page"
 
-    # A staff's letter hears that part alone; the pick holds, so Learn stays.
+    # A lane's name hears that part alone; the pick holds, so Learn stays.
     f.run(f"{PLAYER}.querySelector('[data-voice=alto] [data-hear-alone]').click()")
     assert json.loads(f.js(STATE)) == before, "hearing the alto alone doesn't move the pick or Learn"
     f.run(f"{PLAYER}.querySelector('[data-voice=alto] [data-hear-alone]').click()")

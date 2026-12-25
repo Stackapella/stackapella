@@ -66,7 +66,7 @@ final class SongsSeasonTest extends TestCase
         // Play and Stop are drawn once in the page's sprite rather than on every card.
         $this->travelTo('2026-12-01 09:00:00');
         $html = (string) $this->get('/songs')->assertOk()->getContent();
-        preg_match_all('#<li class="s-sh-song"[^>]*>.*?</li>#s', $html, $cards);
+        preg_match_all('#<li class="sh-song"[^>]*>.*?</li>#s', $html, $cards);
         $this->assertGreaterThan(10, count($cards[0]));
         foreach ($cards[0] as $card) {
             $this->assertStringNotContainsString('"words"', $card);

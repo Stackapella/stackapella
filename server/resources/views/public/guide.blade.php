@@ -9,6 +9,8 @@
 {{-- Calm: people read here (the arcade-versus-calm rule). --}}
 @section('calm', true)
 
+@section('paper', 'paper-pages')
+
 @section('head')
     <meta name="description" content="{{ $meta['description'] }}">
     <meta property="og:title" content="{{ $meta['title'] }}">
@@ -24,19 +26,23 @@
 @php($rangesFrom = $guide['ranges'] !== null ? collect($guide['blocks'])->search(fn (array $b): bool => $b['type'] === 'heading' && $b['text'] === $guide['ranges']) : false)
 @php($rangesAt = $rangesFrom === false ? null : (collect($guide['blocks'])->keys()->first(fn (int $i): bool => $i > $rangesFrom && $guide['blocks'][$i]['type'] === 'heading') ?? count($guide['blocks'])))
 @php($rangesPanel = ['parts' => $guide['parts'], 'song' => $guide['song']['title'] ?? ''])
+@php($waysAt = collect($guide['blocks'])->search(static fn (array $b): bool => $b['type'] === 'list'))
 @php($guideDemo = \Illuminate\Support\Facades\Lang::has('pages.guides.demos.'.$guide['slug']) ? (array) \Illuminate\Support\Facades\Lang::get('pages.guides.demos.'.$guide['slug']) : null)
 
 @section('content')
     <x-site.header />
     <main class="sr-guide">
-        <section class="s-wrap s-head" aria-labelledby="page-h">
+        <section class="pp-top" aria-labelledby="page-h">
+            <x-site.sky />
+            <div class="s-wrap s-head">
             <x-site.crumbs :trail="[[__('pages.guides.eyebrow'), '/guides'], [$guide['title']]]" :ld="true" />
-            <h1 id="page-h">{{ $guide['title'] }}</h1>
+            <h1 id="page-h">{{ \App\Support\Site\Title::red($guide['title']) }}</h1>
             <p class="s-lede">{{ $guide['description'] }}</p>
             {{-- The guides choir singers find in the season point to the carols (site.carols.links, by guide). --}}
             @if (trans()->has('site.carols.links.'.$guide['slug']))
                 @include('site._carols-link', ['line' => __('site.carols.links.'.$guide['slug'])])
             @endif
+            </div>
         </section>
 
         <div class="s-wrap s-greading">
@@ -54,7 +60,7 @@
                                 {{-- Out of the prose, so its words keep the slot's own colours. --}}
                                 </div><div class="s-gdemo">@include('site._demo-section', ['page' => ['demo' => $guideDemo]])</div><div class="s-prose">
                             @elseif ($line !== null)
-                                <div class="s-gmixer s-narrow"><x-site.mixer :song="$line" id="guide-mixer" /></div>
+                                <div class="s-gmixer s-narrow"><x-site.mixer :song="$line" id="guide-mixer" class="pp-sheet pp-sheet-white" /></div>
                             @endif
                         @endif
                         @if ($block['type'] === 'heading' && $block['step'] !== null)
@@ -71,6 +77,10 @@
                                     <li>{{ \App\Support\Site\Prose::inline((string) $item) }}</li>
                                 @endforeach
                             </ul>
+                            {{-- "What is harmony": its three ways as a picture, under the list that names them. --}}
+                            @if ($guide['slug'] === 'what-is-harmony' && $loop->index === $waysAt)
+                                </div>@include('site._guide-ways')<div class="s-prose">
+                            @endif
                         @else
                             <p>{{ \App\Support\Site\Prose::inline((string) $block['text']) }}</p>
                         @endif
@@ -111,17 +121,25 @@
                     </nav>
                 @endif
                 @if ($guide['song'] !== null)
-                    <div class="s-gcard">
-                        <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
+                    <div class="s-gcard pp-sheet pp-sheet-white">
                         <p class="s-gcard-k">{{ __('pages.guides.try') }}</p>
                         <h2 translate="no">{{ $guide['song']['title'] }}</h2>
                         <p>{{ collect($guide['song']['parts'])->pluck('name')->join(', ') }}</p>
+                        @if ($line !== null)
+                            {{-- Its first notes, a small lane for each voice. --}}
+                            @php($shown = min(8.0, (float) $line['beats']))
+                            <div class="s-glanes" aria-hidden="true">
+                                @foreach ($line['parts'] as $part)
+                                    <div class="s-glane s-v{{ $part['color'] }}"><b>{{ mb_substr($part['name'], 0, 1) }}</b>{{ \App\Support\Site\Drawings::roll(array_values(array_filter($part['notes'], static fn (array $n): bool => $n['beat'] + $n['length'] <= $shown)), $part['range'], $shown, thick: 0.62) }}</div>
+                                @endforeach
+                            </div>
+                        @endif
                         <a href="{{ $guide['song']['startUrl'] }}" class="btn-primary">{{ __('pages.guides.start') }} <x-site.icon name="arrow" size="16" /></a>
                         <a href="{{ $guide['song']['pageUrl'] }}" class="link-quiet">{{ __('pages.guides.song') }}</a>
                     </div>
                 @endif
                 {{-- Its lessons to go on with (marketing's map), at the end of the guide, before the next guides. --}}
-                @include('site.courses._lessons-across', ['path' => '/'.request()->path(), 'nested' => true, 'stacked' => true])
+                @include('site.courses._lessons-across', ['path' => '/'.request()->path(), 'nested' => true, 'stacked' => true, 'sheet' => true])
                 @if ($guide['next'] !== [])
                     <nav class="s-gnext" aria-labelledby="next-h">
                         <h2 id="next-h">{{ __('pages.guides.next') }}</h2>
@@ -152,6 +170,7 @@
 @endsection
 
 @section('scripts')
+    <script type="module" src="/js/public/guide-toc.js"></script>
     @if ($line !== null)
         <script type="module" src="/js/public/mixer.js"></script>
     @endif

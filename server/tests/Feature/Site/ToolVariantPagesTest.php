@@ -10,6 +10,7 @@ use App\Support\Site\SitemapPaths;
 use App\Support\Site\SitePages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
+use Tests\Support\Headings;
 use Tests\TestCase;
 
 /**
@@ -42,7 +43,7 @@ final class ToolVariantPagesTest extends TestCase
             $words = (array) Lang::get('site.tools.variants.'.$slug);
             $this->assertSame((string) $words['title'].' | '.__('meta.brand'), SitePages::title((string) $words['title']), "{$slug}'s title is too long to carry the name in search");
             $this->assertLessThanOrEqual(155, mb_strlen((string) $words['description']), "{$slug}'s description");
-            $html = (string) $this->get('/tools/'.$slug)->assertOk()->getContent();
+            $html = Headings::plain((string) $this->get('/tools/'.$slug)->assertOk()->getContent());
 
             $this->assertSame(1, substr_count($html, '<h1'), "{$slug} has one h1");
             $this->assertStringContainsString('>'.e((string) $words['headline']).'</h1>', $html);
@@ -74,12 +75,12 @@ final class ToolVariantPagesTest extends TestCase
             $to = Hosts::app('/?song=amazing-grace&play='.$instrument.'&ref='.$ref);
 
             // Off: the tuner's own way in, and no line once the strings are in tune.
-            $html = (string) $this->get('/tools/'.$slug)->assertOk()->getContent();
+            $html = Headings::plain((string) $this->get('/tools/'.$slug)->assertOk()->getContent());
             $this->assertStringNotContainsString(e((string) $words['tie']), $html, $slug);
             $this->assertStringNotContainsString(e($to), $html, $slug);
 
             app(Flags::class)->set('play_along', 'on', null, 'Play along');
-            $html = (string) $this->get('/tools/'.$slug)->assertOk()->getContent();
+            $html = Headings::plain((string) $this->get('/tools/'.$slug)->assertOk()->getContent());
             $this->assertStringContainsString('>'.e((string) $words['tie']).'</h2>', $html, $slug);
             $this->assertStringContainsString('href="'.e($to).'"', $html, "{$slug}'s button, counted as {$ref}");
             $this->assertStringContainsString(e((string) $words['try_link']), $html, $slug);

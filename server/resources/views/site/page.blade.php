@@ -7,6 +7,9 @@
      (config/site.php). Words: lang/en/site.php. --}}
 @extends('public.layout')
 
+{{-- A page with a live demo takes the "for" pages' sheet, which holds the demo's painted look. --}}
+@section('paper', empty($page['demo']) ? 'paper' : 'paper-for')
+
 @section('head')
     @include('pages._head')
     {{-- The trail the page shows above its heading, for search (What it does / this page). --}}
@@ -55,7 +58,7 @@
                     </div>
                 </div>
                 @if ($hero !== null)
-                    <x-site.mixer :song="$hero" id="page-mixer" />
+                    <x-site.mixer :song="$hero" id="page-mixer" class="pp-sheet pp-sheet-white" />
                 @elseif (! empty($page['shot']) && \App\Support\Site\HelpGuide::shot($page['shot']) !== null)
                     <div class="s-card3d s-heroshot"><x-site.appshot :id="$page['shot']" :alt="$page['shot_alt'] ?? ''" /></div>
                 @elseif (str_starts_with((string) ($page['pic'] ?? ''), 'icon:'))

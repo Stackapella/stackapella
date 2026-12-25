@@ -350,9 +350,6 @@
   "/js/public/copy-text.js": [
     "/js/public/copy-text.js"
   ],
-  "/js/public/correction.js": [
-    "/js/public/correction.js"
-  ],
   "/js/public/counterpoint.js": [
     "/js/public/counterpoint.js",
     "/js/public/voices.js"
@@ -431,6 +428,9 @@
     "/js/public/guide-ranges.js",
     "/js/public/voices.js",
     "/js/public/demo-player.js"
+  ],
+  "/js/public/guide-toc.js": [
+    "/js/public/guide-toc.js"
   ],
   "/js/public/hanukkiah.js": [
     "/js/public/hanukkiah.js"
@@ -611,6 +611,7 @@
     "/js/public/count.js",
     "/js/public/part-back.js",
     "/js/embed/lane.js",
+    "/js/public/part-lanes.js",
     "/js/public/play-state.js",
     "/js/public/tool-layout.js",
     "/js/storage.js",
@@ -623,10 +624,13 @@
     "/js/pitchtrack.js",
     "/js/public/app-voices.js",
     "/js/embed/take.js",
+    "/js/public/lanes.js",
+    "/js/score-pages.js",
     "/js/camera.js",
     "/js/gem-spec.js",
     "/js/glass.js",
-    "/js/scoring.js"
+    "/js/scoring.js",
+    "/js/theory.js"
   ],
   "/js/public/song-version.js": [
     "/js/public/song-version.js"

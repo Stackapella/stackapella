@@ -33,8 +33,8 @@ final class PartWelcomeBackTest extends TestCase
         app(Flags::class)->set('part_welcome_back', 'on', null, 'test');
         $html = (string) $this->get('/songs/amazing-grace/alto')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<p class="s-spart-note" data-part-back hidden>', $html);
-        $this->assertStringContainsString('song=amazing-grace&amp;part=alto&amp;ref=part-back" class="s-lk" data-part-back-go>Welcome back: carry on with Amazing Grace, alto.</a>', $html);
+        $this->assertStringContainsString('<p class="pt-back" data-part-back hidden>', $html);
+        $this->assertStringContainsString('song=amazing-grace&amp;part=alto&amp;ref=part-back" class="pp-lk" data-part-back-go>Welcome back: carry on with Amazing Grace, alto.</a>', $html);
     }
 
     public function test_it_says_it_in_spanish_on_the_spanish_page(): void

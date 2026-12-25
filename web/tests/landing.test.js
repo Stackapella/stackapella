@@ -1,6 +1,6 @@
 // The landing's page script (js/public/landing.js): what it works out from the song's place, as pure functions. The page itself is tests/flows/landing_page.py.
 import { assert, test } from './harness.js';
-import { JOIN_LEAD, buildAt, captionOf, nextGlow, noteState, phraseAt, waiting } from '/js/public/landing.js';
+import { JOIN_LEAD, buildAt, captionOf, heldBy, nextGlow, noteState, phraseAt, waiting } from '/js/public/landing.js';
 
 const assertEq = (actual, expected) => assert(JSON.stringify(actual) === JSON.stringify(expected), `${JSON.stringify(actual)} should be ${JSON.stringify(expected)}`);
 
@@ -52,4 +52,12 @@ test('landing: the stage says who sings: the first voice, each one as it joins, 
     assertEq(captionOf(joins, 1, 2), { say: 'all', at: -1 });
     assertEq(captionOf([0, 0, 0, 0], 0, 2), { say: 'all', at: -1 });
     assertEq(captionOf(joins, 0, 2, true), { say: 'alone', at: -1 });
+});
+
+test('landing: a change between light and dark keeps the reader where they are, though the night is shorter', () => {
+    const day = { theme: 'studio-light', height: 936 }, night = { theme: 'studio', height: 700 };
+    assertEq(heldBy(day, night, 3000), -236);
+    assertEq(heldBy(night, day, 3000), 236);
+    assertEq(heldBy(day, night, 120), 0); // the painting is still in view: it changes where it stands
+    assertEq(heldBy(day, { theme: 'studio-light', height: 800 }, 3000), 0); // a resize is the browser's own
 });

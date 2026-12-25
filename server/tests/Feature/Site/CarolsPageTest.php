@@ -162,7 +162,7 @@ final class CarolsPageTest extends TestCase
         $carols = app(Carols::class)->songs();
         $html = (string) $this->get(Carols::PATH)->assertOk()->assertSee('/js/public/carols.js', false)->getContent();
 
-        $this->assertSame(count($carols), substr_count($html, 'class="s-xcard '));
+        $this->assertSame(count($carols), substr_count($html, 'class="pp-sheet pp-sheet-white sb-card"'));
         foreach (['soprano', 'alto', 'tenor', 'bass'] as $key) {
             $this->assertStringContainsString('data-sing="'.$key.'"', $html);
             $this->assertStringContainsString('<option value="'.$key.'">', $html);
@@ -173,10 +173,10 @@ final class CarolsPageTest extends TestCase
     public function test_the_seasons_look_shows_only_while_the_carols_are_pushed(): void
     {
         $this->travelTo('2026-11-10 12:00:00');
-        $this->get(Carols::PATH)->assertOk()->assertSee('class="s-xmas"', false)->assertSee(__('pages.nav.xmas'))->assertSee('s-xlights', false)->assertSee('class="s-xsnow" aria-hidden="true" data-snow', false);
+        $this->get(Carols::PATH)->assertOk()->assertSee('sb-eve', false)->assertSee(__('pages.nav.xmas'))->assertSee('s-xlights', false)->assertSee('class="s-xsnow" aria-hidden="true" data-snow', false);
 
         $this->travelTo('2027-02-01 12:00:00');
-        $this->get(Carols::PATH)->assertOk()->assertDontSee('class="s-xmas"', false)->assertDontSee(__('pages.nav.xmas'))->assertDontSee('s-xlights', false)->assertDontSee('data-snow', false);
+        $this->get(Carols::PATH)->assertOk()->assertDontSee('sb-eve', false)->assertDontSee(__('pages.nav.xmas'))->assertDontSee('s-xlights', false)->assertDontSee('data-snow', false);
     }
 
     public function test_a_song_that_isnt_a_carol_stays_off(): void

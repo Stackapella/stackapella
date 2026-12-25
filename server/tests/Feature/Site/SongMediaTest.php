@@ -123,6 +123,10 @@ final class SongMediaTest extends TestCase
         $this->assertStringNotContainsString('image/', (string) $this->get('/song-media/test-song/1.jpg')->headers->get('Content-Type'));
         $this->get('/song-media/test-song/1-800.webp')->assertNotFound();
         $this->get('/song-media/no-song/1-960.webp')->assertNotFound();
+        // Its painting (SongPaintings) is served as it is, once it's there.
+        $this->get('/song-media/test-song/1-wc-960.webp')->assertNotFound();
+        File::copy($this->dir.'/media/test-song/1-960.webp', $this->dir.'/media/test-song/1-wc-960.webp');
+        $this->assertSame('image/webp', $this->get('/song-media/test-song/1-wc-960.webp')->assertOk()->headers->get('Content-Type'));
 
         // With the site and the app on their own hosts (production), the picture answers on the host the song page is
         // on (its src is root-relative), and on the app's: never the site's "moving" page (2026-11-13, live).

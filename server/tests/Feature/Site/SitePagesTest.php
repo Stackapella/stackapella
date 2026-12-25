@@ -144,8 +144,8 @@ final class SitePagesTest extends TestCase
         $template = Template::factory()->create(['slug' => 'amazing-grace', 'title' => 'Amazing Grace']);
         $template->forceFill(['current_version_id' => TemplateVersion::factory()->create(['template_id' => $template->id, 'reviewed' => true])->id])->save();
 
-        $this->get('/features/learn-a-part')->assertSee('class="s-mixer"', false)->assertSee('/js/public/mixer.js', false);
-        $this->get('/features/course')->assertDontSee('class="s-mixer"', false)->assertDontSee('/js/public/mixer.js', false);
+        $this->get('/features/learn-a-part')->assertSee('class="s-mixer pp-sheet pp-sheet-white"', false)->assertSee('/js/public/mixer.js', false);
+        $this->get('/features/course')->assertDontSee('class="s-mixer', false)->assertDontSee('/js/public/mixer.js', false);
     }
 
     public function test_every_link_on_the_site_pages_goes_somewhere_real(): void
@@ -220,7 +220,7 @@ final class SitePagesTest extends TestCase
     public function test_about_says_who_made_it_with_followed_links_and_videos_that_open_on_youtube(): void
     {
         $html = (string) $this->get('/about')->assertOk()
-            ->assertSee(__('site.about.maker.heading'))
+            ->assertSeeText(__('site.about.maker.heading'))
             ->assertSee('<a href="https://invoiceninja.com" rel="noopener" class="s-lk">Invoice Ninja</a>', false)
             ->assertSee('<a href="https://eventschedule.com" rel="noopener" class="s-lk">Event Schedule</a>', false)
             ->assertSee('href="https://www.youtube.com/watch?v=DIYLPU__dmk" target="_blank" rel="noopener" aria-label="Watch Music Maker Pro for the iPhone on YouTube, opens in a new tab"', false)
@@ -348,7 +348,7 @@ final class SitePagesTest extends TestCase
         // Every library song is free with an account (2026-11-07): none says Plus.
         $page->assertSee('data-learn', false)->assertSee('D4');
         // Free, and it says the account a guest will be asked for (frontend2's newcomer walk).
-        $page->assertSee('<li class="s-sg-chip-free">'.__('pages.song.free_account').'</li>', false);
+        $page->assertSee('<li class="sg-free">'.__('pages.song.free_account').'</li>', false);
         // Not only the bundled songs: every open song plays on its page (Hillel, 2026-11-13: "it should be easy to hear the
         // song on the song page"), as its collection's page already played it. It replaces the clip-only rule of 2026-10-27.
         $this->assertStringContainsString('data-song', $html);
@@ -378,9 +378,9 @@ final class SitePagesTest extends TestCase
             // A live song's parts each link to their page, named by the link, and the tune's is the one to learn first.
             ->assertSee(__('pages.song.practise', ['part' => 'soprano']))
             ->assertSee(__('pages.song.learn_part', ['part' => 'soprano']))
-            ->assertSee(__('pages.song.end_title', ['title' => 'Amazing Grace']))
+            ->assertSeeText(__('pages.song.end_title', ['title' => 'Amazing Grace'])) // one part of it in the painted red, a span
             ->assertSee('href="/songs/happy-birthday"', false);
-        $this->assertSame(4, substr_count($html, 'class="s-sg-how-row '));
+        $this->assertSame(4, substr_count($html, 'class="sg-row '));
         // The tune's part shows chosen from the start, and is (Hillel's design, 2026-11-16): one staff is yours, one choice is
         // checked, and Learn names that part (twice: the hero and the close).
         $this->assertSame(1, substr_count($html, 's-is-you'));
@@ -556,7 +556,7 @@ final class SitePagesTest extends TestCase
 
         // Vibrato has its own designed page (site/courses/vibrato), with the same facts from the course.
         $response = $this->get('/courses/vibrato')->assertOk()
-            ->assertSee((string) $page['titles']['units'])
+            ->assertSeeText((string) $page['titles']['units'])
             ->assertSee(__('pages.site.course_free'))
             ->assertSee((string) $page['measures'])
             ->assertSee((string) $page['scoring'])

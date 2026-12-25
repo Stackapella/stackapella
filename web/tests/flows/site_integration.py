@@ -9,6 +9,7 @@ below the fold, its own weight). Needs the server's pages:
 `python3 -I tests/flows/site_integration.py http://127.0.0.1:8000`.
 """
 import json
+import os
 import re
 import sys
 import time
@@ -43,7 +44,10 @@ PREFETCH_KB = 1410  # the app's first screen, prefetched at idle (AppPrefetch): 
 # way in, and that JSON is most of their uncompressed weight but a small part gzipped (/songs 778 KB, 197 gzipped, its
 # page 42 of that). Production sends brotli, smaller still. The heaviest hub gzipped was 224 KB (spirituals, its card
 # pictures; carols 223, /songs 197, hymns 187), so 15% over. Every other page keeps OWN_KB.
-HUB_GZ_KB = 260
+# 260 until the painted songs pages (2026-12-25; the coordinator: what a phone then loads and 5% over): the sky, the papers, the
+# headline's face and Fly the Song's band are new, and what's below the first screen waits for a scroll. The carols weigh 312, the
+# spirituals 307, the hymns 283, /songs 255. A song's page and a part's page keep OWN_KB and REQUESTS (526 and 549 KB, 42 and 45 files).
+HUB_GZ_KB = 328
 SPEED = """(async () => {
   const bad = [];
   const res = performance.getEntriesByType('resource');
@@ -61,7 +65,7 @@ SPEED = """(async () => {
   const ahead = fetched.reduce((s, r) => s + r.decodedBodySize, 0) / 1024;
   if (ahead > PREFETCH_KB) bad.push(`the app prefetch is ${Math.round(ahead)} KB (budget PREFETCH_KB): ${[...fetched].sort((a, b) => b.decodedBodySize - a.decodedBodySize).slice(0, 4).map((r) => `${r.name.replace(location.origin, '')} ${Math.round(r.decodedBodySize / 1024)} KB`).join(', ')}`);
   const own = res.filter((r) => r.name.startsWith(location.origin) && !prefetched.has(r.name));
-  const siteSheet = (r) => /\\/(css\\/site|site-css\\/[a-z]+)\\.css(\\?|$)/.test(r.name);  // site.css, or its page family's cut of it
+  const siteSheet = (r) => /\\/(css\\/site|site-css\\/[a-z-]+)\\.css(\\?|$)/.test(r.name);  // site.css, or its page family's cut of it, and the painted pages' (paper-songs)
   const css = own.filter(siteSheet).reduce((s, r) => s + r.decodedBodySize, 0) / 1024;
   const courseSheet = (r) => /\\/(css\\/courses|course-css\\/[a-z0-9.]+)\\.css(\\?|$)/.test(r.name);
   const courses = own.filter(courseSheet).reduce((s, r) => s + r.decodedBodySize, 0) / 1024;
@@ -73,7 +77,7 @@ SPEED = """(async () => {
   if (showsCourse && !linksCourses) bad.push('a course class shows, but no course sheet is linked');
   if (!showsCourse && linksCourses) bad.push('a course sheet is linked, but no course class shows');
   if (courses > COURSES_KB) bad.push(`the course sheet is ${Math.round(courses)} KB (budget COURSES_KB)`);
-  if (document.querySelector('.s-sh-hero, [data-songbook]')) {
+  if (document.querySelector('.sh-hero, [data-songbook]')) {
     // A song hub: gzipped, as it travels (its own budget, set in the flow). Pictures and fonts are compressed already; the rest is
     // gzipped here, the page fetched again for its bytes.
     const gzip = async (url, init) => { const reader = (await fetch(url, init)).body.pipeThrough(new CompressionStream('gzip')).getReader(); let n = 0; for (;;) { const { done, value } = await reader.read(); if (done) return n; n += value.length; } };
@@ -109,7 +113,14 @@ LOOKS = THEMES
 CONTRAST = r"""(() => {
   const rgb = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  // Words on a painting (Hillel's drawings, 2026-12-24) can't be read off a color: the painting is a sibling behind them. They're measured on
+  // pictures of the page instead, each word against the pixels round it, so here they're left out (null), and so is the bar over it.
+  const PAINTED = ':scope > :is(.pp-sky, .pp-shore, .lnf-sky, .cp-vi-under)';
+  // A picture's credit has its own see-through dark chip on the picture: read as over white, the lightest a picture gets.
+  const over = ({ r, g, b, a }) => ({ r: r * a + 255 * (1 - a), g: g * a + 255 * (1 - a), b: b * a + 255 * (1 - a), a: 1 });
   const behind = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0.9) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
+  // null for words on a painting, a color for a credit, undefined where behind() can read it (that one stays as it is: app_audit swaps parts of it).
+  const painted = (el) => { for (let e = el; e; e = e.parentElement) { if (e.matches('.pp-gold')) return null; const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a > 0.9) return; if (c && e.matches('.s-fpic-credit')) return over(c); if (e.querySelector(PAINTED) || (e.matches('.s-top') && document.querySelector('.pp-sky'))) return null; } };
   const bad = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -120,7 +131,7 @@ CONTRAST = r"""(() => {
     for (let e = el; e && e !== document.body && !clipped; e = e.parentElement) { const c = getComputedStyle(e); clipped = c.backgroundClip === 'text' || c.webkitBackgroundClip === 'text'; }
     if (clipped) continue;
     let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 1) continue;
-    const fg = rgb(st.color), bg = behind(el); if (!fg || !bg) continue;
+    const fg = rgb(st.color), art = painted(el), bg = art === undefined ? behind(el) : art; if (!fg || !bg) continue;
     const a = lum(fg) + 0.05, b = lum(bg) + 0.05, ratio = Math.max(a, b) / Math.min(a, b);
     const size = parseFloat(st.fontSize), large = size >= 24 || (size >= 18.66 && +st.fontWeight >= 700);
     if (ratio < (large ? 3 : 4.5)) bad.push(`${el.tagName.toLowerCase()}.${el.className || ''} "${n.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)}`);
@@ -161,6 +172,8 @@ def main():
             found = []
             chrome = Chrome(None, width, 900, width < 900)
             try:
+                # The home's first painting follows the hour: the same one whenever this runs (FLOW_HOUR for another).
+                chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": f"window.__stackapellaHour = {int(os.environ.get('FLOW_HOUR', 9))};"})
                 chrome.goto(base + "/", "document.readyState === 'complete'")
                 for theme in LOOKS:
                     family, mode = theme.split("-")

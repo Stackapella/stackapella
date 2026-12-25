@@ -120,7 +120,7 @@ final class ChordPagesTest extends TestCase
     {
         $this->on();
         foreach (['/songs/amazing-grace', '/songs/amazing-grace/alto'] as $path) {
-            $this->assertStringContainsString('href="/songs/amazing-grace/chords" class="s-lk" data-chords-link', (string) $this->get($path)->assertOk()->getContent(), $path);
+            $this->assertStringContainsString('href="/songs/amazing-grace/chords" class="pp-lk" data-chords-link', (string) $this->get($path)->assertOk()->getContent(), $path);
         }
         $this->on('lang_es');
         foreach (['/es/songs/amazing-grace', '/es/songs/amazing-grace/alto'] as $path) {

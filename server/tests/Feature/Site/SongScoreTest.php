@@ -48,7 +48,7 @@ final class SongScoreTest extends TestCase
             $this->assertStringContainsString('data-pick="'.$key.'"', $html);
         }
         // One part shows chosen, the one the player sings forward.
-        $this->assertSame(1, substr_count($html, 'role="radio" aria-checked="true"'));
+        $this->assertSame(1, preg_match_all('/role="radio"[^>]*aria-checked="true"/', $html));
         $score = $page->viewData('score');
         $this->assertSame(SongScore::FILES, array_keys($score['downloads']));
         foreach ($score['downloads'] as $file => $url) {

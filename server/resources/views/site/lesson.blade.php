@@ -11,12 +11,15 @@
 @section('arcade')
 @endsection
 
+@section('paper', 'paper-learn')
+
 @section('head')
     @include('pages._head')
     <x-site.json-ld :data="$ld" />
 @endsection
 
 @php($ix = (array) \Illuminate\Support\Facades\Lang::get('site.tools.index'))
+@php($red = fn (string $title): \Illuminate\Support\HtmlString => \App\Support\Site\Title::red($title, \App\Support\Site\Title::tail($title)))
 @php($single = count($page['lessons']) === 1)
 {{-- A lesson whose unit has more pages shows them as chips beside its heading (Hillel's part page redesign, 2026-11-10;
      the courses lead: the unit's cards move up, no facts row); a unit page, or a unit of one page, keeps a one-column top. --}}
@@ -25,25 +28,35 @@
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main>
-        <section class="s-wrap s-head s-spart s-lesson-top" aria-labelledby="page-h">
+        <section class="s-head s-spart s-lesson-top pp-top" aria-labelledby="page-h">
+            <x-site.sky flip />
+            <div class="s-wrap">
             <div @class(['s-spart-hero' => $chips])>
                 <div>
                     {{-- The site's one trail (marketing's x-site.crumbs); its BreadcrumbList is already in the page's own data. --}}
                     <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['courseName'], $page['up']], [$page['name']]]" />
                     <p class="s-teyebrow">{{ $page['kind'] === 'unit' ? __('site.lessons.unit', ['number' => $page['unitNumber']]) : __('site.lessons.unitOf', ['number' => $page['unitNumber'], 'unit' => $page['unit']]) }}</p>
-                    <h1 id="page-h">{{ $page['name'] }}</h1>
+                    <h1 id="page-h">{{ $red((string) $page['name']) }}</h1>
                     <p class="s-lede">{{ $page['description'] ?? __('site.lessons.lead', ['course' => $page['courseName']]) }}</p>
                     <div class="s-actions s-actions-row">
-                        <a href="{{ $page['start'] }}" class="btn-primary btn-lg" data-lesson-start>{{ $page['kind'] === 'unit' ? __('site.lessons.startUnit') : __('site.lessons.start') }} <x-site.icon name="arrow" size="18" /></a>
+                        <a href="{{ $page['start'] }}" class="btn-primary btn-lg pp-go" data-lesson-start>{{ $page['kind'] === 'unit' ? __('site.lessons.startUnit') : __('site.lessons.start') }} <x-site.icon name="arrow" size="18" /></a>
                     </div>
                     <p class="s-soonline">{{ __('site.lessons.free_line') }}</p>
                 </div>
                 @if ($chips)
-                    <div class="s-spart-side">
+                    <div class="s-spart-side pp-sheet pp-sheet-white">
+                        {{-- The lesson's own first exercise, small: the guide's ribbon and a voice flown along it. --}}
+                        @php($drawn = collect($page['lessons'])->pluck('line')->filter()->first())
+                        @if ($drawn !== null)
+                            <div class="s-lesson-pic" style="--end: {{ $drawn['end'] }}" aria-hidden="true">
+                                <svg viewBox="0 0 {{ \App\Support\Pages\LessonLine::WIDTH }} {{ \App\Support\Pages\LessonLine::HEIGHT }}">@foreach ($drawn['ribbons'] as $ribbon)<path class="s-lesson-ribbon" d="{{ $ribbon }}" />@endforeach<path class="s-lesson-line" d="{{ $drawn['line'] }}" /></svg>
+                                <img src="/icons/home/plane.webp" alt="" width="160" height="103" fetchpriority="low" decoding="async">
+                            </div>
+                        @endif
                         <h2 id="unit-h" class="s-kick s-spart-switch">{{ __('site.lessons.inUnit', ['unit' => $page['unit']]) }}</h2>
                         <ul class="s-spart-chips" aria-labelledby="unit-h">
                             @foreach ($unitPages as $other)
-                                <li>
+                                <li style="counter-reset: lesson {{ $other['number'] }}">
                                     @if ($other['url'] === $page['url'])
                                         <span class="s-spart-chip" aria-current="page"><b>{{ $other['name'] }}</b><span>{{ __('site.lessons.here') }}</span></span>
                                     @else
@@ -55,11 +68,12 @@
                     </div>
                 @endif
             </div>
+            </div>
         </section>
 
         @foreach ($page['lessons'] as $lesson)
             <section class="s-wrap s-sec2 s-tool-guide s-lesson-sec" aria-labelledby="lesson-{{ $loop->iteration }}" data-lesson="{{ $lesson['id'] }}">
-                <h2 id="lesson-{{ $loop->iteration }}">{{ $single ? __('site.lessons.teaches') : ($lesson['challenge'] ? __('site.lessons.challenge', ['name' => $lesson['name']]) : $lesson['name']) }}</h2>
+                <h2 id="lesson-{{ $loop->iteration }}">{{ $single ? \App\Support\Site\Title::red(__('site.lessons.teaches'), last(explode(' ', __('site.lessons.teaches')))) : $red((string) (($lesson['challenge'] ? __('site.lessons.challenge', ['name' => $lesson['name']]) : $lesson['name']))) }}</h2>
                 {{-- Hillel's width design (2026-11-11): from 900 px the teaching at left, one reading column as the course writes
                      it, and beside it what you do with it: its real voices and Try it in one panel, What you sing, and its
                      "Did you know?". A phone, and a lesson with none of those, stacks them in this order. --}}
@@ -76,7 +90,7 @@
                             @endforeach
                         @endforeach
                         @if ($noTeach && $lesson['sing'] !== [])
-                            @include('site.courses._lesson-sing', ['sing' => $lesson['sing']])
+                            <div class="pp-sheet s-lesson-sing">@include('site.courses._lesson-sing', ['sing' => $lesson['sing']])</div>
                         @endif
                     </div>
                     <div class="s-lesson-side">
@@ -85,7 +99,7 @@
                              Try one round (docs/lesson-page-try-it-plan.md; the lesson_try switch: the lesson's first listen-and-choose
                              round of exactly those steps, no mic, js/public/lesson-try.js on the reader's tap), then its "Did you know?". --}}
                         @if (! empty($clips[$lesson['id']]))
-                            <div class="s-spart-panel s-lesson-panel">
+                            <div class="s-spart-panel s-lesson-panel pp-sheet pp-sheet-white">
                                 <div>
                                     <h3 class="font-bold">{{ __('site.lessons.hear') }}</h3>
                                     <div class="s-lesson-clips" data-lesson-clips>
@@ -102,10 +116,10 @@
                             </div>
                         @endif
                         @if (! $noTeach && $lesson['sing'] !== [])
-                            @include('site.courses._lesson-sing', ['sing' => $lesson['sing']])
+                            <div class="pp-sheet s-lesson-sing">@include('site.courses._lesson-sing', ['sing' => $lesson['sing']])</div>
                         @endif
                         @if ($tryOn && $lesson['choose'])
-                            <div class="s-spart-panel s-lesson-panel">
+                            <div class="s-spart-panel s-lesson-panel pp-sheet pp-sheet-white">
                                 <div class="s-card" data-lesson-try>
                                     <b>{{ __('site.lessons.try') }}</b>
                                     <script type="application/json" data-lesson-try-round>@json([...$lesson['choose'], 'start' => \App\Support\Http\Hosts::app('/learn/'.$lesson['id'].'?ref=lesson-try')])</script>
@@ -115,7 +129,7 @@
                             </div>
                         @endif
                         @if ($lesson['fact'])
-                            <aside class="s-card mt-6 max-w-[64ch]" aria-label="{{ __('site.lessons.fact') }}" data-lesson-fact>
+                            <aside class="s-card pp-sheet pp-sheet-white" aria-label="{{ __('site.lessons.fact') }}" data-lesson-fact>
                                 <b>{{ __('site.lessons.fact') }}</b>
                                 <span>{{ $lesson['fact']['text'] }}</span>
                                 @if ($lesson['fact']['source'])
@@ -132,14 +146,17 @@
 
         {{-- Singing safely, with the exercise (the courses lead): the course's own line, and belting's daily cap. --}}
         <section class="s-wrap s-sec2 s-tool-guide" aria-labelledby="safe-h" data-lesson-safety>
+            <div class="pp-sheet pp-sheet-lilac s-lesson-safe">
             <h2 id="safe-h">{{ __('site.lessons.safe') }}</h2>
             <p>{{ $page['safety'] ?? __('site.lessons.safe_line') }}</p>
             @if ($page['belting'])
                 <p>{{ __('site.lessons.belting_cap') }}</p>
             @endif
+            </div>
         </section>
 
-        <nav class="s-wrap s-pager md:grid-cols-2" aria-label="{{ __('site.lessons.pager') }}">
+        <nav class="s-wrap s-lesson-pager" aria-label="{{ __('site.lessons.pager') }}">
+            <div class="s-pager pp-sheet">
             @if ($page['previous'])
                 <a href="{{ $page['previous']['url'] }}" class="s-card" rel="prev"><span>{{ __('site.lessons.previous') }}</span><b>{{ $page['previous']['name'] }}</b></a>
             @else
@@ -150,6 +167,7 @@
             @else
                 <a href="{{ $page['up'] }}" class="s-card s-pager-next"><span>{{ __('site.lessons.course') }}</span><b>{{ $page['courseName'] }}</b></a>
             @endif
+            </div>
         </nav>
 
         {{-- Fly the Song's card, only while the game is open to everyone (App\Support\Site\FlyPitch). --}}

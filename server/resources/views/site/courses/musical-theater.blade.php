@@ -22,8 +22,9 @@
 @php($counts = [':lessons' => (string) ($outline['lessons'] ?? ''), ':units' => (string) count($outline['units'] ?? [])])
 {{-- The running order lists every lesson, linked: the shared list under the page isn't needed. --}}
 @section('lesson-pages-inline', '1')
-<main class="cp cp-mt">
-    <section class="cp-mt-hero" aria-labelledby="page-h">
+<main class="pc cp cp-mt">
+    <section class="cp-mt-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-mt-hero-grid">
@@ -50,7 +51,7 @@
                 </div>
                 {{-- The playbill: the units as acts, each with its song. --}}
                 <div class="cp-mt-bill-wrap">
-                    <div class="cp-mt-bill">
+                    <div class="cp-mt-bill pp-own">
                         <p class="cp-mt-bill-kick">{{ $bill['kick'] }}</p>
                         <p class="cp-mt-bill-presents">{{ $bill['presents'] }}</p>
                         <p class="cp-mt-bill-name">{{ $bill['name'] }}</p>
@@ -76,12 +77,12 @@
     <section class="s-wrap cp-mt-demosec" aria-labelledby="demo-h">
         <div class="cp-mt-demohead">
             <p class="cp-mt-kick">{{ $page['kicks']['demo'] }}</p>
-            <h2 id="demo-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['demo']) }}</h2>
+            <h2 id="demo-h" class="cp-mt-title pp-t">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['demo']) }}</h2>
         </div>
         <div class="cp-mt-frame" data-mt-demo data-style="legato" data-notes="{{ json_encode(array_column($patter, 1)) }}"
             data-ready="{{ $demo['ready'] }}" data-legato="{{ $demo['playing_legato'] }}" data-crisp="{{ $demo['playing_crisp'] }}" data-after="{{ $demo['after'] }}" data-rate="{{ $demo['rate'] }}">
             <div class="cp-mt-valance" aria-hidden="true"></div>
-            <div class="cp-mt-boards">
+            <div class="cp-mt-boards pp-night">
                 <span class="cp-mt-curtain" aria-hidden="true"></span>
                 <div class="cp-mt-stage">
                     <p class="cp-mt-stagebar"><span>{{ $demo['key'] }}</span><span>{{ $demo['show'] }}</span></p>
@@ -128,7 +129,7 @@
     <section class="s-wrap cp-mt-story" aria-labelledby="story-h">
         <div class="cp-mt-side">
             <p class="cp-mt-kick">{{ $page['kicks']['story'] }}</p>
-            <h2 id="story-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['story']) }}</h2>
+            <h2 id="story-h" class="cp-mt-title pp-t">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['story']) }}</h2>
         </div>
         <div class="cp-mt-years-wrap">
             @php($years = (array) $love['story'])
@@ -154,7 +155,8 @@
         </div>
     </section>
 
-    <section class="cp-mt-overture" aria-labelledby="outcomes-h">
+    <section class="cp-mt-overture pp-night pc-night" aria-labelledby="outcomes-h">
+        @include('site.courses._night')
         <div class="s-wrap">
             <p class="cp-mt-kick">{{ $page['kicks']['aims'] }}</p>
             <h2 id="outcomes-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['aims']) }}</h2>
@@ -172,11 +174,11 @@
                 <div class="cp-mt-orderhead">
                     <div>
                         <p class="cp-mt-kick">{{ $page['kicks']['units'] }}</p>
-                        <h2 id="units-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['units']) }}</h2>
+                        <h2 id="units-h" class="cp-mt-title pp-t">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['units']) }}</h2>
                     </div>
                     <p class="cp-mt-count">{{ __('pages.site.course_size', ['units' => count($acts), 'lessons' => $outline['lessons']]) }}</p>
                 </div>
-                <ol class="cp-mt-acts">
+                <ol class="cp-mt-acts pp-sheet pp-sheet-white">
                     @foreach ($acts as $act)
                         <li class="cp-mt-act" data-unit="{{ $act['n'] }}" style="--unit: {{ $act['n'] }}">
                             <p class="cp-mt-numeral" aria-hidden="true">{{ $act['numeral'] }}</p>
@@ -210,7 +212,7 @@
         <div class="cp-mt-scihead">
             <div>
                 <p class="cp-mt-kick">{{ $page['kicks']['science'] }}</p>
-                <h2 id="science-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['science']) }}</h2>
+                <h2 id="science-h" class="cp-mt-title pp-t">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['science']) }}</h2>
             </div>
             <p class="cp-mt-scilead">{{ $love['science_lead'] }}</p>
         </div>
@@ -241,11 +243,12 @@
         @endforeach
     </section>
 
-    <section class="cp-mt-band" aria-labelledby="margin-h">
+    <section class="cp-mt-band pp-night pc-night" aria-labelledby="margin-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-mt-band-grid">
             <div>
                 <p class="cp-mt-kick">{{ $page['kicks']['margin'] }}</p>
-                <h2 id="margin-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['margin']) }}</h2>
+                <h2 id="margin-h" class="cp-mt-title pp-t">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['margin']) }}</h2>
                 <div class="cp-mt-listens">
                     <h3 class="cp-mt-kick">{{ $page['titles']['inside'] }}</h3>
                     <p>{{ $page['measures'] }}</p>
@@ -273,7 +276,7 @@
     <section class="cp-mt-companysec" aria-labelledby="company-h">
         <div class="s-wrap cp-mt-narrow">
             <p class="cp-mt-kick">{{ $page['kicks']['company'] }}</p>
-            <h2 id="company-h" class="cp-mt-title">{{ $page['titles']['company'] }}</h2>
+            <h2 id="company-h" class="cp-mt-title pp-t">{{ $page['titles']['company'] }}</h2>
             <p class="cp-mt-orn" aria-hidden="true"><span>◆ ◆ ◆</span></p>
             @php($cast = (array) $love['company'])
             @foreach ([array_slice($cast, 0, 3), array_slice($cast, 3)] as $part)
@@ -297,7 +300,7 @@
 
     <section class="s-wrap cp-mt-begin" aria-labelledby="begin-h">
         <p class="cp-mt-kick">{{ $page['kicks']['begin'] }}</p>
-        <h2 id="begin-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['who']) }}</h2>
+        <h2 id="begin-h" class="cp-mt-title pp-t">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['who']) }}</h2>
         <div class="cp-mt-begin-grid">
             <div>
                 <h3 class="cp-mt-colhead">{{ $love['audience'] }}</h3>
@@ -326,18 +329,33 @@
     <section class="s-wrap cp-mt-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-mt-kick">{{ $page['kicks']['questions'] }}</p>
-            <h2 id="faq-h" class="cp-mt-title">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-mt-title pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-mt-close" aria-labelledby="join-h">
+
+    <section class="s-wrap cp-mt-sources" aria-labelledby="notes-h">
+        <details data-mt-sources>
+            <summary><h2 id="notes-h" class="cp-mt-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2><span class="cp-mt-sign" aria-hidden="true"></span></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/musical-theatre.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="cp-mt-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="cp-mt-valance" aria-hidden="true"></div>
         <span class="cp-mt-drape" aria-hidden="true"></span>
         <span class="cp-mt-drape cp-mt-drape-r" aria-hidden="true"></span>
         <div class="s-wrap cp-mt-close-in">
             <p class="cp-mt-kick">{{ $page['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-mt-title">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['join']) }}</h2>
+            <h2 id="join-h" class="cp-mt-title pp-t">{{ \App\Support\Site\MusicalTheatrePage::marked($love['heads']['join']) }}</h2>
             <p class="cp-mt-close-body">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
             <p class="cp-mt-btns">
                 <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
@@ -351,16 +369,4 @@
         </div>
         <p class="cp-mt-foot" aria-hidden="true">@foreach (range(1, 10) as $i)<i></i>@endforeach</p>
     </section>
-
-    <section class="s-wrap cp-mt-sources" aria-labelledby="notes-h">
-        <details data-mt-sources>
-            <summary><h2 id="notes-h" class="cp-mt-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2><span class="cp-mt-sign" aria-hidden="true"></span></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/musical-theatre.js"></script>
 </main>

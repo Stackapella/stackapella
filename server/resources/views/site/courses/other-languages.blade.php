@@ -30,8 +30,9 @@
 @if ($linked)
     @section('lesson-pages-inline', '1')
 @endif
-<main class="cp-ol" data-ol>
-    <section class="cp-ol-hero" aria-labelledby="page-h">
+<main class="pc cp-ol" data-ol>
+    <section class="cp-ol-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-ol-hero-grid">
             <div class="cp-ol-hero-copy">
                 <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />
@@ -58,7 +59,7 @@
                     <p class="cp-ol-quiet">{{ __('pages.site.course_soon') }}</p>
                 @endunless
             </div>
-            <figure class="cp-ol-fig">
+            <figure class="cp-ol-fig pp-sheet pp-sheet-white">
                 <p class="cp-ol-fig-head"><span>{{ $map['fig'] }}</span><span class="cp-ol-ja">{{ $love['codes']['ja'] }}</span></p>
                 <ol class="cp-ol-words">
                     @foreach ((array) $map['words'] as [$word, $kana, $morae, $syllables])
@@ -91,7 +92,7 @@
             <div class="cp-ol-lines-head">
                 <div>
                     <p class="cp-ol-kick">{{ $love['lines']['kick'] }}</p>
-                    <h2 id="lines-h" class="cp-ol-h2">{{ $love['lines']['title'] }}</h2>
+                    <h2 id="lines-h" class="cp-ol-h2 pp-t">{{ $love['lines']['title'] }}</h2>
                 </div>
                 <p class="cp-ol-small">{{ $love['lines']['lead'] }}</p>
             </div>
@@ -119,7 +120,7 @@
     @endif
 
     <section class="s-wrap cp-ol-demosec" aria-labelledby="demo-h">
-        <div class="cp-ol-deck" data-ol-demo data-ready="{{ $demo['ready'] }}" data-after="{{ $demo['after'] }}"
+        <div class="cp-ol-deck pp-night" data-ol-demo data-ready="{{ $demo['ready'] }}" data-after="{{ $demo['after'] }}"
             data-say-three="{{ $demo['say']['three'] }}" data-say-merged="{{ $demo['say']['merged'] }}" data-say-obasan="{{ $demo['say']['obasan'] }}"
             data-name-three="{{ $demo['buttons']['three'] }}" data-name-merged="{{ $demo['buttons']['merged'] }}" data-name-obasan="{{ $demo['buttons']['obasan'] }}"
             data-kana-three="{{ $demo['kana']['three'] }}" data-kana-merged="{{ $demo['kana']['merged'] }}" data-kana-obasan="{{ $demo['kana']['obasan'] }}">
@@ -169,7 +170,7 @@
             </div>
             <div class="cp-ol-deck-foot">
                 <div>
-                    <h2 id="demo-h" class="cp-ol-deck-h">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-ol-deck-h pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-ol-deck-lead">{{ $demo['lead'] }}</p>
                     <p class="cp-ol-deck-lead">{{ $demo['how'] }}@include('site.courses._cites', ['keys' => ['mora', 'jphon']])</p>
                 </div>
@@ -206,7 +207,7 @@
             <div>
                 <p class="cp-ol-kick">{{ $love['kicks']['plain'] }}</p>
                 @php($plainTitle = $ol::tail((string) $plain['title']))
-                <h2 id="plain-h" class="cp-ol-h2 cp-ol-h2-big">{{ $plainTitle[0] }} <em>{{ $plainTitle[1] }}</em></h2>
+                <h2 id="plain-h" class="cp-ol-h2 cp-ol-h2-big pp-t">{{ $plainTitle[0] }} <em>{{ $plainTitle[1] }}</em></h2>
                 @if ($glide !== null)
                     <p class="cp-ol-glide" aria-hidden="true">
                         <span><b>{{ $glide['from'] }}</b><small>{{ $glide['word'] }}</small></span>
@@ -235,7 +236,7 @@
     <section class="cp-ol-archive" aria-labelledby="archive-h">
         <div class="s-wrap cp-ol-sec">
             <p class="cp-ol-kick cp-ol-center">{{ $love['kicks']['archive'] }}</p>
-            <h2 id="archive-h" class="cp-ol-h2 cp-ol-h2-big cp-ol-center">@foreach ($ol::years((string) $love['archive']['title']) as [$bit, $isYear])<span @class(['cp-ol-year' => $isYear])>{{ $bit }}</span>@endforeach</h2>
+            <h2 id="archive-h" class="cp-ol-h2 cp-ol-h2-big cp-ol-center pp-t">@foreach ($ol::years((string) $love['archive']['title']) as [$bit, $isYear])<span @class(['cp-ol-year' => $isYear])>{{ $bit }}</span>@endforeach</h2>
             <div class="cp-ol-page">
                 {{-- The first two entries, then the rest folded on a phone (open on a wide screen). --}}
                 @php($rows = (array) $love['archive']['rows'])
@@ -274,13 +275,13 @@
         <section class="s-wrap cp-ol-sec cp-ol-course" aria-labelledby="units-h">
             <p class="cp-ol-kick">{{ $love['kicks']['climb'] }}</p>
             @php($unitsTitle = $ol::tail((string) $page['titles']['units']))
-            <h2 id="units-h" class="cp-ol-h2">{{ $unitsTitle[0] }} <em>{{ $unitsTitle[1] }}</em></h2>
+            <h2 id="units-h" class="cp-ol-h2 pp-t">{{ $unitsTitle[0] }} <em>{{ $unitsTitle[1] }}</em></h2>
             <p class="cp-ol-count">{{ __('pages.site.course_size', ['units' => count($units), 'lessons' => $outline['lessons']]) }}</p>
             <ol class="cp-ol-units">
                 @foreach ($units as $unit)
                     @php($stage = __('pages.site.course_stage', ['n' => $loop->iteration]))
                     @php($unitName = __('pages.site.course_unit', ['n' => $loop->iteration]))
-                    <li class="cp-ol-unit cp-ol-{{ $unit['lang'] }}" data-unit="{{ $loop->iteration }}" style="--unit: {{ $loop->iteration }}">
+                    <li class="cp-ol-unit cp-ol-{{ $unit['lang'] }} pp-sheet pp-sheet-white" data-unit="{{ $loop->iteration }}" style="--unit: {{ $loop->iteration }}">
                         <p class="cp-ol-unit-head"><span class="cp-ol-unit-script" @if ($unit['lang'] !== 'la') lang="{{ $unit['lang'] }}" @endif>{{ $love['scripts'][$loop->index] ?? '' }}</span><span class="cp-ol-unit-n"><x-site.skin :game="$stage" :serious="$unitName" /></span></p>
                         <div class="cp-ol-unit-body">
                             <h3>{{ $unit['title'] }}</h3>
@@ -310,11 +311,11 @@
             <div class="cp-ol-ladder-text">
                 <p class="cp-ol-kick cp-ol-uk">{{ $love['kicks']['ladder'] }} · {{ $names['uk'] }}</p>
                 @php($ladderTitle = $ol::tail((string) $ladder['title']))
-                <h2 id="ladder-h" class="cp-ol-h2 cp-ol-h2-big">{{ $ladderTitle[0] }} <em>{{ $ladderTitle[1] }}</em></h2>
+                <h2 id="ladder-h" class="cp-ol-h2 cp-ol-h2-big pp-t">{{ $ladderTitle[0] }} <em>{{ $ladderTitle[1] }}</em></h2>
                 <p class="cp-ol-body">{{ $ladder['lead'] }}</p>
                 <p class="cp-ol-small">{{ $ladder['more'] }}</p>
             </div>
-            <div class="cp-ol-deck cp-ol-ladder" data-ol-ladder data-drift="true" data-figure="{{ json_encode($ol::figureNotes()) }}" data-ladder="{{ json_encode($ol::LADDER) }}" data-ready="{{ $ladder['ready'] }}" data-round="{{ $ladder['round'] }}" data-low="{{ $ladder['low'] }}"
+            <div class="cp-ol-deck cp-ol-ladder pp-night" data-ol-ladder data-drift="true" data-figure="{{ json_encode($ol::figureNotes()) }}" data-ladder="{{ json_encode($ol::LADDER) }}" data-ready="{{ $ladder['ready'] }}" data-round="{{ $ladder['round'] }}" data-low="{{ $ladder['low'] }}"
                 data-end-true="{{ $ladder['end_true'] }}" data-end-flat="{{ $ladder['end_flat'] }}" data-say-fast="{{ $ladder['say_fast'] }}">
                 <p class="cp-ol-deck-bar"><span class="cp-ol-live"><i aria-hidden="true"></i>{{ $ladder['kick'] }}</span><span>{{ $ladder['tag'] }}</span></p>
                 <div class="cp-ol-ladder-in">
@@ -366,7 +367,7 @@
         <div>
             <p class="cp-ol-kick cp-ol-ja">{{ $love['kicks']['first'] }} · {{ $names['ja'] }}</p>
             @php($tryTitle = $ol::tail((string) $page['titles']['try']))
-            <h2 id="try-h" class="cp-ol-h2">{{ $tryTitle[0] }} <em>{{ $tryTitle[1] }}</em></h2>
+            <h2 id="try-h" class="cp-ol-h2 pp-t">{{ $tryTitle[0] }} <em>{{ $tryTitle[1] }}</em></h2>
             <p class="cp-ol-body">{{ $page['try']['lead'] }}</p>
             <ol class="cp-ol-steps">
                 @foreach ((array) $page['try']['steps'] as $step)
@@ -376,7 +377,7 @@
             <p class="cp-ol-small">{{ $page['try']['after'] }}</p>
         </div>
         <div class="cp-ol-inside">
-            <h2 id="inside-h" class="cp-ol-h3">{{ $page['titles']['inside'] }}</h2>
+            <h2 id="inside-h" class="cp-ol-h3 pp-t">{{ $page['titles']['inside'] }}</h2>
             <p class="cp-ol-body">{{ $page['measures'] }}</p>
             <p class="cp-ol-body"><x-site.say :text="$page['scoring']" /></p>
         </div>
@@ -384,7 +385,7 @@
 
     <section class="s-wrap cp-ol-sec" aria-labelledby="facts-h">
         <p class="cp-ol-kick">{{ $love['kicks']['notes'] }}</p>
-        <h2 id="facts-h" class="cp-ol-h2 cp-ol-h2-big">{{ $love['facts_title'] }}</h2>
+        <h2 id="facts-h" class="cp-ol-h2 cp-ol-h2-big pp-t">{{ $love['facts_title'] }}</h2>
         @php($facts = (array) $love['facts'])
         @foreach ([array_slice($facts, 0, 2, true), array_slice($facts, 2, null, true)] as $part)
             @if ($loop->last && ! $loop->first)
@@ -424,14 +425,29 @@
     </section>
 
     <section class="s-wrap cp-ol-sec cp-ol-faq" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-ol-h2 cp-ol-h2-big">{{ $page['titles']['faq'] }}</h2>
+        <h2 id="faq-h" class="cp-ol-h2 cp-ol-h2-big pp-t">{{ $page['titles']['faq'] }}</h2>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-ol-close" aria-labelledby="join-h">
+
+    <section class="s-wrap cp-ol-sources" aria-labelledby="notes-h">
+        <details data-ol-sources>
+            <summary><h2 id="notes-h" class="cp-ol-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/other-languages.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="cp-ol-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-ol-sec cp-ol-close-in">
             <p class="cp-ol-kick">{{ $love['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-ol-join">
+            <h2 id="join-h" class="cp-ol-join pp-t">
                 <span class="sr-only">{{ $page['titles']['join'] }}</span>
                 <span class="cp-ol-join-boxes cp-ol-ja" aria-hidden="true">
                     @foreach (explode(' ', (string) $love['close_boxes']) as $box)
@@ -452,16 +468,4 @@
             @include('site.courses._related')
         </div>
     </section>
-
-    <section class="s-wrap cp-ol-sources" aria-labelledby="notes-h">
-        <details data-ol-sources>
-            <summary><h2 id="notes-h" class="cp-ol-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/other-languages.js"></script>
 </main>

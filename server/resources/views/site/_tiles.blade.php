@@ -4,7 +4,7 @@
 <ul @class(['s-tiles', 's-bento7' => $bento ?? false])>
     @foreach ($tiles as $tile)
         <li @class(['s-tile-wide' => in_array($tile['slug'], $wide ?? [], true)])>
-            <a href="{{ $tile['url'] }}" class="s-tile">
+            <a href="{{ $tile['url'] }}" class="s-tile pp-sheet pp-sheet-white">
                 <x-site.pic :name="$tile['pic']" :hero="$draw['hero']" :pics="$draw['pics']" />
                 <b>{{ $tile['name'] }} <x-site.icon name="arrow" size="16" /></b>
                 @if ($tile['soon'])

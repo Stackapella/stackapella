@@ -358,8 +358,11 @@ final class Lessons
             }
         }
 
-        // Each page's neighbours in the course.
+        // Each page's neighbours in the course, and its first lesson's number, as the course page counts them.
+        $number = 1;
         foreach ($pages as $i => $page) {
+            $pages[$i]['number'] = $number;
+            $number += count($page['lessons']);
             $pages[$i]['previous'] = $i > 0 ? ['name' => $pages[$i - 1]['name'], 'url' => $pages[$i - 1]['url']] : null;
             $pages[$i]['next'] = $i < count($pages) - 1 ? ['name' => $pages[$i + 1]['name'], 'url' => $pages[$i + 1]['url']] : null;
         }
@@ -423,6 +426,8 @@ final class Lessons
             'challenge' => (bool) ($lesson['challenge'] ?? false),
             'teach' => $teach,
             'sing' => $sing,
+            // Its first exercise as a small picture (a lesson page's top).
+            'line' => LessonLine::of((array) ($lesson['steps'] ?? [])),
             // The first listen-and-choose round it has, for a page's "Try one round" (lesson_try).
             'choose' => $choose,
             'fact' => $fact === null || self::words($fact['text'] ?? '') === '' ? null : ['text' => self::words($fact['text']), 'source' => self::words($fact['source'] ?? '') ?: null, 'url' => $url],

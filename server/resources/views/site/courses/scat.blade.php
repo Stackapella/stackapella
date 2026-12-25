@@ -27,8 +27,9 @@
 @php([$close, $closeStop] = $sc::stop($page['titles']['join']))
 @php($units = $sc::units($page, $outline))
 @php($numerals = $chart['numerals'])
-<main class="cp cp-sc" data-course="scat">
-    <section class="cp-sc-hero" aria-labelledby="page-h">
+<main class="pc cp cp-sc" data-course="scat">
+    <section class="cp-sc-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-sc-hero-in">
             <div class="cp-sc-hero-words">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
@@ -93,16 +94,17 @@
          on doo, over C7. Each tile is placed by when its note starts and how long it lasts in the feel chosen (the same
          numbers time the sound), higher notes higher; the counts' "and" moves with the feel; a playhead crosses the bar
          as it plays (only the lit tile under reduced motion). --}}
-    <section class="cp-sc-demosec" aria-labelledby="demo-h">
+    <section class="cp-sc-demosec pp-night pc-night" aria-labelledby="demo-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-sc-demo-in">
             <div class="cp-sc-demo-head">
                 <div>
                     <p class="cp-sc-kick cp-sc-live"><span class="cp-sc-rec" aria-hidden="true"></span>{{ $demo['live'] }} · {{ $demo['lesson'] }}</p>
-                    <h2 id="demo-h" class="cp-sc-display cp-sc-h2">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-sc-display cp-sc-h2 pp-t">{{ $demo['title'] }}</h2>
                 </div>
                 <p class="cp-sc-demo-lead">{{ $demo['lead'] }}</p>
             </div>
-            <div class="cp-sc-deck" data-sc-demo data-feel="swung"
+            <div class="cp-sc-deck pp-night" data-sc-demo data-feel="swung"
                 data-midi="{{ json_encode($sc::midi()) }}" data-feels="{{ json_encode($sc::feels()) }}" data-tempo="{{ $sc::TEMPO }}"
                 data-ready="{{ $demo['ready'] }}" data-after="{{ $demo['after'] }}"
                 data-playing-straight="{{ $demo['playing']['straight'] }}" data-playing-swung="{{ $demo['playing']['swung'] }}" data-playing-soloist="{{ $demo['playing']['soloist'] }}">
@@ -151,7 +153,7 @@
     <section class="s-wrap cp-sc-story" aria-labelledby="story-h">
         <div class="cp-sc-story-head">
             <p class="cp-sc-kick">{{ $page['kicks']['story'] }}</p>
-            <h2 id="story-h" class="cp-sc-display cp-sc-h2">{{ $page['titles']['story'] }}</h2>
+            <h2 id="story-h" class="cp-sc-display cp-sc-h2 pp-t">{{ $page['titles']['story'] }}</h2>
             <p class="cp-sc-body">{{ $page['story_lead'] }}</p>
         </div>
         <ol class="cp-sc-tracks">
@@ -185,7 +187,7 @@
                 <div class="cp-sc-unithead">
                     <div>
                         <p class="cp-sc-kick">{{ $page['kicks']['units'] }}</p>
-                        <h2 id="units-h" class="cp-sc-display cp-sc-h2">{{ $page['titles']['units'] }}</h2>
+                        <h2 id="units-h" class="cp-sc-display cp-sc-h2 pp-t">{{ $page['titles']['units'] }}</h2>
                     </div>
                     <p class="cp-sc-mono cp-sc-unitcount">{{ strtr($love['unit_count'], $counts) }}</p>
                 </div>
@@ -227,7 +229,7 @@
          readers. --}}
     <section class="s-wrap cp-sc-science" aria-labelledby="science-h">
         <p class="cp-sc-kick">{{ $page['kicks']['science'] }}</p>
-        <h2 id="science-h" class="cp-sc-display cp-sc-h2">{{ $page['titles']['science'] }}</h2>
+        <h2 id="science-h" class="cp-sc-display cp-sc-h2 pp-t">{{ $page['titles']['science'] }}</h2>
         <ul class="cp-sc-cards">
             @foreach ((array) $love['science'] as [$title, $text, $cites])
                 <li class="cp-sc-card">
@@ -258,11 +260,12 @@
         </ul>
     </section>
 
-    <section class="cp-sc-band" aria-labelledby="margin-h">
+    <section class="cp-sc-band pp-night pc-night" aria-labelledby="margin-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-sc-band-in">
             <div>
                 <p class="cp-sc-kick">{{ $page['kicks']['margin'] }}</p>
-                <h2 id="margin-h" class="cp-sc-display cp-sc-h2">{{ $page['titles']['margin'] }}</h2>
+                <h2 id="margin-h" class="cp-sc-display cp-sc-h2 pp-t">{{ $page['titles']['margin'] }}</h2>
                 <div class="cp-sc-listens">
                     <h3 class="cp-sc-kick">{{ $page['kicks']['inside'] }}</h3>
                     <p>{{ $love['listens']['lead'] }}</p>
@@ -287,7 +290,7 @@
 
     <section class="s-wrap cp-sc-begin" aria-labelledby="begin-h">
         <p class="cp-sc-kick">{{ $page['kicks']['begin'] }}</p>
-        <h2 id="begin-h" class="cp-sc-display cp-sc-h2">{{ $page['titles']['who'] }}</h2>
+        <h2 id="begin-h" class="cp-sc-display cp-sc-h2 pp-t">{{ $page['titles']['who'] }}</h2>
         <div class="cp-sc-begin-grid">
             <div><h3 class="cp-sc-mono">{{ $love['who_h'] }}</h3><ul class="cp-sc-ticks">@foreach ((array) $page['who'] as $item)<li><x-site.icon name="check" size="16" /><span>{{ $item }}</span></li>@endforeach</ul></div>
             <div><h3 class="cp-sc-mono">{{ $page['titles']['need'] }}</h3><ul class="cp-sc-ticks">@foreach ((array) $page['need'] as $item)<li><x-site.icon name="check" size="16" /><span>{{ $item }}</span></li>@endforeach</ul></div>
@@ -307,17 +310,32 @@
     <section class="s-wrap cp-sc-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-sc-kick">{{ $page['kicks']['questions'] }}</p>
-            <h2 id="faq-h" class="cp-sc-display cp-sc-h2">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-sc-display cp-sc-h2 pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-sc-close" aria-labelledby="join-h">
+
+    <section class="s-wrap cp-sc-sources" aria-labelledby="notes-h">
+        <details data-sc-sources>
+            <summary><h2 id="notes-h" class="cp-sc-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span> · {{ $page['kicks']['sources'] }}</h2></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/scat.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="cp-sc-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-sc-close-in">
             <p class="cp-sc-kick">{{ $page['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-sc-display cp-sc-close-h">{{ $close }}<span class="cp-sc-stop">{{ $closeStop }}</span></h2>
+            <h2 id="join-h" class="cp-sc-display cp-sc-close-h pp-t">{{ $close }}<span class="cp-sc-stop">{{ $closeStop }}</span></h2>
             {{-- Lesson 1's trade: the band's two bars (the call's syllables as the lesson sings them), then yours. --}}
-            <div class="cp-sc-trade" role="img" aria-label="{{ $love['trade']['alt'] }}">
+            <div class="cp-sc-trade pp-night" role="img" aria-label="{{ $love['trade']['alt'] }}">
                 @foreach ((array) $love['trade']['call'] as $bar)
                     <span><span class="cp-sc-mono">{{ $love['trade']['band'] }}</span><span class="cp-sc-serif">{{ $bar }}</span></span>
                 @endforeach
@@ -337,16 +355,4 @@
             @include('site.courses._related')
         </div>
     </section>
-
-    <section class="s-wrap cp-sc-sources" aria-labelledby="notes-h">
-        <details data-sc-sources>
-            <summary><h2 id="notes-h" class="cp-sc-kick">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span> · {{ $page['kicks']['sources'] }}</h2></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/scat.js"></script>
 </main>

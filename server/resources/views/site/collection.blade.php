@@ -1,7 +1,8 @@
 {{-- A song collection, /songs/<collection> (SongCollectionPageController gives $slug, $songs and $canonical;
      App\Support\Pages\SongCollections): the trail, the heading with its last words in the italic serif, the lead and a
      short intro, then the songbook (site._songbook: each song a card with its first line to play and its parts to their
-     pages, and the "I sing" filter), the About panel and the free tools. The carols page's frame, its hero in the collection's own palette (s-tone-<slug>). Words: site.collections.<slug>. --}}
+     pages, and the "I sing" filter), the About panel and the free tools. In the painted look (Hillel's drawings, 2026-12-24;
+     web/css/paper-songs.css): the hymns at golden hour, every other in the morning. Words: site.collections.<slug>. --}}
 @php($words = 'site.collections.'.$slug)
 @php($title = ($season ?? null) !== null ? __($words.'.season_title.'.$season) : __($words.'.title'))
 @php($description = ($season ?? null) !== null ? __($words.'.season_description.'.$season) : __($words.'.description'))
@@ -9,6 +10,8 @@
 
 @section('arcade')
 @endsection
+
+@section('paper', 'paper-songs')
 
 @section('head')
     <meta name="description" content="{{ $description }}">
@@ -30,22 +33,17 @@
 @section('content')
     <x-site.header />
     <main>
-        {{-- Its hero in its own palette and motif (s-tone-<slug>), the same as its band on /songs and its link card. --}}
-        <section class="s-xhero s-tone s-tone-{{ $slug }}" aria-labelledby="page-h">
-            {{-- The Jewish songs' lamp sits in its next festival's card instead (Hillel, 2026-11-12: "show in top right corner of
-                 the next festival box"), so it's never drawn twice. --}}
-            @if ($slug !== \App\Support\Pages\JewishSongs::SLUG)
-                @include('site._tone-motif', ['key' => $slug])
-            @endif
-            <div @class(['s-wrap s-xhero-in s-xcoll-in', 's-xcoll-has-try' => ($try ?? null) !== null])>
-                <div class="s-xhero-text">
+        <section @class(['pp-top sb-top', 'sb-golden' => $slug === 'hymns']) aria-labelledby="page-h">
+            <x-site.sky :hour="$slug === 'hymns' ? 'golden' : 'morning'" />
+            <div class="s-wrap sb-hero">
+                <div class="sb-words">
                     <x-site.crumbs :trail="[[__('site.song_part.songs'), '/songs'], [__($words.'.crumb')]]" />
-                    <h1 id="page-h">{{ __($words.'.headline') }} <em class="s-xserif">{{ __($words.'.headline_em') }}</em></h1>
+                    <h1 id="page-h">{{ __($words.'.headline') }} <em>{{ __($words.'.headline_em') }}</em></h1>
                     {{-- One short lead (Hillel's Jewish Songs redesign); the intro is its own section after the songs. --}}
-                    <p class="s-lead">{{ __($words.'.lead') }}</p>
+                    <p class="s-lede">{{ __($words.'.lead') }}</p>
                     {{-- The Jewish songs' AI choir sings their own words, respelled for singing (2026-11-23), while own_choir is on. --}}
                     @if ($slug === 'jewish-songs' && \App\Support\Pages\SongParts::switchedOn('own_choir') && trans()->has($words.'.ai_choir'))
-                        <p class="s-sub"><a href="/ai-harmony-singing?ref=choir-jewish" class="s-lk">{{ __('site.your_choir.title') }}</a>: {{ __($words.'.ai_choir') }}</p>
+                        <p class="sb-sub"><a href="/ai-harmony-singing?ref=choir-jewish" class="pp-lk">{{ __('site.your_choir.title') }}</a>: {{ __($words.'.ai_choir') }}</p>
                     @endif
                     <div class="s-actions s-actions-row">
                         <a href="#songbook" class="btn-primary btn-lg">{{ __($words.'.pick') }} <span aria-hidden="true">↓</span></a>
@@ -55,24 +53,24 @@
                 {{-- Beside the heading from 900 px (the width design): the collection's own song, the one on its link card,
                      its opening in four parts, each one switched on or off as it plays (x-site.mixer), that card's part lit. --}}
                 @if (($try ?? null) !== null)
-                    <div class="s-sh-try s-xcoll-try">
-                        <x-site.mixer :song="$try" id="try-mixer"><span class="s-sh-try-k">{{ __('pages.songs.try') }}</span><x-slot:foot>{{ __('pages.songs.try_note') }}</x-slot:foot></x-site.mixer>
+                    <div class="sb-try">
+                        <x-site.mixer :song="$try" id="try-mixer" class="pp-sheet pp-sheet-white"><span class="pp-eb sb-try-k">{{ __('pages.songs.try') }}</span><x-slot:foot>{{ __('pages.songs.try_note') }}</x-slot:foot></x-site.mixer>
                     </div>
                 @endif
                 {{-- The Jewish songs page's countdown to its next festival (App\Support\Pages\JewishSongs::festival), the shared
                      festival card: the festival large, the days beside it with its first sundown, then its songs to learn in time. --}}
                 @if (($festivalCard ?? null) !== null)
-                    @include('site._festival-card', ['card' => $festivalCard, 'id' => 'jcount'])
+                    @include('site._festival-card', ['card' => $festivalCard, 'id' => 'jcount', 'class' => 'pp-sheet'])
                 @endif
             </div>
         </section>
 
-        @include('site._songbook', ['songs' => $songs, 'heading' => __($words.'.songbook'), 'sub' => __($words.'.songbook_sub'), 'subPart' => __($words.'.songbook_part'), 'places' => null, 'chips' => $chips ?? null, 'note' => trans()->has($words.'.songbook_note') ? __($words.'.songbook_note') : null, 'tone' => $slug])
+        @include('site._songbook', ['songs' => $songs, 'crumb' => __($words.'.crumb'), 'heading' => __($words.'.songbook'), 'sub' => __($words.'.songbook_sub'), 'subPart' => __($words.'.songbook_part'), 'places' => null, 'chips' => $chips ?? null, 'note' => trans()->has($words.'.songbook_note') ? __($words.'.songbook_note') : null, 'tone' => $slug])
 
         {{-- Where the songs and their parts come from (Hillel's redesign: the hero's long intro moved here), its heading at
              left from 900 px. --}}
-        <section class="s-wrap s-sec2 s-xfrom" aria-labelledby="from-h">
-            <h2 id="from-h">{{ __($words.'.from') }} <em class="s-xserif">{{ __($words.'.from_em') }}</em></h2>
+        <section class="s-wrap sb-from" aria-labelledby="from-h">
+            <h2 id="from-h" class="pp-t">{{ __($words.'.from') }} <em>{{ __($words.'.from_em') }}</em></h2>
             <div>
                 @foreach ((array) \Illuminate\Support\Facades\Lang::get($words.'.intro') as $paragraph)
                     <p>{{ $paragraph }}</p>
@@ -80,10 +78,10 @@
                 {{-- More to sing: the collections nearest this one that are pages now (SongCollections::SEE_ALSO). --}}
                 @php($seeAlso = app(\App\Support\Pages\SongCollections::class)->seeAlso($slug))
                 @if ($seeAlso !== [])
-                    <p class="s-xsee">{{ __('site.see_also') }} @foreach ($seeAlso as $other)<a href="{{ $other['url'] }}" class="s-lk">{{ $other['name'] }}</a>@if (! $loop->last), @endif @endforeach</p>
+                    <p>{{ __('site.see_also') }} @foreach ($seeAlso as $other)<a href="{{ $other['url'] }}" class="pp-lk">{{ $other['name'] }}</a>@if (! $loop->last), @endif @endforeach</p>
                 @endif
                 {{-- A For choirs lead-in (Hillel, 2026-11-12: For choirs left the header for the pages a director reads). --}}
-                <p><a href="/for/choir-directors?ref=for-choirs-collection" class="s-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" size="16" /></a></p>
+                <p><a href="/for/choir-directors?ref=for-choirs-collection" class="pp-lk"><x-site.arrow-end :text="__('pages.songs.for_choirs')" size="18" spaced /></a></p>
             </div>
         </section>
 

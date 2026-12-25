@@ -26,7 +26,7 @@
                     </div>
                 </div>
                 @if ($draw['hero'] !== null)
-                    <x-site.mixer :song="$draw['hero']" id="features-mixer" />
+                    <x-site.mixer :song="$draw['hero']" id="features-mixer" class="pp-sheet pp-sheet-white" />
                 @endif
             </div>
         </section>

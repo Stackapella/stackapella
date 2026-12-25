@@ -92,8 +92,8 @@ OPEN = "[...document.querySelectorAll('.yc-ln')].filter((l) => l.getBoundingClie
 def first_frame(f):
     """The server's page: its own sheet, no photos, the stage's lanes in order, each saying once what it is."""
     sheets = f.js("[...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname)")
-    assert sheets == ["/css/your-choir.css", "/css/look-menu.css"], f"its own sheet, and Language and appearance's: {sheets}"
-    assert f.js("document.querySelectorAll('img').length") == 0, "no photos on this page"
+    assert sheets == ["/site-css/paper-choir.css", "/css/look-menu.css"], f"its own sheet, and Language and appearance's: {sheets}"
+    assert f.js("[...document.querySelectorAll('img')].filter((i) => !i.closest('.pp-shore')).length") == 0, "no photos on this page, only the painted night at its end"
     assert f.js("document.querySelectorAll('.yc-song').length") >= 1, "the library's songs are lanes of their tunes"
     lanes = f.js("[...document.querySelectorAll('.yc-ln')].map((l) => [l.dataset.seg, l.dataset.part, l.querySelectorAll('.yc-chip').length, l.querySelectorAll('.yc-g').length])")
     assert lanes[0][0] == "real" and all(lane[0] == "ai" for lane in lanes[1:]) and len(lanes) >= 3, f"one real lane, then the AI ones: {lanes}"
@@ -225,7 +225,7 @@ def without_voices(f):
     assert len({lane[2] for lane in lanes[1:]}) == 1 and lanes[0][2] != lanes[1][2], f"each AI lane says AI, the voice line doesn't: {lanes}"
     try_box = f.js("(() => { const a = document.querySelector('[data-s=hero] [data-your-choir-try]'); const r = a.getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
     assert try_box[1] <= try_box[2] and try_box[0] >= 0, f"the way in is on the first screen: {try_box}"
-    assert f.js("document.querySelectorAll('img').length") == 0, "no photos on this page"
+    assert f.js("[...document.querySelectorAll('img')].filter((i) => !i.closest('.pp-shore')).length") == 0, "no photos on this page, only the painted night at its end"
     views = f.js("[...document.querySelectorAll('[data-yc-stage] [data-s]')].map((s) => s.dataset.s)")
     assert views == ["hero", "four", "lead", "yours"], f"the picture's scenes: {views}"
     # Under the first screen's words, as the lanes come into view: the voice line becomes the four parts once, on its own,

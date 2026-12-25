@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Pages;
+
+use App\Support\Pages\SongLanes;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+/**
+ * A song card's first page of lanes, written with the page (App\Support\Pages\SongLanes). The song is the script's test's
+ * too (web/tests/lanes.test.js): both write these same numbers, so nothing moves when the script takes the card over.
+ */
+final class SongLanesTest extends TestCase
+{
+    /** @return array<string, mixed> */
+    private static function song(): array
+    {
+        return ['timeSignature' => '3/4', 'pickupBeats' => 1, 'parts' => [
+            ['key' => 'soprano', 'guide' => ['notes' => [['beat' => 0, 'length' => 1, 'pitch' => 62, 'lyric' => 'A-'], ['beat' => 1, 'length' => 2, 'pitch' => 67, 'lyric' => 'maz-'], ['beat' => 3, 'length' => 0.5, 'pitch' => 71, 'lyric' => 'ing'], ['beat' => 3.5, 'length' => 0.5, 'pitch' => 67], ['beat' => 4, 'length' => 5, 'pitch' => 71, 'lyric' => 'grace,'], ['beat' => 9, 'length' => 1, 'pitch' => 64, 'lyric' => 'the']]]],
+            ['key' => 'bass', 'guide' => ['notes' => [['beat' => 1, 'length' => 3, 'pitch' => 43, 'lyric' => 'oo'], ['beat' => 4, 'length' => 6, 'pitch' => 43]]]],
+        ]];
+    }
+
+    #[Test]
+    public function the_first_page_is_two_whole_bars_with_the_upbeat(): void
+    {
+        $first = SongLanes::first(self::song());
+
+        $this->assertNotNull($first);
+        $this->assertSame(2, $first['last']);
+        $this->assertEquals([
+            ['beat' => 0, 'length' => 1, 'x' => 0, 'w' => 14.29, 'y' => 1, 'word' => 'A'],
+            ['beat' => 1, 'length' => 2, 'x' => 14.29, 'w' => 28.57, 'y' => 0.44, 'word' => 'maz'],
+            ['beat' => 3, 'length' => 0.5, 'x' => 42.86, 'w' => 7.14, 'y' => 0, 'word' => 'ing'],
+            ['beat' => 3.5, 'length' => 0.5, 'x' => 50, 'w' => 7.14, 'y' => 0.44, 'word' => ''],
+            ['beat' => 4, 'length' => 3, 'x' => 57.14, 'w' => 42.86, 'y' => 0, 'word' => 'grace,'],
+        ], $first['parts']['soprano']);
+        $this->assertCount(2, $first['parts']['bass'], 'a note held over the page ends with it');
+    }
+
+    #[Test]
+    public function a_song_full_of_notes_shows_one_bar_and_a_changing_one_waits_for_the_script(): void
+    {
+        $busy = ['timeSignature' => '4/4', 'parts' => [['key' => 'a', 'guide' => ['notes' => array_map(static fn (int $i): array => ['beat' => $i / 2, 'length' => 0.5, 'pitch' => 60], range(0, 31))]]]];
+
+        $this->assertSame(1, SongLanes::first($busy)['last'] ?? null);
+        $this->assertNull(SongLanes::first([...self::song(), 'meters' => [['beat' => 4, 'timeSignature' => '4/4']]]));
+        $this->assertNull(SongLanes::first(['parts' => []]));
+    }
+}

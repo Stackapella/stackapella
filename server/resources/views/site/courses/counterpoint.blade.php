@@ -32,8 +32,9 @@
     @php($page['faq'][0][1] = str_replace(':n', (string) $lessons, $love['faq_long']))
 @endif
 @php($beats = (array) $love['history']['beats'])
-<main class="cp cp-counterpoint cp-cp2" data-cp>
-    <section class="cp-cp2-hero" aria-labelledby="page-h">
+<main class="pc cp cp-counterpoint cp-cp2" data-cp>
+    <section class="cp-cp2-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-cp2-hero-in">
             <div class="cp-cp2-hero-words">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
@@ -53,7 +54,7 @@
                 @endunless
             </div>
             @php($fig = $love['species'])
-            <figure class="cp-cp2-demo cp-cp2-fig1" data-cp-species data-top="{{ json_encode($species['top']) }}" data-low="{{ json_encode($species['low']) }}" data-step="{{ $cp::SPECIES_STEP }}">
+            <figure class="cp-cp2-demo pp-sheet pp-sheet-white cp-cp2-fig1" data-cp-species data-top="{{ json_encode($species['top']) }}" data-low="{{ json_encode($species['low']) }}" data-step="{{ $cp::SPECIES_STEP }}">
                 <div class="cp-cp2-fighead"><p class="cp-cp2-figtitle">{{ $fig['title'] }}</p><span class="cp-cp2-fign">{{ str_replace(':n', '1', $love['fig']) }}</span></div>
                 <svg viewBox="0 0 570 212" aria-hidden="true" class="cp-cp2-species">
                     @foreach ($species['staves'] as $staff)
@@ -84,7 +85,7 @@
         <div class="s-wrap">
             <p class="cp-cp2-sec"><span class="cp-cp2-num">{{ $roman[0] }}</span><span class="cp-cp2-label">{{ $love['round_kick'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></p>
             <div class="cp-cp2-stage-head">
-                <h2 id="stage-h" class="cp-cp2-stage-title">{{ $love['card'] }}</h2>
+                <h2 id="stage-h" class="cp-cp2-stage-title pp-t">{{ $love['card'] }}</h2>
                 <button type="button" class="cp-cp2-play" data-cp-round data-play="{{ $love['round'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['round'] }}</span></button>
             </div>
             <figure class="cp-cp2-scroll" data-cp-canon data-cp-scroll>
@@ -118,11 +119,11 @@
             <p class="cp-cp2-sec"><span class="cp-cp2-num">{{ $roman[1] }}</span><span class="cp-cp2-label">{{ $love['streams']['kick'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></p>
             <div class="cp-cp2-split">
                 <div>
-                    <h2 id="streams-h" class="cp-cp2-h2">{{ $cp::heading($love['streams']['title'], $love['streams']['em']) }}</h2>
+                    <h2 id="streams-h" class="cp-cp2-h2 pp-t">{{ $cp::heading($love['streams']['title'], $love['streams']['em']) }}</h2>
                     <p class="cp-cp2-lede cp-cp2-initial">{{ $love['streams']['lead'] }}@include('site.courses._cites', ['keys' => ['mcgill', 'jep']])</p>
                     <p class="cp-cp2-body">{{ $love['streams']['body'] }}@include('site.courses._cites', ['keys' => ['jep', 'asa']])</p>
                 </div>
-                <div class="cp-cp2-demo" data-cp-run data-high="{{ json_encode($cp::HIGH) }}" data-low="{{ json_encode($cp::LOW) }}">
+                <div class="cp-cp2-demo pp-sheet pp-sheet-white" data-cp-run data-high="{{ json_encode($cp::HIGH) }}" data-low="{{ json_encode($cp::LOW) }}">
                     <div class="cp-cp2-fighead"><h3 class="cp-cp2-figtitle">{{ $love['streams']['demo'] }}</h3><span class="cp-cp2-fign">{{ str_replace(':n', '2', $love['fig']) }}</span></div>
                     <p class="cp-cp2-small">{{ $love['streams']['demo_lead'] }}</p>
                     <svg viewBox="0 0 590 130" class="cp-cp2-run" aria-hidden="true">
@@ -146,12 +147,12 @@
     <section aria-labelledby="fusion-h">
         <div class="s-wrap s-sec">
             <p class="cp-cp2-sec"><span class="cp-cp2-num">{{ $roman[2] }}</span><span class="cp-cp2-label">{{ $love['fusion']['kick'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></p>
-            <h2 id="fusion-h" class="cp-cp2-h2">{{ $cp::heading($love['fusion']['title'], $love['fusion']['em']) }}</h2>
+            <h2 id="fusion-h" class="cp-cp2-h2 pp-t">{{ $cp::heading($love['fusion']['title'], $love['fusion']['em']) }}</h2>
             <div class="cp-cp2-cols">
                 <p class="cp-cp2-lede">{{ $love['fusion']['lead'] }}@include('site.courses._cites', ['keys' => ['hr']])</p>
                 <p class="cp-cp2-body">{{ $love['fusion']['motion'] }}@include('site.courses._cites', ['keys' => ['sheffield', 'asa']])</p>
             </div>
-            <div class="cp-cp2-demo cp-cp2-fusecard" data-cp-fuse data-kind="same" data-lines="{{ json_encode($cp::FUSE) }}">
+            <div class="cp-cp2-demo pp-sheet pp-sheet-white cp-cp2-fusecard" data-cp-fuse data-kind="same" data-lines="{{ json_encode($cp::FUSE) }}">
                 <div class="cp-cp2-fuse-left">
                     <p class="cp-cp2-seg" role="group" aria-label="{{ $love['fusion']['tabs'] }}">
                         @foreach (['same', 'opposite', 'melt'] as $tab)
@@ -210,7 +211,7 @@
             <div class="s-wrap s-sec">
                 <p class="cp-cp2-sec"><span class="cp-cp2-num">{{ $roman[3] }}</span><span class="cp-cp2-label">{{ $love['books']['kick'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></p>
                 <div class="cp-cp2-books-head">
-                    <h2 id="units-h" class="cp-cp2-h2">{{ $cp::heading($love['books']['title'], $love['books']['em']) }}</h2>
+                    <h2 id="units-h" class="cp-cp2-h2 pp-t">{{ $cp::heading($love['books']['title'], $love['books']['em']) }}</h2>
                     {{-- The books' start, set under their note beside the heading rather than in a row of its own. --}}
                     <div class="cp-cp2-books-side">
                         <p class="cp-cp2-small">{{ str_replace([':u', ':n'], [(string) $books, (string) $lessons], $love['books']['side']) }}</p>
@@ -219,7 +220,7 @@
                 </div>
                 <ol class="cp-cp2-books">
                     @foreach ($outline['units'] as $unit)
-                        <li class="cp-cp2-book cp-cp2-v{{ $loop->index % 3 + 1 }}" style="--i: {{ $loop->index }}">
+                        <li class="cp-cp2-book cp-cp2-v{{ $loop->index % 3 + 1 }} pp-sheet pp-sheet-white" style="--i: {{ $loop->index }}">
                             {{-- Folded but for the first, on every screen: the lesson list below the page has each
                                  lesson's link, so a book's titles are a tap away here. --}}
                             <details @if ($loop->first) open @endif>
@@ -249,7 +250,7 @@
     <section class="cp-cp2-history" aria-labelledby="history-h">
         <div class="s-wrap s-sec">
             <p class="cp-cp2-sec"><span class="cp-cp2-num">{{ $roman[4] }}</span><span class="cp-cp2-label">{{ $love['history']['kick'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></p>
-            <h2 id="history-h" class="cp-cp2-h2">{{ $cp::heading($love['history']['title'], $love['history']['em']) }}</h2>
+            <h2 id="history-h" class="cp-cp2-h2 pp-t">{{ $cp::heading($love['history']['title'], $love['history']['em']) }}</h2>
             <p class="cp-cp2-small">{{ $love['history']['lead'] }}</p>
             {{-- The years before Tallis's forty, then the forty as a full-width spread; under it, the forty's
                  year with Count the voices, and beside them on a big screen the years after (More years, folded
@@ -276,7 +277,7 @@
                     <ol class="cp-cp2-years">
                         @include('site.courses._cp-year', ['beat' => $years['forty']])
                         @php($words = $love['history']['count'])
-                        <li class="cp-cp2-demo cp-cp2-count" data-cp-count>
+                        <li class="cp-cp2-demo pp-sheet pp-sheet-white cp-cp2-count" data-cp-count>
                             <div class="cp-cp2-fighead"><h3 class="cp-cp2-figtitle">{{ $words['title'] }}</h3><span class="cp-cp2-fign">{{ str_replace(':n', '3', $love['fig']) }}</span></div>
                             <p class="cp-cp2-small">{{ $words['lead'] }}</p>
                             <svg viewBox="0 0 700 216" class="cp-cp2-lanes" aria-hidden="true" data-x0="44" data-lane="{{ $count['lane'] }}">
@@ -332,11 +333,11 @@
             <p class="cp-cp2-sec"><span class="cp-cp2-num">{{ $roman[5] }}</span><span class="cp-cp2-label" lang="la">{{ $love['seek']['kick'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></p>
             <div class="cp-cp2-split">
                 <div>
-                    <h2 id="seek-h" class="cp-cp2-h2">{{ $cp::heading($love['seek']['title'], $love['seek']['em']) }}</h2>
+                    <h2 id="seek-h" class="cp-cp2-h2 pp-t">{{ $cp::heading($love['seek']['title'], $love['seek']['em']) }}</h2>
                     <p class="cp-cp2-lede cp-cp2-initial">{{ $love['seek']['lead'] }}@include('site.courses._cites', ['keys' => ['bachnl', 'cmslc']])</p>
                     <p class="cp-cp2-body">{{ $page['move']['smooth'] }}</p>
                 </div>
-                <div class="cp-cp2-demo" data-cp-seek data-line="{{ json_encode($cp::SEEK) }}">
+                <div class="cp-cp2-demo pp-sheet pp-sheet-white" data-cp-seek data-line="{{ json_encode($cp::SEEK) }}">
                     <div class="cp-cp2-fighead"><h3 class="cp-cp2-figtitle">{{ $love['seek']['riddle'] }}</h3><span class="cp-cp2-fign">{{ str_replace(':n', '4', $love['fig']) }}</span></div>
                     <p class="cp-cp2-small">{{ $love['seek']['demo_lead'] }}</p>
                     <svg viewBox="0 0 520 150" class="cp-cp2-seek" aria-hidden="true">
@@ -367,11 +368,12 @@
 
     {{-- What the app listens for: the course's measure and scoring beside two real screens of it
          (web/icons/help, course-counterpoint--1 and --2, made by web/tool/course_shots.py). --}}
-    <section class="cp-cp2-app" aria-labelledby="inside-h">
+    <section class="cp-cp2-app pp-night pc-night" aria-labelledby="inside-h">
+        @include('site.courses._night')
         <div class="s-wrap s-sec cp-cp2-split">
             <div>
                 <p class="cp-cp2-sec"><span class="cp-cp2-num">{{ $roman[6] }}</span><span class="cp-cp2-label">{{ $love['app_kick'] }}</span></p>
-                <h2 id="inside-h" class="cp-cp2-h2">{{ $cp::heading($page['titles']['inside'], $love['app_em']) }}</h2>
+                <h2 id="inside-h" class="cp-cp2-h2 pp-t">{{ $cp::heading($page['titles']['inside'], $love['app_em']) }}</h2>
                 <p class="cp-cp2-lede">{{ $page['measures'] }}</p>
                 <p class="cp-cp2-small"><x-site.say :text="$page['scoring']" /></p>
             </div>
@@ -384,7 +386,7 @@
     </section>
 
     <section class="s-wrap s-sec cp-cp2-pack" aria-labelledby="pack-h">
-        <h2 class="cp-cp2-sec"><span class="cp-cp2-label" id="pack-h">{{ $page['titles']['reader'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></h2>
+        <h2 class="cp-cp2-sec pp-t"><span class="cp-cp2-label" id="pack-h">{{ $page['titles']['reader'] }}</span><span class="cp-cp2-rule" aria-hidden="true"></span></h2>
         <div class="cp-cp2-pack-grid">
             @foreach (['who', 'need'] as $part)
                 <details class="cp-cp2-fold" data-cp-open><summary><h3>{{ $page['titles'][$part] }}</h3></summary><ul>@foreach ((array) $page[$part] as $line)<li>{{ $line }}</li>@endforeach</ul></details>
@@ -397,29 +399,11 @@
     <section class="s-wrap s-sec cp-cp2-fine" aria-labelledby="faq-h">
         <div>
             <p class="cp-cp2-label">{{ $page['kicks']['questions'] }}</p>
-            <h2 id="faq-h" class="cp-cp2-h2"><em>{{ $page['titles']['faq'] }}</em></h2>
+            <h2 id="faq-h" class="cp-cp2-h2 pp-t"><em>{{ $page['titles']['faq'] }}</em></h2>
         </div>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-cp2-finis" aria-labelledby="join-h">
-        <div class="s-wrap s-sec cp-cp2-finis-in">
-            <div>
-                <p class="cp-cp2-finis-kick">{{ $page['kicks']['finis'] }}</p>
-                <h2 id="join-h" class="cp-cp2-h2">{{ $cp::heading($page['titles']['join'], $love['join_em']) }}</h2>
-            </div>
-            <div>
-                <p class="cp-cp2-lede">{{ $open ? $page['finis'] : __('pages.site.course_soon') }}</p>
-                <p class="cp-cp2-ctas">
-                    <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
-                    <button type="button" class="cp-cp2-play" data-cp-round data-play="{{ $love['again'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['again'] }}</span></button>
-                </p>
-                @if ($open)
-                    <p class="cp-cp2-quiet">{{ __('pages.site.course_join_note') }}</p>
-                @endif
-            </div>
-        </div>
-    </section>
 
     <section class="cp-cp2-also" aria-labelledby="also-h">
         <div class="s-wrap">
@@ -436,4 +420,29 @@
         </div>
     </section>
     <script type="module" src="/js/public/counterpoint.js"></script>
+
+    {{-- Every lesson's own page, above the night the page ends in (site/course.blade.php leaves its list out). --}}
+    @section('lesson-pages-inline', '1')
+    @include('site.courses._lesson-pages', ['course' => $page['slug']])
+
+    @include('site.courses._before-close')
+    <section class="cp-cp2-finis s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
+        <div class="s-wrap s-sec cp-cp2-finis-in">
+            <div>
+                <p class="cp-cp2-finis-kick">{{ $page['kicks']['finis'] }}</p>
+                <h2 id="join-h" class="cp-cp2-h2 pp-t">{{ $cp::heading($page['titles']['join'], $love['join_em']) }}</h2>
+            </div>
+            <div>
+                <p class="cp-cp2-lede">{{ $open ? $page['finis'] : __('pages.site.course_soon') }}</p>
+                <p class="cp-cp2-ctas">
+                    <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
+                    <button type="button" class="cp-cp2-play" data-cp-round data-play="{{ $love['again'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['again'] }}</span></button>
+                </p>
+                @if ($open)
+                    <p class="cp-cp2-quiet">{{ __('pages.site.course_join_note') }}</p>
+                @endif
+            </div>
+        </div>
+    </section>
 </main>

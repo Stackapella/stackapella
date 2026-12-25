@@ -11,16 +11,24 @@
     @include('pages._head')
 @endsection
 
+{{-- Painted (Hillel, 2026-12-24; css/paper-about.css): the morning behind the title and the top of the note, the note and the promises on
+     paper, a small painting under the title on a wide screen, the last word in the night. --}}
+@section('paper', 'paper-about')
+@php($red = fn (string $title): \Illuminate\Support\HtmlString => \App\Support\Site\Title::red($title, \App\Support\Site\Title::tail($title)))
+
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main class="sr-about">
-        <section class="s-wrap s-featurehead s-abouthead sr-about-head" aria-labelledby="page-h">
+        <section class="s-featurehead s-abouthead sr-about-top pp-top" aria-labelledby="page-h">
+            <x-site.sky />
+            <div class="s-wrap sr-about-head">
             <div>
                 <p class="s-eyebrow"><span class="s-dots" aria-hidden="true">@foreach ([1, 2, 3, 4] as $n)<b class="s-v{{ $n }}"></b>@endforeach</span>{{ __('site.about.eyebrow') }}</p>
-                <h1 id="page-h">{{ __('site.about.note_heading') }}</h1>
+                <h1 id="page-h">{{ \App\Support\Site\Title::red(__('site.about.note_heading'), 'Stackapella') }}</h1>
                 <p class="s-lede">{{ __('site.about.lead') }}</p>
+                <div class="sr-about-pic pp-sheet pp-sheet-white" aria-hidden="true"><picture><source srcset="/icons/home/path-lead.avif" type="image/avif"><img src="/icons/home/path-lead.webp" width="680" height="437" alt="" loading="lazy" decoding="async"></picture></div>
             </div>
-            <article class="s-letter-note s-letter-read sr-about-note">
+            <article class="s-letter-note s-letter-read sr-about-note pp-sheet">
                 @foreach ($note as $paragraph)
                     <p>{{ $paragraph }}</p>
                 @endforeach
@@ -32,6 +40,7 @@
                     </div>
                 </div>
             </article>
+            </div>
         </section>
 
         {{-- Who made this (Hillel's words, 2026-10-30): his two companies as plain followed links, his
@@ -40,7 +49,7 @@
              in a new tab (no embed, nothing loaded from YouTube). --}}
         <section class="s-wrap s-sec s-maker" aria-labelledby="maker-h">
             <div class="sr-maker-intro">
-            <h2 id="maker-h" class="s-title">{{ __('site.about.maker.heading') }}</h2>
+            <h2 id="maker-h" class="s-title">{{ $red(__('site.about.maker.heading')) }}</h2>
             <p class="s-lede s-maker-intro">{{ __('site.about.maker.intro_start') }} <a href="https://invoiceninja.com" rel="noopener" class="s-lk">{{ __('site.about.maker.invoice_ninja') }}</a> {{ __('site.about.maker.intro_and') }} <a href="https://eventschedule.com" rel="noopener" class="s-lk">{{ __('site.about.maker.event_schedule') }}</a>{{ __('site.about.maker.intro_end') }}</p>
             </div>
             @php($videos = ['music_maker_pro' => ['https://www.youtube.com/watch?v=DIYLPU__dmk', '/icons/about/music-maker-pro.jpg'], 'mudeo_show' => ['https://www.youtube.com/watch?v=QFmrgkIwAds', '/icons/about/mudeo-boring-show.jpg']])
@@ -53,7 +62,7 @@
                             @php($key = $videoKeys[$loop->index])
                             @php($video = (array) __('site.about.maker.videos.'.$key))
                             <a class="s-video" href="{{ $videos[$key][0] }}" target="_blank" rel="noopener" aria-label="{{ __('site.about.maker.watch', ['title' => $video['title']]) }}">
-                                <span class="s-video-frame">
+                                <span class="s-video-frame pp-sheet pp-sheet-white">
                                     <img src="{{ $videos[$key][1] }}" width="960" height="540" alt="" loading="lazy">
                                     <span class="s-video-play" aria-hidden="true"><x-site.icon name="play" size="30" /></span>
                                     <span class="s-video-len">{{ $video['length'] }}</span>
@@ -68,8 +77,8 @@
 
         <section class="s-wrap s-sec sr-promises" aria-labelledby="promises-h">
             <p class="s-kick">{{ __('site.about.promises_kick') }}</p>
-            <h2 id="promises-h" class="s-title">{{ __('site.about.promises_title') }}</h2>
-            <ul class="s-ticks sr-promise-cards">
+            <h2 id="promises-h" class="s-title">{{ $red(__('site.about.promises_title')) }}</h2>
+            <ul class="s-ticks sr-promise-cards pp-sheet">
                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.about.promises') as $promise)
                     <li><x-site.icon name="check" size="18" />{{ $promise }}</li>
                 @endforeach
@@ -80,14 +89,14 @@
         <section @class(['s-wrap', 's-sec', 'sr-company', 'sr-company-open' => $openSource]) aria-labelledby="company-h">
             @if ($openSource)
                 <div>
-                    <h2 id="open-h" class="s-title">{{ __('site.about.open_source_title') }}</h2>
+                    <h2 id="open-h" class="s-title">{{ $red(__('site.about.open_source_title')) }}</h2>
                     <p class="s-sub">{{ __('site.about.open_source') }}</p>
                     <p class="s-more"><a href="/open-source" class="btn-secondary">{{ __('site.about.open_source_more') }}</a></p>
                 </div>
             @endif
-            <div class="sr-factbox">
+            <div class="sr-factbox pp-sheet pp-sheet-white">
                 <h2 id="company-h" class="s-kick">{{ __('site.about.company_title') }}</h2>
-                <dl class="s-card3d s-factcard">
+                <dl class="s-factcard">
                     <div><dt>{{ __('site.about.facts.address') }}</dt><dd>{{ __('site.about.company') }}</dd></div>
                     <div><dt>{{ __('site.about.facts.contact') }}</dt><dd><a href="mailto:{{ config('site.contact_email') }}" class="link">{{ config('site.contact_email') }}</a></dd></div>
                     <div><dt>{{ __('site.about.facts.press') }}</dt><dd><a href="/press" class="s-arrow" style="margin-top: 0">{{ __('site.about.press') }} <x-site.icon name="arrow" size="16" /></a></dd></div>
@@ -97,7 +106,7 @@
 
         @if ($mudeo !== [])
             <section id="mudeo" class="s-wrap s-sec" aria-labelledby="mudeo-h">
-                <div class="s-letter">
+                <div class="s-letter pp-sheet">
                     <div>
                         <p class="s-k">{{ \App\Support\Site\Icons::mark(24) }} {{ __('pages.landing.mudeo.eyebrow') }}</p>
                         <h2 id="mudeo-h">{{ __('site.about.mudeo.heading') }}</h2>
@@ -112,14 +121,10 @@
             </section>
         @endif
 
-        <section class="s-ink sr-final-band" aria-labelledby="end-h">
-            <div class="s-wrap s-final">
-                <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
-                <h2 id="end-h">{{ __('pages.site.final_title') }}</h2>
-                <p>{{ __('pages.site.final_body') }}</p>
-                <p class="s-final-btns"><a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.start') }} <x-site.icon name="arrow" size="18" /></a></p>
-            </div>
-        </section>
+        <x-site.night :title="__('pages.site.final_title')">
+            <a href="{{ $links['start'] }}" class="btn-primary btn-lg">{{ __('pages.site.start') }} <x-site.icon name="arrow" size="18" /></a>
+            <p>{{ __('pages.site.final_body') }}</p>
+        </x-site.night>
     </main>
     <x-site.footer />
 @endsection

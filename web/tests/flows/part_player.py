@@ -4,8 +4,8 @@ other parts; Sing it follows a stand-in mic (?sing=in sings the part's notes, ?s
 notes sung in tune and missing the rest, and says how many it lit beside the time; a blocked mic (?sing=denied) never
 stops the music: the others play on, the lane says why, and once allowed it listens mid-song; a new way to play carries
 on from the same place; Is this part for me? says, after about ten seconds sung, whether the part sits well (?sing=in) or
-high with a lower part linked (?sing=down); the toggle at the lane's corner shows the part as sheet music (part-sheet.js), lit as it sounds
-and remembered; nothing spills sideways on a phone; Open in the app keeps the song and the part."""
+high with a lower part linked (?sing=down); the part shows in lanes first (part-lanes.js), a few bars at a time, lit as it sounds, and the toggle under them shows it as
+sheet music (part-sheet.js), remembered; nothing spills sideways on a phone; Open in the app keeps the song and the part."""
 import sys
 from pathlib import Path
 
@@ -30,13 +30,13 @@ def journey(f):
     f.go("/tests/part-player-demo.html", P)
     f.wait(f"{P}.duration() > 10", what="the song and its part, loaded when seen")
     f.no_sideways("the player, before it plays")
-    # Sheet music first (Hillel, 2026-11-18), for everyone: someone who once chose game mode too.
+    # The lanes first (Hillel's drawings, 2026-12-24): the soprano is the tune, so one lane, a page of its bars showing.
     pressed = "document.querySelector('[data-ui=part-view] [aria-pressed=true]').dataset.view"
-    f.wait("document.querySelector('[data-ui=part-sheet] svg')", what="the sheet music, the first view")
-    f.run("window.stackapellaTheme.choose({ skin: 'game' })")
-    f.js("new Promise((r) => setTimeout(r, 400))")
-    assert f.js(pressed) == "sheet", "sheet music is the first view"
-    f.run("document.querySelector('[data-ui=part-view] [data-view=lane]').click()")  # the rest of the journey starts on the notes
+    f.wait("document.querySelector('[data-ui=part-lanes] [data-beat]')", what="the lanes, the first view")
+    assert f.js(pressed) == "lane" and f.js("document.querySelectorAll('[data-ui=part-lanes] [data-lane]').length") == 1, "the tune's own lane, the first view"
+    assert f.js("[...document.querySelectorAll('[data-ui=part-lanes] [data-system]')].filter((p) => !p.hidden).length") == 1, "one page of bars shown"
+    said = f.js("document.querySelector('[data-ui=part-bars]').textContent")
+    assert said.startswith("Bars 1 to ") and said.endswith("beats a minute"), said
     # At 320 px the ways to play fit on one row, in their short words.
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 320, "height": 720, "deviceScaleFactor": 2, "mobile": True})
     f.js("new Promise((r) => setTimeout(r, 300))")
@@ -54,6 +54,7 @@ def journey(f):
     # Your part (the default), then With the others: the new way to play carries on from the same place.
     play_for(f, 1.2, "the part alone, on the audio clock")
     assert f.js(f"{P}.mode()") == "part" and f.js(f"{PLAY}.dataset.state") == "playing"
+    f.wait("document.querySelector('[data-ui=part-lanes] [data-system]:not([hidden]) [data-lit]')", what="the lane's note lit as it sounds")
     f.shot("part")
     was = f.js(f"{P}.time()")
     mode(f, "all")
@@ -75,6 +76,7 @@ def journey(f):
     f.no_sideways("the sheet music")
     clear = f.js("(() => { const t = document.querySelector('[data-ui=part-view]').getBoundingClientRect(), p = document.querySelector('[data-ui=part-sheet]').getBoundingClientRect(); return t.top - p.bottom; })()")
     assert clear >= 0, f"the view toggle covers the sheet by {-clear}px"
+    assert f.js("document.querySelector('[data-ui=part-lanes]').hidden"), "the lanes put away"
     play_for(f, 1.5, "playing over the sheet")
     f.wait("document.querySelector('[data-ui=part-sheet] [data-lit]')", what="a note lit on the sheet as it sounds")
     f.shot("sheet")
@@ -101,6 +103,14 @@ def journey(f):
     # A part that isn't the tune: its staff with the tune cued above it, and only its own notes light (the cue's don't).
     f.go("/tests/part-player-demo.html?part=bass", P)
     f.wait(f"{P}.duration() > 10", what="the bass, loaded")
+    # Its lanes: the tune's over its own, saying it's muted, and heard once the others play.
+    f.wait("document.querySelectorAll('[data-ui=part-lanes] [data-lane]').length === 2", what="the tune's lane over the bass's")
+    note = "document.querySelector('[data-lane=tune] [data-lane-note]').textContent"
+    assert f.js("[...document.querySelectorAll('[data-ui=part-lanes] [data-lane]')].map((l) => l.dataset.lane).join()") == "tune,mine" and f.js(note) == "The tune, muted", "the tune first, muted"
+    mode(f, "all")
+    assert f.js(note) == "The tune", "the tune heard with the others"
+    mode(f, "part")
+    f.shot("lanes-bass")
     f.run("document.querySelector('[data-ui=part-view] [data-view=sheet]').click()")
     f.wait("document.querySelector('[data-ui=part-sheet] [data-system] svg')", what="the bass's sheet music")
     staves = f.js("[...document.querySelectorAll('[data-ui=part-sheet] > [data-system]:first-child [data-staff]')].map((s) => s.dataset.staff)")
@@ -118,6 +128,7 @@ def journey(f):
         f.go(f"/tests/part-player-demo.html?sing={sung}", P)
         f.wait(f"{P}.duration() > 10", what="loaded")
         mode(f, "sing")
+        assert f.js("document.querySelector('[data-ui=part-lanes]').hidden && document.querySelector('[data-ui=part-lane] canvas').style.visibility !== 'hidden'"), "Sing it shows the moving lane, with your voice on it"
         assert "mic listens" in f.js("document.querySelector('[data-ui=part-status]').textContent"), "the mic's note before singing"
         play_for(f, 0.5, "singing along")
         f.wait("window.__notes.length >= 6", timeout=30, what="the first notes passed")

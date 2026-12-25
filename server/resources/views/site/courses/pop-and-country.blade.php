@@ -16,8 +16,9 @@
 @php($moves = \App\Support\Pages\PopAndCountryPage::moves((array) $page['moves']['kinds']))
 @php($chosen = \App\Support\Pages\PopAndCountryPage::CHOSEN)
 @php($demo = $page['demo'])
-<main class="cp cp-pop" data-po>
-    <section class="cp-pop-hero" aria-labelledby="page-h">
+<main class="pc cp cp-pop" data-po>
+    <section class="cp-pop-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap cp-pop-hero-grid">
             <div class="cp-pop-hero-copy">
                 <x-site.crumbs :trail="[[__('pages.site.courses'), '/courses'], [$page['name']]]" />
@@ -63,13 +64,13 @@
 
     {{-- Now playing: lesson 1's line, side A plain and side B with the visitor's moves; then the outcomes. --}}
     <section class="s-wrap cp-pop-sec cp-pop-now" id="now-playing" aria-labelledby="demo-h">
-        <div class="cp-pop-deck" data-po-demo data-line="{{ \App\Support\Pages\PopAndCountryPage::json($line) }}"
+        <div class="cp-pop-deck pp-night" data-po-demo data-line="{{ \App\Support\Pages\PopAndCountryPage::json($line) }}"
             data-one="{{ $demo['one'] }}" data-many="{{ $demo['many'] }}" data-none="{{ $demo['none'] }}"
             data-playing-plain="{{ $demo['playing_plain'] }}" data-playing-styled="{{ $demo['playing_styled'] }}" data-playing-none="{{ $demo['playing_none'] }}" data-after="{{ $demo['after'] }}">
             <p class="cp-pop-deck-bar"><span class="cp-pop-live"><span class="cp-pop-dot" aria-hidden="true"></span>{{ $demo['kick'] }}</span><span>{{ $demo['lesson'] }}</span></p>
             <div class="cp-pop-deck-in">
                 <div class="cp-pop-deck-copy">
-                    <h2 id="demo-h" class="cp-pop-deck-h">{{ $demo['title'] }}</h2>
+                    <h2 id="demo-h" class="cp-pop-deck-h pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-pop-deck-lead">{{ $demo['lead'] }}</p>
                     <p class="cp-pop-sides">
                         <button type="button" class="cp-pop-side" data-po-side="a" data-play="{{ $demo['plain'] }}" data-stop="{{ $demo['stop'] }}" aria-pressed="false"><span class="cp-pop-icon" aria-hidden="true"></span><span data-label>{{ $demo['plain'] }}</span></button>
@@ -122,7 +123,7 @@
     {{-- Four small moves, each drawn as the app draws it and heard on its own. --}}
     <section class="s-wrap cp-pop-sec" aria-labelledby="moves-h">
         <div class="cp-pop-head-row">
-            <h2 id="moves-h" class="cp-pop-title">{{ $page['titles']['moves'] }}</h2>
+            <h2 id="moves-h" class="cp-pop-title pp-t">{{ $page['titles']['moves'] }}</h2>
             <p class="cp-pop-intro">{{ $page['moves']['lead'] }}</p>
         </div>
         <ul class="cp-pop-moves">
@@ -144,10 +145,11 @@
     </section>
 
     {{-- Small and light: every safety line, beside the round sticker. --}}
-    <section class="cp-pop-band cp-pop-care" aria-labelledby="light-h">
+    <section class="cp-pop-band cp-pop-care pp-night pc-night" aria-labelledby="light-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-pop-band-in">
             <div>
-                <h2 id="light-h" class="cp-pop-title">{{ $page['titles']['light'] }}</h2>
+                <h2 id="light-h" class="cp-pop-title pp-t">{{ $page['titles']['light'] }}</h2>
                 <p class="cp-pop-intro">{{ $page['light']['lead'] }}</p>
                 <svg viewBox="0 0 200 200" class="cp-pop-sticker" aria-hidden="true">
                     <circle cx="100" cy="100" r="96" class="cp-pop-sticker-disc" />
@@ -173,13 +175,13 @@
             <div class="cp-pop-head-row">
                 <div>
                     <p class="cp-pop-kick">{{ $page['titles']['units_kick'] }}</p>
-                    <h2 id="units-h" class="cp-pop-title">{{ $page['titles']['units'] }}</h2>
+                    <h2 id="units-h" class="cp-pop-title pp-t">{{ $page['titles']['units'] }}</h2>
                 </div>
                 <p class="cp-pop-size">{{ __($page['titles']['units_size'], ['sides' => count($outline['units']), 'tracks' => $outline['lessons']]) }}</p>
             </div>
             <ol class="cp-pop-discs">
                 @foreach ($sides as $side)
-                    <li class="cp-pop-disc" data-unit="{{ $side['n'] }}" style="--unit: {{ $side['n'] }}">
+                    <li class="cp-pop-disc pp-sheet pp-sheet-white" data-unit="{{ $side['n'] }}" style="--unit: {{ $side['n'] }}">
                         <p class="cp-pop-disc-head"><span class="cp-pop-disc-letter" aria-hidden="true">{{ $side['side'] }}</span><span class="cp-pop-disc-kick">{{ __('pages.site.course_unit', ['n' => $side['n']]) }}</span></p>
                         <h3>{{ $side['title'] }}</h3>
                         @isset($page['units_say'][$loop->index])
@@ -211,7 +213,7 @@
         <div class="cp-pop-try">
             <div class="cp-pop-try-top">
                 <p class="cp-pop-kick">{{ $page['titles']['try_kick'] }}</p>
-                <h2 id="try-h" class="cp-pop-try-h">{{ $page['titles']['try'] }}</h2>
+                <h2 id="try-h" class="cp-pop-try-h pp-t">{{ $page['titles']['try'] }}</h2>
                 <p class="cp-pop-try-lead">{{ $page['try']['lead'] }}</p>
             </div>
             <ol class="cp-pop-try-steps">
@@ -224,10 +226,11 @@
     </section>
 
     {{-- What the app listens for, beside a result card plainly marked as a sample. --}}
-    <section class="cp-pop-band cp-pop-hears" aria-labelledby="inside-h">
+    <section class="cp-pop-band cp-pop-hears pp-night pc-night" aria-labelledby="inside-h">
+        @include('site.courses._night')
         <div class="s-wrap cp-pop-band-in">
             <div>
-                <h2 id="inside-h" class="cp-pop-title">{{ $page['titles']['inside'] }}</h2>
+                <h2 id="inside-h" class="cp-pop-title pp-t">{{ $page['titles']['inside'] }}</h2>
                 <p class="cp-pop-intro">{{ $page['measures'] }}</p>
                 <p class="cp-pop-small"><x-site.say :text="$page['scoring']" /></p>
             </div>
@@ -258,7 +261,7 @@
     {{-- Liner notes: the facts, each led by its year, with its source. --}}
     <section class="s-wrap cp-pop-sec" aria-labelledby="facts-h">
         <p class="cp-pop-kick">{{ $page['titles']['facts_kick'] }}</p>
-        <h2 id="facts-h" class="cp-pop-title">{{ $page['titles']['facts'] }}</h2>
+        <h2 id="facts-h" class="cp-pop-title pp-t">{{ $page['titles']['facts'] }}</h2>
         <ul class="cp-pop-liners">
             @foreach ((array) $page['facts'] as [$text, $source, $url])
                 <li class="cp-pop-liner">
@@ -293,14 +296,18 @@
     </section>
 
     <section class="s-wrap cp-pop-faq-sec" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="cp-pop-title">{{ $page['titles']['faq'] }}</h2>
+        <h2 id="faq-h" class="cp-pop-title pp-t">{{ $page['titles']['faq'] }}</h2>
         @include('site.courses._faq')
     </section>
 
-    <section class="cp-pop-close" aria-labelledby="join-h">
+    <script type="module" src="/js/public/pop-and-country.js"></script>
+
+    @include('site.courses._before-close')
+    <section class="cp-pop-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-pop-close-in">
             <div>
-                <h2 id="join-h" class="cp-pop-close-h">{{ $page['titles']['join'] }}</h2>
+                <h2 id="join-h" class="cp-pop-close-h pp-t">{{ $page['titles']['join'] }}</h2>
                 @include('site.courses._join')
             </div>
             <div>
@@ -309,5 +316,4 @@
             </div>
         </div>
     </section>
-    <script type="module" src="/js/public/pop-and-country.js"></script>
 </main>

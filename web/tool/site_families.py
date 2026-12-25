@@ -27,19 +27,22 @@ SWITCHED = {
     "songs": {
         # a part page's way to its song's chords (chord_pages)
         "s-chords-link",
-        # lend_voice: a part page's card, a song page's note
-        "s-spart-bv", "s-spart-bv-h", "s-spart-bv-go", "s-spart-bv-arrow", "s-spart-bv-why", "s-spart-bv-foot",
-        "s-sg-voices-note",
-        # tracks_plus
-        "s-spart-take", "s-spart-take-go", "s-spart-take-offer", "s-spart-plus-not",
-        # set_links
-        "s-spart-set-way",
+        # the rest of what a switch shows on the songs pages (lend_voice, tracks_plus, set_links) is styled by their own sheet, css/paper-songs.css
     },
     "courses": {
         # a lesson with a singer's published clip, or lesson_try
         "s-spart-panel", "s-lesson-panel", "s-lesson-clips",
+        # fly_the_song: the band at a page's end
+        "sx-band-bars", "sx-band-link", "sx-band-cols", "sx-band-n",
     },
     "info": {
+        # /pricing before Plus can be bought, or while buying is paused
+        "s-plan-soon", "s-plan-paused",
+        # /singing-test, behind its own switch
+        "s-st", "s-st-band", "s-st-band-ex", "s-st-bands", "s-st-bands-k", "s-st-bar", "s-st-card", "s-st-card-top", "s-st-early",
+        "s-st-ex", "s-st-go", "s-st-head", "s-st-hero", "s-st-kick", "s-st-lede", "s-st-legend", "s-st-line", "s-st-list",
+        "s-st-means", "s-st-means-in", "s-st-meta", "s-st-note", "s-st-num", "s-st-part", "s-st-parts", "s-st-quiet", "s-st-score",
+        "s-st-steps", "s-st-tag", "s-st-tag-off", "s-st-weights",
         # choir_seats: /pricing
         "s-seat-price",
         # /how-it-works, where the film's files can be reached

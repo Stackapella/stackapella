@@ -84,7 +84,7 @@ final class SongCollectionsTest extends TestCase
         $open = app(Catalogue::class)->open();
 
         // Every open song once in the A to Z, so none is more than a click from /songs (Hillel's sampler, 2026-11-11).
-        preg_match('#<div class="s-sh-letters">(.*?)<p class="s-sh-none"#s', $html, $az);
+        preg_match('#<div class="sh-letters">(.*?)<p class="sh-none"#s', $html, $az);
         foreach ($open as $template) {
             $this->assertSame(1, substr_count($az[1] ?? '', 'href="/songs/'.$template->slug.'"'), $template->slug);
         }
@@ -105,7 +105,7 @@ final class SongCollectionsTest extends TestCase
         preg_match_all('#<section id="band-([a-z-]+)"#', $html, $m);
         if (app(Carols::class)->songs() !== []) {
             $this->assertSame('christmas', $m[1][0]);
-            $this->assertStringContainsString('s-sh-season', $html);
+            $this->assertStringContainsString('sh-season', $html);
             $this->assertStringContainsString(__('pages.songs.season_until', ['date' => '6 January']), $html);
         }
     }
@@ -164,8 +164,7 @@ final class SongCollectionsTest extends TestCase
             }
             $html = (string) $this->get('/songs/'.$collection)->assertOk()->getContent();
 
-            $this->assertStringContainsString('s-xcoll-has-try', $html, $collection);
-            $this->assertMatchesRegularExpression('#<div class="s-sh-try s-xcoll-try">\s*<div class="s-mixer" id="try-mixer"#', $html, $collection);
+            $this->assertMatchesRegularExpression('#<div class="sb-try">\s*<div class="s-mixer[^"]*" id="try-mixer"#', $html, $collection);
             preg_match('#<script type="application/json" data-song>(.*?)</script>#s', $html, $m);
             $song = (array) json_decode($m[1] ?? '{}', true);
             $this->assertSame([$slug, $part], [$song['song'] ?? null, $song['you'] ?? null], $collection);
@@ -173,7 +172,7 @@ final class SongCollectionsTest extends TestCase
         }
         $this->assertGreaterThan(0, $seen);
         // The Jewish page keeps its countdown there instead.
-        $this->get('/songs/jewish-songs')->assertDontSee('s-xcoll-has-try', false);
+        $this->get('/songs/jewish-songs')->assertDontSee('class="sb-try"', false);
     }
 
     public function test_every_open_part_fits_the_songbooks_one_scale_and_each_card_draws_its_range_on_it(): void
@@ -192,12 +191,10 @@ final class SongCollectionsTest extends TestCase
         }
 
         $html = (string) $this->get('/songs/hymns')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<span class="s-xbar" aria-hidden="true"><i style="--lo: [\d.]+%; --hi: [\d.]+%"></i></span>#', $html);
+        $this->assertMatchesRegularExpression('#<span class="sb-bar" aria-hidden="true"><i style="--lo: [\d.]+%; --hi: [\d.]+%"></i></span>#', $html);
         $this->assertStringContainsString('Bars show each part on one scale, D2 to A5. The line is middle C.', $html);
-        // At most three across (Hillel); the hymns' last card isn't left alone when their count leaves one over.
-        $this->assertStringNotContainsString('s-xcards-4', $html);
-        preg_match_all('#<article id="carol-#', $html, $cards);
-        $this->assertStringContainsString(count($cards[0]) >= 4 && count($cards[0]) % 3 === 1 ? 'class="s-xcards s-xcards-tail"' : 'class="s-xcards"', $html);
+        // At most three across (Hillel; web/css/paper-songs.css).
+        $this->assertStringContainsString('<div class="sb-cards" style="--mid: ', $html);
     }
 
     public function test_a_song_goes_to_its_first_group_in_order(): void
@@ -359,7 +356,7 @@ final class SongCollectionsTest extends TestCase
                 if ($collections->members($other) === []) {
                     continue;
                 }
-                $this->assertMatchesRegularExpression('#<p class="(s-wrap )?s-xsee">'.preg_quote(__('site.see_also'), '#').' .*href="/songs/'.$other.'"#s', $html, $page.' links '.$other);
+                $this->assertMatchesRegularExpression('#<p(?: class="s-wrap sb-see")?>'.preg_quote(__('site.see_also'), '#').' .*href="/songs/'.$other.'"#s', $html, $page.' links '.$other);
             }
         }
     }
@@ -437,15 +434,12 @@ final class SongCollectionsTest extends TestCase
 
         $page = (string) $this->get('/songs/easter-songs')->assertOk()->getContent();
         $this->assertStringContainsString('<title>Lent and Easter Songs for Choir: SATB Parts to Learn</title>', $page);
-        $this->assertStringContainsString('s-tone-easter-songs', $page);
         $this->assertStringContainsString('"@type":"ItemList"', $page);
         foreach ($songs as $song) {
             foreach ($song['parts'] as $part) {
                 $this->assertStringContainsString('href="'.$part['url'].'"', $page, $song['slug']);
             }
         }
-        // Song pictures, never a drawn motif.
-        $this->assertStringNotContainsString('s-tone-motif', $page);
         $this->assertStringContainsString('/songs/easter-songs<', (string) $this->get('/sitemap.xml')->getContent());
         $this->get('/songs')->assertOk()->assertSee('href="/songs/easter-songs"', false)->assertSee(__('site.collections.easter-songs.crumb'));
 

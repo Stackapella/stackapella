@@ -16,7 +16,7 @@ from plus_courses import picture  # noqa: E402
 from course_folk import ROUTER, STORE, open_course  # noqa: E402
 
 LESSONS = {
-    "belting-1-call": "Belt starts as a call",
+    "belting-1-call": "It starts as a call",
     "belting-1-onset": "Every call starts on a sound that eases the voice in",
     "belting-1-easy": "A bright call carries without being loud",
     "belting-1-challenge": "beside today's, then the unit's calls",

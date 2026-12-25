@@ -26,8 +26,9 @@
 @php($keys = $rr::keys())
 @php($zone = $rr::breakZone())
 @php($bandBox = $rr::bandBox())
-<main class="cp cp-rg" data-rg>
-    <section class="cp-rg-hero" aria-labelledby="page-h">
+<main class="pc cp cp-rg" data-rg>
+    <section class="cp-rg-hero pp-top" aria-labelledby="page-h">
+        <x-site.sky hour="golden" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-rg-hero-grid">
@@ -51,7 +52,7 @@
 
             {{-- The ruler: 63 keys, B flat 1 to C7 (a C tallest, a black key shortest), rust below the break zone, blue
                  above it and striped in it; the marked notes as stems, middle C dashed. --}}
-            <figure class="cp-rg-ruler">
+            <figure class="cp-rg-ruler pp-sheet pp-sheet-white">
                 <div class="cp-rg-ruler-ends">
                     <p class="cp-rg-ruler-low"><b>{{ $rr::label($love['marker'], $rr::LOW, $letters) }}</b>{{ $span['low_say'] }}@include('site.courses._cites', ['keys' => ['nunc', 'osmin']])</p>
                     <p class="cp-rg-ruler-high"><b>{{ $rr::label($love['marker'], $rr::HIGH, $letters) }}</b>{{ $span['high_say'] }}@include('site.courses._cites', ['keys' => ['zauberflote', 'grove-agujari']])</p>
@@ -83,7 +84,7 @@
          band and lights each step as it sounds. --}}
     <section class="s-wrap cp-rg-sec cp-rg-demosec" aria-labelledby="demo-h">
         @include('site.courses._range-and-registers-note', ['marker' => $markers['demo']])
-        <div class="cp-dk-demo cp-rg-deck" data-rg-demo data-lo="{{ $rr::BAND }}" data-letters="{{ $letters }}"
+        <div class="cp-dk-demo cp-rg-deck pp-night" data-rg-demo data-lo="{{ $rr::BAND }}" data-letters="{{ $letters }}"
             data-say-chest="{{ $demo['say_chest'] }}" data-say-head="{{ $demo['say_head'] }}" data-say-two="{{ $demo['say_two'] }}" data-after="{{ $demo['after'] }}" data-band="{{ $demo['band'] }}">
             <p class="cp-dk-demo-bar"><span class="cp-dk-live"><span class="cp-dk-rec" aria-hidden="true"></span>{{ $demo['live'] }}</span><span>{{ $demo['tag'] }}</span></p>
             <div class="cp-dk-stage">
@@ -107,7 +108,7 @@
             </div>
             <div class="cp-dk-caption">
                 <div>
-                    <h2 id="demo-h" class="cp-dk-demo-h">@foreach ($rr::parts($demo['title_h']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
+                    <h2 id="demo-h" class="cp-dk-demo-h pp-t">@foreach ($rr::parts($demo['title_h']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
                     <p class="cp-dk-demo-lead">{{ $demo['lead'] }}@include('site.courses._cites', ['keys' => ['muller', 'mackinlay']])</p>
                     <p class="cp-dk-demo-lead">{{ $demo['how'] }}@include('site.courses._cites', ['keys' => ['hints']])</p>
                 </div>
@@ -142,7 +143,7 @@
             <div class="cp-rg-two-col">
                 <div>
                     @include('site.courses._range-and-registers-note', ['marker' => $markers['plain'], 'kick' => $love['kicks']['plain']])
-                    <h2 id="plain-h" class="cp-rg-title">{{ $plain['title'] }}</h2>
+                    <h2 id="plain-h" class="cp-rg-title pp-t">{{ $plain['title'] }}</h2>
                 </div>
                 <div class="cp-rg-body">
                     <p>{{ $plain['lead'] }}@include('site.courses._cites', ['keys' => ['hints', 'henrich']])</p>
@@ -200,7 +201,7 @@
     <section class="cp-rg-archive" aria-labelledby="archive-h">
         <div class="s-wrap cp-rg-sec">
             @include('site.courses._range-and-registers-note', ['marker' => $markers['archive'], 'kick' => $love['kicks']['archive']])
-            <h2 id="archive-h" class="cp-rg-title cp-rg-serif">@foreach ($rr::parts($love['archive']['title']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
+            <h2 id="archive-h" class="cp-rg-title cp-rg-serif pp-t">@foreach ($rr::parts($love['archive']['title']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
             <ol class="cp-rg-timeline" aria-hidden="true">
                 @foreach ($rr::timeline((array) $love['archive']['rows']) as $point)
                     <li style="--at: {{ $point['at'] }}%" @if ($point['up']) data-up @endif><span>{{ $point['year'] }}</span></li>
@@ -229,11 +230,11 @@
     <section class="s-wrap cp-rg-sec cp-rg-ends" aria-labelledby="ends-h">
         <div>
             @include('site.courses._range-and-registers-note', ['marker' => $markers['ends'], 'kick' => $love['kicks']['ends']])
-            <h2 id="ends-h" class="cp-rg-title">{{ $ends['title'] }}</h2>
+            <h2 id="ends-h" class="cp-rg-title pp-t">{{ $ends['title'] }}</h2>
             <p class="cp-rg-body-p">{{ $ends['lead'] }}@include('site.courses._cites', ['keys' => ['nunc', 'grove-agujari']])</p>
             <blockquote class="cp-rg-quote"><p>{{ $ends['quote'] }}@include('site.courses._cites', ['keys' => ['jahn']])</p></blockquote>
         </div>
-        <div class="cp-dk-demo cp-rg-deck cp-rg-ends-deck" data-rg-ends data-hz="{{ $ends['hz'] }}" data-marker="{{ $love['marker'] }}" data-letters="{{ $letters }}" data-low="{{ $rr::LOW }}" data-high="{{ $rr::HIGH }}"
+        <div class="cp-dk-demo cp-rg-deck cp-rg-ends-deck pp-night" data-rg-ends data-hz="{{ $ends['hz'] }}" data-marker="{{ $love['marker'] }}" data-letters="{{ $letters }}" data-low="{{ $rr::LOW }}" data-high="{{ $rr::HIGH }}"
             data-say-hold="{{ $ends['say_hold'] }}" data-say-walk="{{ $ends['say_walk'] }}" data-say-climb="{{ $ends['say_climb'] }}" data-say-top="{{ $ends['say_top'] }}" data-after="{{ $ends['after'] }}">
             <p class="cp-dk-demo-bar"><span class="cp-dk-live"><span class="cp-dk-rec" aria-hidden="true"></span>{{ $ends['kick'] }}</span><span>{{ $ends['tag'] }}</span></p>
             <div class="cp-rg-ends-in">
@@ -263,12 +264,12 @@
             <div class="s-wrap cp-rg-sec">
                 @include('site.courses._range-and-registers-note', ['marker' => $markers['climb'], 'kick' => $love['kicks']['climb']])
                 <div class="cp-rg-headrow">
-                    <h2 id="units-h" class="cp-rg-title">{{ $page['titles']['units'] }}</h2>
+                    <h2 id="units-h" class="cp-rg-title pp-t">{{ $page['titles']['units'] }}</h2>
                     <p class="cp-rg-count">{{ __('pages.site.course_size', ['units' => count($units), 'lessons' => $outline['lessons']]) }}</p>
                 </div>
                 <ol class="cp-rg-units">
                     @foreach ($units as $unit)
-                        <li class="cp-rg-unit" data-unit="{{ $loop->iteration }}" style="--unit: {{ $loop->iteration }}">
+                        <li class="cp-rg-unit pp-sheet pp-sheet-white" data-unit="{{ $loop->iteration }}" style="--unit: {{ $loop->iteration }}">
                             <p class="cp-rg-unit-top"><x-site.skin :game="__('pages.site.course_stage', ['n' => $loop->iteration])" :serious="__('pages.site.course_unit', ['n' => $loop->iteration])" /><span>{{ $love['unit_kinds'][$loop->index] ?? '' }}</span></p>
                             <h3>{{ $unit['title'] }}</h3>
                             @if ($unit['say'] !== '')
@@ -299,7 +300,7 @@
     <section class="s-wrap cp-rg-sec cp-rg-first" aria-labelledby="try-h">
         <div>
             @include('site.courses._range-and-registers-note', ['marker' => $markers['first'], 'kick' => $love['kicks']['first']])
-            <h2 id="try-h" class="cp-rg-title">{{ $page['titles']['try'] }}</h2>
+            <h2 id="try-h" class="cp-rg-title pp-t">{{ $page['titles']['try'] }}</h2>
             <p class="cp-rg-body-p">{{ $page['try']['lead'] }}</p>
             <ol class="cp-rg-steps">
                 @foreach ((array) $page['try']['steps'] as $step)
@@ -309,7 +310,7 @@
             <p class="cp-rg-note-p">{{ $page['try']['after'] }}</p>
         </div>
         <div class="cp-rg-inside">
-            <h2 id="inside-h" class="cp-rg-h3">{{ $page['titles']['inside'] }}</h2>
+            <h2 id="inside-h" class="cp-rg-h3 pp-t">{{ $page['titles']['inside'] }}</h2>
             <p class="cp-rg-small">{{ $page['measures'] }}</p>
             <p class="cp-rg-small"><x-site.say :text="$page['scoring']" /></p>
         </div>
@@ -318,7 +319,7 @@
     {{-- A5: margin notes, in their own words. --}}
     <section class="s-wrap cp-rg-sec" aria-labelledby="facts-h">
         @include('site.courses._range-and-registers-note', ['marker' => $markers['notes'], 'kick' => $love['kicks']['notes']])
-        <h2 id="facts-h" class="cp-rg-title cp-rg-serif">@foreach ($rr::parts($love['facts_title']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
+        <h2 id="facts-h" class="cp-rg-title cp-rg-serif pp-t">@foreach ($rr::parts($love['facts_title']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
         <ul class="cp-rg-words">
             @foreach ((array) $love['facts'] as [$text, $source, $cites])
                 <li>
@@ -350,16 +351,31 @@
     <section class="s-wrap cp-rg-sec cp-rg-fine" aria-labelledby="faq-h">
         <div>
             @include('site.courses._range-and-registers-note', ['marker' => $markers['faq']])
-            <h2 id="faq-h" class="cp-rg-title">{{ $page['titles']['faq'] }}</h2>
+            <h2 id="faq-h" class="cp-rg-title pp-t">{{ $page['titles']['faq'] }}</h2>
         </div>
         @include('site.courses._faq')
     </section>
 
+
+    <section class="s-wrap cp-rg-sources" aria-labelledby="notes-h">
+        <details data-rg-sources>
+            <summary><h2 id="notes-h" class="pp-t">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2><span class="cp-faq-sign" aria-hidden="true"><x-site.icon name="plus" size="16" /></span></summary>
+            <ol>
+                @foreach ($sources as [$label, $url])
+                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
+                @endforeach
+            </ol>
+        </details>
+    </section>
+    <script type="module" src="/js/public/range-and-registers.js"></script>
+
+    @include('site.courses._before-close')
     {{-- Back to the bottom: the close on the night, the ruler again at its foot. --}}
-    <section class="cp-rg-close" aria-labelledby="join-h">
+    <section class="cp-rg-close s-ink pp-end" aria-labelledby="join-h">
+        <x-site.shore /><i class="pp-tear pp-tear-up" aria-hidden="true"></i><i class="pp-tear pp-tear-dark" aria-hidden="true"></i>
         <div class="s-wrap cp-rg-close-in">
             <p class="cp-rg-close-kick"><i aria-hidden="true"></i>{{ $love['kicks']['close'] }}</p>
-            <h2 id="join-h" class="cp-rg-close-h">@foreach ($rr::parts($love['join']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
+            <h2 id="join-h" class="cp-rg-close-h pp-t">@foreach ($rr::parts($love['join']) as [$text, $mark])<span @class(['cp-rg-t-'.$mark => $mark !== null])>{{ $text }}</span>@endforeach</h2>
             <p class="cp-rg-close-lead">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
             <p class="cp-rg-btns cp-rg-close-btns">
                 <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
@@ -377,16 +393,4 @@
             @endforeach
         </div>
     </section>
-
-    <section class="s-wrap cp-rg-sources" aria-labelledby="notes-h">
-        <details data-rg-sources>
-            <summary><h2 id="notes-h">{{ __('pages.site.sources') }} <span>({{ count($sources) }})</span></h2><span class="cp-faq-sign" aria-hidden="true"><x-site.icon name="plus" size="16" /></span></summary>
-            <ol>
-                @foreach ($sources as [$label, $url])
-                    <li id="src-{{ $loop->iteration }}"><a href="{{ $url }}" rel="noopener">{{ $label }}</a></li>
-                @endforeach
-            </ol>
-        </details>
-    </section>
-    <script type="module" src="/js/public/range-and-registers.js"></script>
 </main>

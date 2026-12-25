@@ -32,6 +32,17 @@ for (const menu of document.querySelectorAll('.s-menu')) {
     });
 }
 
+// Suggest a correction (components/site/correction.blade.php): its script comes at the first press, and the press is then made again
+// for it to answer, so a page that nobody corrects doesn't carry it.
+const fix = document.querySelector('[data-correction-open]');
+fix?.addEventListener('click', function first() {
+    fix.removeEventListener('click', first);
+    import('./correction.js').then(() => fix.click(), (error) => {
+        console.warn('Suggest a correction did not load', error); // i18n-ignore
+        fix.addEventListener('click', first); // the next press tries again
+    });
+});
+
 // This page load's one count, by its section only (sv_<section>, App\Support\Site\SiteVisit): the footer
 // carries the kind only on the public site while counts are on, and it goes as funnel.js's site_visit does,
 // a beacon to our own server with no source, no id and no path.

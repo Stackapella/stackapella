@@ -5,6 +5,8 @@
      plus_teams and choir_seats switches change them (a seat per singer while seats are on). --}}
 @extends('public.layout')
 
+@section('paper', 'paper-for')
+
 @section('head')
     @include('pages._head')
 @endsection
@@ -14,13 +16,14 @@
 @php($faq = (array) \App\Support\Site\Teams::words('site.for_directors.faq'))
 @php([$plain, $accent] = \App\Support\Site\PathPages::split((string) __('site.for_directors.headline')))
 @php([$sPlain, $sAccent] = \App\Support\Site\PathPages::split((string) __('site.for_directors.steps_title')))
-@php([$ePlain, $eAccent] = \App\Support\Site\PathPages::split((string) __('site.for_directors.end.title')))
 
 @section('content')
     <x-site.header :app-url="$links['app']" />
     <main class="s-dir s-aud s-v4">
         {{-- Hillel's 2026-11-24 design: the promise in two tones beside the director's view, live. --}}
-        <section class="s-wrap s-aud-head" aria-labelledby="page-h">
+        <section class="s-aud-hero pp-top" aria-labelledby="page-h">
+            <x-site.sky />
+            <div class="s-wrap s-aud-head">
                 <div>
                     <x-site.crumbs :trail="[[__('pages.site.who_crumb'), '/for'], [$page['name']]]" :ld="true" />
                     <h1 id="page-h" class="s-aud-kick">{{ __('site.for_directors.h1') }}</h1>
@@ -32,26 +35,27 @@
                     </div>
                     <p class="s-dir-note">{{ \App\Support\Site\Teams::text('site.for_directors.note') }} <a href="/pricing" class="s-lk">{{ __('site.for_directors.pricing') }}</a></p>
                 </div>
-                <div class="s-dir-view">
+                <div class="s-dir-view pp-sheet pp-sheet-white">
                     @include('site._choir-board', ['caption' => __('site.for_directors.view.caption'), 'start' => __('site.for_directors.view.demo'), 'label' => $page['demo']['title'], 'private' => false])
                 </div>
+            </div>
         </section>
 
         {{-- An order, so numbered: each step a card with its part's colour on its top edge and its number large. --}}
         <section class="s-wrap s-sec" aria-labelledby="steps-h">
             <h2 id="steps-h" class="s-aud-h2">{{ $sPlain }} <em>{{ $sAccent }}</em></h2>
-            <ol class="s-dir-steps s-aud-dsteps">
+            <div class="pp-sheet pp-cells" style="--cols: 4"><ol class="s-dir-steps s-aud-dsteps">
                 @foreach ((array) \App\Support\Site\Teams::words('site.for_directors.steps') as [$heading, $body])
                     <li class="s-v{{ $loop->iteration }}"><b class="s-aud-num" aria-hidden="true">{{ $loop->iteration }}</b><h3>{{ $heading }}</h3><p>{{ $body }}</p></li>
                 @endforeach
-            </ol>
+            </ol></div>
         </section>
 
         {{-- One link for the concert (docs/director-path-v2.md, fix 4): the set picker and its handout, while set_links is
              on. Checked by key first, so the page stands before the switch exists. --}}
         @if (array_key_exists('set_links', (array) config('flags')) && app(\App\Support\Flags::class)->on('set_links'))
             <section class="s-wrap s-sec" aria-labelledby="set-h">
-                <div class="s-dir-nogroup s-aud-band">
+                <div class="s-dir-nogroup s-aud-band pp-sheet">
                     <div>
                         <h2 id="set-h" class="s-title">{{ __('site.for_directors.set.title') }}</h2>
                         <p class="s-lede">{{ __('site.for_directors.set.body') }}</p>
@@ -68,7 +72,7 @@
 
         {{-- No group yet: the part pages, sent to each section. --}}
         <section class="s-wrap s-sec" aria-labelledby="nogroup-h">
-            <div class="s-dir-nogroup s-aud-band">
+            <div class="s-dir-nogroup s-aud-band pp-sheet">
                 <div>
                     <h2 id="nogroup-h" class="s-title">{{ __('site.for_directors.nogroup.title') }}</h2>
                     <p class="s-lede">{{ __('site.for_directors.nogroup.body') }}</p>
@@ -102,16 +106,13 @@
         </section>
         <x-site.json-ld :data="[['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => ['@type' => 'Question', 'name' => $qa[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]]], $faq)]]" />
 
-        <section class="s-wrap s-aud-end" aria-labelledby="end-h">
-            {{-- The four bars as the logo has them: one left edge (design rules). --}}
-            <span class="s-stackbig" aria-hidden="true">@foreach ([[1, 100], [2, 74], [3, 88], [4, 62]] as [$n, $w])<b class="s-v{{ $n }}" style="width: {{ $w }}%"></b>@endforeach</span>
-            <h2 id="end-h">{{ $ePlain }} <em>{{ $eAccent }}</em></h2>
+        <x-site.night :title="__('site.for_directors.end.title')" class="s-aud-end">
             <p>{{ __('site.for_directors.end.body') }}</p>
-            <p class="s-final-btns">
+            <div class="pp-close-btns">
                 <a href="{{ $start }}" class="btn-primary btn-lg"><x-site.skin :game="__('site.game.co_op_start')" :serious="__('site.for_directors.start')" /> <x-site.icon name="arrow" size="18" /></a>
                 <a href="{{ $email }}" class="btn-secondary btn-lg">{{ __('site.for_directors.end.email') }}</a>
-            </p>
-        </section>
+            </div>
+        </x-site.night>
     </main>
     <x-site.footer />
 @endsection

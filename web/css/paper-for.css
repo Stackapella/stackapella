@@ -1,0 +1,65 @@
+/* The painted audience pages (Hillel's drawings, 2026-12-24; docs/design-rules.md, "The painted pages"), after css/paper.css and css/paper-kit.css:
+   site/for (For beginners is the one drawn), the learners' and singers' pages (site/for-path) and choir directors (site/for-directors). */
+:root.pp .s-featurehead.pp-top { padding-top: 26px; } :root.pp .s-aud-hero.pp-top { padding-top: 26px; } :root.pp .s-aud-hero .s-aud-head { padding-top: 0; }
+@media (min-width: 900px) { :root.pp :is(.s-featurehead .s-split:not(.s-solo), .s-aud-head) { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 56px; } }
+:root.pp main .s-featurehead h1 { max-width: none; margin-top: 14px; } :root.pp .s-featurehead h1 em.pp-row { display: block; }
+:root.pp .s-featurehead .s-lede { max-width: 520px; margin-top: 16px; font-size: 20px; }
+:root.pp .s-featurehead .s-actions.s-actions-row { gap: 12px 20px; margin-top: 24px; }
+:root.pp :is(.s-featurehead .s-actions p, .s-aud-hero .s-dir-note, .pp-top .s-soonline, .pp-top .s-carols-link) { flex: 0 1 auto; width: fit-content; box-sizing: border-box; padding: 7px 14px; border-radius: 12px; background: rgb(var(--halo) / .88); font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--ink); }
+:root.pp body.s-arcade .pp-top .btn-secondary { background: var(--panel); }
+:root.pp :is(.s-heroshot, .s-aud-shot).pp-sheet { padding: 12px 12px 14px; } :root.pp :is(.s-heroshot, .s-aud-shot) .s-appshot { margin: 0; border-radius: 3px; box-shadow: none; } :root.pp :is(.s-heroshot, .s-aud-shot) .s-appshot img { border: 0; border-radius: 3px; } @media (min-width: 900px) { :root.pp .s-featurehead .s-heroshot .s-appshot-tall picture { width: 100%; } :root.pp .s-featurehead .s-heroshot .s-appshot-tall img { aspect-ratio: 780 / 640; } }
+@media (min-width: 900px) { :root.pp .s-heroshot.pp-sheet { transform: rotate(1.4deg) translateZ(0); } }
+:root.pp .s-heropic.pp-sheet { padding: 16px; } :root.pp .s-heropic > .s-pic { border: 0; border-radius: 12px; background: var(--box); } :root.pp .s-iconhero.pp-sheet { padding: 32px; } :root.pp .s-aud-shot { width: min(100%, 27rem); }
+
+/* ---------- the live demo: its words and Start at the left, its picture on paper at the right ---------- */
+:root.pp main > :is(.s-sec, .s-sec2) { padding-top: 56px; } :root.pp .s-demosec { margin-top: 0; } :root.pp .s-demo-fit .s-demo-stage::after { content: none; } :root.pp body.s-arcade .s-demosec .s-demohead .s-title { font-size: clamp(38px, 4.45vw, 64px); } :root.pp .s-demohead .s-title em { display: block; }
+:root.pp .s-demohead { max-width: 760px; margin-inline: 0; text-align: start; } :root.pp .s-demohead .s-lede { max-width: 560px; margin: 14px 0 0; font-size: 18.5px; line-height: 1.55; color: var(--ink); }
+:root.pp .s-demo-start { min-height: 68px; margin-inline: 0; padding: 0 28px 0 12px; gap: 14px; border-radius: 34px; background: var(--tan); box-shadow: 0 6px 18px rgb(58 43 40 / .25); font-size: 19px; font-weight: 700; color: var(--ink); animation: none; }
+:root.pp .s-demo-start-icon { width: 44px; height: 44px; background: var(--red); } :root.pp .s-demo-start-icon::before { border-left-color: var(--paper-white); } :root.pp .s-demo[data-state='loading'] .s-demo-start-icon::before { border-color: var(--paper-white); border-right-color: transparent; }
+:root.pp .s-demo-start:focus-visible { outline-color: var(--c4); } :root.pp .s-demo-caption { font-size: 15px; text-align: start; } :root.pp .s-demo { max-width: none; }
+:root.pp .s-demo:not(.s-demo-fit) .s-demo-stage { border-radius: 12px; box-shadow: none; }
+:root.pp .s-demo-stage.pp-sheet { padding: 26px 18px 22px; }
+@media (min-width: 900px) {
+    :root.pp .s-demosec-note { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 500px); column-gap: 64px; align-items: start; }
+    :root.pp .s-demosec-note .s-demohead { grid-area: 1 / 1; margin: 0; } :root.pp .s-demosec-note .s-demo { display: contents; }
+    :root.pp .s-demosec-note .s-demo-start { grid-area: 2 / 1; margin: 22px 0 0; } :root.pp .s-demosec-note .s-demo-stage { grid-area: 1 / 2 / 4 / 3; } :root.pp .s-demosec-note .s-demo-caption { grid-area: 3 / 1; margin-top: 18px; }
+}
+:root.pp .s-capture-still svg { padding: 9px; background: url('/icons/fly/pitch-ring.webp') center / contain no-repeat; } :root.pp .s-capture-still svg circle { stroke: none; }
+:root.pp .s-capture-still-h { font: 800 27px/1.15 var(--title); } :root.pp .s-capture-still-sub { font-size: 15.5px; color: var(--color-muted); } :root.pp .s-note-private { font-size: 14px; }
+
+/* ---------- what it does for them: cells on one sheet ---------- */
+:root.pp .s-details.pp-sheet { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0; padding: 0; overflow: hidden; }
+:root.pp .s-details.pp-sheet article { margin: -2px 0 0 -2px; padding: 30px 32px 30px 36px; border: 0 dashed var(--dash); border-width: 2px 0 0 2px; }
+:root.pp .s-details h2 { gap: 10px; font-size: 27px; line-height: 1.12; } :root.pp body.s-arcade .s-details h2 .gem { width: 26px; height: 7px; border: 0; border-radius: 4px; background: var(--c); box-shadow: none; } :root.pp .s-details h2 .gem::before, :root.pp .s-details h2 .gem::after { display: none; }
+:root.pp .s-details p { max-width: none; margin-top: 8px; font-size: 16.5px; line-height: 1.5; color: var(--ink); } :root.pp .s-details .s-ticks { gap: 8px; margin-top: 8px; font-size: 16px; line-height: 1.4; }
+:root.pp .s-quiet { border-radius: 14px; background: var(--tan); font-size: 16px; }
+
+/* ---------- what you'll use, the courses and guides that fit, the other pages ---------- */
+:root.pp main .s-headrow h2.pp-t, :root.pp #also-h { font-size: clamp(32px, 2.8vw, 40px); } :root.pp main .s-headrow #cards-h { font-size: clamp(36px, 3.62vw, 52px); }
+:root.pp .s-tiles { gap: 22px; margin-top: 22px; } :root.pp body.s-arcade .s-tile.pp-sheet { gap: 4px; padding: 16px 16px 20px; }
+:root.pp .s-tile .s-pic { height: 168px; box-sizing: border-box; margin: 0 0 12px; border: 0; border-radius: 12px; background: var(--box); } :root.pp .s-tile > b { margin-inline: 8px; font: 800 29px/1.12 var(--title); letter-spacing: -.006em; } :root.pp .s-tile > span { margin-inline: 8px; font-size: 16.5px; line-height: 1.45; } :root.pp .s-tile > b svg { color: var(--ink); }
+:root.pp .s-headrow + .pp-cells { margin-top: 14px; }
+:root.pp .s-chips { gap: 8px; margin-top: 16px; } :root.pp body.s-arcade .s-chips a { min-height: 46px; padding: 0 18px; border: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); font-size: 15.5px; font-weight: 600; color: var(--ink); } :root.pp .s-chips a:hover { background: var(--tan); }
+:root.pp body.s-arcade .s-chips .s-who-ic { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--c); box-shadow: none; } :root.pp .s-chips .s-who-ic > * { display: none; } :root.pp .s-chips .s-who-ic::before, :root.pp .s-chips .s-who-ic::after { display: none; }
+
+/* ---------- learners, singers and choir directors: the same sheets for their steps ---------- */
+:root.pp .s-aud { --ci: var(--em); } :root.pp .s-aud .s-aud-kick { margin: 18px 0 0; font: 700 12.5px/1.5 Figtree, system-ui, sans-serif; letter-spacing: .16em; color: var(--red); text-shadow: 0 0 10px rgb(var(--halo) / .95); }
+:root.pp .s-aud :is(.s-aud-h1, .s-aud-h2) { font-family: var(--title); font-weight: 800; letter-spacing: -.011em; line-height: 1.05; font-variant-numeric: lining-nums; } :root.pp .s-aud :is(.s-aud-h1, .s-aud-h2) em { color: var(--em); }
+:root.pp .s-aud .s-aud-h1 { margin-top: 8px; font-size: clamp(44px, 5.6vw, 80px); text-shadow: 0 0 .32em rgb(var(--halo) / .8), 0 0 .06em rgb(var(--halo) / .45); } :root.pp .s-aud .s-aud-h2 { font-size: clamp(34px, 3.62vw, 52px); }
+:root.pp .s-aud-strip { margin-top: 0; border: 0; background: none; } :root.pp .s-aud-strip a { font-weight: 700; } :root.pp .s-aud-strip b { font-family: var(--title); font-variant-numeric: lining-nums; color: var(--red); }
+:root.pp .s-aud-n { font: 800 34px/1 var(--title); font-variant-numeric: lining-nums; color: var(--red); }
+:root.pp .s-aud-pic { border-radius: 12px; background: var(--box); } :root.pp .s-aud-part { background: var(--card); } :root.pp :is(.s-aud-part small, .s-aud-orb, .s-aud-disc) { background: var(--c); color: var(--on-part); }
+:root.pp :is(.s-aud-songs, .s-aud-courses, .s-aud-tools).pp-sheet { gap: 0; padding: 8px 10px; overflow: hidden; } :root.pp :is(.s-aud-songs, .s-aud-courses, .s-aud-tools).pp-sheet > li { margin: -2px 0 0 -2px; border: 0 dashed var(--dash); border-width: 2px 0 0 2px; }
+:root.pp body.s-arcade :is(.s-aud-songs, .s-aud-courses, .s-aud-tools) a { padding: 14px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; } :root.pp :is(.s-aud-songs, .s-aud-courses, .s-aud-tools) a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+:root.pp body.s-arcade .s-aud-courses .s-aud-first a { padding-inline-end: 56px; border-radius: 12px; background: var(--btn); color: var(--btn-ink); } :root.pp .s-aud-first :is(small, span) { color: inherit !important; } :root.pp .s-aud-first small { opacity: .86; }
+:root.pp .s-aud-guides a { border-bottom: 2px dashed var(--dash); }
+:root.pp body.s-arcade .s-aud-cards > li { border: 1px solid var(--chip-line, #cdbda2); border-radius: 14px; background: var(--card); box-shadow: none; } :root.pp .s-aud-top { background: var(--box); } :root.pp .s-aud-cards > li > b, :root.pp .s-aud-cardlink b { font: 800 24px/1.15 var(--title); }
+:root.pp body.s-arcade .s-aud-cards > .s-aud-plus { background: var(--plus) !important; border-color: transparent !important; color: var(--ink); } :root.pp .s-aud-plus .s-arrow { color: var(--ink); } :root.pp .s-aud-plus svg { color: var(--c3); }
+:root.pp .s-aud-also { border-radius: 14px; background: var(--tan); } :root.pp .s-aud-also svg { color: var(--ink); }
+:root.pp .s-aud-end.pp-close { display: block; padding: 0; } :root.pp .s-aud-end .s-close-act > p { margin: 0; }
+:root.pp .s-dir-view.pp-sheet { padding: 20px 22px 18px; } :root.pp .s-dir-view .s-demo-stage { background: none; }
+:root.pp .s-dir-steps { margin-top: 0; } :root.pp body.s-arcade .pp-cells > .s-dir-steps > li { padding: 18px 24px 20px; border: 0 dashed var(--dash); border-width: 2px 0 0 2px; border-radius: 0; background: none; box-shadow: none; } :root.pp .s-sec > .s-aud-h2 + .pp-cells { margin-top: 22px; }
+:root.pp .s-aud-num { font: 800 40px/1 var(--title); font-variant-numeric: lining-nums; color: var(--red); } :root.pp .s-dir-steps h3 { font: 800 25px/1.15 var(--title); } :root.pp .s-dir-steps p { font-size: 16px; color: var(--ink); }
+:root.pp .s-aud-band.pp-sheet { padding: 34px 38px; } :root.pp body.s-arcade .s-aud-band .s-dir-howto li { padding: 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; } :root.pp .s-aud-band .s-dir-howto { gap: 0; } :root.pp body.s-arcade .s-aud-band .s-dir-howto li + li { border-top: 2px dashed var(--dash); }
+:root.pp body.s-arcade .s-dir-howto .s-disc { width: 24px; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; font: 800 30px/1 var(--title); font-variant-numeric: lining-nums; color: var(--red); } :root.pp .s-dir-howto .s-disc::before, :root.pp .s-dir-howto .s-disc::after { display: none; }
+@media (max-width: 599px) { :root.pp .s-aud-band.pp-sheet { padding: 26px 20px; } :root.pp .s-details.pp-sheet article { padding-inline: 18px; } }
