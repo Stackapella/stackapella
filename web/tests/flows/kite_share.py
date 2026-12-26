@@ -13,11 +13,15 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from kite_watch import FIND  # noqa: E402
 from kite_paper import no_seams  # noqa: E402
 from share_looks import paper_sheet  # noqa: E402
 
 SHEET = "document.querySelector('[data-plus-moment]')"
 FILMING = "document.querySelector('[data-flight-filming]')"
+# How many pictures the page holds: a phone has room for one.
+PICTURES = """(() => { const made = new Set(); window.pictures = () => [...made].filter((gl) => !gl.isContextLost()).length; const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { const got = get.call(this, kind, ...rest); if (got && kind.startsWith('webgl')) made.add(got); return got; }; })()"""
 ACCOUNT = "const { account } = await import('/js/stores/account.js');"
 
 
@@ -44,6 +48,7 @@ def buys(f):
 
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": PICTURES})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.run("localStorage.setItem('stackapella.flight', JSON.stringify({ best: { 'amazing-grace': { stars: 1, points: 1 } } }))")  # an earlier, poorer flight
     f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
@@ -149,9 +154,12 @@ def journey(f):
     assert {"still", "picture"} <= {k for k, _ in boxes} and "black" not in dict(boxes), f"what the box showed while the video was made: {boxes}"
     f.run(f"{FILMING}.scrollIntoView({{ block: 'center' }})")
     f.no_sideways("the film being made")
+    assert f.js("window.pictures()") == (1 if f.size == "phone" else 2), f"{f.js('window.pictures()')} pictures at once while a video is made"
     f.shot("filming")
     f.run("document.querySelector('[data-flight-film-stop]').click()")
     f.wait("document.querySelector('[data-save-video]')", what="stopped, back to the choices")
+    f.js(FIND)
+    f.wait("game.ui.drawn && !document.querySelector('[data-flight-stand-in]') && window.pictures() === 1", timeout=30, what="the flight's own picture again, behind the window")
     assert f.js("document.querySelectorAll('body > canvas').length") == 0, "its canvas is left on the page"
     assert t(f, "home.plus") not in f.js("document.querySelector('[data-save-video]').textContent")
     f.expected_errors.append("The recorder gave nothing")
@@ -164,6 +172,14 @@ def journey(f):
     f.shot("stopped")
     f.run("document.querySelector('[data-flight-film-retry]').click()")
     f.wait(f"Number({FILMING}?.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) >= 3", timeout=60, what="tried again")
+    # Stopped, and saved again at once: the one before it lets its own picture go first, and the game's waits for both.
+    f.run("window.most = 0; const look = () => { window.most = Math.max(window.most, window.pictures()); if (window.most < 100) requestAnimationFrame(look); }; look(); document.querySelector('[data-flight-film-stop]').click()")
+    f.wait("document.querySelector('[data-save-video]')", what="stopped")
+    f.run("document.querySelector('[data-save-video]').click()")
+    f.wait(f"Number({FILMING}?.querySelector('[role=progressbar]').getAttribute('aria-valuenow')) >= 3", timeout=60, what="saved again at once")
+    most = f.js("window.most")
+    f.run("window.most = 100")
+    assert most == (1 if f.size == "phone" else 2), f"{most} pictures at once when a video is stopped and begun again"
     if os.environ.get("FLOW_FILM", "phone") == f.size:
         f.wait("document.querySelector('a[download$=\".mp4\"]')", timeout=120, what="the film")
         film = f.js("""(async () => { const url = document.querySelector('a[download$=".mp4"]').href; const blob = await (await fetch(url)).blob(); const v = document.createElement('video'); v.muted = true; v.src = url;
@@ -179,6 +195,7 @@ def journey(f):
     # Closed: the end card, focus back on Share. With the switch off, the sheet never comes.
     f.press("Escape")
     f.wait(f"{PHASE} === 'done' && !document.querySelector('[data-share-done]')", what="back at the end card")
+    f.wait("game.ui.drawn && window.pictures() === 1", timeout=30, what="its picture, at its end")
     f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightShares: false }}; navigator.share = undefined; navigator.canShare = undefined; document.querySelector('[data-kite-share]').click(); await new Promise((r) => setTimeout(r, 1500));")
     assert not f.js("!!document.querySelector('form[data-share]')"), "the sheet came with the switch off"
 

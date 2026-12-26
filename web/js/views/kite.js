@@ -88,6 +88,7 @@ import { readsStaff } from '../stores/projects.js';
 import { openSession, session, takeOf } from '../stores/session.js';
 import { sharedFrom } from '../stores/sharing.js';
 import { sharpStill, veilUnder } from '../flight-veil.js';
+import { paintingToStand, standIn } from '../flight-stand-in.js';
 import { startingVersion } from '../song-versions.js';
 import { flight as firstFlight } from '../sw-update.js';
 import { templatePartName } from '../templates.js';
@@ -100,6 +101,8 @@ const CHIME_LEVEL = 0.045; // a catch's chime, at about the pad's level
 const PULL_BACK_SECONDS = 15; // after the end, frames are drawn this long, for the fireworks and then the sunrise, and stop
 const NOTE_SECONDS = 0.8; // a held note this steady this long sets the key
 const HUM_AFTER = 4; // no clear note this long: the hint to hum closer to the phone
+const LOSSES = 4; // of one picture: a phone that takes it a fifth time hasn't the room, and the painting stays
+const SOUND_BACK = 2000; // ms the sound has to run again by itself after the page was away; else it takes a tap
 const LOST_SECONDS = 1.5; // a picture the phone took away and hasn't given back in this long is begun again on a new canvas
 const BY_ITSELF = 'by itself'; // a flight with a friend plays at its end with no tap: not one watched again, for the counts
 const LEFT_WITH = 8000; // ms a flight opened again waits, past its own sound, for what it was left with behind it
@@ -225,7 +228,14 @@ export const KiteView = {
         let left = false; // the game is closed
         let gone = null; // while the phone has taken the picture away: resolves once there's a canvas to paint on again
         let found = () => {};
+        let stand = null; // what's seen in its place meanwhile
+        let standing = null; // the song's painting, here for that: { of, painting }
+        let losses = 0; // of this picture
+        let films = 0; // being made on a canvas of their own, or not all let go yet
         let lostFor = 0;
+        let absences = 0; // times the page has been away
+        /** Nothing painted, and nothing on its way: one stopped a moment ago counts as gone, though it may not have heard yet. */
+        const idle = () => !scene && (!making || making.signal.aborted);
         let waits = null; // on a speaker, being tried: the song stops where a line begins until they sing (flight-waits.js)
         trying('waits'); // the address says so once, and changes
         const waitsFor = (line = null) => (speaker && trying('waits') ? waiter(course, line ? { from: line.sings * course.secondsPerBeat } : {}) : null);
@@ -351,12 +361,14 @@ export const KiteView = {
         /**
          * The world for the course now chosen, made behind whatever is on the screen (a slice at a time, everything compiled and
          * sent before it's shown: watercolorSceneSoon). A newer one takes over from an older; `painted()` waits for the newest. `land`: a country
-         * flown before, to watch that flight again.
+         * flown before, to watch that flight again. `there`: the picture that was lost, made again for where they are now.
          */
-        function repaint(land = null) {
+        function repaint(land = null, { there = false } = {}) {
             if (begun && !ui.lost && !inTheAir() && !['tone', 'settling'].includes(ui.phase)) toPaper();
             begun = true;
+            losses = there ? losses : 0;
             making?.abort();
+            if (stand && !there) standsIn(true); // another flight, and maybe another song's
             const stop = (making = new AbortController());
             cancelAnimationFrame(raf); // no frame while there's no scene
             if (scene) {
@@ -374,7 +386,7 @@ export const KiteView = {
             ui.land = country;
             spent = land !== null || inTheAir(); // this one is flown from here on
             ui.painting = true;
-            picture = paint(stop)
+            picture = paint(stop, there)
                 .catch((error) => {
                     if (error?.name === 'AbortError' || stop.signal.aborted) return;
                     cantDraw(error);
@@ -384,7 +396,7 @@ export const KiteView = {
                     making = null;
                     ui.painting = false;
                 });
-            if (['tone', 'settling'].includes(ui.phase) || inTheAir()) raf = requestAnimationFrame(frame); // the song goes on without it
+            if (['tone', 'settling'].includes(ui.phase) || inTheAir() || (there && ui.phase === 'done')) raf = requestAnimationFrame(frame); // the song goes on without it, and the bells of its end
             return picture;
         }
         /** The picture goes, and there's the paper the game opens on, with the light painting of this song's land: every new land begins on it as the first did (`washIn`). */
@@ -392,7 +404,7 @@ export const KiteView = {
             const paper = globalThis.stackapellaPaper;
             if (!paper?.on()) return;
             paper.again(song.id);
-            if (scene && ui.drawn) lifted(canvas.value, () => scene.render());
+            if (scene && ui.drawn && !scene.lost()) lifted(canvas.value, () => scene.render());
             Object.assign(ui, { sheet: true, drawn: false });
         }
         /** What the picture keeps clear of: Back with a gap under it, a notch at either side, and the corner of the button at the top left, for the key's signs beside it; the planes, of that and the buttons across from it (flight-watch.js). */
@@ -431,7 +443,7 @@ export const KiteView = {
                 return null;
             }
         }
-        async function paint(stop) {
+        async function paint(stop, there) {
             try {
                 brushes ??= await fetchBrushes();
             } catch (error) {
@@ -456,6 +468,13 @@ export const KiteView = {
                 last = performance.now();
                 cancelAnimationFrame(raf);
                 raf = requestAnimationFrame(frame);
+            } else if (ui.phase === 'done' && (there || (ui.lost && state.done))) {
+                await toTheEnd(made, stop.signal);
+                if (stop.signal.aborted) return made.dispose();
+                made.render();
+                last = performance.now();
+                cancelAnimationFrame(raf);
+                if (endedAt !== null || ui.result?.waits) raf = requestAnimationFrame(frame);
             } else {
                 made.rest(0, {});
                 wordsOn(made);
@@ -463,8 +482,42 @@ export const KiteView = {
             }
             scene = made;
             if (ui.sheet) return void (seen = washIn(made, stop.signal));
-            Object.assign(ui, { drawn: true, lost: false });
+            pictureIn();
         }
+        /** The picture is there: over whatever stood in its place. */
+        function pictureIn() {
+            Object.assign(ui, { drawn: true, lost: false });
+            stand?.go(ui.fade);
+            stand = null;
+            if (!navigator.connection?.saveData) paintingHere();
+        }
+        /** The song's own painting, sent for once. */
+        function paintingHere() {
+            if (standing?.of !== song.id || !standing.painting) standing = { of: song.id, painting: paintingToStand(globalThis.stackapellaPaper?.paintingOf?.(song.id)) };
+            return standing.painting;
+        }
+        /**
+         * A picture lost after the song, made again as it would be by now: its fireworks aren't flown twice, and the sun is as far up. Of a flight closed
+         * before its end, or a line flown alone, it's where that stood.
+         */
+        async function toTheEnd(made, signal) {
+            const others = () => beside?.seen() ?? [];
+            const beat = course.ends ?? course.beats + 1;
+            made.join(state);
+            if (endedAt === null || course.only) return made.update(state, state.done ? beat : Math.min(shownBeat, beat), 0, others());
+            stars = starsOut(made) ?? stars;
+            let turn = performance.now();
+            const lasts = PULL_BACK_SECONDS + (made.waits ?? 0);
+            for (let at = 0, dt; (dt = Math.min(0.1, Math.min(lasts, (performance.now() - endedAt) / 1000) - at)) > 0.001; at += dt) {
+                made.update(state, beat, dt, others());
+                if (performance.now() - turn < 10) continue;
+                await nextTurn();
+                if (signal.aborted) return;
+                turn = performance.now();
+            }
+        }
+        /** Seconds since the song's end, by the picture's own clock; with the picture lost, by the page's. */
+        const sinceEnd = () => scene?.since() ?? (ui.lost && endedAt !== null ? (performance.now() - endedAt) / 1000 : null);
         /** Whose planes fly beside this one: the flight's that's watched, or the one chosen to sing with. */
         const flownBeside = () => (flown && ['done', 'watching'].includes(ui.phase) ? beside && besideIt(flown) : friend) ?? null;
         /** Who a flight has beside it: those it was sung with, or its own second voice while it's heard as a round (flight-round.js). */
@@ -486,7 +539,7 @@ export const KiteView = {
             const starting = watching || ['loading', 'ready', 'starting', 'refused', 'mic', 'route', 'part'].includes(ui.phase);
             const washes = starting && !still() && !document.hidden && !paper.covered && made.layFrom(under);
             ui.fade = washes ? 0.3 : 0.7;
-            Object.assign(ui, { drawn: true, lost: false });
+            pictureIn();
             const covered = wait(ui.fade * 1000 + 60).then(() => {
                 if (scene !== made) return; // another land is on its way, on a sheet of its own
                 ui.sheet = false;
@@ -531,37 +584,80 @@ export const KiteView = {
             const loading = [...faces].map((face) => document.fonts.load(face).catch((error) => console.info('A face did not load', error?.message ?? error)));
             return Promise.race([Promise.all(loading), wait(400)]);
         };
+        const seenAgain = () => new Promise((resolve) => {
+            const look = () => {
+                if (document.hidden && !left) return;
+                document.removeEventListener('visibilitychange', look);
+                resolve();
+            };
+            document.addEventListener('visibilitychange', look);
+        });
         /** Resolves to whether there's a picture to fly in, once the newest is done. */
         async function painted() {
             for (let was = null; was !== picture; ) {
                 was = picture;
                 await was;
+                if (was === picture && !scene && ui.lost && document.hidden) await seenAgain(); // it's painted again then (`hidden`)
             }
             return !!scene;
         }
+        /**
+         * Whether what was tapped can begin: painted, on the screen, and what the tap opened (when the page had been away `since` times) still open. A phone
+         * locked meanwhile may have ended the mic or stopped the sound, and before a flight sets off nobody is told: both are asked for again, and
+         * where the sound won't come back without a tap, the button is there for one.
+         */
+        async function mayBegin(since) {
+            const phase = ui.phase;
+            const over = () => left || ui.phase !== phase;
+            for (;;) {
+                if (!(await painted()) || over()) return false;
+                if (since === absences) return true;
+                if (document.hidden) await seenAgain();
+                if (over()) return false;
+                since = absences;
+                await Promise.race([unlock().catch((error) => console.warn('The sound did not come back', error)), wait(SOUND_BACK)]);
+                if (over()) return false;
+                if (engine.ctx?.state !== 'running') {
+                    if (document.hidden) continue;
+                    if (lineOf) lineOff();
+                    else Object.assign(ui, { phase: 'ready', stumbled: true });
+                    quietMic().catch((error) => console.warn('The mic did not close', error));
+                    return false;
+                }
+                const opened = await (opening = openFlightMic());
+                if (over()) return false;
+                if (!opened) return refuse(), false;
+            }
+        }
         function cantDraw(error) {
             console.warn('The plane could not be drawn', error);
+            if (ui.phase === 'starting' && lineOf) return lineOff(); // the flight it's a line of is still there
             ui.why ??= 'draw';
             ui.error = String(error?.message ?? error);
             markUsable();
             globalThis.stackapellaPaper?.take(); // no more waiting: the card says what happened, on the paper
-            if (['flying', 'watching', 'settling', 'done'].includes(ui.phase)) return; // the take, the side view and the words go on without it
+            if (choosing || ['flying', 'watching', 'settling', 'done', 'mic'].includes(ui.phase)) return; // the take, the side view and the words go on without it, and so does choosing a mic
             picker.open = false;
             Object.assign(ui, { phase: 'noDrawing', settled: true, shown: true }); // another song tried from it has its start card there
+            quietMic().catch((failed) => console.warn('The mic did not close', failed)); // Start may have opened it
         }
 
         /**
          * The phone took the picture away (it needed the memory, or the page was away a while). A flight goes on: the take is
          * recording, the rules are heard, the side view shows the notes. When the picture is given back it's painted again with a
-         * little less in it; when it isn't, on a new canvas.
+         * little less in it; when it isn't, on a new canvas. Till then the song's own painting is there (flight-stand-in.js).
          */
         function pictureLost(event) {
+            if (left || event.target !== canvas.value) return; // one done with isn't asked for again
             event.preventDefault();
-            if (left || event.target !== canvas.value) return;
             making?.abort();
-            if (scene) tier = Math.min(2, scene.drawn().tier + 1);
+            if (!givesWay()) {
+                losses += 1;
+                tier = Math.min(2, (scene?.drawn().tier ?? tier) + 1);
+            }
             scene?.dispose();
             scene = null;
+            standsIn();
             Object.assign(ui, { drawn: false, lost: true });
             gone = new Promise((resolve) => (found = resolve));
             clearTimeout(lostFor);
@@ -573,7 +669,37 @@ export const KiteView = {
                 watchSize();
                 found();
             }, LOST_SECONDS * 1000); // for the picture, never audio
-            if (course && !document.hidden && !['done', 'noDrawing'].includes(ui.phase)) repaint();
+            if (course && !document.hidden) paintAgain();
+        }
+        /** The picture that was lost: for the flight, or the end card, that's there. One taken too often isn't tried again, and who waits for it to begin is told. */
+        function paintAgain() {
+            if (ui.phase === 'noDrawing' || givesWay()) return;
+            if (losses <= LOSSES) repaint(ui.phase === 'done' ? country : null, { there: true });
+            else if (['loading', 'part'].includes(ui.phase) || (ui.phase === 'starting' && !choosing)) cantDraw(new Error('Taken away too often'));
+        }
+        /**
+         * A video is flown on a canvas of its own, and two pictures at once are more than some phones have room for: there the one behind the window, whose
+         * still is all that's seen of it (flight-veil.js), or the one being made again there, is given up until the video is made, or stopped, and has let its own go.
+         */
+        function makeWay(film) {
+            if (ui.phase !== 'done' || !matchMedia('(pointer: coarse)').matches) return film;
+            films += 1;
+            making?.abort();
+            brushes?.putAway(canvas.value); // heard as any other loss (pictureLost)
+            film.over.then(() => {
+                films -= 1;
+                if (!films && !left && !document.hidden && idle()) paintAgain();
+            });
+            return film;
+        }
+        const givesWay = () => films > 0 && ui.phase === 'done';
+        /** `anew`: for the flight that's next, in place of what stands there. */
+        function standsIn(anew = false) {
+            if (ui.sheet || (stand && !anew)) return; // the opening has its own
+            const was = stand;
+            const nightThere = night.still && night.of === flown && ui.phase === 'done' && endedAt !== null;
+            stand = standIn(canvas.value, { still: nightThere ? night.still : null, painting: paintingHere() });
+            if (was) stand.seen.then(() => was.go(0)); // never bare paper between them
         }
         function pictureBack(event) {
             if (left || event.target !== canvas.value) return;
@@ -916,7 +1042,7 @@ export const KiteView = {
             const { stars: caught, rings } = ui.result ?? {};
             if (!won || !caught) return ending.now();
             const counts = scene && rings && !still();
-            const since = () => scene?.since() ?? null;
+            const since = sinceEnd;
             if (counts) foldSheet(caught, since);
             const toSee = () => Math.max(countLeft(caught, since()), since() === null ? 0 : skyFirst() - since());
             ending.afterWin(counts ? toSee : null);
@@ -1113,12 +1239,14 @@ export const KiteView = {
             // Headphones or a speaker, as Sing asks: on a speaker the flight is silent while they sing (docs/kite-game-plan.md 1b).
             if (onSpeaker() === null) return askListening();
             Object.assign(ui, { phase: 'starting', kept: false, deleted: false, stumbled: false, elsewhere: false });
+            const since = absences;
+            lineOf = null;
             silence();
             company?.stop(); // the last flight's music, still ringing out
             company = null;
             opening = openFlightMic(); // first, inside the tap
             const settled = settleLayers();
-            if (spent || (!scene && !making) || (friend && course !== courseWith())) {
+            if (spent || idle() || (friend && course !== courseWith())) {
                 onTheGrass();
                 repaint();
             }
@@ -1129,8 +1257,7 @@ export const KiteView = {
             micAllowed = true;
             speaker = onSpeaker();
             if (speaker === null) return askListening(); // headphones the last time, and with the mic open the sound's way out is seen to be another
-            const ready = await painted();
-            if (!ready || left || ui.phase !== 'starting') return; // it couldn't be drawn, which is said; or left meanwhile
+            if (!(await mayBegin(since))) return; // it couldn't be drawn, which is said; or left meanwhile
             count('kite_start');
             countFor('fly_s', song.id);
             started += 1;
@@ -1177,6 +1304,7 @@ export const KiteView = {
          * name the mics only once one is open, so it's opened first.
          */
         let micFrom = 'ready';
+        let choosing = false;
         let opening = null; // the mic, on its way
         let setting = null; // a flight setting off
         let keeping = null; // what was sung of one cut short, being kept
@@ -1187,7 +1315,10 @@ export const KiteView = {
             silence();
             micFrom = ui.phase === 'done' ? 'done' : 'ready';
             ui.phase = 'starting';
+            lineOf = null;
+            choosing = true; // no picture is waited for
             const opened = await (opening = openFlightMic());
+            choosing = false;
             if (ui.phase !== 'starting') return; // left meanwhile
             if (!opened) {
                 refuse();
@@ -1427,12 +1558,12 @@ export const KiteView = {
         async function startPart() {
             if (ui.phase !== 'part' || ui.joining) return;
             ui.joining = true;
+            const since = absences;
             try {
                 const opened = await (opening = openFlightMic());
-                const drawn = await painted();
                 if (left || ui.phase !== 'part') return;
                 if (!opened) refuse();
-                else if (drawn) await liftoffTogether();
+                else if (await mayBegin(since)) await liftoffTogether();
             } finally {
                 ui.joining = false;
             }
@@ -1691,6 +1822,11 @@ export const KiteView = {
             const gap = (time - last) / 1000;
             const dt = Math.min(0.1, gap);
             last = time;
+            const dark = !!scene?.lost(); // the page is told of it only after this frame
+            if (dark && ui.drawn) {
+                standsIn();
+                ui.drawn = false;
+            }
             if (timing && ui.phase === 'flying') clock(gap);
             if (ui.phase === 'tone') {
                 hearing.listen();
@@ -1787,6 +1923,7 @@ export const KiteView = {
                 }
             }
             scene?.render();
+            if (dark) return;
             if (stilled) {
                 takeStill();
                 keepNight();
@@ -1829,9 +1966,9 @@ export const KiteView = {
             else ui.note = { name: sung, top: Math.round(Math.max(0.12, Math.min(0.8, scene?.project(Math.max(0, beat), state.y).y ?? 0.5)) * 100) };
         }
         /** The ending drawn, of the rings flown; sung freely with a friend, their rings, the line sung beside them and where the two met. */
-        function starsOut() {
+        function starsOut(on = scene) {
             beside?.until(Infinity);
-            return (course.free ? scene?.finish(beside.state, { sung: { stars: state.sky.stars, line: drawnLine(state.sky) } }) : scene?.finish(state)) ?? null;
+            return (course.free ? on?.finish(beside.state, { sung: { stars: state.sky.stars, line: drawnLine(state.sky) } }) : on?.finish(state)) ?? null;
         }
 
         /** ?pace, for trying a phone: the tier now (and each it stepped through), the first view's cost, frames a second, how many came late and the worst. */
@@ -1999,6 +2136,8 @@ export const KiteView = {
             const line = ui.result?.line;
             if (ui.phase !== 'done' || !line || !again?.slot) return;
             silence();
+            const since = absences;
+            lineOf = { course, state, endedAt };
             Object.assign(ui, { phase: 'starting', line: null, stumbled: false });
             opening = openFlightMic(); // first, inside the tap
             cancelAnimationFrame(raf);
@@ -2011,8 +2150,8 @@ export const KiteView = {
             if (left || ui.phase !== 'starting') return;
             if (!opened) return refuse();
             speaker = onSpeaker();
-            const ready = await painted();
-            if (!ready || left || ui.phase !== 'starting') return;
+            if (!(await mayBegin(since))) return;
+            lineOf = null;
             scene.join(state);
             last = performance.now();
             raf = requestAnimationFrame(frame);
@@ -2020,6 +2159,21 @@ export const KiteView = {
                 ear = flightLine();
                 await takeOff(again.slot, { speaker, guide: HEARD, octave: -line.octave, line: { seconds: course.starts * course.secondsPerBeat } });
             });
+        }
+        let lineOf = null; // the end it's flown from, till it begins
+        /** The line can't be flown: back at the end card it was asked from. */
+        function lineOff() {
+            ({ course, state, endedAt } = lineOf);
+            lineOf = null;
+            ui.phase = 'done';
+            if (ui.sheet) { // the paper the line's own land was to begin on
+                globalThis.stackapellaPaper.take();
+                ui.sheet = false;
+                globalThis.stackapellaPaper.done();
+            }
+            standsIn(true);
+            opening.then(() => ui.phase === 'done' && closeMic());
+            focusOn('[data-kite-fly-line]', '[data-kite-watch]');
         }
         function landLine() {
             const rings = state.rings.slice(...course.only);
@@ -2195,8 +2349,9 @@ export const KiteView = {
             cardSoon();
             history.replaceState(history.state, '', flightPath(song.id, part));
             if (sharing && account.me) shareFlight({ video });
+            endedAt = performance.now();
             await repaint(flown.country);
-            if (left || ui.phase !== 'done' || !scene) return true;
+            if (left || ui.phase !== 'done' || !scene || scene.since() !== null) return true; // lost meanwhile, and made again at its end
             scene.join(state);
             stars = scene.finish(state);
             endedAt = last = performance.now();
@@ -2384,10 +2539,11 @@ export const KiteView = {
         }
         function hidden() {
             if (document.hidden) {
+                absences += 1;
                 silence();
                 cutShort();
-            } else if (ui.phase === 'ready' && (spent || (!scene && !making))) repaint(); // a fresh world while they read the card
-            else if (ui.phase === 'flying' && !scene && !making) repaint(country); // the same one, where they left it
+            } else if (ui.phase === 'ready' && (spent || idle())) repaint(); // a fresh world while they read the card
+            else if (idle() && (ui.lost || ui.phase === 'flying')) paintAgain(); // the same one, where they left it
         }
         const interrupted = () => cutShort();
 
@@ -2448,13 +2604,13 @@ export const KiteView = {
             count('kite_share');
             /** The same flight as a video file, made from a tap (flight-film.js). */
             function filmOf({ words, title, onProgress }) {
-                return filmFlight({
+                return makeWay(filmFlight({
                     course: again.course, octave: again.octave, line, country: again.country, voices: known.then(() => voicesOf(again, undefined, engine.ctx)), words, onProgress, cents: centsOf(again),
                     beside: known.then(() => besideIt(again) && { planes: besideIt(again).planes, order: besideIt(again).order, setOut: () => setOutWith(again) }),
                     birds: prefs.sounds ? known.then(() => birdsAgain(engine.ctx, again.course, { line, country: again.country, quiet: quiet(), alone: !besideIt(again), filmed: true })) : null,
                     title, game: t('kite.title'), credit: again.rings.length ? (n) => t('kite.end.stars', { stars: n, rings: again.rings.length }) : null, won: ui.result?.praise?.won ?? 0, quiet: quiet(),
                     label: again.choir ? t('kite.choir.name') : '', mark: again.choir ? aiMark() : null,
-                });
+                }));
             }
         }
         /** A link made or stopped in the Share sheet. One with more than one of their voices is remembered with the newest, so going back stops it. */
@@ -2626,7 +2782,7 @@ export const KiteView = {
             document.addEventListener('keydown', ending.keyed);
             document.addEventListener('keydown', spaced);
             engine.onInterrupt = interrupted;
-            unveil = veilUnder(() => (night.still && night.of === flown && ui.phase === 'done' ? { still: night.still, night: true } : scene && ui.drawn ? (scene.render(), { still: sharpStill(canvas.value), night: false }) : null));
+            unveil = veilUnder(() => (night.still && night.of === flown && ui.phase === 'done' ? { still: night.still, night: true } : scene && ui.drawn && !scene.lost() ? (scene.render(), { still: sharpStill(canvas.value), night: false }) : null));
             const stop = watch(allowed, async (on) => {
                 if (!on) return;
                 queueMicrotask(() => stop());
@@ -2822,7 +2978,7 @@ export const KiteView = {
             song, picker, closePicker, leaveRoute, pickSong, anotherSong, flyLine, lineDone, partName, partSaid,
             play, hereSeen, titleAt, headAt, startAt, facts, sayHow, sayBest, askBest, signInHref, bareUnder, nameLook, startLook, toSay, four: () => fourToFly(picker.songs), begin: START, titleTop: TITLE_TOP, back, inside, backWord, heardOn, planeTo, planeAt, leadSight, changeListening, listenWays: LISTEN_WAYS, chooseListening, pictureLost, pictureBack, reload: () => location.reload(), calm: still(), watchFlight, friendName, flyAlone, pausedWords, pausedPage, ways, otherWay, partsBeside, changePart, startPart, flyFreely, toggleWatch, tapped, holdWatch, goOnWatching, far, flyOver, behindWhat, playBehind, closeWatch, shareFlight, closeShare, linked, keepLayers, startOver, flownAddress: () => (flown?.slot ? `/fly-the-song?flown=${encodeURIComponent(flown.slot.id)}` : '/fly-the-song'), overWays, layerWords, thirdVoice, onSpeaker, savedWhere, guestHere, inviteNow, inviteLater, keepShown, signUpToKeep, moreSongs, recordedWhere, sayRecorded, askToDelete, keepIt, deleteIt, goBack, siteLinkTarget, notes,
             flown: () => flown, template: () => template, choirNow, behindChoice, askChoir, askedChoir, hearChoir, choirMinutes: () => flown.choirAbout.minutes,
-            start: () => start, course: () => course, waiting: () => waits && { now: waits.waiting, cuts: waits.cuts }, measure: () => ({ position: film?.sound.position() ?? null, song: film?.sound.position() ?? flightPosition(), picture: scene?.drawn() ?? null, sky: state?.sky ?? null, beside: beside?.seen().map(({ y }) => y) ?? [] }), sight: () => scene?.inSight() ?? null,
+            start: () => start, course: () => course, waiting: () => waits && { now: waits.waiting, cuts: waits.cuts }, measure: () => ({ position: film?.sound.position() ?? null, since: scene?.since() ?? null, song: film?.sound.position() ?? flightPosition(), picture: scene?.drawn() ?? null, sky: state?.sky ?? null, beside: beside?.seen().map(({ y }) => y) ?? [] }), sight: () => scene?.inSight() ?? null,
         };
     },
     template: `

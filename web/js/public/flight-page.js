@@ -1,8 +1,8 @@
 // A shared flight's page (/h/<id> with a flight; server/resources/views/public/flight.blade.php, docs/fly-replay-plan.md, step 2): the
 // singer's voice in the page's own <audio>, and their plane flown to it as they flew it. The rules and the scene are the game's, loaded
 // once the page is idle (on Play with Save-Data). Play pressed before they're there is answered at once, and the voice begins with the picture
-// (flight-waits.js is what's seen until then). Without them (no WebGL, a picture the phone took away) it's the voice, the words and the painting, and so
-// on a slow line, where the picture joins the song when it comes; without this script, the browser's own player.
+// (flight-waits.js is what's seen until then). Without them (no WebGL) it's the voice, the words and the painting, and so on a slow line, or while the phone
+// has taken the picture away for its memory: the picture joins the song when it comes; without this script, the browser's own player.
 // The land's birds sing beside the voice, in a long rest and at the sunrise: from here, since the file is also sung with.
 // Every word comes from the page.
 
@@ -65,7 +65,10 @@ function setUp(root) {
     let making = null; // what stops the picture being made, while it is
     let picture = null; // resolves once it's there and seen, or can't be
     let opened = 0; // the newest wait for it is the one that begins the song
-    let lost = false; // the phone took the picture away: the painting stays
+    let lost = false; // the phone took the picture away, or never had one: the painting is there instead
+    let losses = 0;
+    let tier; // how much it draws, less each time it was taken away
+    let lit = false; // its fireworks have been seen
     let phase = 'ready'; // then 'opening', 'playing', 'paused' or 'done'
     let raf = 0;
     let last = 0;
@@ -123,6 +126,8 @@ function setUp(root) {
         beside = sungWith?.setOut(undefined, 1) ?? null;
         clock.forget();
         endedAt = null;
+        lit = false;
+        losses = 0;
     };
     const position = () => clock.at(performance.now() / 1000, audio.currentTime) - data.beatZeroSeconds;
     const flyTo = (seconds) => {
@@ -149,7 +154,7 @@ function setUp(root) {
     /** The country it was flown over, made a slice at a time behind the painting. A song already playing is joined. Never rejects. */
     async function paint() {
         const stop = (making = new AbortController());
-        if (scene) lifted(canvas, () => scene.render());
+        if (scene && !scene.lost()) lifted(canvas, () => scene.render());
         scene?.dispose();
         scene = null;
         canvas.style.transition = 'none'; // the copy fades, and leaves the paper
@@ -164,7 +169,7 @@ function setUp(root) {
             waits.here();
             stop.signal.throwIfAborted();
             const phone = Math.min(innerWidth, innerHeight) < 700;
-            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, sunrise: true, flight: data.land, friends: planesFor(all.length - 1), room };
+            const options = { phone, touch: phone || matchMedia('(pointer: coarse)').matches, still, tier, sunrise: true, flight: data.land, friends: planesFor(all.length - 1), room };
             const made = await brushes.watercolorSceneSoon(canvas, course, options, { signal: stop.signal, told: (k) => making === stop && waits.making(k) });
             if (stop.signal.aborted || lost) return made.dispose();
             scene = made;
@@ -176,7 +181,10 @@ function setUp(root) {
                 // The voice had flown it alone: straight to its fireworks.
                 scene.join(state);
                 scene.finish(state);
-                endedAt = performance.now();
+                if (lit) await catchUp(made, stop.signal); // lost under them: they aren't flown twice
+                else endedAt = performance.now();
+                if (stop.signal.aborted) return;
+                lit = true;
                 draw();
             } else scene.rest(0, {});
             scene.render();
@@ -197,6 +205,19 @@ function setUp(root) {
             console.warn('The plane could not be drawn', error); // heard all the same, over the painting
         } finally {
             if (making === stop) making = null;
+        }
+    }
+
+    /** Its end as far on as it would be by now. */
+    async function catchUp(made, signal) {
+        const lasts = END_SECONDS + (made.waits ?? 0);
+        let turn = performance.now();
+        for (let at = 0, dt; (dt = Math.min(0.1, Math.min(lasts, (performance.now() - endedAt) / 1000) - at)) > 0.001; at += dt) {
+            made.update(state, course.beats + 1, dt, beside?.seen());
+            if (document.hidden || performance.now() - turn < 10) continue;
+            await wait(0);
+            if (signal.aborted) return;
+            turn = performance.now();
         }
     }
 
@@ -252,6 +273,7 @@ function setUp(root) {
         phase = 'done';
         root.dataset.flight = phase;
         endedAt = time;
+        lit = !!scene;
         flown.until(Infinity);
         beside?.until(Infinity);
         asKept(state, data);
@@ -285,7 +307,7 @@ function setUp(root) {
         number.append(Object.assign(document.createElement('span'), { textContent: caught }));
         number.firstChild.dataset.tally = '';
         line.replaceChildren(round.before, number, round.after);
-        const since = () => scene?.since() ?? null;
+        const since = () => (making ? null : scene?.since()) ?? (lit ? (performance.now() - endedAt) / 1000 : null); // by the page's own clock while the picture is away
         end.inert = true;
         end.setAttribute('aria-hidden', 'true');
         show(end, true);
@@ -423,12 +445,23 @@ function setUp(root) {
     canvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
         lost = true;
+        losses += 1;
+        stirs = false;
         making?.abort();
+        tier = Math.min(2, (scene?.drawn().tier ?? tier ?? 0) + 1);
         scene?.dispose();
         scene = null;
         waits.end(false);
+        if (painting) Object.assign(painting.style, { transition: 'none', opacity: 1 }); // at once
+        canvas.style.transition = 'none'; // it's empty, or black: never seen going
         canvas.style.opacity = 0;
     });
+    // Given back: painted again, for where the song is by now. A phone that keeps it leaves the painting there.
+    canvas.addEventListener('webglcontextrestored', () => setTimeout(() => { // after three.js has heard it too
+        if (losses > 4) return; // it hasn't the room: the painting stays
+        lost = false;
+        if (!scene && (!making || making.signal.aborted)) picture = paint();
+    }, 0));
     new ResizeObserver(() => {
         scene?.resize();
         if (phase === 'paused') { // no frame is coming to put the words and the plane at their new places
@@ -436,7 +469,7 @@ function setUp(root) {
             say(beat);
             scene?.update(state, Math.min(beat, course.beats + 1), 0, beside?.seen());
         }
-        if (phase !== 'playing') scene?.render();
+        scene?.render(); // at once, while it plays too: a canvas made another size is black until it's drawn on
     }).observe(canvas);
 
     if (!navigator.connection?.saveData) (window.requestIdleCallback ?? ((run) => setTimeout(run, 400)))(() => making || scene || lost || phase !== 'ready' || (picture = paint()), { timeout: 3000 }); // for the picture, never audio

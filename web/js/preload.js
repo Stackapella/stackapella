@@ -167,6 +167,7 @@
         '/js/stores/session.js',
         '/js/stores/sharing.js',
         '/js/flight-veil.js',
+        '/js/flight-stand-in.js',
         '/js/song-versions.js',
         '/js/flight-camera.js',
         '/js/flight-frame.js',

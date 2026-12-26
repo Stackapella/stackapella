@@ -190,7 +190,7 @@ function easelFor(canvas, lite) {
     return easel;
 }
 
-/** The canvas done with for good (the game left): its context is given back at once, as a phone allows a page only a few. */
+/** The canvas done with for good (the game left): its context is given back at once, as a phone allows a page only a few, and again should the phone hand it one it had taken. */
 export function putAway(canvas) {
     const easel = easels.get(canvas);
     if (!easel) return;
@@ -199,6 +199,7 @@ export function putAway(canvas) {
     easel.brushes.forEach((material) => material.dispose());
     easel.renderer.dispose();
     easel.renderer.forceContextLoss();
+    canvas.addEventListener('webglcontextrestored', () => canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(), { once: true });
 }
 
 /**
@@ -1728,6 +1729,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         },
         warm,
         join,
+        /** Whether the phone has taken it away: known here before the page is told, and nothing that's on the canvas is worth keeping then. */
+        lost,
         painted: () => paper,
         /** What this flight's land takes you through, and when (flight-world/passes.js). */
         passes: world.passes,

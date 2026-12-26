@@ -144,12 +144,14 @@ async function tryOne() {
     }
 }
 
+let lastOver = Promise.resolve(); // once the last one's picture and sound are let go: two pictures at once are more than some phones have room for
+
 /**
  * Makes one, from a tap. `course`, `octave`, `line` and `country` are the flight's, `voices` what's heard (flight-replay.js; or a promise
  * of it), `title` the
  * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up; null for one with none), `won` its stars, `beside` the planes flown with it (flight-beside.js; `{ planes, setOut }`, or a promise of them), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
  * while it's made, from when `seen` resolves: its first picture is on it (before that it's black); `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
- * one that has stopped. `onProgress` hears 0 to 1. With the page hidden it waits.
+ * one that has stopped. `over`: all it held is let go, however it ended. `onProgress` hears 0 to 1. With the page hidden it waits.
  */
 export function filmFlight({ course, octave, line, country, voices, title, game, credit, won = 0, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside: flownWith = null, onProgress = () => {} }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
@@ -168,13 +170,17 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         if (!document.hidden && performance.now() - given > patience * 1000) stop.abort(new Error('The recorder gave nothing'));
     }, 500);
     lets.push(() => clearInterval(watch));
+    const before = lastOver;
+    /** What's waited for from outside: a video stopped meanwhile lets all of its own go at once. */
+    const come = (promise) => Promise.race([promise, stopped]);
 
     async function make() {
         const type = filmType();
         const woken = ctx.resume();
         lets.push(() => ctx.close());
-        const [brushes] = await Promise.all([import('./kite-watercolor.js'), import('./flight-world/index.js'), import('three'), document.fonts?.load(`700 38px ${UI}`), flightFacesSoon()]);
-        const beside = await flownWith;
+        const [brushes] = await come(Promise.all([import('./kite-watercolor.js'), import('./flight-world/index.js'), import('three'), document.fonts?.load(`700 38px ${UI}`), flightFacesSoon()]));
+        const beside = await come(flownWith);
+        await come(before);
         // On the page, out of sight, so it has a size: the file's own on a computer, two thirds of it on a phone.
         const touch = matchMedia('(pointer: coarse)').matches;
         const ratio = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);
@@ -193,10 +199,10 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         given = performance.now(); // the country is painted once more for the song
         const scene = await paint();
         lets.push(() => scene.dispose());
-        const heard = await voices;
-        const flock = await birds;
-        const tuned = await cents;
-        await woken;
+        const heard = await come(voices);
+        const flock = await come(birds);
+        const tuned = await come(cents);
+        await come(woken);
         stop.signal.throwIfAborted();
 
         const out = ctx.createMediaStreamDestination();
@@ -321,7 +327,9 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
             }
         }
     });
-    return { canvas, seen, done: Promise.race([made, stopped]), stop: () => stop.abort() };
+    const over = made.then(() => {}, () => {}); // `done` says what came of it
+    lastOver = over;
+    return { canvas, seen, done: Promise.race([made, stopped]), over, stop: () => stop.abort() };
 }
 
 /**
