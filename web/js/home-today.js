@@ -5,10 +5,11 @@
 // Never a count of missed days, never a lost streak. Pure, unit-tested in tests/home-today.test.js;
 // what it reads is this device's own (nothing sent but the anonymous counts).
 
+export { slowed } from './lesson-sums.js';
+
 export const AWAY_DAYS = 4; // days away that make a gap
 export const STUCK_DAYS = 3; // days on the same next lesson
 export const STUCK_PRACTICE = 2; // days sung in that time (so it's a struggle, not a break)
-export const SLOWER = 0.85; // the slower try: a lesson's tempo, as Sing's slower speed
 
 const DAY = 86400000;
 const gap = (from, to) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY));
@@ -116,8 +117,3 @@ export function nextPhrase({ phrase = null, ends = [], upTo = 0 } = {}) {
 
 /** The workout's band shows (arm b) only when the day's one pick is the workout. */
 export const workoutPicked = (pick) => pick === 'gap' || pick === 'workout';
-
-/** A lesson's exercise at the slower tempo (the stuck case's slower try), else as written. */
-export function slowed(exercise, slower) {
-    return slower && exercise ? { ...exercise, tempo: Math.round((exercise.tempo ?? 72) * SLOWER) } : exercise;
-}

@@ -32,8 +32,8 @@ export const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '12/8'];
 // Beats per bar lives in js/theory.js (no imports), so arrange.js reaches it without Vue.
 export { beatsPerBar } from './theory.js';
 
-// A key moved by semitones lives in js/staff-layout.js (no Vue), so the sheet music writers reach it from a public page.
-export { transposeKey } from './staff-layout.js';
+// A key moved by semitones lives in js/song-key.js (no Vue), so the sheet music writers reach it from a public page.
+export { transposeKey } from './song-key.js';
 
 export function formatTime(seconds) {
     const s = Math.max(0, Math.floor(seconds));

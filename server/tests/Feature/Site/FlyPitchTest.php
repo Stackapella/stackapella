@@ -126,7 +126,7 @@ final class FlyPitchTest extends TestCase
     }
 
     /** The card's script and what it imports, asked for early in the head. */
-    private const EARLY = '#<link rel="modulepreload" href="/js/(public/fly-pitch|public/count|automated)\.js">#';
+    private const EARLY = '#<link rel="modulepreload" href="/js/(public/fly-pitch-soon|public/count|automated)\.js">#';
 
     /** Without the tools' Play group and the game's own links and a part's painting for its end (PartPageFlyTest), which have their tests, the card's script asked for early (PreloadModules), and what differs a request (a drawing's own ids). */
     private static function plain(string $html): string

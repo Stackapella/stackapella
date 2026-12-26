@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from kite_paper import no_seams  # noqa: E402
 from share_looks import paper_sheet  # noqa: E402
 
 SHEET = "document.querySelector('[data-plus-moment]')"
@@ -75,6 +76,7 @@ def journey(f):
     f.wait("document.querySelector('[data-share-card-who]').innerText.includes('Captain Kite')", what="the nickname on the card")
     f.no_sideways("the share sheet")
     paper_sheet(f, "the share window")
+    no_seams(f, "the share window", "body > .fixed > [role=dialog]")
     f.shot("sheet")
     # A server older than the app doesn't know the stars its end card gave: shared all the same, without them.
     f.run("const { api } = await import('/js/api.js'); const real = api.harmonies.create; globalThis.refusedShares = []; api.harmonies.create = (body) => 'won' in body.flight ? (refusedShares.push(body.flight.won), Promise.reject(Object.assign(new Error('Unprocessable'), { status: 422, code: 'validation_failed', errors: { flight: ['Unknown field.'] } }))) : real(body);")

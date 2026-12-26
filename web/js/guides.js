@@ -4,7 +4,7 @@
 // they're there.
 
 import { renderBacking, renderPart } from './synth.js';
-import { sungEnd } from './scoring.js';
+import { sungEnd } from './sung-end.js';
 // The instruments load only for an instrument part: they reach the app's stores (and Vue), which the
 // public pages (the landing's mixer renders guides here) don't have.
 

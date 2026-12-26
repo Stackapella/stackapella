@@ -270,6 +270,8 @@ def run(name, journey, sizes=("phone", "desktop")):
             except Exception as error:  # report every size, then fail
                 failed = True
                 try:
+                    # Where the page was: a screen that stayed up looks the same whether its address moved on or not (kite_guest, 2026-12-25).
+                    print(f"     the page: {flow.js('location.pathname + location.search')}", flush=True)
                     flow.shot("failed")
                     flow.chrome.close()
                 except Exception:

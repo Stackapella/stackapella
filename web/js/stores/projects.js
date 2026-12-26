@@ -154,14 +154,20 @@ function keepSync(fields, plain, had) {
 // Deleted here this visit, 'going' and then 'gone': a save still on its way for one (Sing closing it as it goes) never brings it
 // back. Put back since (an Undo, Recently deleted, a backup), it's saved as any song is.
 const gone = new Map();
+const goneParts = new Set(); // the same, for the parts deleted one by one
 
-export async function saveProject(project) {
+/** Saves a project's settings. `there`: only one still on the device; deleted in another tab, it isn't made again. */
+export async function saveProject(project, { there = false } = {}) {
     const plain = { ...plainCopy(project), updatedAt: Date.now() };
-    const had = await db.get('projects', plain.id);
-    if (gone.get(plain.id) === 'going' || (gone.has(plain.id) && !had)) return plain;
+    const saved = await db.together(['projects'], async (at) => {
+        const had = await at.get('projects', plain.id);
+        if (gone.get(plain.id) === 'going' || (!had && (there || gone.has(plain.id)))) return false;
+        keepSync(PROJECT_SYNC, plain, had);
+        await at.put('projects', plain);
+        return true;
+    });
+    if (!saved) return plain;
     gone.delete(plain.id);
-    keepSync(PROJECT_SYNC, plain, had);
-    await db.put('projects', plain);
     await changed('project', plain);
     const index = projects.list.findIndex((p) => p.id === plain.id);
     const indexAll = projects.all.findIndex((p) => p.id === plain.id);
@@ -180,19 +186,23 @@ export async function saveProject(project) {
 export async function deleteProject(id) {
     gone.set(id, 'going');
     let project;
-    let parts = [];
+    let parts;
     const audio = new Map();
     try {
-        project = await db.get('projects', id);
-        parts = await db.allBy('parts', 'projectId', id);
-        for (const part of parts) {
-            for (const key of [part.id, ...(part.keptTakes ?? []).map((k) => keptKey(k.takeId))]) {
-                audio.set(key, await db.get('audio', key));
-                await db.remove('audio', key);
+        await atMost(Promise.allSettled(turns.values())); // a take on its way in goes with the song, and comes back with it
+        // Read and taken away as one: what another tab saves is in what Undo puts back, or finds the song gone.
+        ({ project, parts } = await db.together(TAKES, async (at) => {
+            const all = { project: await at.get('projects', id), parts: await at.allBy('parts', 'projectId', id) };
+            for (const part of all.parts) {
+                for (const key of [part.id, ...(part.keptTakes ?? []).map((k) => keptKey(k.takeId))]) {
+                    audio.set(key, await at.get('audio', key));
+                    await at.remove('audio', key);
+                }
+                await at.remove('parts', part.id);
             }
-            await db.remove('parts', part.id);
-        }
-        await db.remove('projects', id);
+            await at.remove('projects', id);
+            return all;
+        }));
     } catch (error) {
         gone.delete(id); // still here: it saves as before
         throw error;
@@ -204,9 +214,10 @@ export async function deleteProject(id) {
     return async () => {
         gone.delete(id);
         if (!project) return;
-        await db.put('projects', project);
-        for (const part of parts) await db.put('parts', part);
-        for (const [key, stored] of audio) if (stored) await db.put('audio', stored, key);
+        await db.together(TAKES, async (at) => {
+            await at.put('projects', project);
+            for (const part of parts) await putBack(at, part, audio);
+        });
         await undoDeleted(project);
         await loadProjects();
     };
@@ -365,35 +376,96 @@ export async function openProject(id) {
     return { project, parts, samples };
 }
 
-/** Saves a part's settings, and its audio when `samples` is given. */
-export async function savePart(part, samples = null) {
-    // Recording over a take keeps it (Hillel: "keep all takes so users can swap to try"): its audio
-    // under its own key, its details in the part's keptTakes, newest first.
-    const before = samples ? await db.get('parts', part.id) : null;
-    let replaced = null;
-    if (before?.frames > 0) {
-        const old = await db.getAudio(part.id);
-        if (old) {
-            replaced = keptFrom(before);
-            await db.putAudio(keptKey(replaced.takeId), old);
-        }
-    }
-    if (samples) {
-        await db.putAudio(part.id, samples);
-        // Asked on the first recording, not before: Firefox asks the person (operations-plan.md).
-        persisting ??= db.persist();
-    }
+const TAKES = ['projects', 'parts', 'audio']; // where a part's takes are: written, taken away and put back as one
+
+// What's done to a part's takes goes one after another. A Solo tap saved while its new take is would put the one before back over it, and one still
+// waiting as the part is deleted would bring it back without its sound.
+const turns = new Map(); // part id -> its newest turn, not over yet
+const TURN_MS = 5000; // the longest any waits for those before it: one that hangs never holds the next save, or a delete
+
+/** `work` over, however it ended, or TURN_MS gone by. */
+const atMost = (work) => work && Promise.race([Promise.allSettled([work]), new Promise((resolve) => setTimeout(resolve, TURN_MS))]);
+
+function inTurn(partId, task) {
+    const mine = Promise.resolve(atMost(turns.get(partId))).then(task); // whoever asked for the last one was told if it failed
+    const over = () => turns.get(partId) === mine && turns.delete(partId);
+    turns.set(partId, mine);
+    mine.then(over, over);
+    return mine;
+}
+
+/**
+ * Saves a part's settings, and its audio when `samples` is given: all of it, or nothing. `there`: only a part that's still on the device, in a song that is;
+ * `made`: a new one, in a song that is. One deleted here isn't made again. `takeId`: the new take's, when the screen has it already. Resolves to the part as
+ * saved, or null when it wasn't.
+ */
+export function savePart(part, samples = null, how = {}) {
+    return inTurn(part.id, () => writePart(part, samples, how).catch((error) => {
+        // Broken off by the browser (iOS does as the phone locks): singing is written once more, from the start. With no room left it would only fail again.
+        if (!samples || error?.name === 'QuotaExceededError') throw error;
+        console.warn('A take was not written; once more', error);
+        return writePart(part, samples, how);
+    }));
+}
+
+/** What a part's row says of its take. */
+const TAKE_FIELDS = ['takeId', 'frames', 'sampleRate', 'framesPerPeak', 'peaks', 'offsetSeconds', 'nudgeSeconds', 'trimStartFrames', 'trimEndFrames', 'recordedAt', 'recordedWith', 'score', 'scoring', 'flight'];
+/** Whether two copies of a part are of the same take, or both of none. The sync can give a take another id (one that failed there): when it was sung says it too. */
+const sameTake = (a, b) => (a.frames || 0) === (b.frames || 0) && (!a.frames || a.takeId === b.takeId || (a.recordedAt ?? null) === (b.recordedAt ?? null));
+
+async function writePart(part, samples, { there = false, made = false, clear = false, takeId = null } = {}) {
+    const sound = samples ? db.toInt16(samples) : null;
     const plain = plainCopy(part); // deep: a nested object set from a screen (a score) can be a proxy
-    const had = await db.get('parts', plain.id);
-    // A part made in a friend's project is the singer's own (the owner's are the project's).
-    if (!had && !plain.createdBy && account.me && (await db.get('projects', plain.projectId))?.shared) plain.createdBy = { id: account.me.id, name: account.me.name };
-    keepSync(PART_SYNC, plain, had);
-    // A new recording is a new take (the account's takes are immutable); otherwise it's the same one.
-    plain.takeId = samples ? crypto.randomUUID() : plain.frames > 0 ? had?.takeId ?? plain.takeId ?? null : null;
-    // The kept takes are the device's record: a screen's copy of the part never replaces them.
-    plain.keptTakes = replaced ? [replaced, ...(had?.keptTakes ?? [])] : had?.keptTakes ?? plain.keptTakes ?? [];
-    await db.put('parts', plain);
-    await changed('part', plain);
+    const saved = await db.together(TAKES, async (at) => {
+        const had = await at.get('parts', plain.id);
+        const project = await at.get('projects', plain.projectId);
+        if (((there || made) && !project) || (!had && (there || goneParts.has(plain.id))) || (!project && gone.has(plain.projectId))) return false;
+        // Recording over a take keeps it (Hillel: "keep all takes so users can swap to try"): its audio
+        // under its own key, its details in the part's keptTakes, newest first.
+        const old = sound && had?.frames > 0 && !(takeId && had.takeId === takeId) ? await at.get('audio', plain.id) : null;
+        const replaced = old ? keptFrom(had) : null;
+        if (replaced) await at.put('audio', old, keptKey(replaced.takeId));
+        if (sound) await at.put('audio', sound, plain.id);
+        if (clear) await at.remove('audio', plain.id);
+        // A part made in a friend's project is the singer's own (the owner's are the project's).
+        if (!had && !plain.createdBy && account.me && project?.shared) plain.createdBy = { id: account.me.id, name: account.me.name };
+        keepSync(PART_SYNC, plain, had);
+        // Settings saved from a copy that has another take than the device (one still being saved, or that couldn't be; one sung in another tab): the row
+        // goes on saying what its sound is.
+        if (!sound && !clear && had && !sameTake(had, plain)) for (const field of TAKE_FIELDS) if (field in had || field in plain) plain[field] = had[field] ?? null;
+        // A new recording is a new take (the account's takes are immutable); otherwise it's the same one.
+        plain.takeId = sound ? takeId ?? crypto.randomUUID() : plain.frames > 0 ? had?.takeId ?? plain.takeId ?? null : null;
+        // The kept takes are the device's record: a screen's copy of the part never replaces them.
+        plain.keptTakes = replaced ? [replaced, ...(had.keptTakes ?? [])] : had?.keptTakes ?? plain.keptTakes ?? [];
+        await at.put('parts', plain);
+        return true;
+    });
+    if (!saved) return null;
+    // Asked on the first recording, not before: Firefox asks the person (operations-plan.md).
+    if (sound) persisting ??= db.persist();
+    await partChanged(plain);
+    return plain;
+}
+
+/** A part saved goes to the account too. It's on the device by now: failing to note that never says it wasn't saved, or it would be put back as it was. */
+const partChanged = (part) => changed('part', part).catch((error) => console.error('A part saved is not noted for the account yet', error));
+
+/**
+ * Saves a take whose song may be closed, and deleted meanwhile: here, by the sync, or with the last account's as another signs in. Resolves to the part as
+ * saved, or null when it or its song is gone. It never deletes a sound: with the part or song gone nothing's written, and gone just after, its delete had
+ * all of it. `made`: a part of its own, new with this take.
+ */
+export async function saveLateTake(part, samples, { made = false, takeId = null } = {}) {
+    const saved = await savePart(part, samples, { made, there: !made, takeId });
+    if (!saved) return null;
+    try {
+        const song = await db.get('projects', part.projectId);
+        if (song) await saveProject(song, { there: true });
+        return (await db.get('parts', part.id)) ?? null;
+    } catch (error) {
+        console.error('A take is saved, its song not marked as changed', error);
+        return saved;
+    }
 }
 
 /** Where a kept take's audio is (the audio store, beside the parts' current takes). */
@@ -419,67 +491,124 @@ function keptFrom(part) {
  * start again (a trim made for one take rarely fits another). A take the account already has stays
  * its own (the sync switches the part to it); one it lacks goes up as a new take.
  */
-export async function useKeptTake(partId, takeId) {
-    const had = await db.get('parts', partId);
-    const entry = had?.keptTakes?.find((k) => k.takeId === takeId);
-    const samples = entry ? await db.getAudio(keptKey(takeId)) : null;
-    if (!samples) return null;
-    const current = had.frames > 0 ? await db.getAudio(partId) : null;
-    const rest = had.keptTakes.filter((k) => k.takeId !== takeId);
-    const keptTakes = current ? [keptFrom(had), ...rest] : rest;
-    if (current) await db.putAudio(keptKey(keptTakes[0].takeId), current);
-    await db.putAudio(partId, samples);
-    await db.remove('audio', keptKey(takeId));
-    const plain = {
-        ...had,
-        frames: entry.frames,
-        sampleRate: entry.sampleRate,
-        framesPerPeak: entry.framesPerPeak ?? had.framesPerPeak,
-        peaks: entry.peaks,
-        offsetSeconds: entry.offsetSeconds,
-        recordedAt: entry.recordedAt,
-        score: entry.score,
-        nudgeSeconds: 0,
-        trimStartFrames: 0,
-        trimEndFrames: 0,
-        takeId,
-        syncedTakeId: entry.synced ? takeId : had.syncedTakeId ?? null,
-        keptTakes,
-    };
-    await db.put('parts', plain);
-    await changed('part', plain);
-    return { part: plain, samples };
+export function useKeptTake(partId, takeId) {
+    return inTurn(partId, async () => {
+        const used = await db.together(TAKES, async (at) => {
+            const had = await at.get('parts', partId);
+            const entry = had?.keptTakes?.find((k) => k.takeId === takeId);
+            const sound = entry ? await at.get('audio', keptKey(takeId)) : null;
+            if (!sound) return null;
+            const current = had.frames > 0 ? await at.get('audio', partId) : null;
+            const rest = had.keptTakes.filter((k) => k.takeId !== takeId);
+            const keptTakes = current ? [keptFrom(had), ...rest] : rest;
+            if (current) await at.put('audio', current, keptKey(keptTakes[0].takeId));
+            await at.put('audio', sound, partId);
+            await at.remove('audio', keptKey(takeId));
+            const plain = {
+                ...had,
+                frames: entry.frames,
+                sampleRate: entry.sampleRate,
+                framesPerPeak: entry.framesPerPeak ?? had.framesPerPeak,
+                peaks: entry.peaks,
+                offsetSeconds: entry.offsetSeconds,
+                recordedAt: entry.recordedAt,
+                score: entry.score,
+                nudgeSeconds: 0,
+                trimStartFrames: 0,
+                trimEndFrames: 0,
+                takeId,
+                syncedTakeId: entry.synced ? takeId : had.syncedTakeId ?? null,
+                keptTakes,
+            };
+            await at.put('parts', plain);
+            return { part: plain, samples: heard(sound) };
+        });
+        if (used) await partChanged(used.part);
+        return used;
+    });
 }
 
+/** A stored take as it's played. */
+const heard = (sound) => (sound instanceof Int16Array ? db.toFloat32(sound) : sound ?? null);
+
 /** A part's current take kept among its earlier ones, as one recorded over is: for a part about to be cleared (clearTake). */
-export async function shelveTake(partId) {
-    const had = await db.get('parts', partId);
-    const samples = had?.frames > 0 ? await db.getAudio(partId) : null;
-    if (!samples) return;
-    const entry = keptFrom(had);
-    await db.putAudio(keptKey(entry.takeId), samples);
-    await db.put('parts', { ...had, keptTakes: [entry, ...(had.keptTakes ?? [])] });
+export function shelveTake(partId) {
+    return inTurn(partId, () => db.together(TAKES, async (at) => {
+        const had = await at.get('parts', partId);
+        const sound = had?.frames > 0 ? await at.get('audio', partId) : null;
+        if (!sound) return;
+        const entry = keptFrom(had);
+        await at.put('audio', sound, keptKey(entry.takeId));
+        await at.put('parts', { ...had, keptTakes: [entry, ...(had.keptTakes ?? [])] });
+    }));
 }
 
 /** A kept take gone from the device (never the current one). Returns what it was, or null. */
-export async function deleteKeptTake(partId, takeId) {
-    const had = await db.get('parts', partId);
-    const entry = had?.keptTakes?.find((k) => k.takeId === takeId);
-    if (!entry) return null;
-    await db.remove('audio', keptKey(takeId));
-    await db.put('parts', { ...had, keptTakes: had.keptTakes.filter((k) => k.takeId !== takeId) });
-    return entry;
+export function deleteKeptTake(partId, takeId) {
+    return inTurn(partId, () => db.together(TAKES, async (at) => {
+        const had = await at.get('parts', partId);
+        const entry = had?.keptTakes?.find((k) => k.takeId === takeId);
+        if (!entry) return null;
+        await at.remove('audio', keptKey(takeId));
+        await at.put('parts', { ...had, keptTakes: had.keptTakes.filter((k) => k.takeId !== takeId) });
+        return entry;
+    }));
 }
 
 /** Removes a part's recording but keeps the part (a template slot goes back to its guide). */
-export async function clearTake(part) {
-    await db.remove('audio', part.id);
-    await savePart({ ...toRaw(part), frames: 0, peaks: null });
+export function clearTake(part) {
+    return inTurn(part.id, () => writePart({ ...toRaw(part), frames: 0, peaks: null }, null, { there: true, clear: true }));
 }
 
+/**
+ * Deletes a part and its take, once what was being saved of it is in. The earlier takes' sounds stay where they are. Returns an undo that puts back what
+ * was on the device: it resolves to `{ part, samples }`, or null when there was nothing, or its song is gone.
+ */
 export async function deletePart(id) {
-    const part = await db.get('parts', id);
-    await db.remove('audio', id);
-    await db.remove('parts', id);
-    if (part) await deleted('part', part);
+    const { part, sound } = await inTurn(id, async () => {
+        let was = null;
+        goneParts.add(id);
+        try {
+            was = await db.together(TAKES, async (at) => {
+                const all = { part: await at.get('parts', id), sound: await at.get('audio', id) };
+                await at.remove('audio', id);
+                await at.remove('parts', id);
+                return all;
+            });
+            if (was.part) await deleted('part', was.part);
+            return was;
+        } catch (error) {
+            goneParts.delete(id); // still here, or here again: it saves as before
+            if (was?.part) await db.together(TAKES, (at) => putBack(at, was.part, new Map([[id, was.sound]])));
+            throw error;
+        }
+    });
+    return () => inTurn(id, async () => {
+        goneParts.delete(id);
+        const back = part && (await db.together(TAKES, async (at) => ((await at.get('projects', part.projectId)) ? putBack(at, part, new Map([[id, sound]])) : null)));
+        if (!back) return null;
+        await partChanged(back);
+        return { part: back, samples: heard(await db.get('audio', id)) };
+    });
+}
+
+/**
+ * An Undo's: `part` as it was, with its sounds (`audio`, by key). Recorded again since, in a tab that didn't know it was deleted, it keeps that take, and
+ * what it had before is among its earlier ones.
+ */
+async function putBack(at, part, audio) {
+    const now = await at.get('parts', part.id);
+    const sound = audio.get(part.id);
+    for (const [key, stored] of audio) if (stored && key !== part.id && part.keptTakes?.some((k) => keptKey(k.takeId) === key)) await at.put('audio', stored, key);
+    if (!(now?.frames > 0) || now.takeId === part.takeId) {
+        if (sound) await at.put('audio', sound, part.id);
+        await at.put('parts', part);
+        return part;
+    }
+    const was = sound && part.frames > 0 ? keptFrom(part) : null;
+    if (was) await at.put('audio', sound, keptKey(was.takeId));
+    const before = [...(was ? [was] : []), ...(part.keptTakes ?? [])].filter((k) => !now.keptTakes?.some((n) => n.takeId === k.takeId));
+    const both = { ...now, keptTakes: [...(now.keptTakes ?? []), ...before] };
+    await at.put('parts', both);
+    return both;
 }

@@ -147,11 +147,11 @@ async function tryOne() {
 /**
  * Makes one, from a tap. `course`, `octave`, `line` and `country` are the flight's, `voices` what's heard (flight-replay.js; or a promise
  * of it), `title` the
- * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up; null for one with none), `won` its stars, `beside` the planes flown with it (flight-beside.js; `{ planes, setOut }`), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
+ * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up; null for one with none), `won` its stars, `beside` the planes flown with it (flight-beside.js; `{ planes, setOut }`, or a promise of them), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
  * while it's made, from when `seen` resolves: its first picture is on it (before that it's black); `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
  * one that has stopped. `onProgress` hears 0 to 1. With the page hidden it waits.
  */
-export function filmFlight({ course, octave, line, country, voices, title, game, credit, won = 0, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside = null, onProgress = () => {} }) {
+export function filmFlight({ course, octave, line, country, voices, title, game, credit, won = 0, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside: flownWith = null, onProgress = () => {} }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
     const g = canvas.getContext('2d', { alpha: false });
     const stop = new AbortController();
@@ -174,6 +174,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         const woken = ctx.resume();
         lets.push(() => ctx.close());
         const [brushes] = await Promise.all([import('./kite-watercolor.js'), import('./flight-world/index.js'), import('three'), document.fonts?.load(`700 38px ${UI}`), flightFacesSoon()]);
+        const beside = await flownWith;
         // On the page, out of sight, so it has a size: the file's own on a computer, two thirds of it on a phone.
         const touch = matchMedia('(pointer: coarse)').matches;
         const ratio = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);

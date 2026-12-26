@@ -22,6 +22,9 @@ export function onCloudChange(listener) {
     return () => listeners.delete(listener);
 }
 
+/** What the sync brought down, told to whoever listens. */
+export const cloudChanged = (changes) => listeners.forEach((listener) => listener(changes));
+
 const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** A take's FLAC from the account, decoded at its own rate (so frame counts stay exact). */
@@ -51,7 +54,7 @@ const syncer = () => (made ??= import('../sync.js').then(({ createSync }) => cre
     upload: (url, init) => fetch(url, init),
     loadTake,
     onState: (state) => Object.assign(cloud, state),
-    onChange: (changes) => listeners.forEach((listener) => listener(changes)),
+    onChange: cloudChanged,
 })));
 /** A sync run: nothing to load or do signed out (sync.js's run returns at once then). */
 const run = () => (signedIn() ? syncer().then((sync) => sync.run()) : Promise.resolve());

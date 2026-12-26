@@ -176,9 +176,16 @@ export function createSync(deps) {
 
     /** A record changed on the device: it goes to the account (with a fresh changeId). */
     async function enqueue(kind, targetId, extra = {}) {
-        // Saved again before its delete went (an Undo): the delete never goes.
-        if (kind === 'part' || kind === 'project') await db.remove('outbox', `${kind === 'part' ? 'deletePart' : 'deleteProject'}:${targetId}`);
-        await db.put('outbox', { key: `${kind}:${targetId}`, kind, targetId, changeId: deps.uuid(), at: Date.now(), ...extra });
+        const entry = { key: `${kind}:${targetId}`, kind, targetId, changeId: deps.uuid(), at: Date.now(), ...extra };
+        const store = { part: 'parts', project: 'projects' }[kind];
+        if (!store) return void (await db.put('outbox', entry));
+        await db.together(['outbox', store], async (at) => {
+            // Deleted since it was saved, here or in another tab: there's nothing to send, and its delete still goes.
+            if (!(await at.get(store, targetId))) return;
+            // Saved again before its delete went (an Undo): the delete never goes.
+            await at.remove('outbox', `${kind === 'part' ? 'deletePart' : 'deleteProject'}:${targetId}`);
+            await at.put('outbox', entry);
+        });
     }
 
     /** A project or part was deleted on the device: its saves go, and the account is told if it knows it. */

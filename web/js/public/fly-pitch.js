@@ -452,7 +452,8 @@ export function flight(card, { turns = TURNS, moves = wantsMotion() } = {}) {
     return { rest: () => { rest(); time = END; paint(); }, get time() { return time; }, get moving() { return raf !== 0; } };
 }
 
-export function flyPitch(card) {
+/** `used`: the page's tool has been used already (fly-pitch-soon.js), so it rests from the start. */
+export function flyPitch(card, { used = false } = {}) {
     const family = card.dataset.flyPitch;
     const seen = new IntersectionObserver((entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -463,10 +464,8 @@ export function flyPitch(card) {
     card.querySelector('[data-fly-pitch-go]').addEventListener('click', () => countAnon(`fly_pitch_tap:${family}`));
 
     const flown = flight(card);
+    if (used) flown.rest();
     const tool = document.querySelector('[data-tool]');
     if (tool) for (const kind of ['pointerdown', 'keydown']) tool.addEventListener(kind, () => flown.rest(), { once: true, capture: true });
     return flown;
 }
-
-const card = document.querySelector('[data-fly-pitch]');
-if (card) flyPitch(card);

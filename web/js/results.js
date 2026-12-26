@@ -7,6 +7,8 @@ import { midiName } from './dsp.js';
 import { renderPart } from './synth.js';
 import { t, tk } from './i18n.js';
 
+export { lessonMinutes } from './lesson-sums.js';
+
 export const WORDS = { 3: tk('results.word.brilliant'), 2: tk('results.word.great'), close: tk('results.word.close'), keepGoing: tk('results.word.keepGoing') };
 const CLOSE_PERCENT = 50; // one star from this: close; under it, keep going
 
@@ -138,12 +140,6 @@ const SPANS = [[9, tk('results.span.under')], [15, tk('results.span.octave')], [
  */
 export function spanWords(semitones) {
     return t((SPANS.find(([under]) => semitones < under) ?? [0, tk('results.span.more')])[1]);
-}
-
-/** About how many minutes a lesson takes, from its steps (a Learn step is quick, a song longer). */
-const STEP_MINUTES = { learn: 0.5, try: 1, play: 1, home: 1.5, use: 3, record: 3 };
-export function lessonMinutes(lesson) {
-    return Math.max(1, Math.round(lesson.steps.reduce((sum, s) => sum + (STEP_MINUTES[s.kind] ?? 1), 0)));
 }
 
 /**

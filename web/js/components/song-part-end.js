@@ -10,7 +10,7 @@ import { nextLesson } from '../course.js';
 import { findLesson, learning } from '../stores/learning.js';
 import { engine, hush, unlock } from '../audio.js';
 import { navigate } from '../router.js';
-import { lessonMinutes } from '../results.js';
+import { lessonMinutes } from '../lesson-sums.js';
 import { lineMix, loadLine } from '../song-line.js';
 import { LINE_SECONDS, PARTS, yourSong, yourTakes } from '../your-song.js';
 import { count } from '../usage.js';

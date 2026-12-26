@@ -544,6 +544,7 @@
         "silentTake": "No pudimos oír tu micrófono: la toma salió en silencio. Elige otro micrófono en la prueba de sincronía, o revisa los ajustes de entrada de tu sistema.",
         "takeKept": "Grabación detenida: tu toma se guardó hasta {time}.",
         "takeKeptLeft": "Tu toma está guardada.",
+        "takeNotSaved": "No se pudo guardar tu toma y ya no está aquí. Cántala otra vez, por favor.",
         "everyPartYou": "Ahora todas las voces son tuyas. Escucha tu arreglo y luego expórtalo.",
         "recordedNext": "{name}: grabada. Siguiente: {next}.",
         "rerecordedNext": "{name}: regrabada. Siguiente: {next}.",

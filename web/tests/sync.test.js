@@ -140,6 +140,7 @@ function fakeDevice() {
         getAudio: async (key) => stores.audio.get(key),
         putAudio: async (key, samples) => void stores.audio.set(key, samples),
     };
+    db.together = async (names, work) => work(db); // nothing else runs in between here
     return { db, stores };
 }
 

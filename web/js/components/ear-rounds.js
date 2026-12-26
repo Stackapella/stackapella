@@ -4,7 +4,7 @@
 // by CSS transitions.
 //
 // The notes (ai-design as courses lead for the rounds, 2026-11-29, docs/decisions.md): all in G3 to G4, inside lesson
-// 1's range, starting from lesson 1's own chord (chord-moment.js chordAround(60): Ab3 C4 Eb4).
+// 1's range, starting from lesson 1's own chord (chord-around.js chordAround(60): Ab3 C4 Eb4).
 // 1. Which voice moved: that chord, then its bottom voice steps down to G3 (Ab major to C minor, one voice moving).
 // 2. Which one rings: the same chord twice, the middle voice (the singer's place) 40 cents sharp in the first, so it beats.
 // 3. Which voice dropped out: C minor in four (G3 C4 Eb4 G4), then without Eb4, the alto's place.
@@ -14,7 +14,7 @@ import { renderPart } from '../synth.js';
 import { t } from '../i18n.js';
 import { count } from '../usage.js';
 import { addTonight, sendMyselfTheLink, tonightAt } from '../next-up.js';
-import { chordAround } from './chord-moment.js';
+import { chordAround } from '../chord-around.js';
 import { Icon } from './icon.js';
 
 const LESSON_CHORD = chordAround(60).map((p) => p.pitch); // Ab3 C4 Eb4, low to high

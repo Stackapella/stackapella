@@ -23,7 +23,7 @@ import { guideKey, loadRecordedGuide, mixVoices, recordingApplies } from '../rec
 import { catalogue, loadCatalogue, versionsFor } from './catalogue.js';
 import { t } from '../i18n.js';
 import { BACKING, DRONE, GUIDE_LEVELS, guideId, hasTake, nextSlot, PRACTICE_DEFAULTS, SPEAKERS_UNDER, trackLevels, voiceLevels, withClicks } from '../practice.js';
-import { clearTake, deleteKeptTake, deletePart, makeSlot, openProject, savePart, saveProject, useKeptTake, wholeSong } from './projects.js';
+import { clearTake, deleteKeptTake, deletePart, makeSlot, openProject, saveLateTake, savePart, saveProject, useKeptTake, wholeSong } from './projects.js';
 import { renderPart } from '../synth.js';
 import { droneNotes } from '../drone.js';
 import { lengthBeats, lyricLines, partsFor, phrases as templatePhrases } from '../templates.js';
@@ -107,6 +107,9 @@ const kept = {
     rendering: 0, // renders in flight (an open-time one and a Play-time one can overlap)
     sung: null, // a take held where it was stopped, `{ samples, sampleRate, from }` (holdRecording), and how it's being gone on with
     goesOn: null,
+    closed: null, // the saves made as the last song was closed
+    reading: null, // the last song opened, being read off the device
+    finishing: null, // the take stopped and on its way in, to be kept (stopRecorder): leaving doesn't drop that one
     mend: null, // what's done to what is being recorded before it's joined to anything or kept (startRecording)
     frame: 0,
     wakeLock: null,
@@ -160,16 +163,22 @@ Object.assign(session, {
 onCloudChange((changes) => {
     const id = session.openedId;
     if (!id || !changes.some((c) => c.id === id || c.projectId === id)) return;
-    if (session.recording || session.playing || session.busy) kept.reloadAfter = true;
+    if (session.recording || session.playing || session.busy || kept.takeComing) kept.reloadAfter = true; // opened again, it would forget which part is to be recorded
     else reloadFromCloud();
 });
 
-async function reloadFromCloud() {
+/** The open project opened again, with what's on the device now. */
+async function reloadOpened() {
     kept.reloadAfter = false;
-    if (!session.openedId) return;
+    if (!session.openedId) return false;
     engine.projectId = null; // the takes load again (a plain project's key doesn't change)
     await openSession(session.openedId, { refresh: false });
     session.reloads++; // screens holding a part (a dialog, Just recorded) take the new one
+    return true;
+}
+
+async function reloadFromCloud() {
+    if (!(await reloadOpened())) return;
     toast(session.project?.shared ? t('together.updated') : t('cloud.updated'));
 }
 
@@ -182,7 +191,7 @@ export async function openSession(id, { refresh = true } = {}) {
     closeSession();
     session.openedId = id;
     await wholeSong(id).catch((error) => console.warn('The whole song was not put in', error)); // a guest's first phrase, signed in now
-    const opened = await openProject(id);
+    const opened = await (kept.reading = openProject(id));
     if (session.openedId !== id) return; // another project was opened meanwhile
     if (!opened) {
         session.missing = true;
@@ -256,18 +265,19 @@ function earlierTake(slot, speed = session.practice?.speed ?? 1) {
 }
 
 /**
- * Stops playback or recording (a recording in progress is dropped) and forgets the project. Saves
- * still waiting (a slider's, a practice change) are made at once; the promise is theirs.
+ * Stops playback or recording (a recording in progress is dropped; one just stopped, still on its way in, is
+ * kept by finishRecording all the same) and forgets the project. Saves still waiting (a slider's, a practice change)
+ * are made at once; the promise is theirs.
  */
 export function closeSession() {
     kept.stops++; // a Play still getting ready never sounds in the song opened next, nor in this one opened again
     // Left while playing (Back, a lesson's Back to the lesson): the run so far still counts, toward the goal and the
     // lesson's step (it was lost before: Sentry-free, but the free course's 4-words had 12 starts and 1 finish).
-    if (session.playing && !session.recording) doneSinging();
+    if (session.playing && (!session.recording || kept.finishing)) doneSinging();
     const saves = [];
     for (const [part, timer] of kept.partSaves) {
         clearTimeout(timer);
-        saves.push(savePart(plainPart(part)));
+        saves.push(saveSettings(part));
     }
     kept.partSaves.clear();
     if (kept.practiceTimer || saves.length) {
@@ -277,9 +287,12 @@ export function closeSession() {
     kept.practiceTimer = 0;
     cancelAnimationFrame(kept.frame);
     if (session.playing) {
-        engine.cancelCapture();
+        if (kept.finishing) engine.letCaptureEnd();
+        else engine.cancelCapture();
         engine.stop();
     }
+    kept.finishing = null;
+    kept.reloadAfter = false; // it was this song's: the next one opened is read off the device anyway
     kept.wakeLock?.release().catch((error) => console.info('The wake lock was already gone', error));
     Object.assign(session, { openedId: null, project: null, parts: [], missing: false, position: 0, playing: false, recording: false, countIn: null, recordFrom: 0, live: null, rerecordId: null, inReview: false, reviewing: false, reviewOnly: null, hearing: { off: [], guideLevel: GUIDE_LEVELS.medium, recordGuide: false }, phase: null, preparing: false, busy: false, starting: false });
     kept.samples = new Map();
@@ -295,7 +308,7 @@ export function closeSession() {
     kept.earlierComing = null;
     kept.failedVoices = new Set();
     session.guideVoices = {};
-    return Promise.all(saves);
+    return (kept.closed = Promise.all(saves));
 }
 
 // ---- The engine and saving ----------------------------------------------------------------------
@@ -614,7 +627,7 @@ function keepGuide(part, rendered, sampleRate) {
     part.guidePeaksRate = sampleRate;
     part.guideSeconds = rendered.offsetSeconds + rendered.samples.length / sampleRate;
     // The live part, as every other change to it is saved: never an older copy over a newer setting.
-    if (unoutlined.delete(part.id)) savePart(plainPart(part)).catch((error) => console.warn('The guide outline was not kept', error));
+    if (unoutlined.delete(part.id)) saveSettings(part).catch((error) => console.warn('The guide outline was not kept', error));
 }
 
 /** Whether a slot's guide will be a real voice (one that hasn't failed to load here). */
@@ -900,19 +913,21 @@ export function syncMix() {
     }
 }
 
-/** Runs `task`, then saves the project, counting what's being saved for the "Saving" label. */
-export async function persist(task) {
-    const project = session.project; // the project this change belongs to, even if it's closed meanwhile
+/**
+ * Runs `task`, then saves the project the change belongs to, even if it's closed meanwhile, counting what's being saved for the "Saving" label. One deleted in
+ * another tab stays deleted, but not with something just sung in it (`there: false`). `failed()` is what to say when it couldn't be.
+ */
+export async function persist(task, project = session.project, { there = true, failed = () => t('common.couldNotSave') } = {}) {
     session.saving++;
     try {
         await task();
         if (project) {
-            const saved = await saveProject(project);
+            const saved = await saveProject(project, { there });
             project.updatedAt = saved.updatedAt;
         }
     } catch (error) {
         console.error('Saving failed', error);
-        toast(t('common.couldNotSave'), { tone: 'error' });
+        toast(failed(), { tone: 'error' });
     } finally {
         session.saving--;
     }
@@ -964,13 +979,13 @@ export function updatePart(part, fields) {
     // reload straight after it keeps it.
     const tap = Object.keys(fields).every((key) => key === 'solo' || key === 'muted');
     if (tap) {
-        persist(() => savePart(plainPart(part)));
+        persist(() => saveSettings(part));
         return;
     }
     kept.partSaves.set(part, setTimeout(() => {
         kept.partSaves.delete(part);
         if (moved) reloadTake(part);
-        persist(() => savePart(plainPart(part)));
+        persist(() => saveSettings(part));
     }, 400));
 }
 
@@ -978,6 +993,9 @@ function plainPart(part) {
     const { saveTimer, ...plain } = part;
     return plain;
 }
+
+/** An open part's settings saved. One deleted meanwhile, here or in another tab, isn't made again: it would be back without its sound. */
+const saveSettings = (part) => savePart(plainPart(part), null, { there: true });
 
 /** Adds the parts a bigger group sings, or removes the ones a smaller group doesn't. */
 /** The song for `singers` voices: parts it doesn't need go, new ones come. Returns an undo. */
@@ -1032,12 +1050,12 @@ export function mine(part) {
 }
 
 /** In a friend's song: a part of it that's the singer's own, with its guide (the owner's slot stays theirs). */
-export async function addMySlot(partKey) {
+export async function addMySlot(partKey, mark = myMark()) {
     const id = session.openedId;
     const project = session.project;
     const part = project?.template?.parts.find((p) => p.key === partKey);
     if (!part) return null;
-    const slot = await makeSlot(project, project.template, part, project.transpose || 0, myMark());
+    const slot = await makeSlot(project, project.template, part, project.transpose || 0, mark);
     if (!stillOpen(id)) return null;
     session.parts.push({ ...slot, peaks: null, guidePeaks: markRaw(slot.guidePeaks) });
     session.parts.sort((a, b) => a.order - b.order);
@@ -1526,11 +1544,14 @@ export function clipTake() {
  */
 export async function startRecording({ fromStart = false, quiet = false, countIn = false, firstNote = false, octave = 0, goesOn = null, mend = null } = {}) {
     kept.takeComing = true; // from the press: a Play pressed while it gets ready never starts over the take (readyToPlay)
+    let begins = false;
     try {
-        if (!(await ready())) return;
+        begins = await ready();
     } finally {
         kept.takeComing = false; // from here to `recording` nothing waits
+        if (!begins && kept.reloadAfter && !session.recording && !session.playing) reloadFromCloud(); // put off for a take that isn't to be
     }
+    if (!begins) return;
     kept.mend = mend;
     if (!goesOn) kept.sung = null;
     else session.position = goesOn.seconds;
@@ -1543,13 +1564,7 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
     session.guideHeard = session.hearing.recordGuide; // the take counts with the guide off unless it played
     syncMix();
     const target = session.parts.find((p) => p.id === session.rerecordId);
-    const used = new Set(session.parts.map((p) => p.color));
-    session.live = {
-        name: target ? target.name : defaultPartName(session.parts.length),
-        peaks: new Float32Array(Math.ceil((600 * engine.sampleRate) / FRAMES_PER_PEAK)),
-        count: 0,
-        color: target?.color ?? PART_COLORS.find((c) => !used.has(c)) ?? PART_COLORS[session.parts.length % PART_COLORS.length],
-    };
+    session.live = { ...(target ? { name: target.name, color: target.color } : freshLook()), peaks: new Float32Array(Math.ceil((600 * engine.sampleRate) / FRAMES_PER_PEAK)), count: 0 };
     session.recordFrom = session.position;
     // The metre where recording starts: one bar of it counts in.
     const fromBeat = Math.round(session.recordFrom / session.beatSeconds);
@@ -1594,6 +1609,12 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
     tick();
 }
 
+/** What the next part of this song is called, and a color no other one has. */
+function freshLook() {
+    const used = new Set(session.parts.map((p) => p.color));
+    return { name: defaultPartName(session.parts.length), color: PART_COLORS.find((c) => !used.has(c)) ?? PART_COLORS[session.parts.length % PART_COLORS.length] };
+}
+
 function addLivePeaks(chunk) {
     const live = session.live;
     if (!live) return;
@@ -1610,25 +1631,28 @@ function addLivePeaks(chunk) {
  * - `{ kind: 'silent' }`: the mic heard pure silence, nothing kept;
  * - `{ kind: 'slot', part, first, next, everyPart, undo, interrupted, upTo, gaps }`: a template part;
  * - `{ kind: 'new', part, undo, interrupted, upTo, gaps }`: a new part.
+ * Left before the take was all in (the song closed, or opened again), it's kept with its part all the same: `closed`, with no `undo`.
+ * A phrase sung again (`patch`) isn't: it's only kept once they've heard it in place.
  * `undo()` puts things back; `upTo` is where the take ends, in seconds. `held`: it may still go on (holdRecording), and this is what there is of it so far.
  */
 export async function finishRecording({ interrupted = false, held = false } = {}) {
-    const id = session.openedId;
-    const take = withHeld(await stopRecorder());
-    if (!stillOpen(id)) return { kind: 'short', interrupted: false };
+    const { openedId: id, project, live } = session;
+    // Noted before the wait: what it's a take of, whatever is on the screen by the time it's in.
+    // One held (holdRecording) has no `live` any more: a part of its own gets its name and color here.
+    const of = { project, look: live ? { name: live.name, color: live.color } : freshLook(), me: account.me?.id, mark: myMark(), target: session.parts.find((p) => p.id === session.rerecordId) ?? null, order: session.parts.length, patch: !!session.patching, recordedWith: howRecorded() };
+    const joined = heldNow();
+    const take = joined(await stopRecorder({ keep: true }));
+    if (!stillOpen(id) || session.project !== project) return keepLeft(of, take, interrupted);
     kept.sung = held ? take : null;
-    const live = session.live;
     session.live = null;
     let target = session.parts.find((p) => p.id === session.rerecordId);
     session.rerecordId = null;
     // In a friend's project, singing someone else's part makes it your own part of that voice.
-    if (target && !mine(target)) target = target.templatePartKey ? await addMySlot(target.templatePartKey) : null;
+    if (target && !mayChangePart(project, target, of.me)) target = target.templatePartKey ? await addMySlot(target.templatePartKey, of.mark) : null;
     syncMix();
     const recordFrom = take?.from ?? session.recordFrom;
     session.position = recordFrom;
-    if (!take || take.samples.length < engine.sampleRate * 0.3) {
-        return { kind: 'short', interrupted: interrupted || !!take?.interrupted };
-    }
+    if (tooShort(take)) return { kind: 'short', interrupted: interrupted || !!take?.interrupted };
     if (isSilent(take.samples)) {
         session.patching = null;
         return { kind: 'silent' };
@@ -1641,27 +1665,13 @@ export async function finishRecording({ interrupted = false, held = false } = {}
         const part = session.parts.find((p) => p.id === partId);
         return part ? { kind: 'patch', part, plan, samples: take.samples, sampleRate: take.sampleRate, recordFrom } : { kind: 'short', interrupted: false };
     }
-    const about = { interrupted: interrupted || !!take.interrupted, upTo: recordFrom + take.samples.length / take.sampleRate, gaps: take.emptyQuanta > 0 };
-    const fields = {
-        offsetSeconds: recordFrom,
-        nudgeSeconds: 0,
-        trimStartFrames: 0, // a new take is whole
-        trimEndFrames: 0,
-        recordedAt: Date.now(), // "just now", on the studio's row
-        score: null, // How it went, once it's worked out (js/report.js)
-        scoring: Date.now(), // while it's worked out, the take waits to go up with it (js/sync.js)
-        sampleRate: take.sampleRate,
-        frames: take.samples.length,
-        framesPerPeak: FRAMES_PER_PEAK,
-        peaks: markRaw(toPeaks(take.samples, FRAMES_PER_PEAK)),
-        // How it was recorded, for a beta take sent later (after a reload, or on another mic).
-        recordedWith: markRaw({ latencyFrames: audio.latencyFrames, estimated: !!audio.latencyEstimated, mic: audio.mic?.label ?? null }), // raw: saved as is
-    };
+    const about = aboutTake(take, interrupted);
+    const fields = takeFields(take, of.recordedWith);
     if (target) {
         const before = { fields: { offsetSeconds: target.offsetSeconds, nudgeSeconds: target.nudgeSeconds, sampleRate: target.sampleRate, frames: target.frames, peaks: target.peaks, framesPerPeak: target.framesPerPeak ?? FRAMES_PER_PEAK, recordedWith: target.recordedWith ?? null, ...trimFields(target) }, samples: kept.samples.get(target.id) };
         const first = !hasTake(target);
         const previousScore = target.score ?? null; // for "+6% since last time"
-        await storeTake(target, fields, take.samples);
+        if (!(await storeTake(target, fields, take.samples))) return notKept;
         // The take recorded over is kept (projects.js savePart): Undo uses it again, and the new one is kept in turn.
         const stored = await db.get('parts', target.id);
         Object.assign(target, { takeId: stored?.takeId ?? target.takeId, keptTakes: stored?.keptTakes ?? [] });
@@ -1682,10 +1692,13 @@ export async function finishRecording({ interrupted = false, held = false } = {}
         session.position = recordFrom;
         return { kind: 'slot', part: target, first, next, everyPart, undo, previousScore, ...about };
     }
-    session.parts.push({ id: crypto.randomUUID(), projectId: session.project.id, name: live.name, color: live.color, order: session.parts.length, volume: 1, pan: 0, muted: false, solo: false, createdAt: Date.now(), ...myMark(), ...fields });
+    session.parts.push(newPart({ ...of, order: session.parts.length }, fields));
     const part = session.parts[session.parts.length - 1]; // the reactive copy
+    if (!(await storeTake(part, fields, take.samples))) {
+        session.parts = session.parts.filter((p) => p.id !== part.id);
+        return notKept;
+    }
     recorded(false);
-    await storeTake(part, fields, take.samples);
     part.takeId = (await db.get('parts', part.id))?.takeId ?? null; // known here at once, as a slot's is: what's kept with the take says which (flight-take.js)
     if (!stillOpen(id)) {
         sangBack();
@@ -1696,16 +1709,146 @@ export async function finishRecording({ interrupted = false, held = false } = {}
     return { kind: 'new', part, undo: () => dropPart(part), ...about };
 }
 
-/** The take now recorded, `from` where in the song it starts: mended, once, and joined to what was held before it, when it went on from there. */
-function withHeld(recorded) {
-    const { goesOn: at, mend } = kept;
+const notKept = { kind: 'short', interrupted: false }; // it couldn't be saved, and that's been said (persist)
+const tooShort = (take) => !take || take.samples.length < take.sampleRate * 0.3;
+
+const aboutTake = (take, interrupted) => ({ interrupted: interrupted || !!take.interrupted, upTo: take.from + take.samples.length / take.sampleRate, gaps: take.emptyQuanta > 0 });
+
+/** How a recording is made now, for a beta take sent later (after a reload, or on another mic). Raw: saved as is. */
+const howRecorded = () => markRaw({ latencyFrames: audio.latencyFrames, estimated: !!audio.latencyEstimated, mic: audio.mic?.label ?? null });
+
+/** What a part has of a new take. */
+const takeFields = (take, recordedWith) => ({
+    offsetSeconds: take.from,
+    nudgeSeconds: 0,
+    trimStartFrames: 0, // a new take is whole
+    trimEndFrames: 0,
+    recordedAt: Date.now(), // "just now", on the studio's row
+    score: null, // How it went, once it's worked out (js/report.js)
+    scoring: Date.now(), // while it's worked out, the take waits to go up with it (js/sync.js)
+    sampleRate: take.sampleRate,
+    frames: take.samples.length,
+    framesPerPeak: FRAMES_PER_PEAK,
+    peaks: markRaw(toPeaks(take.samples, FRAMES_PER_PEAK)),
+    recordedWith,
+});
+
+const newPart = ({ project, look, mark, order }, fields) => ({ id: crypto.randomUUID(), projectId: project.id, ...look, order, volume: 1, pan: 0, muted: false, solo: false, createdAt: Date.now(), ...mark, ...fields });
+
+/**
+ * A take whose song was closed before it was all in (left right after Stop): kept on the device with the part it was sung for, as finishRecording would have.
+ * Nobody's there to work out how it went, so it goes up without. A song or part deleted meanwhile stays deleted.
+ */
+async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
+    const none = { kind: 'short', interrupted: false };
+    if (!project || patch || tooShort(take) || isSilent(take.samples)) return none;
+    const fields = { ...takeFields(take, of.recordedWith), scoring: null, takeId: crypto.randomUUID() };
+    const about = { ...aboutTake(take, interrupted), closed: true, undo: null };
+    let putBack = null;
+    let saved = null;
+    session.saving++;
+    try {
+        await kept.closed; // what was still to be saved of the song first, or it would be saved over the take
+        if (!(await db.get('projects', project.id))) return none;
+        let slot = target;
+        if (target && !mayChangePart(project, target, of.me)) {
+            // In a friend's project, singing someone else's part makes it your own part of that voice.
+            const voice = project.template?.parts.find((p) => p.key === target.templatePartKey);
+            if (!voice) return none;
+            slot = await makeSlot(project, project.template, voice, project.transpose || 0, of.mark);
+        }
+        const had = slot && (await db.get('parts', slot.id));
+        if (slot && !had) return none;
+        // The same song open again: its own copy of the part has the take from now on, or the next thing saved of it (its volume, Solo) would be saved over the take.
+        const open = slot ? await openAgain(project, slot.id) : null;
+        if (open) {
+            putBack = asItWas(open, fields, take.samples);
+            takeOn(open, fields, take.samples);
+        }
+        const part = open ? plainPart(open) : slot ? { ...had, ...fields } : newPart({ project, ...of }, fields);
+        saved = await saveLateTake(part, take.samples, { made: !slot, takeId: fields.takeId });
+        if (!saved) {
+            putBack?.();
+            return none;
+        }
+        putBack = null;
+        part.takeId = saved.takeId;
+        const shown = await openAgain(project, part.id);
+        if (shown) {
+            if (shown !== open) takeOn(shown, fields, take.samples); // opened while it was being saved
+            Object.assign(shown, { takeId: saved.takeId, keptTakes: saved.keptTakes });
+            if (shown !== open) await saveSettings(shown); // and something of it saved before it had the take
+        } else if (session.project?.id === project.id && !kept.dropped.has(part.id)) {
+            session.parts.push({ ...saved, peaks: fields.peaks, guidePeaks: saved.guidePeaks ? markRaw(saved.guidePeaks) : null });
+            session.parts.sort((a, b) => a.order - b.order);
+            takeOn(session.parts.find((p) => p.id === part.id), fields, take.samples);
+        }
+        takeCounted(part, take.samples);
+        const first = !slot || !hasTake(had);
+        if (first) recorded(false);
+        sangBack();
+        return slot ? { kind: 'slot', part, first, next: null, everyPart: false, previousScore: had.score ?? null, ...about } : { kind: 'new', part, ...about };
+    } catch (error) {
+        console.error('Saving failed', error);
+        putBack?.();
+        toast(saved ? t('common.couldNotSave') : t('studio.takeNotSaved'), { tone: 'error' });
+        return none;
+    } finally {
+        session.saving--;
+    }
+}
+
+/** Part `id` of a song closed and open again, as the screens have it, once it's been read off the device; null when that song isn't open, or has no such part. */
+async function openAgain(project, id) {
+    if (session.openedId !== project.id) return null;
+    await kept.reading?.catch(() => null); // whoever opens it says what went wrong
+    return session.project?.id === project.id ? session.parts.find((p) => p.id === id) ?? null : null;
+}
+
+/**
+ * An open part as it is before `fields` and `samples` become its take: call what this gives when they couldn't be saved. The screen would show a take that
+ * isn't on the device, and the next thing saved of the part would describe it over the one that is. Nothing is put back over a take sung since.
+ */
+function asItWas(part, fields, samples) {
+    const before = Object.fromEntries(Object.keys(fields).map((key) => [key, part[key]]));
+    const sound = kept.samples.get(part.id);
+    return () => {
+        if (kept.samples.get(part.id) !== samples) return;
+        if (sound) takeOn(part, before, sound);
+        else {
+            Object.assign(part, before);
+            kept.samples.delete(part.id);
+            engine.removePart(part.id);
+            syncMix();
+        }
+        saveSettings(part).catch((error) => console.warn('The part as it was is not saved', error)); // a tap on Solo may have been saved with the take's
+    };
+}
+
+/** An open part has another take from here on. What's playing, or being recorded, goes on as it is: it's heard the next time. */
+function takeOn(part, fields, samples) {
+    Object.assign(part, fields);
+    kept.samples.set(part.id, samples);
+    if (session.playing) engine.projectId = null; // the takes load again when they next play
+    else if (engine.projectId?.startsWith(session.project.id)) engine.setPart(part.id, engineSamples(part, samples), part.sampleRate, voiceMix(part.id));
+    syncMix();
+}
+
+/**
+ * What the take being stopped goes with, noted before it's waited for: gives the function that makes the whole of it, `from` where in the song it starts,
+ * mended, once, and joined to what was held before it, when it went on from there.
+ */
+function heldNow() {
+    const { goesOn: at, mend, sung } = kept;
     kept.goesOn = kept.mend = null;
     const from = at ? at.seconds - at.early : session.recordFrom;
-    const take = recorded && mend ? { ...recorded, samples: mend(recorded.samples, recorded.sampleRate, from) } : recorded;
-    if (!at || !kept.sung) return take ? { ...take, from } : kept.sung;
-    if (!take || take.samples.length <= 2 * FADE_SECONDS * take.sampleRate) return kept.sung; // stopped again before it was sung in
-    const joined = joinOn(kept.sung, { ...take, from }, at);
-    return { ...joined, emptyQuanta: kept.sung.emptyQuanta + take.emptyQuanta, lateStart: kept.sung.lateStart, interrupted: take.interrupted };
+    return (recorded) => {
+        const take = recorded && mend ? { ...recorded, samples: mend(recorded.samples, recorded.sampleRate, from) } : recorded;
+        if (!at || !sung) return take ? { ...take, from } : sung;
+        if (!take || take.samples.length <= 2 * FADE_SECONDS * take.sampleRate) return sung; // stopped again before it was sung in
+        const joined = joinOn(sung, { ...take, from }, at);
+        return { ...joined, emptyQuanta: sung.emptyQuanta + take.emptyQuanta, lateStart: sung.lateStart, interrupted: take.interrupted };
+    };
 }
 
 /**
@@ -1715,7 +1858,8 @@ function withHeld(recorded) {
 export async function holdRecording() {
     const id = session.openedId;
     if ((engine.positionSeconds() ?? 0) < session.recordFrom - (kept.goesOn?.early ?? 0)) engine.cancelCapture(); // in the count-in: nothing to wait for
-    const take = withHeld(await stopRecorder());
+    const joined = heldNow();
+    const take = joined(await stopRecorder({ keep: true }));
     if (!stillOpen(id)) return;
     kept.sung = take;
     session.live = null;
@@ -1736,23 +1880,31 @@ export async function dropRecording() {
     session.position = session.recordFrom;
 }
 
-/** The engine stopped and the session out of recording; the take, or null when there was none. */
-async function stopRecorder() {
+/** The engine stopped and the session out of recording; the take, or null when there was none. `keep`: it's to be kept, even when the song is closed before it's in. */
+async function stopRecorder({ keep = false } = {}) {
+    const { project } = session;
+    const finishing = (kept.finishing = keep ? {} : null);
     session.busy = true;
     try {
-        return await engine.stop();
+        return await engine.stop({ keep });
     } catch (error) {
         console.warn('The take was dropped (the project was closed)', error);
         return null;
     } finally {
-        session.recording = false;
-        session.playing = false;
-        session.countIn = null;
-        cancelAnimationFrame(kept.frame);
-        kept.wakeLock?.release().catch((error) => console.info('The wake lock was already gone', error));
-        session.busy = false;
-        doneSinging();
+        if (kept.finishing === finishing) kept.finishing = null;
+        if (session.project === project) stopped();
     }
+}
+
+/** Out of recording. A song closed meanwhile is out of it already, and what's open now is another's. */
+function stopped() {
+    session.recording = false;
+    session.playing = false;
+    session.countIn = null;
+    cancelAnimationFrame(kept.frame);
+    kept.wakeLock?.release().catch((error) => console.info('The wake lock was already gone', error));
+    session.busy = false;
+    doneSinging();
 }
 
 // ---- Re-sing a phrase (docs/more-features-plan.md, feature 11; js/patch.js) ------------------------
@@ -1839,32 +1991,44 @@ export function takeOf(part) {
     return kept.samples.get(part.id) ?? null;
 }
 
+/** What any take kept counts as, wherever they are by then. After it's saved: a save that fails isn't a take. */
+function takeCounted(part, samples) {
+    count('take_recorded');
+    first('f_take'); // the funnel: this device's first take
+    tried('record');
+    countWeekOne('w1_take'); // the experiments' week-one engagement (docs/part1-test-plan.md): the take, and its length in whole minutes
+    if (!part.sampleRate || !samples?.length) return;
+    // Voice care's day (on this device only): a take's length is time sung.
+    addSung(samples.length / part.sampleRate);
+    flushSung();
+    weekOneTakeSeconds(samples.length / part.sampleRate);
+}
+
+/** A part's new take, heard and saved. False when it couldn't be saved (it's been said): the part is as it was. */
 export async function storeTake(part, fields, samples) {
-    Object.assign(part, fields);
+    const takeId = crypto.randomUUID(); // on the screen with the take, so what's saved of the part meanwhile is never taken for the one before it
+    const now = { ...fields, takeId };
+    const putBack = asItWas(part, now, samples);
+    let saved = null;
+    Object.assign(part, now);
     kept.samples.set(part.id, samples);
     engine.setPart(part.id, engineSamples(part, samples), part.sampleRate, voiceMix(part.id));
     syncMix();
-    await persist(() => savePart(plainPart(part), samples));
-    count('take_recorded'); // after it's saved: a save that fails isn't a take
+    await persist(async () => (saved = await savePart(plainPart(part), samples, { takeId })), session.project, { there: false, failed: () => (saved ? t('common.couldNotSave') : t('studio.takeNotSaved')) });
+    if (!saved) {
+        putBack();
+        return false;
+    }
+    takeCounted(part, samples);
     // A real take for a part a voice like theirs sang (Hear yourself as a choir): the choir is that much more really them.
     if (session.project?.choir && session.guideVoices?.[part.id]?.choir) countChoir('own_choir_replaced');
     if (session.project?.id) keptIn(session.project.id); // a unit's song opened from its end: us_kept for that place
     if (tabStorage.get(`stackapella.fromGroup.${session.project?.id}`)) first('grp_sang'); // a member's first take on a group's song
-    // Voice care's day (on this device only): a take's length is time sung.
-    if (part.sampleRate && samples?.length) {
-        addSung(samples.length / part.sampleRate);
-        flushSung();
-    }
-    first('f_take'); // the funnel: this device's first take
     if (session.parts.filter((p) => p.frames > 0).length >= 2) first('f_harmony'); // and its first song of two parts sung
     // Breadth: a take of a song's part kept; a second part of the same song; every part of it yours.
-    tried('record');
     const sung = session.parts.filter((p) => p.templatePartKey && p.frames > 0).length;
     if (sung >= 2) tried('stack');
     if (sung && sung === session.parts.filter((p) => p.templatePartKey).length && sung >= 2) tried('whole');
-    // The experiments' week-one engagement (docs/part1-test-plan.md): the take, and its length in whole minutes.
-    countWeekOne('w1_take');
-    if (part.sampleRate && samples?.length) weekOneTakeSeconds(samples.length / part.sampleRate);
     // The song a song or part page brought them for (part1): a part of it kept, then two, or another song's part instead.
     const came = arrivalSong();
     const song = session.project?.template?.id;
@@ -1875,6 +2039,7 @@ export async function storeTake(part, fields, samples) {
             if (sung >= 2) first('f_song_parts');
         }
     }
+    return true;
 }
 
 /**
@@ -1885,12 +2050,17 @@ export async function useTake(part, takeId) {
     const was = part.takeId;
     const used = await useKeptTake(part.id, takeId);
     if (!used) return null;
-    for (const key of ['frames', 'sampleRate', 'framesPerPeak', 'offsetSeconds', 'recordedAt', 'score', 'nudgeSeconds', 'trimStartFrames', 'trimEndFrames', 'takeId', 'syncedTakeId', 'keptTakes']) part[key] = used.part[key];
-    part.peaks = used.part.peaks ? markRaw(used.part.peaks) : null;
+    hasTakeOf(part, used.part);
     kept.samples.set(part.id, used.samples);
     if (engine.projectId?.startsWith(session.project?.id)) engine.setPart(part.id, engineSamples(part, used.samples), part.sampleRate, voiceMix(part.id));
     syncMix();
     return was ? () => useTake(part, was) : null;
+}
+
+/** An open part says of its take what the device's copy (`saved`) does. */
+function hasTakeOf(part, saved) {
+    for (const key of ['frames', 'sampleRate', 'framesPerPeak', 'offsetSeconds', 'recordedAt', 'score', 'nudgeSeconds', 'trimStartFrames', 'trimEndFrames', 'takeId', 'syncedTakeId', 'keptTakes']) part[key] = saved[key];
+    part.peaks = saved.peaks ? markRaw(saved.peaks) : null;
 }
 
 /** A kept take gone from the device; the session's copy follows. Returns what it was, or null. */
@@ -1923,7 +2093,7 @@ export async function setTrims(part, { start, end }) {
     await new Promise((resolve) => (kept.trimSettle = setTimeout(resolve, TRIM_SETTLE_MS)));
     placeTake(part);
     if (session.playing && !session.recording) startPlayback(); // the new stretch plays from here on
-    await persist(() => savePart(plainPart(part)));
+    await persist(() => saveSettings(part));
     return () => setTrims(part, { start: before.trimStartFrames, end: before.trimEndFrames });
 }
 
@@ -1969,19 +2139,30 @@ export async function dropPart(part) {
         clearTimeout(timer);
         kept.partSaves.delete(one);
     }
-    await persist(() => deletePart(part.id));
+    let undoDelete = null;
+    await persist(async () => (undoDelete = await deletePart(part.id)));
     return async () => {
-        if (!stillOpen(id) || session.parts.some((p) => p.id === part.id)) return;
         kept.dropped.delete(part.id);
+        // Back on the device as it was there, though the song's closed by now: with a take that came in just before it went, and its earlier ones.
+        let back = null;
+        await persist(async () => {
+            back = (await undoDelete?.()) ?? null;
+            if (back || !undoDelete) return;
+            const saved = await savePart(plainPart(part), samples, { made: true }); // it was gone already (another tab): from here, then
+            back = saved && { part: saved, samples };
+        }, stillOpen(id) ? session.project : null);
+        if (!stillOpen(id) || session.parts.some((p) => p.id === part.id) || (undoDelete && !back)) return;
+        if (back && back.part.takeId !== part.takeId) hasTakeOf(part, back.part);
         session.parts.push(part);
         session.parts.sort((a, b) => a.order - b.order);
-        if (samples) kept.samples.set(part.id, samples);
+        const sound = back?.samples ?? samples;
+        if (sound) kept.samples.set(part.id, sound);
         // The engine loads it all again when it next plays (now, if it's running): the take, and a slot's guide.
         kept.guidesKey = null;
         engine.projectId = null;
         if (engine.unlocked) await ready();
         syncMix();
-        await persist(() => savePart(plainPart(part), samples));
+        await persist(() => saveSettings(part)); // what was still to be saved of it
     };
 }
 

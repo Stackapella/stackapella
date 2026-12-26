@@ -15,6 +15,9 @@ from kite_saved import END  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
 
 MIDDLE_C = TONE.replace("293.66", "261.63")
+# A slow phone: every piece of the worker's work begins this many ms late, on the pages opened while the tab says so.
+SLOW_WORK = """(() => { const ms = Number(sessionStorage.getItem('test.slowWork') || 0); if (!ms) return; const was = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (data, ...more) { if (data?.job) setTimeout(() => was.call(this, data, ...more), ms); else was.call(this, data, ...more); }; })()"""
 # The loudest it has been in the last two thirds of a second, at whatever comes out.
 LOUDEST = "heardNow().samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0)"
 # "stream" held by the first (G), while the second is on "boat" (E): how much of that E there is, well into it.
@@ -29,6 +32,7 @@ SECOND = r"""await (async () => { const { kiteSpb, kiteNotes } = document.queryS
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": SLOW_WORK})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.go("/fly-the-song?song=row-row-row&land=77", f"{PHASE} === 'ready' || {PHASE} === 'noDrawing'")
     f.run(SPEAKER)
@@ -75,11 +79,23 @@ def journey(f):
     sent = f.js("mockShareBody")
     assert sent["flight"].get("round") == "alto" and not sent["flight"].get("with") and not sent.get("guides"), {k: v for k, v in sent["flight"].items() if k != "line"}
 
-    # Opened again, it's as it was left.
-    f.go(f"/fly-the-song?flown={f.js('flownId')}", f"{PHASE} === 'done' && document.querySelector('[data-kite-watch]:not(:disabled)')")
-    f.run("await new Promise((r) => setTimeout(r, 4000)); document.querySelector('[data-kite-watch]').click()")
+    # Opened again, it's as it was left, on a slow phone too: its second voice is made some seconds after Watch and Share can be pressed (it was heard, and shared, without it).
+    mine = f.js("flownId")
+    opened = lambda: f.go(f"/fly-the-song?flown={mine}", f"{PHASE} === 'done' && document.querySelector('[data-kite-watch]:not(:disabled)')")
+    f.run("sessionStorage.setItem('test.slowWork', '3000')")
+    opened()
+    f.run("const { account } = await import('/js/stores/account.js'); account.config = { ...account.config, flightShares: true, flySong: true };")
+    f.run("globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")
+    f.wait("document.querySelector('[data-share-create]:not(:disabled)')", what="Share, on a flight opened just now")
+    f.run("document.querySelector('[data-share-create]').click()")
+    f.wait("globalThis.mockShareBody", timeout=60, what="its link sent")
+    assert f.js("mockShareBody.flight.round") == "alto", f"shared as soon as it was opened, its link lost the round: {f.js('mockShareBody.flight.round ?? null')}"
+    opened()
+    f.run("document.querySelector('[data-kite-watch]').click()")
     f.wait(f"{WATCH} === 'playing'", timeout=60, what="watched again")
-    f.wait(f"{PICKED} === 'round'", timeout=20, what="a round still")
+    assert f.js(PICKED) == "round", f"watched as soon as it was opened, it's not the round it was left as: {f.js(PICKED)}"
+    f.js(FIND)
+    f.run("sessionStorage.removeItem('test.slowWork')")
 
     closed(f)
     assert t(f, "kite.next.round") in f.js(f"{END}.innerText"), "the end card offers it"

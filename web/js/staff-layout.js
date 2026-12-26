@@ -4,6 +4,8 @@
 
 import { barAt, bars as barsOf, meterChanges } from './theory.js';
 
+export { transposeKey } from './song-key.js';
+
 const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6]; // F C G D A E B
 const FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3]; // B E A D G C F
@@ -162,17 +164,4 @@ export function staffLayout(notes, { key = 'C', transpose = 0, clef = 'treble', 
         }
     }
     return { clef, signature, notes: laid, bars, changes };
-}
-
-const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-const SAME_NOTE = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', 'G#': 'Ab', 'A#': 'Bb', Cb: 'B', 'E#': 'F', Fb: 'E', 'B#': 'C' }; // a key's other name
-
-/** "G" moved up 2 semitones is "A"; minor keys keep their "m", and a key moved by octaves its own name ("Db"). */
-export function transposeKey(key, semitones) {
-    if (!key || !(semitones % 12)) return key;
-    const minor = key.endsWith('m');
-    const tonic = minor ? key.slice(0, -1) : key;
-    const index = NOTES.indexOf(SAME_NOTE[tonic] ?? tonic);
-    if (index < 0) return key;
-    return NOTES[(((index + semitones) % 12) + 12) % 12] + (minor ? 'm' : '');
 }

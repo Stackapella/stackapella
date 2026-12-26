@@ -5,7 +5,7 @@
 // then a part up to two semitones past the range kept its key). A key chosen from the header still wins (its callers ask
 // only before a key is chosen).
 
-import { recordingApplies } from './recorded-guides.js';
+import { recordingApplies } from './recording-applies.js';
 import { catalogueStore } from './lazy-stores.js';
 
 /** Whether all of `part` (a template part) sits in `range` ({ low, high } MIDI) at the song's own key. */

@@ -1,7 +1,7 @@
 // The engine over loopback: what is played goes straight into the recorder, so every timing must
 // come out exact to the sample. Needs a browser that may start audio without a tap (tool/test.sh).
 import { joinOn } from '/js/patch.js';
-import { Engine } from '/engine/engine.js';
+import { Engine, joinInTurns } from '/engine/engine.js';
 import { analyzeTrain, clickTrain } from '/js/dsp.js';
 import { assert, close, test } from './harness.js';
 import { FADE_SECONDS, trimmedSamples } from '/js/trim.js';
@@ -102,6 +102,24 @@ test('engine: a stop still waiting for its take, replaced by a new recording, en
     assert(engine.playing === second && engine.capture, 'the new run and its recording go on');
     const take = await engine.stop();
     assert(take?.samples?.length >= 0, 'the new run still ends with its take');
+    engine.removePart('a');
+});
+
+test('engine: what sounded stops with the take\'s end; a note begun while the end was on its way in plays on', async () => {
+    const sr = engine.sampleRate;
+    engine.setPart('a', new Float32Array(sr * 4).fill(0.1), sr, mix);
+    const playing = engine.play({ fromSeconds: 0, bpm: 120, record: true, latencyFrames: Math.round(sr * 0.2) }); // a slow way round
+    await untilAudioTime(playing.startTime + 0.3);
+    const before = [...engine.scheduled];
+    const stopping = engine.stop();
+    engine.preview(new Float32Array(sr).fill(0.1), sr);
+    const note = engine.scheduled.at(-1);
+    const take = await stopping;
+    assert(take?.samples.length > 0.25 * sr, `the take is whole: ${take?.samples.length}`);
+    assert(before.length > 0 && !before.some((source) => engine.scheduled.includes(source)), 'the song has stopped');
+    assert(engine.scheduled.includes(note), 'the note plays on');
+    engine.stopSources();
+    assert(!engine.scheduled.length, 'and stops with everything else');
     engine.removePart('a');
 });
 
@@ -587,4 +605,188 @@ test('engine: a part added while a rebuild makes its context is kept, on the new
     assert(loudest(take.samples) > 0.05, `the part was not heard (${loudest(take.samples)})`);
     engine.removePart('late');
     await engine.rebuild(from);
+});
+
+test('engine: a long recording is put together a turn of the page at a time, every sample in its place', async () => {
+    const chunks = Array.from({ length: 48000 * 40 / 4800 }, (_, i) => new Float32Array(4800).map((_, k) => (i * 4800 + k) % 1000));
+    let turns = 0;
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => port2.postMessage((turns += 1));
+    port2.postMessage(null);
+    const samples = await joinInTurns(chunks);
+    port1.close();
+    assert(samples.length === 48000 * 40 && samples.every((v, i) => v === i % 1000), 'the samples as they came');
+    assert(turns >= 3, `${turns} turns let in`);
+    assert((await joinInTurns([])).length === 0, 'nothing recorded is nothing');
+});
+
+/** How a take was put together until 2026-12-25, in one go: what the way it's done now is held to. */
+function asBefore(chunks, about) {
+    const samples = new Float32Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+    let at = 0;
+    for (const chunk of chunks) {
+        samples.set(chunk, at);
+        at += chunk.length;
+    }
+    return { samples, ...about, interrupted: false };
+}
+/**
+ * An engine being recorded on, with blocks sent to it as the recorder worklet sends them: `send(from, to)` seconds of them, the last one as short as it comes, and
+ * `end()`, the worklet's last word. `before()`: the same blocks, put together as they were.
+ */
+function recording({ sr = 48000, emptyQuanta = 0, lateStart = false } = {}) {
+    const one = new Engine();
+    const it = { one, sources: 0, chunks: [] };
+    one.ctx = { sampleRate: sr, state: 'running', currentTime: 0 };
+    one.recorder = { port: { postMessage: () => {} } };
+    one.stopSources = () => (it.sources += 1);
+    one.nowPlaying = () => {};
+    it.begin = () => {
+        one.playing = { recording: true, latencyFrames: 0 };
+        it.take = one.startCapture(0, Infinity, null);
+        it.id = one.capture.id;
+        return it;
+    };
+    it.send = (from, to) => {
+        for (let at = Math.round(from * sr); at < Math.round(to * sr); at += 4801) {
+            const data = new Float32Array(Math.min(4801, Math.round(to * sr) - at)).map((_, i) => Math.sin((at + i) * 0.013) * 0.5);
+            it.chunks.push(data.slice());
+            one.onRecorderMessage({ type: 'chunk', id: it.id, data });
+        }
+        return it;
+    };
+    it.end = () => one.onRecorderMessage({ type: 'ended', id: it.id, emptyQuanta, lateStart });
+    it.before = () => asBefore(it.chunks, { sampleRate: sr, emptyQuanta, lateStart });
+    return it.begin();
+}
+function sameTake(got, was, what) {
+    assert(got, `${what}: no take`);
+    const { samples, ...about } = got;
+    const { samples: old, ...said } = was;
+    assert(samples.length === old.length, `${what}: ${samples.length} samples, not ${old.length}`);
+    const apart = old.findIndex((v, i) => v !== samples[i]);
+    assert(apart === -1, `${what}: sample ${apart} is another`);
+    assert(JSON.stringify(Object.entries(about).sort()) === JSON.stringify(Object.entries(said).sort()), `${what}: ${JSON.stringify(about)}, not ${JSON.stringify(said)}`);
+}
+
+test('engine: a take is the one it always was, sample for sample, with all that\'s known of it: short, a whole song, five minutes, any last block', async () => {
+    for (const [seconds, about] of [[0.4, {}], [1, { emptyQuanta: 3 }], [10.9, {}], [10.93, { lateStart: true }], [48, { sr: 44100 }], [300.0123, { emptyQuanta: 1, lateStart: true }]]) {
+        const it = recording(about).send(0, seconds);
+        const stopping = it.one.stop();
+        it.end();
+        sameTake(await stopping, it.before(), `${seconds} s`);
+        assert(it.one.capture === null && it.sources > 0, `${seconds} s: the engine isn't done with it`);
+    }
+    const none = recording();
+    const stopping = none.one.stop();
+    none.end();
+    sameTake(await stopping, none.before(), 'nothing recorded');
+});
+
+test('engine: a take stopped while its last blocks are still coming has them, and a second stop takes nothing away', async () => {
+    const it = recording().send(0, 30);
+    const stopping = it.one.stop();
+    const again = it.one.stop();
+    it.send(30, 30.31);
+    await pause(5);
+    it.send(30.31, 30.4);
+    it.end();
+    const third = it.one.stop();
+    assert((await again) === null && (await third) === null, 'the take is given once');
+    sameTake(await stopping, it.before(), 'stopped twice');
+});
+
+test('engine: a take all recorded is whole whatever comes while it\'s put together: a call, leaving, a new recording, a late stop', async () => {
+    for (const [what, happens] of Object.entries({
+        'a call': (one) => { one.ctx.state = 'interrupted'; one.keepCapture({ interrupted: true }); },
+        'the page left': (one) => { one.cancelCapture(); one.playing = null; },
+    })) {
+        const it = recording().send(0, 40);
+        const stopping = it.one.stop();
+        it.end();
+        happens(it.one);
+        sameTake(await stopping, it.before(), what);
+    }
+    // A new recording, begun at once: the first is whole, and stopping it stops nothing of the second.
+    const first = recording().send(0, 40);
+    const stopping = first.one.stop();
+    first.end();
+    const was = first.before();
+    first.begin();
+    first.chunks = [];
+    const stopped = first.sources;
+    first.send(0, 12);
+    sameTake(await stopping, was, 'the first of two');
+    assert(first.sources === stopped && first.one.capture, 'the second was stopped with the first');
+    const then = first.one.stop();
+    first.end();
+    sameTake(await then, first.before(), 'the second of two');
+    // Ended by itself, and stopped a moment later: whoever waits for the take has it before the stop is over, as they had.
+    const own = recording().send(0, 40);
+    const order = [];
+    own.take.then((take) => (sameTake(take, own.before(), 'ended by itself'), order.push('take')));
+    own.end();
+    assert((await own.one.stop().then((got) => (order.push('stop'), got))) === null && order.join() === 'take,stop', order.join());
+});
+
+test('engine: a take not all recorded is never given as if it were: left, it\'s gone; cut off by a call, it says so', async () => {
+    const left = recording().send(0, 20);
+    left.one.cancelCapture();
+    assert(await left.take.then(() => false, () => true), 'left: something was given');
+    left.end();
+    assert(left.one.capture === null && left.one.joining === null, 'left: put together all the same');
+    const cut = recording().send(0, 20);
+    cut.one.ctx.state = 'interrupted';
+    const take = await cut.one.stop();
+    sameTake({ ...take, interrupted: false }, { ...cut.before(), emptyQuanta: 0, lateStart: false }, 'cut off');
+    assert(take.interrupted === true, 'cut off, and not said');
+});
+
+test('engine: the end of a take that\'s right behind the limit it\'s waited for has all of it, as when the page was held up all that time', async () => {
+    const it = recording().send(0, 2);
+    const { port1, port2 } = new MessageChannel(); // the recorder's own way of telling it
+    port1.onmessage = () => (it.send(2, 2.3), it.end());
+    const stopping = it.one.stop({ keep: true });
+    const real = window.setTimeout;
+    window.setTimeout = (then, ms) => { // the timer, due first of the two
+        assert(ms === 3000, `the limit: ${ms}`);
+        port2.postMessage(null);
+        then();
+    };
+    try {
+        it.one.letCaptureEnd();
+    } finally {
+        window.setTimeout = real;
+    }
+    const take = await stopping;
+    port1.close();
+    sameTake(take, it.before(), 'held up');
+    const silent = recording().send(0, 2); // and a recorder that never answers gives what has come
+    const waiting = silent.one.stop({ keep: true });
+    window.setTimeout = (then) => then();
+    try {
+        silent.one.letCaptureEnd();
+    } finally {
+        window.setTimeout = real;
+    }
+    assert((await waiting).interrupted === true, 'never answered');
+});
+
+test('engine: with no memory to put a take together whoever waits for it is told, and the mic is let go of', async () => {
+    for (const [what, ends] of Object.entries({
+        'all of it here': (it) => it.end(),
+        'what has come': (it) => it.one.keepCapture({ interrupted: true }),
+    })) {
+        const it = recording().send(0, 1);
+        const mic = { off: false, stream: { getTracks: () => [{ stop: () => (mic.off = true) }] }, source: { disconnect: () => {} }, analyser: null };
+        it.one.mic = mic;
+        it.one.inputBus = { disconnect: () => {} };
+        it.one.capture.chunks.push({ length: 2 ** 53 }); // more than there can be
+        const stopping = it.one.stop({ keep: true }).then(() => 'a take', (error) => error.name);
+        it.one.closeMic();
+        assert(!mic.off, `${what}: the mic is the take's until it's in`);
+        ends(it);
+        assert((await stopping) === 'RangeError', `${what}: ${await stopping}`);
+        assert(mic.off && it.one.mic === null && it.one.capture === null, `${what}: the mic is still open`);
+    }
 });

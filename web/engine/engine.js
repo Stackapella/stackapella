@@ -17,6 +17,7 @@ const workletUrl = new URL('./recorder-worklet.js', import.meta.url).href;
 // Failures another way of asking won't fix: the person (or the browser) said no, or the page can't ask.
 const FINAL_MIC_ERRORS = new Set(['NotAllowedError', 'PermissionDeniedError', 'SecurityError']);
 const LEAD_SECONDS = 0.15;
+const LAST_OF_A_TAKE = 3000; // ms the end of a take is waited for once its screen is left: it comes a round trip after Stop
 
 export class Engine {
     constructor() {
@@ -32,6 +33,7 @@ export class Engine {
         this.scheduled = [];
         this.startFrames = new WeakMap(); // each scheduled source's first frame, so a later start can cancel only what comes after it
         this.capture = null;
+        this.joining = null; // a take all recorded and being put together (onRecorderMessage)
         this.captureId = 0;
         this.playing = null; // { startTime, fromSeconds }
         this.timeline = null; // the segments being played (see play)
@@ -166,6 +168,11 @@ export class Engine {
         }
         if (this.playing?.recording) {
             throw new DOMException('A take is being recorded', 'InvalidStateError');
+        }
+        if (this.capture?.onEnd) {
+            this.letCaptureEnd(); // one stopped a moment ago: its end is still on its way in
+            await this.capture.promise.catch(() => {});
+            return this.rebuild(sampleRate);
         }
         const wasPlaying = !!this.playing;
         this.rebuilding = this.newContext(sampleRate);
@@ -369,17 +376,24 @@ export class Engine {
 
     closeMic() {
         this.micGeneration = (this.micGeneration ?? 0) + 1;
-        if (!this.mic) {
+        const { mic, inputBus } = this;
+        if (!mic) {
             return;
         }
-        this.mic.stream.getTracks().forEach((track) => track.stop());
-        this.mic.source.disconnect();
-        try {
-            this.inputBus.disconnect(this.mic.analyser);
-        } catch {
-            // Not connected (a rebuilt context): nothing to undo.
-        }
         this.mic = null;
+        const letGo = () => {
+            mic.stream.getTracks().forEach((track) => track.stop());
+            mic.source.disconnect();
+            try {
+                inputBus.disconnect(mic.analyser);
+            } catch {
+                // Not connected (a rebuilt context): nothing to undo.
+            }
+        };
+        if (!this.capture?.onEnd) return letGo();
+        // A take was stopped a moment ago, and its last notes are still on their way in: the mic is theirs until then.
+        this.letCaptureEnd();
+        this.capture.promise.then(letGo, letGo);
     }
 
     /** The mic's current peak level, 0 to 1, for a live meter. */
@@ -808,9 +822,10 @@ export class Engine {
     /**
      * Stops playback. When recording, resolves with the take (null otherwise). If the context has
      * stopped running (an interruption), the recorder can't finish its window, so the take is what
-     * arrived before the interruption, marked `interrupted`.
+     * arrived before the interruption, marked `interrupted`. `keep`: so too when another recording
+     * begins before the end of this one is in; without it, that one is gone.
      */
-    async stop() {
+    async stop({ keep = false } = {}) {
         const playing = this.playing;
         this.playing = null;
         this.nowPlaying('none');
@@ -829,18 +844,21 @@ export class Engine {
             // The take covers everything heard until now: it ends a round trip after this frame.
             const atFrame = Math.ceil(this.ctx.currentTime * this.ctx.sampleRate) + playing.latencyFrames;
             this.recorder.port.postMessage({ cmd: 'end', id: this.capture.id, atFrame });
+            // What sounds now goes on until the take's end is in, and no longer; whatever has begun meanwhile (a note, another song) plays on.
+            const sounding = new Set(this.scheduled);
+            this.capture.onEnd = () => this.stopSources(sounding);
+            const { chunks } = this.capture;
             try {
-                const take = await this.capture.promise;
-                this.stopSources();
-                return take;
+                return await this.capture.promise;
             } catch (error) {
                 // A new recording began before this take's end came back (the next exercise starting while this one's
-                // stop waits, slow on iOS: Sentry JAVASCRIPT-D): this take is gone, and the new run's sound plays on.
-                if (error?.code === 'replaced') return null;
+                // stop waits, slow on iOS: Sentry JAVASCRIPT-D): the new run's sound plays on.
+                if (error?.code === 'replaced') return keep ? { samples: joinChunks(chunks), sampleRate: this.ctx.sampleRate, emptyQuanta: 0, lateStart: false, interrupted: true } : null;
                 throw error;
             }
         }
         this.stopSources();
+        if (playing?.recording) await this.joining; // ended by itself a moment ago: whoever waits for its take has it first
         return null;
     }
 
@@ -873,20 +891,24 @@ export class Engine {
         return null;
     }
 
-    stopSources() {
-        this.clearWindows();
-        if (this.playBus) {
-            this.playBus.gain.cancelScheduledValues(0);
-            this.playBus.gain.value = 1;
+    /** Everything scheduled, or only `these`. */
+    stopSources(these = null) {
+        if (!these || !this.playing) {
+            this.clearWindows();
+            if (this.playBus) {
+                this.playBus.gain.cancelScheduledValues(0);
+                this.playBus.gain.value = 1;
+            }
         }
-        this.scheduled.forEach((source) => {
+        this.scheduled = this.scheduled.filter((source) => {
+            if (these && !these.has(source)) return true;
             try {
                 source.stop();
             } catch {
                 // Already finished.
             }
+            return false;
         });
-        this.scheduled = [];
     }
 
     /** Plays `buffer` so its first sample leaves at `frame`; a frame before `earliest` skips in. */
@@ -942,8 +964,11 @@ export class Engine {
             capture.chunks.push(message.data);
             capture.onChunk?.(message.data);
         } else if (message.type === 'ended') {
+            // All of it is here: from now on it's a take whatever happens (another recording, a call, a cancel), and only being put together.
             this.capture = null;
-            capture.resolve({ samples: joinChunks(capture.chunks), sampleRate: this.ctx.sampleRate, emptyQuanta: message.emptyQuanta, lateStart: message.lateStart, interrupted: false });
+            capture.onEnd?.();
+            const about = { sampleRate: this.ctx.sampleRate, emptyQuanta: message.emptyQuanta, lateStart: message.lateStart, interrupted: false };
+            this.joining = joinInTurns(capture.chunks).then((samples) => capture.resolve({ samples, ...about }), capture.reject);
         }
     }
 
@@ -955,12 +980,29 @@ export class Engine {
         }
         this.capture = null;
         this.recorder.port.postMessage({ cmd: 'cancel' });
-        const take = { samples: joinChunks(capture.chunks), sampleRate: this.ctx.sampleRate, emptyQuanta: 0, lateStart: false, interrupted };
+        capture.onEnd?.();
+        let take;
+        try {
+            take = { samples: joinChunks(capture.chunks), sampleRate: this.ctx.sampleRate, emptyQuanta: 0, lateStart: false, interrupted };
+        } catch (error) {
+            capture.reject(error); // no memory for the whole of it: whoever waits is told, and the mic, which waits too, is let go of
+            return null;
+        }
         capture.resolve(take);
         if (this.playing?.recording) {
             this.playing.kept = take;
         }
         return take;
+    }
+
+    /** The screen is left while a take stopped a moment ago is still coming in: it's waited for, but not for ever. A recorder that doesn't answer gives what has arrived. */
+    letCaptureEnd() {
+        const capture = this.capture;
+        if (!capture?.onEnd) return;
+        setTimeout(async () => {
+            await aTurn(); // a page held up all that time has the timer first, and the end of the take right behind it
+            if (this.capture === capture) this.keepCapture({ interrupted: true });
+        }, LAST_OF_A_TAKE);
     }
 
     cancelCapture() {
@@ -1023,6 +1065,33 @@ function monoBuffer(samples, sampleRate) {
     buffer.copyToChannel(samples, 0);
     return buffer;
 }
+
+const TURN = 2 ** 19; // samples copied at a time: about 11 seconds
+/** A long recording put together a turn of the page at a time, so what moves as it ends (the fireworks of Fly the Song) isn't held up; the last turn is over before what's done with it begins. */
+export async function joinInTurns(chunks) {
+    const samples = new Float32Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+    let at = 0;
+    let since = 0;
+    for (const chunk of chunks) {
+        samples.set(chunk, at);
+        at += chunk.length;
+        since += chunk.length;
+        if (since < TURN) continue;
+        since = 0;
+        await aTurn();
+    }
+    if (at > TURN) await aTurn();
+    return samples;
+}
+/** The page's next turn: a message, which a page out of sight still gets at once, as a timer doesn't. */
+const aTurn = () => new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+        port1.close();
+        resolve();
+    };
+    port2.postMessage(null);
+});
 
 function joinChunks(chunks) {
     const samples = new Float32Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));

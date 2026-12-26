@@ -14,7 +14,7 @@ import { CourseWall } from '../components/course-wall.js';
 import { rewards } from '../stores/appearance.js';
 import { learning, loadLearning, loadPlusCourses, loadSongCourse, restartPlusCourse } from '../stores/learning.js';
 import { courseSummary, courseVisible, lessonAccess, nextInCourse, songCourseVisible } from '../courses.js';
-import { lessonMinutes } from '../results.js';
+import { lessonMinutes } from '../lesson-sums.js';
 import { CourseMap } from '../components/course-map.js';
 import { CoursePart } from '../components/course-part.js';
 import { confirmAction } from '../components/confirm.js';

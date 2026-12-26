@@ -5,7 +5,7 @@
 
 import { localized, t } from './i18n.js';
 import { findLesson } from './stores/learning.js';
-import { lessonMinutes } from './results.js';
+import { lessonMinutes } from './lesson-sums.js';
 import { count } from './usage.js';
 import { local } from './storage.js';
 import { calendarLine } from './two-phrases.js';

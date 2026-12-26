@@ -7,6 +7,9 @@
 // costs nothing. Everything here returns codes; the screens word them.
 
 import { hzToCents } from './pitchtrack.js';
+import { sungEnd } from './sung-end.js';
+
+export { sungEnd };
 
 /** How close counts as on pitch, in cents, by strictness. */
 // Bump with any change to how a take's pitch percent is scored (what the boards rank): scores carry it, and a
@@ -30,7 +33,6 @@ const OFFSET_FORGIVEN_MS = 100; // an even offset up to this isn't held against 
 const KIND_AT_LEAST = 3; // with `drift`, the moments of a kind (entries, changes) that set its own usual offset
 const DRIFT_OPENING = 4; // with `drift`, the singer's usual offset is read from this many opening moments
 const TIMED_AT_LEAST = 3; // fewer timed moments than this: no timing score
-const BREATH_BEATS = 0.5; // the last half beat before a new line (a `br` note) is a breath
 // A line started after a breath (a `br` note, or the take's first) may come in this much late and still be
 // on time (Zvi, a beta bass: a real breath takes longer than the half beat a part leaves). Early isn't forgiven,
 // and the onsets inside a line are judged as before.
@@ -50,20 +52,6 @@ const BREATH_LATE_MS = 300;
  * null with fewer than three to go on, or with `timing` 'none'. Each phrase has its `percent`,
  * `timingPercent` and `lean` ('late', 'early', 'uneven' or null).
  */
-/**
- * Where a note's singing ends, in beats: its end, less the breath when the next note starts a line
- * (`br`). The breath is the last half beat before that line, less any rest already there, and never
- * more than half the note. The arrangements write phrase ends full length; singers breathe anyway.
- */
-export function sungEnd(notes, i) {
-    const note = notes[i];
-    const end = note.beat + note.length;
-    const next = notes[i + 1];
-    if (!next?.br) return end;
-    const breath = Math.max(0, BREATH_BEATS - Math.max(0, next.beat - end));
-    return end - Math.min(breath, note.length / 2);
-}
-
 /**
  * A scored note's share of the percent: lit is whole; close counts by how near it is, whole at the lit
  * band's edge down to half at twice the band (35 to 70 cents by default); not yet and unheard nothing.

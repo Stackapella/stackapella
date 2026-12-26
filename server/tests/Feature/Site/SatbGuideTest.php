@@ -71,6 +71,25 @@ final class SatbGuideTest extends TestCase
         $this->get('/guides/what-is-a-descant')->assertOk()->assertDontSee('id="guide-mixer"', false)->assertDontSee('/js/public/mixer.js', false);
     }
 
+    public function test_a_guide_fetches_the_player_only_where_one_shows(): void
+    {
+        $seen = ['with' => 0, 'without' => 0];
+
+        foreach (glob(resource_path('guides/en/*.md')) ?: [] as $file) {
+            $response = $this->get('/guides/'.basename($file, '.md'));
+            if ($response->getStatusCode() !== 200) {
+                continue;
+            }
+            $html = (string) $response->getContent();
+            $plays = str_contains($html, ' data-player');
+            $this->assertSame($plays, str_contains($html, '/js/public/mixer.js'), $file);
+            $seen[$plays ? 'with' : 'without']++;
+        }
+
+        $this->assertGreaterThan(0, $seen['with']);
+        $this->assertGreaterThan(0, $seen['without']);
+    }
+
     public function test_a_round_says_round_never_satb_or_harmony(): void
     {
         // A song page without a story here (a story gives the page its own title, description and About).

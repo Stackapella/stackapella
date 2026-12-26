@@ -7,7 +7,7 @@
 import { aiOn } from '../ai-choice.js';
 import { giftsOn } from '../gift-kind.js';
 import { formatNumber, t, tk } from '../i18n.js';
-import { playAlongOffered } from '../play-along.js';
+import { playAlongOffered } from '../play-along-offered.js';
 import { clipSongs, ownChoirOn } from '../own-choir-state.js';
 import { choirOfferShowing } from './choir-panel.js';
 import { navigate } from '../router.js';

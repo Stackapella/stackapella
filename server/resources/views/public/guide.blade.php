@@ -176,7 +176,8 @@
 
 @section('scripts')
     <script type="module" src="/js/public/guide-toc.js"></script>
-    @if ($line !== null)
+    {{-- The player's script only where the player stands (above, where the steps begin): a guide with a live demo shows that in its place, and one with no steps only draws its song. --}}
+    @if ($line !== null && $guideDemo === null && collect($guide['blocks'])->contains(static fn (array $b): bool => $b['type'] === 'heading' && $b['step'] === 1))
         <script type="module" src="/js/public/mixer.js"></script>
     @endif
     @if ($rangesAt !== null)

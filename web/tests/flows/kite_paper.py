@@ -68,21 +68,33 @@ def counted(f, what, focus="data-kite-end"):
     return whole[0]["at"]
 
 
-# The darkest line across the whole card's paper near its corners, where the torn edge's pieces meet, against the paper 2 px either side of it (0 to 255), with black behind it all.
+# The paper's own picture swapped for a plain white one, all else hidden and black behind: whatever is dark is where the pieces of its edge don't meet, never the tear.
+# (The torn picture itself can't be measured so: its tear reads as a line.) A sheet between two pixels, or tilted, shows them at every zoom unless it has a layer of its own.
 SEAMS = """(async () => { const im = new Image(); im.src = 'data:image/png;base64,' + window.shot; await im.decode(); const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = c.getContext('2d'); g.drawImage(im, 0, 0);
-    const k = im.width / innerWidth, { left: L, top: T, width: W, height: H } = document.querySelector('[data-kite-end]').getBoundingClientRect();
-    const mean = (x, y, w, h) => { const d = g.getImageData(Math.round(x * k), Math.round(y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]; return sum / d.length * 4 / 3; };
-    const worst = (at) => { let most = 0; for (let p = 12 * k; p <= 26 * k; p++) most = Math.max(most, Math.min(at((p - 2) / k), at((p + 2) / k)) - at(p / k)); return Math.round(most); };
-    return { left: worst((d) => mean(L + 1, T + d, 5, 1 / k)), right: worst((d) => mean(L + W - 6, T + d, 5, 1 / k)), lowLeft: worst((d) => mean(L + 1, T + H - d, 5, 1 / k)), lowRight: worst((d) => mean(L + W - 6, T + H - d, 5, 1 / k)), top: worst((d) => mean(L + d, T + 1, 1 / k, 5)), foot: worst((d) => mean(L + d, T + H - 6, 1 / k, 5)) }; })()"""
+    const k = im.width / innerWidth, { left, top, right, bottom } = document.querySelector('%s').getBoundingClientRect(), [x, y, to, foot] = [left - 8, top - 8, right + 8, bottom + 8].map((at, i) => Math.round(Math.min(Math.max(at, 0), i %% 2 ? innerHeight : innerWidth) * k));
+    const d = g.getImageData(x, y, to - x, foot - y).data; let most = 255; for (let i = 0; i < d.length; i += 4) most = Math.min(most, d[i]); return 255 - most; })()"""
 
 
-def no_seams(f, what):
-    f.run("const s = Object.assign(document.createElement('style'), { id: 'dark', textContent: '[data-kite] { background: #000 !important; } [data-kite] canvas:not([data-flight-stars] *) { visibility: hidden !important; }' }); document.head.append(s); await new Promise((r) => setTimeout(r, 300))")
+PLANTED = "* { will-change: auto !important; } %s { overflow: visible !important; translate: .37px .61px !important; }"
+
+
+def seam(f, sheet, more=""):
+    f.run(f"""const c = Object.assign(document.createElement('canvas'), {{ width: 1104, height: 1104 }}), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1104, 1104); window.plain = new CSSStyleSheet();
+        plain.replaceSync(`*, *::before, *::after {{ visibility: hidden !important; }} html, body {{ background: #000 !important; }} {sheet} {{ visibility: visible !important; background: none !important; box-shadow: none !important; border-image-source: url(${{c.toDataURL()}}) !important; }} {more}`);
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, plain]; await new Promise((r) => setTimeout(r, 400))""")
     f.js(f"(window.shot = '{f.chrome.send('Page.captureScreenshot', {'format': 'png'})['data']}', 1)")
-    seams = f.js(SEAMS)
-    f.run("document.getElementById('dark').remove()")
-    assert max(seams.values()) < 8, f"{what}: the sky shows between the pieces of the paper's edge: {seams}"
-    print(f"  {f.name}: {what}: no seam: {seams}")
+    dark = f.js(SEAMS % sheet)
+    f.run("document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== plain)")
+    return dark
+
+
+def no_seams(f, what, sheet="[data-kite-end]"):
+    dark = seam(f, sheet)
+    assert dark < 8, f"{what}: what's behind shows between the pieces of the paper's edge: {dark} of 255"
+    # The same sheet put between two pixels with no layer to hold it together has them: were they not seen here, the check would always pass.
+    planted = seam(f, sheet, PLANTED % sheet)
+    assert planted > 20, f"{what}: a seam put there on purpose isn't seen: {planted} of 255"
+    print(f"  {f.name}: {what}: no seam: {dark}, and {planted} where one is put")
 
 
 def quickly(f, what, most):

@@ -23,13 +23,7 @@ export const neverKept = (key) => NEVER_KEPT.test(key);
 const SIGNED = /[?&](?:X-Amz-Signature|signature)=/i;
 let wiped = 0; // each time every choir file here went: one still on its way then isn't kept
 
-/**
- * When a part plays its recorded guide: the template's own key, full speed, the version the
- * recording belongs to (`version`, its catalogue entry's), and the singer hasn't chosen the synth.
- */
-export function recordingApplies({ recording, version, template, transpose = 0, speed = 1, voice = 'real' }) {
-    return !!recording && transpose === 0 && speed === 1 && voice !== 'synth' && version === template.version;
-}
+export { recordingApplies } from './recording-applies.js';
 
 /**
  * The guide's audio at `sampleRate` (the AudioContext's), decoded with `decode` (the context's

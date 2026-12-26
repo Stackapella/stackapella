@@ -5,7 +5,7 @@ import { localized, t, tk } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { inFirstWeek } from '../components/voice-care.js';
 import { nextLesson, voiceType, weekDays, weekRing } from '../course.js';
-import { lessonMinutes } from '../results.js';
+import { lessonMinutes } from '../lesson-sums.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning, setGoal } from '../stores/learning.js';
 import { WhatsNext } from '../components/whatsnext.js';

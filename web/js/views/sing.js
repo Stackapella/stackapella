@@ -2067,6 +2067,8 @@ export const SingView = {
         /** Stops recording; Just recorded shows what's next (or a re-sung phrase, on trial). */
         async finishRecording(options) {
             const outcome = await sessionStore.finishRecording(options);
+            // Left before the take was all in: it's saved all the same, and that's all there is to say.
+            if (outcome.closed) return void toast(t('studio.takeKeptLeft'));
             if (outcome.kind === 'patch') {
                 this.showResung(outcome);
                 return;

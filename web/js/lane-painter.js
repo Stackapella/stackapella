@@ -8,7 +8,7 @@ import { paintInk, token } from './colors.js';
 import { camera, frameFor, moodFor, phraseFrame, stepCamera, viewOf, CAMERA } from './camera.js';
 import { GEM } from './gem-spec.js';
 import { beam, contrast, gemBar, gemFit, gemTick, gemWords, mixColor, shades, stage, tickRoom, vignette, whenWordsReady } from './glass.js';
-import { sungEnd } from './scoring.js';
+import { sungEnd } from './sung-end.js';
 
 const NOW_AT = 0.28; // the now line's place across the lane
 const KEYS = 34; // the keyboard's width

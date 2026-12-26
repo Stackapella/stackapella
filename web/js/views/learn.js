@@ -49,7 +49,7 @@ import { BossEnd, BossIntro, ChordAgain, CourseWall, EarRounds, FactCard, InAppC
 // The note finder stays with the lesson (measured 2026-11-13: loaded on use, the mic step after Continue opened 1.8 s
 // later on Slow 4G, where most new singers leave; with the lesson, at once).
 import { VoiceCapture } from '../components/voice-capture.js';
-import { easyRange, endCase, HEARD, lessonMinutes, levelWord, newEnd, noteLine, resultLine, unitPath } from '../results.js';
+import { easyRange, endCase, HEARD, levelWord, newEnd, noteLine, resultLine, unitPath } from '../results.js';
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { count, countFor, sangBack } from '../usage.js';
@@ -69,9 +69,8 @@ import { endSharpen, sharpenAt, sharpenOn, sharpenStart } from '../sharpen.js';
 import { courseRules, setCourseRules } from '../game/effects.js';
 import { flipKeyBase } from '../flip-key.js';
 import { flipLesson, flipRest, flipStarted, flipStopped } from '../flip-rest.js';
-import { whistleBase } from '../whistle.js';
 import { capMinutes, capReached } from '../daily-cap.js';
-import { slowed } from '../home-today.js';
+import { lessonMinutes, slowed, whistleBase } from '../lesson-sums.js';
 import { BOSS_PASS, bossBeaten, bossOpen, bossPercent, bossResult, challengeOf } from '../boss.js';
 import { addTomorrow, nextUpLine, nextUpParts, nextUpWhy, sendMyselfTheLink } from '../next-up.js';
 import { HearFirst } from '../components/hear-first.js';

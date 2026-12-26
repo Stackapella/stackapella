@@ -233,8 +233,15 @@ export async function startFlight(slot, { speaker, chords = true, firstNote = fa
     await startRecording({ fromStart: !line && !goesOn, quiet: !!speaker, countIn: true, firstNote, octave, goesOn, mend: cuts && ((samples, rate, from) => (cuts.length ? mend(samples, rate, cuts, from) : samples)) });
 }
 
+let keeping = null; // settled once the recording just stopped is held or kept, with nothing of it: leaving waits for it (leaveFlight)
+function waitedFor(job) {
+    keeping = Promise.allSettled([job]).then(() => null);
+    return job;
+}
+
 /** The flight stopped where it is, what was sung held for `startFlight({ goesOn })`, or for `endFlight`. */
-export async function holdFlight() {
+export const holdFlight = () => waitedFor(holdIt());
+async function holdIt() {
     await holdRecording();
     await restore();
 }
@@ -285,7 +292,8 @@ export const flightPosition = () => engine.positionSeconds();
 export const songStart = () => (engine.playing ? engine.playing.startTime - engine.playing.fromSeconds : null);
 
 /** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. `held`: it may yet go on, and this is what there is of it. */
-export async function endFlight({ interrupted = false, held = false } = {}) {
+export const endFlight = (how) => waitedFor(endIt(how));
+async function endIt({ interrupted = false, held = false } = {}) {
     const done = await finishRecording({ interrupted, held });
     session.patching = null; // a line too short to hand back
     await restore();
@@ -299,12 +307,20 @@ async function restore() {
     before = null;
 }
 
-/** Leaving: the session closed (a flight left mid-song keeps nothing more than finishRecording kept). */
-export async function leaveFlight() {
+/**
+ * Leaving: the mic let go of (a recording just stopped has it until its last notes are in: the engine), and the session closed once that recording is kept.
+ * A flight left mid-song keeps nothing more than finishRecording kept. `work`: the stops still under way.
+ */
+export async function leaveFlight(work = null) {
     hearing.close();
+    const { openedId, project } = session;
+    if (engine.capture && !engine.capture.onEnd) await work; // the stop of what's being recorded may be waiting its turn: the mic is its own till then
+    closeMic(); // the browser's mic light goes out, and a phone's sound comes back from the call it was in
+    await work;
+    await keeping;
+    if (session.openedId !== openedId || session.project !== project) return void (before = null); // another song is open by now
     await restore();
     closeSession();
-    closeMic(); // the browser's mic light goes out, and a phone's sound comes back from the call it was in
 }
 
 /**

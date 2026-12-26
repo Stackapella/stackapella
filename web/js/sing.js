@@ -5,6 +5,7 @@
 
 import { midiName } from './dsp.js';
 import { tk } from './i18n.js';
+import { STEPS } from './sing-steps.js';
 
 /** A note's word: its own syllable, or (for a held note with none) the syllable it continues. */
 function syllableAt(notes, index) {
@@ -97,13 +98,6 @@ export function partStatus(slot, { focusId = null, recordingId = null, singing =
 
 // ---- The phrase path's progress -------------------------------------------------------------------
 
-/**
- * The coach's steps, in order: one ladder for learning a song (Hillel's approval of the UX review's ★3, 2026-11-29).
- * By heart (docs/by-heart-plan.md) is three passes of the whole part as the guide fades. Record hands over to the whole
- * song's recording.
- */
-export const STEPS = ['listen', 'singAlong', 'own', 'heart', 'record'];
-
 /** By heart's passes: the guide quieter, then only each phrase's first note, then off with the words hidden. */
 export const HEART_PASSES = 3;
 
@@ -149,4 +143,5 @@ export function currentPhrase(progress, phraseCount) {
 
 // ---- The staff: js/staff-layout.js (no Vue, so a public page's score may load it), re-exported for the screens ----
 
+export { STEPS };
 export { clefFor, keySignature, spell, spellLine, staffLayout, staffPitch } from './staff-layout.js';

@@ -7,8 +7,20 @@
 
 import { unlock } from './demo-player.js';
 
+// The larger files a demo's press needs that nothing else on its page brings: asked for as the slot comes near, so the press
+// never waits for them and a visit that never reaches the slot never pays (not on Save-Data: the press fetches them then).
+const NEEDS = { '/js/public/demos/bullseye.js': ['/js/synth.js', '/js/dsp.js'] };
+const coming = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        coming.unobserve(target);
+        for (const href of NEEDS[target.dataset.demoSrc]) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
+    }
+}, { rootMargin: '600px 0px' });
+
 for (const slot of document.querySelectorAll('[data-demo-src]')) {
     const button = slot.querySelector('[data-demo-start]');
+    if (NEEDS[slot.dataset.demoSrc] && navigator.connection?.saveData !== true) coming.observe(slot);
     button?.addEventListener('click', async () => {
         if (slot.dataset.state !== 'idle') return;
         const had = document.activeElement === button; // before disabling it, which drops the focus

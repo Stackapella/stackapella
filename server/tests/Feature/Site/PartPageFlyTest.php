@@ -43,7 +43,7 @@ final class PartPageFlyTest extends TestCase
     }
 
     /** The card's script and what it imports, asked for early in the head (PreloadModules): a page may have the last two already. */
-    private const EARLY = '#<link rel="modulepreload" href="/js/(public/fly-pitch|public/count|automated)\.js">\n#';
+    private const EARLY = '#<link rel="modulepreload" href="/js/(public/fly-pitch-soon|public/count|automated)\.js">\n#';
 
     /** The page with the way in taken out: the card, whole lines of it, and the player's words for the end of a play-through. */
     private static function without(string $html): string

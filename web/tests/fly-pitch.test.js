@@ -190,3 +190,10 @@ test('once the tool on its page is used, the card rests on its finished picture'
         tool.remove();
     }
 }));
+
+test('a tool used before the card was near leaves it at rest from the start', () => withCard(async ({ card, pause, sung }) => {
+    const flown = flyPitch(card, { used: true });
+    await until('its picture', () => card.dataset.drawn === '');
+    await wait(120);
+    assert(!flown.moving && pause.hidden && sung()[3] === 1, 'nothing moves beside a tool in use');
+}));

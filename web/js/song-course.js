@@ -5,7 +5,7 @@
 // the song's tonic, which Exercise already plays). Pure, unit-tested in tests/song-course.test.js.
 
 import { octaveFit, suggestTranspose } from './dsp.js';
-import { parseKey } from './notes.js';
+import { parseKey } from './song-key.js';
 import { partsFor } from './templates.js';
 import { beatsPerBar } from './theme.js';
 

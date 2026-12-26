@@ -54,6 +54,30 @@ final class SiteCssTest extends TestCase
         $this->assertSame('@layer utilities{}', SiteCss::cut('@layer utilities{.grid{display:grid}}', $can));
     }
 
+    public function test_a_rule_for_the_apps_own_page_is_left_out(): void
+    {
+        $this->assertSame(['#app', 'data-plan', 'data-row'], SiteCss::marks('#app [data-plan]>[data-row="1"]:not([data-col],#other) :is([data-x]) a[href="#top"]'));
+        $this->assertSame([], SiteCss::marks('.bg-\\[\\#fff\\]'));
+
+        $css = '#app .s-a{gap:0}#app p,.s-a{gap:1px}[data-plan]{gap:2px}.s-a:not([data-plan]){gap:3px}@media print{[data-plan] p{gap:4px}}:root[data-theme=stage-dark]{gap:5px}';
+        $has = static fn (string $name): bool => ! in_array($name, ['#app', 'data-plan'], true);
+
+        $this->assertSame(
+            '#app p,.s-a{gap:1px}.s-a:not([data-plan]){gap:3px}:root[data-theme=stage-dark]{gap:5px}',
+            SiteCss::cut($css, static fn (): bool => true, $has),
+        );
+    }
+
+    public function test_a_movement_nothing_starts_is_left_out(): void
+    {
+        $css = '@keyframes s-spin{to{rotate:1turn}}@keyframes s-gone{to{rotate:1turn}}@keyframes s-by-script{to{opacity:0}}.s-a{animation:s-spin 1s}';
+
+        $this->assertSame(
+            '@keyframes s-spin{to{rotate:1turn}}@keyframes s-by-script{to{opacity:0}}.s-a{animation:s-spin 1s}',
+            SiteCss::moving($css, ['s-by-script' => true]),
+        );
+    }
+
     public function test_a_page_family_by_its_path_in_any_language(): void
     {
         // The home page is its own document with its own sheet: were a page of the layout ever at / or /es, it would be info's.

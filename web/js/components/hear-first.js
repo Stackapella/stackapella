@@ -1,6 +1,6 @@
 // Hear it first (experiment mic2, arm b; docs/improvement-log.md row 11; the first-week UX review, 2026-11-12): before
 // lesson 1 asks for the mic, one tap plays the chord lesson 1 gives (three voices: the practice voice on a middle note
-// and chord-moment.js's chordAround's two guides round it, so the preview and the lesson can't drift apart), then the
+// and chord-around.js's chordAround's two guides round it, so the preview and the lesson can't drift apart), then the
 // two guides alone round the gap, and says "That gap is for your voice" (docs/first-minute-experiments-2026-11-28.md). Proof before the ask: the tap also wakes the audio on an iPhone, so the first sound
 // comes about a second in instead of never. `filled` (Can't sing right now's Listen through it) plays the chord with the
 // practice voice in the gap instead. Played on the audio clock, as one buffer; the lanes light by CSS transitions with
@@ -18,7 +18,7 @@ import { midiName } from '../dsp.js';
 import { renderPart } from '../synth.js';
 import { count } from '../usage.js';
 import { countSkip, inTime, offeredVoices, voiceFile, voiceGone, voiceSound } from '../voice-clips.js';
-import { chordAround } from './chord-moment.js';
+import { chordAround } from '../chord-around.js';
 import { Icon } from './icon.js';
 
 // Three voices, low to high: lesson 1's live chord round a middle note (C4: the singer's note isn't known yet, so

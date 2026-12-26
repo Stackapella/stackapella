@@ -1,7 +1,7 @@
 {{-- Fly the Song's card, one component for every page that carries it (App\Support\Site\FlyPitch): `card` is what it says, null
      while the game isn't open to everyone, and then this prints nothing. A painting of the game's own land torn across the page,
      with one paper slip on it (under it on a narrow screen). The first line of Twinkle flies over it, seen as the game is, from
-     behind the plane (js/public/fly-pitch.js, once it's nearly in view). Its size is held from the start, so nothing moves.
+     behind the plane (js/public/fly-pitch.js, fetched by fly-pitch-soon.js once it's nearly in view). Its size is held from the start, so nothing moves.
      `pitchHome` for the home page, whose words are larger. Its `form` is one of three (FlyPitch::FORMS): the band, the band turned round, or a
      paper ticket: the page's own sheet with the words, and the flight beside them as a postcard; `pictureFirst` puts the postcard at the left. --}}
 @if ($card !== null)
@@ -30,6 +30,6 @@
             </a>
         </div>
     </div>
-    <script type="module" src="/js/public/fly-pitch.js"></script>
+    <script type="module" src="/js/public/fly-pitch-soon.js"></script>
 </aside>
 @endif

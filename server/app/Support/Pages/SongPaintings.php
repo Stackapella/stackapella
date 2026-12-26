@@ -9,7 +9,7 @@ namespace App\Support\Pages;
  * animator convert each to a watercolor style"). The stories folder's paintings.json gives each song's: the picture it
  * was painted from (a name in its media.json), where its frame centres it, where the wide one does when it has one, where
  * a narrow strip does (`strip`, about 4 to 1) when that isn't the same place, its alt in each language, and its credit.
- * Its files stand beside the photo's, which stays as it was: <n>-wc-480, -960 and -1440.webp, and <n>-wc-wide-960 and -1440.webp for an object that needs room in a wide frame (a harp, a cup).
+ * Its files stand beside the photo's, which stays as it was: <n>-wc-480, -960 and -1440.webp, and <n>-wc-wide-480, -960 and -1440.webp for an object that needs room in a wide frame (a harp, a cup).
  * <n>-wc-strip.webp is that narrow strip already cut (716 x 168), so a page of thirty cards fetches thirty strips and not thirty pictures.
  *
  * A painting is never the only one: a song without its painting, or without its files, shows its photo (SongPictures).
@@ -53,7 +53,7 @@ final class SongPaintings
             return null;
         }
         $wideFocus = $wide ? self::focus($painting['wide'] ?? null) : null;
-        $sizes = $wideFocus !== null ? self::sizes($slug, $name.'-wc-wide', [960]) : null;
+        $sizes = $wideFocus !== null ? (self::sizes($slug, $name.'-wc-wide', self::CARD_WIDTHS) ?? self::sizes($slug, $name.'-wc-wide', [960])) : null;
         $focus = $sizes !== null ? $wideFocus : self::focus($painting['focus'] ?? null);
         $sizes ??= self::sizes($slug, $name.'-wc', $large ? self::LARGE_WIDTHS : self::CARD_WIDTHS);
         if ($sizes === null) {

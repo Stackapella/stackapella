@@ -14,9 +14,12 @@ import { hear, listener, LISTEN_CLARITY } from '../listen.js';
 import { trackFrame } from '../pitchtrack.js';
 import { renderPart } from '../synth.js';
 import { grandChordOn, grandLanes, grandMix } from '../grand-chord.js';
+import { chordAround } from '../chord-around.js';
 import { count } from '../usage.js';
 import { Icon } from './icon.js';
 import { Panel } from './lesson-ui.js';
+
+export { chordAround };
 
 const START_AFTER = 1.6; // seconds after the end screen shows: the stars and their chime first
 const GUIDE_LEVEL = 0.32; // each guide voice, under yours
@@ -24,16 +27,6 @@ const VOICE_RMS = 0.16; // your note, brought to a steady level whatever the mic
 const FADE_IN = 0.12;
 const FADE_OUT = 0.35;
 const PEAK = 0.95;
-
-/**
- * The chord around your note (MIDI, may be fractional), as three pitches low to high with yours
- * marked: low voices are the chord's root (a third and a fifth above), high ones its top (the root
- * and the third below), and the middle its third, so the chord sits around you.
- */
-export function chordAround(note) {
-    const others = note < 57 ? [4, 7] : note > 67 ? [-7, -3] : [-4, 3];
-    return [{ pitch: note, yours: true }, ...others.map((step) => ({ pitch: note + step, yours: false }))].sort((a, b) => a.pitch - b.pitch);
-}
 
 /**
  * What a chord is and where the singer sits in it, read from its notes (`[{ pitch, yours }]`, chordAround's shape), never

@@ -15,7 +15,7 @@ import { localized, t } from '../i18n.js';
 import { Icon } from './icon.js';
 import { navigate } from '../router.js';
 import { dayOf, nextLesson } from '../course.js';
-import { lessonMinutes } from '../results.js';
+import { lessonMinutes } from '../lesson-sums.js';
 import { learning, setGoal, setPath } from '../stores/learning.js';
 import { local } from '../storage.js';
 import { count } from '../usage.js';

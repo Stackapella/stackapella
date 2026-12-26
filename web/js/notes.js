@@ -3,19 +3,13 @@
 // scale), or none. Pure, unit-tested in tests/notes.test.js.
 
 import { midiName } from './dsp.js';
+import { parseKey, PITCH_CLASS } from './song-key.js';
+
+export { parseKey };
 
 export const NOTE_STYLES = ['letters', 'solfege', 'numbers', 'off'];
-const PITCH_CLASS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SOLFEGE = ['do', 'di', 're', 'ri', 'mi', 'fa', 'fi', 'so', 'si', 'la', 'li', 'ti'];
 const NUMBERS = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7'];
-
-/** A key ("G", "F#m", "Bb") as its tonic's pitch class (0 to 11) and whether it's minor. */
-export function parseKey(key) {
-    const m = /^([A-G])([#b]?)(m?)$/.exec(key ?? '');
-    if (!m) return { tonic: 0, minor: false };
-    const tonic = (PITCH_CLASS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12;
-    return { tonic, minor: m[3] === 'm' };
-}
 
 /**
  * A note typed with its octave ("F#3", "f♯3", "Bb2", "B♭2", "c4", "A 4") as MIDI (middle C, C4, is 60),

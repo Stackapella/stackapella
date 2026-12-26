@@ -15,7 +15,7 @@ import { loadTests, singingTestOn, singingTests } from '../singing-test/store.js
 import { allLessons, learning, loadLearning, loadPlusCatalogue, loadPlusCourse, progressComing, setGoal, startCourse } from '../stores/learning.js';
 import { pickWorkout } from '../workout.js';
 import { readingToday } from '../reading-lines.js';
-import { lessonMinutes } from '../results.js';
+import { lessonMinutes } from '../lesson-sums.js';
 import { account, loadAuthConfig } from '../stores/account.js';
 import { PART_COLORS } from '../theme.js';
 import { paint } from '../colors.js';

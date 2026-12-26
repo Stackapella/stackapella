@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import SIZES, run  # noqa: E402
+from kite_paper import no_seams  # noqa: E402
 from kite_watch import turned  # noqa: E402
 
 SERVER = Path(__file__).resolve().parents[3] / "server"  # this checkout's own, whatever else runs: never another's database
@@ -202,6 +203,7 @@ def journey(f):
         f.no_sideways("its end")
         on_its_side(f, "[data-stars]", "[data-end] [data-again]")
         f.shot("its-stars")
+        no_seams(f, "the end card", "[data-end] > .fly-sheet")
         f.run("await new Promise((r) => setTimeout(r, 15500))")  # its END_SECONDS, and a little
         assert frames(f) == 0, "still drawing long after the end"
 

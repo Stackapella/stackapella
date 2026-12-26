@@ -11,7 +11,7 @@ import { localized, t } from '../i18n.js';
 import { navigate } from '../router.js';
 import { nextLesson, starsIn, starsToOpen, unitOpen } from '../course.js';
 import { skippedUnit } from '../already-sing.js';
-import { lessonMinutes } from '../results.js';
+import { lessonMinutes } from '../lesson-sums.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning } from '../stores/learning.js';
 import { CourseWall } from './course-wall.js';

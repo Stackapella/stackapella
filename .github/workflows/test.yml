@@ -23,7 +23,7 @@ jobs:
     if: github.repository == 'Stackapella/stackapella'
     runs-on: ubuntu-24.04
     # The suite grows (about 1,560 tests on 2026-11-11, 7 to 9 minutes here).
-    timeout-minutes: 30
+    timeout-minutes: 45 # 17 to 20 minutes as a rule; a slow machine was cut off at 95%, with everything passing (2026-12-26)
     defaults:
       run:
         working-directory: server

@@ -7,7 +7,7 @@ import { midiName } from '../dsp.js';
 import { GEM } from '../gem-spec.js';
 import { gemBar, surfaceUnder } from '../glass.js';
 import { breathComma } from '../lane-painter.js';
-import { sungEnd } from '../scoring.js';
+import { sungEnd } from '../sung-end.js';
 
 export const NotesView = {
     props: {

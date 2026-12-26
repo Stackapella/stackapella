@@ -6,6 +6,7 @@ namespace App\Support\Site;
 
 use App\Support\Http\StaticVersions;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -23,7 +24,9 @@ use Throwable;
  * footer, and the site components they use: what they show only now and then, as the language switcher), and every word
  * of the JS the public pages load, followed through its imports (a module can write any class; a word ending in "-"
  * before a template's ${} or a quote is a prefix). A selector needs a class only outside :not(), :is() and :where() and
- * outside an attribute selector. Rules naming no class, @keyframes, @font-face and @property stay.
+ * outside an attribute selector. It also needs its ids and its data- attributes (2026-12-26): `#app` is the app's own page's, and an
+ * attribute that no view, no server class and no public JS names (`data-plan-grid`) is only ever the app's. The rules for fonts
+ * and custom properties stay, and so do the @keyframes a rule left in the sheet, a view or the JS names.
  *
  * The safety: a page that shows a class some selector needs and its family's manifest lacks (a new collection's tone, a
  * page added since the manifest was written) gets the whole site.css, as before; tests/Feature/Site/SiteCssPagesTest fails
@@ -46,10 +49,16 @@ final class SiteCss
 
     private const BLOCKS = ['@media', '@supports', '@container', '@layer'];
 
+    /** The stylesheets no page links beside a family's: the one cut here, the app's, and the file they are built from. */
+    private const NOT_BESIDE = ['site.css', 'app.css', 'input.css', 'painted.css'];
+
+    /** The ids only the app's own document has (web/index.html): no public page shows them. */
+    private const APP_IDS = ['app'];
+
     /** What a page's markup names as a class: every word of each class="..." or class='...'. */
     private const CLASS_ATTR = '/(?<=\s)class=(?:"([^"]*)"|\'([^\']*)\')/';
 
-    /** @var array<string, array{styled: array<string, true>, words: array<string, true>, hash: string}> */
+    /** @var array<string, array{styled: array<string, true>, words: array<string, true>, absent: array<string, true>, frames: array<string, true>, hash: string}> */
     private static array $known = [];
 
     /** @var array<string, string> */
@@ -107,7 +116,7 @@ final class SiteCss
     }
 
     /**
-     * The classes the page's markup shows that its family can't (none: its family's sheet serves it exactly).
+     * The classes and data- attributes the page's markup shows that its family can't (none: its family's sheet serves it exactly).
      *
      * @return list<string>
      */
@@ -117,7 +126,11 @@ final class SiteCss
         $known = self::known($webPath);
 
         // A class no selector needs can't change what the page looks like, whatever sheet it gets.
-        return array_values(array_filter(self::shown($html), static fn (string $class): bool => isset($known['styled'][$class]) && ! isset($manifest[$class]) && ! isset($known['words'][$class])));
+        $classes = array_filter(self::shown($html), static fn (string $class): bool => isset($known['styled'][$class]) && ! isset($manifest[$class]) && ! isset($known['words'][$class]));
+        // A data- attribute no view names (one put together in a view: data-{{ $x }}), whose rules the sheets left out.
+        preg_match_all('/\s(data-[a-z0-9-]+)/', $html, $m);
+
+        return [...array_values($classes), ...array_values(array_filter(array_unique($m[1]), static fn (string $name): bool => isset($known['absent'][$name])))];
     }
 
     /**
@@ -156,8 +169,9 @@ final class SiteCss
         $classes = self::manifest()[$family] ?? [];
         $known = self::known($webPath);
         $can = static fn (string $class): bool => isset($classes[$class]) || isset($known['words'][$class]);
+        $has = static fn (string $name): bool => str_starts_with($name, '#') ? ! in_array(substr($name, 1), self::APP_IDS, true) : ! isset($known['absent'][$name]);
 
-        return self::cut((string) preg_replace('#/\*.*?\*/#s', '', $css), $can);
+        return self::moving(self::cut((string) preg_replace('#/\*.*?\*/#s', '', $css), $can, $has), $known['frames']);
     }
 
     /** The manifest's content, hashed (part of the sheets' version). */
@@ -239,11 +253,64 @@ final class SiteCss
     }
 
     /**
-     * What the site's chrome (the layout, its header and footer) and the public JS can show, by this build: the classes
-     * the two sheets' selectors need (`styled`), and of them those the chrome and the JS name (`words`), a word or a prefix
-     * a template or a joined string builds a class from ("s-tone-" before ${...}).
+     * The ids (`#app`) and the data- attributes a selector needs, by required()'s rule: outside :not(), :is() and :where().
      *
-     * @return array{styled: array<string, true>, words: array<string, true>, hash: string}
+     * @return list<string>
+     */
+    public static function marks(string $selector): array
+    {
+        $out = [];
+        $n = strlen($selector);
+
+        for ($i = 0; $i < $n; $i++) {
+            $c = $selector[$i];
+
+            if ($c === '\\') {
+                $i++;
+            } elseif ($c === '[') {
+                if (preg_match('/\G\[\s*(data-[A-Za-z0-9_-]+)/', $selector, $m, 0, $i) === 1) {
+                    $out[] = $m[1];
+                }
+
+                $i = self::closing($selector, $i, '[', ']');
+            } elseif ($c === ':' && preg_match('/\G:(?:not|is|where)\(/', $selector, $m, 0, $i) === 1) {
+                $i = self::closing($selector, $i + strlen($m[0]) - 1, '(', ')');
+            } elseif ($c === '#' && preg_match('/\G#[A-Za-z_][A-Za-z0-9_-]*/', $selector, $m, 0, $i) === 1) {
+                $out[] = $m[0];
+                $i += strlen($m[0]) - 1;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * A sheet less the @keyframes nothing left can start: no rule of the sheet names them, and no view or script does (`$named`).
+     *
+     * @param  array<string, true>  $named
+     */
+    public static function moving(string $css, array $named): string
+    {
+        $rules = '';
+        $statements = self::statements($css);
+
+        foreach ($statements as $statement) {
+            $rules .= preg_match('/^\s*@(?:-webkit-)?keyframes\s/', $statement) === 1 ? '' : $statement;
+        }
+
+        preg_match_all('/[A-Za-z_][A-Za-z0-9_-]*/', $rules, $m);
+        $used = array_fill_keys($m[0], true);
+
+        return implode('', array_filter($statements, static fn (string $statement): bool => preg_match('/^\s*@(?:-webkit-)?keyframes\s+([A-Za-z0-9_-]+)/', $statement, $m) !== 1 || isset($used[$m[1]]) || isset($named[$m[1]])));
+    }
+
+    /**
+     * What the site's chrome (the layout, its header and footer) and the public JS can show, by this build: the classes
+     * the sheet's selectors need (`styled`), and of them those the chrome and the JS name (`words`), a word or a prefix
+     * a template or a joined string builds a class from ("s-tone-" before ${...}). And the data- attributes the selectors need
+     * that no view, no server class and no public JS names (`absent`), and the @keyframes that something outside the sheet does (`frames`).
+     *
+     * @return array{styled: array<string, true>, words: array<string, true>, absent: array<string, true>, frames: array<string, true>, hash: string}
      */
     public static function known(string $webPath): array
     {
@@ -287,19 +354,27 @@ final class SiteCss
     /**
      * known()'s reading.
      *
-     * @return array{styled: array<string, true>, words: array<string, true>, hash: string}
+     * @return array{styled: array<string, true>, words: array<string, true>, absent: array<string, true>, frames: array<string, true>, hash: string}
      */
     private static function read(string $webPath): array
     {
         $styled = [];
-
+        $marks = [];
         $path = rtrim($webPath, '/').self::WHOLE;
+        $css = (string) preg_replace('#/\*.*?\*/#s', '', is_file($path) ? (string) file_get_contents($path) : '');
         // Every class a selector needs: cut() asks of each one, and keeps nothing when the answer is always no.
-        self::cut((string) preg_replace('#/\*.*?\*/#s', '', is_file($path) ? (string) file_get_contents($path) : ''), static function (string $class) use (&$styled): bool {
+        self::cut($css, static function (string $class) use (&$styled): bool {
             $styled[$class] = true;
 
             return false;
         });
+        self::cut($css, static fn (): bool => true, static function (string $name) use (&$marks): bool {
+            $marks[$name] = true;
+
+            return false;
+        });
+        preg_match_all('/@(?:-webkit-)?keyframes\s+([A-Za-z0-9_-]+)/', $css, $m);
+        $frames = array_fill_keys($m[1], true);
 
         $words = [];
         $prefixes = [];
@@ -332,9 +407,21 @@ final class SiteCss
             }
         }
 
-        ksort($known);
+        // An attribute or an animation may be named by any view or server class, and an animation by the other public sheets.
+        $sheets = array_filter(self::files(rtrim($webPath, '/').'/css', '.css'), static fn (string $path): bool => ! in_array(basename($path), self::NOT_BESIDE, true));
 
-        return ['styled' => $styled, 'words' => $known, 'hash' => hash('xxh128', implode(' ', array_keys($known)))];
+        foreach ([...self::files(resource_path('views'), '.php'), ...self::files(app_path(), '.php'), ...$sheets] as $file) {
+            preg_match_all('/[A-Za-z_][A-Za-z0-9_-]*/', (string) file_get_contents($file), $m);
+            $words += array_fill_keys($m[0], true);
+        }
+
+        $absent = array_filter($marks, static fn (string $name): bool => str_starts_with($name, 'data-') && ! isset($words[$name]) && ! isset($words[Str::camel(substr($name, 5))]), ARRAY_FILTER_USE_KEY);
+        $frames = array_filter($frames, static fn (string $name): bool => isset($words[$name]), ARRAY_FILTER_USE_KEY);
+        ksort($known);
+        ksort($absent);
+        ksort($frames);
+
+        return ['styled' => $styled, 'words' => $known, 'absent' => $absent, 'frames' => $frames, 'hash' => hash('xxh128', implode(' ', [...array_keys($known), '|', ...array_keys($absent), '|', ...array_keys($frames)]))];
     }
 
     /**
@@ -411,11 +498,13 @@ final class SiteCss
     }
 
     /**
-     * A sheet (or a block's inside) less the rules none of whose selectors `$can` match, comments already gone.
+     * A sheet (or a block's inside) less the rules none of whose selectors `$can` match, comments already gone. `$has`, when given, is
+     * asked the same of each id and data- attribute a selector needs (marks()).
      *
      * @param  \Closure(string): bool  $can
+     * @param  (\Closure(string): bool)|null  $has
      */
-    public static function cut(string $css, \Closure $can): string
+    public static function cut(string $css, \Closure $can, ?\Closure $has = null): string
     {
         $out = '';
 
@@ -432,7 +521,7 @@ final class SiteCss
 
             if (str_starts_with($head, '@')) {
                 if (array_filter(self::BLOCKS, static fn (string $block): bool => str_starts_with($head, $block)) !== []) {
-                    $inner = self::cut(substr($statement, $brace + 1, -1), $can);
+                    $inner = self::cut(substr($statement, $brace + 1, -1), $can, $has);
 
                     // An empty @layer still says where its layer goes; an empty @media says nothing.
                     if ($inner !== '' || str_starts_with($head, '@layer')) {
@@ -446,7 +535,8 @@ final class SiteCss
             }
 
             foreach (self::selectors($head) as $selector) {
-                if (array_filter(self::required($selector), static fn (string $class): bool => ! $can($class)) === []) {
+                if (array_filter(self::required($selector), static fn (string $class): bool => ! $can($class)) === []
+                    && ($has === null || array_filter(self::marks($selector), static fn (string $name): bool => ! $has($name)) === [])) {
                     $out .= $statement;
 
                     break;

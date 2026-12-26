@@ -9,6 +9,8 @@
 
 import { local } from './storage.js';
 
+export { whistleBase } from './lesson-sums.js';
+
 export const WHISTLE_CLEAN = 0.1; // a whistle's start scoops for 50 to 100 ms (a whistling teacher, the course review): still clean
 export const WHISTLE_SCOOP = 0.25; // the whistle note's finder leaves out this much after the first sound: beginners scoop up
 export const WHISTLE_STEADY = 35; // a held whistle's readings stay within about this (cents) either side of its middle
@@ -86,17 +88,6 @@ export function whistleNoteOf(track, { from = 0, to = Infinity }) {
         if (spread <= 2 * WHISTLE_STEADY && (!best || spread < best.spread)) best = { spread, midi: heard[heard.length >> 1] };
     }
     return best ? { midi: Math.round(best.midi), seconds: WHISTLE_FOUND_SECONDS } : null;
-}
-
-/**
- * The step's note when it's laid from the whistle (`base: "whistle"`): the singer's whistle note, moved by the key, at
- * the octave nearest the voice's note (`base`), so the line keeps its place in the whistle's range and its guide sounds
- * where voices sing. Before the whistle note is found, the voice's note.
- */
-export function whistleBase(whistle, base, keyShift = 0) {
-    if (!Number.isFinite(whistle)) return base;
-    const note = whistle + keyShift;
-    return note - 12 * Math.round((note - base) / 12);
 }
 
 export const WHISTLE_HEIGHT = 88; // E6 (1319 Hz): where a whistle sits, until the singer's own note is found

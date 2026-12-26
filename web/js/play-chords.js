@@ -9,7 +9,7 @@
 // - repeats merged: a chord the same as the one before it isn't a change.
 // Pure, with no state: the same chords in, the same Easy chords out. Same schema as `chords` ({ beat, root, quality, bass }).
 
-import { parseKey } from './notes.js';
+import { parseKey } from './song-key.js';
 import { bars } from './theory.js';
 
 const TRIAD = {

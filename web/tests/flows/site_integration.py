@@ -126,6 +126,8 @@ CONTRAST = r"""(() => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement; if (!n.textContent.trim() || !el || !el.offsetParent || el.closest('[aria-hidden="true"], .sr-only, svg')) continue;
+    // The home's lower sections go as its script starts and come in as they're scrolled to (landing.js): left out from the first instant, not only once they've faded.
+    if (el.closest('.lnf[data-reveal] :is(.lnf-moment, .lnf-then, .lnf-tail .lnf-sc):not([data-in])')) continue;
     const st = getComputedStyle(el); if (+st.opacity < 1 || st.visibility !== 'visible') continue;
     // Gradient-filled words (background-clip: text) are painted by their background, not their colour.
     let clipped = false;

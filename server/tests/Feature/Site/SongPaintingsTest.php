@@ -162,6 +162,13 @@ final class SongPaintingsTest extends TestCase
         $write(['amazing-grace' => $painting]);
         $this->assertStringContainsString('2-wc-wide-960.webp', SongPictures::featured('amazing-grace')['src'] ?? '');
 
+        // Its small file is offered where the content has one, and isn't missed where it hasn't.
+        $small = $this->dir.'/media/amazing-grace/2-wc-wide-480.webp';
+        File::delete($small);
+        $this->assertStringNotContainsString('480w', SongPictures::featured('amazing-grace')['srcset'] ?? '');
+        File::copy($this->dir.'/media/amazing-grace/2-wc-480.webp', $small);
+        $this->assertMatchesRegularExpression('#2-wc-wide-480\.webp\S* 480w, \S*2-wc-wide-960\.webp\S* 960w$#', SongPictures::featured('amazing-grace')['srcset'] ?? '');
+
         // The wide one missing: the ordinary painting, with its own centre.
         File::delete($this->dir.'/media/amazing-grace/2-wc-wide-960.webp');
         $picture = SongPictures::featured('amazing-grace');

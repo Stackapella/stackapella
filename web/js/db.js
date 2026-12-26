@@ -160,14 +160,14 @@ function done(request) {
 }
 
 /**
- * A store, in a transaction of its own. iOS Safari can leave the connection closing when the app comes back from the
+ * A transaction over one store or several. iOS Safari can leave the connection closing when the app comes back from the
  * background, before onclose fires or without it (Sentry JAVASCRIPT-F: "The database connection is closing"): the
  * cached connection is let go, and it's opened again and tried once more. A second failure rejects, as before.
  */
-async function store(storeName, mode = 'readonly') {
+async function begin(stores, mode) {
     const db = await open();
     try {
-        return db.transaction(storeName, mode).objectStore(storeName);
+        return db.transaction(stores, mode);
     } catch (error) {
         if (error?.name !== 'InvalidStateError') throw error;
         if (opening && (await opening.catch(() => null)) === db) opening = null;
@@ -176,8 +176,40 @@ async function store(storeName, mode = 'readonly') {
         } catch (closing) {
             console.info('The closing connection would not close', closing?.name);
         }
-        return (await open()).transaction(storeName, mode).objectStore(storeName);
+        return (await open()).transaction(stores, mode);
     }
+}
+
+/** A store, in a transaction of its own. */
+const store = async (storeName, mode = 'readonly') => (await begin(storeName, mode)).objectStore(storeName);
+
+/**
+ * Reads and writes of several stores as one: all of it lands or none does, and nothing else's comes in between, another tab's
+ * neither. `work(at)` waits for nothing but `at`'s own answers (the transaction is over as soon as none is asked for). Audio is
+ * as it's stored here, 16-bit. Resolves to what `work` answers, once it's all written.
+ */
+export async function together(stores, work) {
+    const transaction = await begin(stores, 'readwrite');
+    const over = new Promise((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error ?? new DOMException('The save did not finish', 'AbortError'));
+    });
+    const on = (name) => transaction.objectStore(name);
+    const working = work({
+        get: (name, key) => done(on(name).get(key)),
+        allBy: (name, index, key) => done(on(name).index(index).getAll(key)),
+        put: (name, value, key) => done(on(name).put(value, key)),
+        remove: (name, key) => done(on(name).delete(key)),
+    }).catch((error) => {
+        try {
+            transaction.abort();
+        } catch (ended) {
+            console.info('The save had ended by itself', ended?.name); // the failed request's own abort
+        }
+        throw error;
+    });
+    const [answer] = await Promise.all([working, over]);
+    return answer;
 }
 
 export async function all(storeName) {

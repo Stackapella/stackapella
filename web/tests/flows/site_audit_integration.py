@@ -1,9 +1,9 @@
 """The public site's audit (docs/public-site-plan.md, "Tests"): every page the sitemap lists, at 360,
 768 and 1280 wide, in the light and the dark theme. Each page has its language, one main landmark,
 headings that never skip a level, a name for every link, button and field, alt on every picture, no
-duplicate ids, no positive tabindex, no em dash, no endless animation when motion is reduced, and
-no sideways scroll; every visible word passes AA (4.5:1, or 3:1 for large words); every link to a
-page of ours answers; and every page stays inside the weight budget (WEIGHT_BUDGET, the first load
+duplicate ids, no positive tabindex, no em dash, no endless animation when motion is reduced, no
+torn paper with its joins showing, and no sideways scroll; every visible word passes AA (4.5:1, or
+3:1 for large words); every link to a page of ours answers; and every page stays inside the weight budget (WEIGHT_BUDGET, the first load
 before any scroll, as served here uncompressed). Needs the server's pages:
 `API=http://127.0.0.1:8000 tool/flows.sh site_audit_integration`, or
 `python3 -I tests/flows/site_audit_integration.py http://127.0.0.1:8000`. AUDIT_PAGES=/a,/b
@@ -63,6 +63,18 @@ AUDIT = r"""(() => {
   for (const el of document.querySelectorAll('[tabindex]')) if (+el.getAttribute('tabindex') > 0) bad.push(`tabindex ${el.getAttribute('tabindex')}: ${say(el)}`);
   const words = [document.title, document.querySelector('meta[name=description]')?.content ?? '', document.body.innerText].join(' ');
   if (words.includes('—')) bad.push(`an em dash: "${words.slice(Math.max(0, words.indexOf('—') - 30), words.indexOf('—') + 10)}"`);
+  // A sheet of torn paper that's tilted or moved shows a hairline where its edge's pieces meet, at every zoom, unless it has a layer of its own (translateZ(0)).
+  // On a computer: on a phone the home's cards go without (css/landing-paper.css).
+  if (innerWidth >= 900) for (const el of document.querySelectorAll('.pp-sheet')) {
+    if (!visible(el) || !getComputedStyle(el).borderImageSlice.endsWith('fill')) continue;
+    for (let at = el, layer = false; at; at = at.parentElement) {
+      const s = getComputedStyle(at), still = [s.transform, s.translate, s.rotate, s.scale].every((how) => how === 'none');
+      layer ||= s.willChange.includes('transform') || (s.transform !== 'none' && !at.computedStyleMap().get('transform').is2D);
+      if (still || layer) continue;
+      bad.push(`torn paper turned or moved with no layer of its own: ${say(el)}`);
+      break;
+    }
+  }
   if (document.documentElement.scrollWidth > innerWidth) bad.push(`scrolls sideways by ${document.documentElement.scrollWidth - innerWidth}px`);
   return bad;
 })()"""
@@ -70,8 +82,21 @@ AUDIT = r"""(() => {
 # Animations still running endlessly while motion is reduced.
 ENDLESS = "document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming?.().iterations === Infinity).map((a) => a.animationName || a.constructor.name).slice(0, 3)"
 
-# The first load's weight: the page and every file it fetched before any scroll.
-WEIGHT = "(() => { const n = performance.getEntriesByType('navigation')[0]; return [n, ...performance.getEntriesByType('resource')].reduce((sum, e) => sum + (e.transferSize || e.encodedBodySize || 0), 0); })()"
+# The first load's weight: the page and every file it fetched before any scroll. Not what it fetches ahead for the app at idle
+# (<link rel=prefetch>, js/public/app-prefetch.js), which counted or not by whether it came in time (a song's page read 1,370 KB,
+# 2026-12-26): site_integration.py's PREFETCH_KB is its budget. A file the page asks for itself too counts, once.
+WEIGHT = r"""(() => {
+  const hrefs = (links) => new Set([...document.querySelectorAll(links)].map((l) => l.href));
+  const ahead = hrefs('link[rel=prefetch]');
+  const linked = hrefs('link:not([rel=prefetch])');
+  const own = new Set();
+  const entries = performance.getEntriesByType('resource').filter((e) => {
+    if (!ahead.has(e.name)) return true;
+    if (own.has(e.name) || (e.initiatorType === 'link' && !linked.has(e.name))) return false;
+    return own.add(e.name);
+  });
+  return [performance.getEntriesByType('navigation')[0], ...entries].reduce((sum, e) => sum + (e.transferSize || e.encodedBodySize || 0), 0);
+})()"""
 
 LINKS = "[...new Set([...document.querySelectorAll('a[href]')].map((a) => a.href).filter((h) => h.startsWith(location.origin)).map((h) => h.split('#')[0]))]"
 
