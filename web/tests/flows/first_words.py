@@ -1,7 +1,7 @@
 """A first visit's lesson 1 starts with its own words (locales/lesson1/en.json, the coordinator's
 first-load step): none of its keys missing from that short list, the rest of en.json arriving once
 the page is idle, and a view loaded later (the home) in full words. In Spanish the same, from
-locales/lesson1/es.json and locales/home1/es.json (the first-session walk, 2026-11-14), never all of es.json first.
+locales/lesson1/es.json and locales/home1/es.json (the first-session walk, 2026-11-14), never all of es.json first. A link to a song opens its sheet with locales/song1 (2026-12-26).
 """
 import sys
 from pathlib import Path
@@ -39,6 +39,30 @@ def journey(f):
         assert f.js(f"{WORDS}.words.missed") == [], f.js(f"{WORDS}.words.missed")
         assert f.js(f"{WORDS}.t('common.back')") == "Atrás", "not in Spanish"
         f.shot(f"es-{bundle}")
+
+    # A link to a song, a first visit again: its sheet opens with its own few words beyond Home's (locales/song1), before all of en.json is in.
+    for lang in ("en", "es"):
+        f.run("for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); localStorage.clear()")
+        f.chrome.send("Network.clearBrowserCache", {})
+        f.go(f"/?api=mock&scenario=&as=signedOut&x=part1-a&song=amazing-grace&part=soprano&ref=song-page&lang={lang}", "document.querySelector('[data-song-start]')")
+        early = f.js(FETCHED)
+        assert f"/locales/song1/{lang}.json" in early, f"the sheet's own words: {[u for u in early if 'locales' in u]}"
+        f.wait(f"{FETCHED}.includes('/locales/{lang}.json')", timeout=20, what="the rest of the words, once idle")
+        assert f.js(f"{WORDS}.words.missed") == [], f"the sheet's words lack {f.js(f'{WORDS}.words.missed')}"
+        f.shot(f"song-{lang}")
+
+    # Someone with an account from before the game, on a new device: Home's news and its question about news are in Home's own first words.
+    for card, done in (("[data-fly-news]", "[]"), ("[data-news-ask]", "[account.me.id]")):
+        f.run(f"""const {{ account }} = await import('/js/stores/account.js'); const done = JSON.stringify({done});
+            for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); localStorage.clear();
+            localStorage.setItem('stackapella.flyNews', done); sessionStorage.setItem('stackapella.mockNewsEmails', 'ask'); sessionStorage.setItem('stackapella.mockFlySong', '1');
+            sessionStorage.setItem('stackapella.mockAccount', JSON.stringify({{ createdAt: '2026-11-02T09:00:00Z' }}));""")
+        f.chrome.send("Network.clearBrowserCache", {})
+        f.go("/?api=mock&scenario=&as=member&lang=en", f"document.querySelector('{card}')")
+        assert "/locales/home1/en.json" in f.js(FETCHED), f"{card}: not Home's first words"
+        f.wait(f"{FETCHED}.includes('/locales/en.json')", timeout=20, what="the rest of the words, once idle")
+        assert f.js(f"{WORDS}.words.missed") == [], f"{card}: Home's words lack {f.js(f'{WORDS}.words.missed')}"
+        f.shot(f"home-{'question' if 'ask' in card else 'news'}")
 
 
 if __name__ == "__main__":

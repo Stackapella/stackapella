@@ -46,6 +46,7 @@ import { count } from '../usage.js';
 import { contactPath } from '../feedback.js';
 import { badgeOffered, loadBilling, plan, setBadge } from '../stores/plan.js';
 import { EarlyAccessRow, earlyOffered } from '../components/early-access.js';
+import { EMAILED_AT, EmailedNote } from '../components/emailed-note.js';
 
 const AVATAR_BYTES = 2 * 1024 * 1024;
 const AVATAR_SIDE = 3000;
@@ -109,7 +110,7 @@ const SECTIONS = ['learning', 'choir', 'ai', 'sound', 'settings-account'];
 const SECTION_WORDS = { learning: tk('settings.nav.learning'), choir: tk('settings.nav.choir'), ai: tk('settings.nav.ai'), sound: tk('settings.nav.sound'), 'settings-account': tk('settings.nav.accountDevice') };
 
 export const SettingsView = {
-    components: { EarlyAccessRow, RangeDialog, SavedVoiceRow, InstallRow, InitialsRow, AppScreen, ThemeSwitch, Field, Notice, StatusChip, Icon, Logo, Modal, SyncStatus, Switch },
+    components: { EarlyAccessRow, EmailedNote, RangeDialog, SavedVoiceRow, InstallRow, InitialsRow, AppScreen, ThemeSwitch, Field, Notice, StatusChip, Icon, Logo, Modal, SyncStatus, Switch },
     data: () => ({
         checkingRange: false, // the range check, open from Your range
         notices: 0, // statements of reasons about this account (views/notices.js): a row only when there are any
@@ -133,10 +134,11 @@ export const SettingsView = {
         config: null,
         skipping: anySkipped(), // some confirmations turned off on this device
         usage: null, // the storage meter's
+        emailed: Object.keys(EMAILED_AT).find((kind) => location.hash === `#${kind}`) ?? null, // opened from the account's email: which place it's for
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ newsEmails, initials, badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, rewards, setRewards }),
+    setup: () => ({ EMAILED_AT, newsEmails, initials, badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, rewards, setRewards }),
     template: `
         <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink" bare scene="sky" data-pa-settings>
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
@@ -339,6 +341,7 @@ export const SettingsView = {
                     <!-- Account and sign-in: each a row, its change opening under it -->
                     <section id="account" class="scroll-mt-6 space-y-3" aria-labelledby="account-heading">
                         <h3 id="account-heading" class="text-lg font-semibold text-cream">{{ t('settings.nav.account') }}</h3>
+                        <EmailedNote v-if="emailed === 'password'" kind="password" @everywhere="leave(true)" @other="signInAgain(EMAILED_AT.password)" />
                         <div class="card divide-y divide-line overflow-hidden">
                             <div class="p-5" data-row="email">
                                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -353,7 +356,7 @@ export const SettingsView = {
                                     <Field v-if="account.me.methods.password" :label="t('settings.currentPassword')" :help="t('settings.email.passwordHelp')" :error="errors.password" v-slot="f">
                                         <input :id="f.id" v-model="email.password" type="password" class="input" autocomplete="current-password" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
                                     </Field>
-                                    <Notice v-if="notice.email" tone="bad">{{ notice.email }} <button v-if="needsSignIn.email" type="button" class="link" @click="signInAgain">{{ t('settings.signInAgain') }}</button></Notice>
+                                    <Notice v-if="notice.email" tone="bad">{{ notice.email }} <button v-if="needsSignIn.email" type="button" class="link" @click="signInAgain()">{{ t('settings.signInAgain') }}</button></Notice>
                                     <button type="submit" class="btn-secondary" :disabled="busy === 'email' || !email.address.trim()">{{ t('settings.email.change') }}</button>
                                 </form>
                             </div>
@@ -370,7 +373,7 @@ export const SettingsView = {
                                     <Field :label="t('auth.newPassword')" :help="t('auth.passwordHelp', { count: config?.passwordMinLength ?? 10 })" :error="errors.passwordNew" v-slot="f">
                                         <input :id="f.id" v-model="password.next" type="password" class="input" autocomplete="new-password" :aria-describedby="f.describedby" :aria-invalid="f.invalid" />
                                     </Field>
-                                    <Notice v-if="notice.password" tone="bad">{{ notice.password }} <button v-if="needsSignIn.password" type="button" class="link" @click="signInAgain">{{ t('settings.signInAgain') }}</button></Notice>
+                                    <Notice v-if="notice.password" tone="bad">{{ notice.password }} <button v-if="needsSignIn.password" type="button" class="link" @click="signInAgain()">{{ t('settings.signInAgain') }}</button></Notice>
                                     <button type="submit" class="btn-secondary" :disabled="busy === 'password' || !password.next">{{ account.me.methods.password ? t('settings.password.save') : t('settings.password.addButton') }}</button>
                                 </form>
                             </div>
@@ -383,7 +386,7 @@ export const SettingsView = {
                                         <button v-else-if="method !== 'password'" type="button" class="btn-secondary btn-sm" @click="addMethod(method)">{{ t('settings.methods.add') }}</button>
                                     </li>
                                 </ul>
-                                <Notice v-if="notice.methods" tone="bad" class="mt-3">{{ notice.methods }} <button v-if="needsSignIn.methods" type="button" class="link" @click="signInAgain">{{ t('settings.signInAgain') }}</button></Notice>
+                                <Notice v-if="notice.methods" tone="bad" class="mt-3">{{ notice.methods }} <button v-if="needsSignIn.methods" type="button" class="link" @click="signInAgain()">{{ t('settings.signInAgain') }}</button></Notice>
                             </div>
                         </div>
                     </section>
@@ -449,6 +452,7 @@ export const SettingsView = {
                     <!-- Your data: download it all; sign out; delete the account -->
                     <section id="data" class="scroll-mt-6 space-y-3" aria-labelledby="data-heading">
                         <h3 id="data-heading" class="text-lg font-semibold text-cream">{{ t('settings.nav.data') }}</h3>
+                        <EmailedNote v-if="emailed === 'data'" kind="data" @everywhere="leave(true)" @other="signInAgain(EMAILED_AT.data)" />
                         <div class="card divide-y divide-line overflow-hidden">
                             <div class="flex flex-wrap items-center justify-between gap-4 p-5">
                                 <div class="min-w-0"><p class="font-semibold text-cream">{{ t('settings.export.title') }}</p><p class="text-sm text-muted">{{ exportState && EXPORT[exportState.status] ? t(EXPORT[exportState.status], { date: exportState.expiresAt ? formatDate(exportState.expiresAt) : '' }) : t('settings.export.intro') }}</p></div>
@@ -514,7 +518,7 @@ export const SettingsView = {
                     <Field :label="t('settings.delete.type', { word: t('settings.delete.word') })" required v-slot="f">
                         <input :id="f.id" v-model="deleteText" class="input" autocomplete="off" required :aria-describedby="f.describedby" />
                     </Field>
-                    <Notice v-if="notice.delete" tone="bad">{{ notice.delete }} <button v-if="needsSignIn.delete" type="button" class="link" @click="signInAgain">{{ t('settings.signInAgain') }}</button></Notice>
+                    <Notice v-if="notice.delete" tone="bad">{{ notice.delete }} <button v-if="needsSignIn.delete" type="button" class="link" @click="signInAgain()">{{ t('settings.signInAgain') }}</button></Notice>
                     <div class="flex justify-end gap-3">
                         <button type="button" class="btn-secondary" :disabled="busy === 'delete'" @click="confirmDelete = false">{{ t('common.cancel') }}</button>
                         <button type="submit" class="btn-danger" :disabled="busy === 'delete' || deleteText.trim().toLowerCase() !== t('settings.delete.word').toLowerCase()">{{ t('settings.delete.confirm') }}</button>
@@ -632,6 +636,8 @@ export const SettingsView = {
         ideasOpen();
         await loadAccount({ fresh: true });
         this.reset({ keepEdits: true }); // anything typed while it loaded stays
+        if (this.emailed && !account.me && location.pathname === '/settings') return navigate(signInTo(EMAILED_AT[this.emailed]), { replace: true }); // the email is often opened where no one's signed in
+        this.showEmailed(); // again: what loaded meanwhile moved it down
         if (!account.me) deviceSummary().then((s) => (this.hereSongs = s.songs), (error) => console.warn('What is on this device not counted', error));
         if (account.me) this.loadExport();
         if (account.me) api.usage.show().then(({ data }) => {
@@ -659,6 +665,7 @@ export const SettingsView = {
         },
         profile(now) {
             if (now) this.$nextTick(() => this.watchSections());
+            if (now) this.showEmailed();
         },
     },
     unmounted() {
@@ -780,6 +787,12 @@ export const SettingsView = {
                 this.section = all.find((el) => seen.has(el))?.id ?? this.section;
             }, { rootMargin: '-80px 0px -60% 0px' });
             all.forEach((el) => this.sections.observe(el));
+        },
+        /** From the email: its place in view, with the password's change open for whoever has one. */
+        showEmailed() {
+            if (!this.emailed || !account.me) return;
+            if (this.emailed === 'password' && account.me.methods.password) this.editing = 'password';
+            this.$nextTick(() => document.getElementById(this.emailed === 'password' ? 'account' : 'data')?.scrollIntoView({ block: 'start' }));
         },
         jump(key) {
             this.section = key;
@@ -966,9 +979,9 @@ export const SettingsView = {
             }
         },
         /** A change that needs a recent sign-in: out, then back here once signed in again. */
-        async signInAgain() {
+        async signInAgain(next = '/settings') {
             await signOut().catch((error) => console.warn('Signing out on this device failed', error));
-            navigate('/signin?next=/settings');
+            navigate(signInTo(next));
         },
         /** Everything on this device, after a confirm naming what goes (with counts); signed out here first. */
         async wipeDevice() {

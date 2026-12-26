@@ -240,8 +240,10 @@ await loadLanguage(undefined, { first: lessonFirst ? firstWordsFor(location.path
 // the screens most often opened next are fetched ahead, one at a time while the browser is idle, so
 // they open at once: after the words, once the first screen is up (timers for the page, never audio).
 const whenIdle = (run) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 8000 }) : setTimeout(run, 1000));
-// The dialog hosts, once the first screen is in (above); with Fly the Song, once its first picture is, which needs the line to itself.
-(route.name === 'kite' ? firstUsable : Promise.resolve()).then(() => whenIdle(hostsOn));
+// The dialog hosts, once the first screen is in (above); with Fly the Song, once its first picture is, which needs the line to itself,
+// and on a link to a song, once its sheet is, 10 s at most (their words are all of the app's, which went before the song itself, 2026-12-26).
+const mayGo = route.name === 'kite' ? firstUsable : songArrival ? Promise.race([firstUsable, new Promise((done) => setTimeout(done, 10000))]) : Promise.resolve();
+mayGo.then(() => whenIdle(hostsOn));
 async function fetchAhead() {
     // A first visit fetches nothing more until its first screen can be used (lesson 1's way on, Home's first frame), at
     // most 10 s: the words and the next screens took lesson 1's bandwidth on Slow 4G (js/first-screen.js).

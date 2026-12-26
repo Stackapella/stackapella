@@ -16,7 +16,7 @@ export const FAMILY_WORDS = {
     midnight: { dark: tk('appearance.colour.midnight.dark'), light: tk('appearance.colour.midnight.light') },
     graphite: { dark: tk('appearance.colour.graphite.dark'), light: tk('appearance.colour.graphite.light') },
 };
-export const MODE_KEYS = { light: 'appearance.mode.light', dark: 'appearance.mode.dark', system: 'appearance.mode.auto' };
+export const MODE_KEYS = { light: tk('appearance.mode.light'), dark: tk('appearance.mode.dark'), system: tk('appearance.mode.auto') }; // tk: Home's first words carry them
 
 const panelLoader = lazyView(() => import('./appearance.js').then((m) => m.ThemePanel));
 const ThemePanel = defineAsyncComponent(panelLoader);

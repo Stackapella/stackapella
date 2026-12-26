@@ -36,7 +36,8 @@ export const locale = reactive({ lang: 'en', dir: 'ltr', messages: {}, english: 
 // short list doesn't have. Read by a flow: the keys a short list was missing (it should be none).
 // A first visit's first words, by where it opens (tool/preload_list.py writes both, js/preload.js asks for the one it
 // needs with Vue): lesson 1's own (a lesson, the cool-down), or Home's (the app at "/", 2026-11-12, main.js's split).
-const FIRST_WORDS = { lesson: '/locales/lesson1/en.json', home: '/locales/home1/en.json', fly: '/locales/fly1/en.json' };
+// `song`: what a song's sheet says beyond Home's own words (5 KB sent; it waited for all of en.json, 161, 2026-12-26).
+const FIRST_WORDS = { lesson: '/locales/lesson1/en.json', home: '/locales/home1/en.json', fly: '/locales/fly1/en.json', song: '/locales/song1/en.json' };
 // The same bundles in a translated language (tool/preload_list.py writes them from <lang>.json and <lang>.source.json),
 // so a first visit in Spanish starts as small as one in English, not with all of es.json (the first-session walk,
 // 2026-11-14: a Spanish first visit drew 1 to 2 s after an English one on a slow phone).
@@ -194,7 +195,7 @@ async function firstIn(bundle, lang) {
 }
 
 /**
- * A view's words before it draws (lazy.js's `words`): at once when they're all in, or when `bundle` ('lesson', 'home', 'fly')
+ * A view's words before it draws (lazy.js's `words`): at once when they're all in, or when `bundle` ('lesson', 'home', 'fly', 'song')
  * is; else that bundle's few words, added to those in (a first visit's Home opening lesson 1 waits for lesson 1's words,
  * not all of en.json). With no bundle named, all the words.
  */

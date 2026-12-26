@@ -11,7 +11,7 @@ the import statements themselves:
 - js/preload.js's Home and Fly the Song lists: the view a visit opens on there, and what it imports beyond the lists above.
 - js/preload.js's song list: the song's sheet and what it imports beyond main.js's and Home's, for a link to a song (/?song=).
   The song pages fetch it ahead too (App\\Support\\Site\\AppPrefetch).
-- locales/lesson1/en.json (home1 and fly1, the same for those two): only the words the modules of the main and lesson lists use (t(), tk() and sk() keys, as the words
+- locales/lesson1/en.json (home1 and fly1, the same for those two; song1, what a song's sheet says beyond Home's): only the words the modules of the main and lesson lists use (t(), tk() and sk() keys, as the words
   check finds them), so a first visit's lesson 1 waits for about a quarter of en.json; the rest
   follows when the page is idle, or when a view loaded later needs it (js/i18n.js allWords).
 
@@ -143,14 +143,21 @@ def written(modules):
 TRANSLATED = sorted(p.name.split(".")[0] for p in (WEB / "locales").glob("*.source.json"))
 
 
-def words(modules, of=ENGLISH):
-    """`of` (en.json, or a translation or its .source.json) with only the keys these modules use, in its order."""
+def keys(modules):
+    """The keys main.js and these modules use."""
     used = set()
     for path in [ENTRY, *(WEB / m.lstrip("/") for m in modules)]:
         # Comments don't count, as in the words check.
         source = "\n".join("" if line.strip().startswith(("//", "*", "/*")) else line for line in path.read_text().splitlines())
         used.update(KEY.findall(source))
         used.update(key for pair in SKIN_KEYS.findall(source) for key in pair)
+    return used
+
+
+def words(modules, of=ENGLISH, beyond=()):
+    """`of` (en.json, or a translation or its .source.json) with only the keys these modules use, in its order; without those
+    the modules `beyond` use, whose words are in already."""
+    used = keys(modules) - (keys(beyond) if beyond else set())
 
     def keep(node, prefix):
         out = {}
@@ -166,13 +173,15 @@ def words(modules, of=ENGLISH):
 
 
 def bundles(modules):
-    """Every first-words file and its text: lesson 1's and Home's, in English and in each translated language."""
+    """Every first-words file and its text: lesson 1's, Home's, Fly the Song's and a song's sheet's, in English and in each translated language."""
     sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules), "home1": modules + home_modules(modules), "fly1": modules + fly_modules(modules)}
+    # A song's sheet opens over Home, whose words are in: only what it says beyond them.
+    sets["song1"] = song_modules(modules)
     out = {}
     for folder, used in sets.items():
         for name in ["en", *TRANSLATED]:
             for suffix in ([""] if name == "en" else ["", ".source"]):
-                out[WEB / "locales" / folder / f"{name}{suffix}.json"] = words(used, WEB / "locales" / f"{name}{suffix}.json")
+                out[WEB / "locales" / folder / f"{name}{suffix}.json"] = words(used, WEB / "locales" / f"{name}{suffix}.json", sets["home1"] if folder == "song1" else ())
     return out
 
 

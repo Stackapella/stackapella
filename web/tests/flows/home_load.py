@@ -25,6 +25,8 @@ TAKEN = [{**EXAMPLE, "id": f"00000000-0000-4000-8000-00000000000{i}", "total": t
 LIMIT = 0.05  # the load's CLS, held (the goal is under 0.02)
 LONGEST = 14  # seconds: a slow line's whole load
 QUIET = 1.5  # seconds with the page drawn and nothing moving: settled
+LINE_QUIET = 1  # seconds with nothing on its way: the page may be left
+LINE_LONGEST = 30  # seconds: left anyway, and said
 
 # Every layout shift from the first paint, with the elements that moved (before and after), for the jump list.
 SHIFTS = """(() => {
@@ -57,6 +59,38 @@ CASES = {
     "courses": {"as": "admin", "data": True, "ai": False, "courses": True, "slow": {}},
     "late": {"as": "member", "data": True, "ai": True, "slow": {"singingTests.list": 2000, "ownChoir.show": 2000, "ownChoir.requests": 2000}},
 }
+
+
+def watch_line(f):
+    """Keeps what's on its way for the page (f.on_its_way), from the browser's own events."""
+    f.on_its_way = {}
+    before = f.chrome.on_event
+
+    def on_event(message):
+        method, params = message.get("method"), message.get("params", {})
+        if method == "Network.requestWillBeSent":
+            f.on_its_way[params["requestId"]] = params["request"]["url"]
+        elif method in ("Network.loadingFinished", "Network.loadingFailed"):
+            f.on_its_way.pop(params["requestId"], None)
+        before(message)
+
+    f.chrome.on_event = on_event
+    f.chrome.send("Network.enable", {})
+
+
+def line_quiet(f):
+    """Before Home is left: what it fetches once idle (the dialogs) is in. Cut off by the next page, its modules were an error in
+    the console, "Failed to fetch dynamically imported module", now and then (2026-12-26)."""
+    start = quiet_since = time.time()
+    while time.time() - quiet_since < LINE_QUIET:
+        f.js("1")  # reads the events so far
+        if f.on_its_way:
+            quiet_since = time.time()
+        if time.time() - start > LINE_LONGEST:
+            print(f"     left with {len(f.on_its_way)} still on their way after {LINE_LONGEST} s: {list(f.on_its_way.values())[:5]}")
+            break
+        time.sleep(0.1)
+    f.on_its_way.clear()
 
 
 def prepare(f, case):
@@ -93,6 +127,7 @@ def prepare(f, case):
         f.run("for (const k of ['homePlanSeen', 'directsChoir']) localStorage.removeItem('stackapella.' + k);")  # a device whose Home hasn't had a plan yet, nor a director
     if case["data"]:
         # A returning singer: this device has had their plan, and (the mock member directs a choir) their Your choir card.
+        line_quiet(f)
         f.go(HOME.format(as_=case["as"]), "document.querySelector('#app header')")
         f.wait("localStorage.getItem('stackapella.homePlanSeen') === '1' && localStorage.getItem('stackapella.directsChoir') === '1'", timeout=20, what="a returning visit's Home remembered")
 
@@ -100,6 +135,7 @@ def prepare(f, case):
 def slow_line(f, on):
     """A slow line and a quarter of the CPU (on), or back to normal. Switched on a blank page, so nothing in flight is cut
     (ERR_NETWORK_CHANGED). The cache stays: a cold load on such a line is the boot logo for longer than the film."""
+    line_quiet(f)
     f.chrome.send("Page.navigate", {"url": "about:blank"})
     time.sleep(0.3)
     f.chrome.send("Network.enable", {})
@@ -169,6 +205,7 @@ def write_film(out, name, frames, shifts, cls):
 def journey(f):
     f.as_production(choir="")  # what Home holds a place for follows the switches (Fly the Song's card, on for everyone)
     out = os.environ.get("FILM")
+    watch_line(f)
     for case_name, case in CASES.items():
         prepare(f, case)
         cls, shifts = film(f, case_name, case, out)

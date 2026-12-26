@@ -49,6 +49,11 @@ RUN if [ "$SCRIPT_COMMENTS" = keep ]; then echo "Scripts served with their comme
     php -d memory_limit=1G -r 'foreach (["ScriptComments", "ScriptReadings", "CommentFree"] as $class) { require "app/Support/Http/$class.php"; } echo implode("\n", App\Support\Http\CommentFree::make("/app/web"))."\n";' \
     || echo "The step that removes scripts' comments stopped: the rest are served as written"; fi
 
+# The courses, songs and words, served without their indentation: a fifth less of a course to download. The same terms: only
+# this copy changes, a file that wouldn't read exactly the same stays as it is, and nothing here ever fails the build.
+RUN php -d memory_limit=1G -r 'require "app/Support/Http/CompactJson.php"; echo implode("\n", App\Support\Http\CompactJson::make("/app/web"))."\n";' \
+    || echo "The step that removes the data files' indentation stopped: the rest are served as written"
+
 # A local build's leftovers (Dockerfile.dockerignore keeps them out; this is the backstop), and
 # when this image was built, for the admin's version badge (/up's builtAt).
 RUN rm -rf .env bootstrap/cache/*.php tests storage/logs/* \

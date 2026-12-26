@@ -4,7 +4,7 @@
 // starts it). On a wide screen, the week and level, and the install card, sit at the side.
 
 import { PlusHighCard, choirFirstOnHome } from '../components/plus-high.js';
-import { markUsable } from '../first-screen.js';
+import { firstUsable, markUsable } from '../first-screen.js';
 import { arrivalPart, keepArrivalPart, keepArrivalSong } from '../already-sing.js';
 import { drawPart1, PART1_REFS } from '../experiments/part1.js';
 import { aiOn } from '../ai-choice.js';
@@ -16,7 +16,7 @@ import { closeMic, engine, unlock } from '../audio.js';
 import { CreditLine } from '../components/credit.js';
 import { api } from '../api.js';
 import { StorageMeter } from '../components/cloud.js';
-import { formatNumber, locale, t, timeAgo, tk } from '../i18n.js';
+import { allWords, formatNumber, locale, t, timeAgo, tk, wordsFor } from '../i18n.js';
 import { siteHomeUrl } from '../hosts.js';
 import { navigate } from '../router.js';
 import { askedToRecord, betaWaiting, homeBands, saysKey, sangThisWeek } from '../home.js';
@@ -118,14 +118,21 @@ const playableDraft = (draft) => (draft.template?.tempo && draft.template.parts?
 // A collection in season, said on its pick (song-news.js): its words by the server's season key.
 const SEASON_WORDS = { carols: tk('home.songs.news.carols') };
 
+/** Sing's code, asked for before it opens. */
+const singAhead = () => import('./sing.js').catch((error) => console.warn('Sing could not be fetched ahead', error));
+
 // A song's sheet (components/dialogs.js, with Sing's voice capture): loaded when a song is first opened, not with Home.
-const dialogLoader = lazyView(() => import('../components/dialogs.js').then((m) => m.TemplateDialog));
+// On a first visit it waits for its own few words (locales/song1/), not for all of en.json.
+const sheetWords = wordsFor('song');
+const dialogLoader = lazyView(() => import('../components/dialogs.js').then((m) => m.TemplateDialog), { words: sheetWords });
 // Home's parts that only some singers see (the first week's card, the reminders' ask, the choirs joined): each loaded when
 // first drawn, so they aren't on the first screen's list nor in what a song page prefetches (site_integration's budget).
-const wrapPart = (name, key) => lateHomeCard(key, lazyView(() => import('../components/session-wrap.js').then((m) => m[name])));
+// Their words are all of the app's: asked for once the first screen can be used, on a link to a song its sheet.
+const later = { words: () => firstUsable.then(allWords) };
+const wrapPart = (name, key) => lateHomeCard(key, lazyView(() => import('../components/session-wrap.js').then((m) => m[name]), later));
 const FirstWeek = wrapPart('FirstWeek', 'first_week');
 const RemindAsk = wrapPart('RemindAsk', 'remind');
-const JoinedChoirs = defineAsyncComponent(lazyView(() => import('../components/joined-choirs.js').then((m) => m.JoinedChoirs)));
+const JoinedChoirs = defineAsyncComponent(lazyView(() => import('../components/joined-choirs.js').then((m) => m.JoinedChoirs), later));
 const TemplateDialog = defineAsyncComponent(dialogLoader);
 // Ready by rehearsal's line (components/rehearsal-plans.js): loaded only for someone with a plan, so a first visit carries none of it.
 const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsal-plans.js').then((m) => m.RehearsalPlans));
@@ -871,11 +878,17 @@ export const ProjectsView = {
             .catch((error) => console.warn('Templates not loaded', error)));
     },
     mounted() {
-        markUsable(); // Home's first frame: a first visit may fetch the rest of the app now (js/first-screen.js)
+        // Home's first frame: a first visit may fetch the rest of the app now (js/first-screen.js). On a link to a song it's the
+        // sheet that they came for (infoSong, openLinked), so the line is its own until then, 10 s at most.
+        if (new URLSearchParams(location.search).has('song')) setTimeout(markUsable, 10000);
+        else markUsable();
         // The song's sheet fetched once Home is up and the page is idle, so a tap on a song opens it at once.
         const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 1500));
         // A link to a song opens its sheet straight away: its code at once, not when the page is idle.
-        if (new URLSearchParams(location.search).has('song')) dialogLoader.prefetch();
+        if (new URLSearchParams(location.search).has('song')) {
+            dialogLoader.prefetch();
+            sheetWords();
+        }
         else idle(() => dialogLoader.prefetch(), { timeout: 5000 });
         // A first look at Home's picks starts the library's clock: nothing is "new" the first time (song-news.js).
         if (!this.lookedAt) lookedNow();
@@ -1033,10 +1046,12 @@ export const ProjectsView = {
             url.searchParams.delete('rehearsal');
             history.replaceState(history.state, '', url.pathname + url.search);
             if (/^\d{4}-\d{2}-\d{2}$/.test(rehearsal ?? '') && this.linkedPart?.part) {
+                markUsable();
                 this.planFromLink(song, rehearsal, this.linkedPart.part);
                 return;
             }
             if (take === 'louder' || take === 'without') {
+                markUsable();
                 this.takeFromLink(song, take, this.linkedPart?.part ?? '');
                 return;
             }
@@ -1045,7 +1060,12 @@ export const ProjectsView = {
             const ref = query.get('ref');
             if (PART1_REFS.includes(ref)) {
                 drawPart1(ref).then(
-                    (arm) => (arm === 'b' ? this.part1Sing(song) : this.arrivalOpens(song, ref)),
+                    (arm) => {
+                        if (arm !== 'b') return this.arrivalOpens(song, ref);
+                        markUsable(); // Sing says every word there is, and its code comes beside them
+                        singAhead();
+                        return this.part1Sing(song);
+                    },
                     (error) => {
                         console.info('part1 was not drawn: as before', error?.message ?? error);
                         this.arrivalOpens(song, ref);
@@ -1060,6 +1080,8 @@ export const ProjectsView = {
             // A part page's Learn after its Sing it (ref=part-sung, docs/next-batch-2026-11-30.md item 1): straight to that
             // part's Record with the other parts playing, the thing the page promised ("hear yourself with the other parts").
             if (ref === 'part-sung' && this.linkedPart?.part) {
+                markUsable();
+                singAhead();
                 this.singFromLink(song, this.linkedPart.part);
                 return;
             }
@@ -1573,10 +1595,11 @@ export const ProjectsView = {
             await this.stopSongs();
             this.showInfo = true;
             await this.pickTemplate(template);
+            markUsable(); // the sheet is up
             // Start opens Sing: its code comes in while the sheet is read, so Sing's choice shows at once after Start (on a slow
             // phone its few levels of imports took about 2 s after the tap: the speed pass, 2026-11-12). Game mode's part select
             // follows Sing's store in (game/modules.js).
-            import('./sing.js').catch((error) => console.warn('Sing could not be fetched ahead', error));
+            singAhead();
             this.voiceAhead(template);
         },
         /**

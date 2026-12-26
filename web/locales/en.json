@@ -6354,6 +6354,13 @@
         "signOutHint": "Your songs on this device stay here when you sign out.",
         "signedOutHere": "Signed out.",
         "signedOutEverywhere": "Signed out on every device.",
+        "emailed": {
+            "whose": "You're signed in as {email}.",
+            "password": "If that sign-in wasn't you, set a new password here. It signs you out everywhere else.",
+            "noPassword": "If that sign-in wasn't you, sign out everywhere. Then check your {ways} account too: it's how you sign in here.",
+            "byLink": "If that sign-in wasn't you, sign out everywhere. Then check your email account too: a link sent there signs you in here.",
+            "other": "Not the account in the email? Sign in with that one"
+        },
         "delete": {
             "button": "Delete my account",
             "title": "Delete your account?",

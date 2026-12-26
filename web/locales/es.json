@@ -2338,6 +2338,13 @@
         "signOutHint": "Tus canciones en este dispositivo se quedan aquí al cerrar sesión.",
         "signedOutHere": "Sesión cerrada.",
         "signedOutEverywhere": "Sesión cerrada en todas partes.",
+        "emailed": {
+            "whose": "Has entrado como {email}.",
+            "password": "Si no fuiste tú, crea aquí una contraseña nueva. Cierra tu sesión en los demás dispositivos.",
+            "noPassword": "Si no fuiste tú, cierra sesión en todas partes. Después revisa también tu cuenta de {ways}: es con la que entras aquí.",
+            "byLink": "Si no fuiste tú, cierra sesión en todas partes. Después revisa también tu cuenta de correo: un enlace enviado ahí te da acceso aquí.",
+            "other": "¿No es la cuenta del correo? Entra con esa"
+        },
         "delete": {
             "button": "Eliminar mi cuenta",
             "title": "¿Eliminar tu cuenta?",

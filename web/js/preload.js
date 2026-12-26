@@ -319,7 +319,10 @@
     const opens = location.pathname === '/' ? 'home' : /^\/(learn\/[\w-]+|cooldown)\/?$/.test(location.pathname) ? 'lesson' : /^\/fly-the-song\/?$/.test(location.pathname) ? 'fly' : null;
     // That screen's own words (js/i18n.js fetches them on a first visit): asked for now, not after the modules.
     const WORDS = { lesson: 'lesson1', home: 'home1', fly: 'fly1' };
-    preload(opens ? `/locales/${WORDS[opens]}/en.json` : '/locales/en.json', { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
+    // A link to a song (?song=, a song page's Learn) opens Home with its sheet: the sheet's words and code too (below).
+    const toSong = opens === 'home' && new URLSearchParams(location.search).has('song');
+    const bundles = toSong ? [WORDS.home, 'song1'] : [WORDS[opens]];
+    for (const file of opens ? bundles.map((bundle) => `${bundle}/en`) : ['en']) preload(`/locales/${file}.json`, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
     // In a translated language, its words for that screen too (js/i18n.js loadLanguage), chosen as preferredLanguages()
     // does: ?lang= first, then this device's choice, the site's (sa_lang) and the browser's, if it's switched on.
     if (opens) {
@@ -336,7 +339,7 @@
         const base = (lang) => String(lang).split('-')[0];
         const lang = asked ? base(asked) : [kept, site, ...(navigator.languages ?? [navigator.language])].filter(Boolean).map(base).find((l) => l === 'en' || live.includes(l));
         if (TRANSLATED.includes(lang)) {
-            for (const file of [`${lang}.json`, `${lang}.source.json`]) preload(`/locales/${WORDS[opens]}/${file}`, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
+            for (const file of bundles.flatMap((bundle) => [`${bundle}/${lang}.json`, `${bundle}/${lang}.source.json`])) preload(`/locales/${file}`, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous' });
         }
     }
     // The courses (js/stores/learning.js fetches them as the app starts): lesson 1 can't draw without them, and asked for
@@ -578,7 +581,7 @@
     ];
     // preload_list.py: home end
         for (const module of HOME) preload(module);
-        // A link to a song (?song=, a song page's Learn): its sheet too, which main.js loads as it starts.
+        // A link to a song: its sheet too, which main.js loads as it starts.
         // preload_list.py: song begin
     const SONG = [
         '/js/components/dialogs.js',
@@ -595,7 +598,7 @@
         '/js/listen.js',
     ];
     // preload_list.py: song end
-        if (new URLSearchParams(location.search).has('song')) for (const module of SONG) preload(module);
+        if (toSong) for (const module of SONG) preload(module);
     }
     // Fly the Song's own, and three.js, on its address alone: everything its first picture needs, asked for together, once Vue and main.js's own are in: those first, so who's here and which song are asked while these come (all at once, a
     // slow line shared itself among them, and the picture came two seconds later; 2026-12-23).

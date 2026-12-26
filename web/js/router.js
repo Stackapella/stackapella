@@ -69,7 +69,16 @@ const routes = [
 /** Where an address that moved is now: the singers' page was /beta until 2026-12-08, and links already sent open it for ever. Pure. */
 export const movedTo = (path) => path.replace(/^\/beta(?=\/|$)/, '/record');
 
+// Addresses in the account's emails ("Your data is ready", "A new sign-in"), each a place in Settings (views/settings.js, emailed).
+const EMAILED = new Map([['/account/export', '/settings#data'], ['/account/password', '/settings#password']]);
+export const emailedTo = (path) => EMAILED.get(path.replace(/\/$/, '')) ?? null;
+
 function resolve(path) {
+    const emailed = emailedTo(path);
+    if (emailed) {
+        history.replaceState(history.state ?? {}, '', emailed);
+        path = location.pathname;
+    }
     const now = movedTo(path);
     if (now !== path) {
         history.replaceState(history.state ?? {}, '', now + location.search + location.hash);

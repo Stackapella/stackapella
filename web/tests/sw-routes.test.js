@@ -38,6 +38,15 @@ test('router: an old link to the singers’ page goes to it, token and all, and 
     for (const path of ['/', '/record', '/record/abc', '/betas', '/learn/beta', '/p/beta']) assert(movedTo(path) === path, path);
 });
 
+test('router: the links in the account’s emails open their place in Settings, with no connection too, and no other address moves', async () => {
+    const { emailedTo } = await import('/js/router.js');
+    const sw = await (await fetch('/sw.js')).text();
+    const appRoute = new RegExp(sw.match(/const APP_ROUTE = \/(.+)\/;\n/)[1]);
+    for (const [path, to] of [['/account/export', '/settings#data'], ['/account/password', '/settings#password']]) for (const at of [path, `${path}/`]) assert(emailedTo(at) === to && appRoute.test(at), `${at}: ${emailedTo(at)}`);
+    for (const path of ['/', '/settings', '/account', '/account/export/1', '/p/account']) assert(emailedTo(path) === null, path);
+    assert(!appRoute.test('/api/account/export') && !appRoute.test('/account/other'), 'only those two');
+});
+
 test('errors: an invite’s private token never leaves in a report, at either address', async () => {
     const { scrubPath } = await import('/js/errors.js');
     const { screenOf } = await import('/js/sound-log.js');
