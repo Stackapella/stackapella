@@ -34,7 +34,8 @@ export const TIMBRES = ['ah', 'oo', 'reed', 'pluck', 'sine', 'triangle'];
 function create() {
     if (!ctx) {
         const Context = window.AudioContext || window.webkitAudioContext;
-        ctx = new Context({ latencyHint: 'interactive' });
+        // One that a tap before this script let in (js/public/early-press.js), so its sound isn't refused.
+        ctx = window.stackapellaPress?.sound() ?? new Context({ latencyHint: 'interactive' });
         const imag = new Float32Array(AH);
         wave = ctx.createPeriodicWave(new Float32Array(AH.length), imag);
         head = ctx.createPeriodicWave(new Float32Array(OO.length), new Float32Array(OO));

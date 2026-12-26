@@ -181,7 +181,7 @@ export const CourseWall = {
             </ul>
             <p class="text-sm text-muted">{{ t('courses.wall.free') }}</p>
             <div v-if="inline" class="flex flex-col gap-2.5" :class="compact ? '' : 'max-w-sm'" data-wall-providers>
-                <button v-for="p in providers" :key="p" type="button" class="btn-primary w-full justify-center" :data-wall-provider="p" @click="provider(p)">{{ t(PROVIDERS[p]) }}</button>
+                <button v-for="p in providers" :key="p" type="button" class="btn-secondary w-full justify-center" :data-wall-provider="p" @click="provider(p)">{{ t(PROVIDERS[p]) }}</button>
                 <a :href="signUp" class="link inline-flex min-h-6 items-center self-start text-sm" data-needs-account-yes @click.prevent="yes()">{{ t('courses.wall.email') }}</a>
             </div>
             <div v-else class="flex flex-wrap items-center gap-x-5 gap-y-3">

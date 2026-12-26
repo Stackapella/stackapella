@@ -12,5 +12,7 @@ export function mockWanted() {
     if (params.has('api')) tabStorage.set('stackapella.api', params.get('api') === 'mock' ? 'mock' : '');
     if (params.has('scenario')) tabStorage.set('stackapella.scenario', params.get('scenario'));
     if (params.has('as')) tabStorage.set('stackapella.mockAs', params.get('as'));
+    // Every switch as the live site has it (js/api-mock.js).
+    if (params.has('production')) tabStorage.set('stackapella.mockProduction', params.get('production'));
     return tabStorage.get('stackapella.api') === 'mock';
 }

@@ -46,6 +46,8 @@
     {{-- What the first screen draws with starts downloading here (App\Support\Site\GamePreload; inline, allowed by its CSP hash). --}}
     {{ \App\Support\Site\GamePreload::tag() }}
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
+    {{-- A tap before the page's modules are up is kept for them. --}}
+    <script src="{{ \App\Support\Http\StaticVersions::url($web, \App\Support\Http\StaticVersions::EARLY_PRESS) }}"></script>
     <link rel="stylesheet" href="{{ $siteCss }}">
     {{-- The course pages' own rules (.cp-*), only where the page shows one (a course page, or a course demo on a "for",
          guide or feature page) and only the courses it shows: /course-css/<prefixes>.css, courses.css less the other

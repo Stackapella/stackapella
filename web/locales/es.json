@@ -323,6 +323,16 @@
             "label": "Tu coro con IA",
             "take": "Tu toma de {song} espera para ser un coro.",
             "finish": "Terminar"
+        },
+        "slip": {
+            "queued": "Tu coro con IA: unos {m} min",
+            "queuedSoon": "Tu coro con IA empieza pronto",
+            "tomorrow": "Tu coro con IA llega mañana",
+            "making": "Coro con IA: {n} de {count} voces",
+            "slow": "Tu coro con IA va más lento",
+            "ready": "Tu coro con IA está listo",
+            "failed": "Tu coro con IA no se hizo",
+            "take": "Tu toma para el coro espera"
         }
     },
     "notices": {
@@ -2898,7 +2908,8 @@
             "upNextLesson": "Siguiente · Lección {number}",
             "upNextUnit": "Siguiente · Unidad {number}",
             "workoutLine": "Un calentamiento, algo que trabajar y un repaso rápido, elegidos para ti.",
-            "daysOf": "{done} de {goal} días"
+            "daysOf": "{done} de {goal} días",
+            "voiceShort": "Tu voz"
         },
         "startLesson": "Empezar lección",
         "lessonNumber": "Lección {number}",
@@ -5320,7 +5331,8 @@
             "renewsOnTax": "Se renueva el {date} por {price} más impuestos.",
             "invoicedDue": "Factura enviada a tu contacto de facturación, con vencimiento el {date}. Tu coro sigue cantando mientras tanto.",
             "invoiceOnDue": "Te enviaremos la factura el {date}, con vencimiento el {due}."
-        }
+        },
+        "startShort": "Crear"
     },
     "practiceSet": {
         "button": "Practica el repertorio",

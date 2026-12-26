@@ -594,7 +594,7 @@ final class FlightSharesTest extends TestCase
             Flag::query()->updateOrCreate(['name' => $both], ['value' => 'on']);
         }
         // Each says where it came from, as the page's other ways into the app do: counted as a shared song's, never by its id.
-        $page()->assertSee('/fly-the-song?with='.$harmony->public_id.'&amp;ref=h-'.$harmony->public_id, false)->assertSee('/fly-the-song?song=', false)
+        $page()->assertSee('/fly-the-song?with='.$harmony->public_id.'&amp;song=amazing-grace&amp;ref=h-'.$harmony->public_id, false)->assertSee('/fly-the-song?song=', false)
             ->assertSee(__('sharing.page.flight.sing', ['name' => $user->name]))->assertDontSee('data-learn', false);
 
         // Whoever isn't named on pages isn't named on the button.

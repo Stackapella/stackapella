@@ -70,3 +70,34 @@ test('song painting: over the paper with the song\'s name, washed away as the st
         mine.lift();
     }
 });
+
+test('song painting: a friend\'s flight, or their own come back to, opens on its own song\'s when the link says it, and on none when it doesn\'t', async () => {
+    const mine = await paper();
+    const { paintingOf } = mine;
+    const here = location.href;
+    const asked = (search) => {
+        history.replaceState(history.state, '', `${location.pathname}?${search}`);
+        return mine.asked();
+    };
+    mine.paintingOf = (id) => id && { ...paintingOf('amazing-grace'), name: id, src: () => '/icons/fly/songs/amazing-grace.webp' };
+    try {
+        assert(asked('with=Ab12&song=amazing-grace&ref=h-Ab12') === 'amazing-grace', 'the shared flight\'s page says it');
+        assert(asked('with=Ab12&ref=h-Ab12') === null && asked('flown=3&share=1') === null, 'not known yet');
+        assert(asked('ref=reddit') === FOUR_SONGS[0] && asked('') === FOUR_SONGS[0], 'no flight and no song: the first song');
+        asked('with=Ab12');
+        mine.lay();
+        await wait(700);
+        assert(there() === 0 && mine.sheet() && mine.under, 'the light painting, and no song\'s name');
+        mine.done();
+        mine.lift();
+        asked('with=Ab12&song=shenandoah');
+        mine.lay();
+        for (let i = 0; !there() && i < 60; i++) await wait(50);
+        assert(document.querySelector('[data-fly-painting]')?.textContent === 'shenandoah', 'its own');
+    } finally {
+        history.replaceState(history.state, '', here);
+        mine.paintingOf = paintingOf;
+        mine.done();
+        mine.lift();
+    }
+});

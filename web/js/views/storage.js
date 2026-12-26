@@ -130,7 +130,8 @@ export const StorageView = {
                     <p v-else-if="bin && !bin.length" class="text-sm text-muted">{{ t('cloud.bin.empty') }}</p>
                     <ul v-else-if="bin" class="card divide-y divide-line overflow-hidden">
                         <li v-for="item in bin" :key="item.kind + item.id" class="flex flex-wrap items-center gap-3 p-4" data-bin-item>
-                            <div class="min-w-0 flex-1">
+                            <!-- Its words keep a readable line: where the buttons would squeeze them, they go under. -->
+                            <div class="min-w-0 flex-1 basis-56">
                                 <p class="truncate font-semibold text-cream">
                                     <template v-if="item.kind === 'take'">{{ t('cloud.bin.take', { part: item.partName ?? '', title: item.title || t('project.untitled') }) }}</template>
                                     <span v-else translate="no">{{ item.title || t('project.untitled') }}</span>
@@ -138,8 +139,10 @@ export const StorageView = {
                                 <p class="text-xs" :class="daysLeft(item) <= 3 ? 'text-warn' : 'text-muted'">{{ t('cloud.bin.goneIn', { size: formatBytes(item.bytes), count: daysLeft(item) }) }}</p>
                                 <p v-if="ruleOf(item)" class="mt-1 text-xs" :class="ruleOf(item).tone === 'warn' ? 'text-warn' : 'text-muted'">{{ ruleOf(item).text }}</p>
                             </div>
-                            <button type="button" class="min-h-11 text-sm text-muted hover:text-cream" :disabled="busy === item.id" @click="purge(item)">{{ t('cloud.bin.deleteNow') }}</button>
-                            <button type="button" class="btn-secondary btn-sm" :disabled="busy === item.id" @click="restore(item)">{{ item.kind === 'take' ? t('cloud.bin.restoreTake') : t('cloud.bin.restore') }}</button>
+                            <div class="ms-auto flex flex-wrap items-center justify-end gap-3">
+                                <button type="button" class="min-h-11 text-sm text-muted hover:text-cream" :disabled="busy === item.id" @click="purge(item)">{{ t('cloud.bin.deleteNow') }}</button>
+                                <button type="button" class="btn-secondary btn-sm" :disabled="busy === item.id" @click="restore(item)">{{ item.kind === 'take' ? t('cloud.bin.restoreTake') : t('cloud.bin.restore') }}</button>
+                            </div>
                         </li>
                     </ul>
                 </section>

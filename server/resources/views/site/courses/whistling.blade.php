@@ -85,7 +85,7 @@
                     <p class="cp-wh-count" data-wh-count>{{ \App\Support\Pages\WhistlingPage::fill((string) $h['so_far'], $hero['so_far'], $hero['done']) }}</p>
                 </div>
                 <p class="cp-wh-playrow">
-                    <button type="button" class="cp-wh-play" data-wh-play aria-pressed="false"><span class="cp-wh-play-icon" aria-hidden="true"></span><span data-label>{{ $h['play'] }}</span></button>
+                    <button type="button" class="cp-wh-play" data-sounds data-wh-play aria-pressed="false"><span class="cp-wh-play-icon" aria-hidden="true"></span><span data-label>{{ $h['play'] }}</span></button>
                 </p>
                 <p class="cp-wh-note">{{ $h['note'] }}</p>
             </figure>

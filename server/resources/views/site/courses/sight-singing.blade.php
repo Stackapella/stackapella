@@ -59,7 +59,7 @@
                     <p class="cp-ss-ladder-head"><span class="cp-ss-label">{{ $love['ladder']['title'] }}</span><span>{{ $love['ladder']['tap'] }}</span></p>
                     <div class="cp-ss-rungs" role="group" aria-label="{{ $love['ladder_alt'] }}">
                         @foreach (\App\Support\Pages\SightSingingPage::RUNGS as $semis)
-                            <button type="button" @class(['cp-ss-rung', 'cp-ss-rung-home' => $loop->first || $loop->last]) data-ss-rung="{{ $semis }}" style="--at: {{ round((12 - $semis) / 12, 4) }}" aria-label="{{ strtr($love['ladder']['rung'], [':name' => $names[$loop->index % 7]]) }}" aria-pressed="false"><span class="cp-ss-rung-name" aria-hidden="true">{{ $names[$loop->index % 7] }}</span><span class="cp-ss-rung-line" aria-hidden="true"></span></button>
+                            <button type="button" @class(['cp-ss-rung', 'cp-ss-rung-home' => $loop->first || $loop->last]) data-sounds data-ss-rung="{{ $semis }}" style="--at: {{ round((12 - $semis) / 12, 4) }}" aria-label="{{ strtr($love['ladder']['rung'], [':name' => $names[$loop->index % 7]]) }}" aria-pressed="false"><span class="cp-ss-rung-name" aria-hidden="true">{{ $names[$loop->index % 7] }}</span><span class="cp-ss-rung-line" aria-hidden="true"></span></button>
                         @endforeach
                         {{-- The two half steps, mi to fa and ti to do, bracketed. --}}
                         <span class="cp-ss-half" style="--from: {{ round(8 / 12, 4) }}; --to: {{ round(7 / 12, 4) }}" aria-hidden="true"></span>
@@ -150,7 +150,7 @@
             </div>
             <div class="cp-ss-demo-foot">
                 <p class="cp-ss-controls">
-                    <button type="button" class="cp-ss-play" data-ss-play aria-pressed="false"><span class="cp-ss-play-icon" aria-hidden="true"></span><span class="cp-ss-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-ss-stop">{{ $demo['stop'] }}</span></button>
+                    <button type="button" class="cp-ss-play" data-sounds data-ss-play aria-pressed="false"><span class="cp-ss-play-icon" aria-hidden="true"></span><span class="cp-ss-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-ss-stop">{{ $demo['stop'] }}</span></button>
                     <button type="button" class="cp-ss-newkey" data-ss-key>{{ $demo['new_key'] }}</button>
                     <button type="button" class="cp-ss-switch" role="switch" aria-checked="true" data-ss-names><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span><span>{{ $demo['names'] }}</span></button>
                 </p>
@@ -326,7 +326,7 @@
             <p class="cp-ss-lead">{{ $open ? $page['close'] : __('pages.site.course_soon') }}</p>
             <p class="cp-ss-btns cp-ss-close-btns">
                 <a href="{{ $tryUrl }}" class="btn-primary btn-lg">{{ $tryLabel }} <x-site.icon name="arrow" size="18" /></a>
-                <button type="button" class="btn-secondary btn-lg" data-ss-hear-do aria-pressed="false">{{ $love['hear_do'] }}</button>
+                <button type="button" class="btn-secondary btn-lg" data-sounds data-ss-hear-do aria-pressed="false">{{ $love['hear_do'] }}</button>
                 <a href="/courses" class="cp-ss-all">{{ __('pages.site.course_all') }} <x-site.icon name="arrow" size="16" /></a>
             </p>
             @if ($open)

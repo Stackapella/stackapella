@@ -90,7 +90,7 @@
                 <h3 class="cp-cl-prompt" data-cl-prompt>{{ $round['prompt'] }}</h3>
                 <div class="cp-cl-takes">
                     @foreach ([1, 2] as $n)
-                        <button type="button" class="cp-cl-hear" data-cl-hear="{{ $loop->index }}" aria-pressed="false">
+                        <button type="button" class="cp-cl-hear" data-sounds data-cl-hear="{{ $loop->index }}" aria-pressed="false">
                             <span class="cp-cl-hear-n" aria-hidden="true">{{ $n }}</span>
                             <span class="cp-cl-hear-label" data-cl-label>{{ str_replace(':n', (string) $n, $try['hear']) }}</span>
                             <span class="cp-cl-hear-bar" aria-hidden="true"><i></i></span>

@@ -1,6 +1,7 @@
 """A clean console (9c, from the beta's console): no warnings of ours on the home, the workout and
 the studio. Vue is preloaded only on a visit the service worker doesn't control (js/preload.js);
 the controlled visit, where Chrome warned of a "cross-world" preload, is checked in DevTools.
+With every switch as it is on the live site (flow.py, as_production).
 """
 import sys
 import time
@@ -16,6 +17,7 @@ def visit(f, path, ready):
 
 
 def journey(f):
+    f.as_production()
     visit(f, "/?api=mock&scenario=&as=signedOut", "document.querySelector('#app header')")
     # Not controlled yet (a first visit): Vue and Home's modules preloaded once each, from the boot script; the lesson's own
     # view only on a visit that opens on a lesson (js/preload.js, main.js's split, 2026-11-12).

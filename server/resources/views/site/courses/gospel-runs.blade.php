@@ -44,7 +44,7 @@
                                 <i aria-hidden="true">{{ $love['stairs']['sol'][$loop->index] }}</i><span aria-hidden="true">{{ $love['stairs']['notes'][$loop->index] }}<span class="cp-gr-off">{{ $love['stairs']['left_out'] }}</span></span>
                             </div>
                         @else
-                            <button type="button" class="cp-gr-stair" style="--rise: {{ $stair['rise'] }}" data-gr-stair="{{ $stair['midi'] }}" aria-label="{{ __('site.courses.pages.gospel-runs.love.stairs.label', ['sol' => $love['stairs']['sol'][$loop->index], 'note' => $love['stairs']['notes'][$loop->index]]) }}">
+                            <button type="button" class="cp-gr-stair" style="--rise: {{ $stair['rise'] }}" data-sounds data-gr-stair="{{ $stair['midi'] }}" aria-label="{{ __('site.courses.pages.gospel-runs.love.stairs.label', ['sol' => $love['stairs']['sol'][$loop->index], 'note' => $love['stairs']['notes'][$loop->index]]) }}">
                                 <i aria-hidden="true">{{ $love['stairs']['sol'][$loop->index] }}</i><span aria-hidden="true">{{ $love['stairs']['notes'][$loop->index] }}</span>
                             </button>
                         @endif

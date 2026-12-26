@@ -43,6 +43,8 @@
     @endif
     <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
+    {{-- A tap before the page's modules are up is kept for them. --}}
+    <script src="{{ \App\Support\Http\StaticVersions::url($web, \App\Support\Http\StaticVersions::EARLY_PRESS) }}"></script>
     {{-- Its own sheet with the painted look over it (Hillel, 2026-12-24; css/paper.css, paper-kit.css and paper-choir.css), in one request. --}}
     <link rel="stylesheet" href="{{ \App\Support\Site\HomeCss::url($web, 'paper-choir') }}">
     {{-- Language and appearance's own rules, as the site's sheet has them (css/look-menu.css). --}}
@@ -88,7 +90,7 @@
                                 <div class="yc-go">
                                     @if ($stage !== null)
                                         {{-- What a press commits to: one real voice, then AI, and how long. --}}
-                                        <button type="button" class="yc-play" data-yc-go><span class="yc-orb bubble" aria-hidden="true"><span class="yc-i-play"><x-site.icon name="play" size="22" /></span><span class="yc-i-stop"><x-site.icon name="stop" size="22" /></span></span><span class="yc-play-w"><span class="yc-i-play">{{ __('site.your_choir.stage.play') }}</span><span class="yc-i-stop">{{ __('site.your_choir.stage.stop') }}</span><small class="yc-meta">{{ __('site.your_choir.stage.play_meta', ['length' => $stage['length']]) }}</small><small class="yc-load" data-yc-load data-loading="{{ __('site.your_choir.stage.loading') }}" data-failed="{{ __('site.your_choir.stage.failed') }}"></small></span></button>
+                                        <button type="button" class="yc-play" data-sounds data-yc-go><span class="yc-orb bubble" aria-hidden="true"><span class="yc-i-play"><x-site.icon name="play" size="22" /></span><span class="yc-i-stop"><x-site.icon name="stop" size="22" /></span></span><span class="yc-play-w"><span class="yc-i-play">{{ __('site.your_choir.stage.play') }}</span><span class="yc-i-stop">{{ __('site.your_choir.stage.stop') }}</span><small class="yc-meta">{{ __('site.your_choir.stage.play_meta', ['length' => $stage['length']]) }}</small><small class="yc-load" data-yc-load data-loading="{{ __('site.your_choir.stage.loading') }}" data-failed="{{ __('site.your_choir.stage.failed') }}"></small></span></button>
                                         <a href="{{ $try }}" class="yc-quiet" data-your-choir-try>{{ __('site.your_choir.start', ['song' => $startSong]) }}</a>
                                     @else
                                         {{-- No demo to hear: the way in is the page's first press (the coordinator, 2026-11-21). --}}
@@ -366,7 +368,7 @@
             <div class="yc-dock" role="group" aria-label="{{ __('site.your_choir.stage.label') }}">
                 <i class="yc-rail" aria-hidden="true"></i>
                 <div class="yc-tp">
-                    <button type="button" class="yc-disc yc-orb bubble" data-yc-play aria-label="{{ __('site.your_choir.stage.play') }}" data-label-play="{{ __('site.your_choir.stage.play') }}" data-label-stop="{{ __('site.your_choir.stage.stop') }}"><span class="yc-i-play"><x-site.icon name="play" size="20" /></span><span class="yc-i-stop"><x-site.icon name="stop" size="20" /></span></button>
+                    <button type="button" class="yc-disc yc-orb bubble" data-sounds data-yc-play aria-label="{{ __('site.your_choir.stage.play') }}" data-label-play="{{ __('site.your_choir.stage.play') }}" data-label-stop="{{ __('site.your_choir.stage.stop') }}"><span class="yc-i-play"><x-site.icon name="play" size="20" /></span><span class="yc-i-stop"><x-site.icon name="stop" size="20" /></span></button>
                     <span class="yc-time"><span class="yc-sr">{{ __('site.your_choir.stage.time') }}</span> <span data-yc-time>0:00 / {{ $stage['length'] }}</span></span>
                     <span class="yc-load" aria-hidden="true" data-yc-load="dock" data-loading="{{ __('site.your_choir.stage.loading') }}" data-failed="{{ __('site.your_choir.stage.failed') }}"></span>
                 </div>

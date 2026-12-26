@@ -41,7 +41,7 @@ export const PageHeader = {
     template: `
         <header v-if="column" class="app-wrap pt-[calc(28px+env(safe-area-inset-top))]" data-ui="page-header" data-header-column>
             <div class="mx-auto flex w-full flex-col gap-5" :class="column">
-                <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn data-pa-back :aria-label="backLabel ?? t(way().label)" @click="leave ? leave() : goBack(back)"><Icon name="back" :size="20" /><span class="hidden">{{ t(way().word) }}</span></button>
+                <button type="button" class="grid size-11 shrink-0 place-items-center self-start rounded-full bg-raised text-cream transition hover:bg-line" data-header-btn data-pa-back :aria-label="backLabel ?? t(way().label)" @click="leave ? leave() : goBack(back)"><Icon name="back" :size="20" /><span class="hidden">{{ t(way().word) }}</span></button>
                 <div class="flex flex-col gap-2">
                     <p v-if="eyebrow" class="text-[13px] font-semibold uppercase tracking-[0.14em] text-accent" :translate="eyebrowIsContent ? 'no' : null" data-header-eyebrow>{{ eyebrow }}</p>
                     <h1 class="text-[34px] font-bold leading-[1.1] tracking-[-0.01em] text-cream" :translate="titleIsContent ? 'no' : null"><slot name="title">{{ title }}</slot></h1>

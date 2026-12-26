@@ -646,8 +646,9 @@ function setUp(root) {
         if ('audioSession' in navigator) navigator.audioSession.type = 'playback';
         // The press answers at once (every tap answers within 100 ms, docs/design-rules.md): loading, then playing.
         loading(true);
-        // Made and resumed inside the press, as Safari asks (made already on the pointer going down, when it can be).
-        context ??= new AudioContext({ latencyHint: 'playback' });
+        // Made and resumed inside the press, as Safari asks (made already on the pointer going down, when it can be, or by a tap before this
+        // script, js/public/early-press.js).
+        context ??= window.stackapellaPress?.sound() ?? new AudioContext({ latencyHint: 'playback' });
         const resumed = context.resume();
         const master = context.createGain();
         master.gain.value = LEVEL;

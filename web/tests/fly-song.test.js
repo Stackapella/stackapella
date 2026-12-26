@@ -52,7 +52,7 @@ test('fly song: Home has one card for it, straight under what leads and above ev
     const card = at('<FlyCard ');
     assert(at('<HomeLead ') < card, 'the lesson leads');
     assert(card < at('<FirstWeek ') && card < at('<template v-for="band in bands"') && card < at('<HomeExplore '), 'the rest of Home comes after');
-    assert(/flyCard\(\) \{\s*return learning\.loaded && flyCardShown\(\) && this\.cameFor !== 'work';/.test(home), 'everyone while the switch is on, but a singer asked to record something');
+    assert(/flyCard\(\) \{\s*\/\/[^\n]*\s*return \(learning\.loaded \|\| this\.welcomed\) && flyCardShown\(\) && this\.cameFor !== 'work';/.test(home), 'everyone while the switch is on, but a singer asked to record something');
 });
 
 test('fly song: Home\'s card is there from a first visit\'s first picture, and gone once the server says the game is closed', () => {

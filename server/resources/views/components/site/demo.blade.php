@@ -10,7 +10,7 @@
      with the stage beside them both. --}}
 @props(['src', 'caption', 'start', 'label', 'fit' => 'wide', 'sheet' => false, 'note' => null])
 <figure @class(['s-demo', 's-demo-fit' => $fit === 'content']) data-demo-src="{{ $src }}" data-state="idle" data-failed="{{ __('pages.site.demo_failed') }}">
-    <button type="button" class="s-demo-start" data-demo-start>
+    <button type="button" class="s-demo-start" data-sounds data-demo-start>
         <span class="s-demo-start-icon" aria-hidden="true"></span>
         <span class="s-demo-start-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$start" /></span>
         <span class="s-demo-start-wait" aria-hidden="true">{{ __('pages.site.demo_loading') }}</span>

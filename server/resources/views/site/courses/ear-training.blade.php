@@ -81,7 +81,7 @@
                     <span class="cp-et-home-n" style="top: {{ $ladder['rungs'][0]['top'] }}%" aria-hidden="true">{{ $et['ladder']['home'] }}</span>
                     </div>
                     @foreach ($ladder['leaps'] as $leap)
-                        <button type="button" class="cp-et-tag cp-et-{{ $leap['key'] }}" style="left: {{ $leap['left'] }}%; top: {{ $leap['top'] }}%" data-et-leap="{{ $leap['key'] }}" data-from="{{ $leap['fromMidi'] }}" data-to="{{ $leap['toMidi'] }}" aria-pressed="false">
+                        <button type="button" class="cp-et-tag cp-et-{{ $leap['key'] }}" style="left: {{ $leap['left'] }}%; top: {{ $leap['top'] }}%" data-sounds data-et-leap="{{ $leap['key'] }}" data-from="{{ $leap['fromMidi'] }}" data-to="{{ $leap['toMidi'] }}" aria-pressed="false">
                             <b translate="no">{{ $leap['title'] }}</b><i>{{ $et['leap'][$leap['key']] }}</i>
                         </button>
                     @endforeach
@@ -121,7 +121,7 @@
                 <li class="cp-et-card cp-et-{{ $song['key'] }}" data-et-card data-tempo="{{ $song['tempo'] }}">
                     <div class="cp-et-card-head">
                         <p class="cp-et-card-song" translate="no">{{ $song['title'] }}</p>
-                        <button type="button" class="cp-et-round" data-et-play aria-pressed="false" aria-label="{{ $et['card_play'] }}: {{ $song['title'] }}"><span class="cp-et-round-icon" aria-hidden="true"></span></button>
+                        <button type="button" class="cp-et-round" data-sounds data-et-play aria-pressed="false" aria-label="{{ $et['card_play'] }}: {{ $song['title'] }}"><span class="cp-et-round-icon" aria-hidden="true"></span></button>
                     </div>
                     <figure class="cp-et-sheet">
                         <div class="cp-et-sheet-in" aria-hidden="true">

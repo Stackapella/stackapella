@@ -140,7 +140,7 @@
                     @endforeach
                 </p>
                 <div class="cp-sc-deck-foot">
-                    <button type="button" class="cp-sc-play" data-sc-play aria-pressed="false"><span class="cp-sc-play-icon" aria-hidden="true"></span><span class="cp-sc-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-sc-halt">{{ $demo['stop'] }}</span></button>
+                    <button type="button" class="cp-sc-play" data-sounds data-sc-play aria-pressed="false"><span class="cp-sc-play-icon" aria-hidden="true"></span><span class="cp-sc-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-sc-halt">{{ $demo['stop'] }}</span></button>
                     <div>
                         <p class="cp-sc-say" role="status" data-sc-say>{{ $demo['ready'] }}</p>
                         <p class="cp-sc-demo-note">{{ $demo['note'] }}@include('site.courses._cites', ['keys' => ['kth']])</p>

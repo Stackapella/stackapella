@@ -41,7 +41,7 @@ COURSES = {
 
 def run(flow, folder, raw):
     """Runs one course's flow with its shots going to REVIEW/<folder>, and untouched to `raw`."""
-    env = {**os.environ, "OUT": str(REVIEW / folder), "OUT_DARK": "1", "RAW_DIR": raw}
+    env = {**os.environ, "OUT": str(REVIEW / folder), "OUT_DARK": "1", "RAW_DIR": raw, "FLOW_PRODUCTION": "1"}
     result = subprocess.run(["sh", str(WEB / "tool" / "flows.sh"), flow], cwd=WEB, env=env)
     if result.returncode != 0:
         sys.exit(f"The {flow} flow failed, so its shots weren't copied")

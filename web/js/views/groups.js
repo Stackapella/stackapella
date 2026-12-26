@@ -120,7 +120,7 @@ export const GroupsView = {
     setup: () => ({ account, navigate, teams, formatList }),
     template: `
         <Frame :title="t('groups.title')">
-            <template #aside><button v-if="account.me" type="button" class="btn-primary btn-sm" @click="making = true"><Icon name="plus" :size="16" /> {{ t('groups.start') }}</button></template>
+            <template #aside><button v-if="account.me" type="button" class="btn-primary btn-sm" :aria-label="t('groups.start')" @click="making = true"><Icon name="plus" :size="16" class="max-[374.98px]:hidden" /> <span class="sm:hidden">{{ t('groups.startShort') }}</span><span class="max-sm:hidden">{{ t('groups.start') }}</span></button></template>
             <!-- The wall keeps the address, so ?start=1 (the directors' pages link here to start one) opens the start sheet after sign-up. -->
             <AccountWall v-if="account.loaded && !account.me" :reason="wantStart ? 'groupsStart' : 'groups'" :next="here" />
             <p v-else-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
@@ -266,13 +266,15 @@ export const GroupsView = {
 };
 
 export const GroupView = {
-    components: { Frame, Field, Icon, Modal, PausedNote, PlanPanel, PlanSheet },
+    components: { AccountWall, Frame, Field, Icon, Modal, PausedNote, PlanPanel, PlanSheet },
     props: { id: { type: String, required: true } },
     data: () => ({ offer: null, planRefused: [], justMade: false, settingRehearsal: false, rehearsalDate: '', rehearsalWeekly: true, rehearsalError: null, asking: false, tracks: { piece: '', composer: '', voicing: '', note: '', rights: '' }, scores: [], requests: null, tracksErrors: null, tracksError: null, tracksSent: false, directorImport: null, group: null, failed: null, link: null, inviting: false, sharing: false, songs: [], pick: '', busy: false, editing: null, starting: null, renaming: false, newName: '', renameError: null, templates: {} }),
     setup: () => ({ account, STATUS, RIGHTS, SCORE_ACCEPT, SCORE_FILES, REQUEST_STATUS, templatePartName, formatDate, navigate, paint, paintInk, initials, PART_COLORS, songTitle }),
     template: `
         <Frame :title="group?.name ?? t('groups.title')" back="/groups" title-is-content :bare="!!group" :scene="group ? 'dusk' : ''">
-            <p v-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
+            <!-- A group's address opened signed out (a link in an email, another browser): the way in, as on Choir groups. -->
+            <AccountWall v-if="account.loaded && !account.me" reason="groups" :next="'/groups/' + id" />
+            <p v-else-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
             <p v-else-if="!group" class="text-muted" role="status">{{ t('create.loading') }}</p>
             <div v-else class="space-y-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[900px]:items-start min-[900px]:gap-x-8 min-[900px]:gap-y-8 min-[900px]:space-y-0" data-pa-group>
                 <!-- Paused (its leader's Plus ended; docs/pricing-plan.md, top): one calm note for everyone, the way back to

@@ -36,7 +36,7 @@
                     <button type="button" class="s-ch-pick" role="radio" aria-checked="{{ $you ? 'true' : 'false' }}" tabindex="{{ $you ? '0' : '-1' }}" data-pick aria-label="{{ $you ? __('pages.landing.hero.your_part', ['part' => $part['name']]) : $part['name'] }}" data-label="{{ $part['name'] }}" data-label-you="{{ __('pages.landing.hero.your_part', ['part' => $part['name']]) }}"></button>
                 @else
                     {{-- The whole row: hear this part alone (a singer, then the fresh-eyes check, 2026-11-13: one control, the row itself); again, all of them. --}}
-                    <button type="button" class="s-ch-pick" aria-pressed="false" data-hear-alone aria-label="{{ __('pages.landing.hero.hear_only', ['part' => $part['name']]) }}" data-label="{{ __('pages.landing.hero.hear_only', ['part' => $part['name']]) }}" data-label-back="{{ __('pages.landing.hero.hear_all_back') }}"></button>
+                    <button type="button" class="s-ch-pick" aria-pressed="false" data-sounds data-hear-alone aria-label="{{ __('pages.landing.hero.hear_only', ['part' => $part['name']]) }}" data-label="{{ __('pages.landing.hero.hear_only', ['part' => $part['name']]) }}" data-label-back="{{ __('pages.landing.hero.hear_all_back') }}"></button>
                 @endif
                 <span @class(['s-disc', 'gem', 'gem-dim' => ! $isOn]) aria-hidden="true">{{ mb_substr($part['name'], 0, 1) }}</span>
                 <span class="s-ch-name" aria-hidden="true"><b>@unless ($studio)<span class="s-ch-play"><x-site.icon name="play" size="12" /></span>@endunless{{ $part['name'] }}</b>

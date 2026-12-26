@@ -225,12 +225,10 @@ def getting_started(f):
     home_page(f, "signedOut")
     f.run("localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install'] }));")
     if wanted("getting-started--home"):
-        f.run("sessionStorage.setItem('stackapella.mockFeedback2', '1')")  # on in production: Settings in a guest's bar
         light_first(f)
         home_page(f, "signedOut")
         f.wait("document.querySelector('#home-songs > li')", what="the songs")
         shoot(f, "getting-started--home")
-        f.run("sessionStorage.removeItem('stackapella.mockFeedback2')")
 
     if wanted("getting-started--song"):
         # The sheet as the article tells it: a signed-in singer with a lesson sung, so How many singers? and Edit show
@@ -748,6 +746,7 @@ def in_language(f):
 
 
 def journey(f):
+    f.as_production()  # a picture of the app is of the app as people have it
     if LANG:
         in_language(f)
     if not OUT:

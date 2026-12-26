@@ -1,6 +1,6 @@
 {{-- One note of the Sight-singing page's Find do (site/courses/sight-singing): a button drawn as its note in every key (the
      key on show is the demo's data-key), Guido's yellow C line under it when it's middle C, and its name under it. --}}
-<button type="button" class="cp-ss-note" data-ss-note="{{ $i }}" data-degree="{{ $note['degree'] }}" data-semis="{{ $note['semis'] }}">
+<button type="button" class="cp-ss-note" data-sounds data-ss-note="{{ $i }}" data-degree="{{ $note['degree'] }}" data-semis="{{ $note['semis'] }}">
     <svg viewBox="-34 20 68 140" aria-hidden="true" focusable="false">
         @foreach ($note['keys'] as $key => $at)
             <g class="cp-ss-for" data-for="{{ $key }}">

@@ -72,7 +72,7 @@ export const SingHeader = {
     emits: ['back', 'part', 'settings', 'view'],
     setup: () => ({ formatTime, VIEWS }),
     template: `
-        <header class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] min-[900px]:px-6">
+        <header class="relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] min-[900px]:px-6">
             <template v-if="recording">
                 <span class="flex items-center gap-1.5 rounded-full bg-record px-3 py-1 text-sm font-bold tabular-nums text-record-label" role="status">
                     <span class="size-2 animate-pulse rounded-full bg-record-label" aria-hidden="true"></span>
@@ -103,8 +103,8 @@ export const SingHeader = {
                     </button>
                 </div>
             </template>
-            <!-- The choir wait's one line, under the bar (hidden while singing or playing). -->
-            <ChoirBanner inline :quiet="bannerQuiet" />
+            <!-- The choir's slip of paper lies over the top of the page, under the bar, and moves nothing (never while they sing). -->
+            <ChoirBanner over :quiet="bannerQuiet" />
         </header>`,
 };
 

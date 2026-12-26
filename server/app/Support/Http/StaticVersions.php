@@ -14,7 +14,7 @@ namespace App\Support\Http;
  */
 final class StaticVersions
 {
-    /** The home page's own, in its head: a press of Play before the player is up is kept (js/public/early-press.js). */
+    /** In every public page's head: a tap before the page's modules are up is kept for them (js/public/early-press.js). */
     public const EARLY_PRESS = '/js/public/early-press.js';
 
     /** The files the public layout (and the home page) links with ?v= (paths under the web root). */

@@ -89,7 +89,7 @@ export const CourseView = {
     },
     template: `
         <AppScreen :title="t('course.hub.title')" :eyebrow="t('course.hub.eyebrow')" back="/" measure="">
-            <template #aside><a href="/voice" class="flex h-11 shrink-0 items-center gap-2 rounded-full glass-bubble px-4 text-sm font-semibold text-cream hover:bg-raised" @click.prevent="navigate('/voice')"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>{{ voice ? t('course.hub.voiceIs', { voice }) : t('voice.title') }}</a></template>
+            <template #aside><a href="/voice" class="flex h-11 shrink-0 items-center gap-2 rounded-full glass-bubble px-4 text-sm font-semibold text-cream hover:bg-raised" :aria-label="voice ? t('course.hub.voiceIs', { voice }) : t('voice.title')" data-hub-voice @click.prevent="navigate('/voice')"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span><span v-if="voice && voice.length > 5" class="sm:hidden">{{ voice[0] }}</span><template v-else-if="voice"><span class="min-[375px]:hidden">{{ voice[0] }}</span><span class="max-[374.98px]:hidden sm:hidden">{{ voice }}</span></template><span v-else class="sm:hidden">{{ t('course.hub.voiceShort') }}</span><span class="max-sm:hidden">{{ voice ? t('course.hub.voiceIs', { voice }) : t('voice.title') }}</span></a></template>
             <!-- Today in one view (Hillel's designs, 2026-12-25): the lesson with its unit's flight in one sheet; the workout and the week beside it. -->
             <div v-if="learning.loaded" class="mt-2" data-pa-hub>
                 <section v-if="next" class="card min-w-0" :aria-label="t('course.hub.upNext')" data-up-next>

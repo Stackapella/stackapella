@@ -84,9 +84,10 @@ final class HarmonyPageController extends Controller
                 'learn' => $song !== null ? Hosts::app('/?'.http_build_query(['song' => $song['slug'], 'ref' => $ref])) : null,
                 'app' => Hosts::app('/?'.http_build_query(['ref' => $ref])),
                 // Into the game from a flight, once sharing one and the game itself (fly_song) are both on for everyone, turned on in
-                // either order: until then these would lead to a page a friend can't have. To sing along, its singer has Plus too (harmonies.flight).
+                // either order: until then these would lead to a page a friend can't have. To sing along, its singer has Plus too (harmonies.flight). Its
+                // song is said only for what the game opens on (web/js/fly-paper.js): what's sung is what was shared.
                 ...($flies ? [
-                    'sing' => $open && $plans->sharedOpen($found->user) ? Hosts::app('/fly-the-song?'.http_build_query(['with' => $id, 'ref' => $ref])) : null,
+                    'sing' => $open && $plans->sharedOpen($found->user) ? Hosts::app('/fly-the-song?'.http_build_query(['with' => $id, 'song' => $song['slug'] ?? null, 'ref' => $ref])) : null,
                     'fly' => $song !== null && $open ? Hosts::app('/fly-the-song?'.http_build_query(['song' => $song['slug'], 'part' => $page['flight']['part'], 'ref' => $ref])) : null,
                 ] : []),
                 // Report goes to the app's API, across origins when the hosts are apart.

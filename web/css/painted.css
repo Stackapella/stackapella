@@ -133,6 +133,25 @@
 }
 :root:root [data-create-notes], :root:root #app [data-plan-grid] > [data-plan-quiet]:not([data-plan-featured], [data-plan-row='1']), :root:root [data-pa-home] [data-home-courses], :root:root #app [data-voice-pair] > [data-plan-quiet], :root:root [data-explore-group] > ul, :root:root [data-pa-week].card, :root:root [data-pa-units].card, :root:root .pa-facts { --pa-white: var(--pa-plain, var(--color-panel)); border-image-source: var(--pa-sheet-plain); }
 
+/* A slip: one line of news and its button, on a small torn paper of the same kind (components/choir-banner.js). In Sing it lies over the
+   page's top, under the bar, and moves nothing; in Settings it's off the painting's torn edge: under it on a phone, up in the sky beside Back on a computer. */
+.pa-slip { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; max-width: 640px; min-height: 48px; padding-inline: 16px 4px; border: 1px solid var(--pa-sheet-line); border-radius: var(--pa-sheet-r); background: var(--color-panel); }
+:root:root .pa-slip { border-image: var(--pa-sheet) 72 fill / 22px / 9px round; background: linear-gradient(var(--pa-white, var(--color-panel)), var(--pa-white, var(--color-panel))) 50% 50% / calc(100% - 2 * var(--pa-fill-in)) calc(100% - 2 * var(--pa-fill-in)) no-repeat; }
+.pa-slip [data-choir-banner-words] > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 639.98px) { .pa-slip [data-choir-banner-words] > span:first-child { display: block; } }
+@media (min-width: 640px) { .pa-slip [data-choir-banner-words] > span:last-child { display: block; } }
+.pa-slip [data-slip-star] { color: var(--pa-gold, #e9a93b); }
+.app-wrap[data-choir-banner] { margin-block: 4px 16px; }
+:root:root [data-pa-scene] > .app-wrap[data-choir-banner] { z-index: 2; }
+.pa-slip-over { position: absolute; z-index: 1; top: calc(100% - 2px); inset-inline: 14px; display: flex; justify-content: center; }
+@media (max-width: 899.98px) {
+    :root:root [data-pa-settings][data-pa-scene] > [data-choir-banner] { margin-block: 64px 0; }
+    :root:root [data-pa-settings][data-pa-scene] > [data-choir-banner] ~ * [data-settings-side] { padding-top: 22px; }
+}
+@media (min-width: 900px) {
+    :root:root [data-pa-settings][data-pa-scene] > [data-choir-banner] { position: absolute; z-index: 3; top: calc(16px + env(safe-area-inset-top)); left: 50%; width: min(640px, 100vw - 400px); margin: 0; padding: 0; translate: -50% 0; }
+}
+
 /* The strip of painting a screen opens on. Its foot is torn, or, on a chosen color family's ground, fades. */
 .pa-band { display: none; }
 :root:root .pa-band { display: block; position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; pointer-events: none; background: 50% 43% / cover no-repeat; }
@@ -245,6 +264,10 @@
 :root:root [data-pa-home] > .app-wrap h2:is(.text-lg, [data-plan-title]) { font-size: 1.5rem; line-height: 1.1; }
 @media (min-width: 900px) { :root:root [data-pa-home] > .app-wrap h2:is(.text-lg, [data-plan-title]) { font-size: 1.75rem; } }
 :root:root [data-pa-home] .t-hint { font-size: 13.5px; }
+/* With no choir's sheet over it, the plan's heading stands on the painting itself: soft light behind each of its lines (the night's own dark), so it reads over a hill as over the sky. */
+:root:root [data-pa-home]:not(:has(.pa-choir, [data-your-choir-skel])) [data-plan-header] > div:first-child { position: relative; z-index: 0; }
+:root:root [data-pa-home]:not(:has(.pa-choir, [data-your-choir-skel])) [data-plan-header] > div:first-child > * { position: relative; }
+:root:root [data-pa-home]:not(:has(.pa-choir, [data-your-choir-skel])) [data-plan-header] > div:first-child > *::before { content: ''; position: absolute; z-index: -1; inset: -8px -16px; border-radius: 24px; background: color-mix(in srgb, var(--pa-halo) 86%, transparent); filter: blur(8px); pointer-events: none; }
 
 /* The workout is the plan's next sheet, and Songs' own rows stand close under its heading. */
 :root:root [data-pa-home] > .app-wrap > .mt-10:has(> .space-y-10 > [data-workout-card]:first-child) { margin-top: 24px; }
@@ -780,6 +803,11 @@
 :root:root .pa-course > .pa-flight > li > button { position: absolute; left: 50%; top: var(--y); translate: -50% -50%; }
 .pa-course [data-lesson-name] { position: absolute; inset-inline: 1%; top: 100%; padding-top: 10px; text-align: center; font-size: 13.5px; line-height: 1.25; font-weight: 500; hyphens: auto; overflow-wrap: anywhere; }
 .pa-course [data-lesson-name].font-bold { font-weight: 700; }
+/* The smallest phones: the course's title keeps its one line beside the voice. */
+@media (max-width: 374.98px) { :root:root [data-ui='page-header']:has([data-hub-voice]) h1 { font-size: min(1.125rem, 5.1vw); } :root:root [data-hub-voice] { padding-inline: 12px; } }
+/* A sung lesson's stars sit under its own ring, wherever the path has it: in the row's flow they lay across the path, half behind the next ring. */
+:root:root .pa-course [data-lesson-stars] { position: absolute; z-index: 1; left: 50%; top: calc(var(--y) + 27px); margin: 0; translate: -50% 0; }
+@media (max-width: 599.98px) { :root:root .pa-course [data-lesson-stars] { top: calc(var(--y) + 23px); } }
 :root:root #app .pa-flight li > button:not([aria-current])[aria-pressed='true'] { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 :root:root #app .pa-flight li > button[aria-current].outline-2 { outline: 0 solid transparent; }
 :root:root #app .pa-flight li > button[aria-current]:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 8px; }
@@ -1300,6 +1328,8 @@
 :root:root [data-choir-ready] > :not(.pa-band) { position: relative; }
 :root:root [data-choir-ready] > .pa-band { z-index: -1; inset: -120px calc(50% - 50vw) auto; height: 520px; background: #1a2a68 url('/icons/app/evening-phone.webp') 50% 100% / cover no-repeat; background-image: image-set(url('/icons/app/evening-phone.avif') type('image/avif'), url('/icons/app/evening-phone.webp') type('image/webp')); }
 @media (max-width: 899.98px) { :root:root [data-choir-ready] > .pa-band::before { content: ''; position: absolute; inset: 0 0 40%; background: linear-gradient(rgb(16 22 66 / .5) 40%, rgb(16 22 66 / 0)); } }
+/* On a computer the stars and the moon lie behind the bar's words and the title: the night's own dark there, and none over the mountains. */
+@media (min-width: 900px) { :root:root [data-choir-ready] > .pa-band::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(16 22 66 / .48) 110px, rgb(16 22 66 / 0) 215px), linear-gradient(90deg, rgb(16 22 66 / .4) 42%, rgb(16 22 66 / 0) 66%); } }
 :root:root [data-choir-ready] { position: relative; isolation: isolate; }
 :root:root [data-choir-ready] > header :is(h1, p, .t-hint) { color: #fff6e0; }
 :root:root [data-choir-ready] > header .choir-kick { font-size: 13.5px; font-weight: 700; letter-spacing: .14em; color: #ffe3a3; }
@@ -1460,6 +1490,7 @@
 :root:root [data-plus-top] > .pa-band { position: relative; inset: auto; grid-column: 1 / -1; grid-row: 1; z-index: -1; height: auto; margin: -110px calc(50% - 50vw) -76px; background-position: 50% 100% !important; }
 :root:root [data-plus-top] > .pa-band::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(38 20 12 / .5), rgb(38 20 12 / .62)); }
 :root:root[data-theme$='-dark'] [data-plus-top] > .pa-band::before { background: linear-gradient(rgb(12 16 48 / .3), rgb(12 16 48 / .45)); }
+@media (max-width: 899.98px) { :root:root[data-theme$='-dark'] [data-plus-top] > .pa-band::before { background: linear-gradient(rgb(12 16 48 / .5), rgb(12 16 48 / .56)); } } /* the words lie over the moon and its light here */
 :root:root [data-plus-top] > [data-plus-head] { grid-column: 1; grid-row: 1; padding-block: 20px 26px; }
 :root:root [data-plus-head] :is(h2, p) { color: #fff6e0; }
 :root:root [data-plus-head] h2 { font-size: clamp(2.375rem, 10vw, 3.5rem); line-height: 1.06; letter-spacing: -.012em; }
@@ -1500,7 +1531,7 @@
 @media (min-width: 900px) {
     :root:root [data-plus-top] { column-gap: 40px; row-gap: 24px; }
     :root:root [data-plus-top] > .pa-band { margin-top: -134px; margin-bottom: -58px; }
-    :root:root [data-plus-top] > .pa-band::before { background: linear-gradient(90deg, rgb(38 20 12 / .6), rgb(38 20 12 / .56) calc(max(24px, 50% - 560px) + 260px), rgb(38 20 12 / .46) calc(max(24px, 50% - 560px) + 352px), rgb(38 20 12 / 0) calc(max(24px, 50% - 560px) + 520px)); }
+    :root:root [data-plus-top] > .pa-band::before { background: linear-gradient(90deg, rgb(38 20 12 / .64), rgb(38 20 12 / .66) calc(max(24px, 50% - 560px) + 260px), rgb(38 20 12 / .58) calc(max(24px, 50% - 560px) + 352px), rgb(38 20 12 / 0) calc(max(24px, 50% - 560px) + 520px)); }
     :root:root [data-plus-head] { max-width: 29rem; }
     :root:root [data-plus-head] h2 { max-width: 28rem; text-wrap: balance; } :root:root [data-plus-head] p { max-width: 25rem; }
     :root:root [data-plus-side]:not(.min-\[900px\]\:row-span-2 *) { position: relative; top: auto; }

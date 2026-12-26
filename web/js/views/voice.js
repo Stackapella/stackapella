@@ -117,7 +117,7 @@ const RangeKeyboard = {
     props: { range: { type: Object, default: null }, home: { type: Number, default: null }, type: { type: String, default: null } },
     emits: ['key'],
     template: `
-        <div ref="scroller" class="overflow-x-auto [scrollbar-width:thin]">
+        <div ref="scroller" class="overflow-x-auto [scrollbar-width:thin]" data-scrolls-sideways>
             <div class="min-w-[30rem] space-y-2.5">
                 <!-- The side columns hold the parts' names and percents under it: with no range there are none, so the keys
                      take the width (the finish-line audit: an empty third at the left). -->

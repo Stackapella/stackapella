@@ -323,6 +323,16 @@
             "label": "Your AI choir",
             "take": "Your take of {song} is waiting to become a choir.",
             "finish": "Finish it"
+        },
+        "slip": {
+            "queued": "Your AI choir: about {m} min to go",
+            "queuedSoon": "Your AI choir is starting soon",
+            "tomorrow": "Your AI choir comes tomorrow",
+            "making": "AI choir: {n} of {count} parts ready",
+            "slow": "Your AI choir is taking longer",
+            "ready": "Your AI choir is ready",
+            "failed": "Your AI choir wasn't made",
+            "take": "Your choir take is waiting"
         }
     },
     "notices": {
@@ -2898,7 +2908,8 @@
             "upNextLesson": "Up next · Lesson {number}",
             "upNextUnit": "Up next · Unit {number}",
             "workoutLine": "A warm-up, one thing to work on, and a quick review, picked for you.",
-            "daysOf": "{done} of {goal} days"
+            "daysOf": "{done} of {goal} days",
+            "voiceShort": "Voice"
         },
         "startLesson": "Start lesson",
         "lessonNumber": "Lesson {number}",
@@ -5320,7 +5331,8 @@
             "renewsOnTax": "Renews {date} at {price} plus tax.",
             "invoicedDue": "Invoice sent to your billing contact, due {date}. Your choir keeps singing meanwhile.",
             "invoiceOnDue": "We'll send the invoice on {date}, due {due}."
-        }
+        },
+        "startShort": "Start"
     },
     "practiceSet": {
         "button": "Practice the set",

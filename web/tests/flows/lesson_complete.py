@@ -17,9 +17,9 @@ END = "document.querySelector('[data-lesson-complete]')"
 PHONE_FOLD = 664  # an iPhone's page with Safari's bars showing
 
 
-def lesson_end(f, course, unit, lesson, before=None, percent=82, stars=2, share=False):
+def lesson_end(f, course, unit, lesson, before=None, percent=82, stars=2, share=False, who="admin"):
     """The end of a lesson (by its place), the lessons before it sung; `course` None is the beginner course."""
-    f.go("/learn?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.go(f"/learn?api=mock&scenario=&as={who}", "document.querySelector('#app header')")
     f.wait(f"(async () => {STORE}.course && {STORE}.coursesLoaded)()" if not course else f"(async () => {{ const s = await import('/js/stores/learning.js'); await s.loadPlusCourses(); return !!s.learning.course && !!s.learning.courses[{course!r}]; }})()", timeout=30, what="the course")
     lesson_id = f.js(f"({f'{STORE}.courses[{course!r}]' if course else f'{STORE}.course'}).units.at({unit}).lessons.at({lesson}).id")
     f.run(f"""const {{ emptyProgress }} = await import('/js/course.js'); const {{ learning }} = await import('/js/stores/learning.js');
@@ -37,7 +37,7 @@ def lesson_end(f, course, unit, lesson, before=None, percent=82, stars=2, share=
         {keep}[{lesson_id!r}] = {{ stars: {stars}, bestPercent: {percent or 'null'}, at: Date.now() }};
         {"view.result = { percent: 82, chart: { dots: [{ at: 0, midi: 60, in: true }, { at: 0.1, midi: 60, in: true }], target: [{ start: 0, end: 2, pitch: 60 }], cents: 50, lit: 4, hold: 3 } };" if share else ''}
         view.done = {{ stars: {stars}, xp: 30, percent: {'null' if percent is None else percent}, word: levelWord({stars}, {percent or 100}), label: null, tip: null, first: true, fresh: true, place: unit.lessons.findIndex((l) => l.id === {lesson_id!r}) + 1, total: unit.lessons.length, unit: view.entry.unitIndex + 1, sharpened: false, levelledUp: false, level: levelFor(340) }};""")
-    f.wait("document.querySelector('[data-lesson-end]')", what="the lesson's end")
+    f.wait("document.querySelector('[data-lesson-end], [data-header-done]')", what="the lesson's end")  # lesson 1's own is its header's
     f.run("window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 2200))")
     return lesson_id
 

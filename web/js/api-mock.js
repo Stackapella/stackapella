@@ -11,14 +11,51 @@
 //   change when they're changed; the review queue keeps its decisions.
 // - `?as=` says who's signed in: `member` (the examples' account, the default), `singer` (a beta
 //   singer), `admin` (staff, for the version badge) or `signedOut`. Signing in, out and accepting a beta invite change it.
+// - `?production=1` is as production: every switch as it stands on the live site (tests/fixtures/production-switches.json),
+//   where the examples have most of them off. A flow says f.as_production(); every picture of the app is taken so. What a
+//   flow sets for the tab (stackapella.mockFeedback2 and the like) still wins.
 //
 // The choice is remembered for the tab (sessionStorage), so it survives moving around the app;
 // `?api=real` turns it off.
 
 import { OPERATIONS } from './api.js';
-import { local, session as tabStorage } from './storage.js';
+import { local, session } from './storage.js';
 
 export { mockWanted } from './api-mode.js';
+
+// ---- As production ------------------------------------------------------------------------------
+
+// The switches whose key in the tab isn't `mock` and their name in auth.config.
+const KEYS = { guidedCapture: 'mockGuided', ownChoirTogether: 'mockTogether', choirEmail: 'mockChoirEmailSwitch' };
+
+let production = null; // { switches, kept } as production, or null: the examples' own
+let productionFile = null;
+
+// What the tab has set, then, as production, what the live switch says ('1' or '0').
+const tabStorage = { ...session, get: (key) => session.get(key) ?? production?.kept[key] ?? null };
+
+const keyOf = (name) => `stackapella.${KEYS[name] ?? `mock${name[0].toUpperCase()}${name.slice(1)}`}`;
+
+/** Each on/off switch under the key a tab would set for it: { 'stackapella.mockFeedback2': '1' }. */
+export function productionKeys(switches) {
+    const kept = {};
+    for (const [name, value] of Object.entries(switches)) {
+        const on = typeof value === 'boolean' ? value : value?.on;
+        if (typeof on === 'boolean') kept[keyOf(name)] = on ? '1' : '0';
+    }
+    return kept;
+}
+
+/** The live site's switches while the tab asks for them (`?production=1`), read before anything is answered. */
+async function readProduction() {
+    if (session.get('stackapella.mockProduction') !== '1') {
+        production = null;
+        return;
+    }
+    productionFile ??= fetch('/tests/fixtures/production-switches.json').then((r) => r.json());
+    const { switches } = await productionFile;
+    production = { switches, kept: productionKeys(switches) };
+}
 
 function scenarios() {
     return (tabStorage.get('stackapella.scenario') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -89,6 +126,7 @@ const ME = { id: 'Xk3pQ9', name: 'Hillel Coren' }; // i18n-ignore: the examples'
 /** Answers like fetch() would, from the contract. `init.operation` names the call (api.js). */
 export async function mockFetch(url, init = {}) {
     const { operations, generic } = await loadContract();
+    await readProduction();
     const operation = init.operation ?? 'admin.me';
     (globalThis.mockCalls ??= []).push(operation); // for the flows: which operations a screen called
     if (operation === 'upload') {
@@ -431,6 +469,13 @@ async function stateful(operation, params, body, cases, query = {}) {
     // Ideas (its server flag, as auth.config says it): open in the mock, closed with ideas.list:not_found.
     if (operation === 'auth.config') {
         const { data } = await example('auth.config.200.json');
+        if (production) {
+            const { choirGallery, partLimit, ...switches } = production.switches; // partLimit: its own line below
+            Object.assign(data, switches, { choirGallery: { ...data.choirGallery, ...choirGallery } });
+            // Switched off by the tab: its lines below only ever switch one on.
+            for (const name of Object.keys(switches)) if (typeof data[name] === 'boolean' && session.get(keyOf(name)) === '0') data[name] = false;
+            if (session.get(keyOf('choirGallery')) === '0') data.choirGallery.on = false;
+        }
         // Only the experiments a flow asks for (stackapella.mockExperiments, this tab): the example's running
         // one would draw an arm at random on every mock page, so no flow could know which lesson it gets.
         const experiments = JSON.parse(tabStorage.get('stackapella.mockExperiments') || '[]');
@@ -461,7 +506,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         const aiOptional = tabStorage.get('stackapella.mockAiOptional') === '1' || !!data.aiOptional;
         // The choir gallery's switch (choir_gallery), on for a flow (stackapella.mockChoirGallery, this tab).
         // Practise the set's switch (practice_set; staff have it on), on for a flow (stackapella.mockPracticeSet, this tab).
-        const practiceSet = tabStorage.get('stackapella.mockPracticeSet') === '1' || !!data.practiceSet;
+        const staff = ['admin', 'editor'].includes(tabStorage.get('stackapella.mockAs'));
+        const practiceSet = tabStorage.get('stackapella.mockPracticeSet') === '1' || !!data.practiceSet || (!!production && staff);
         // Fly the Song open to everyone (fly_song), on for a flow (stackapella.mockFlySong, this tab).
         const flySong = tabStorage.get('stackapella.mockFlySong') === '1' || !!data.flySong;
         // Shared flights (flight_shares), on for a flow (stackapella.mockFlightShares, this tab).
@@ -498,7 +544,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
         // Play along's switch (play_along), on for a flow (stackapella.mockPlayAlong '1', this tab).
         const playAlong = tabStorage.get('stackapella.mockPlayAlong') === '1' || !!data.playAlong;
-        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, flightVideo, partLimit, earlyAccess, ideas: !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, flightShares, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, flightVideo, partLimit, earlyAccess, ideas: (production ? data.ideas : true) && !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, flightShares, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;
@@ -531,6 +577,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         data.aiFeatures = ai === null ? (data.aiFeatures ?? null) : ai === '1';
         // Where that choice came from (stackapella.mockAiSource: card, settings, ai-singing, or existing for an older account).
         data.aiFeaturesSource = tabStorage.get('stackapella.mockAiSource') ?? (data.aiFeatures === null ? null : 'settings');
+        // As production, the two switches the account says too (AccountResource): on for everyone, or for staff before.
+        if (production) for (const name of ['plusCourses', 'songRequests']) data[name] = production.switches[name] || who === 'admin' || who === 'editor';
         // Fields a flow sets for this tab (`stackapella.mockAccount`, JSON: createdAt, isAdult and the like).
         Object.assign(data, JSON.parse(tabStorage.get('stackapella.mockAccount') || '{}'));
         // `plus` and `singerPlus` are on Plus; `singer` and `singerPlus` are beta singers; `editor` is
@@ -654,7 +702,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         tabStorage.set('stackapella.mockInitials', JSON.stringify({ initials, boardsName: body.boardsName ?? naming.boardsName ?? 'name' }));
         return respond(200, await accountAs(as));
     }
-    if (operation.startsWith('account.') && as === 'signedOut') return signedOut();
+    // As the server's routes have it: only an invite's own page answers someone signed out.
+    if (/^(account|groups)\./.test(operation) && operation !== 'groups.join.show' && as === 'signedOut') return signedOut();
     // A buyer in the EU, EEA or UK, for a flow (stackapella.mockStartNow, this tab): billing.prices asks for the consent to
     // start at once, with the server's words, and billing.checkout refuses without it.
     if (tabStorage.get('stackapella.mockStartNow') === '1' && !scenarios().some((s) => s.startsWith(operation + ':'))) {

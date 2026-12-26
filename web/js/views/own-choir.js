@@ -550,8 +550,8 @@ export const OwnChoirView = {
                             <div data-choir-extra>
                                 <!-- Plus, in one card: volumes, the room, how it's sung and the download are its members' (Hillel, 2026-12-08). -->
                                 <div v-if="toolsOpen" class="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5 min-[900px]:mt-0" data-choir-tools>
-                                    <button v-if="isPlus()" type="button" class="btn-secondary min-h-12 justify-center gap-2" :aria-expanded="settingsShown ? 'true' : 'false'" aria-controls="choir-settings" data-choir-tune @click="settingsShown = !settingsShown"><Icon name="sliders" :size="18" />{{ t('ownChoir.settings.title') }}</button>
-                                    <button type="button" class="btn-secondary min-h-12 justify-center gap-2" :disabled="loadingTrack" data-choir-download @click="download"><Icon name="download" :size="18" />{{ t('ownChoir.result.download') }}</button>
+                                    <button v-if="isPlus()" type="button" class="btn-secondary min-h-12 justify-center gap-2" :aria-expanded="settingsShown ? 'true' : 'false'" aria-controls="choir-settings" data-choir-tune @click="settingsShown = !settingsShown"><Icon name="sliders" :size="18" class="shrink-0" />{{ t('ownChoir.settings.title') }}</button>
+                                    <button type="button" class="btn-secondary min-h-12 justify-center gap-2" :disabled="loadingTrack" data-choir-download @click="download"><Icon name="download" :size="18" class="shrink-0" />{{ t('ownChoir.result.download') }}</button>
                                 </div>
                                 <PlusHighCard v-else-if="choirFirst && !askShown" class="mt-3.5 min-[900px]:mt-0" surface="choir_first" :next="here" @close="choirFirst = false" />
                                 <div v-else class="pa-gold mt-3.5 flex items-center gap-3 px-4 py-3.5 min-[900px]:mt-0" data-ui="choir-box" data-choir-plus-card>

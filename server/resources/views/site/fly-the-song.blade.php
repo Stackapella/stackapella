@@ -76,7 +76,7 @@
                         <p>{{ __('games.fly.day.lead') }}</p>
                     </div>
                     @if ($tune !== null)
-                        <button type="button" class="fp-btn fp-btn-paper fp-hear" data-verse-play data-stop="{{ __('games.fly.day.stop') }}" data-again="{{ __('games.fly.day.again') }}" hidden><i class="fp-sign" aria-hidden="true"></i> <span data-verse-word>{{ __('games.fly.day.play') }}</span></button>
+                        <button type="button" class="fp-btn fp-btn-paper fp-hear" data-sounds data-verse-play data-stop="{{ __('games.fly.day.stop') }}" data-again="{{ __('games.fly.day.again') }}" hidden><i class="fp-sign" aria-hidden="true"></i> <span data-verse-word>{{ __('games.fly.day.play') }}</span></button>
                     @endif
                 </div>
                 <div class="fp-scroll" tabindex="0" role="group" aria-labelledby="day-h" data-verse-scroll>

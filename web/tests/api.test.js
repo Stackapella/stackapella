@@ -2,7 +2,7 @@
 // sides"): api.js has every operation, the examples pass their schemas, the templates pass
 // template.json, and the rules (headers, CSRF, errors) hold, against the mock and a fake server.
 import { api, ApiError, APP_VERSION, call, decodePeaks8, functionFor, OPERATIONS, useTransport } from '/js/api.js';
-import { loadContract, mockFetch, parseContract, useScenario } from '/js/api-mock.js';
+import { loadContract, mockFetch, parseContract, productionKeys, useScenario } from '/js/api-mock.js';
 import { check } from '/js/schema.js';
 import { assert, test } from './harness.js';
 
@@ -82,6 +82,36 @@ test('mock: answers with the examples, and a scenario picks a refusal with its c
     useScenario('csrf_mismatch');
     assert((await api.admin.me()).data, 'a stale token is refreshed, and the call retried once');
     useScenario('');
+});
+
+test("mock: as production, every switch is the live site's, and a new one has to be said", async () => {
+    const { switches } = await (await fetch('/tests/fixtures/production-switches.json')).json();
+    const config = async () => (await (await mockFetch('/api/auth/config', { operation: 'auth.config' })).json()).data;
+    const plain = (value) => (value !== null && typeof value === 'object' && !Array.isArray(value) ? value.on ?? true : value);
+    const as = sessionStorage.getItem('stackapella.mockAs');
+    try {
+        for (const who of ['signedOut', 'member', 'plus']) {
+            sessionStorage.setItem('stackapella.mockAs', who);
+            sessionStorage.setItem('stackapella.mockProduction', '1');
+            const live = await config();
+            // Each on or off in auth.config is in the file: add a new one there with what production says (off till it's switched on).
+            const unsaid = Object.keys(live).filter((name) => typeof live[name] === 'boolean' && !(name in switches));
+            assert(!unsaid.length, `not in tests/fixtures/production-switches.json: ${unsaid}`);
+            const wrong = Object.keys(switches).filter((name) => JSON.stringify(plain(live[name])) !== JSON.stringify(plain(switches[name])));
+            assert(!wrong.length, `as production, ${who}: ${wrong.map((name) => `${name} ${JSON.stringify(live[name])}`)}`);
+            assert(live.partLimit.limit === (who === 'plus' ? null : 2) && (live.tracks === null) === (who === 'signedOut'), `${who}'s own allowances`);
+            sessionStorage.setItem('stackapella.mockFeedback2', '0');
+            assert((await config()).feedback2 === false, "what a flow sets for the tab doesn't win");
+            sessionStorage.removeItem('stackapella.mockFeedback2');
+            sessionStorage.removeItem('stackapella.mockProduction');
+            assert((await config()).feedback2 === false, "the examples' own switches aren't back");
+        }
+    } finally {
+        for (const key of ['mockProduction', 'mockFeedback2']) sessionStorage.removeItem(`stackapella.${key}`);
+        if (as === null) sessionStorage.removeItem('stackapella.mockAs');
+        else sessionStorage.setItem('stackapella.mockAs', as);
+    }
+    assert(productionKeys({ guidedCapture: true, choirGallery: { on: false }, languages: ['en'] })['stackapella.mockGuided'] === '1', 'a switch under the key a tab sets for it');
 });
 
 test('mock: the admin lists keep their changes, with the contract refusals', async () => {

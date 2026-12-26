@@ -185,8 +185,8 @@ export const ProjectsView = {
                 <!-- A director's choir leads Home (the Home redesign, section 3 (d)); their own course follows. -->
                 <YourChoir :groups="groups ?? []" />
                 <!-- A director's choir card arrives with the groups: until then, where this device last had it, its skeleton holds the
-                     place, so the plan isn't pushed down once it's drawn (Hillel, 2026-12-04: Home "moves too much" as it loads). -->
-                <section v-if="groups === null && directedBefore" class="space-y-3" data-your-choir-skel data-loading aria-busy="true"><span data-skel="eyebrow" aria-hidden="true"></span><span class="block" data-your-choir-skel-card><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></span></section>
+                     place, so the plan isn't pushed down once it's drawn (Hillel, 2026-12-04: Home "moves too much" as it loads). Signed out, no groups are coming, so nothing waits for them. -->
+                <section v-if="groups === null && directedBefore && !nobody" class="space-y-3" data-your-choir-skel data-loading aria-busy="true"><span data-skel="eyebrow" aria-hidden="true"></span><span class="block" data-your-choir-skel-card><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></span></section>
                 <!-- Our host's welcome back, a slim row over whichever card leads (js/welcome-back.js): once a day, after a day away. -->
                 <!-- Over the lead when there's no plan; with the plan it's the chip in the plan's header row (option B, 2026-12-20). -->
                 <WelcomeBack v-if="learning.loaded && welcomeBackOn() && !homeToday.planShown && !onPath" />
@@ -553,6 +553,7 @@ export const ProjectsView = {
                 { mode: 'write', icon: 'note', title: tk('create.home.write'), hint: tk('create.home.writeHint') },
             ];
         },
+        nobody: () => account.loaded && !account.me,
         plus: () => account.me?.plan === 'plus',
         /** Every library song opens with an account (2026-11-07); a guest's locked song asks for a free one. */
         signedIn: () => !!account.me,
@@ -604,7 +605,8 @@ export const ProjectsView = {
         },
         /** Fly the Song's card: while the switch is on, once a first lesson is done or a song is theirs (never in a first lesson's way). */
         flyCard() {
-            return learning.loaded && flyCardShown() && this.cameFor !== 'work'; // a hired singer's Home is what they were asked to record
+            // With the welcome drawn from the first frame (`welcomed`), the card is too: a moment later it pushed the songs down.
+            return (learning.loaded || this.welcomed) && flyCardShown() && this.cameFor !== 'work'; // a hired singer's Home is what they were asked to record
         },
         /**
          * What this singer came for, shown first on Home (the whole-app UX review's ★1): `work` (a hired singer asked to
@@ -888,6 +890,13 @@ export const ProjectsView = {
         },
         groups(now) {
             if (now !== null) local.set('stackapella.directsChoir', this.directs ? '1' : '');
+        },
+        /** Nobody signed in: no choir card is coming, on this load or the next, so nothing holds its place (a jump, else). */
+        nobody: {
+            immediate: true,
+            handler(now) {
+                if (now) local.set('stackapella.directsChoir', '');
+            },
         },
         // The harmony line's offer on Home, counted once a day where it shows (harmony-line.js keeps the day's one place).
         h1Shown: {

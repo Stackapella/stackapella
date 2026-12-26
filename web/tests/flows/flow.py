@@ -49,6 +49,8 @@ class Flow:
         # Also as someone who has already interacted (js/automated.js holds counts until a real press; the flows press by
         # script, which isn't one).
         self.as_person()
+        if os.environ.get("FLOW_PRODUCTION") == "1":
+            self.as_production()
         # The device's light or dark (FLOW_SCHEME=light or dark), as a phone or laptop set to it: serious mode follows it
         # until a choice (Hillel, 2026-11-17: "Auto everywhere, calm"). Dark unless asked, the look every flow was written
         # against; the gate runs the flows that care under both.
@@ -68,6 +70,14 @@ class Flow:
     def as_person(self):
         """From the next page on: a person's browser, who has interacted (js/automated.js sends their counts at once)."""
         self.person = self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": self.PERSON})["identifier"]
+        return self
+
+    def as_production(self, choir="fresh"):
+        """From the next page on, every switch as it stands on the live site (js/api-mock.js, "As production"): for a picture of
+        the app, and for a check of what people really see. FLOW_PRODUCTION=1 runs any flow so. The examples'
+        AI choir, ready to hear, would put its notice on every screen: there's none, unless `choir` is ''."""
+        if BROWSER == "chrome":
+            self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": f"try {{ sessionStorage.setItem('stackapella.mockProduction', '1'); if (sessionStorage.getItem('stackapella.mockChoirState') === null) sessionStorage.setItem('stackapella.mockChoirState', '{choir}'); }} catch (e) {{}}"})
         return self
 
     def as_robot(self):
@@ -205,9 +215,9 @@ class Flow:
         over = self.js("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         # A box that scrolls up and down scrolls sideways too when a child is too wide (overflow-x
         # follows overflow-y): Sing's screens scroll inside such boxes, not the page. Rows meant to
-        # scroll sideways hide their scrollbar ([scrollbar-width:none]) and are left out.
+        # scroll sideways hide their scrollbar ([scrollbar-width:none]) or say so (data-scrolls-sideways), and are left out.
         inner = self.js("""[...document.querySelectorAll('body *')].filter((e) => { const cs = getComputedStyle(e);
-            return ['auto', 'scroll'].includes(cs.overflowX) && cs.scrollbarWidth !== 'none' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0; })
+            return ['auto', 'scroll'].includes(cs.overflowX) && cs.scrollbarWidth !== 'none' && !('scrollsSideways' in e.dataset) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0; })
             .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].slice(0, 5).join('.')} by ${e.scrollWidth - e.clientWidth}px`)""")
         if inner:
             raise AssertionError(f"[{self.name}, {self.size}] {where} has a box scrolling sideways: {inner[:4]}")

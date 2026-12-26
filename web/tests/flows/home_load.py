@@ -75,6 +75,8 @@ def prepare(f, case):
     if case.get("courses"):
         # A singer with one course finished and one under way: Home's next courses are these, drawn once.
         f.run(f"{seed(done=['breath'], under=['counterpoint'])} const p = await db.get('learning', 'progress'); await db.put('learning', {{ ...p, courses }}, 'progress');")
+    # With an AI choir ready to hear (as production, the mock member has one) Home leads with that, and asks nothing.
+    f.run("sessionStorage.setItem('stackapella.mockOwnChoir', '0')" if case.get("question") else "0")
     if case.get("question"):
         # A regular, sung today: asked. Seen once already today, so the film is the same each run.
         f.run("""const { dayOf } = await import('/js/course.js'); const db = await import('/js/db.js'); const p = await db.get('learning', 'progress');
@@ -87,7 +89,8 @@ def prepare(f, case):
     else:
         f.run("localStorage.removeItem('stackapella.homeQuestion'); localStorage.removeItem('stackapella.funnel');")
     if not case["data"]:
-        f.run("localStorage.removeItem('stackapella.homePlanSeen');")  # a device whose Home hasn't had a plan yet
+        f.wait("(async () => (await import('/js/stores/account.js')).account.loaded)()", what="the account asked for")
+        f.run("for (const k of ['homePlanSeen', 'directsChoir']) localStorage.removeItem('stackapella.' + k);")  # a device whose Home hasn't had a plan yet, nor a director
     if case["data"]:
         # A returning singer: this device has had their plan, and (the mock member directs a choir) their Your choir card.
         f.go(HOME.format(as_=case["as"]), "document.querySelector('#app header')")
@@ -164,6 +167,7 @@ def write_film(out, name, frames, shifts, cls):
 
 
 def journey(f):
+    f.as_production(choir="")  # what Home holds a place for follows the switches (Fly the Song's card, on for everyone)
     out = os.environ.get("FILM")
     for case_name, case in CASES.items():
         prepare(f, case)

@@ -94,8 +94,10 @@ final class StaticVersionsTest extends TestCase
         foreach (array_diff(StaticVersions::FILES, [CourseCss::WHOLE, SiteCss::WHOLE, StaticVersions::EARLY_PRESS]) as $file) {
             $this->assertStringContainsString("StaticVersions::url(\$web, '{$file}')", $layout);
         }
-        // The home page's own, in its head.
-        $this->assertStringContainsString('StaticVersions::EARLY_PRESS)', (string) file_get_contents(resource_path('views/pages/landing.blade.php')));
+        // The early press, in every head of its own that a public page has, before there is a button.
+        foreach (['public/layout', 'pages/landing', 'site/your-choir'] as $view) {
+            $this->assertMatchesRegularExpression('#StaticVersions::EARLY_PRESS\).*</head>#s', (string) file_get_contents(resource_path('views/'.$view.'.blade.php')), $view);
+        }
         // courses.css is the course sheet's fallback (CourseCss::url), and site.css the family sheets'
         // (SiteCss::url, which links it at StaticVersions' hash): the layout links what those pick.
         $this->assertStringContainsString('CourseCss::url($web, ', $layout);

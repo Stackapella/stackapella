@@ -1,0 +1,51 @@
+{
+    "about": "Every switch of auth.config as it stands on the live site, names and on or off only, for the mock's \"as production\" (js/api-mock.js). web/tool/production_switches.py compares it with the live site's public answer after a deploy and, with --write, brings it up to date.",
+    "read": "2026-12-26",
+    "switches": {
+        "aiOptional": true,
+        "aiVoices": false,
+        "choirEmail": true,
+        "choirGallery": {
+            "on": true
+        },
+        "choirSeats": true,
+        "classLicense": false,
+        "coachSignup": false,
+        "comingSoon": false,
+        "feedback2": true,
+        "flightShares": true,
+        "flySong": true,
+        "gifts": true,
+        "guidedCapture": true,
+        "humTune": true,
+        "ideas": false,
+        "languages": [
+            "en",
+            "es"
+        ],
+        "lendVoice": true,
+        "nextPart": true,
+        "ownChoir": true,
+        "ownChoirSongs": true,
+        "ownChoirTogether": true,
+        "partLimit": {
+            "on": true
+        },
+        "playAlong": true,
+        "plusCourses": true,
+        "plusPrivate": true,
+        "plusTeams": true,
+        "practiceSet": false,
+        "prelaunch": false,
+        "schools": true,
+        "selfHosted": false,
+        "sheetImport": false,
+        "singingTest": true,
+        "singingTestBoards": true,
+        "songOffer": true,
+        "songPieces": true,
+        "songRequests": true,
+        "tracksPlus": true,
+        "usageCounts": true
+    }
+}

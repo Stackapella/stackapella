@@ -105,7 +105,7 @@
                         <span @class(['cp-pt2-rung', 'cp-pt2-rung-home' => $semis === 0]) style="grid-row: {{ $loop->iteration }}" aria-hidden="true"></span>
                     @endforeach
                     @foreach ($ladder['steps'] as $step)
-                        <button type="button" @class(['cp-pt2-sol', 'cp-pt2-sol-home' => $step['semis'] === 0]) style="grid-row: {{ $step['row'] + 1 }}; grid-column: {{ $step['col'] + 2 }}" data-pt-step="{{ $step['semis'] }}" aria-pressed="false" aria-label="{{ $step['semis'] === 0 ? $anchor['home'] : strtr($anchor['step'], [':name' => $step['name'], ':n' => (string) $step['semis']]) }}"><span>{{ $step['name'] }}</span></button>
+                        <button type="button" @class(['cp-pt2-sol', 'cp-pt2-sol-home' => $step['semis'] === 0]) style="grid-row: {{ $step['row'] + 1 }}; grid-column: {{ $step['col'] + 2 }}" data-sounds data-pt-step="{{ $step['semis'] }}" aria-pressed="false" aria-label="{{ $step['semis'] === 0 ? $anchor['home'] : strtr($anchor['step'], [':name' => $step['name'], ':n' => (string) $step['semis']]) }}"><span>{{ $step['name'] }}</span></button>
                     @endforeach
                 </div>
                 <figcaption><span>{{ $anchor['axis'] }}</span><span>{{ $anchor['half'] }}</span></figcaption>

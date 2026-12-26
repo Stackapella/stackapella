@@ -176,9 +176,9 @@
                     <p class="cp-bb2-lyric" aria-hidden="true">@foreach ($love['inside']['lyric'] as $words)<span style="flex-grow: {{ [1.5, 3, 3, 4][$loop->index] }}">{{ $words }}</span>@endforeach</p>
                 </div>
                 <div class="cp-bb2-seats" role="group" aria-label="{{ $love['inside']['title'] }}">
-                    <button type="button" class="cp-bb2-seat cp-bb2-seat-all" data-bb-seat="all" data-job="{{ $love['inside']['all_job'] }}" aria-pressed="false">{{ $love['inside']['all'] }}</button>
+                    <button type="button" class="cp-bb2-seat cp-bb2-seat-all" data-sounds data-bb-seat="all" data-job="{{ $love['inside']['all_job'] }}" aria-pressed="false">{{ $love['inside']['all'] }}</button>
                     @foreach ($keys as $key)
-                        <button type="button" class="cp-bb2-seat cp-bb2-v-{{ $key }}" data-bb-seat="{{ $key }}" data-job="{{ $love['inside']['jobs'][$loop->index] }}" aria-pressed="false">{{ $names[$key] }}</button>
+                        <button type="button" class="cp-bb2-seat cp-bb2-v-{{ $key }}" data-sounds data-bb-seat="{{ $key }}" data-job="{{ $love['inside']['jobs'][$loop->index] }}" aria-pressed="false">{{ $names[$key] }}</button>
                     @endforeach
                 </div>
             </div>

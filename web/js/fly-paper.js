@@ -42,10 +42,12 @@
     function song() {
         var asked = /[?&]song=([a-z0-9-]{1,120})(?:&|$)/.exec(location.search);
         if (asked) return asked[1];
+        // Someone's flight to sing with, or one of their own come back to, whose song is known only once it's opened: no other song's name and picture stand for it.
+        if (/[?&](?:with|flown)=/.test(location.search)) return null;
         return 'twinkle-twinkle-little-star'; // as js/flight-songs.js FIRST_SONG
     }
     function world(of) {
-        var name = of.replace(/-uk$/, '');
+        var name = String(of || '').replace(/-uk$/, '');
         for (var key in WORLDS) if ((' ' + WORLDS[key] + ' ').indexOf(' ' + name + ' ') !== -1) return key;
         return 'valley';
     }

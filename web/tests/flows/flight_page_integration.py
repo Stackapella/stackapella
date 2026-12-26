@@ -224,7 +224,7 @@ def journey(f):
             f.go(page + "?open=1", f"{PHASE} === 'ready' && ({SHOWN})('play')")
             ways = f.js("[...document.querySelectorAll('[data-sing], [data-fly]')].map((a) => [a.textContent.trim(), new URL(a.href).pathname + new URL(a.href).search])")
             shared = page.removeprefix("/h/")
-            sing = ["Sing harmony with Ana Ruiz", f"/fly-the-song?with={shared}&ref=h-{shared}"]
+            sing = ["Sing harmony with Ana Ruiz", f"/fly-the-song?with={shared}&song=amazing-grace&ref=h-{shared}"]
             assert ways == [sing, sing, ["Fly it yourself", f"/fly-the-song?song=amazing-grace&part=soprano&ref=h-{shared}"]] and not f.js("!!document.querySelector('[data-learn]')"), ways
             f.no_sideways("the way into the game")
             apart = f.js("(() => { const [play, sing, name] = ['[data-play]', '[data-cover] [data-sing]', '.fs-name'].map((one) => document.querySelector(one).getBoundingClientRect()); const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; return !over(play, sing) && !over(play, name) && !over(sing, name); })()")

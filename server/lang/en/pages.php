@@ -1484,10 +1484,10 @@ return [
                     ]],
                     ['The home', [
                         'The course comes first, with **Start singing**. It teaches harmony from your very first note.',
-                        'Under it is **Your songs**: everything of yours, newest first, with **New song** as its first card. Then the songs to learn, under **Hear a harmony first** on your first visit and **Song library** after that.',
+                        'Under it is **Fly the Song**, the singing game, then **Your songs**: everything of yours, newest first, with **New song** as its first card. Then the songs to learn, under **Hear a harmony first** on your first visit and **Song library** after that.',
                         'Every song card has a **Play** at the top right of its picture, to hear it before you open it.',
                         'After your first week, Home adds **Explore**: more to try, in groups. **Practice** has warm-ups and the free tools, **Sing and share** more ways to sing, and **Lead** starting a choir group, or **Also try**. Each tile says in a line what it does.',
-                        ['shot' => 'getting-started--home', 'alt' => 'The home on a first visit: the course with its four parts and Start singing, then Your songs with New song and Nothing yet.'],
+                        ['shot' => 'getting-started--home', 'alt' => 'The home on a first visit: the course with its four parts, Start singing and I already sing, then the top of Fly the Song\'s card.'],
                     ]],
                     ['Your first lesson', [
                         'Tap **Start singing**. Lesson 1, "Your comfortable note", opens straight away and tells you what\'s coming: hum a comfortable note, hold it gently, then see and hear it.',

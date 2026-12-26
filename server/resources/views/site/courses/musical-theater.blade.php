@@ -98,7 +98,7 @@
                         @endforeach
                     </div>
                     <p class="sr-only">{{ implode(' ', array_column($patter, 0)) }}</p>
-                    <button type="button" class="cp-mt-play" data-mt-play aria-pressed="false"><span class="cp-mt-play-icon" aria-hidden="true"></span><span class="cp-mt-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-mt-stop">{{ $demo['stop'] }}</span></button>
+                    <button type="button" class="cp-mt-play" data-sounds data-mt-play aria-pressed="false"><span class="cp-mt-play-icon" aria-hidden="true"></span><span class="cp-mt-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-mt-stop">{{ $demo['stop'] }}</span></button>
                 </div>
                 <span class="cp-mt-curtain cp-mt-curtain-r" aria-hidden="true"></span>
             </div>

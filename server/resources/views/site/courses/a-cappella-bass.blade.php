@@ -84,7 +84,7 @@
                     <p class="cp-acb-kick">{{ $demo['live'] }} · {{ $demo['lesson'] }}</p>
                     <h2 id="demo-h" class="cp-acb-h2 pp-t">{{ $demo['title'] }}</h2>
                     <p class="cp-acb-demo-lead">{{ $demo['lead'] }}</p>
-                    <button type="button" class="cp-acb-play" data-acb-play aria-pressed="false"><span class="cp-acb-play-icon" aria-hidden="true"></span><span class="cp-acb-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-acb-stop">{{ $demo['stop'] }}</span></button>
+                    <button type="button" class="cp-acb-play" data-sounds data-acb-play aria-pressed="false"><span class="cp-acb-play-icon" aria-hidden="true"></span><span class="cp-acb-go"><x-site.skin :game="__('pages.site.demo_press_start')" :serious="$demo['play']" /></span><span class="cp-acb-stop">{{ $demo['stop'] }}</span></button>
                     <p class="cp-acb-say" role="status" data-acb-say>{{ $demo['ready'] }}</p>
                     <p class="cp-acb-mono cp-acb-demo-note">{{ $demo['hz'] }} {{ $demo['note'] }}</p>
                 </div>
@@ -92,7 +92,7 @@
                     @foreach ((array) $demo['chords'] as [$name, $mood])
                         @php($bass = $basses[$loop->index])
                         <li>
-                            <button type="button" @class(['cp-acb-chord', 'cp-acb-chord-bass' => $bass !== null]) data-acb-chord="{{ $loop->index }}" aria-pressed="false">
+                            <button type="button" @class(['cp-acb-chord', 'cp-acb-chord-bass' => $bass !== null]) data-sounds data-acb-chord="{{ $loop->index }}" aria-pressed="false">
                                 <span class="cp-acb-col" aria-hidden="true">
                                     <span class="cp-acb-note" style="--p: {{ $place(64) }}">{{ $demo['top'][1] }}</span>
                                     <span class="cp-acb-note" style="--p: {{ $place(60) }}">{{ $demo['top'][0] }}</span>
