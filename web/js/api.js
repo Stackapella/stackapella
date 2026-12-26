@@ -600,7 +600,7 @@ const NO_ONES = /^(auth\.(?!signout)|(counts|live|admin)\.)|^account\.email\.(co
 const CHANGES_WHO = /^(auth\.(signin|signout(\.everywhere)?|register|verify|verifyCode|link\.open|password\.reset)|account\.(delete|password\.update|email\.revert))$/;
 const saysWhose = (operation, method) => SAYS_WHOSE.test(operation) || (method !== 'GET' && !NO_ONES.test(operation));
 
-export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null, first = null, leaving = null } = {}) {
+export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null, first = null, leaving = null, still = null } = {}) {
     const [method, pattern] = OPERATIONS[operation] ?? [];
     if (!method) {
         throw new Error(`No such operation: ${operation}`);
@@ -620,6 +620,7 @@ export async function call(operation, { params = {}, query = {}, body = undefine
     if (origin) return read(await send(method, new URL(url, origin).href, sent, operation, extra, { crossOrigin: true }), operation);
     const out = operation.startsWith('auth.signout'); // sent though the page is closed
     const inLine = async (how) => {
+        if (still && !still()) throw new ApiError({ status: 0, code: 'too_late', operation });
         const tried = await send(method, url, sent, operation, extra, how);
         if (tried.status !== 419) return tried;
         // A missing or stale CSRF token: auth.config (the one anonymous call that starts a session)
@@ -1103,9 +1104,9 @@ export const api = {
             resend: ({ email, turnstileToken = null, doneLessons = null, intended = null }) => call('auth.verification.resend', { body: { email, turnstileToken, ...(doneLessons ? { doneLessons } : {}), ...(intended ? { intended } : {}) } }),
         },
         signin: ({ email, password, remember = true, turnstileToken = null }) => call('auth.signin', { body: { email, password, remember, turnstileToken } }),
-        // `first`: what's to be done before it, while a page that's closed still sends it; `leaving`: told if it was (js/request-line.js).
-        signout: Object.assign(({ first = null, leaving = null } = {}) => call('auth.signout', { first, leaving }), {
-            everywhere: ({ first = null, leaving = null } = {}) => call('auth.signout.everywhere', { first, leaving }), // this device too
+        // `first`: what's to be done before it, while a page that's closed still sends it; `leaving`: told if it was (js/request-line.js); `still`: whether it's to be sent, asked just before.
+        signout: Object.assign(({ first = null, leaving = null, still = null } = {}) => call('auth.signout', { first, leaving, still }), {
+            everywhere: ({ first = null, leaving = null, still = null } = {}) => call('auth.signout.everywhere', { first, leaving, still }), // this device too
         }),
         password: {
             forgot: ({ email, turnstileToken = null }) => call('auth.password.forgot', { body: { email, turnstileToken } }),
@@ -1449,9 +1450,9 @@ export async function uploadTo(upload, body) {
  * Signs out of the admin: the server's own action (not an API operation), with the CSRF token.
  * The caller then goes to the sign-in page.
  */
-export async function adminSignOut() {
+export async function adminSignOut({ leaving = () => {} } = {}) {
     if (mockWanted()) return;
-    const response = await lastOnTheLine(() => fetch('/admin/sign-out', { method: 'POST', headers: headers('POST'), credentials: 'same-origin', redirect: 'manual', keepalive: true }), { leaving: () => {} });
+    const response = await lastOnTheLine(() => fetch('/admin/sign-out', { method: 'POST', headers: headers('POST'), credentials: 'same-origin', redirect: 'manual', keepalive: true }), { leaving });
     // The server answers with a redirect to the sign-in page (opaque here) once it has signed out.
     if (response.type !== 'opaqueredirect' && !response.ok) {
         throw new ApiError({ status: response.status, code: response.status === 419 ? 'csrf_mismatch' : 'server_error', operation: 'admin.signOut' });

@@ -8,6 +8,7 @@ export function keptFrom(part) {
     return {
         takeId: part.takeId ?? crypto.randomUUID(),
         synced: !!part.takeId && part.takeId === part.syncedTakeId,
+        by: part.sungBy, // who sang it, while it's only here; null: no one was signed in
         recordedAt: part.recordedAt ?? part.updatedAt ?? null,
         frames: part.frames,
         sampleRate: part.sampleRate,

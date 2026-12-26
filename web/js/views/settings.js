@@ -16,7 +16,7 @@ import { chooseNaming, naming, NAMINGS, namingSample, nameNote, noteNames } from
 import { RangeDialog } from '../components/dialogs.js';
 import { navigate } from '../router.js';
 import { initials } from '../initials.js';
-import { account, loadAccount, loadAuthConfig, providerSignIn, selfHosted, signOut } from '../stores/account.js';
+import { account, accountGone, loadAccount, loadAuthConfig, providerSignIn, selfHosted, signOut } from '../stores/account.js';
 import { mayReload, notSaved } from '../stores/session-live.js';
 import { Field, Notice, StatusChip } from '../components/form.js';
 import { AppScreen } from '../components/page.js';
@@ -125,6 +125,7 @@ export const SettingsView = {
         password: { current: '', next: '' },
         exportState: null,
         confirmDelete: false,
+        deleting: false, // it's taking more than a moment
         deleteText: '',
         deletePassword: '',
         busy: null, // which section is saving
@@ -520,6 +521,7 @@ export const SettingsView = {
                         <input :id="f.id" v-model="deleteText" class="input" autocomplete="off" required :aria-describedby="f.describedby" />
                     </Field>
                     <Notice v-if="notice.delete" tone="bad">{{ notice.delete }} <button v-if="needsSignIn.delete" type="button" class="link" @click="signInAgain()">{{ t('settings.signInAgain') }}</button></Notice>
+                    <p class="text-sm text-muted" role="status" data-deleting>{{ deleting ? t('settings.delete.working') : '' }}</p>
                     <div class="flex justify-end gap-3">
                         <button type="button" class="btn-secondary" :disabled="busy === 'delete'" @click="confirmDelete = false">{{ t('common.cancel') }}</button>
                         <button type="submit" class="btn-danger" :disabled="busy === 'delete' || deleteText.trim().toLowerCase() !== t('settings.delete.word').toLowerCase()">{{ t('settings.delete.confirm') }}</button>
@@ -1027,16 +1029,23 @@ export const SettingsView = {
             }
         },
         async deleteAccount() {
+            if (this.busy === 'delete') return;
             const who = account.me?.id;
-            const answer = await this.run('delete', () => api.account.delete({ password: this.deletePassword || null }));
+            const slow = setTimeout(() => (this.deleting = true), 1000);
+            const answer = await this.run('delete', async () => {
+                await api.account.delete({ password: this.deletePassword || null });
+                // Still busy: a second Delete would only be refused.
+                // Hear yourself as a choir's parts kept on this device go with the account: its own, whoever is here by now.
+                const choir = import('../own-choir.js').then((m) => m.dropWaitingTakes(who).then(() => m.forgetAllHere({ now: account.me?.id === who ? null : account.me?.id ?? null })));
+                await Promise.all([choir.catch((error) => console.warn('Choir parts not cleared', error)), import('../stores/cloud.js').then((m) => m.accountDeleted(who)).catch((error) => console.warn('Songs still the deleted account\'s', error))]);
+            });
+            clearTimeout(slow);
+            this.deleting = false;
             if (this.errors.password) this.errors = { ...this.errors, deletePassword: this.errors.password };
             if (answer) {
-                // Hear yourself as a choir's parts kept on this device go with the account.
-                await import('../own-choir.js').then((m) => m.dropWaitingTakes().then(() => m.forgetAllHere())).catch((error) => console.warn('Choir parts not cleared', error));
-                await import('../stores/cloud.js').then((m) => m.accountDeleted(who)).catch((error) => console.warn('Songs still the deleted account\'s', error));
-                account.me = null;
                 this.confirmDelete = false;
-                toast(t('settings.delete.done'), { seconds: 12 });
+                // Someone else may be here by now: it wasn't their account. Home, as they see it: what's filled in here is the last one's.
+                if (await accountGone(who)) toast(t('settings.delete.done'), { seconds: 12 });
                 navigate('/');
             }
         },

@@ -7,6 +7,7 @@ import { nextTick } from 'vue';
 import { api, adminSignOut } from '../api.js';
 import { formatDate, formatNumber, t, tk } from '../i18n.js';
 import { navigate, route } from '../router.js';
+import { sayLeaving } from '../stores/account.js';
 import { Icon, Logo } from '../components/icon.js';
 import { Notice, StatusChip } from '../components/form.js';
 import { toast } from '../components/ui.js';
@@ -428,7 +429,7 @@ export const AdminView = {
         },
         async signOut() {
             try {
-                await adminSignOut();
+                await adminSignOut({ leaving: () => sayLeaving() });
                 location.assign('/admin/sign-in');
             } catch (error) {
                 console.error('Sign-out failed', error);

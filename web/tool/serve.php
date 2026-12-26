@@ -300,7 +300,16 @@ function forward(string $api, string $uri): void
         },
     ]);
     if (! in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
-        curl_setopt($curl, CURLOPT_POSTFIELDS, file_get_contents('php://input'));
+        // A form with files (a picture): PHP has read it already and php://input is empty, so it's made again, curl writing its own boundary.
+        $form = str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/form-data');
+        $sent = $form ? $_POST : file_get_contents('php://input');
+        if ($form) {
+            foreach ($_FILES as $field => $file) {
+                $sent[$field] = new CURLFile($file['tmp_name'], $file['type'], $file['name']);
+            }
+            curl_setopt($curl, CURLOPT_HTTPHEADER, array_filter($headers, static fn (string $line): bool => stripos($line, 'content-type:') !== 0));
+        }
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $sent);
     }
     $body = curl_exec($curl);
     if ($body === false) {

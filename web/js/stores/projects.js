@@ -11,7 +11,7 @@ import { earliestSong, ownSong } from '../first-week.js';
 import { chosenView, isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
 import { firstPhrase, loadTemplate, partsFor } from '../templates.js';
 import { PART_COLORS, transposeKey } from '../theme.js';
-import { changed, deleted, movedInNow, onCloudChange, undoDeleted } from './cloud.js';
+import { changed, deleted, movedInNow, onCloudChange, othersTakesOut, undoDeleted } from './cloud.js';
 import { account, loadAccount } from './account.js';
 import { count } from '../usage.js';
 
@@ -54,16 +54,25 @@ export async function loadProjects() {
     movedInNow().catch((error) => console.info('The songs did not all move', error?.message ?? error)).then(listed).catch((error) => console.warn('The projects were not listed again', error));
 }
 
+let latest = null; // the list begun last: only that one is shown
 /** Lists the songs. Whether they were still changing hands as they were read (js/sync.js, moveIn): some may have been on their way. */
-async function listed() {
-    const me = account.me?.id;
-    const owner = await db.get('meta', 'owner'); // read first: once it says they're this account's, every one of them is back
-    const list = (await db.all('projects')).filter((p) => !notTheirs(p, account.me?.id));
-    ownSong.at = earliestSong(list);
-    projects.all = (await Promise.all(list.map(summarise))).sort((a, b) => b.updatedAt - a.updatedAt);
-    projects.list = projects.all.filter((p) => !p.beta);
-    projects.loaded = true;
-    return !!me && !!owner && owner !== me;
+function listed() {
+    const mine = (latest = (async () => {
+        const me = account.me?.id;
+        const owner = await db.get('meta', 'owner'); // read first: once it says they're this account's, every one of them is back
+        const changing = !!me && !!owner && owner !== me;
+        // A friend's song doesn't say which account sings in it: while the last one's are leaving, it can be theirs.
+        const list = (await db.all('projects')).filter((p) => !notTheirs(p, me) && !(changing && p.shared));
+        const all = (await Promise.all(list.map(summarise))).sort((a, b) => b.updatedAt - a.updatedAt);
+        if (mine !== latest) return latest; // begun since, for whoever is here now
+        if (account.me?.id !== me) return listed();
+        ownSong.at = earliestSong(list);
+        projects.all = all;
+        projects.list = all.filter((p) => !p.beta);
+        projects.loaded = true;
+        return changing;
+    })());
+    return mine;
 }
 
 /** What the last-changed project used: a new one starts the same (docs/decisions.md). */
@@ -179,6 +188,9 @@ export async function saveProject(project, { there = false } = {}) {
         const had = await at.get('projects', plain.id);
         if (gone.get(plain.id) === 'going' || (!had && (there || gone.has(plain.id)))) return false;
         keepSync(PROJECT_SYNC, plain, had);
+        // A friend's song or their own is for the device to say: a tab of whoever was here before may have the other copy of it.
+        if (had?.shared) plain.shared = had.shared;
+        else if (had) delete plain.shared;
         await at.put('projects', plain);
         return true;
     });
@@ -206,6 +218,7 @@ export async function deleteProject(id) {
     const audio = new Map();
     try {
         await atMost(Promise.allSettled(turns.values())); // a take on its way in goes with the song, and comes back with it
+        await othersTakesOut(id);
         // Read and taken away as one: what another tab saves is in what Undo puts back, or finds the song gone.
         ({ project, parts } = await db.together(TAKES, async (at) => {
             const all = { project: await at.get('projects', id), parts: await at.allBy('parts', 'projectId', id) };
@@ -377,6 +390,12 @@ export function notesSeconds(part, tempo) {
 
 /** A project with its parts (in order) and each part's samples. */
 export async function openProject(id) {
+    // A friend's song says nothing of whose copy it is: while the songs change hands it may be the last one's (loadProjects), so that's waited for.
+    const changing = async () => !!account.me && ![null, account.me.id].includes((await db.get('meta', 'owner')) ?? null) && !!(await db.get('projects', id))?.shared;
+    if (await changing()) {
+        await atMost(movedInNow());
+        if (await changing()) return null;
+    }
     const project = await db.get('projects', id);
     if (!project || notTheirs(project, account.me?.id)) {
         return null;
@@ -429,7 +448,7 @@ const TAKE_FIELDS = ['takeId', 'frames', 'sampleRate', 'framesPerPeak', 'peaks',
 /** Whether a part's row and a copy of it are of the same take, or both of none. `takeWas`: the ids the row's take had before the sync gave it another (js/sync.js). */
 const sameTake = (row, copy) => (row.frames || 0) === (copy.frames || 0) && (!row.frames || [row.takeId ?? null, ...(row.takeWas ?? [])].includes(copy.takeId ?? null));
 
-async function writePart(part, samples, { there = false, made = false, clear = false, takeId = null } = {}) {
+async function writePart(part, samples, { there = false, made = false, clear = false, takeId = null, by = account.me?.id } = {}) {
     const sound = samples instanceof Int16Array ? samples : samples ? db.toInt16(samples) : null;
     const plain = plainCopy(part); // deep: a nested object set from a screen (a score) can be a proxy
     const saved = await db.together(TAKES, async (at) => {
@@ -445,6 +464,7 @@ async function writePart(part, samples, { there = false, made = false, clear = f
         if (clear) await at.remove('audio', plain.id);
         // A part made in a friend's project is the singer's own (the owner's are the project's).
         if (!had && !plain.createdBy && account.me && project?.shared) plain.createdBy = { id: account.me.id, name: account.me.name };
+        if (had?.createdBy) plain.createdBy = had.createdBy; // named since this screen read it: sung with no one signed in (js/sync.js, guests)
         keepSync(PART_SYNC, plain, had);
         // Settings saved from a copy that has another take than the device (one still being saved, or that couldn't be; one sung in another tab): the row
         // goes on saying what its sound is.
@@ -453,6 +473,10 @@ async function writePart(part, samples, { there = false, made = false, clear = f
         plain.takeId = sound ? takeId ?? crypto.randomUUID() : plain.frames > 0 ? had?.takeId ?? plain.takeId ?? null : null;
         // The kept takes are the device's record: a screen's copy of the part never replaces them. Nor what the take was called before.
         plain.takeWas = sound || clear ? null : had?.takeWas ?? null;
+        // Who sang it, for as long as it's only here: someone else may be signed in by now, in another tab (js/sync.js, anotherSinger).
+        // Null: no one was signed in. A take that says nothing (from before takes did) goes on saying nothing (js/sync.js, guests).
+        plain.sungBy = sound ? by ?? null : clear ? undefined : (had ?? plain).sungBy;
+        plain.comes = sound || clear ? null : had?.comes ?? null;
         plain.keptTakes = replaced ? [replaced, ...(had.keptTakes ?? [])] : had?.keptTakes ?? plain.keptTakes ?? [];
         await at.put('parts', plain);
         return true;
@@ -472,8 +496,8 @@ const partChanged = (part) => changed('part', part).catch((error) => console.err
  * saved, or null when it or its song is gone. It never deletes a sound: with the part or song gone nothing's written, and gone just after, its delete had
  * all of it. `made`: a part of its own, new with this take.
  */
-export async function saveLateTake(part, samples, { made = false, takeId = null } = {}) {
-    const saved = await savePart(part, samples, { made, there: !made, takeId });
+export async function saveLateTake(part, samples, { made = false, takeId = null, by } = {}) {
+    const saved = await savePart(part, samples, { made, there: !made, takeId, by });
     if (!saved) return null;
     try {
         const song = await db.get('projects', part.projectId);
@@ -517,6 +541,8 @@ export function useKeptTake(partId, takeId) {
                 trimEndFrames: 0,
                 takeId,
                 takeWas: null,
+                sungBy: entry.by,
+                comes: null,
                 syncedTakeId: entry.synced ? takeId : had.syncedTakeId ?? null,
                 keptTakes,
             };
@@ -576,6 +602,8 @@ export async function deletePart(id) {
         let was = null;
         goneParts.add(id);
         try {
+            const its = await db.get('parts', id);
+            if (its) await othersTakesOut(its.projectId);
             was = await db.together(TAKES, async (at) => {
                 const all = { part: await at.get('parts', id), sound: await at.get('audio', id) };
                 await at.remove('audio', id);

@@ -10,7 +10,7 @@ import { reactive } from 'vue';
 import { api, ApiError } from '../api.js';
 import { locale, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
-import { account, configChanged, configForMe, signOut } from '../stores/account.js';
+import { account, accountGone, configChanged, configForMe, signOut } from '../stores/account.js';
 import { Icon } from './icon.js';
 import { Modal, toast } from './ui.js';
 
@@ -143,7 +143,7 @@ export const BirthHost = {
                 if (error?.code !== 'another_account') await signOut().catch((failed) => console.error('Signing out failed', failed));
                 toast(t('auth.ageCheck.notDeleted'), { tone: 'error', seconds: 20, actions: contactActions({ code: 'not_deleted', topic: 'account', from: '/' }, tk('contact.title')) });
             } finally {
-                if (account.me?.id === who) account.me = null; // else someone else is signed in by now, in another tab
+                await accountGone(who);
                 this.busy = false;
                 this.under = false;
                 this.close(false);

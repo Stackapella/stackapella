@@ -1,10 +1,10 @@
 // A take is kept though its song is closed before the recording is all in: Stop, and away at once (js/stores/session.js, keepLeft). The recorder's end
 // comes a round trip after Stop; here it's held back as long as a slow phone's. What's on the device is read back, and held against every piece the recorder sent.
 import { createApp } from 'vue';
-import { all, get, getAudio, allBy, keys, put, remove, useDatabase } from '/js/db.js';
+import { all, get, getAudio, allBy, keys, put, remove, together, useDatabase } from '/js/db.js';
 import { closeMic, engine, unlock } from '/js/audio.js';
 import { loadTemplate } from '/js/templates.js';
-import { createProject, deleteProject, loadProjects, projects, savePart, startFromTemplate } from '/js/stores/projects.js';
+import { createProject, deleteProject, loadProjects, openProject, projects, savePart, saveProject, startFromTemplate, useKeptTake } from '/js/stores/projects.js';
 import { account, providerSignIn } from '/js/stores/account.js';
 import { openStripe, stripe } from '/js/stores/plan.js';
 import { local } from '/js/storage.js';
@@ -92,6 +92,83 @@ test('one tab at a time: songs that another tab brings back while this one waits
         account.me = me;
         for (const id of ['back', 'on-its-way']) await remove('projects', id);
         for (const key of await keys('meta')) await remove('meta', key); // as the next one expects it: no one's
+    }
+}));
+
+test('the list: while another account\'s songs are leaving, a friend\'s song they sing in isn\'t listed; a list begun for one never writes over the next one\'s', () => withRecorder(async () => {
+    const { me } = account;
+    const song = (id, more = {}) => ({ id, title: id, version: 1, createdAt: 1, updatedAt: 1, ...more });
+    const shown = () => String(projects.list.map((one) => one.id).sort());
+    /** Nothing of the songs' parts can be read till `free` is called: the lists that need them wait. */
+    async function held() {
+        let free;
+        const freed = new Promise((resolve) => (free = resolve));
+        let on = true;
+        freed.then(() => (on = false));
+        let began;
+        const begun = new Promise((resolve) => (began = resolve));
+        const over = together(['parts'], async (at) => { while (on) { await at.get('parts', 'none'); began(); } });
+        await begun;
+        return async () => (free(), await over);
+    }
+    try {
+        await put('meta', 'leaving:ann', 'owner');
+        await put('projects', song('friends', { shared: { role: 'singer', owner: { id: 'cat', name: 'Cat' } } }));
+        await put('projects', song('bens', { accountId: 'ben' }));
+        account.me = { id: 'ben', name: 'Ben' };
+        await loadProjects();
+        assert(shown() === 'bens', `while hers are leaving: ${shown()}`);
+        assert(!(await openProject('friends')) && (await openProject('bens')), 'opened by its link');
+        await put('meta', 'ben', 'owner');
+        assert(await openProject('friends'), 'by its link, once the device is his');
+        await loadProjects();
+        assert(shown() === 'bens,friends', `once the device is his: ${shown()}`);
+
+        // Ann's list is slow; Ben, with no songs here, has his at once.
+        for (const id of ['friends', 'bens']) await remove('projects', id);
+        await put('meta', 'ann', 'owner');
+        await put('projects', song('hers', { accountId: 'ann' }));
+        for (const again of [true, false]) {
+            account.me = { id: 'ann', name: 'Ann' };
+            await loadProjects();
+            assert(shown() === 'hers', `hers: ${shown()}`);
+            const free = await held();
+            const slow = loadProjects();
+            await wait(30);
+            account.me = { id: 'ben', name: 'Ben' };
+            if (again) await loadProjects();
+            await free();
+            await slow;
+            assert(shown() === '', `${again ? 'after his list' : 'with none begun for him'}: ${shown()}`);
+        }
+
+        // The very first list, with nothing yet that lists again as the account changes.
+        account.me = { id: 'ann', name: 'Ann' };
+        projects.loaded = false;
+        let free = await held();
+        let slow = loadProjects();
+        await wait(30);
+        account.me = { id: 'ben', name: 'Ben' };
+        await free();
+        await slow;
+        assert(shown() === '', `the first list, begun for her: ${shown()}`);
+        // And for the same person: one begun before a song went, done after the one that knows.
+        account.me = { id: 'ann', name: 'Ann' };
+        await loadProjects();
+        assert(shown() === 'hers', `hers again: ${shown()}`);
+        free = await held();
+        slow = loadProjects();
+        await wait(30);
+        await remove('projects', 'hers');
+        await loadProjects();
+        await free();
+        await slow;
+        assert(shown() === '', `an earlier list over a later one: ${shown()}`);
+    } finally {
+        account.me = me;
+        for (const id of ['friends', 'bens', 'hers']) await remove('projects', id);
+        for (const key of await keys('meta')) await remove('meta', key);
+        await loadProjects();
     }
 }));
 
@@ -1074,6 +1151,115 @@ test('left take: a take that isn\'t saved goes through another account\'s visit,
         for (const key of await keys('meta')) await remove('meta', key);
     }
 })));
+
+test('a take says who sang it, whoever is here as it\'s saved, through its settings, the earlier takes and Use this one; a friend\'s song stays one whichever copy is saved', () => withRecorder(async () => {
+    const { me } = account;
+    const id = `who-${Date.now()}`;
+    const part = { id: `${id}-a`, projectId: id, name: 'Alto', order: 0, volume: 1, sampleRate: 48000, frames: 480, peaks: null, offsetSeconds: 0, createdBy: { id: 'ann', name: 'Ann' } };
+    const row = () => get('parts', part.id);
+    try {
+        account.me = { id: 'ann', name: 'Ann' };
+        await put('projects', { id, title: 'Whose', version: 1, createdAt: 1, updatedAt: 1, shared: { role: 'singer', owner: { id: 'cat', name: 'Cat' } } });
+        await savePart(part, new Float32Array(480).fill(0.25));
+        const first = await row();
+        assert(first.sungBy === 'ann', `hers: ${first.sungBy}`);
+        await savePart({ ...part, takeId: first.takeId, volume: 0.5 });
+        assert((await row()).sungBy === 'ann' && (await row()).volume === 0.5, 'after her volume, from a screen that doesn\'t know');
+        await savePart(part, new Float32Array(480).fill(0.5), { by: 'ben' }); // sung as Ben was here
+        const second = await row();
+        assert(second.sungBy === 'ben' && second.keptTakes[0].by === 'ann', `his, over hers: ${second.sungBy}, ${second.keptTakes[0].by}`);
+        await useKeptTake(part.id, first.takeId);
+        const third = await row();
+        assert(third.sungBy === 'ann' && third.keptTakes[0].by === 'ben', `hers again: ${third.sungBy}, ${third.keptTakes[0].by}`);
+        await put('parts', { ...(await row()), createdBy: { id: 'dan', name: 'Dan' } });
+        await savePart({ ...part, createdBy: null, takeId: first.takeId, volume: 0.25 });
+        assert((await row()).createdBy?.id === 'dan', 'whose part it is, from a screen that read it before it said');
+        // One from before takes said it goes on saying nothing; one sung signed out says that no one was.
+        const old = { ...part, id: `${id}-old`, createdBy: null, takeId: 'old', syncedTakeId: null };
+        await put('parts', old);
+        await put('audio', new Float32Array(480).fill(0.75), old.id);
+        await savePart({ ...old, volume: 0.5 });
+        assert((await get('parts', old.id)).sungBy === undefined, `after its volume: ${(await get('parts', old.id)).sungBy}`);
+        account.me = null;
+        await savePart(old, new Float32Array(480).fill(0.5));
+        assert((await get('parts', old.id)).sungBy === null && (await get('parts', old.id)).keptTakes[0].by === undefined, 'sung signed out, over the old one');
+        await useKeptTake(old.id, 'old');
+        assert((await get('parts', old.id)).sungBy === undefined, 'the old one again');
+        account.me = { id: 'ann', name: 'Ann' };
+        await remove('parts', old.id);
+        // Deleted by Ann: what plays is hers and goes; Ben's in it is his.
+        await useKeptTake(part.id, second.takeId);
+        const undo = await deleteProject(id);
+        assert(!(await get('projects', id)) && (await get('meta', `away:ben:${id}`))?.parts[0].takeId === second.takeId && (await get('meta', `awaySound:ben:${id}:${second.takeId}`)), 'his went with the song she deleted');
+        await undo();
+        await saveProject({ id, title: 'Whose', version: 1, createdAt: 1, accountId: 'cat' }); // from a tab with the owner's copy
+        assert((await get('projects', id)).shared?.owner.id === 'cat', 'no friend\'s any more');
+        await put('projects', { id, title: 'Whose', version: 1, createdAt: 1, updatedAt: 1, accountId: 'cat' });
+        await saveProject({ id, title: 'Whose', version: 1, createdAt: 1, shared: { role: 'singer', owner: { id: 'cat', name: 'Cat' } } });
+        assert(!(await get('projects', id)).shared, 'the owner\'s own became a friend\'s');
+    } finally {
+        account.me = me;
+        for (const one of await allBy('parts', 'projectId', id)) for (const key of [one.id, ...(one.keptTakes ?? []).map((kept) => `take:${kept.takeId}`)]) await remove('audio', key);
+        await remove('parts', part.id);
+        await remove('projects', id);
+        for (const key of await keys('meta')) if (String(key).includes(id)) await remove('meta', key);
+        for (const { key } of await all('outbox')) if (key.includes(id)) await remove('outbox', key);
+    }
+}));
+
+test('an account deleted while another tab moves the songs: what never went up is no one\'s at once, not only once that\'s over', () => withRecorder(async () => {
+    const { me } = account;
+    let project = null;
+    let free = () => {};
+    try {
+        await signsIn({ id: 'ann', name: 'Ann' });
+        project = await createProject({ title: 'Only here' });
+        await put('projects', { ...(await get('projects', project.id)), accountId: 'ann' });
+        await signsIn({ id: 'ben', name: 'Ben' });
+        void inTurn(() => new Promise((resolve) => (free = resolve)));
+        account.me = { id: 'ann', name: 'Ann' };
+        const back = signedInSync().catch((error) => console.info('With no line', error?.message ?? error));
+        let over = false;
+        const deleted = accountDeleted('ann').then(() => (over = true));
+        const there = async () => (await all('projects')).find((one) => one.title === 'Only here' && !one.awayFor);
+        for (let i = 0; i < 60 && !(await there()); i++) await wait(50);
+        assert((await there())?.accountId === null && !over, `before it's over: ${JSON.stringify(await there())}, over ${over}`);
+        account.me = null;
+        free();
+        await Promise.all([deleted, back]);
+        assert((await there())?.accountId === null, 'and after');
+    } finally {
+        free();
+        account.me = me;
+        for (const one of await all('projects')) if (one.title === 'Only here') await deleteProject(one.id);
+        for (const key of await keys('meta')) await remove('meta', key);
+    }
+}));
+
+test('the account deleted while its songs are still coming back after someone else\'s visit: what never went up is the device\'s own, not put away for an account that\'s gone', () => withRecorder(async () => {
+    const { me } = account;
+    const [ann, ben] = [{ id: 'ann', name: 'Ann' }, { id: 'ben', name: 'Ben' }];
+    let project = null;
+    try {
+        await signsIn(ann);
+        project = await createProject({ title: 'Only here' });
+        await put('projects', { ...(await get('projects', project.id)), accountId: 'ann' });
+        await signsIn(ben);
+        assert(!(await get('projects', project.id)) && (await keys('meta')).some((key) => String(key) === `away:ann:${project.id}`), 'put away while he is here');
+        account.me = ann;
+        const back = signedInSync().catch((error) => console.info('With no line', error?.message ?? error));
+        await accountDeleted('ann');
+        account.me = null;
+        await back;
+        const there = (await all('projects')).find((one) => one.title === 'Only here'); // under another id, where it was put away
+        project = there ?? project;
+        assert(there && there.accountId === null, `once it's deleted: ${there ? `still ${there.accountId}'s` : 'not on the device'}`);
+    } finally {
+        account.me = me;
+        if (project) await deleteProject(project.id);
+        for (const key of await keys('meta')) await remove('meta', key);
+    }
+}));
 
 test('left take: a song deleted asks nothing of its take that isn\'t saved, and says it again once it\'s back; the browser\'s own Reload asks while there\'s one', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
     const asks = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));

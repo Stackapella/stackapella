@@ -199,6 +199,7 @@ def take_over(f):
 
 def contact_send(f):
     """A message written and sent (with an email to reply to, if the account isn't known offline)."""
+    f.wait("document.querySelector('textarea')", what="the message's box")
     f.type("textarea", "The mic went quiet.")
     f.run("const box = document.querySelector('#app input[type=email]:not([readonly])'); if (box) { box.value = 'ada@example.com'; box.dispatchEvent(new Event('input', { bubbles: true })); }")
     f.click_t("contact.send")

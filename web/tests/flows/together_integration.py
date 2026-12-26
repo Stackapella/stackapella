@@ -21,7 +21,7 @@ SESSION = "(await import('/js/stores/session.js'))"
 
 
 def account(name, email):
-    make = f'$u = App\\Models\\User::factory()->create(["name" => "{name}", "email" => "{email}", "password" => bcrypt("{PASSWORD}")]); echo $u->id;'
+    make = f'$u = App\\Models\\User::factory()->create(["name" => "{name}", "email" => "{email}", "password" => bcrypt("{PASSWORD}"), "birth_month" => 5, "birth_year" => 1990]); echo $u->id;'
     subprocess.run(["php", "artisan", "tinker", "--execute", make], cwd=SERVER, check=True, capture_output=True)
 
 
@@ -31,8 +31,8 @@ def signed_in(f, email):
 
 
 def open_together(f):
-    """The studio's Sing together dialog, from its More menu (the header's button shows on a wide screen only)."""
-    title = t(f, "together.title")
+    """The studio's Sing together dialog, from Invite singers in its More menu (the header's button shows on a wide screen only)."""
+    title = t(f, "studio.inviteSingers")
     f.run(f"const d = document.querySelector('header details'); d.open = true; [...d.querySelectorAll('button')].find((b) => b.textContent.trim() === {json.dumps(title)}).click();")
 
 

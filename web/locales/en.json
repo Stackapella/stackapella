@@ -6196,6 +6196,13 @@
         "signupsSoon": "New accounts open again soon. You can sing without one meanwhile.",
         "signInTitle": "Sign in to back up your songs",
         "signInEnd": "back up your songs",
+        "emailed": {
+            "password": "Sign in to check your account",
+            "passwordEnd": "your account",
+            "passwordThen": "Then set a new password, or sign out everywhere.",
+            "export": "Sign in to download your data",
+            "exportEnd": "your data"
+        },
         "signUpTitle": "Create an account to back up your songs",
         "notNow": "Not now",
         "show": "Show",
@@ -6373,6 +6380,7 @@
             "type": "Type {word} to confirm",
             "word": "delete",
             "confirm": "Delete my account",
+            "working": "Deleting your account. Keep this page open for a moment.",
             "done": "Your account is deleted. Thank you for singing with us.",
             "hint": "Deletes your account and the songs and takes kept with it, for good. Songs on this device stay here."
         },

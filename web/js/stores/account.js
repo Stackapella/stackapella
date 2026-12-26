@@ -31,10 +31,12 @@ export const lastHere = () => keptAccount()?.id ?? null;
 export const account = reactive({ me: keptAccount(), loaded: false, config: null, configStale: false });
 tellAccount(() => account.me?.id ?? null);
 
+let shown = account.me?.id ?? null; // who this tab had last
 watch(() => account.me, (me) => {
     if (mockWanted()) return;
     if (me) local.set(KEPT, JSON.stringify(me));
-    else local.remove(KEPT);
+    else if ([null, shown].includes(lastHere())) local.remove(KEPT); // someone who signed in meanwhile in another tab stays
+    shown = me?.id ?? null;
 }, { deep: true });
 
 // Someone no longer signed in here, however it came about (a session that ended, another account signing in): the choir
@@ -133,29 +135,45 @@ export function signedIn(me, method = null) {
 // there still are, and its answer would bring the person back. So each of them signs out as well, after its own.
 const leavers = typeof BroadcastChannel === 'function' ? new BroadcastChannel('stackapella.leaving') : null;
 leavers?.addEventListener('message', ({ data: { who, at, everywhere } }) => {
-    if (!who || account.me?.id !== who || Date.now() - at > 30_000) return; // a tab the phone had frozen hears of it much later
-    signOut({ everywhere }).catch((error) => console.info('Signed out in a tab that was closed, and not here', error?.code ?? error));
+    const still = () => Date.now() - at < 30_000; // a tab the phone had frozen hears of it much later, or was frozen as it was about to send it: they can be back by then
+    if (!who || account.me?.id !== who || !still()) return;
+    signOut({ everywhere, still }).catch((error) => console.info('Signed out in a tab that was closed, and not here', error?.code ?? error));
 });
+
+/** Whoever this tab has signs out as it's closed: said to the others. */
+export const sayLeaving = (everywhere = false, who = account.me?.id) => leavers?.postMessage({ who, at: Date.now(), everywhere });
 
 /**
  * Signs out whoever this tab has, and refused if someone else has signed in here since (api.js, X-Account). Whether it was `everywhere`, as asked: signed out
- * already, from another tab, it's this browser alone.
+ * already, from another tab, it's this browser alone. `still`: asked as it's sent, whether it's still to be.
  */
-export async function signOut({ everywhere = false } = {}) {
+export async function signOut({ everywhere = false, still = null } = {}) {
     // This device's reminders stop first (the account can't send them once nobody's signed in here).
-    const first = () => import('../reminders.js').then((r) => r.turnOffHere()).catch((error) => console.warn('Reminders not stopped', error));
+    const quiet = () => import('../reminders.js').then((r) => r.turnOffHere()).catch((error) => console.warn('Reminders not stopped', error));
+    const first = still ? null : quiet; // one that may be dropped as too late leaves them on: they stop once it's done (the device's own token is enough)
     let done = everywhere;
     const me = account.me?.id;
-    const leaving = () => leavers?.postMessage({ who: me, at: Date.now(), everywhere });
-    await (everywhere ? api.auth.signout.everywhere : api.auth.signout)({ first, leaving }).catch((error) => {
+    const leaving = () => sayLeaving(everywhere, me);
+    await (everywhere ? api.auth.signout.everywhere : api.auth.signout)({ first, leaving, still }).catch((error) => {
         if (!(error instanceof ApiError) || error.status !== 401) throw error;
         done = false;
     });
     if (account.me?.id !== me) return done; // someone else signed in meanwhile: what's here is theirs
+    if (still) await quiet();
     // Hear yourself as a choir's parts kept here are the singer's: they go with the sign-out (the security review).
     await import('../own-choir.js').then((m) => m.forgetAllHere()).catch((error) => console.warn('Choir parts not cleared', error));
     if (account.me?.id === me) account.me = null;
     return done;
+}
+
+/** The account `who` was deleted from this tab. Someone else may have signed in meanwhile, in another: they're who's here then. Whether no one is. */
+export async function accountGone(who) {
+    if (account.me?.id === who && ![null, who].includes(lastHere())) {
+        configChanged();
+        await loadAccount({ fresh: true });
+    }
+    if (account.me?.id === who) account.me = null;
+    return !account.me;
 }
 
 /** The sign-in method used last on this device, offered first. */

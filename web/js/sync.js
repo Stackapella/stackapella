@@ -32,7 +32,8 @@ const PART_DERIVED = ['guidePeaks', 'guidePeaksRate', 'guideSeconds'];
 // only with a flight they share, as the privacy notice says; a long song's is also more than a part's settings may hold.
 // Nor the earlier takes kept here (projects.js, keptTakes): each has its whole waveform, far more than settings may hold, so a part sung again was refused
 // and the account went on playing its first take (2026-12-23). The account has every take anyway, in its own history.
-const PART_DEVICE_ONLY = ['flight', 'keptTakes', 'takeWas', 'takeRefused', 'backFor'];
+// Nor who sang the take that plays (`sungBy`, js/stores/projects.js), nor that the account's take is still to come down to a part (`comes`, below).
+const PART_DEVICE_ONLY = ['flight', 'keptTakes', 'takeWas', 'takeRefused', 'backFor', 'sungBy', 'comes'];
 
 const SCORING_WAIT_MS = 120_000;
 const TAKE_TRIES = 3; // how often a take the account can't make anything of is sent before it stays on the device
@@ -139,6 +140,8 @@ export function partFromServer(server, take, local = null) {
         ownVersion: null,
         takeId: server.currentTakeId ?? null,
         takeWas: local && local.takeId === server.currentTakeId ? local.takeWas ?? null : null,
+        sungBy: local && local.takeId === server.currentTakeId ? local.sungBy ?? null : null,
+        comes: null,
         syncedTakeId: server.currentTakeId ?? null,
         sampleRate,
         frames: take ? take.frames : 0,
@@ -155,7 +158,7 @@ export function partFromServer(server, take, local = null) {
  * - `db`: db.js's get, put, remove, all, allBy, keys, getAudio, putAudio, together, toInt16, toFloat32;
  * - `upload(url, { method, headers, body })`: the presigned PUT (fetch);
  * - `loadTake(url, sampleRate)`: a take's FLAC, decoded at its own rate, as a Float32Array;
- * - `signedIn()`: whether to send at all; `uuid()`; `sha256(blob)`; `encode(samples, rate)`: a WAV Blob.
+ * - `signedIn()`: whether to send at all; `name()`: what the one signed in is called; `uuid()`; `sha256(blob)`; `encode(samples, rate)`: a WAV Blob.
  * - `openSong(id)`: whether that song is open, or has a take that isn't saved yet: it's never given another id meanwhile.
  * - `onRefused(part)`: a recording that will stay on this device, told once for each.
  * `onChange(kind, ids)` hears what a pull changed; `onState(state)` the state for the screen.
@@ -166,7 +169,7 @@ export function createSync(deps) {
     let mendedFor; // whose takes let go of were looked for already (mend)
 
     const state = { pending: 0, conflicts: [], waiting: null, offline: false, lastSynced: null };
-    const shared = { state, again: false, restUntil: 0, conflicts, setConflicts, enqueue, lookAgain };
+    const shared = { state, again: false, restUntil: 0, conflicts, setConflicts, enqueue, lookAgain, othersOut };
     const report = () => deps.onState?.({ ...state });
     const whose = () => deps.me?.() ?? null;
 
@@ -209,10 +212,12 @@ export function createSync(deps) {
     }
     /** The songs from before songs said it, and those made while no one knew. Another's that are still here go on out, and `me`'s that aren't all back come. */
     async function claim(me) {
+        if (me) for (const gone of (await db.get('meta', 'gone')) ?? []) if (gone !== me) await disown(gone);
         const songs = me ? await db.all('projects') : [];
-        // Someone else may move in from another tab meanwhile: from then on the songs are where that puts them, a step of this halfway or not.
+        // Someone else may move in from another tab meanwhile, or sign in here: from then on the songs are where that puts them, a step of this halfway or not.
+        const notMine = async (at) => whose() !== me || ((await at.get('meta', 'owner')) ?? me) !== me;
         const songStep = (work) => db.together(PLACES, async (at) => {
-            if (((await at.get('meta', 'owner')) ?? me) !== me) throw Object.assign(new Error('Another account is signed in now'), { code: 'another_account' });
+            if (await notMine(at)) throw Object.assign(new Error('Another account is signed in now'), { code: 'another_account' });
             return work(at);
         });
         // One noted for another account after its songs were put away: a tab of theirs was still open. Or there was no room for it then.
@@ -234,7 +239,7 @@ export function createSync(deps) {
         const ids = songs.filter(unclaimed).map((project) => project.id);
         if (!ids.length) return;
         await db.together(['projects', 'meta'], async (at) => {
-            if (((await at.get('meta', 'owner')) ?? me) !== me) return;
+            if (await notMine(at)) return;
             for (const id of ids) {
                 const project = await at.get('projects', id);
                 if (project) await claimed(at, project, me);
@@ -382,12 +387,28 @@ export function createSync(deps) {
         shared.restUntil = 0;
         const waiting = await db.all('outbox');
         const away = new Set();
-        const leave = (id) => songStep(async (at) => {
+        const tried = new Set();
+        // What someone else sang into it goes to them first, whatever becomes of the rest. With no room for that, it leaves with the song.
+        const leave = async (id) => {
+            const again = tried.has(id);
+            tried.add(id);
+            const step = (others) => songStep(async (at) => (others && (await otherOut(at, was, id))) || (await leaveNow(at, id), false));
+            try {
+                while (await step(true));
+            } catch (error) {
+                if (!again || error?.code === 'another_move') throw error;
+                console.warn('What someone else sang in a song leaves with it', id, error);
+                await step(false);
+            }
+        };
+        const leaveNow = async (at, id) => {
             const project = await at.get('projects', id);
             if (!project || (project.restored && !project.accountId)) return; // put back from a backup with no one signed in: theirs who signs in next
             const parts = await at.allBy('parts', 'projectId', id);
             const account = project.awayFor?.account ?? project.accountId ?? (project.version > 0 ? was : null);
-            if (project.awayFor || (account && !apart(project) && (!(project.version > 0) || (was && account !== was) || onlyHere(project, parts, account, waiting)))) {
+            const still = [];
+            for (const entry of waiting) if (ofSong(entry, id) && (await at.get('outbox', entry.key))) still.push(entry); // one for what someone else sang has gone with it
+            if (project.awayFor || (account && !apart(project) && (!(project.version > 0) || (was && account !== was) || onlyHere(project, parts, still)))) {
                 away.add(id);
                 return mark(at, project, account, waiting);
             }
@@ -401,7 +422,7 @@ export function createSync(deps) {
                 await at.remove('parts', part.id);
             }
             await at.remove('projects', id);
-        });
+        };
         // Those that are safe in the account go first: the room they leave is what the others may need.
         const stuck = await each(await each((await db.all('projects')).map(({ id }) => id), leave), leave);
         await leaving();
@@ -439,29 +460,75 @@ export function createSync(deps) {
         const step = () => songStep(async (at) => {
             const project = await at.get('projects', id);
             if (!project?.awayFor) return false;
+            if (await otherOut(at, null, id)) return true;
             const { awayFor: { account, outbox }, ...rest } = project;
             const parts = await at.allBy('parts', 'projectId', id);
-            for (const part of parts) {
-                for (const [take, key] of soundsOf(part)) {
-                    const sound = await at.get('audio', key);
-                    if (!sound) continue;
-                    const kept = key !== part.id ? part.keptTakes.find(({ takeId }) => takeId === take) : part.frames > 0 ? { ...keptFrom(part), takeId: take } : null;
-                    await at.put('meta', { part: part.id, kept, sound }, soundAway(account, id, take));
-                    await at.remove('audio', key);
-                    return true;
-                }
-            }
-            const key = `${AWAY}${account}:${id}`;
-            const was = await at.get('meta', key);
-            const heard = new Set();
-            for (const take of was ? [...parts, ...was.parts].map(takeOf) : []) if (await at.get('meta', soundAway(account, id, take))) heard.add(take);
-            const now = { project: rest, parts, outbox };
-            await at.put('meta', was ? bothOf(now, was, heard) : now, key);
-            for (const part of parts) await at.remove('parts', part.id);
+            if (await soundOut(at, account, id, parts)) return true;
+            await rowsOut(at, account, { project: rest, parts, outbox });
             await at.remove('projects', id);
             return false;
         });
         while (await step());
+    }
+
+    /** One sound of these parts', in a song of `account`'s, out of where sounds are. Whether there was one left. */
+    async function soundOut(at, account, id, parts) {
+        for (const part of parts) {
+            for (const [take, key] of soundsOf(part)) {
+                const sound = await at.get('audio', key);
+                if (!sound) continue;
+                const kept = key !== part.id ? part.keptTakes.find(({ takeId }) => takeId === take) : part.frames > 0 ? { ...keptFrom(part), takeId: take } : null;
+                await at.put('meta', { part: part.id, kept, sound }, soundAway(account, id, take));
+                await at.remove('audio', key);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Then its rows, with what was put away of it before. */
+    async function rowsOut(at, account, now) {
+        const { id } = now.project;
+        const key = `${AWAY}${account}:${id}`;
+        const was = await at.get('meta', key);
+        const heard = new Set();
+        for (const take of was ? [...now.parts, ...was.parts].map(takeOf) : []) if (await at.get('meta', soundAway(account, id, take))) heard.add(take);
+        await at.put('meta', was ? { ...bothOf(now, was, heard), ...(was.freed ? { freed: was.freed } : {}) } : now, key);
+        for (const part of now.parts) await at.remove('parts', part.id);
+    }
+
+    /**
+     * What someone else sang into a copy of a song that's `me`'s (or whose it's marked to be), in a tab of theirs that was still open: it's put away as
+     * theirs, never sent from here, joined to this copy's own or taken from the device with it. One at a time; whether there was any.
+     */
+    const otherOut = (at, me, id) => partOut(at, id, (project, part) => anotherSinger(project, part, project.awayFor?.account ?? project.accountId ?? me), me);
+    /** All of it. */
+    async function othersOut(me, id, songStep = anyStep) {
+        while (await songStep((at) => otherOut(at, me, id)));
+    }
+
+    /**
+     * A part of a song that `whose(project, part)` names an account for, out to where that one's songs are put away: a sound of it, or then its row. Whether
+     * there was any. The song may be put away itself, as `me`'s, with only such parts here.
+     */
+    async function partOut(at, id, whose, me = null) {
+        const away = me && (await at.get('meta', `${AWAY}${me}:${id}`));
+        const project = (await at.get('projects', id)) ?? (away && !away.freed ? away.project : null);
+        if (!project || apart(project)) return false;
+        for (const part of await at.allBy('parts', 'projectId', id)) {
+            const account = whose(project, part);
+            if (!account) continue;
+            const [theirs, rest] = divided(project, part, account);
+            if (await soundOut(at, account, id, [theirs])) return true;
+            // Their own row of the song, if there's one; else as they'd have it, without what's only the other's to know of it.
+            const row = (await at.get('meta', `${AWAY}${account}:${id}`))?.project ?? asSeenBy(account, project, part);
+            await rowsOut(at, account, { project: row, parts: [theirs], outbox: [] });
+            if (rest) await at.put('parts', rest);
+            if (!rest || toCome(rest)) await at.remove('outbox', `part:${part.id}`); // it was for what they sang
+            if (!project.shared) await at.put('meta', [...new Set([...((await at.get('meta', 'recheck')) ?? []), id])], 'recheck'); // the account's own comes down there again
+            return true;
+        }
+        return false;
     }
 
     /** The songs put away while `me` wasn't signed in here are theirs to see again, and go on up. Those there's no room for yet come with a later run. Resolves to those that are back. */
@@ -484,9 +551,10 @@ export function createSync(deps) {
             });
             await carryAway(id, songStep);
         }
+        await othersOut(me, id, songStep); // one saved alone, with no row of the song after it, too
         await songStep(async (at) => {
             const away = await at.get('meta', key);
-            if (!away) return;
+            if (!away || away.freed) return; // `freed`: its account was deleted (disown)
             // A take sung meanwhile in a tab of theirs that was still open, whose song's row never followed (the page closed, or there was no room): it's here
             // with its part alone. It plays, as the later one, and the one that was put away is among the earlier ones.
             const here = await at.allBy('parts', 'projectId', id);
@@ -535,21 +603,81 @@ export function createSync(deps) {
 
     /**
      * An account was deleted: its songs with something in them that never went up are no one's again, and move into the next one that signs in. As in forget,
-     * that the device is no longer theirs comes first: another tab's next run would say they're theirs again.
+     * that the device is no longer theirs comes first: another tab's next run would say they're theirs again. Wherever such a song is: where songs are, put
+     * away or on its way, or a friend's that they sang in. It deletes nothing. Broken off, or with no room for all of it, it's gone on with later (claim).
      */
     async function disown(was) {
+        let its = false; // whether the copies here of friends' songs are theirs
         await db.together(['meta'], async (at) => {
+            its = [was, LEAVING + was].includes(await at.get('meta', 'owner'));
             if ((await at.get('meta', 'owner')) === was) await at.put('meta', LEAVING + was, 'owner');
-        });
-        for (const { id } of (await db.all('projects')).filter((project) => project.accountId === was)) {
+            await at.put('meta', [...new Set([...((await at.get('meta', 'gone')) ?? []), was])], 'gone');
+        }).catch((error) => console.warn('No room to say whose account is gone', error));
+        const failed = await each((await db.all('projects')).map(({ id }) => id), async (id) => {
+            const project = await db.get('projects', id);
+            if (project?.awayFor?.account === was) return carryAway(id); // on its way: all of it out first, and then as the others there
+            if (!project || project.awayFor || (!project.accountId && !project.shared)) return;
+            // Theirs alone, in a song that's a friend's.
+            if (project.accountId !== was) {
+                while (await anyStep((at) => partOut(at, id, (song, part) => (waits(part) && (singerOf(song, part) === was || (its && guests(song, part))) ? was : null))));
+                return;
+            }
+            await othersOut(was, id); // a friend's take isn't the next one's
             await db.together(['projects', 'parts'], async (at) => {
                 const now = await at.get('projects', id);
                 const parts = await at.allBy('parts', 'projectId', id);
-                if (!now || now.awayFor || (now.version > 0 && !parts.some(unsent))) return;
-                await at.put('projects', { ...now, accountId: null, version: 0, ownVersion: null, readOnly: null, notSaved: null }); // what that account's plan said of it too
-                for (const part of parts) await at.put('parts', { ...part, version: 0, ownVersion: null, syncedTakeId: null });
+                if (!now || now.awayFor || (now.version > 0 && !parts.some(waits))) return;
+                await at.put('projects', { ...now, ...NO_ONES }); // what that account's plan said of it too
+                for (const part of parts) await at.put('parts', noOnes(part));
             });
-        }
+        });
+        const away = `${AWAY}${was}:`;
+        failed.push(...(await each((await db.keys('meta')).map(String).filter((key) => key.startsWith(away)).map((key) => key.slice(away.length)), (id) => free(was, id))));
+        mendedFor = undefined; // someone may be signed in by now: what's theirs from here on goes up
+        if (!failed.length) await db.together(['meta'], async (at) => at.put('meta', ((await at.get('meta', 'gone')) ?? []).filter((one) => one !== was), 'gone'));
+    }
+
+    /**
+     * A song of a deleted account's that's put away, back where songs are as no one's, under new ids: whoever is here may have the same song. Of a friend's
+     * song, only what that account sang in it and never sent. Its sounds first, one by one, then its rows, so that it's seen once it's whole.
+     */
+    async function free(was, id) {
+        const key = `${AWAY}${was}:${id}`;
+        // One they sang while it was put away, whose song's row never followed.
+        const alone = () => anyStep(async (at) => {
+            const row = await at.get('meta', key);
+            const parts = row && !(await at.get('projects', id)) ? await at.allBy('parts', 'projectId', id) : [];
+            if (!parts.length) return false;
+            if (await soundOut(at, was, id, parts)) return true;
+            await rowsOut(at, was, { project: row.project, parts, outbox: [] });
+            return false;
+        });
+        while (await alone());
+        const step = () => anyStep(async (at) => {
+            const row = await at.get('meta', key);
+            const theirs = (row?.parts ?? []).filter((part) => !row.project.shared || (waits(part) && (singerOf(row.project, part) === was || guests(row.project, part))));
+            if (!row || (!theirs.some(waits) && (row.project.shared || row.project.version > 0))) return false; // nothing of it but what was in that account, or is in a friend's
+            const ids = new Map(row.freed);
+            for (const one of [id, ...theirs.map((part) => part.id)]) if (!ids.has(one)) ids.set(one, deps.uuid());
+            if (ids.size > (row.freed?.length ?? 0)) await at.put('meta', { ...row, freed: [...ids] }, key); // the same ones if this is broken off
+            for (const part of theirs) {
+                for (const [take, place] of soundsOf(part)) {
+                    const there = await at.get('meta', soundAway(was, id, take));
+                    if (!there) continue;
+                    await at.put('audio', there.sound, place === part.id ? ids.get(part.id) : place);
+                    await at.remove('meta', soundAway(was, id, take));
+                    return true;
+                }
+            }
+            const { shared: _friend, ...project } = row.project;
+            await at.put('projects', { ...renamed(project, ids), ...NO_ONES });
+            for (const part of theirs) await at.put('parts', { ...noOnes(renamed(part, ids)), ...(row.project.shared ? { createdBy: null } : {}) });
+            const rest = row.parts.filter((part) => !theirs.includes(part));
+            if (rest.length) await at.put('meta', { project: row.project, parts: rest, outbox: [] }, key);
+            else await at.remove('meta', key);
+            return false;
+        });
+        while (await step());
     }
 
     /**
@@ -565,7 +693,7 @@ export function createSync(deps) {
             const theirs = !!project.shared || (!!me && project.accountId === me);
             if (!project.shared && !(theirs && project.version > 0) && !waiting.has(`project:${project.id}`)) await enqueue('project', project.id);
             for (const part of await db.allBy('parts', 'projectId', project.id)) {
-                if (mayChangePart(project, part, me) && !(theirs && part.version > 0 && !unsent(part)) && !waiting.has(`part:${part.id}`)) await enqueue('part', part.id, { projectId: project.id });
+                if ((mayChangePart(project, part, me) || guests(project, part)) && !(theirs && part.version > 0 && !unsent(part)) && !waiting.has(`part:${part.id}`)) await enqueue('part', part.id, { projectId: project.id });
             }
         }
     }
@@ -592,7 +720,7 @@ export function createSync(deps) {
             // Brought back from the account's bin when there was no room for it: there may be now.
             if (project?.notSaved && project.version > 0 && !anothers(project, whose()) && !waiting.has(project.id)) await enqueue('project', project.id);
             const theirs = project?.version > 0 || (!!project?.accountId && project.accountId === whose());
-            if (theirs && !anothers(project, whose()) && !staysOnDevice(project) && !project.notSaved && mayChangePart(project, part, deps.me?.())) await enqueue('part', part.id, { projectId: project.id });
+            if (theirs && !anothers(project, whose()) && !staysOnDevice(project) && !project.notSaved && (mayChangePart(project, part, deps.me?.()) || guests(project, part))) await enqueue('part', part.id, { projectId: project.id });
         }
     }
 
@@ -642,7 +770,7 @@ export function createSync(deps) {
 
     const asNow = (name) => (...args) => workFor(deps, shared, whose())[name](...args);
 
-    return { enqueue, enqueueDelete, undoDelete, adopt, moveIn, forget, takeBack, disown, push: asNow('push'), pull: asNow('pull'), run, resolve: asNow('resolve'), keepShared: asNow('keepShared'), state };
+    return { enqueue, enqueueDelete, undoDelete, adopt, moveIn, forget, takeBack, othersOut, disown, push: asNow('push'), pull: asNow('pull'), run, resolve: asNow('resolve'), keepShared: asNow('keepShared'), state };
 }
 
 /** Before the last account's id in meta's `owner`, while its songs leave the device (forget), and before the next one's while its own come back (moveIn). */
@@ -670,7 +798,60 @@ export const songsWaiting = (keys, me, songs = []) => new Set([
 /** What a part's take is known by: a take from before takes had ids, by its part. */
 const takeOf = (part) => part.takeId ?? part.id;
 /** The sounds a part can have here, its take's and the earlier ones': `[take, its key in audio]`. */
-const soundsOf = (part) => [[takeOf(part), part.id], ...(part.keptTakes ?? []).map(({ takeId }) => [takeId, keptKey(takeId)])];
+const soundsOf = (part) => [...(toCome(part) ? [] : [[takeOf(part), part.id]]), ...(part.keptTakes ?? []).map(({ takeId }) => [takeId, keptKey(takeId)])];
+
+/** Whether a part has a take that's nowhere but here: the one that plays, or an earlier one. */
+const waits = (part) => unsent(part) || !!part.keptTakes?.some(({ synced }) => !synced);
+
+/** Who sang what's only here of a part, as far as it says: noted with the take (js/stores/projects.js, writePart), or in a friend's song whoever the part is of: the owner, where the account has it with no name on it. */
+const singerOf = (project, part) => (unsent(part) ? part.sungBy : part.keptTakes?.find(({ synced }) => !synced)?.by) ?? (project.shared ? part.createdBy?.id ?? (part.version > 0 ? project.shared.owner?.id : null) : null) ?? null;
+
+/**
+ * Sung in a friend's song with no one signed in, a part of its own with no name on it: it's theirs whose copy of the song it is, once they sign in. The take
+ * says that no one was (`sungBy` is null). One that says nothing at all is from before takes did, and may be the owner's: it stays here, unsent.
+ */
+const guests = (project, part) => !!project?.shared && unsent(part) && !(part.version > 0) && !part.createdBy && part.sungBy === null;
+
+/** Whether a part has none of its takes to play here yet: the account's own is still to come down (`comes`). One sung since is one, whatever an older tab left. */
+const toCome = (part) => !!part.comes && !(part.frames > 0);
+
+/**
+ * Whether what's only here of a part is someone else's than `me`'s, in `me`'s copy of a song: whose, or null. In their own song they may sing over a friend's
+ * part, which goes on saying it's the friend's: there it's the friend's only where the take says so itself.
+ */
+function anotherSinger(project, part, me) {
+    if (!me || !waits(part)) return null;
+    const friend = part.createdBy?.id;
+    if (!project.shared) return friend && friend !== me && ((unsent(part) && part.sungBy === friend) || part.keptTakes?.some((kept) => !kept.synced && kept.by === friend)) ? friend : null;
+    const singer = singerOf(project, part);
+    return singer !== me ? singer : null;
+}
+
+/** A part as it goes on in a copy without its take: the account's own is to come down to it (`comes`). */
+const NO_TAKE = { takeId: null, takeWas: null, frames: 0, peaks: null, score: null, scoring: null, sungBy: null, comes: true };
+
+/** A part with what `account` sang in it, and what's left of it for the copy it's in, or null. In a friend's song a part is one person's, and goes whole. */
+function divided(project, part, account) {
+    if (project.shared) return [part, null];
+    const kept = part.keptTakes ?? [];
+    const plays = unsent(part) && part.sungBy === account;
+    const theirs = kept.filter((one) => (one.synced ? plays : one.by === account));
+    const rest = kept.filter((one) => !theirs.includes(one));
+    if (plays) return [{ ...part, keptTakes: theirs }, rest.length ? { ...part, ...NO_TAKE, keptTakes: rest } : null];
+    return [{ ...part, ...NO_TAKE, keptTakes: theirs }, { ...part, keptTakes: rest }];
+}
+
+/** The row of a song in someone's copy, as it is in `account`'s, who sang `part` of it: the owner's own, or a friend's. */
+function asSeenBy(account, { shared, awayFor, ...project }, part) {
+    const owner = shared ? { ...shared.owner } : { id: project.accountId, name: null }; // their name comes with the song (keepShared)
+    if (!owner.id && !part.createdBy) owner.id = account; // just joined, it doesn't say yet whose it is (stores/cloud.js, joinedProject); a part with no name on it is the owner's
+    const row = { ...project, ownVersion: null, readOnly: null, notSaved: null };
+    return owner.id === account ? { ...row, accountId: account } : { ...row, accountId: null, shared: { role: 'singer', owner } };
+}
+
+/** What a song says once its account is deleted, and its parts. */
+const NO_ONES = { accountId: null, version: 0, ownVersion: null, readOnly: null, notSaved: null };
+const noOnes = (part) => ({ ...part, version: 0, ownVersion: null, syncedTakeId: null, sungBy: null, comes: null, keptTakes: part.keptTakes?.map((kept) => ({ ...kept, by: null })) });
 
 /** Whether what the outbox has is of this song. */
 const ofSong = (entry, id) => entry.targetId === id || entry.projectId === id;
@@ -678,9 +859,9 @@ const ofSong = (entry, id) => entry.targetId === id || entry.projectId === id;
 /** Never the account's to have at all, and with rules of its own for whose it is. Unlike staysOnDevice, not a friend's song they were taken out of: what they sang in it is only here. */
 const apart = (project) => !!(project.beta || project.course || keptTake(project));
 
-/** Whether a song has something of `account`'s that's nowhere but here: a take that hasn't gone up, the one that plays or an earlier one, or a change `waiting` to. */
-const onlyHere = (project, parts, account, waiting) => waiting.some((entry) => ['project', 'part'].includes(entry.kind) && ofSong(entry, project.id))
-    || parts.some((part) => (unsent(part) && mayChangePart(project, part, account)) || part.keptTakes?.some((kept) => !kept.synced));
+/** Whether a song has something that's nowhere but here: a take that hasn't gone up, the one that plays or an earlier one, or a change `waiting` to. */
+const onlyHere = (project, parts, waiting) => waiting.some((entry) => ['project', 'part'].includes(entry.kind) && ofSong(entry, project.id))
+    || parts.some(waits); // whoever sang it: what's someone else's has gone to them by then, if there was room (othersOut)
 
 /** The same song twice (its rows, and what of it waits to go): as it is `now`, with every take of what it `was`. Another take of a part is among that part's earlier ones. `heard`: the takes that have a sound. */
 function bothOf(now, was, heard) {
@@ -703,7 +884,9 @@ function bothOf(now, was, heard) {
         parts.set(part.id, { ...next, keptTakes: kept.filter(({ takeId }) => !ids.has(takeId) && ids.add(takeId)) });
     }
     const outbox = new Map([...was.outbox, ...now.outbox].map((entry) => [entry.key, entry]));
-    return { project: later(now.project, was.project), parts: [...parts.values()], outbox: [...outbox.values()] };
+    // The owner's own copy and a friend's are two things: one that a tab of the other's saved here again never becomes this one's.
+    const project = !now.project.shared === !was.project.shared ? later(now.project, was.project) : was.project;
+    return { project, parts: [...parts.values()], outbox: [...outbox.values()] };
 }
 
 /**
@@ -1084,6 +1267,20 @@ function workFor(given, shared, me) {
         const project = await db.get('projects', part.projectId);
         if (project?.awayFor) throw notBack();
         if (!project || staysOnDevice(project) || project.notSaved || anothers(project, me)) return;
+        // Someone else sang it, in a tab of theirs that was still open: it's put away for them, and never goes up as `me`'s.
+        if (anotherSinger(project, part, me)) {
+            await shared.othersOut(me, project.id, (work) => together(PLACES, work));
+            part = await db.get('parts', part.id);
+            deps.onChange?.([{ kind: 'part', id: entry.targetId, projectId: project.id, removed: !part }]);
+            shared.again = true;
+            if (!part) return;
+        }
+        if (toCome(part) && part.version > 0) return; // the account's own take comes down first
+        // Sung with no one signed in: it's theirs whose copy of the song it is.
+        if (guests(project, part)) {
+            part = (await answered('parts', part.id, (now) => (guests(project, now) ? { createdBy: { id: me, name: deps.name?.() ?? null }, sungBy: me } : {}))) ?? part;
+            deps.onChange?.([{ kind: 'part', id: part.id, projectId: project.id }]);
+        }
         if (!mayChangePart(project, part, deps.me?.())) return; // someone else's part in a friend's project: changed here only
         if (part.frames > 0 && !part.takeId) {
             part = await answered('parts', part.id, (now) => (now.takeId ? {} : anotherId(given, now))); // a take recorded before cloud save: it gets its id now
@@ -1406,7 +1603,7 @@ function workFor(given, shared, me) {
             try {
                 if (!(await db.get('projects', server.projectId))) continue; // in the bin, or deleted here: it comes with its song, if that comes back
                 const local = await db.get('parts', server.id);
-                if (local && local.version === server.version && local.takeId === server.currentTakeId) continue;
+                if (local && local.version === server.version && local.takeId === server.currentTakeId && !toCome(local)) continue;
                 let take = server.currentTakeId ? takesById.get(server.currentTakeId) : null;
                 if (server.currentTakeId && !take) take = (await api.takes.show(server.currentTakeId)).data;
                 const newTake = server.currentTakeId && server.currentTakeId !== local?.takeId;
@@ -1562,7 +1759,7 @@ function workFor(given, shared, me) {
             if (pending.has(server.id)) continue;
             try {
                 const had = await db.get('parts', server.id);
-                if (had && had.version === server.version && had.takeId === server.currentTakeId) continue;
+                if (had && had.version === server.version && had.takeId === server.currentTakeId && !toCome(had)) continue;
                 let take = server.currentTakeId ? takes.get(server.currentTakeId) ?? (await api.takes.show(server.currentTakeId)).data : null;
                 const newTake = server.currentTakeId && server.currentTakeId !== had?.takeId;
                 if (newTake && take?.status !== 'ready') continue; // still on its way: next time

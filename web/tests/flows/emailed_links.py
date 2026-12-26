@@ -32,6 +32,11 @@ def journey(f):
         # Another device, where no one is signed in: sign in, then there, not Home.
         f.go(f"{path}?api=mock&scenario=&as=signedOut", "document.querySelector('#app')")
         f.wait("location.pathname === '/signin'", timeout=20, what=f"{kind}: to sign in first")
+        # It says what signing in is for there: nothing "optional" to someone worried about their account.
+        f.wait("document.querySelector('[data-auth-emailed]')", what="what signing in is for")
+        said = f.js("document.querySelector('[data-auth-emailed]').innerText.replace(/\\s+/g, ' ')")
+        assert t(f, "auth.emailed.password" if kind == "password" else "auth.emailed.export") in said, said
+        assert t(f, "auth.intro") not in f.js("document.body.innerText"), "optional"
         f.shot(f"{kind}-signed-out")
         f.type("input[type=email]", "ada@example.com")
         f.run("document.querySelector('form').requestSubmit()")

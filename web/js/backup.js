@@ -101,7 +101,9 @@ export async function restoreBackup({ index, audio }) {
         if (!taken.has(part?.projectId)) continue;
         // Whether the account it was on still has its take, nobody here knows: it's one that hasn't gone up, so a song that's gone from there isn't taken from
         // here, and an account that has the take answers with it. A friend's song is theirs to keep.
-        await db.put('parts', audio.has(part.id) && !taken.get(part.projectId).shared ? { ...part, syncedTakeId: null, takeRefused: null, takeWaiting: null, backFor: null } : part);
+        const { sungBy, ...one } = part; // nor who sang it: here it's whoever restores it
+        if (one.keptTakes) one.keptTakes = one.keptTakes.map((kept) => ({ ...kept, by: null }));
+        await db.put('parts', audio.has(part.id) && !taken.get(part.projectId).shared ? { ...one, syncedTakeId: null, takeRefused: null, takeWaiting: null, backFor: null } : one);
         if (audio.has(part.id)) await db.put('audio', audio.get(part.id), part.id);
     }
     for (const name of ['templates', 'templateDrafts']) {

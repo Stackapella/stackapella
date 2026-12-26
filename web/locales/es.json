@@ -2179,6 +2179,13 @@
         "signupsSoon": "Las cuentas nuevas vuelven a abrirse pronto. Mientras tanto, puedes cantar sin cuenta.",
         "signInTitle": "Entra y guarda una copia de tus canciones",
         "signInEnd": "de tus canciones",
+        "emailed": {
+            "password": "Entra para revisar tu cuenta",
+            "passwordEnd": "tu cuenta",
+            "passwordThen": "Después crea una contraseña nueva o cierra sesión en todas partes.",
+            "export": "Entra para descargar tus datos",
+            "exportEnd": "tus datos"
+        },
         "signUpTitle": "Crea una cuenta y guarda una copia de tus canciones",
         "notNow": "Ahora no",
         "show": "Mostrar",
@@ -2357,6 +2364,7 @@
             "type": "Escribe {word} para confirmar",
             "word": "eliminar",
             "confirm": "Eliminar mi cuenta",
+            "working": "Eliminando tu cuenta. Deja esta página abierta un momento.",
             "done": "Tu cuenta se ha eliminado. Gracias por cantar con nosotros.",
             "hint": "Elimina para siempre tu cuenta y las canciones y tomas guardadas en ella. Las canciones de este dispositivo se quedan aquí."
         },

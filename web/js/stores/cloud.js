@@ -61,6 +61,7 @@ const syncer = () => (made ??= import('../sync.js').then(({ createSync }) => cre
     // sync flow against the local server check it).
     signedIn,
     me: () => account.me?.id ?? null,
+    name: () => account.me?.name ?? null,
     uuid: () => crypto.randomUUID(),
     alone: inTurn,
     lastHere,
@@ -106,6 +107,11 @@ export async function keepScore({ lesson, summary }) {
     const id = crypto.randomUUID();
     await (await syncer()).enqueue('score', id, { body: { id, lesson, templateId: null, templateVersion: null, partKey: null, recordedAt: new Date().toISOString(), summary } });
     syncSoon();
+}
+
+/** Before a song, or a part of it, is deleted: what someone else sang into this copy in a tab of theirs isn't this person's to delete (sync.js, othersOut). */
+export async function othersTakesOut(projectId) {
+    if (signedIn()) await (await syncer()).othersOut(account.me.id, projectId);
 }
 
 /** A project or part was deleted on the device. */
@@ -189,9 +195,17 @@ export async function signedInSync() {
     await Promise.all([run(), syncLearning(), templatesStore().then((store) => store.loadMine())]);
 }
 
+const MOVED_WITHIN = 8_000; // how long a deletion waits for songs that are changing hands
 /** This account was deleted (Settings, the age question): what it never got is the device's own again. */
 export async function accountDeleted(id) {
-    if (id && !mockWanted()) await (await syncer()).disown(id);
+    if (id && !mockWanted()) {
+        const { disown } = await syncer();
+        await disown(id); // at once: the page may be closed any moment
+        // The songs may still be coming back after someone else's visit: what came since is seen to as well, unless that takes long (sync.js, claim, goes on with it).
+        const moved = movedInNow().catch((error) => console.info('The songs did not all move', error?.message ?? error));
+        await Promise.race([moved, new Promise((resolve) => setTimeout(resolve, MOVED_WITHIN))]);
+        await disown(id);
+    }
     if (id) cloudChanged([{ kind: 'account', id }]);
 }
 

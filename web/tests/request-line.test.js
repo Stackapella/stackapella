@@ -1,6 +1,6 @@
 // Signing out is the last request on the line (js/request-line.js): an answer that came after it would bring its cookies, and whoever just left with them.
 
-import { api, apiEvents, ApiError, functionFor, useTransport } from '/js/api.js';
+import { adminSignOut, api, apiEvents, ApiError, functionFor, useTransport } from '/js/api.js';
 import { lastOnTheLine, onTheLine } from '/js/request-line.js';
 import { assert, test } from './harness.js';
 
@@ -208,6 +208,26 @@ test('the line: a sign-out says whose it is, and someone else who signed in mean
     }
 });
 
+test('the line: a sign-out for a tab that was closed, dropped as too late, leaves the reminders on; one that goes stops them', async () => {
+    const { account, signOut } = await import('/js/stores/account.js');
+    const db = await import('/js/db.js');
+    const { me } = account;
+    const asked = [];
+    useTransport((url, init) => (/^(auth|reminders)/.test(init.operation) && asked.push(init.operation), Promise.resolve(new Response(null, { status: 204 }))));
+    try {
+        account.me = { id: 'ann', name: 'Ann' };
+        await db.put('meta', { id: 'device-1', token: 'none', endpoint: 'https://example.com/push' }, 'reminderDevice');
+        const error = await signOut({ still: () => false }).catch((failed) => failed);
+        assert(error.code === 'too_late' && !asked.length && (await db.get('meta', 'reminderDevice')) && account.me, `dropped: ${error.code}, ${asked}`);
+        await signOut({ still: () => true });
+        assert(String(asked) === 'auth.signout,reminders.devices.delete' && !(await db.get('meta', 'reminderDevice')) && !account.me, `sent: ${asked}`);
+    } finally {
+        account.me = me;
+        await db.remove('meta', 'reminderDevice');
+        useTransport((...args) => fetch(...args));
+    }
+});
+
 test('the line: a tab closed as it signs out is seen through by one that\'s still open, as that person only, and not long after', async () => {
     const { account } = await import('/js/stores/account.js');
     const { me } = account;
@@ -240,6 +260,57 @@ test('the line: a tab closed as it signs out is seen through by one that\'s stil
         await says({ who: 'ben', at: Date.now() });
         assert(account.me?.id === 'ben', 'refused: not signed out');
     } finally {
+        other.close();
+        account.me = me;
+        useTransport((...args) => fetch(...args));
+    }
+});
+
+test('the line: a tab told of a sign-out that is held up past its time doesn\'t send it: they can be back by then; and the admin\'s sign-out tells the others as it\'s closed', async () => {
+    const { account, sayLeaving } = await import('/js/stores/account.js');
+    const { me } = account;
+    const { now } = Date;
+    const other = new BroadcastChannel('stackapella.leaving');
+    const heard = [];
+    other.addEventListener('message', ({ data }) => heard.push(data));
+    const sent = [];
+    const { fetch: real } = window;
+    let answer = null;
+    useTransport((url, { operation }) => {
+        sent.push(operation);
+        return operation === 'usage.show' ? new Promise((resolve) => (answer = () => resolve(new Response('{"data":{}}', { status: 200 })))) : Promise.resolve(new Response(null, { status: 204 }));
+    });
+    try {
+        account.me = { id: 'ann', name: 'Ann' };
+        const early = functionFor('usage.show')();
+        await until(() => answer, 'the first sent');
+        other.postMessage({ who: 'ann', at: Date.now(), everywhere: false });
+        await wait(150); // it stands in line
+        Date.now = () => now() + 31_000;
+        answer();
+        await early;
+        await wait(150);
+        assert(!sent.includes('auth.signout') && account.me?.id === 'ann', `sent too late: ${sent}, ${account.me?.id}`);
+        Date.now = now;
+
+        // The admin's: closed while it waits for an answer.
+        answer = null;
+        const second = functionFor('usage.show')();
+        await until(() => answer, 'the second sent');
+        let posts = 0;
+        window.fetch = async (url) => (url === '/admin/sign-out' ? (posts++, new Response(null, { status: 200 })) : real(url));
+        const out = adminSignOut({ leaving: () => sayLeaving() });
+        await wait(50);
+        assert(posts === 0 && !heard.length, `not waited: ${posts}, ${heard.length}`);
+        dispatchEvent(new Event('pagehide'));
+        await until(() => heard.length, 'the others told');
+        assert(posts === 1 && heard.length === 1 && heard[0].who === 'ann' && heard[0].everywhere === false, `${posts}, ${JSON.stringify(heard)}`);
+        answer();
+        await Promise.allSettled([second, out]);
+        assert(posts === 1, `sent ${posts} times`);
+    } finally {
+        Date.now = now;
+        window.fetch = real;
         other.close();
         account.me = me;
         useTransport((...args) => fetch(...args));

@@ -754,10 +754,10 @@ export async function deleteEverything() {
 }
 
 /** Their AI choir takes waiting on this device (js/choir-take-state.js), with the account that sang them. */
-export async function dropWaitingTakes() {
+export async function dropWaitingTakes(who) {
     const { deleteProject, loadProjects, projects } = await import('./stores/projects.js');
     await loadProjects();
-    for (const project of projects.all.filter(keptTake)) await deleteProject(project.id).catch((error) => console.warn('A waiting take was not removed', error));
+    for (const project of projects.all.filter((one) => keptTake(one) && one.choir.whose === who)) await deleteProject(project.id).catch((error) => console.warn('A waiting take was not removed', error));
 }
 
 async function forgetParts(request) {

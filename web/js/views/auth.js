@@ -33,6 +33,11 @@ import { toast } from '../components/ui.js';
 import { InviteAccept } from '../components/invite-card.js';
 import { BirthDate } from '../components/birth.js';
 
+/** On the way to where one of the account's emails points (router.js, emailedTo): what signing in is for there, never "optional". */
+const EMAILED = {
+    '/account/password': { title: tk('auth.emailed.password'), end: tk('auth.emailed.passwordEnd'), line: tk('auth.emailed.passwordThen') },
+    '/account/export': { title: tk('auth.emailed.export'), end: tk('auth.emailed.exportEnd') },
+};
 const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 /** What a refusal means, in plain words (contract/api.md, "Accounts and sign-in"). */
 const REFUSED = {
@@ -252,7 +257,11 @@ export const AuthView = {
 
                 <!-- Sign in, or sign up -->
                 <template v-else>
-                    <div>
+                    <div v-if="emailed" data-auth-emailed>
+                        <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none"><RedEnd :title="t(emailed.title)" :end="t(emailed.end)" /></h1>
+                        <p v-if="emailed.line" class="mt-2 text-muted">{{ t(emailed.line) }}</p>
+                    </div>
+                    <div v-else>
                         <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : toRecord ? t('auth.singer.title') : '' }}<RedEnd v-if="mode !== 'signup' && !toRecord" :title="t('auth.signInTitle')" :end="t('auth.signInEnd')" /></h1>
                         <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t((fromFlight && reason !== 'layer' && INTROS.flight) || (reason === 'course' && courseIntro()) || INTROS[reason] || INTRO) }}</p>
                     </div>
@@ -311,6 +320,7 @@ export const AuthView = {
         page: () => route.params.page ?? 'signin',
         /** From a flight just flown (Fly the Song's end card, or Share there), which is kept in this browser alone. */
         fromFlight: (vm) => /^\/fly-the-song\?(?:.*&)?flown=/.test(vm.next ?? ''),
+        emailed: (vm) => (vm.mode === 'signin' && !vm.invite && !vm.early && EMAILED[vm.next?.split('?')[0]]) || null,
         last: () => lastMethod(),
         /** Where the person was going: a beta singer to their parts, or to accept their invite. */
         onward() {

@@ -1686,7 +1686,7 @@ export async function finishRecording({ interrupted = false, held = false } = {}
         const before = { fields: { offsetSeconds: target.offsetSeconds, nudgeSeconds: target.nudgeSeconds, sampleRate: target.sampleRate, frames: target.frames, peaks: target.peaks, framesPerPeak: target.framesPerPeak ?? FRAMES_PER_PEAK, recordedWith: target.recordedWith ?? null, ...trimFields(target) }, samples: kept.samples.get(target.id) };
         const first = !hasTake(target);
         const previousScore = target.score ?? null; // for "+6% since last time"
-        if (!(await storeTake(target, fields, take.samples))) return notKept;
+        if (!(await storeTake(target, fields, take.samples, { me: of.me }))) return notKept;
         // The take recorded over is kept (projects.js savePart): Undo uses it again, and the new one is kept in turn.
         const stored = target.unsaved ? null : await db.get('parts', target.id);
         if (stored) Object.assign(target, { takeId: stored.takeId, keptTakes: stored.keptTakes ?? [] });
@@ -1709,7 +1709,7 @@ export async function finishRecording({ interrupted = false, held = false } = {}
     }
     session.parts.push(newPart({ ...of, order: session.parts.length }, fields));
     const part = session.parts[session.parts.length - 1]; // the reactive copy
-    if (!(await storeTake(part, fields, take.samples, { made: true }))) {
+    if (!(await storeTake(part, fields, take.samples, { made: true, me: of.me }))) {
         session.parts = session.parts.filter((p) => p.id !== part.id);
         return notKept;
     }
@@ -1783,7 +1783,7 @@ async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
         const part = open ? plainPart(open) : slot ? { ...had, ...fields } : newPart({ project, ...of }, fields);
         saving = { part: open ?? part, before, made: !slot, project, me: of.me ?? account.me?.id ?? null };
         if (unsaved.has(part.id)) throw behind();
-        const saved = await saveLateTake(part, take.samples, { made: !slot, takeId: now.takeId });
+        const saved = await saveLateTake(part, take.samples, { made: !slot, takeId: now.takeId, by: of.me });
         if (!saved) {
             if (open && takeNow(open).samples === take.samples) showTake(open, before);
             return none;
@@ -1942,7 +1942,7 @@ async function writeUnsaved(partId, waiting) {
     if (deletedHere(waiting.part.projectId) || !(await itsTurn(waiting))) return false;
     while (takes.length) {
         const [take] = takes;
-        const saved = await savePart({ ...plainPart(waiting.part), ...(takes.length > 1 ? take.fields : {}) }, take.samples, { takeId: take.takeId });
+        const saved = await savePart({ ...plainPart(waiting.part), ...(takes.length > 1 ? take.fields : {}) }, take.samples, { takeId: take.takeId, by: waiting.me ?? undefined });
         if (!saved) return false; // its part or song is deleted: it's there for their Undo
         takes.shift();
         takeCounted(saved, take.samples);
@@ -2269,7 +2269,7 @@ function takeCounted(part, samples) {
  * part was deleted meanwhile. `made`: a new part. With `failed`, for one that's only an edit of a take there is (a phrase sung again), one that can't be saved
  * is said not to be, in its words, and false: the part is as it was. A song deleted elsewhere is made again, for what was sung in it.
  */
-export async function storeTake(part, fields, samples, { made = false, failed: said = null } = {}) {
+export async function storeTake(part, fields, samples, { made = false, failed: said = null, me } = {}) {
     if (part.unsaved) await saveUnsaved(part.id); // the one before first: it's kept among the earlier ones
     const project = session.project?.id === part.projectId ? session.project : null;
     const before = takeNow(part);
@@ -2284,7 +2284,7 @@ export async function storeTake(part, fields, samples, { made = false, failed: s
     session.saving++;
     try {
         if (part.unsaved) throw behind();
-        saved = await savePart(plainPart(part), samples, { takeId: take.takeId });
+        saved = await savePart(plainPart(part), samples, { takeId: take.takeId, by: me ?? account.me?.id });
     } catch (error) {
         console.error('Saving failed', error);
         failed = error;
@@ -2297,7 +2297,7 @@ export async function storeTake(part, fields, samples, { made = false, failed: s
         return false;
     }
     if (failed) {
-        keepUnsaved({ part, project, before, made }, take, failed);
+        keepUnsaved({ part, project, before, made, me }, take, failed);
         return true;
     }
     if (!saved) {
