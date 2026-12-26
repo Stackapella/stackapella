@@ -9,6 +9,8 @@ the import statements themselves:
   that main.js's list hasn't. They're off
   lesson 1's first screen, fetched all at once as it's drawn (lazy-lesson.js prefetchLesson).
 - js/preload.js's Home and Fly the Song lists: the view a visit opens on there, and what it imports beyond the lists above.
+- js/preload.js's song list: the song's sheet and what it imports beyond main.js's and Home's, for a link to a song (/?song=).
+  The song pages fetch it ahead too (App\\Support\\Site\\AppPrefetch).
 - locales/lesson1/en.json (home1 and fly1, the same for those two): only the words the modules of the main and lesson lists use (t(), tk() and sk() keys, as the words
   check finds them), so a first visit's lesson 1 waits for about a quarter of en.json; the rest
   follows when the page is idle, or when a view loaded later needs it (js/i18n.js allWords).
@@ -39,6 +41,8 @@ BEGIN, END = "    // preload_list.py: begin", "    // preload_list.py: end"
 LESSON_BEGIN, LESSON_END = "    // preload_list.py: lesson begin", "    // preload_list.py: lesson end"
 HOME_BEGIN, HOME_END = "    // preload_list.py: home begin", "    // preload_list.py: home end"
 HOME_VIEW = WEB / "js" / "views" / "projects.js"
+SONG_BEGIN, SONG_END = "    // preload_list.py: song begin", "    // preload_list.py: song end"
+SONG_SHEET = WEB / "js" / "components" / "dialogs.js"
 FLY_BEGIN, FLY_END = "    // preload_list.py: fly begin", "    // preload_list.py: fly end"
 FLY_VIEWS = (WEB / "js/views/kite.js", WEB / "js/kite-watercolor.js", WEB / "js/flight-world/index.js", WEB / "js/flight-world/life/life.js")
 LEARN_BEGIN, LEARN_END = "    // preload_list.py: learn begin", "    // preload_list.py: learn end"
@@ -101,6 +105,14 @@ def home_modules(modules):
     return ([] if view in known else [f"/{view.relative_to(WEB).as_posix()}"]) + graph((view,), known)
 
 
+def song_modules(modules):
+    """The song's sheet, which main.js loads at start on a link to a song (/?song=), and what it imports that main.js's and
+    Home's lists haven't: found one import level at a time, they came a round trip after the sheet's own file."""
+    known = {(WEB / m.lstrip("/")).resolve() for m in modules + home_modules(modules)}
+    sheet = SONG_SHEET.resolve()
+    return ([] if sheet in known else [f"/{sheet.relative_to(WEB).as_posix()}"]) + graph((sheet,), known)
+
+
 def fly_modules(modules):
     """Fly the Song's view and what it loads for its first picture (its painter, the world, its life: views/kite.js fetchBrushes), with what
     they import that main.js's list hasn't: a visit that opens on the game asks for them all at once."""
@@ -122,6 +134,7 @@ def written(modules):
     text = block(text, LEARN_BEGIN, LEARN_END, "LEARN", learn_modules(modules))
     text = block(text, LESSON_BEGIN, LESSON_END, "LESSON", lesson_modules(modules))
     text = block(text, HOME_BEGIN, HOME_END, "HOME", home_modules(modules))
+    text = block(text, SONG_BEGIN, SONG_END, "SONG", song_modules(modules))
     return block(text, FLY_BEGIN, FLY_END, "FLY", fly_modules(modules))
 
 

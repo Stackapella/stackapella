@@ -5,7 +5,7 @@
 // device's copy can't bring it back. A list kept by an older version (localStorage) is read in once.
 
 import { local } from '../storage.js';
-import { mergeWarmups } from '../warmup.js';
+import { mergeWarmups } from '../warmup-merge.js';
 import { learning, loadLearning, setWarmups } from './learning.js';
 
 const OLD = 'stackapella.warmups'; // where an older version kept them, on this device

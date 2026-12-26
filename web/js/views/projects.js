@@ -24,7 +24,6 @@ import { aiPartsOf, creditsFor, loadCatalogue, recordingFor } from '../stores/ca
 import { AiVoiceLabel } from '../ai-voices.js';
 import { choirOf, loadOwnChoir, madeChoirFor, ownChoirOn } from '../own-choir-state.js';
 import { ChoirPanel, choirPanelShown } from '../components/choir-panel.js';
-import { guideKey, keepAhead } from '../recorded-guides.js';
 import { defineAsyncComponent, markRaw, toRaw } from 'vue';
 import { createProject, deleteProject, loadProjects, projects, saveProject, shownTitle, startFromTemplate } from '../stores/projects.js';
 import { ideas, ideasOpen } from '../stores/ideas.js';
@@ -1578,7 +1577,8 @@ export const ProjectsView = {
             const part = linked ?? template.parts?.find((p) => p.melody)?.key ?? template.parts?.[0]?.key;
             const recording = part ? recordingFor(template.id, part)?.recording : null;
             if (!recording?.url) return;
-            keepAhead(recording, guideKey(template.id, template.version, part, recording.id)).catch((error) => console.info('Your part\'s voice was not fetched ahead', error?.message ?? error));
+            // What fetches and keeps a voice comes with the first one kept, never with Home (the app prefetch budget, 2026-12-26).
+            import('../recorded-guides.js').then((guides) => guides.keepAhead(recording, guides.guideKey(template.id, template.version, part, recording.id))).catch((error) => console.info('Your part\'s voice was not fetched ahead', error?.message ?? error));
         },
         async start(range = null) {
             if (this.starting) return;

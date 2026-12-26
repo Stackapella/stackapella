@@ -12,6 +12,7 @@ use App\Models\BetaSubmission;
 use App\Models\Template;
 use App\Models\TemplateGuide;
 use App\Models\TemplateVersion;
+use App\Support\Http\CommentFree;
 use App\Support\Pages\LandingStage;
 use App\Support\Site\AppWords;
 use App\Support\Site\GamePreload;
@@ -63,8 +64,10 @@ final class LandingStagePageTest extends TestCase
         // Only the recorded voices sing here, and the page has the words for their download and for a failure.
         $this->assertTrue($stage['song']['realOnly']);
         // Their breaths are softened by the showreel's own code, shared as it is (every recorded voice's, on every
-        // page and in the app: js/soften-breaths.js): the two files never differ.
-        $this->assertFileEquals(resource_path('promo/showreel/js/breaths.js'), config('app.web_path').'/js/breaths.js', 'js/breaths.js is the showreel\'s breaths.js: copy it again');
+        // page and in the app: js/soften-breaths.js): the two never differ, but for comments (the image serves ours without).
+        $code = static fn (string $path): string => CommentFree::of((string) file_get_contents($path))['code'];
+        $this->assertStringContainsString('export function duckBreaths(', $code(config('app.web_path').'/js/breaths.js'));
+        $this->assertSame($code(resource_path('promo/showreel/js/breaths.js')), $code(config('app.web_path').'/js/breaths.js'), 'js/breaths.js is the showreel\'s breaths.js: copy it again');
         $page->assertSee('data-loading="Loading the voices…"', false)->assertSee('Couldn&#039;t load the voices. Try again.', false);
         $this->get('/es')->assertSee('Cargando las voces…', false)->assertSee('No se pudieron cargar las voces.', false);
         // How harmony clicks in Spanish (ai-marketing's words): the moment, its chord button and the rail.

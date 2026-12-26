@@ -91,7 +91,7 @@
         '/js/rehearsal-merge.js',
         '/js/progress-measures.js',
         '/js/chord-again.js',
-        '/js/warmup.js',
+        '/js/warmup-merge.js',
         '/js/one-path-merge.js',
         '/js/stores/prefs.js',
         '/engine/clock.js',
@@ -500,7 +500,6 @@
         '/js/ai-voices.js',
         '/js/own-choir-state.js',
         '/js/components/choir-panel.js',
-        '/js/recorded-guides.js',
         '/js/stores/projects.js',
         '/js/stores/ideas.js',
         '/js/song-versions.js',
@@ -540,8 +539,6 @@
         '/js/components/private-plus.js',
         '/js/home-card-slot.js',
         '/js/components/ai-hide.js',
-        '/js/soften-breaths.js',
-        '/js/recording-applies.js',
         '/js/kept-takes.js',
         '/js/choir-take-state.js',
         '/js/rehearsal-plan.js',
@@ -564,7 +561,6 @@
         '/js/gift-kind.js',
         '/js/play-along-offered.js',
         '/js/voice-day.js',
-        '/js/breaths.js',
         '/js/sing-steps.js',
         '/js/course-clips.js',
         '/js/components/report-voice.js',
@@ -576,6 +572,24 @@
     ];
     // preload_list.py: home end
         for (const module of HOME) preload(module);
+        // A link to a song (?song=, a song page's Learn): its sheet too, which main.js loads as it starts.
+        // preload_list.py: song begin
+    const SONG = [
+        '/js/components/dialogs.js',
+        '/js/timing-check.js',
+        '/js/band-style.js',
+        '/js/components/level-meter.js',
+        '/js/mic-check.js',
+        '/js/components/mic.js',
+        '/js/play-along.js',
+        '/js/notes.js',
+        '/js/pitchtrack.js',
+        '/js/mic-level.js',
+        '/js/play-chords.js',
+        '/js/listen.js',
+    ];
+    // preload_list.py: song end
+        if (new URLSearchParams(location.search).has('song')) for (const module of SONG) preload(module);
     }
     // Fly the Song's own, and three.js, on its address alone: everything its first picture needs, asked for together, once Vue and main.js's own are in: those first, so who's here and which song are asked while these come (all at once, a
     // slow line shared itself among them, and the picture came two seconds later; 2026-12-23).

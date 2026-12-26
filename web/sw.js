@@ -421,6 +421,7 @@ const SHELL = [
     '/js/boss.js',
     '/js/workout.js',
     '/js/warmup.js',
+    '/js/warmup-merge.js',
     '/js/song-shape.js',
     '/js/stores/warmups.js',
     '/js/views/warmup.js',

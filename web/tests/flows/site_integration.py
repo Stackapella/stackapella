@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tool"))
 from cdp import Chrome  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from flow import once_more_if_chrome_dies  # noqa: E402
+from sent import kb, sent  # noqa: E402
 
 # The landing (as everyone and as a mudeo singer), a page of each kind, and the pages other agents
 # share the frame with. SitePagesTest renders every one of the rest.
@@ -35,10 +36,12 @@ REQUESTS = 45  # the page's own files (the landing's demo about 32)
 # papers are pictures of its own, 12 files more than the page before it (45), and wait for the first scroll (<html data-far>, GamePreload) or
 # for their place to come near (lazy). Before anyone scrolls it keeps REQUESTS and OWN_KB like every page.
 HOME_SCROLLED_REQUESTS = 57
-PREFETCH_KB = 1410  # the app's first screen, prefetched at idle (AppPrefetch): its own budget, never the page's weight; the landing's was 1,251 KB in 123 files on 2026-11-13 (a song page's 730), so 10% over, and it says which files grew
-# 1380 until 2026-12-14, when 27 KB of Play's modules (breaths, db, recorded-guides, soften-breaths) moved from the landing's own
-# load into this idle prefetch (the lane imports them on the first hover, focus or press): the same bytes, counted here now
-# (the landing's total after load stayed 1,976 KB in 168 files; the coordinator, 2026-12-14).
+# What a page fetches ahead for the app's first screen, once it's idle (AppPrefetch): its own budget, never the page's weight, and it says
+# which files are heaviest. As production sends it (sent.py: gzipped, without comments). On 2026-12-26 a song's page fetched the most,
+# 317 KB in 180 files (Home and the song's sheet), and the home 303 KB in 140 (lesson 1, its words and the courses), so 5% over. Before, it
+# counted the files unpacked, comments and all (1,410 KB), and failed for days on bytes nobody downloads. Over it: take out what the
+# app's first screen doesn't draw (docs/performance.md, "What a page fetches ahead"), and only then move it.
+PREFETCH_SENT_KB = 335
 # The song hubs (/songs and the songbooks: the carols, the collections) are weighed as people download them, gzipped
 # (the coordinator, 2026-11-23): each card carries its opening line's notes so a press plays at once, the hubs' main
 # way in, and that JSON is most of their uncompressed weight but a small part gzipped (/songs 778 KB, 197 gzipped, its
@@ -57,13 +60,6 @@ SPEED = """(async () => {
   // The app's first screen, prefetched while the visitor reads (<link rel=prefetch>, js/public/app-prefetch.js): idle-time and
   // low priority, so never the page's own weight or requests; it has its own budget, which names the biggest files.
   const prefetched = new Set([...document.querySelectorAll('link[rel=prefetch]')].map((l) => l.href));
-  // Each file once: the page's own player imports some of the same modules (synth, theory, dsp), and the browser lists
-  // a URL once per way it was asked for (the page's import, the prefetch), though it's fetched once and cached.
-  const byName = new Map();
-  for (const r of res) if (prefetched.has(r.name) && !(byName.get(r.name)?.decodedBodySize >= r.decodedBodySize)) byName.set(r.name, r);
-  const fetched = [...byName.values()];
-  const ahead = fetched.reduce((s, r) => s + r.decodedBodySize, 0) / 1024;
-  if (ahead > PREFETCH_KB) bad.push(`the app prefetch is ${Math.round(ahead)} KB (budget PREFETCH_KB): ${[...fetched].sort((a, b) => b.decodedBodySize - a.decodedBodySize).slice(0, 4).map((r) => `${r.name.replace(location.origin, '')} ${Math.round(r.decodedBodySize / 1024)} KB`).join(', ')}`);
   const own = res.filter((r) => r.name.startsWith(location.origin) && !prefetched.has(r.name));
   const siteSheet = (r) => /\\/(css\\/site|site-css\\/[a-z-]+)\\.css(\\?|$)/.test(r.name);  // site.css, or its page family's cut of it, and the painted pages' (paper-songs)
   const css = own.filter(siteSheet).reduce((s, r) => s + r.decodedBodySize, 0) / 1024;
@@ -87,8 +83,8 @@ SPEED = """(async () => {
   } else if (kb > OWN_KB) bad.push(`its own weight is ${Math.round(kb)} KB (budget OWN_KB)`);
   if (css > CSS_KB) bad.push(`site.css is ${Math.round(css)} KB (budget CSS_KB)`);
   if (own.length > REQUESTS) bad.push(`${own.length} requests for its own files (budget REQUESTS)`);
-  return bad;
-})()""".replace("OWN_KB", str(OWN_KB)).replace("COURSES_KB", str(COURSES_KB)).replace("CSS_KB", str(CSS_KB)).replace("REQUESTS", str(REQUESTS)).replace("PREFETCH_KB", str(PREFETCH_KB)).replace("HUB_GZ_KB", str(HUB_GZ_KB))
+  return { bad, ahead: [...prefetched].filter((name) => name.startsWith(location.origin)) };
+})()""".replace("OWN_KB", str(OWN_KB)).replace("COURSES_KB", str(COURSES_KB)).replace("CSS_KB", str(CSS_KB)).replace("REQUESTS", str(REQUESTS)).replace("HUB_GZ_KB", str(HUB_GZ_KB))
 # Down the page a screen at a time, as someone reads it, then its own files counted as SPEED counts them.
 SCROLLED = """(async () => {
   for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((ok) => setTimeout(ok, 120)); }
@@ -166,6 +162,16 @@ STICKS_OUT = r"""(() => {
 })()"""
 
 
+def too_much_ahead(base, page, files):
+    """What the page fetches ahead for the app, weighed as production sends it (sent.py), when it's over its budget. SHOW_WEIGHTS=1 prints it."""
+    if files and os.environ.get("SHOW_WEIGHTS"):
+        print(f"     {page}: the app prefetch {kb(files):.0f} KB as sent, {len(files)} files", flush=True)
+    if kb(files) <= PREFETCH_SENT_KB:
+        return []
+    heaviest = sorted(sent(files).items(), key=lambda one: -one[1])[:4]
+    return [f"the app prefetch is {kb(files):.0f} KB as sent (budget {PREFETCH_SENT_KB}): " + ", ".join(f"{name.replace(base, '')} {size / 1024:.0f} KB" for name, size in heaviest)]
+
+
 def main():
     base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8081").rstrip("/")
     failures = []
@@ -215,7 +221,8 @@ def main():
                             settle = time.time() + 30
                             while time.time() < settle and not chrome.evaluate(PREFETCH_DONE):
                                 time.sleep(0.25)
-                            for problem in chrome.evaluate(SPEED):
+                            speed = chrome.evaluate(SPEED)
+                            for problem in [*speed["bad"], *too_much_ahead(base, page, speed["ahead"])]:
                                 found.append(f"{page} speed: {problem}")
                             # On the last home page only: what a scroll fetched stays in this Chrome's memory, and would count as
                             # fetched before the scroll on the next one.

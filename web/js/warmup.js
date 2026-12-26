@@ -4,11 +4,15 @@
 // JSON, version 1. Everything is kept within the plan's limits here, whatever a link says, and the
 // student's own range places it. Pure: no DOM, no audio (tests/warmup.test.js).
 
+import { NAME_LENGTH } from './warmup-merge.js';
+
+export { mergeWarmups } from './warmup-merge.js';
+
 /** The sounds a warm-up is sung on: a fixed list, so a link carries no lyric text. */
 export const SOUNDS = ['ah', 'ee', 'oo', 'oh', 'hum', 'trill'];
 /** The speeds, as tempos. */
 export const SPEEDS = { slow: 66, medium: 84, quick: 104 };
-export const LIMITS = { notes: 16, span: 18, lowest: -5, start: [-7, 5], climb: [0, 7], tempo: [50, 120], name: 40 };
+export const LIMITS = { notes: 16, span: 18, lowest: -5, start: [-7, 5], climb: [0, 7], tempo: [50, 120], name: NAME_LENGTH };
 /** The last note is held this many beats; the others are a beat each. */
 const HELD = 3;
 const VERSION = 1;
@@ -106,22 +110,6 @@ export function codeFrom(hash) {
 export function warmupStep(warmup, { home = null, range = null } = {}) {
     const roundShifts = warmupRounds(warmup, { home, range });
     return { kind: 'warmUp', exercise: warmupExercise(warmup), rounds: roundShifts.length, roundShifts, name: warmup.name };
-}
-
-/**
- * Kept warm-ups from two places (this device and the account, or two devices) as one list: by code,
- * the newer of keeping and removing wins (a removal is kept as `removedAt`, so another device's copy
- * can't bring it back), newest first, at most 40 entries with the removed ones. Pure.
- */
-export function mergeWarmups(mine = [], theirs = []) {
-    const stamp = (w) => Math.max(w.keptAt ?? 0, w.removedAt ?? 0);
-    const byCode = new Map();
-    for (const w of [...(theirs ?? []), ...(mine ?? [])]) {
-        if (typeof w?.code !== 'string') continue;
-        const had = byCode.get(w.code);
-        if (!had || stamp(w) >= stamp(had)) byCode.set(w.code, { code: w.code, name: String(w.name ?? '').slice(0, LIMITS.name), keptAt: w.keptAt ?? 0, ...(w.removedAt ? { removedAt: w.removedAt } : {}) });
-    }
-    return [...byCode.values()].sort((a, b) => stamp(b) - stamp(a)).slice(0, 40);
 }
 
 /** The notes the builder offers (half steps from do): so below to the do above, the major scale. */

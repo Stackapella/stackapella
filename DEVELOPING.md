@@ -216,6 +216,9 @@ php artisan app:flag              # the switches for an attack and the dark feat
 - **Deploying:** `.do/app.yaml` (used once) and `.do/Dockerfile`, which builds the
   server and the PWA into one image from the repository's root. To try the image locally:
   `docker build -f .do/Dockerfile -t stackapella .` from the repository's root.
+  The image serves the app's scripts without their comments (docs/performance.md, "Scripts served
+  without their comments"); add `--build-arg SCRIPT_COMMENTS=keep` to serve them as written. An
+  install that runs from the files themselves, without this image, always does.
 
 ## Running the app
 

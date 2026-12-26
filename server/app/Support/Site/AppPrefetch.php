@@ -20,15 +20,15 @@ final class AppPrefetch
     }
 
     /**
-     * A song's page: the app, Home (a song page's Learn opens Home with the song's sheet, ?song=) and the sheet's own view,
-     * which main.js fetches at start on such a link (b102f383d; on a slow 4G phone it was the gap before the sheet, frontend2).
-     * Not the dialogs (components/dialogs.js, 100 KB): the sheet asks for them as it opens (the prefetch budget, 2026-12-11).
+     * A song's page: the app, Home (a song page's Learn opens Home with the song's sheet, ?song=) and the sheet with what it
+     * imports, which main.js fetches at start on such a link (b102f383d; on a slow 4G phone it was the gap before the sheet).
+     * Until 2026-12-26 the song's own screen (views/template.js, /t/<id>) was here in its place, which that link never opens.
      *
      * @return list<string>
      */
     public static function song(): array
     {
-        return self::urls([...self::vue(), ...self::list(''), ...self::list('home '), '/js/main.js', '/js/views/template.js']);
+        return self::urls([...self::vue(), ...self::list(''), ...self::list('home '), ...self::list('song '), '/js/main.js']);
     }
 
     /**
@@ -61,7 +61,7 @@ final class AppPrefetch
     }
 
     /**
-     * One of preload.js's generated lists, found by preload_list.py's own markers (`// preload_list.py: begin` and `end`,
+     * One of preload.js's generated lists (main.js's own, `learn`, `home`, `song`), found by preload_list.py's own markers (`// preload_list.py: begin` and `end`,
      * or `learn begin` and `learn end`), which the tool writes between, so they never move. Read once a process for the
      * file's bytes.
      *

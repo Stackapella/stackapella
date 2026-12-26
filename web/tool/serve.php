@@ -125,6 +125,27 @@ if (preg_match('#^/song-media/([a-z0-9-]+/(?:\d|place)-wc-(?:wide-|tall-)?\d+\.w
     return true;
 }
 
+// Which comments the deployed image serves our scripts without (App\Support\Http\CommentFree, .do/Dockerfile), and the
+// hash of what it serves instead, for tests/comment-free.test.js to put to the browser's own parser.
+if ($path === '/tests/comment-free.json') {
+    foreach (['ScriptComments', 'ScriptReadings', 'CommentFree'] as $class) {
+        require_once $repo.'/server/app/Support/Http/'.$class.'.php';
+    }
+    // One part in sixteen at a time, so the other page of tests isn't kept waiting (this server answers one at a time).
+    $part = (int) ($_GET['part'] ?? 0);
+    $scripts = [];
+    foreach (array_keys($files = App\Support\Http\CommentFree::files($root)) as $index => $name) {
+        if ($index % 16 === $part) {
+            $served = App\Support\Http\CommentFree::of((string) file_get_contents($files[$name]));
+            $scripts[] = ['name' => $name, 'doubt' => $served['doubt'], 'gone' => $served['gone'], 'served' => hash('sha256', $served['code'])];
+        }
+    }
+    header('Content-Type: application/json');
+    echo json_encode($scripts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+    return true;
+}
+
 // The library's songs, as the server keeps them, for the scoring guard (tests/score-guard.test.js) to sing a course's
 // song steps without a server: only a plain id, only from that folder.
 if (preg_match('#^/tests/templates/([a-z0-9-]+)\.json$#', $path, $song) === 1) {

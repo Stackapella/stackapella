@@ -293,7 +293,8 @@
     "/js/public/tool-prefs.js",
     "/js/public/ticker.js",
     "/js/public/voices.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/warmup-merge.js"
   ],
   "/js/public/reference-cards.js": [
     "/js/public/reference-cards.js",
@@ -693,7 +694,8 @@
     "/js/public/tool-prefs.js",
     "/js/public/ticker.js",
     "/js/public/voices.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/warmup-merge.js"
   ],
   "/js/public/whistling.js": [
     "/js/public/whistling.js",

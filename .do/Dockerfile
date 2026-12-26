@@ -40,6 +40,15 @@ RUN sh /app/server/tool/content.sh fetch /app
 # The template format's schema: every official template is checked against it as it's loaded.
 COPY contract/schemas/ /app/contract/schemas/
 
+# Our scripts, served without their comments: a quarter less to download (docs/performance.md, "Scripts served without their
+# comments"). Only this copy changes, before anything below hashes or compresses it. A file it isn't sure of is served as it
+# is, named in this log, and nothing here ever fails the build. SCRIPT_COMMENTS=keep serves every file as written:
+# `docker build --build-arg SCRIPT_COMMENTS=keep`, or on App Platform a build-time variable of that name.
+ARG SCRIPT_COMMENTS=remove
+RUN if [ "$SCRIPT_COMMENTS" = keep ]; then echo "Scripts served with their comments (SCRIPT_COMMENTS=keep)"; else \
+    php -d memory_limit=1G -r 'foreach (["ScriptComments", "ScriptReadings", "CommentFree"] as $class) { require "app/Support/Http/$class.php"; } echo implode("\n", App\Support\Http\CommentFree::make("/app/web"))."\n";' \
+    || echo "The step that removes scripts' comments stopped: the rest are served as written"; fi
+
 # A local build's leftovers (Dockerfile.dockerignore keeps them out; this is the backstop), and
 # when this image was built, for the admin's version badge (/up's builtAt).
 RUN rm -rf .env bootstrap/cache/*.php tests storage/logs/* \
