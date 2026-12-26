@@ -10,7 +10,8 @@ import { openStripe, stripe } from '/js/stores/plan.js';
 import { local } from '/js/storage.js';
 import { mockFetch } from '/js/api-mock.js';
 import { useTransport } from '/js/api.js';
-import { accountDeleted, cloudChanged, inTurn, signedInSync, syncNow } from '/js/stores/cloud.js';
+import { accountDeleted, cloudChanged, signedInSync, syncNow } from '/js/stores/cloud.js';
+import { inTurn } from '/js/request-line.js';
 import { allSaved, closeSession, dropPart, dropRecording, finishRecording, holdRecording, keepTake, openSession, saveAgain, session, startRecording, storeTake, takeOf, togglePlay, tryTake, updatePart } from '/js/stores/session.js';
 import { mayReload, notSaved } from '/js/stores/session-live.js';
 import { deleteFlight, keepFlight, openKeptFlight } from '/js/flight-take.js';
@@ -394,6 +395,78 @@ test('left take: in a friend\'s song the part made for it is the singer\'s, thou
         account.me = was;
     }
 }));
+
+test('left take: signed out in another tab in the middle of a recording in a friend\'s song, the take is still its singer\'s, and goes up once they\'re back', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const was = account.me;
+    const [ann, ben] = [{ id: 'ann', name: 'Ann' }, { id: 'ben', name: 'Ben' }];
+    const other = new BroadcastChannel('stackapella.leaving'); // the tab that's closed as it signs out
+    const asked = [];
+    let line = false;
+    useTransport((url, init) => {
+        asked.push([init.operation, init.headers['X-Account'], url]);
+        if (init.operation.startsWith('auth.signout')) return Promise.resolve(new Response(null, { status: 204 }));
+        const says = {
+            'sync.pull': () => ({ data: { projects: [], parts: [], takes: [], removed: [] }, meta: { cursor: '1', more: false } }),
+            'parts.save': () => ({ data: { version: 1 } }),
+            'takes.create': () => ({ data: { ...JSON.parse(init.body), status: 'ready' }, upload: null }),
+        }[init.operation];
+        return line && says ? Promise.resolve(new Response(JSON.stringify(says()), { status: 200 })) : Promise.reject(new TypeError('No line'));
+    });
+    try {
+        for (const [key, target] of [['alto', () => partOf('alto')], [null, () => null]]) { // the owner's part sung, and one sung freely
+            await signsIn(ben);
+            const project = await song();
+            await put('projects', { ...(await get('projects', project.id)), version: 2, accountId: null, shared: { role: 'singer', owner: { id: 'owner', name: 'Dana' } } });
+            await openSession(project.id, { refresh: false });
+            const id = await sing(target());
+            other.postMessage({ who: 'ben', at: Date.now(), everywhere: false });
+            await until(() => account.me === null, 'signed out by the other tab');
+            assert(session.recording, 'the recording goes on');
+            await wait(200);
+            const { part } = await finishRecording();
+            const there = await get('parts', part.id);
+            assert(there?.createdBy?.id === 'ben' && there.createdBy.name === 'Ben' && (there.templatePartKey ?? null) === key, `${key}: ${JSON.stringify(there?.createdBy)}, ${there?.templatePartKey}`);
+            await same(part.id, sent(id), key ?? 'freely');
+            closeSession();
+            await put('parts', { ...there, scoring: null }); // no screen here that works out how it went, which the take waits for
+
+            // Someone else's visit takes nothing of it, and sends nothing; back, it goes up as his.
+            asked.length = 0;
+            line = true;
+            await signsIn(ann);
+            assert(!(await get('parts', part.id)) && !asked.some(([operation]) => /^(parts|takes)\./.test(operation)), `${key}: hers`);
+            await signsIn(ben);
+            await until(async () => (await get('parts', part.id))?.syncedTakeId === there.takeId, `${key}: in his account`);
+            assert(asked.some(([operation, whose, url]) => operation === 'parts.save' && whose === 'ben' && url.includes(part.id)), `${key}: ${JSON.stringify(asked.filter(([operation]) => operation.startsWith('parts')))}`);
+            line = false;
+            await deleteProject(project.id);
+        }
+
+        // And one that couldn't be saved is his too: the next one to sign in isn't given it.
+        await signsIn(ben);
+        const project = await song();
+        await put('projects', { ...(await get('projects', project.id)), version: 2, accountId: null, shared: { role: 'singer', owner: { id: 'owner', name: 'Dana' } } });
+        await openSession(project.id, { refresh: false });
+        await sing(null);
+        other.postMessage({ who: 'ben', at: Date.now(), everywhere: false });
+        await until(() => account.me === null, 'signed out by the other tab');
+        broken('AbortError');
+        await finishRecording();
+        assert(notSaved.any(), 'said while nobody else is here');
+        await signsIn(ann);
+        assert(!notSaved.any(), 'asked of her');
+        mended();
+        await notSaved.save();
+        assert(!(await all('parts')).some((part) => part.projectId === project.id && part.frames > 0), 'saved as hers');
+        await signsIn(ben);
+        await until(async () => (await all('parts')).some((part) => part.projectId === project.id && part.frames > 0 && part.createdBy?.id === 'ben'), 'saved once he\'s back');
+        await deleteProject(project.id);
+    } finally {
+        other.close();
+        account.me = was;
+        for (const key of await keys('meta')) await remove('meta', key);
+    }
+})));
 
 // ---- Undo --------------------------------------------------------------------------------------
 

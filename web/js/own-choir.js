@@ -211,9 +211,9 @@ export function clipSecondsFor(template, stopBeat, beatSeconds) {
 // a song never saved to an account stays here when someone else signs in, but its humming is never theirs to send.
 const humKey = (id) => `hum:${id}`;
 
-/** Keeps a hum's take for a draft or a song (`id`). */
+/** Keeps a hum's take for a draft or a song (`id`). `whose`: who was signed in as it began, though they're signed out by its end. */
 export async function keepHum(id, take) {
-    await db.put('audio', { samples: db.toInt16(take.samples), sampleRate: take.sampleRate, whose: account.me?.id ?? null }, humKey(id));
+    await db.put('audio', { samples: db.toInt16(take.samples), sampleRate: take.sampleRate, whose: take.whose ?? account.me?.id ?? null }, humKey(id));
 }
 
 /**

@@ -464,8 +464,8 @@ export const SettingsView = {
                             <div class="space-y-3 p-5">
                                 <p class="font-semibold text-cream">{{ t('settings.signOutTitle') }}</p>
                                 <div class="flex flex-wrap gap-2">
-                                    <button type="button" class="btn-secondary btn-sm" @click="leave(false)">{{ t('settings.signOut') }}</button>
-                                    <button type="button" class="btn-secondary btn-sm" @click="leave(true)">{{ t('settings.signOutEverywhere') }}</button>
+                                    <button type="button" class="btn-secondary btn-sm" :disabled="leaving" @click="leave(false)">{{ busy === 'leave' ? t('settings.signingOut') : t('settings.signOut') }}</button>
+                                    <button type="button" class="btn-secondary btn-sm" :disabled="leaving" @click="leave(true)">{{ busy === 'leaveEverywhere' ? t('settings.signingOut') : t('settings.signOutEverywhere') }}</button>
                                 </div>
                                 <p class="text-sm text-muted">{{ t('settings.signOutHint') }}</p>
                             </div>
@@ -510,6 +510,7 @@ export const SettingsView = {
                 </div>
             <Modal v-if="confirmDelete" :title="t('settings.delete.title')" :dismissable="busy !== 'delete'" @close="confirmDelete = false">
                 <form class="space-y-4" @submit.prevent="deleteAccount">
+                    <p class="font-semibold break-words text-cream" data-delete-whose>{{ t('settings.delete.whose', { account: account.me?.email ?? account.me?.name }) }}</p>
                     <p class="text-cream">{{ t('settings.delete.body') }}</p>
                     <Notice tone="bad">{{ t('settings.delete.cannotUndo') }}</Notice>
                     <Field v-if="account.me?.methods.password" :label="t('settings.currentPassword')" :error="errors.deletePassword" v-slot="f">
@@ -528,6 +529,7 @@ export const SettingsView = {
             <RangeDialog v-if="checkingRange" :template="{ key: 'C', parts: [] }" :parts="[]" @close="checkingRange = false" />
         </AppScreen>`,
     computed: {
+        leaving: (vm) => /^leave/.test(vm.busy ?? ''),
         /**
          * AI voices shows only with a row in it (the AI switch, a saved voice, or Lend your voice), so its
          * heading is never alone; the side nav leaves it out then too.
@@ -969,13 +971,17 @@ export const SettingsView = {
             }
         },
         async leave(everywhere) {
+            if (this.leaving) return;
+            this.busy = everywhere ? 'leaveEverywhere' : 'leave'; // the answers under way come in first (js/request-line.js)
             try {
-                await signOut({ everywhere });
-                toast(everywhere ? t('settings.signedOutEverywhere') : t('settings.signedOutHere'));
+                const all = await signOut({ everywhere });
+                toast(all ? t('settings.signedOutEverywhere') : t('settings.signedOutHere'));
                 navigate('/');
             } catch (error) {
                 console.error('Signing out failed', error);
                 toast(refusalText(error), { tone: 'error' });
+            } finally {
+                this.busy = null;
             }
         },
         /** A change that needs a recent sign-in: out, then back here once signed in again. */

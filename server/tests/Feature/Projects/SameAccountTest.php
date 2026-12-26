@@ -84,6 +84,22 @@ final class SameAccountTest extends TestCase
         }
     }
 
+    public function test_a_sign_out_for_someone_else_is_refused_and_leaves_the_one_who_is_here_signed_in(): void
+    {
+        $ann = User::factory()->create();
+        $ben = $this->owner();
+        $remembered = $ben->getRememberToken();
+
+        foreach (['/api/auth/sign-out', '/api/auth/sign-out-everywhere'] as $path) {
+            $this->withHeader(EnsureSameAccount::HEADER, $ann->sqid())->postJson($path)->assertStatus(409)->assertJsonPath('code', 'another_account');
+        }
+        $this->assertAuthenticatedAs($ben);
+        $this->assertSame($remembered, $ben->refresh()->getRememberToken());
+
+        $this->withHeader(EnsureSameAccount::HEADER, $ben->sqid())->postJson('/api/auth/sign-out')->assertNoContent();
+        $this->assertGuest();
+    }
+
     public function test_signed_out_it_is_the_usual_answer(): void
     {
         $this->withHeader(EnsureSameAccount::HEADER, User::factory()->create()->sqid());

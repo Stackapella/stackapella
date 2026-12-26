@@ -10,6 +10,7 @@
 // server, so screens are built and tested against the same JSON the backend is checked against.
 
 import { mockWanted } from './api-mode.js';
+import { lastOnTheLine, onTheLine } from './request-line.js';
 
 /** The app's version, sent as X-App-Version; the server answers 426 when it's too old. */
 export const APP_VERSION = '2026.10.26';
@@ -582,7 +583,7 @@ function withPeaks(response) {
  * stores /api), so a refusal can say "you're offline" when that's the reason.
  */
 export function serverReachable() {
-    return fetch(OPERATIONS['auth.config'][1], { cache: 'no-store', credentials: 'same-origin' }).then(() => true, () => false);
+    return onTheLine((signal) => fetch(OPERATIONS['auth.config'][1], { cache: 'no-store', credentials: 'same-origin', signal })).then(() => true, () => false);
 }
 
 /** Who's signed in as this tab knows it, for `X-Account` (stores/account.js tells). */
@@ -593,11 +594,13 @@ export function tellAccount(ask) {
 /** What says whose request it is: another tab can have signed in as someone else, with this one's songs still in hand (contract/api.md, "Requests"). */
 const SAYS_WHOSE = /^(sync|projects|parts|takes|account\.learning)\./;
 // And whatever changes something: this tab's person asked for it (Delete account, above all). Not the counts, which are no one's; nor signing in and the
-// links in an email, which are for whoever they're for.
-const NO_ONES = /^(auth|counts|live|admin)\.|^account\.email\.(confirm|revert)$/;
+// links in an email, which are for whoever they're for. A sign-out is this tab's person's.
+const NO_ONES = /^(auth\.(?!signout)|(counts|live|admin)\.)|^account\.email\.(confirm|revert)$/;
+/** What changes who is signed in here, or their sign-in cookie: sent once every other request has its answer, whose cookies would come after its own (js/request-line.js). */
+const CHANGES_WHO = /^(auth\.(signin|signout(\.everywhere)?|register|verify|verifyCode|link\.open|password\.reset)|account\.(delete|password\.update|email\.revert))$/;
 const saysWhose = (operation, method) => SAYS_WHOSE.test(operation) || (method !== 'GET' && !NO_ONES.test(operation));
 
-export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null } = {}) {
+export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null, first = null, leaving = null } = {}) {
     const [method, pattern] = OPERATIONS[operation] ?? [];
     if (!method) {
         throw new Error(`No such operation: ${operation}`);
@@ -605,6 +608,8 @@ export async function call(operation, { params = {}, query = {}, body = undefine
     // Read once: a try again after a 419 is sent with whatever session there is by then, and is still this account's request.
     const whose = !origin && saysWhose(operation, method) ? whoAsks() : null;
     const extra = whose ? { ...given, 'X-Account': whose } : given;
+    // As it is now, too: it may wait for its turn, and what it was made of can change meanwhile.
+    const sent = body === undefined || body instanceof FormData ? body : JSON.stringify(body);
     const path = pattern.replace(/\{(\w+)\}/g, (_, name) => {
         if (params[name] === undefined || params[name] === null) throw new Error(`${operation} needs ${name}`);
         return encodeURIComponent(params[name]);
@@ -612,14 +617,17 @@ export async function call(operation, { params = {}, query = {}, body = undefine
     // toString(), not .size: URLSearchParams.size is missing before Safari 17.
     const search = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== '')).toString();
     const url = search ? `${path}?${search}` : path;
-    if (origin) return read(await send(method, new URL(url, origin).href, body, operation, extra, { crossOrigin: true }), operation);
-    let response = await send(method, url, body, operation, extra);
-    if (response.status === 419) {
+    if (origin) return read(await send(method, new URL(url, origin).href, sent, operation, extra, { crossOrigin: true }), operation);
+    const out = operation.startsWith('auth.signout'); // sent though the page is closed
+    const inLine = async (how) => {
+        const tried = await send(method, url, sent, operation, extra, how);
+        if (tried.status !== 419) return tried;
         // A missing or stale CSRF token: auth.config (the one anonymous call that starts a session)
         // sets a fresh cookie, then once more.
-        await transport.fetch(OPERATIONS['auth.config'][1], { headers: headers('GET'), credentials: 'same-origin', operation: 'auth.config' }).catch(() => null);
-        response = await send(method, url, body, operation, extra);
-    }
+        await transport.fetch(OPERATIONS['auth.config'][1], { headers: headers('GET'), credentials: 'same-origin', operation: 'auth.config', ...how }).catch(() => null);
+        return send(method, url, sent, operation, extra, how);
+    };
+    const response = await (CHANGES_WHO.test(operation) ? lastOnTheLine(() => inLine({ keepalive: out }), { first, leaving: out ? leaving ?? (() => {}) : null }) : onTheLine((signal) => inLine({ signal })));
     const result = await read(response, operation);
     return result;
 }
@@ -628,14 +636,16 @@ export async function call(operation, { params = {}, query = {}, body = undefine
 export const apiEvents = { outdated: null, ageUnconfirmed: null, anotherAccount: null };
 
 /** Sends the request; no connection at all is an ApiError with the code `offline`. */
-async function send(method, url, body, operation, extra = {}, { crossOrigin = false } = {}) {
+async function send(method, url, body, operation, extra = {}, { crossOrigin = false, signal = undefined, keepalive = false } = {}) {
     try {
         return await transport.fetch(url, {
             method,
-            headers: { ...headers(crossOrigin ? 'GET' : method, body !== undefined && !(body instanceof FormData)), ...extra },
-            body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
+            headers: { ...headers(crossOrigin ? 'GET' : method, typeof body === 'string'), ...extra },
+            body, // as call() made it
             credentials: crossOrigin ? 'omit' : 'same-origin',
             operation, // for the mock
+            signal, // ends it when a sign-out can't wait for it (js/request-line.js)
+            keepalive, // a sign-out: a page that's closed doesn't take it along
         });
     } catch (error) {
         if (error instanceof ApiError) throw error;
@@ -1093,8 +1103,9 @@ export const api = {
             resend: ({ email, turnstileToken = null, doneLessons = null, intended = null }) => call('auth.verification.resend', { body: { email, turnstileToken, ...(doneLessons ? { doneLessons } : {}), ...(intended ? { intended } : {}) } }),
         },
         signin: ({ email, password, remember = true, turnstileToken = null }) => call('auth.signin', { body: { email, password, remember, turnstileToken } }),
-        signout: Object.assign(() => call('auth.signout'), {
-            everywhere: () => call('auth.signout.everywhere'), // this device too
+        // `first`: what's to be done before it, while a page that's closed still sends it; `leaving`: told if it was (js/request-line.js).
+        signout: Object.assign(({ first = null, leaving = null } = {}) => call('auth.signout', { first, leaving }), {
+            everywhere: ({ first = null, leaving = null } = {}) => call('auth.signout.everywhere', { first, leaving }), // this device too
         }),
         password: {
             forgot: ({ email, turnstileToken = null }) => call('auth.password.forgot', { body: { email, turnstileToken } }),
@@ -1440,7 +1451,7 @@ export async function uploadTo(upload, body) {
  */
 export async function adminSignOut() {
     if (mockWanted()) return;
-    const response = await fetch('/admin/sign-out', { method: 'POST', headers: headers('POST'), credentials: 'same-origin', redirect: 'manual' });
+    const response = await lastOnTheLine(() => fetch('/admin/sign-out', { method: 'POST', headers: headers('POST'), credentials: 'same-origin', redirect: 'manual', keepalive: true }), { leaving: () => {} });
     // The server answers with a redirect to the sign-in page (opaque here) once it has signed out.
     if (response.type !== 'opaqueredirect' && !response.ok) {
         throw new ApiError({ status: response.status, code: response.status === 419 ? 'csrf_mismatch' : 'server_error', operation: 'admin.signOut' });

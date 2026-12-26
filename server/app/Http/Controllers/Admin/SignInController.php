@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Auth\ProviderController;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Support\Accounts\Sessions;
 use App\Support\Admin\IntendedUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,8 +35,14 @@ final class SignInController extends Controller
         ]);
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, Sessions $sessions): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            $sessions->endHere($user, $request);
+        }
+
         Auth::logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

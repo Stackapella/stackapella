@@ -90,6 +90,7 @@ const kept = {
     singingFrom: null, // performance.now() when playing or recording began, for the weekly goal
     stops: 0, // counted at each Stop and each song closed, so a Play still getting ready knows it was called off (readyToPlay)
     takeComing: false, // a recording is getting ready (startRecording)
+    singer: null, // who was signed in as the recording began, { me, mark }: the take is theirs, though they're signed out in another tab before its end
     samples: new Map(), // part id -> its take's samples
     guides: new Map(), // slot id -> rendered guide samples
     guideRates: new Map(), // slot id -> the sample rate its guide was rendered at (a render in progress mixes two)
@@ -196,6 +197,7 @@ document.addEventListener('visibilitychange', () => {
 
 export async function openSession(id, { refresh = true } = {}) {
     closeSession();
+    kept.singer = null;
     session.openedId = id;
     await wholeSong(id).catch((error) => console.warn('The whole song was not put in', error)); // a guest's first phrase, signed in now
     const writing = [...unsaved.values()].filter(({ part, saving }) => saving && part.projectId === id).map(({ saving }) => saving);
@@ -1053,6 +1055,9 @@ function myMark() {
     return session.project?.shared && account.me ? { createdBy: { id: account.me.id, name: account.me.name } } : {};
 }
 
+/** Whose what's sung now is: `{ me, mark }`, or null for a guest's (the first account's to sign in). */
+const singerNow = () => (account.me ? { me: account.me.id, mark: myMark() } : null);
+
 /** Whether this person may change `part`: always in their own project; in a friend's, only their own parts. */
 export function mine(part) {
     return mayChangePart(session.project, part, account.me?.id);
@@ -1553,6 +1558,7 @@ export function clipTake() {
  */
 export async function startRecording({ fromStart = false, quiet = false, countIn = false, firstNote = false, octave = 0, goesOn = null, mend = null } = {}) {
     kept.takeComing = true; // from the press: a Play pressed while it gets ready never starts over the take (readyToPlay)
+    if (!goesOn) kept.singer = singerNow();
     let begins = false;
     try {
         begins = await ready();
@@ -1648,7 +1654,7 @@ export async function finishRecording({ interrupted = false, held = false } = {}
     const { openedId: id, project, live } = session;
     // Noted before the wait: what it's a take of, whatever is on the screen by the time it's in.
     // One held (holdRecording) has no `live` any more: a part of its own gets its name and color here.
-    const of = { project, look: live ? { name: live.name, color: live.color } : freshLook(), me: account.me?.id, mark: myMark(), target: session.parts.find((p) => p.id === session.rerecordId) ?? null, order: session.parts.length, patch: !!session.patching, recordedWith: howRecorded() };
+    const of = { project, look: live ? { name: live.name, color: live.color } : freshLook(), ...(kept.singer ?? { me: account.me?.id, mark: myMark() }), target: session.parts.find((p) => p.id === session.rerecordId) ?? null, order: session.parts.length, patch: !!session.patching, recordedWith: howRecorded() };
     const joined = heldNow();
     const take = joined(await stopRecorder({ keep: true }));
     if (!stillOpen(id) || session.project !== project) return keepLeft(of, take, interrupted);
@@ -1775,7 +1781,7 @@ async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
         fields.takeId = now.takeId; // with the take from the first moment, so what's saved of the part meanwhile is never taken for the one before it (projects.js, writePart)
         if (open) takeOn(open, fields, take.samples);
         const part = open ? plainPart(open) : slot ? { ...had, ...fields } : newPart({ project, ...of }, fields);
-        saving = { part: open ?? part, before, made: !slot, project };
+        saving = { part: open ?? part, before, made: !slot, project, me: of.me ?? account.me?.id ?? null };
         if (unsaved.has(part.id)) throw behind();
         const saved = await saveLateTake(part, take.samples, { made: !slot, takeId: now.takeId });
         if (!saved) {
@@ -1848,8 +1854,8 @@ function showTake(part, { fields, samples }) {
 const openPart = (partId) => session.parts.find((p) => p.id === partId) ?? null;
 
 /** A take that couldn't be saved kept here, after those of its part that couldn't be before it. `error`: why. */
-function keepUnsaved({ part, project, before, made }, take, error) {
-    const waiting = unsaved.get(part.id) ?? shallowReactive({ project: project ? toRaw(project) : null, me: account.me?.id ?? project?.accountId ?? null, apart: false, made, before: before.fields, takes: [], tries: 0 });
+function keepUnsaved({ part, project, before, made, me = kept.singer?.me ?? account.me?.id }, take, error) {
+    const waiting = unsaved.get(part.id) ?? shallowReactive({ project: project ? toRaw(project) : null, me: me ?? project?.accountId ?? null, apart: !!me && !!account.me && account.me.id !== me, made, before: before.fields, takes: [], tries: 0 });
     waiting.part = part;
     waiting.takes.push({ ...take, samples: compact(take.samples) });
     failedAgain(waiting, error);

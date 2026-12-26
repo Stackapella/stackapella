@@ -111,7 +111,7 @@ def main():
             ("says", "plus", "/plus?api=mock&scenario=&as=member", None),
             ("says", "groups", "/groups?api=mock&scenario=&as=member", None),
             ("says", "contact", "/contact?api=mock&scenario=&as=member", lambda: contact_send(f)),
-            ("works", "sign-in", "/signin?api=mock&scenario=&as=signedOut", lambda: (f.type("input[type=email]", "ada@example.com"), f.click_t("auth.continue"), time.sleep(2))),
+            ("works", "sign-in", "/signin?api=mock&scenario=&as=signedOut", lambda: (f.wait("document.querySelector('input[type=email]')", what="the email field"), f.type("input[type=email]", "ada@example.com"), f.click_t("auth.continue"), time.sleep(2))),
         ]
         for kind, name, path, then in screens:
             seen = look(f, path, then=then)

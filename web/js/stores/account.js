@@ -129,13 +129,33 @@ export function signedIn(me, method = null) {
     if (method) local.set('stackapella.lastSignIn', method);
 }
 
+// A tab closed as it signs out still sends it, and tells the others: what they ask for at that moment (one of them comes to the front) goes with the cookies
+// there still are, and its answer would bring the person back. So each of them signs out as well, after its own.
+const leavers = typeof BroadcastChannel === 'function' ? new BroadcastChannel('stackapella.leaving') : null;
+leavers?.addEventListener('message', ({ data: { who, at, everywhere } }) => {
+    if (!who || account.me?.id !== who || Date.now() - at > 30_000) return; // a tab the phone had frozen hears of it much later
+    signOut({ everywhere }).catch((error) => console.info('Signed out in a tab that was closed, and not here', error?.code ?? error));
+});
+
+/**
+ * Signs out whoever this tab has, and refused if someone else has signed in here since (api.js, X-Account). Whether it was `everywhere`, as asked: signed out
+ * already, from another tab, it's this browser alone.
+ */
 export async function signOut({ everywhere = false } = {}) {
     // This device's reminders stop first (the account can't send them once nobody's signed in here).
-    await import('../reminders.js').then((r) => r.turnOffHere()).catch((error) => console.warn('Reminders not stopped', error));
-    await (everywhere ? api.auth.signout.everywhere() : api.auth.signout());
+    const first = () => import('../reminders.js').then((r) => r.turnOffHere()).catch((error) => console.warn('Reminders not stopped', error));
+    let done = everywhere;
+    const me = account.me?.id;
+    const leaving = () => leavers?.postMessage({ who: me, at: Date.now(), everywhere });
+    await (everywhere ? api.auth.signout.everywhere : api.auth.signout)({ first, leaving }).catch((error) => {
+        if (!(error instanceof ApiError) || error.status !== 401) throw error;
+        done = false;
+    });
+    if (account.me?.id !== me) return done; // someone else signed in meanwhile: what's here is theirs
     // Hear yourself as a choir's parts kept here are the singer's: they go with the sign-out (the security review).
     await import('../own-choir.js').then((m) => m.forgetAllHere()).catch((error) => console.warn('Choir parts not cleared', error));
-    account.me = null;
+    if (account.me?.id === me) account.me = null;
+    return done;
 }
 
 /** The sign-in method used last on this device, offered first. */

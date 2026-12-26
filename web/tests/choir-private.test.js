@@ -5,7 +5,7 @@ import { nextTick } from 'vue';
 import { api } from '/js/api.js';
 import * as db from '/js/db.js';
 import { loadChoir } from '/js/own-choir-player.js';
-import { deleteEverything, deleteSong, forgetGone, humFor, keepHum, moveHum, ownChoir } from '/js/own-choir.js';
+import { deleteEverything, deleteSong, dropHum, forgetGone, humFor, keepHum, moveHum, ownChoir } from '/js/own-choir.js';
 import { clearOldTakes } from '/js/device.js';
 import { guideKey } from '/js/recorded-guides.js';
 import { account, loadAccount, signOut } from '/js/stores/account.js';
@@ -188,10 +188,13 @@ test('choir privacy: humming kept for a song is its singer’s alone, and goes w
     assert((await humFor('s1'))?.samples.length === 48, 'theirs, moved with its song');
     account.me = null;
     await nextTick();
+    await keepHum('o1', { ...take, whose: 'u1' }); // signed out in another tab as they hummed
     await keepHum('g1', take); // hummed before signing in
     account.me = { id: 'u2' };
     await nextTick();
     assert((await humFor('s1')) === null, 'another account got someone’s humming');
+    assert((await humFor('o1')) === null, 'nor what was hummed as they were signed out');
+    await dropHum('o1');
     assert((await humFor('g1'))?.samples.length === 48, 'a guest’s is theirs once they sign in');
     // Kept before hums said whose: only with a song saved to this account.
     await db.put('audio', { samples: new Int16Array(48), sampleRate: 48000 }, 'hum:old');

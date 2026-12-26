@@ -2339,6 +2339,7 @@
         "signOutEverywhere": "Sign out everywhere",
         "signOutHint": "Your songs on this device stay here when you sign out.",
         "signedOutHere": "Signed out.",
+        "signingOut": "Signing out…",
         "signedOutEverywhere": "Signed out on every device.",
         "emailed": {
             "whose": "You're signed in as {email}.",
@@ -2350,6 +2351,7 @@
         "delete": {
             "button": "Delete my account",
             "title": "Delete your account?",
+            "whose": "This deletes the account {account}.",
             "body": "Your account, and the songs and takes kept with it, are deleted. Songs on this device stay here.",
             "cannotUndo": "This can't be undone.",
             "type": "Type {word} to confirm",

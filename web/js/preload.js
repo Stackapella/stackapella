@@ -55,6 +55,7 @@
         '/js/theme.js',
         '/js/theory.js',
         '/js/api-mode.js',
+        '/js/request-line.js',
         '/js/dsp.js',
         '/js/components/icon.js',
         '/js/stores/templates.js',

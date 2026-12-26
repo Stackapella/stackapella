@@ -408,6 +408,11 @@ test('usage counts: signed in, a return goes to the account once a local day (ac
         }
         return mockFetch(input, init);
     });
+    /** A request holds the line first (js/request-line.js): `count` of them sent, and no more a moment later. */
+    const sentOff = async (count) => {
+        for (const end = performance.now() + 3000; posted.length < count && performance.now() < end; ) await new Promise((r) => setTimeout(r, 5));
+        await new Promise((r) => setTimeout(r, 30));
+    };
     const kinds = async () => {
         await new Promise((r) => setTimeout(r, 50));
         send();
@@ -422,23 +427,31 @@ test('usage counts: signed in, a return goes to the account once a local day (ac
         localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-01', dayOne: 'lesson1' }));
         account.me = { id: 7, firstDay: '2026-11-01' };
         countReturn(day(1));
+        await sentOff(1);
         assert(JSON.stringify(await kinds()) === '[]', 'signed in: nothing counted here');
         assert(JSON.stringify(posted.at(-1)) === JSON.stringify({ day: '2026-11-02', step: 'lesson1', how: 'browser', song: false, form: 'desktop' }), `posted: ${JSON.stringify(posted)}`);
         countReturn(day(1) + 3600000);
+        await sentOff(1);
         assert(posted.length === 1, 'once a local day');
         // A browser that arrived later than the account: the account's day counts, with no tail (day one isn't this browser's).
         localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-08', dayOne: 'take' }));
         localStorage.setItem('stackapella.weekSong', JSON.stringify({ song: 'amazing-grace', part: 'alto' }));
         countReturn(day(7));
+        await sentOff(2);
         assert(JSON.stringify(posted.at(-1)) === JSON.stringify({ day: '2026-11-08', step: null, how: 'browser', song: true, form: 'desktop' }), `the account's day 7: ${JSON.stringify(posted.at(-1))}`);
         // Signed out meanwhile (401): this browser counts its own return, from its own arrival (the next day is its day 1).
         answer = 401;
+        // Kept again: with someone signed in, the app takes the account's first day over as the browser's in its own time (funnel.js).
+        localStorage.setItem('stackapella.funnel', JSON.stringify({ firsts: {}, arrived: '2026-11-08', dayOne: 'take' }));
         countReturn(day(8));
-        assert(JSON.stringify(await kinds()) === '["back_d1","back_d1:desktop","back_d1:take.browser","back_w1","back_w1:desktop","back_w1:take.browser"]', '401: counted here as a guest');
+        await sentOff(3);
+        const guest = JSON.stringify(await kinds());
+        assert(guest === '["back_d1","back_d1:desktop","back_d1:take.browser","back_w1","back_w1:desktop","back_w1:take.browser"]', `401: counted here as a guest: ${guest}, posted ${posted.length}`);
         // Past day 30 from the account's first day: nothing is asked.
         answer = 204;
         const before = posted.length;
         countReturn(day(40));
+        await sentOff(before);
         assert(posted.length === before, 'past day 30: no post');
     } finally {
         useTransport(mockFetch);

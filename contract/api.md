@@ -28,7 +28,8 @@ so neither side can drift without a test failing.
 - **`X-Account: <the account's id>`** (`account.show`'s `id`), sent while signed in with `sync.pull`,
   every `projects.*`, `parts.*`, `takes.*` and `account.learning.*`, and with everything else that
   changes something (`account.delete` above all): whose request it is, as the app knows it. Not with
-  `auth.*`, `account.email.confirm` and `.revert` (an email's links), the admin's, nor `counts.create`
+  `auth.*` (other than `auth.signout` and `auth.signout.everywhere`, which are for that account alone),
+  `account.email.confirm` and `.revert` (an email's links), the admin's, nor `counts.create`
   and `live.beat`, which are no one's. Two tabs share one session, so when someone else signs in in one of them, the other
   still has the first person's songs in hand. When it isn't the signed-in account's id, any
   operation answers `409 another_account` with nothing read or written; the app stops there,

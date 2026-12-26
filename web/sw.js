@@ -82,6 +82,7 @@ const SHELL = [
     '/js/pitch-display.js',
     '/js/record-setup.js',
     '/js/api.js',
+    '/js/request-line.js',
     '/js/api-mock.js',
     '/js/api-mode.js',
     '/js/schema.js',

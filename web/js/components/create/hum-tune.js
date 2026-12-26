@@ -18,6 +18,7 @@ import { MicPicker, micError } from '../mic.js';
 import { Notice } from '../form.js';
 import { Stepper, Switch } from '../controls.js';
 import { Roll } from './roll.js';
+import { account } from '../../stores/account.js';
 import { count } from '../../usage.js';
 
 const MOST_SECONDS = 60; // Hillel: "32 bars or a minute", in one take
@@ -114,6 +115,7 @@ export const HumTuneStep = {
             this.seconds = 0;
             if (this.again === null) this.tapped = false;
             this.state = 'recording';
+            this.whose = account.me?.id ?? null;
             this.capture = engine.startCapture(Math.ceil(startedAt * sampleRate), null, null);
             this.clickBeats = this.useClick && this.again === null ? this.startClick(startedAt) : null;
             const follow = () => {
@@ -173,7 +175,7 @@ export const HumTuneStep = {
                     return;
                 }
                 this.take = take;
-                this.$emit('take', take); // the humming itself, for Hear it in your voice (js/own-choir.js keepHum), if it's on
+                this.$emit('take', { ...take, whose: this.whose }); // the humming itself, for Hear it in your voice (js/own-choir.js keepHum), if it's on
                 let heard = noteEvents(track);
                 if (heard.empty) {
                     this.problem = { kind: 'silent', tone: 'bad', text: t('create.sing.silent') };

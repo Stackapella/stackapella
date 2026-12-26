@@ -304,8 +304,14 @@ final class AuthController extends Controller
         return new AccountResource($user);
     }
 
-    public function signOut(Request $request): Response
+    public function signOut(Request $request, Sessions $sessions): Response
     {
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            $sessions->endHere($user, $request);
+        }
+
         // This device only: the others stay remembered (signing out everywhere rotates the token).
         Auth::logoutCurrentDevice();
         $request->session()->invalidate();
@@ -322,7 +328,7 @@ final class AuthController extends Controller
             $sessions->endAll($user);
         }
 
-        return $this->signOut($request);
+        return $this->signOut($request, $sessions);
     }
 
     public function forgot(EmailRequest $request, StartPasswordReset $start, Blocklist $blocklist): JsonResponse

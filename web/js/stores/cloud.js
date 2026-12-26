@@ -8,6 +8,7 @@ import * as db from '../db.js';
 import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { encodeWav } from '../wav.js';
+import { inTurn } from '../request-line.js';
 import { account, lastHere, loadAccount } from './account.js';
 import { syncLearning } from './learning.js';
 import { templatesStore } from '../lazy-stores.js';
@@ -46,31 +47,6 @@ const signedIn = () => !!account.me && !mockWanted();
 async function sayRefused(part) {
     const [{ toast }, { t }, project] = await Promise.all([import('../components/ui.js'), import('../i18n.js'), db.get('projects', part.projectId)]);
     toast(t('cloud.takeRefused', { song: project?.title ?? '' }), { tone: 'error' });
-}
-
-const PATIENCE = 10_000; // ms: far longer than a move takes but for a very large library, and short enough to wait for a tab the phone has frozen
-/** `work`, one tab of the browser's at a time. A tab that has its turn and doesn't end it (frozen, most likely) loses it: sync.js stops what it had begun. */
-export async function inTurn(work, { locks = navigator.locks, patience = PATIENCE } = {}) {
-    if (!locks) return work();
-    let mine = null;
-    const waiting = new AbortController(); // not AbortSignal.timeout: Chrome 96 to 102 don't have it
-    const timer = setTimeout(() => waiting.abort(), patience);
-    const turn = (options) => locks.request('stackapella.moving', options, () => {
-        clearTimeout(timer);
-        return (mine = (async () => work())());
-    });
-    try {
-        return await turn({ signal: waiting.signal }).catch((error) => {
-            if (mine || !waiting.signal.aborted) throw error;
-            return turn({ steal: true });
-        });
-    } catch (error) {
-        if (mine) return mine; // its own failure, or its turn was taken from it: how it ends says which
-        console.warn('No lock across tabs here', error);
-        return work();
-    } finally {
-        clearTimeout(timer);
-    }
 }
 
 let made = null;

@@ -2339,6 +2339,7 @@
         "signOutEverywhere": "Cerrar sesión en todas partes",
         "signOutHint": "Tus canciones en este dispositivo se quedan aquí al cerrar sesión.",
         "signedOutHere": "Sesión cerrada.",
+        "signingOut": "Cerrando sesión…",
         "signedOutEverywhere": "Sesión cerrada en todas partes.",
         "emailed": {
             "whose": "Has entrado como {email}.",
@@ -2350,6 +2351,7 @@
         "delete": {
             "button": "Eliminar mi cuenta",
             "title": "¿Eliminar tu cuenta?",
+            "whose": "Se elimina la cuenta {account}.",
             "body": "Se eliminan tu cuenta y las canciones y tomas guardadas en ella. Las canciones de este dispositivo se quedan aquí.",
             "cannotUndo": "No se puede deshacer.",
             "type": "Escribe {word} para confirmar",

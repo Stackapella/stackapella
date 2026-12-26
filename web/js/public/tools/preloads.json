@@ -462,6 +462,7 @@
     "/js/turnstile.js",
     "/js/colors.js",
     "/js/api-mode.js",
+    "/js/request-line.js",
     "/js/storage.js"
   ],
   "/js/public/help-search.js": [
