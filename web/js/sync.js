@@ -487,8 +487,15 @@ export function createSync(deps) {
         await songStep(async (at) => {
             const away = await at.get('meta', key);
             if (!away) return;
+            // A take sung meanwhile in a tab of theirs that was still open, whose song's row never followed (the page closed, or there was no room): it's here
+            // with its part alone. It plays, as the later one, and the one that was put away is among the earlier ones.
+            const here = await at.allBy('parts', 'projectId', id);
+            const heard = new Set();
+            for (const part of here) if (await at.get('audio', part.id)) heard.add(takeOf(part));
+            for (const part of here.length ? away.parts : []) if (await at.get('meta', soundAway(me, id, takeOf(part)))) heard.add(takeOf(part));
+            const parts = here.length ? bothOf({ project: away.project, parts: here, outbox: [] }, away, heard).parts : away.parts;
             await at.put('projects', { ...away.project, awayFor: { account: me, outbox: away.outbox } });
-            for (const part of away.parts) await at.put('parts', part);
+            for (const part of parts) await at.put('parts', part);
             await at.remove('meta', key);
         });
         // A take its part no longer names, as one was sung over it while it was on its way out: among the earlier ones. Its sound is read only for that: a song

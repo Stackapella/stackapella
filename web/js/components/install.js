@@ -67,7 +67,7 @@ export const InstallCard = {
                 <p v-if="form === 'risk'" class="text-sm text-muted">{{ t('install.risk', { what: riskWhat }) }}</p>
                 <p v-else-if="form === 'keep'" class="text-sm text-muted">{{ other ? t('install.keepBrowser') : t('install.keepSafari') }}</p>
                 <p v-else-if="form === 'account'" class="text-sm text-muted">{{ t('install.keepHere', { songs: here.songs, takes: here.takes }) }}</p>
-                <p v-else class="text-sm text-muted">{{ form === 'songs' ? t('install.safe') : safari && !install.prompt ? t('install.whySafari') : t('install.why') }} <template v-if="iphone && !install.prompt">{{ t('install.iphone') }}</template><template v-else-if="mac && !install.prompt">{{ t('install.mac') }}</template></p>
+                <p v-else class="text-sm text-muted">{{ form === 'songs' ? t('install.safe') : safari && !install.prompt ? (other ? t('install.whyBrowser') : t('install.whySafari')) : t('install.why') }} <template v-if="iphone && !install.prompt">{{ t('install.iphone') }}</template><template v-else-if="mac && !install.prompt">{{ t('install.mac') }}</template></p>
             </div>
             <div class="flex items-center gap-3">
                 <button v-if="form === 'keep' || form === 'account' || form === 'risk'" type="button" class="btn-secondary" data-install-account @click="makeAccount">{{ t('wrap.makeAccount') }}</button>

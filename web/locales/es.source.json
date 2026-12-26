@@ -3070,6 +3070,7 @@
         "safe": "Install the app so they're less likely to be cleared: Chrome keeps an installed app's storage longer than a website's. It doesn't back them up; an account does.",
         "mac": "In Safari: choose File, then Add to Dock.",
         "whySafari": "It opens like an app, with no browser bar. It keeps its own storage, apart from Safari's, so songs here don't come with it: an account backs them up and syncs them.",
+        "whyBrowser": "It opens like an app, with no browser bar. It keeps its own storage, apart from your browser's, so songs here don't come with it: an account backs them up and syncs them.",
         "signInThere": "It starts fresh, so sign in there and your account comes along.",
         "riskTitle": "Safari may clear this",
         "riskTitleOther": "Your browser may clear this",

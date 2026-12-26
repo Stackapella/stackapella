@@ -212,7 +212,7 @@ export const AuthView = {
                         <Notice v-if="done === 'reverted' && refusal" tone="bad">{{ refusal }}</Notice>
                         <ContactLink v-if="writeToUs" :code="refusalCode" topic="account" :label="'contact.title'" />
                         <button v-if="done === 'reverted'" type="button" class="btn-primary" :disabled="!revertedEmail || busy" @click="choosePassword">{{ t('auth.revert.choosePassword') }}</button>
-                        <button v-else type="button" class="btn-primary" @click="go">{{ t('auth.continue') }}</button>
+                        <a v-else :href="onward" class="btn-primary" @click.exact.prevent="go">{{ t('auth.continue') }}</a>
                     </template>
                     <template v-else-if="refusal">
                         <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ t('auth.linkProblem') }}</h1>
@@ -310,6 +310,11 @@ export const AuthView = {
         /** From a flight just flown (Fly the Song's end card, or Share there), which is kept in this browser alone. */
         fromFlight: (vm) => /^\/fly-the-song\?(?:.*&)?flown=/.test(vm.next ?? ''),
         last: () => lastMethod(),
+        /** Where the person was going: a beta singer to their parts, or to accept their invite. */
+        onward() {
+            const { betaSinger } = account.me ?? {};
+            return betaSinger ? (this.next === '/' || this.toRecord ? '/record' : this.next) : this.invite ? '/record' : this.next;
+        },
         /** Google and Apple, the last used first, as the server offers them (a method this app doesn't know yet isn't shown). */
         providers() {
             const offered = (this.config?.methods ?? ['google', 'apple', 'password']).filter((m) => m in PROVIDERS && !(m === 'google' && this.noGoogle));
@@ -711,19 +716,13 @@ export const AuthView = {
             this.done = null;
             await this.forgot();
         },
-        /** On to where the person was going: a beta singer to their parts. */
+        /** On to where the person was going (onward). */
         go() {
-            const next = this.next;
+            const to = this.onward;
             tabStorage.set('stackapella.next', '');
             tabStorage.set('stackapella.early', ''); // used: the account is made
             tabStorage.set(WAITING, '');
-            // A beta invite stays in the tab until the beta page has accepted it.
-            if (this.invite && !account.me?.betaSinger) {
-                navigate('/record');
-                return;
-            }
-            if (account.me?.betaSinger && (next === '/' || this.toRecord)) navigate('/record');
-            else navigate(next);
+            navigate(to); // a beta invite stays in the tab until the beta page has accepted it
         },
     },
 };

@@ -3070,6 +3070,7 @@
         "safe": "Instala la app para que sea menos probable que se borren: Chrome conserva más tiempo el almacenamiento de una app instalada que el de un sitio web. No las copia; eso lo hace una cuenta.",
         "mac": "En Safari: elige Archivo y luego Añadir al Dock.",
         "whySafari": "Se abre como una app, sin la barra del navegador. Tiene su propio almacenamiento, aparte del de Safari, así que las canciones de aquí no pasan a ella: una cuenta las copia y las sincroniza.",
+        "whyBrowser": "Se abre como una app, sin la barra del navegador. Tiene su propio almacenamiento, aparte del de tu navegador, así que las canciones de aquí no pasan a ella: una cuenta las copia y las sincroniza.",
         "signInThere": "Empieza de cero, así que entra allí y tu cuenta te acompaña.",
         "riskTitle": "Safari puede borrar esto",
         "riskTitleOther": "Tu navegador puede borrar esto",

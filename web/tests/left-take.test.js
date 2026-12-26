@@ -66,6 +66,34 @@ test('one tab at a time: a browser without AbortSignal.timeout (Chrome 96 to 102
     const failed = await inTurn(() => { times++; throw new Error('its own'); }).catch((error) => error.message);
     assert(failed === 'its own' && times === 1, `${failed}, ${times} times`);
 });
+test('one tab at a time: songs that another tab brings back while this one waits its turn are all listed here too', () => withRecorder(async () => {
+    const { me } = account;
+    const song = (id, more = {}) => ({ id, title: id, accountId: 'ann', version: 1, createdAt: 1, updatedAt: 1, ...more });
+    let done;
+    try {
+        // The other tab has them on their way back: one is, the other isn't yet.
+        await put('meta', 'leaving:ann', 'owner');
+        await put('projects', song('back'));
+        await put('projects', song('on-its-way', { awayFor: { account: 'ann', outbox: [] } }));
+        const other = inTurn(() => new Promise((resolve) => (done = resolve)));
+        await wait(20);
+        const signedIn = signsIn({ id: 'ann', name: 'Ann' });
+        await loadProjects();
+        assert(String(projects.list.map((one) => one.id)) === 'back', `midway: ${projects.list.map((one) => one.id)}`);
+        await put('projects', song('on-its-way'));
+        await put('meta', 'ann', 'owner');
+        done();
+        await other;
+        await signedIn;
+        await until(() => projects.list.length === 2, 'both listed');
+    } finally {
+        done?.();
+        account.me = me;
+        for (const id of ['back', 'on-its-way']) await remove('projects', id);
+        for (const key of await keys('meta')) await remove('meta', key); // as the next one expects it: no one's
+    }
+}));
+
 const HELD = 250; // ms the end of a take is held back
 
 /** `body({ sing, sent })` with an empty device, a noise that never repeats in the mic's place, and the recorder's end held back. */

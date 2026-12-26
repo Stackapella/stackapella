@@ -11,7 +11,7 @@ import { earliestSong, ownSong } from '../first-week.js';
 import { chosenView, isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
 import { firstPhrase, loadTemplate, partsFor } from '../templates.js';
 import { PART_COLORS, transposeKey } from '../theme.js';
-import { changed, deleted, onCloudChange, undoDeleted } from './cloud.js';
+import { changed, deleted, movedInNow, onCloudChange, undoDeleted } from './cloud.js';
 import { account, loadAccount } from './account.js';
 import { count } from '../usage.js';
 
@@ -46,11 +46,21 @@ async function summarise(project) {
 }
 
 export async function loadProjects() {
+    if (!(await listed())) return;
+    // Another tab may be the one that brings the rest back, and tells only itself: listed again once this tab's own turn at it is over.
+    movedInNow().catch((error) => console.info('The songs did not all move', error?.message ?? error)).then(listed).catch((error) => console.warn('The projects were not listed again', error));
+}
+
+/** Lists the songs. Whether they were still changing hands as they were read (js/sync.js, moveIn): some may have been on their way. */
+async function listed() {
+    const me = account.me?.id;
+    const owner = await db.get('meta', 'owner'); // read first: once it says they're this account's, every one of them is back
     const list = (await db.all('projects')).filter((p) => !notTheirs(p, account.me?.id));
     ownSong.at = earliestSong(list);
     projects.all = (await Promise.all(list.map(summarise))).sort((a, b) => b.updatedAt - a.updatedAt);
     projects.list = projects.all.filter((p) => !p.beta);
     projects.loaded = true;
+    return !!me && !!owner && owner !== me;
 }
 
 /** What the last-changed project used: a new one starts the same (docs/decisions.md). */

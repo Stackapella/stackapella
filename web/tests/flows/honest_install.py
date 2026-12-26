@@ -60,6 +60,16 @@ def journey(f):
     f.run(NO_PROMPT)
     f.run(f"({CARD} ?? document.querySelector('main')).scrollIntoView({{ block: 'center' }})")
     f.wait(f"{CARD}?.dataset.form === 'offer'", what="the plain offer, signed in")
+    # Still Chrome on the iPhone, then its Safari: each by its own name.
+    text = f.js(f"{CARD}.textContent")
+    assert t(f, "install.whyBrowser") in text and "Safari" not in text, f"signed in, in Chrome: {text}"
+    f.shot("signed-in-chrome")
+    f.chrome.send("Emulation.setUserAgentOverride", {"userAgent": IPHONE, "platform": "iPhone"})
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
+    f.js("new Promise((r) => setTimeout(r, 600))")
+    f.run(NO_PROMPT + FRESH_DAY)
+    f.wait(f"{CARD}?.dataset.form === 'offer'", what="the plain offer again")
+    f.run(f"{CARD}.scrollIntoView({{ block: 'center' }})")
     assert t(f, "install.whySafari") in f.js(f"{CARD}.textContent"), "the honest offer on Safari"
     f.shot("signed-in")
 

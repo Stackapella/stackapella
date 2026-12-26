@@ -2025,6 +2025,34 @@ test('sync: a part deleted in an old tab while its song was on its way out leave
     assert(![...mac.stores.meta.keys()].some((key) => String(key).startsWith('away')), `left: ${[...mac.stores.meta.keys()]}`);
 });
 
+test('sync: a take sung in an old tab in a song that\'s put away, with no row of the song after it: back with it, the later one plays, and none is lost', async () => {
+    const { account, mac, first, ben, signsIn } = await threeSongs();
+    const [a1, c1] = [await mac.db.get('parts', 'a1'), await mac.db.get('parts', 'c1')]; // as her old tab has them
+    const before = levels(mac).filter((level) => level !== 0.875); // p3's is safe in her account
+    await signsIn('ben', ben);
+    assert(!(await mac.db.get('projects', 'p1')) && !(await mac.db.get('parts', 'a1')), 'put away');
+    // Sung over, a part of its own that's new, and a level alone, with no sound of it.
+    await mac.db.put('parts', { ...a1, takeId: 'late' });
+    await mac.db.putAudio('a1', tone(0.75));
+    await mac.db.put('parts', part('new', 'p1', { takeId: 'late-2' }));
+    await mac.db.putAudio('new', tone(0.1875));
+    await mac.db.put('parts', { ...c1, volume: 0.5 });
+    await ben.run();
+    await signsIn('ann', first);
+    const sung = await mac.db.get('parts', 'a1');
+    assert(String(levels(mac)) === String([...before, 0.75, 0.1875].sort()), `sounds: ${levels(mac)}, before ${before}`);
+    assert(sung.takeId === 'late' && (await mac.db.getAudio('a1'))[0] === 0.75, `plays: ${sung.takeId}`);
+    for (const { takeId } of sung.keptTakes) assert(await mac.db.getAudio(`take:${takeId}`), `no sound of ${takeId}`);
+    assert(sung.keptTakes.some(({ takeId }) => takeId === a1.takeId) && (await mac.db.getAudio(`take:${a1.takeId}`))[0] === 0.375, `earlier: ${sung.keptTakes.map((kept) => kept.takeId)}`);
+    const other = await mac.db.get('parts', 'c1');
+    assert(other.takeId === c1.takeId && other.volume === 0.5 && (await mac.db.getAudio('c1'))[0] === 0.625, `the other song: ${JSON.stringify(other)}`);
+    assert(![...mac.stores.meta.keys()].some((key) => String(key).startsWith('away')), 'left put away');
+    // And both go up.
+    account.limits.offline = false;
+    for (let i = 0; i < 3; i++) await first.run();
+    assert(account.parts.get('a1').currentTakeId === (await mac.db.get('parts', 'a1')).takeId && account.parts.has('new'), 'in her account');
+});
+
 // ---- What a song that comes back sends --------------------------------------------------------------
 
 test('sync: a song that comes back asks nothing about what was changed elsewhere meanwhile, and a newer take from there plays', async () => {

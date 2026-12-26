@@ -51,6 +51,9 @@ def journey(f):
     verify(f)
     f.no_sideways("verified")
     f.shot("verified")
+    # Continue is a link to there: a middle click opens it, and a screen reader says so.
+    link = f.js("[...document.querySelectorAll('main a, #app a')].filter((a) => a.textContent.trim() === " + json.dumps(t(f, "auth.continue")) + ").map((a) => a.getAttribute('href'))")
+    assert link == ["/learn/1-match"], f"Continue's address: {link}"
     f.click_t("auth.continue")
     f.wait("location.pathname === '/learn/1-match'", what="lesson 2, from a new tab")
     f.wait("!document.querySelector('[data-needs-account]') && !!document.querySelector('[data-go-on]')", timeout=20, what="lesson 2 open, no wall")
