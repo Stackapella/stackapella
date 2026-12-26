@@ -1493,9 +1493,9 @@ return [
                         'Tap **Start singing**. Lesson 1, "Your comfortable note", opens straight away and tells you what\'s coming: hum a comfortable note, hold it gently, then see and hear it.',
                         'Tap **Turn on my mic**. A line under the button says your voice stays on your device. Allow the mic when your browser asks.',
                         'Sing any easy note, like a long "oo", and hold it for a couple of seconds. A ring closes around a dot as we hear you.',
-                        'Then it says **That\'s your note.** and names it. **Hear it in a chord** plays other notes around it, and **Try another note** starts over. Tap **Finish**, then **Next lesson**. Without an account, it asks you to make a free one first, which keeps your note and your place.',
+                        'Then it says **That\'s your note.** and names it. **Try another note** starts over. Tap **Finish** to hear it in a chord and see the parts that may suit you, then **Next lesson**. Without an account, it asks you to make a free one first, which keeps your note and your place.',
                         'Can\'t sing now? Once the lesson is listening, tap **Skip for now** at the top.',
-                        ['shot' => 'getting-started--first-note', 'alt' => 'Lesson 1, your note found: A3 inside a gold ring, Mic is working, That\'s your note, then Hear A3, Hear it in a chord and Finish.'],
+                        ['shot' => 'getting-started--first-note', 'alt' => 'Lesson 1, your note found: A3 inside a gold ring, Mic is working, That\'s your note, then Finish and Try another note.'],
                         ['tip' => 'If the mic won\'t start, we show you how to fix it on your device. The page about the mic has the same steps.'],
                     ], 'steps' => true],
                     ['Choose a song', [

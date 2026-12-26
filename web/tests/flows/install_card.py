@@ -15,9 +15,11 @@ OFFER = """(() => { const e = new Event('beforeinstallprompt'); e.prompt = () =>
     e.userChoice = Promise.resolve({ outcome: 'dismissed' }); window.dispatchEvent(e); })()"""
 CARD = "document.querySelector('#install-title')?.textContent ?? ''"
 HOME = "/?api=mock&scenario=&as=signedOut"
-# Days pass for the ask ledger: the last Not now and today's ask moved back.
+# Days pass: for the ask ledger, the last Not now and today's ask moved back; and since they arrived (their first day has rules of its own).
 LATER = """(() => { const l = JSON.parse(localStorage.getItem('stackapella.asks')); l.notAt -= {days} * 86400000; l.day = null;
-    localStorage.setItem('stackapella.asks', JSON.stringify(l)); })()"""
+    localStorage.setItem('stackapella.asks', JSON.stringify(l));
+    const k = JSON.parse(localStorage.getItem('stackapella.funnel')); k.arrived = new Date(Date.parse(k.arrived) - {days} * 86400000).toISOString().slice(0, 10);
+    localStorage.setItem('stackapella.funnel', JSON.stringify(k)); })()"""
 
 
 def journey(f):

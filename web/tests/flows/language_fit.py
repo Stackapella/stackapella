@@ -13,6 +13,7 @@ from flow import run  # noqa: E402
 
 CUT = r"""(() => {
     const cut = [];
+    const wordsPast = (el) => { const words = document.createRange(); words.selectNodeContents(el); return words.getBoundingClientRect().right > el.getBoundingClientRect().right + 2; };
     for (const el of document.querySelectorAll('#app button, #app a, #app label, #app h1, #app h2, #app h3, #app [role=tab], #app [role=radio], #app .chip')) {
         if (!el.getClientRects().length || el.closest('[translate="no"], [aria-hidden="true"], .sr-only')) continue;
         if (!/\p{L}{2,}/u.test(el.textContent)) continue; // an icon alone: no words to cut
@@ -21,8 +22,9 @@ CUT = r"""(() => {
         // Its words wider than its box, with the overflow hidden: cut off. (A scroller is fine: it scrolls.)
         const hidden = ['hidden', 'clip'].includes(style.overflowX);
         if (hidden && el.scrollWidth > el.clientWidth + 2) cut.push(`${el.tagName.toLowerCase()}: ${el.textContent.trim().slice(0, 40)} (${el.scrollWidth} > ${el.clientWidth})`);
-        // Words that spill out of a box that doesn't hide them: past its edge, over whatever is next.
-        else if (!hidden && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && style.display !== 'inline' && style.overflowX !== 'auto') cut.push(`${el.tagName.toLowerCase()} spills: ${el.textContent.trim().slice(0, 40)} (${el.scrollWidth} > ${el.clientWidth})`);
+        // Words that spill out of a box that doesn't hide them: past its edge, over whatever is next. The words themselves: a light
+        // drawn behind a headline (::before) reaches past its box on purpose.
+        else if (!hidden && el.scrollWidth > el.clientWidth + 2 && wordsPast(el) && el.clientWidth > 0 && style.display !== 'inline' && style.overflowX !== 'auto') cut.push(`${el.tagName.toLowerCase()} spills: ${el.textContent.trim().slice(0, 40)} (${el.scrollWidth} > ${el.clientWidth})`);
     }
     return cut;
 })()"""
@@ -55,6 +57,9 @@ def journey(f):
         f.run("window.scrollTo(0, 0)")
         f.shot(f"es-{name}")
         fits(f, name, "in Spanish")
+        if name == "projects":  # and one that really spills is still found
+            f.run("document.querySelector('#app h1').style.cssText = 'white-space: nowrap; width: 200px'")
+            assert any(c.startswith("h1 spills") for c in f.js(CUT)), "a headline past its box isn't seen"
     for path, name in SCREENS:
         f.go(f"{path}{'&' if '?' in path else '?'}api=mock&scenario=&lang=pseudo", "document.querySelector('#app h1, #app h2')")
         f.wait("!document.querySelector('#app [role=status][aria-busy=true]')", what=f"{name} loaded")

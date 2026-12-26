@@ -7,7 +7,7 @@ import { flightLine, packLine, ringLetters, RUN_UP, unpackLine } from '/js/fligh
 import { STEP } from '/js/flight-ears.js';
 import { flightMiddle, ringAt } from '/js/flight-middle.js';
 import { layerLimitReached } from '/js/stores/plan.js';
-import { projects } from '/js/stores/projects.js';
+import { flownAt, projects } from '/js/stores/projects.js';
 import { assert, test } from './harness.js';
 
 const notes = (pitches) => pitches.map((pitch, i) => ({ beat: i * 2, length: 2, pitch, lyric: 'la' }));
@@ -123,6 +123,13 @@ test('own voices: gone back from, its part has what it had before any of this', 
     assert(beforeIn({ takeId: 'sing', frames: 9 }, over) === 'sing', 'a take from Sing');
     assert(beforeIn(kept('b', 'alto', [tune], { before: 'sing' }), over) === 'sing', 'sung again over the same one: not the try before');
     assert(beforeIn(kept('b', 'alto'), over) === 't-b', 'a flight of its own');
+});
+
+test('own voices: Home knows when the last was flown, only while its take is the one flown and stays', () => {
+    const one = { ...kept('a', 'soprano'), recordedAt: 5 };
+    assert(flownAt([one, { ...kept('b', 'alto'), recordedAt: 9 }, { frames: 4, takeId: 'sung', recordedAt: 20 }]) === 9, 'the last flown, not the last sung');
+    assert(flownAt([]) === 0 && flownAt([{ ...one, takeId: 'another' }]) === 0 && flownAt([{ ...one, frames: 0 }]) === 0, 'another take, or none');
+    assert(flownAt([{ ...one, flight: { ...one.flight, leaves: true } }]) === 0, 'gone back from');
 });
 
 test('own voices: two are free, the third takes Plus', () => {

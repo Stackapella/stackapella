@@ -10,10 +10,11 @@
 // account; a guest with nothing recorded isn't asked at all (the session wrap asks for the account).
 
 import { homeCardSlot } from '../home-card-slot.js';
-import { askNot, askShown, askYes, daysSinceArrival, first } from '../funnel.js';
+import { arrivedToday, askNot, askShown, askYes, daysSinceArrival, first } from '../funnel.js';
 import { formatList, t } from '../i18n.js';
 import { navigate } from '../router.js';
-import { askDue, askNotNow, askSeen, daysAway } from '../asks.js';
+import { askDue, askNotNow, askSeen, daysAway, wallShowing } from '../asks.js';
+import { inPart1 } from '../experiments/part1.js';
 import { learning } from '../stores/learning.js';
 import { account } from '../stores/account.js';
 import { Icon } from './icon.js';
@@ -107,6 +108,10 @@ export const InstallCard = {
             // Only once the account and the course are known: a member's or a walled guest's Home is settled then, so the
             // course wall comes up in the same render and this card, an account ask, waits for it (js/asks.js wallUp).
             if (!account.loaded || !learning.loaded) return false;
+            // On their first day, that their songs are only here waits while Home asks for the account, which keeps them: the same worry once.
+            // Only that day, as the wall is there as long as they're a guest; and only this form: the plain offer is another decision
+            // (2026-11-26). Not in part1, whose arm b has their song's card there and no wall: both of its arms have it as always.
+            if (this.homeCard && this.form === 'songs' && wallShowing() && arrivedToday() && !inPart1()) return false;
             const begun = !!account.me || this.starred > 0 || (this.here?.songs ?? 0) > 0;
             return begun && !!this.form && !this.answered && askDue(this.askName);
         },

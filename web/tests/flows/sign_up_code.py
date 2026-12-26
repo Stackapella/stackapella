@@ -98,6 +98,11 @@ def journey(f):
     put(f, "123 456")
     f.wait("location.pathname === '/learn/1-match'", what="straight to where the sign-up was for")
     assert f.js("window.codes") == ["123456"]
+    # The lesson that needed the account opens, which says it: nothing lies over its title.
+    f.wait("document.querySelector('[data-lesson-foot]')", what="the lesson")
+    f.run("await new Promise((r) => setTimeout(r, 900))")
+    assert t(f, "auth.verified.body") not in f.js("document.querySelector('[data-toasts]')?.textContent ?? ''"), "a message over the lesson's title"
+    f.shot("back-in-the-lesson")
     assert not f.js("sessionStorage.getItem('stackapella.signUpSent')"), "still waiting for a code"
 
     # Used already, by the link in another browser: said, with Sign in, the address kept.
@@ -123,6 +128,7 @@ def journey(f):
     sign_up(f, "di@example.com", "https%3A%2F%2Fevil.example%2Fx")
     put(f, "123456")
     f.wait("location.pathname === '/' && location.origin === " + json.dumps(f.js("location.origin")), what="Home, never another site")
+    f.wait_text(t(f, "auth.verified.body"))  # elsewhere, said
 
     # A forgotten password's link, sent again, is still that (until 2026-12-23 the button asked for a verification email instead).
     f.go("/signin?mode=forgot&api=mock&scenario=&as=signedOut", "document.querySelector('form input[type=email]')")

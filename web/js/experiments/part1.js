@@ -19,5 +19,8 @@ export async function drawPart1(ref) {
     return ready ? arm : null;
 }
 
+/** Whether this device is in the comparison, in either arm: until its read, Home's cards stay for both as they were when it began. */
+export const inPart1 = () => keptArm(PART1) !== null;
+
 /** Arm b, as drawn at the arrival (or previewed with ?x=part1-b). */
 export const part1B = () => keptArm(PART1) === 'b';

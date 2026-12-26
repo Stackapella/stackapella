@@ -414,7 +414,7 @@ export const HomeLead = {
                         <div class="min-w-0" data-plan-panel data-plan-step="lesson" :data-plan-col="pickFirst ? null : ''" data-plan-row="1" :data-plan-primary="plan.primary === 'lesson' ? '' : null">
                             <div data-plan-head>
                             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                                <p class="flex items-center gap-2.5 t-section" translate="no" data-plan-step-label data-lead-eyebrow><span :class="markClass('lesson')" aria-hidden="true" data-plan-mark>{{ lessonDoneToday ? '✓' : stepNumber('lesson') }}</span><span class="sr-only">{{ t('home.plan.stepNumber', { n: stepNumber('lesson') }) }} </span><span class="min-w-0" data-eyebrow-parts><template v-for="(part, i) in eyebrowParts" :key="i"><span class="whitespace-nowrap">{{ part }}<template v-if="i < eyebrowParts.length - 1"> ·</template></span>{{ i < eyebrowParts.length - 1 ? ' ' : '' }}</template></span></p>
+                                <p class="flex items-center gap-2.5 t-section" translate="no" data-plan-step-label data-lead-eyebrow><span :class="markClass('lesson')" aria-hidden="true" data-plan-mark>{{ lessonTicked ? '✓' : stepNumber('lesson') }}</span><span class="sr-only">{{ t('home.plan.stepNumber', { n: stepNumber('lesson') }) }} </span><span class="min-w-0" data-eyebrow-parts><template v-for="(part, i) in eyebrowParts" :key="i"><span class="whitespace-nowrap">{{ part }}<template v-if="i < eyebrowParts.length - 1"> ·</template></span>{{ i < eyebrowParts.length - 1 ? ' ' : '' }}</template></span></p>
                             </div>
                             <h1 id="lead-title" class="mt-3 text-cream" :class="plan.steps.length === 2 ? 'text-xl font-semibold leading-tight md:text-2xl' : 't-title'" translate="no">{{ finished ? t('home.lead.allDoneTitleSerious') : localized(next.lesson.title) }}</h1>
                             <p class="mt-1.5 text-muted" data-lesson-line>{{ finished ? t('home.lead.allDone') : t('home.lead.lessonOf', { place: place, total: next.unit.lessons.length, minutes: minutes }) }}</p>
@@ -616,18 +616,21 @@ export const HomeLead = {
         hasFact: () => !!lastFact(),
         /** The plan for today is up (the "next && !short" branch): HomeLead is then no card, its step panels the cards. */
         planShown: (vm) => learning.loaded && !learning.failed && !vm.slim && vm.started && !!vm.next && !vm.short,
-        /** A lesson finished today (its result kept today): Step 1 says Done today and hands the primary on. */
-        lessonDoneToday() {
+        /** The lessons finished today (their results kept today); with one, Step 1 hands the primary on. */
+        lessonsToday() {
             const today = new Date().toDateString();
-            return Object.values(learning.progress.lessons ?? {}).some((l) => l?.at && new Date(l.at).toDateString() === today);
+            return Object.values(learning.progress.lessons ?? {}).filter((l) => l?.at && new Date(l.at).toDateString() === today).length;
         },
-        /** "Two steps · about 6 min", "One step · about 2 min", or "Done for today". */
+        lessonDoneToday: (vm) => vm.lessonsToday > 0,
+        /** The step names the next lesson, so it's ticked, and says Done today, only when there's none left to sing: never over one that's still to do. */
+        lessonTicked: (vm) => vm.lessonDoneToday && vm.finished,
+        /** "Two steps · about 6 min", "One step · about 2 min"; after a lesson today, how many; "Done for today" with none left. */
         planMeta() {
             const two = this.plan.steps.length === 2;
-            if (this.lessonDoneToday && !two) return t('home.plan.allDone');
+            if (this.lessonDoneToday && !two) return this.finished ? t('home.plan.allDone') : t('home.plan.lessonsToday', { count: this.lessonsToday });
             // Only what the steps show (the review's bug 3): the lesson's "about N min", the workout's parts; a song step shows none.
             const pickMinutes = two && (homeToday.pick === 'workout' || homeToday.pick === 'gap') ? workoutToday().minutes : 0;
-            const minutes = (this.finished || this.lessonDoneToday ? 0 : this.minutes) + pickMinutes;
+            const minutes = (this.finished ? 0 : this.minutes) + pickMinutes;
             return two ? t('home.plan.twoSteps', { minutes }) : t('home.plan.oneStep', { minutes });
         },
         lessonButton: (vm) => (vm.plan.primary === 'lesson' ? 'btn-primary w-full sm:w-auto' : 'btn-secondary btn-sm'),
@@ -640,7 +643,7 @@ export const HomeLead = {
             const unit = t('home.lead.unit', { number: this.unitNumber, title: localized(this.next.unit.title) });
             const at = unit.indexOf(' · ');
             const parts = at > 0 ? [unit.slice(0, at), unit.slice(at + 3)] : [unit];
-            return this.lessonDoneToday ? [...parts, t('home.plan.doneToday')] : parts;
+            return this.lessonTicked ? [...parts, t('home.plan.doneToday')] : parts;
         },
         /** What a screen reader hears: "Lesson · Unit 2 · Steady notes" (its "Step 1" from home.plan.step around it). */
         lessonEyebrow: (vm) => [t('home.plan.kind.lesson'), ...vm.eyebrowParts].join(' · '),
@@ -747,10 +750,10 @@ export const HomeLead = {
         stepNumber(step) {
             return Math.max(1, this.plan.steps.indexOf(step) + 1);
         },
-        /** A step's number: filled while it's the one to do now, ringed in the accent once done today, else a quiet ring. */
+        /** A step's number: filled while it's the one to do now, ringed in the accent once all are done, else a quiet ring. */
         markClass(step) {
             const base = 'grid size-[1.625rem] shrink-0 place-items-center rounded-full text-[0.8125rem] font-bold tabular-nums tracking-normal';
-            if (step === 'lesson' && this.lessonDoneToday) return base + ' border-[1.5px] border-accent text-accent-strong';
+            if (step === 'lesson' && this.lessonTicked) return base + ' border-[1.5px] border-accent text-accent-strong';
             if (step === this.markedStep) return base + ' bg-accent text-accent-ink';
             return base + ' border-[1.5px] border-muted text-muted';
         },

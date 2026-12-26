@@ -63,7 +63,7 @@ def journey(f):
     f.shot("end")
     assert not f.js("!!document.querySelector('[data-kite-new-best]')"), "a first flight has nothing to beat"
     f.run(f"{ACCOUNT} account.me = null;")
-    f.wait(f"({SAVED}) === {json.dumps(t(f, 'kite.saved.guestLink').replace('**', ''))}", what="a guest's end")
+    f.wait(f"({SAVED}) === {json.dumps(t(f, 'kite.saved.here'))}", what="a guest's end, its invitation the one ask")
     f.wait("document.querySelector('[data-kite-invite]')", what="a guest's invitation")
     small(f, END, 610)  # with the invitation, whose words take two lines and have air
     f.shot("end-guest")

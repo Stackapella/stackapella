@@ -15,13 +15,15 @@ import { formatWait, t, tk } from '../i18n.js';
 import { goBack, navigate, route } from '../router.js';
 import { account, deviceZone, lastMethod, linkToken, loadAuthConfig, providerSignIn, signedIn, signUpRef } from '../stores/account.js';
 import { local, session as tabStorage } from '../storage.js';
-import { doneLessons } from '../stores/learning.js';
+import { doneLessons, learning } from '../stores/learning.js';
 
 // What an ask was for (`?for=`), as sign-up's title: the reason in the person's words.
 const SIGN_UP = tk('auth.signUpTitle');
 /** Where an account is the feature itself, the line under the title says so ("Optional" would be untrue there). */
-const INTROS = { groups: tk('auth.introGroups'), groupsStart: tk('auth.introGroups'), library: tk('auth.introLibrary'), phrase: tk('auth.introPhrase'), score: tk('auth.introScore'), choir: tk('auth.introChoir'), flight: tk('auth.introFlight'), layer: tk('auth.introLayer') }; // library: a library song's Make a free account, where an account is needed, never "optional"
+const INTROS = { groups: tk('auth.introGroups'), groupsStart: tk('auth.introGroups'), library: tk('auth.introLibrary'), phrase: tk('auth.introPhrase'), score: tk('auth.introScore'), choir: tk('auth.introChoir'), flight: tk('auth.introFlight'), layer: tk('auth.introLayer') }; // course: courseIntro. library: a library song's Make a free account, where an account is needed, never "optional"
 const INTRO = tk('auth.intro');
+/** From a lesson that needs the account (components/course-wall.js), which is never optional there: what comes with them, their note only where it's known. */
+const courseIntro = () => (learning.progress?.home == null ? tk('auth.introCoursePlace') : tk('auth.introCourse'));
 const REASONS = { flight: tk('auth.reason.flight'), layer: tk('auth.reason.layer'), progress: tk('auth.reason.progress'), reminders: tk('auth.reason.reminders'), share: tk('auth.reason.share'), boards: tk('auth.reason.boards'), songs: tk('auth.reason.songs'), library: tk('auth.reason.library'), phrase: tk('auth.reason.phrase'), daily: tk('auth.reason.daily'), friends: tk('auth.reason.friends'), groups: tk('auth.reason.groups'), groupsStart: tk('auth.reason.groupsStart'), voice: tk('auth.reason.voice'), plus: tk('auth.reason.plus'), template: tk('auth.reason.template'), sheet: tk('auth.reason.sheet'), score: tk('auth.reason.score'), settings: tk('auth.reason.settings'), week: tk('auth.reason.week'), unit: tk('auth.reason.unit'), risk: tk('auth.reason.risk'), school: tk('auth.reason.school'), requests: tk('auth.reason.requests'), course: tk('auth.reason.course'), choir: tk('auth.reason.choir') };
 import { TurnstileBox } from '../turnstile.js';
 import { Field, Notice } from '../components/form.js';
@@ -252,7 +254,7 @@ export const AuthView = {
                 <template v-else>
                     <div>
                         <h1 ref="heading" tabindex="-1" class="t-title text-cream outline-none">{{ mode === 'signup' ? (forPart ? t('auth.reason.voicePart', { part: forPart }) : t(REASONS[reason] ?? SIGN_UP)) : toRecord ? t('auth.singer.title') : '' }}<RedEnd v-if="mode !== 'signup' && !toRecord" :title="t('auth.signInTitle')" :end="t('auth.signInEnd')" /></h1>
-                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t((fromFlight && reason !== 'layer' && INTROS.flight) || INTROS[reason] || INTRO) }}</p>
+                        <p class="mt-2 text-muted">{{ invite ? t('auth.inviteIntro') : early ? t('auth.earlyIntro') : toRecord && mode === 'signin' ? t('auth.singer.intro') : t((fromFlight && reason !== 'layer' && INTROS.flight) || (reason === 'course' && courseIntro()) || INTROS[reason] || INTRO) }}</p>
                     </div>
                     <Notice v-if="config?.signups === 'paused' && mode === 'signup' && !invite && !early" tone="warn">{{ t('auth.error.paused') }}</Notice>
                     <div v-if="mode === 'signup' || step === 'email'" class="flex flex-col gap-3">
@@ -297,7 +299,7 @@ export const AuthView = {
             </div>
             <CreditLine />
         </div>`,
-    setup: () => ({ REASONS, INTROS, INTRO, SIGN_UP, PROVIDERS, DONE: {
+    setup: () => ({ REASONS, INTROS, INTRO, courseIntro, SIGN_UP, PROVIDERS, DONE: {
         verified: { title: tk('auth.verified.title'), body: tk('auth.verified.body') },
         reset: { title: tk('auth.reset.done'), body: tk('auth.reset.doneBody') },
         confirmed: { title: tk('auth.confirmed.title'), body: tk('auth.confirmed.body') },
@@ -563,7 +565,7 @@ export const AuthView = {
                 const answer = await api.auth.verifyCode(this.code);
                 signedIn(answer.data);
                 this.next = afterVerify(this.next, answer.intended);
-                if (!this.fromFlight) toast(t('auth.verified.body')); // a flight says itself that it's in their account
+                if (!this.fromFlight && !this.next?.startsWith('/learn/')) toast(t('auth.verified.body')); // a flight says itself that it's in their account; the lesson that needed one opens, and the message lay over its title
                 this.go();
             } catch (error) {
                 if (error instanceof ApiError && error.code === 'code_used' && (await this.signedInAlready())) return;

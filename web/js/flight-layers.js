@@ -57,11 +57,28 @@ export function inOrder(stack) {
     return [first, ...stack.filter((part) => part !== first)];
 }
 
+/** Every part of the singer's own copies of this song. The open one's as they are now: what was just sung is still on its way to the device's store. */
+const partsOf = async (templateId) => (await Promise.all(ownCopies(templateId).map((project) => (session.project?.id === project.id ? session.parts : db.allBy('parts', 'projectId', project.id))))).flat();
+/** Those with a flight to sing over, the last first: a new take is lined up by the project's own key. */
+const newestFirst = (all) => {
+    const inKey = ({ projectId, flight }) => projects.list.some((project) => project.id === projectId && (project.transpose ?? 0) === flight.shift);
+    return all.filter((one) => there(one) && inKey(one)).sort((a, b) => (b.recordedAt ?? 0) - (a.recordedAt ?? 0));
+};
+
+/** The flights lastStack would find, only to be told of: nothing's opened, and one gone back from waits as it is. */
+export async function stackToSee(templateId) {
+    const all = await partsOf(templateId);
+    for (const part of newestFirst(all)) {
+        const stack = stackOf(part, all.filter((one) => one.projectId === part.projectId));
+        if (stack.length) return stack;
+    }
+    return [];
+}
+
 /** The singer's last kept flight of this song on this device and what it was sung over, its project open; empty when there's none. One they went back from and left there is finished with first. */
 export async function lastStack(templateId) {
     if (!projects.loaded) await loadProjects();
-    // The open one's as they are now: what was just sung is still on its way to the device's store.
-    const all = (await Promise.all(ownCopies(templateId).map((project) => (session.project?.id === project.id ? session.parts : db.allBy('parts', 'projectId', project.id))))).flat();
+    const all = await partsOf(templateId);
     for (const part of all.filter((one) => kept(one) && one.flight.leaves)) {
         try {
             if (session.project?.id !== part.projectId) await openSession(part.projectId);
@@ -70,8 +87,7 @@ export async function lastStack(templateId) {
             console.info('A voice gone back from waits for the next time', error?.message ?? error); // its link couldn't be stopped: offline
         }
     }
-    const inKey = ({ projectId, flight }) => projects.list.some((project) => project.id === projectId && (project.transpose ?? 0) === flight.shift); // a new take is lined up by the project's own
-    for (const part of all.filter((one) => there(one) && inKey(one)).sort((a, b) => (b.recordedAt ?? 0) - (a.recordedAt ?? 0))) {
+    for (const part of newestFirst(all)) {
         if (session.project?.id !== part.projectId) await openSession(part.projectId);
         const stack = stackOf(session.parts.find((one) => one.id === part.id), session.parts);
         if (stack.length) return stack;

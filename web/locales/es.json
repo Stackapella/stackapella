@@ -2242,7 +2242,9 @@
             "course": "Crea una cuenta gratis para seguir",
             "choir": "Crea una cuenta gratis para oír tu coro con IA"
         },
-        "googleElsewhere": "Iniciar sesión con Google no funciona dentro de {app}. Usa aquí tu correo o abre esta página en {browser}."
+        "googleElsewhere": "Iniciar sesión con Google no funciona dentro de {app}. Usa aquí tu correo o abre esta página en {browser}.",
+        "introCourse": "Gratis. Tu nota y tu lugar vienen contigo, y se abren todas las lecciones.",
+        "introCoursePlace": "Gratis. Tu lugar viene contigo, y se abren todas las lecciones."
     },
     "settings": {
         "legal": {
@@ -2619,7 +2621,6 @@
             "remind": "Recuérdamelo mañana",
             "remindDetail": "Apunta la lección de mañana en tu calendario",
             "remindWhen": "¿Cuándo, mañana?",
-            "withoutAccount": "Seguir sin cuenta",
             "titleVoice": "Guarda tu progreso y sigue",
             "haveAccount": "¿Ya tienes una cuenta?",
             "signInLink": "Entrar",
@@ -3055,9 +3056,10 @@
         "noteCard": {
             "yours": "la tuya",
             "mic": "Tu navegador te pedirá el micrófono: elige Permitir. Tu voz se queda en este dispositivo salvo que guardes una toma.",
-            "go": "Activar micrófono",
+            "go": "Encontrar mi nota",
             "see": "Lo que verás",
-            "seeLine": "Tu nota se ilumina en el teclado y suena un acorde a su alrededor, para que oigas dónde encajas."
+            "seeLine": "Tu nota se ilumina en el teclado y suena un acorde a su alrededor, para que oigas dónde encajas.",
+            "stays": "Tu voz se queda en este dispositivo salvo que guardes una toma."
         },
         "allSet": "Todo listo",
         "stepOf": "Paso {step} de {total}",
@@ -3065,7 +3067,8 @@
         "upNext": "A continuación · {minutes, plural, one {1 min} other {# min}}",
         "upNextTitle": "Lección {number}: {title}",
         "singNoteAgain": "Volver a cantar mi nota",
-        "lessonDoneStars": "{title}, completada, {stars} de 3 estrellas"
+        "lessonDoneStars": "{title}, completada, {stars} de 3 estrellas",
+        "nextNeedsAccount": "La lección {number} se abre con una cuenta gratis."
     },
     "install": {
         "title": "Instalar Stackapella",
@@ -3291,7 +3294,11 @@
         "seeAllCount": "Ver todo ({count})",
         "fly": {
             "line": "Canta para volar un avión de papel.",
-            "go": "Vuela una canción"
+            "go": "Vuela una canción",
+            "harmony": "Canta la voz de {part} con tu propia {song}",
+            "harmonyGo": "Cantar en armonía",
+            "round": "Canta {song} en canon contigo",
+            "twinkle": "Twinkle"
         },
         "explore": {
             "title": "Explorar",
@@ -3389,7 +3396,8 @@
             },
             "dailyPart": "La voz de {part}",
             "weekSongGo": "Canta la canción de la semana",
-            "fromNext": "De tus próximas lecciones"
+            "fromNext": "De tus próximas lecciones",
+            "lessonsToday": "{count, plural, one {# lección hecha hoy} other {# lecciones hechas hoy}}"
         }
     },
     "confirm": {
@@ -6044,14 +6052,11 @@
         "foundEnd": "tu nota.",
         "foundLine": "Prepararemos tus ejercicios en torno a {note}. Puedes cambiarla cuando quieras.",
         "yourNote": "tu nota",
-        "hear": "Escuchar {note}",
         "partsMay": "Voces que pueden irte bien",
         "holdIt": "Mantenla...",
         "niceSteady": "Así, estable",
         "keepGoing": "Sigue",
         "calmSub": "Cualquier altura vale. Con un par de segundos basta.",
-        "inChord": "Escúchala en un acorde",
-        "firstGuess": "Una primera idea a partir de una nota. Se afina a medida que cantas más.",
         "micWorking": "El micrófono funciona",
         "keys": {
             "line": "Así se sitúa en el teclado: {name}, {where}.",

@@ -124,7 +124,7 @@ export const CourseWall = {
         <!-- The lesson page's wall, in Hillel's design (2026-12-14, "let's improve the design of the screen"): no card of its
              own, a large title and one line, their own note to play back where lesson 1 kept it, the account's ways in as
              full-width buttons (the first provider the one primary), Sign in centred, and under a hairline a quiet way out
-             which opens the ways back for later as two cards and the way on without an account. -->
+             which opens the ways back for later as two cards and the way back to the course, called what it is. -->
         <!-- Design 2 (2026-12-15): on a wide screen, what the account keeps on the left (their note, range and parts, their place,
              their take: real data only) and the ways in as a card on the right, the quiet way out under it. -->
         <section v-if="!compact" class="mx-auto grid w-full max-w-[30rem] gap-7 md:max-w-[60rem] md:grid-cols-2 md:items-center md:gap-14" :aria-labelledby="uid" data-needs-account data-wall-full>
@@ -163,7 +163,7 @@ export const CourseWall = {
                     <!-- Unit 1's song (retention row 8, idea 4): a minute inside a real song first, the free course's full wall only. -->
                     <p v-if="yourSong?.tune" class="flex justify-center"><button type="button" class="link inline-flex min-h-11 items-center" data-wall-tune @click="singTune">{{ t('yourSong.wall.tuneFirst') }}</button></p>
                     <p v-else-if="song" class="flex justify-center" data-wall-song><button type="button" class="link inline-flex min-h-11 items-center" :disabled="songOpening" data-wall-song-open @click="singSong">{{ t('courses.wall.songFirst') }}</button></p>
-                    <a v-if="home" :href="home" class="link-quiet inline-flex min-h-11 items-center self-center text-sm" data-needs-account-not @click.prevent="notNow">{{ t('courses.wall.withoutAccount') }}</a>
+                    <a v-if="home" :href="home" class="link-quiet inline-flex min-h-11 items-center self-center text-sm" data-needs-account-not @click.prevent="notNow">{{ t('course.backToCourse') }}</a>
                 </div>
                 <p v-if="kept" class="text-center text-[13px] text-muted" data-wall-stays>{{ t('courses.wall.staysHere') }}</p>
             </div>
@@ -173,8 +173,8 @@ export const CourseWall = {
             <component :is="'h' + (level ?? (compact ? 3 : 2))" :id="uid" class="font-semibold text-cream" :class="compact ? 'text-base' : 'text-xl'">{{ yourSong ? (yourSong.sung.length > 1 ? t('yourSong.wall.titleMany') : t('yourSong.wall.title')) : t('courses.wall.title') }}</component>
             <SongBars v-if="yourSong" :sung="yourSong.sung" :song="yourSong.song" mine />
             <p v-if="yourSong" class="text-cream" data-wall-your-song>{{ yourSong.sung.length > 1 ? t('yourSong.wall.lineMany') : t('yourSong.wall.line') }}</p>
-            <!-- What waits, named (docs/retention-plan.md, idea 2): the lesson this wall opens. -->
-            <p v-if="nextUp && !yourSong" class="text-sm text-cream" translate="no" data-wall-next>{{ nextUp }}</p>
+            <!-- What waits, named (docs/retention-plan.md, idea 2): the lesson this wall opens. Home names it right above. -->
+            <p v-if="nextUp && !yourSong && place !== 'home'" class="text-sm text-cream" translate="no" data-wall-next>{{ nextUp }}</p>
             <p v-if="nextWhy && !yourSong" class="text-sm text-muted" translate="no" data-wall-next-why>{{ nextWhy }}</p>
             <ul v-if="!yourSong" class="space-y-2" data-wall-keeps>
                 <li v-for="keep in keeps" :key="keep" class="flex items-start gap-2.5 text-sm text-cream"><Icon name="check" :size="16" class="mt-0.5 shrink-0 text-good" />{{ keep }}</li>

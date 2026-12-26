@@ -2242,7 +2242,9 @@
             "course": "Create a free account to keep going",
             "choir": "Make a free account to hear your AI choir"
         },
-        "googleElsewhere": "Google sign-in doesn't work inside {app}. Use your email here, or open this page in {browser}."
+        "googleElsewhere": "Google sign-in doesn't work inside {app}. Use your email here, or open this page in {browser}.",
+        "introCourse": "Free. Your note and your place come with you, and every lesson opens.",
+        "introCoursePlace": "Free. Your place comes with you, and every lesson opens."
     },
     "settings": {
         "legal": {
@@ -2619,7 +2621,6 @@
             "remind": "Remind me tomorrow",
             "remindDetail": "Adds tomorrow's lesson to your calendar",
             "remindWhen": "When tomorrow?",
-            "withoutAccount": "Continue without an account",
             "titleVoice": "Save your progress and keep going",
             "haveAccount": "Have an account?",
             "signInLink": "Sign in",
@@ -3055,9 +3056,10 @@
         "noteCard": {
             "yours": "yours",
             "mic": "Your browser asks for the mic next: choose Allow. Your voice stays on this device unless you save a take.",
-            "go": "Turn on my mic",
+            "go": "Find my note",
             "see": "What you'll see",
-            "seeLine": "Your note lights up on the keyboard, and a chord plays around it so you can hear where you fit."
+            "seeLine": "Your note lights up on the keyboard, and a chord plays around it so you can hear where you fit.",
+            "stays": "Your voice stays on this device unless you save a take."
         },
         "allSet": "All set",
         "stepOf": "Step {step} of {total}",
@@ -3065,7 +3067,8 @@
         "upNext": "Up next · {minutes, plural, one {1 min} other {# min}}",
         "upNextTitle": "Lesson {number}: {title}",
         "singNoteAgain": "Sing my note again",
-        "lessonDoneStars": "{title}, done, {stars} of 3 stars"
+        "lessonDoneStars": "{title}, done, {stars} of 3 stars",
+        "nextNeedsAccount": "Lesson {number} opens with a free account."
     },
     "install": {
         "title": "Install Stackapella",
@@ -3291,7 +3294,11 @@
         "seeAllCount": "See all {count}",
         "fly": {
             "line": "Sing to fly a paper airplane.",
-            "go": "Fly a song"
+            "go": "Fly a song",
+            "harmony": "Sing the {part} with your own {song}",
+            "harmonyGo": "Sing harmony",
+            "round": "Sing {song} as a round with yourself",
+            "twinkle": "Twinkle"
         },
         "explore": {
             "title": "Explore",
@@ -3389,7 +3396,8 @@
             },
             "dailyPart": "{part} part",
             "weekSongGo": "Sing this week's song",
-            "fromNext": "From your next lessons"
+            "fromNext": "From your next lessons",
+            "lessonsToday": "{count, plural, one {# lesson done today} other {# lessons done today}}"
         }
     },
     "confirm": {
@@ -6044,14 +6052,11 @@
         "foundEnd": "your note.",
         "foundLine": "We'll build your exercises around {note}. You can change it any time.",
         "yourNote": "your note",
-        "hear": "Hear {note}",
         "partsMay": "Parts that may suit you",
         "holdIt": "Hold it...",
         "niceSteady": "Nice and steady",
         "keepGoing": "Keep going",
         "calmSub": "Any pitch is fine. A couple of seconds is plenty.",
-        "inChord": "Hear it in a chord",
-        "firstGuess": "A first guess from one note. It sharpens as you sing more.",
         "micWorking": "Mic is working",
         "keys": {
             "line": "Here's where it sits on the keyboard: {name}, {where}.",

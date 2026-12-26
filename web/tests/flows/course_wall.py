@@ -44,7 +44,7 @@ def journey(f):
     assert expected and f.js("document.querySelector('[data-wall-next]')?.textContent.trim()") == expected, expected
     # Hillel's design (2026-12-14): one primary (the first sign-up way), the rest outline buttons, Sign in centred; no take
     # for a guest who never held a note here (the take is lesson 1's, nothing stands in); and under a hairline, Not right
-    # now, which opens the ways back for later as two cards, the song and the way on without an account.
+    # now, which opens the ways back for later as two cards, the song and the way back to the course.
     assert f.js(f"{WALL}.querySelectorAll('.btn-primary').length") == 1, "not one primary on the wall"
     assert not f.js("document.querySelector('[data-wall-take]')"), "a take with no note held"
     assert not f.js("document.querySelector('[data-wall-later]')"), "the gentler ways show before Not right now"

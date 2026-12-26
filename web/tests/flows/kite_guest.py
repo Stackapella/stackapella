@@ -67,7 +67,7 @@ def journey(f):
     f.wait(END, what="the end card")
     rings = f.js("document.querySelector('[data-kite]').dataset.kiteRingStates")
     assert rings.endswith("t"), f"the last ring wasn't caught, so this doesn't try the way back from one: {rings}"
-    assert f.js(SAVED) == t(f, "kite.saved.guestLink").replace("**", "")
+    assert f.js(SAVED) == t(f, "kite.saved.here"), "the account asked for twice on one card"
     had = f.js(KEPT)
     assert len(had) == 1 and had[0][2] > 0, had
 
