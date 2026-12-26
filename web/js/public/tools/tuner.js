@@ -430,8 +430,10 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         $('[data-octave]').textContent = note ? String(note.octave) : '';
         $('[data-ui=tuner-note]').style.opacity = live ? '1' : shown ? '0.5' : '0.35';
         $('[data-hear-note]').disabled = !note;
+        // With no note yet there's nothing to press or name: a screen reader passes it by.
         if (note) $('[data-hear-note]').setAttribute('aria-label', fill(w('hearNote'), { note: `${note.name}${note.octave}` }));
         else $('[data-hear-note]').removeAttribute('aria-label');
+        $('[data-hear-note]').toggleAttribute('inert', !note);
         // The neighbours either side; the one the pitch is drifting toward brightens.
         const toward = live && !inTune && Math.abs(cents) > 10 ? Math.sign(cents) : 0;
         for (const [sel, step] of [['[data-prev]', -1], ['[data-next]', 1]]) {

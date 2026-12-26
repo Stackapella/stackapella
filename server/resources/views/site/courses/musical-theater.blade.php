@@ -24,7 +24,7 @@
 @section('lesson-pages-inline', '1')
 <main class="pc cp cp-mt">
     <section class="cp-mt-hero pp-top pp-on-night" aria-labelledby="page-h">
-        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.76;--sm:55%;--se:72%" />
         <div class="s-wrap">
             <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>
             <div class="cp-mt-hero-grid">
@@ -108,7 +108,7 @@
                 <div class="cp-mt-controls">
                     <label class="cp-mt-tempo">
                         <span class="cp-mt-tempo-top"><span>{{ $demo['tempo'] }}</span><output data-mt-rate-out>{{ str_replace(':n', '3', $demo['rate']) }}</output></span>
-                        <input type="range" min="2" max="7" step="0.5" value="3" data-mt-rate>
+                        <input type="range" aria-label="{{ $demo['tempo'] }}" min="2" max="7" step="0.5" value="3" data-mt-rate>
                         <span class="cp-mt-ends" aria-hidden="true"><span>{{ $demo['slow'] }}</span><span>{{ $demo['fast'] }}</span></span>
                     </label>
                     <fieldset class="cp-mt-style">

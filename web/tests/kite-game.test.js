@@ -277,7 +277,7 @@ test('flight: the count-in counts up with its clicks, never down', () => {
 });
 
 test('flight: the count-in is a bar of the meter, and a kept key sets only the octave', () => {
-    assert([['3/4', 3], ['4/4', 4], ['6/8', 4], ['2/4', 4], ['12/8', 4]].every(([meter, beats]) => countInBeats(meter) === beats), 'as Sing counts in');
+    assert([['3/4', 3], ['4/4', 4], ['6/8', 4], ['2/4', 4], ['9/8', 3], ['12/8', 4]].every(([meter, beats]) => countInBeats(meter) === beats), 'as Sing counts in');
     assert(octaveFor(-12, 0) === 12, 'a low voice under a song kept in its own key: heard an octave up');
     assert(octaveFor(0, -5) === 0 && octaveFor(3, -9) === -12, 'a few semitones off is the key, not the octave');
 });

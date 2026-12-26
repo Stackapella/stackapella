@@ -14,12 +14,12 @@ export function lengthBeats(template) {
     return template.parts.reduce((end, part) => Math.max(end, ...part.guide.notes.map((n) => n.beat + n.length)), 0);
 }
 
-/** Compound time (6/8, 12/8): a beat is a dotted quarter, three eighths. */
+/** Compound time (6/8, 9/8, 12/8): a beat is a dotted quarter, three eighths. */
 export const compound = (timeSignature) => String(timeSignature ?? '').endsWith('/8');
 
-/** Beats per bar for counting in and the metronome (6/8 and 12/8 count in dotted quarters: 2 and 4). */
+/** Beats per bar for counting in and the metronome (6/8, 9/8 and 12/8 count in dotted quarters: 2, 3 and 4). */
 export function beatsPerBar(timeSignature) {
-    return { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2, '12/8': 4 }[timeSignature] ?? 4;
+    return { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2, '9/8': 3, '12/8': 4 }[timeSignature] ?? 4;
 }
 
 // ---- Metre changes (docs/meters-plan.md) --------------------------------------------------------------------------

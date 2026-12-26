@@ -41,6 +41,16 @@ final class SongLanesTest extends TestCase
     }
 
     #[Test]
+    public function a_bar_of_nine_eight_is_three_beats(): void
+    {
+        $nine = SongLanes::first([...self::song(), 'timeSignature' => '9/8']);
+
+        $this->assertNotNull($nine);
+        $this->assertEquals(SongLanes::first(self::song()), $nine, 'as a bar of 3/4 is: its beats are the bar');
+        $this->assertNotEquals(SongLanes::first([...self::song(), 'timeSignature' => '12/8']), $nine);
+    }
+
+    #[Test]
     public function a_song_full_of_notes_shows_one_bar_and_a_changing_one_waits_for_the_script(): void
     {
         $busy = ['timeSignature' => '4/4', 'parts' => [['key' => 'a', 'guide' => ['notes' => array_map(static fn (int $i): array => ['beat' => $i / 2, 'length' => 0.5, 'pitch' => 60], range(0, 31))]]]];

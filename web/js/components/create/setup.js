@@ -14,8 +14,8 @@ import { Notice } from '../form.js';
 import { TimingDialog } from '../dialogs.js';
 
 const SPEEDS = [{ key: 'slow', bpm: 70, label: tk('create.tempo.slow') }, { key: 'medium', bpm: 96, label: tk('create.tempo.medium') }, { key: 'fast', bpm: 120, label: tk('create.tempo.fast') }];
-const COUNTS = { '4/4': tk('create.tempo.counts.four'), '3/4': tk('create.tempo.counts.three'), '6/8': tk('create.tempo.counts.six'), '12/8': tk('create.tempo.counts.twelve') };
-const SIGNATURES = { '4/4': tk('create.tempo.sig.four'), '3/4': tk('create.tempo.sig.three'), '6/8': tk('create.tempo.sig.six'), '12/8': tk('create.tempo.sig.twelve') };
+const COUNTS = { '4/4': tk('create.tempo.counts.four'), '3/4': tk('create.tempo.counts.three'), '6/8': tk('create.tempo.counts.six'), '9/8': tk('create.tempo.counts.nine'), '12/8': tk('create.tempo.counts.twelve') };
+const SIGNATURES = { '4/4': tk('create.tempo.sig.four'), '3/4': tk('create.tempo.sig.three'), '6/8': tk('create.tempo.sig.six'), '9/8': tk('create.tempo.sig.nine'), '12/8': tk('create.tempo.sig.twelve') };
 
 export const TempoStep = {
     components: { Icon, MicPicker, Notice, RedEnd, TimingDialog },
@@ -96,7 +96,7 @@ export const TempoStep = {
             <TimingDialog v-if="timing" @done="timing = false" @skip="timing = false" @close="timing = false" />
         </section>`,
     computed: {
-        /** 6/8 and 12/8 are drawn in eighths, three to a beat. */
+        /** 6/8, 9/8 and 12/8 are drawn in eighths, three to a beat. */
         eighths() {
             return this.draft.template.timeSignature.endsWith('/8');
         },
@@ -106,9 +106,9 @@ export const TempoStep = {
             const words = said.split(/\s+/);
             return words.length === this.beatsShown ? words : [said];
         },
-        /** The beat dots: a big one for each click (ONE, and FOUR in 6/8, which clicks twice a bar; every third eighth in 12/8). */
+        /** The beat dots: a big one for each click (ONE, and FOUR in 6/8, which clicks twice a bar; every third eighth in 9/8 and 12/8). */
         beatsShown() {
-            return { '3/4': 3, '6/8': 6, '12/8': 12 }[this.draft.template.timeSignature] ?? 4;
+            return { '3/4': 3, '6/8': 6, '9/8': 9, '12/8': 12 }[this.draft.template.timeSignature] ?? 4;
         },
     },
     unmounted() {

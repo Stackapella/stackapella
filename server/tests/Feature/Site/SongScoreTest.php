@@ -86,6 +86,7 @@ final class SongScoreTest extends TestCase
         $this->assertSame(8, SongScore::bars($notes(32.0), '4/4'));
         $this->assertSame(9, SongScore::bars($notes(32.5), '4/4'), 'a bar begun is a bar');
         $this->assertSame(8, SongScore::bars($notes(16.0), '6/8'), 'a 6/8 bar is two beats');
+        $this->assertSame(8, SongScore::bars([...$notes(25.0), 'pickupBeats' => 1], '9/8'), 'a 9/8 bar is three');
         $this->assertNull(SongScore::bars([...$notes(32.0), 'meters' => [['beat' => 8, 'timeSignature' => '3/4']]], '4/4'), 'a changing metre has no one count');
     }
 

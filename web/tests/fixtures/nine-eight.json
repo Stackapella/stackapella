@@ -1,0 +1,941 @@
+{
+ "id": "nine-eight-test",
+ "version": 1,
+ "reviewed": false,
+ "title": "Nine Eight",
+ "description": "A made-up tune in 9/8, for the tests.",
+ "language": "en",
+ "difficulty": "beginner",
+ "tempo": 60,
+ "key": "C",
+ "timeSignature": "9/8",
+ "pickupBeats": 1,
+ "credits": {
+  "words": "none",
+  "tune": "made up for the tests",
+  "arrangement": "Stackapella"
+ },
+ "licence": {
+  "words": "original, made up for the tests",
+  "tune": "original, made up for the tests",
+  "arrangement": "original, made up for the tests",
+  "recordings": "synthesized guides",
+  "checked": null
+ },
+ "sections": [
+  {
+   "name": "Verse",
+   "startBeat": 0,
+   "endBeat": 25,
+   "phrases": [
+    [
+     0,
+     12
+    ],
+    [
+     12,
+     25
+    ]
+   ]
+  }
+ ],
+ "chords": [
+  {
+   "beat": 0,
+   "root": 0,
+   "quality": "maj",
+   "bass": null
+  },
+  {
+   "beat": 10,
+   "root": 7,
+   "quality": "maj",
+   "bass": null
+  },
+  {
+   "beat": 13,
+   "root": 0,
+   "quality": "maj",
+   "bass": null
+  }
+ ],
+ "parts": [
+  {
+   "key": "soprano",
+   "name": "Soprano",
+   "melody": true,
+   "range": {
+    "low": 60,
+    "high": 81
+   },
+   "guide": {
+    "type": "notes",
+    "notes": [
+     {
+      "beat": 0.0,
+      "length": 0.333333,
+      "pitch": 67,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 0.333333,
+      "length": 0.333334,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 0.666667,
+      "length": 0.333333,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 1.0,
+      "length": 1.0,
+      "pitch": 74,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.0,
+      "length": 0.666667,
+      "pitch": 72,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.666667,
+      "length": 0.333333,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.0,
+      "length": 0.5,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.5,
+      "length": 0.166667,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.666667,
+      "length": 0.333333,
+      "pitch": 72,
+      "lyric": "la"
+     },
+     {
+      "beat": 4.0,
+      "length": 2.0,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.0,
+      "length": 0.333333,
+      "pitch": 67,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.333333,
+      "length": 0.333334,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.666667,
+      "length": 0.333333,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 7.0,
+      "length": 1.0,
+      "pitch": 72,
+      "lyric": "la"
+     },
+     {
+      "beat": 8.0,
+      "length": 1.0,
+      "pitch": 76,
+      "lyric": "la"
+     },
+     {
+      "beat": 9.0,
+      "length": 1.0,
+      "pitch": 74,
+      "lyric": "la"
+     },
+     {
+      "beat": 10.0,
+      "length": 2.0,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.0,
+      "length": 0.333333,
+      "pitch": 67,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 12.333333,
+      "length": 0.333334,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.666667,
+      "length": 0.333333,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 13.0,
+      "length": 1.0,
+      "pitch": 74,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.0,
+      "length": 0.666667,
+      "pitch": 72,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.666667,
+      "length": 0.333333,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.0,
+      "length": 0.5,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.5,
+      "length": 0.166667,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.666667,
+      "length": 0.333333,
+      "pitch": 72,
+      "lyric": "la"
+     },
+     {
+      "beat": 16.0,
+      "length": 2.0,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.0,
+      "length": 0.333333,
+      "pitch": 67,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.333333,
+      "length": 0.333334,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.666667,
+      "length": 0.333333,
+      "pitch": 71,
+      "lyric": "la"
+     },
+     {
+      "beat": 19.0,
+      "length": 1.0,
+      "pitch": 72,
+      "lyric": "la"
+     },
+     {
+      "beat": 20.0,
+      "length": 1.0,
+      "pitch": 76,
+      "lyric": "la"
+     },
+     {
+      "beat": 21.0,
+      "length": 1.0,
+      "pitch": 74,
+      "lyric": "la"
+     },
+     {
+      "beat": 22.0,
+      "length": 3.0,
+      "pitch": 67,
+      "lyric": "la"
+     }
+    ]
+   }
+  },
+  {
+   "key": "alto",
+   "name": "Alto",
+   "range": {
+    "low": 55,
+    "high": 74
+   },
+   "guide": {
+    "type": "notes",
+    "notes": [
+     {
+      "beat": 0.0,
+      "length": 0.333333,
+      "pitch": 60,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 0.333333,
+      "length": 0.333334,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 0.666667,
+      "length": 0.333333,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 1.0,
+      "length": 1.0,
+      "pitch": 67,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.0,
+      "length": 0.666667,
+      "pitch": 65,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.666667,
+      "length": 0.333333,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.0,
+      "length": 0.5,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.5,
+      "length": 0.166667,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.666667,
+      "length": 0.333333,
+      "pitch": 65,
+      "lyric": "la"
+     },
+     {
+      "beat": 4.0,
+      "length": 2.0,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.0,
+      "length": 0.333333,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.333333,
+      "length": 0.333334,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.666667,
+      "length": 0.333333,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 7.0,
+      "length": 1.0,
+      "pitch": 65,
+      "lyric": "la"
+     },
+     {
+      "beat": 8.0,
+      "length": 1.0,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 9.0,
+      "length": 1.0,
+      "pitch": 67,
+      "lyric": "la"
+     },
+     {
+      "beat": 10.0,
+      "length": 2.0,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.0,
+      "length": 0.333333,
+      "pitch": 60,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 12.333333,
+      "length": 0.333334,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.666667,
+      "length": 0.333333,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 13.0,
+      "length": 1.0,
+      "pitch": 67,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.0,
+      "length": 0.666667,
+      "pitch": 65,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.666667,
+      "length": 0.333333,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.0,
+      "length": 0.5,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.5,
+      "length": 0.166667,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.666667,
+      "length": 0.333333,
+      "pitch": 65,
+      "lyric": "la"
+     },
+     {
+      "beat": 16.0,
+      "length": 2.0,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.0,
+      "length": 0.333333,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.333333,
+      "length": 0.333334,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.666667,
+      "length": 0.333333,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 19.0,
+      "length": 1.0,
+      "pitch": 65,
+      "lyric": "la"
+     },
+     {
+      "beat": 20.0,
+      "length": 1.0,
+      "pitch": 69,
+      "lyric": "la"
+     },
+     {
+      "beat": 21.0,
+      "length": 1.0,
+      "pitch": 67,
+      "lyric": "la"
+     },
+     {
+      "beat": 22.0,
+      "length": 3.0,
+      "pitch": 60,
+      "lyric": "la"
+     }
+    ]
+   }
+  },
+  {
+   "key": "tenor",
+   "name": "Tenor",
+   "range": {
+    "low": 48,
+    "high": 67
+   },
+   "guide": {
+    "type": "notes",
+    "notes": [
+     {
+      "beat": 0.0,
+      "length": 0.333333,
+      "pitch": 55,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 0.333333,
+      "length": 0.333334,
+      "pitch": 57,
+      "lyric": "la"
+     },
+     {
+      "beat": 0.666667,
+      "length": 0.333333,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 1.0,
+      "length": 1.0,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.0,
+      "length": 0.666667,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.666667,
+      "length": 0.333333,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.0,
+      "length": 0.5,
+      "pitch": 57,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.5,
+      "length": 0.166667,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.666667,
+      "length": 0.333333,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 4.0,
+      "length": 2.0,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.0,
+      "length": 0.333333,
+      "pitch": 55,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.333333,
+      "length": 0.333334,
+      "pitch": 57,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.666667,
+      "length": 0.333333,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 7.0,
+      "length": 1.0,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 8.0,
+      "length": 1.0,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 9.0,
+      "length": 1.0,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 10.0,
+      "length": 2.0,
+      "pitch": 57,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.0,
+      "length": 0.333333,
+      "pitch": 55,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 12.333333,
+      "length": 0.333334,
+      "pitch": 57,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.666667,
+      "length": 0.333333,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 13.0,
+      "length": 1.0,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.0,
+      "length": 0.666667,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.666667,
+      "length": 0.333333,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.0,
+      "length": 0.5,
+      "pitch": 57,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.5,
+      "length": 0.166667,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.666667,
+      "length": 0.333333,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 16.0,
+      "length": 2.0,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.0,
+      "length": 0.333333,
+      "pitch": 55,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.333333,
+      "length": 0.333334,
+      "pitch": 57,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.666667,
+      "length": 0.333333,
+      "pitch": 59,
+      "lyric": "la"
+     },
+     {
+      "beat": 19.0,
+      "length": 1.0,
+      "pitch": 60,
+      "lyric": "la"
+     },
+     {
+      "beat": 20.0,
+      "length": 1.0,
+      "pitch": 64,
+      "lyric": "la"
+     },
+     {
+      "beat": 21.0,
+      "length": 1.0,
+      "pitch": 62,
+      "lyric": "la"
+     },
+     {
+      "beat": 22.0,
+      "length": 3.0,
+      "pitch": 55,
+      "lyric": "la"
+     }
+    ]
+   }
+  },
+  {
+   "key": "bass",
+   "name": "Bass",
+   "range": {
+    "low": 40,
+    "high": 60
+   },
+   "guide": {
+    "type": "notes",
+    "notes": [
+     {
+      "beat": 0.0,
+      "length": 0.333333,
+      "pitch": 43,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 0.333333,
+      "length": 0.333334,
+      "pitch": 45,
+      "lyric": "la"
+     },
+     {
+      "beat": 0.666667,
+      "length": 0.333333,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 1.0,
+      "length": 1.0,
+      "pitch": 50,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.0,
+      "length": 0.666667,
+      "pitch": 48,
+      "lyric": "la"
+     },
+     {
+      "beat": 2.666667,
+      "length": 0.333333,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.0,
+      "length": 0.5,
+      "pitch": 45,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.5,
+      "length": 0.166667,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 3.666667,
+      "length": 0.333333,
+      "pitch": 48,
+      "lyric": "la"
+     },
+     {
+      "beat": 4.0,
+      "length": 2.0,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.0,
+      "length": 0.333333,
+      "pitch": 43,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.333333,
+      "length": 0.333334,
+      "pitch": 45,
+      "lyric": "la"
+     },
+     {
+      "beat": 6.666667,
+      "length": 0.333333,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 7.0,
+      "length": 1.0,
+      "pitch": 48,
+      "lyric": "la"
+     },
+     {
+      "beat": 8.0,
+      "length": 1.0,
+      "pitch": 52,
+      "lyric": "la"
+     },
+     {
+      "beat": 9.0,
+      "length": 1.0,
+      "pitch": 50,
+      "lyric": "la"
+     },
+     {
+      "beat": 10.0,
+      "length": 2.0,
+      "pitch": 45,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.0,
+      "length": 0.333333,
+      "pitch": 43,
+      "lyric": "la",
+      "br": true
+     },
+     {
+      "beat": 12.333333,
+      "length": 0.333334,
+      "pitch": 45,
+      "lyric": "la"
+     },
+     {
+      "beat": 12.666667,
+      "length": 0.333333,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 13.0,
+      "length": 1.0,
+      "pitch": 50,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.0,
+      "length": 0.666667,
+      "pitch": 48,
+      "lyric": "la"
+     },
+     {
+      "beat": 14.666667,
+      "length": 0.333333,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.0,
+      "length": 0.5,
+      "pitch": 45,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.5,
+      "length": 0.166667,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 15.666667,
+      "length": 0.333333,
+      "pitch": 48,
+      "lyric": "la"
+     },
+     {
+      "beat": 16.0,
+      "length": 2.0,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.0,
+      "length": 0.333333,
+      "pitch": 43,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.333333,
+      "length": 0.333334,
+      "pitch": 45,
+      "lyric": "la"
+     },
+     {
+      "beat": 18.666667,
+      "length": 0.333333,
+      "pitch": 47,
+      "lyric": "la"
+     },
+     {
+      "beat": 19.0,
+      "length": 1.0,
+      "pitch": 48,
+      "lyric": "la"
+     },
+     {
+      "beat": 20.0,
+      "length": 1.0,
+      "pitch": 52,
+      "lyric": "la"
+     },
+     {
+      "beat": 21.0,
+      "length": 1.0,
+      "pitch": 50,
+      "lyric": "la"
+     },
+     {
+      "beat": 22.0,
+      "length": 3.0,
+      "pitch": 43,
+      "lyric": "la"
+     }
+    ]
+   }
+  }
+ ]
+}

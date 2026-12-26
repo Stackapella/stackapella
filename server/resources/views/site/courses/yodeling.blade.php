@@ -17,7 +17,7 @@
 @php($yo = \App\Support\Pages\YodelingPage::class)
 <main class="pc cp cp-yodel cp-yo3" data-yo>
     <section class="cp-yo3-hero pp-top pp-on-night" aria-labelledby="page-h">
-        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.72;--sm:47%;--se:62%" />
+        <x-site.sky hour="golden" at="--fx:0%;--z:1.1;--sa:.76;--sm:55%;--se:72%" />
         <div class="s-wrap cp-yo3-hero-grid">
             <div class="cp-yo3-hero-copy">
                 <nav class="s-crumb" aria-label="{{ __('pages.site.crumb') }}"><a href="/courses">{{ __('pages.site.courses') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ $page['name'] }}</span></nav>

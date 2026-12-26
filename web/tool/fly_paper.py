@@ -4,10 +4,11 @@ underpainting; and which world each song opens on, written into js/fly-paper.js.
 painting covers either. Run it again when a world's look changes, or for new songs (`songs` alone), from /web with the page served:
 
     php -S 127.0.0.1:8528 tool/serve.php &    # stop it by its own id
-    PORT=8528 python3 -I tool/fly_paper.py [songs | four | world ...]
+    PORT=8528 python3 -I tool/fly_paper.py [songs | four | sharp | world ...]
 
 They go to icons/fly/under/, as WebPs. `four`: the small sharp pictures of the four songs offered first (js/flight-songs.js FOUR_SONGS), into
-icons/fly/songs/. Python standard library only.
+icons/fly/songs/. `sharp`: Twinkle's own first land by day, icons/fly/twinkle-day.webp, one file for a wide screen and an upright one, for when a
+phone takes the picture away in a flight (js/flight-stand-in.js). Python standard library only.
 """
 import base64
 import json
@@ -78,6 +79,24 @@ CUT = r"""(async ({ page, template, flight, opening, cut: [left, top, across], s
     brush.drawImage(from, left * k, top * k, across * k, (across * k * h) / w, 0, 0, w, h);
     return small.toDataURL('image/webp', 0.74);
 })(%s)"""
+# The same first picture of one land, sharp, as good as its weight allows: cut inside its torn paper and above the plane's shadow (`cut`: left, top, width and height, of the whole).
+DAY = {"song": "twinkle-twinkle-little-star", "world": "starlit", "width": 1728, "height": 1296, "cut": (0.074, 0.114, 0.846, 0.684), "across": 1440, "most": 100 * 1024}
+SHARP = r"""(async ({ world, template, width, height, cut: [left, top, wide, tall], across, land, most }) => {
+    const [{ watercolorScene }, { courseFrom }] = await Promise.all([import('/js/kite-watercolor.js'), import('/js/kite-game.js')]);
+    const canvas = Object.assign(document.createElement('canvas'), { style: `position:fixed;inset:0;width:${width}px;height:${height}px` });
+    document.body.replaceChildren(canvas);
+    const scene = watercolorScene(canvas, courseFrom(template, {}), { world, flight: land, sunrise: true, phone: false });
+    scene.rest(0, {});
+    scene.empty();
+    scene.render();
+    const whole = Object.assign(document.createElement('canvas'), { width: across, height: Math.round((across * tall * height) / (wide * width)) });
+    const brush = whole.getContext('2d');
+    brush.imageSmoothingQuality = 'high';
+    brush.drawImage(canvas, left * canvas.width, top * canvas.height, wide * canvas.width, tall * canvas.height, 0, 0, whole.width, whole.height);
+    let made;
+    for (let quality = 0.84; quality > 0.3; quality -= 0.04) if ((made = whole.toDataURL('image/webp', quality)).length * 0.75 <= most) break;
+    return made;
+})(%s)"""
 LAND_OF = "import('/js/flight-choice.js').then((m) => m.FIRST_LANDS[%s])"
 WORLD_OF = r"""(async (songs) => { const { worldFor } = await import('/js/flight-world/worlds.js'); return songs.map((song) => worldFor(song)); })(%s)"""
 
@@ -130,6 +149,16 @@ def main():
         try:
             chrome.goto(base, "document.querySelector('#app header')")
             return four(chrome)
+        finally:
+            chrome.close()
+    if wanted == ["sharp"]:
+        chrome = Chrome(None, DAY["width"], DAY["height"], False)
+        try:
+            chrome.goto(base, "document.querySelector('#app header')")
+            land = chrome.evaluate(LAND_OF % json.dumps(DAY["song"]))
+            name = WEB / "icons" / "fly" / "twinkle-day.webp"
+            name.write_bytes(base64.b64decode(chrome.evaluate(SHARP % json.dumps({**DAY, "land": land, "template": notes(DAY["song"])})).split(",")[1]))
+            return print(f"{name.name} {name.stat().st_size} bytes")
         finally:
             chrome.close()
     OUT.mkdir(parents=True, exist_ok=True)

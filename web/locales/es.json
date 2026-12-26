@@ -4393,9 +4393,10 @@
                 "four": "4 (lo más común)",
                 "three": "3 (un vals)",
                 "six": "6/8 (un balanceo)",
+                "nine": "9/8 (un vaivén suave)",
                 "twelve": "12/8 (un balanceo lento)"
             },
-            "straight": "Las notas caen en corcheas, tres por pulso en 6/8 y 12/8. Esta versión no tiene swing.",
+            "straight": "Las notas caen en corcheas, tres por pulso en 6/8, 9/8 y 12/8. Esta versión no tiene swing.",
             "pickupTitle": "¿La melodía empieza antes del primer tiempo?",
             "pickupHint": "No pasa nada. Cada línea tiene un compás de entrada, así que una anacrusa como la \"A\" de \"A-mazing grace\" tiene sitio. La app la encuentra por ti.",
             "mic": "Elegir el micrófono",
@@ -4408,6 +4409,7 @@
                 "four": "UNO dos tres cuatro",
                 "three": "UNO dos tres",
                 "six": "UNO dos tres CUATRO cinco seis",
+                "nine": "UNO dos tres CUATRO cinco seis SIETE ocho nueve",
                 "twelve": "UNO dos tres CUATRO cinco seis SIETE ocho nueve DIEZ once doce"
             },
             "pickupEyebrow": "Anacrusa",
@@ -7877,7 +7879,7 @@
         "link": "Ya sé cantar",
         "title": "Ya sé cantar",
         "lead": "Un minuto: encuentra tu nota, iguala tres notas y luego canta una melodía corta.",
-        "quiet": "Ayuda estar en un sitio tranquilo. No se puntúa ni se guarda nada.",
+        "quiet": "Ayuda estar en un sitio tranquilo. No se puntúa nada, y tu voz se queda en este dispositivo.",
         "begin": "Empezar",
         "note": "Canta una nota cómoda y mantenla.",
         "item": "{n} de {total}",
@@ -8012,6 +8014,7 @@
         "noDrawing": "Este navegador no puede dibujar el juego.",
         "painting": "Pintando el cielo",
         "lost": "La imagen ya vuelve. Sigue cantando: tu toma se sigue grabando.",
+        "notBack": "La imagen no ha podido volver. Sigue cantando: tu toma se sigue grabando.",
         "kept": "Ese vuelo se cortó. Lo que cantaste está guardado.",
         "recorded": {
             "account": "Lo que cantas se graba y se guarda en privado en tu cuenta.",
@@ -8117,7 +8120,6 @@
             "wait": "Ahora espera: {count}"
         },
         "height": {
-            "label": "De lado: las notas que vienen a su altura, y tu avión",
             "higher": "Más agudo",
             "lower": "Más grave"
         },

@@ -44,6 +44,36 @@ final class MeterRulesTest extends TestCase
         }
     }
 
+    public function test_nine_eight_is_three_beats_a_bar(): void
+    {
+        $this->assertSame(3, TemplateRules::beatsPerBar('9/8'));
+        $this->assertContains('9/8', TemplateRules::TIME_SIGNATURES);
+        $this->assertSame([], TemplateRules::meterProblems(['timeSignature' => '9/8', 'pickupBeats' => 1, 'meters' => [['beat' => 7, 'timeSignature' => '4/4']]]));
+        $this->assertNotSame([], TemplateRules::meterProblems(['timeSignature' => '9/8', 'pickupBeats' => 1, 'meters' => [['beat' => 5, 'timeSignature' => '4/4']]]));
+        $this->assertSame([], TemplateRules::meterProblems(['timeSignature' => '3/4', 'pickupBeats' => 0, 'meters' => [['beat' => 6, 'timeSignature' => '9/8'], ['beat' => 9, 'timeSignature' => '3/4']]]));
+    }
+
+    public function test_the_song_check_takes_the_apps_song_in_nine_eight(): void
+    {
+        $song = json_decode((string) file_get_contents(dirname(__DIR__, 4).'/web/tests/fixtures/nine-eight.json'), true);
+        $this->assertIsArray($song);
+        $this->assertSame([], (new TemplateRules)->problems($song));
+        $this->assertNotSame([], (new TemplateRules)->problems([...$song, 'pickupBeats' => 3]), 'a pickup is less than a bar of three');
+    }
+
+    public function test_the_contracts_time_signatures_are_the_song_checks(): void
+    {
+        $schemas = dirname(__DIR__, 4).'/contract/schemas';
+        $template = json_decode((string) file_get_contents("{$schemas}/template.json"), true);
+        $song = json_decode((string) file_get_contents("{$schemas}/catalogue.song.json"), true);
+        $this->assertIsArray($template);
+        $this->assertIsArray($song);
+
+        $this->assertSame(TemplateRules::TIME_SIGNATURES, data_get($template, 'properties.timeSignature.enum'));
+        $this->assertSame(TemplateRules::TIME_SIGNATURES, data_get($template, 'properties.meters.items.properties.timeSignature.enum'));
+        $this->assertSame(TemplateRules::TIME_SIGNATURES, data_get($song, 'properties.timeSignature.enum'));
+    }
+
     public function test_twelve_eight_is_four_beats_a_bar(): void
     {
         $this->assertSame(4, TemplateRules::beatsPerBar('12/8'));

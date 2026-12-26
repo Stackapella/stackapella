@@ -58,6 +58,80 @@ test('print: systems hold about sixteen beats, and the key signature sits where 
     assert(signaturePositions('Bb', 'treble').join() === '4,7' && signaturePositions('C', 'treble').length === 0, 'two flats; none');
 });
 
+/** A one-part song in `timeSignature`: its notes `[length, pitch]`, one after another, a pitch of null a rest. */
+function oneLine(timeSignature, lengths, more = {}) {
+    let beat = 0;
+    const notes = [];
+    for (const [length, pitch = 67] of lengths) {
+        if (pitch !== null) notes.push({ beat, length, pitch, lyric: 'la' });
+        beat += length;
+    }
+    return { key: 'C', timeSignature, pickupBeats: 0, tempo: 60, chords: [], ...more, parts: [{ key: 'soprano', name: 'Soprano', melody: true, range: { low: 60, high: 72 }, guide: { type: 'notes', notes } }] };
+}
+const T = 1 / 3;
+/** What's printed, in short: q 8 16, `.` dotted, `3` a triplet's, `r` a rest, `~` tied on; and each "3" as the items it's over. */
+function printed(song) {
+    const NAMES = { whole: 'w', half: 'h', quarter: 'q', eighth: '8', '16th': '16', '32nd': '32' };
+    const written = measuresOf(song.parts[0], song, barsOf(song)).flatMap((m) => m.items)
+        .map((i) => `${i.rest ? 'r' : ''}${NAMES[i.type]}${i.dot ? '.' : ''}${i.triplet ? '3' : ''}${i.tieOut ? '~' : ''}`).join(' ');
+    let before = 0;
+    const threes = printLayout(song).systems.flatMap((s) => {
+        const { triplets, items } = s.staves[0];
+        const over = triplets.map((tr) => `${before + tr.first}-${before + tr.last}`);
+        for (const tr of triplets) assert(Math.abs(tr.x - (items[tr.first].x + items[tr.last].x) / 2) < 1e-6, 'the 3 in the middle of its notes');
+        before += items.length;
+        return over;
+    });
+    return `${written} | ${threes.join(' ')}`;
+}
+
+test('print: a triplet is a beat whatever notes are in it, and its "3" is over those notes', () => {
+    const rows = [
+        // Blessed Assurance as it was first written, in 3/4: "fore-taste of glo-ry di-", then "all the day".
+        ['3/4', [[1], [2 * T], [T], [T], [T], [T]], 'q q3 83 83 83 83 | 1-2 3-5', 'a quarter and an eighth, then three eighths'],
+        ['3/4', [[1], [1], [T * 1.5], [T / 2], [T]], 'q q 8.3 163 83 | 2-4', 'a dotted eighth, a sixteenth and an eighth'],
+        ['2/4', [[T], [T * 1.5], [T / 2], [0.5], [0.5]], '83 8.3 163 8 8 | 0-2', 'the dotted one second (La paloma, Shoshanat Yaakov)'],
+        ['2/4', [[T, null], [T], [T], [1]], 'r83 83 83 q | 0-2', 'a rest in it'],
+        ['4/4', [[2 * T], [2 * T], [2 * T], [2]], 'q3 q3 q3 h | 0-2', 'three quarters over two beats (Steal Away)'],
+        ['4/4', [[4 * T], [4 * T], [4 * T]], 'h3 h3 h3 | 0-2', 'three halves over four'],
+        ['2/4', [[T / 2], [T / 2], [T / 2], [0.5], [1]], '163 163 163 8 q | 0-2', 'three sixteenths in half a beat (Haul on the Bowline)'],
+        ['3/4', [[2 * T], [1 + T], [1]], 'q3 83~ q q | 0-1', 'a note held on out of it is tied'],
+        ['3/4', [[2 * T], [2 + T]], 'q3 83~ h | 0-1', 'and over two beats more'],
+        ['4/4', [[0.75], [0.25], [1], [2]], '8. 16 q h | ', 'none in plain time'],
+        ['6/8', [[T], [T], [T], [2 * T], [T]], '8 8 8 q 8 | ', 'nor in 6/8, whose thirds are its eighths'],
+        ['6/8', [[T / 3], [T / 3], [T / 3], [2 * T], [1]], '163 163 163 q q. | 0-2', 'but three in an eighth there are'],
+    ];
+    for (const [timeSignature, lengths, want, what] of rows) {
+        const got = printed(oneLine(timeSignature, lengths));
+        assert(got === want, `${what}: ${got}, not ${want}`);
+    }
+    assert(printed(oneLine('2/4', [[T], [1], [1]], { pickupBeats: T })) === '83 q q | 0-0', `a pickup of a triplet's last eighth: ${printed(oneLine('2/4', [[T], [1], [1]], { pickupBeats: T }))}`);
+});
+
+test('print: in every song in the library a triplet has a "3" over all of its notes, and every note in it is a triplet\'s', async () => {
+    let count = 0;
+    const ids = await (await fetch('/tests/templates.json')).json();
+    for (const id of ids) {
+        const song = await (await fetch(`/tests/templates/${id}.json`)).json();
+        const parts = (song.parts ?? []).filter((p) => p.guide?.notes?.length);
+        if (!parts.length) continue;
+        const layout = printLayout(song);
+        parts.forEach((part, k) => {
+            for (const { staves } of layout.systems) {
+                const { items, triplets } = staves[k];
+                const inside = new Set(triplets.flatMap(({ first, last }) => items.slice(first, last + 1)));
+                count += triplets.length;
+                for (const it of items) assert(!!it.triplet === inside.has(it), `${id} ${part.key}, bar ${it.bar}: ${it.triplet ? 'a triplet with no 3' : 'a 3 over a plain note'}`);
+                for (const { first, last } of triplets) {
+                    const long = items.slice(first, last + 1).reduce((sum, it) => sum + it.d, 0);
+                    assert([12, 24, 48, 96].includes(long), `${id} ${part.key}, bar ${items[first].bar}: a triplet ${long} long`);
+                }
+            }
+        });
+    }
+    assert(count > 100, `${count} triplets in the library`);
+});
+
 test('print: a word\'s own hyphen ("a--" in a song: "a-laying") is written once, as a syllable\'s is', () => {
     const notes = ['six', 'geese', 'a--', 'lay-', 'ing'].map((lyric, i) => ({ beat: i, length: 1, pitch: 67, lyric }));
     const song = { key: 'G', timeSignature: '4/4', pickupBeats: 0, tempo: 100, chords: [], parts: [{ key: 'soprano', name: 'Soprano', melody: true, range: { low: 67, high: 67 }, guide: { type: 'notes', notes } }] };

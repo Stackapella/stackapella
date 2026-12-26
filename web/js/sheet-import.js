@@ -31,17 +31,17 @@ export function keyFromFifths(fifths, minor = false) {
 }
 
 /**
- * The metre as we can sing it: our four (4/4, 3/4, 6/8, 2/4), or one that's the same bars written
- * another way (2/2 and 4/2 as 4/4, 3/2 and 6/4 as 3/4 bars, 12/8 as 6/8). `per` is how many of our
+ * The metre as we can sing it: one of ours (4/4, 3/4, 6/8, 2/4, 9/8, 12/8), or one that's the same bars
+ * written another way (2/2 and 4/2 as 4/4, 3/2 and 6/4 as 3/4 bars). `per` is how many of our
  * bars one of the file's bars makes. Others can't be taken yet: null.
  */
 export function metreFor(beats, beatType) {
     const sig = `${beats}/${beatType}`;
-    if (['4/4', '3/4', '6/8', '2/4', '12/8'].includes(sig)) return { timeSignature: sig, per: 1 };
+    if (['4/4', '3/4', '6/8', '2/4', '9/8', '12/8'].includes(sig)) return { timeSignature: sig, per: 1 };
     return { '2/2': { timeSignature: '4/4', per: 1 }, '4/2': { timeSignature: '4/4', per: 2 }, '3/2': { timeSignature: '3/4', per: 2 }, '6/4': { timeSignature: '3/4', per: 2 } }[sig] ?? null;
 }
 
-/** Quarter notes to our beats: 6/8's and 12/8's beat is a dotted quarter, the others' a quarter. */
+/** Quarter notes to our beats: 6/8's, 9/8's and 12/8's beat is a dotted quarter, the others' a quarter. */
 const toBeats = (quarters, timeSignature) => (String(timeSignature).endsWith('/8') ? quarters / 1.5 : quarters);
 
 const text = (el, selector) => el?.querySelector(selector)?.textContent?.trim() ?? null;
@@ -542,7 +542,7 @@ export function toTemplate(score, { picks, wordsFrom = null, melody: tuneLine = 
     });
     // Whole bars before anyone sings (an instrument's intro, a MIDI file's lead-in) are dropped, and
     // a MIDI file's upbeat becomes the pickup.
-    const perBar = { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2, '12/8': 4 }[score.timeSignature];
+    const perBar = { '4/4': 4, '3/4': 3, '6/8': 2, '2/4': 2, '9/8': 3, '12/8': 4 }[score.timeSignature];
     const first = Math.min(...parts.flatMap((p) => p.guide.notes.map((n) => n.beat)));
     let pickupBeats = score.pickupBeats;
     let shift = 0;

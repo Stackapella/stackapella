@@ -4,6 +4,8 @@ items and 1 pattern sung by the singing test's stand-in voice (with the mock API
 already match notes. Starting you at unit 3.", and Start unit 3 opens 3-steps-up; the course map shows units 1 and 2
 skipped, open, with no stars, and Home's next lesson is unit 3's first. The link is gone after (once a device). Far
 answers: "Let's start at the start" and lesson 1, nothing placed. A part page's arrival is offered that part's song course.
+It's all on Home's first sheet, never a screen of its own: nothing under the sheet moves as it opens or goes on, Back closes it,
+and its address, /learn/already, opens Home with it, for someone whose course has begun too.
 """
 import json
 import sys
@@ -22,13 +24,28 @@ def fresh(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-lead]')")
 
 
+def under(f):
+    """How tall the lead is, its title and its sheet: what's under it starts there (a member's choir may still be coming in over it)."""
+    return f.js("Math.round(document.querySelector('[data-lead]').getBoundingClientRect().height)")
+
+
+def on_home(f, where, below):
+    """The check is Home's own sheet at `where`, and what's under it is where it was."""
+    assert f.js("!!document.querySelector('[data-pa-home][data-pa-first] [data-lead] [data-lead-sheet]')"), f"{where}: not on Home's sheet"
+    assert f.js("document.querySelectorAll('[data-lead]').length") == 1, f"{where}: two sheets lead"
+    now = under(f)
+    assert abs(now - below) <= 24, f"{where}: what's under the sheet moved, {below} px of it, now {now}"
+
+
 def check(f, cents, shots=False):
     f.wait("document.querySelector('[data-ias-link]')", what="I already sing, beside Start")
+    below = under(f)
     if shots:
         f.shot("link")
     f.run("document.querySelector('[data-ias-link]').click()")
     f.wait("document.querySelector('[data-ias-start]')", what="the check's start")
     if shots:
+        on_home(f, "the check's start", below)
         f.no_sideways("the check's start")
         f.shot("start")
     f.js(f"{AUDIO}.unlock()")
@@ -36,15 +53,37 @@ def check(f, cents, shots=False):
     f.run(STAND_IN + f" globalThis.stCents = {cents}; globalThis.stQuiet = false;")
     f.run("document.querySelector('[data-ias-begin]').click()")
     f.wait("['listening', 'hearing', 'holding'].includes(document.querySelector('[data-listening]')?.dataset.phase)", what="listening for their note")
+    on_home(f, "their note", below)
     f.js("(await import('/js/creator-audio.js')).hearNotes([{ beat: 0, length: 6, pitch: 57 }], { tempo: 60 })")
     f.wait("document.querySelector('[data-ias-items]')", timeout=30, what="the items")
+    on_home(f, "the items", below)
     if shots:
         f.shot("item")
     f.wait("document.querySelector('[data-ias-pass], [data-ias-fail]')", timeout=120, what="the check's end")
+    on_home(f, "the check's end", below)
     f.js(f"{AUDIO}.engine.setLoopback(false)")
 
 
+def closes(f):
+    """Back, in the sheet and the browser's own, is Home as it was; the address opens Home with the check, begun course or not."""
+    fresh(f)
+    for back in ("document.querySelector('[data-ias-back]').click()", "history.back()"):
+        f.wait("document.querySelector('[data-ias-link]')", what="I already sing, beside Start")
+        f.run("document.querySelector('[data-ias-link]').click()")
+        f.wait("location.pathname === '/learn/already' && document.querySelector('[data-ias-start]')", what="the check's start")
+        f.wait("document.title.startsWith(document.querySelector('[data-lead] h1').textContent.trim())", what="the tab named")
+        f.run(back)
+        f.wait("location.pathname === '/' && !document.querySelector('[data-ias]') && document.querySelector('[data-ias-link]')", what="Home as it was")
+    f.go("/learn/already?api=mock&scenario=&as=signedOut", "document.querySelector('[data-pa-home] [data-ias-start]')")
+    f.no_sideways("the check by its address")
+    f.run("""const { emptyProgress } = await import('/js/course.js'); const db = await import('/js/db.js'); await db.put('learning', { ...emptyProgress(), startedAt: Date.now() }, 'progress');""")
+    f.go("/learn/already?api=mock&scenario=&as=member", "document.querySelector('[data-pa-home][data-pa-first] [data-ias-start]')")
+    f.run("document.querySelector('[data-ias-back]').click()")
+    f.wait("location.pathname === '/' && document.querySelector('[data-lead]:not([data-ias])')", what="their own Home")
+
+
 def journey(f):
+    closes(f)
     fresh(f)
     check(f, 12, shots=True)
     f.wait("document.querySelector('[data-ias-pass]')", what="a pass")

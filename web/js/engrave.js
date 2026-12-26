@@ -323,7 +323,18 @@ export function engrave(template, { glyphs = GLYPHS, widths = WIDTHS, nameOf = (
                 if (it.breath && st.items[st.items.indexOf(it) + 1]?.kind !== 'rest') g.push(use('breathMarkComma', it.x + 13, st.y - 4));
                 if (it.lyric) g.push(`<text class="eg-word" data-part="${esc(st.key)}" data-note="${it.note}"${st.cue ? '' : when(st.key, it.note)} x="${r(it.lyric.x)}" y="${r(st.lyricY)}" font-size="${LYRIC}">${esc(it.lyric.text)}</text>`);
             }
-            for (const tr of st.triplets) g.push(use('tuplet3', tr.x - 4, st.y - Math.max(10, (st.high - 8) * HALF + 10)));
+            // A triplet's "3", over its notes and their stems. One beam over exactly its notes says which they are; any other
+            // has a bracket (a quarter and an eighth, a rest inside, a beam that runs on).
+            for (const tr of st.triplets) {
+                const its = st.items.slice(tr.first, tr.last + 1);
+                const slurred = marks[s][k].slurs.filter((slur) => slur.notes.some((it) => it.stem === 'down')).flatMap((slur) => slur.notes); // a slur over them
+                const tops = its.filter((it) => it.kind === 'note').map((it) => (it.stem === 'up' ? it.stemEnd : y(it.position) - HALF) - (slurred.includes(it) ? 8 : 0));
+                const at = Math.min(st.y - 10, st.y - (st.high - 8) * HALF - 10, ...tops.map((top) => top - 5));
+                g.push(use('tuplet3', tr.x - 4, at));
+                if (tr.first === tr.last || beams.some((beam) => beam.length === its.length && beam[0] === its[0] && beam.at(-1) === its.at(-1))) continue;
+                const [x1, x2, line] = [its[0].x - HEAD / 2 - 1, its.at(-1).x + HEAD / 2 + 1, at - 5];
+                g.push(`<path class="eg-bracket" d="M${r(x1)} ${r(line + 6)}V${r(line)}H${r(tr.x - 9)}M${r(tr.x + 9)} ${r(line)}H${r(x2)}V${r(line + 6)}" fill="none" stroke="currentColor" stroke-width="1"/>`);
+            }
 
             // A curve, thicker in its middle: ties and slurs.
             const curve = (x1, y1, x2, y2, up) => {

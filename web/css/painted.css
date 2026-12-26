@@ -294,18 +294,39 @@
 :root:root [data-lead-sheet] > .t-lead { margin-top: 18px; font-size: 17px; line-height: 1.45; color: var(--color-cream); }
 :root:root [data-lead-sheet] > button::after { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--go-arrow) center / contain no-repeat; mask: var(--go-arrow) center / contain no-repeat; }
 :root:root [data-lead-sheet] > button:dir(rtl)::after { scale: -1 1; }
-:root:root [data-ias-link] { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding-inline: 28px; border-radius: 28px; background: var(--pa-paper); box-shadow: inset 0 0 0 1.5px var(--color-cream); font-size: 17px; font-weight: 700; text-decoration: none; }
-:root:root [data-ias-link]:hover { background: color-mix(in srgb, var(--color-cream) 7%, var(--pa-paper)); }
-:root:root [data-lead-sheet] > .t-hint { text-align: center; font-size: 14.5px; color: var(--color-muted); }
+:root:root :is([data-ias-link], [data-ias-back]) { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding-inline: 28px; border-radius: 28px; background: var(--pa-paper); box-shadow: inset 0 0 0 1.5px var(--color-cream); font-size: 17px; font-weight: 700; text-decoration: none; }
+:root:root :is([data-ias-link], [data-ias-back]):hover { background: color-mix(in srgb, var(--color-cream) 7%, var(--pa-paper)); }
+:root:root [data-lead-sheet] > .t-hint { text-align: center; text-wrap: balance; font-size: 14.5px; color: var(--color-muted); }
 @media (min-width: 900px) {
     :root:root [data-lead]:has([data-lead-sheet]) h1 { margin-top: 10px; }
     :root:root [data-lead-sheet] { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; margin-top: 34px; padding: 26px 30px 28px; }
     :root:root [data-lead-sheet] > * { grid-column: 1 / -1; }
     :root:root [data-lead-sheet] > .t-lead { grid-column: 1; grid-row: 2 / 4; margin: 24px 18px 0 0; font-size: 19px; }
     :root:root #app [data-lead-sheet] > button { grid-column: 2; grid-row: 2; margin-top: 24px; }
-    :root:root [data-lead-sheet] > button:not(:has(+ p > [data-ias-link])) { grid-column: 2 / -1; justify-self: end; }
-    :root:root [data-lead-sheet] > p:has(> [data-ias-link]) { grid-column: 3; grid-row: 2; margin-top: 24px; }
+    :root:root [data-lead-sheet] > button:not(:has(+ p > :is([data-ias-link], [data-ias-back]))) { grid-column: 2 / -1; justify-self: end; }
+    :root:root [data-lead-sheet] > p:has(> :is([data-ias-link], [data-ias-back])) { grid-column: 3; grid-row: 2; margin-top: 24px; }
     :root:root [data-lead-sheet] > .t-hint { grid-column: 2 / -1; grid-row: 3; margin-top: 10px; text-align: end; }
+}
+
+/* "I already sing" on the same sheet (js/components/already-sing-card.js): its title sits where the headline ends, and its sheet is as tall as
+   the welcome's, so nothing under it moves from one step to the next. */
+:root:root [data-lead][data-ias] [data-ias-title] { display: flex; align-items: flex-end; min-height: 2.04em; }
+:root:root [data-lead][data-ias] div[data-ias-title] { font-size: clamp(1.75rem, 9.1vw, 4rem); }
+:root:root [data-ias][data-loading] > [data-lead-sheet] { min-height: 520px; }
+:root:root [data-lead-sheet][data-ias-sheet] { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; min-height: 520px; text-align: center; }
+:root:root [data-ias-note] { gap: 0; }
+:root:root [data-ias-step] { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 18px; width: 100%; }
+:root:root [data-ias-step] h2 { max-width: 24ch; font: 800 clamp(1.625rem, 6.4vw, 2.25rem)/1.12 var(--pa-title, inherit); color: var(--color-cream); text-wrap: balance; outline: none; }
+:root:root [data-ias-step] > .t-counter { font-size: 15px; color: var(--color-muted); }
+:root:root [data-ias-step] > .btn-primary { width: 100%; }
+:root:root [data-ias-disc] { display: grid; place-items: center; width: 128px; height: 128px; box-sizing: border-box; border: 7px solid var(--color-accent); border-radius: 50%; color: var(--color-cream); }
+:root:root [data-phase='sing'] > [data-ias-disc] { background: var(--color-accent); color: var(--color-accent-ink); }
+:root:root [data-ias-disc][data-done] { border: 3px solid var(--pa-gold-edge, var(--color-accent)); background: var(--pa-gold, var(--color-accent)); color: #3a2b28; }
+@media (min-width: 900px) {
+    :root:root [data-ias][data-loading] > [data-lead-sheet], :root:root [data-lead-sheet][data-ias-sheet] { min-height: 452px; }
+    :root:root [data-ias-step] > .btn-primary { width: auto; }
+    :root:root [data-ias-step] h2 { max-width: 32ch; }
+    :root:root [data-lead-sheet][data-ias-sheet] { gap: 0; padding-bottom: 20px; }
 }
 
 /* Fly the Song: the painted meadow on a sheet, its words beside it. */

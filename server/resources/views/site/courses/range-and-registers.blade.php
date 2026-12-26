@@ -114,7 +114,7 @@
                 </div>
                 <div>
                     <p class="cp-dk-btns"><button type="button" class="cp-dk-play cp-rg-two" data-rg-play="both" data-play="{{ $demo['both'] }}" data-stop="{{ $demo['stop'] }}" aria-pressed="false"><span class="cp-dk-play-icon" aria-hidden="true"></span><span data-label>{{ $demo['both'] }}</span></button></p>
-                    <label class="cp-dk-slider cp-rg-slider"><span>{{ $demo['slider'] }} <output data-rg-band-out>{{ $rr::band($demo['band'], $letters) }}</output></span><input type="range" min="1" max="10" step="1" value="{{ $rr::BAND }}" data-rg-band></label>
+                    <label class="cp-dk-slider cp-rg-slider"><span>{{ $demo['slider'] }} <output data-rg-band-out>{{ $rr::band($demo['band'], $letters) }}</output></span><input type="range" aria-label="{{ $demo['slider'] }}" min="1" max="10" step="1" value="{{ $rr::BAND }}" data-rg-band></label>
                     <p class="cp-dk-say" role="status" data-rg-say>{{ $demo['ready'] }}</p>
                     <p class="cp-rg-key">
                         @foreach ((array) $demo['key'] as $key)

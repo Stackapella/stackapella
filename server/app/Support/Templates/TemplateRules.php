@@ -14,8 +14,8 @@ final class TemplateRules
     /** How a song or a part uses vibrato (docs/vibrato-plan.md); free when unsaid. */
     public const STYLES = ['straight', 'free', 'vibrato'];
 
-    /** 12/8 (2026-12-10): 4 dotted-quarter beats a bar, as 6/8 is 2. */
-    public const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '12/8'];
+    /** 9/8 (2026-12-26) and 12/8 (2026-12-10): 3 and 4 dotted-quarter beats a bar, as 6/8 is 2. */
+    public const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '9/8', '12/8'];
 
     private const EPSILON = 1e-9;
 
@@ -250,7 +250,7 @@ final class TemplateRules
 
     public static function beatsPerBar(string $timeSignature): int
     {
-        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2, '12/8' => 4][$timeSignature] ?? 4;
+        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2, '9/8' => 3, '12/8' => 4][$timeSignature] ?? 4;
     }
 
     /**

@@ -60,6 +60,11 @@ def journey(f):
     f.no_sideways("12/8's dots")
     f.run("document.querySelector('input[name=signature]').closest('section').scrollIntoView({ block: 'center' })")
     f.shot("tempo-12-8")
+    # 9/8: nine dots, three of them beats.
+    f.click(t(f, "create.tempo.sig.nine"))
+    f.wait("document.querySelectorAll('[data-create-beats] [data-beat]:not([data-beat=eighth])').length === 3 && document.querySelectorAll('[data-create-beats] [data-beat]').length === 9", what="9/8's three beats")
+    f.no_sideways("9/8's dots")
+    f.shot("tempo-9-8")
     f.click(t(f, "create.tempo.sig.three"))
     f.shot("tempo")
     f.click(t(f, "create.frame.next", {"step": ""}).strip(), "button")

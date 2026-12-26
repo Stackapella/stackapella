@@ -317,7 +317,7 @@
     };
     const vue = preload('https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js', { integrity: 'sha384-Yy+wUwjypE8OL2+tZ7lLLMsIVMFBXibFJCdzCWWWXnuVVdiuS3gViCyubnRyWnSP', crossOrigin: 'anonymous' });
     // Where the visit opens (js/i18n.js firstWordsFor): a lesson, Home, Fly the Song, or another screen, which starts with all the words.
-    const opens = location.pathname === '/' ? 'home' : /^\/(learn\/[\w-]+|cooldown)\/?$/.test(location.pathname) ? 'lesson' : /^\/fly-the-song\/?$/.test(location.pathname) ? 'fly' : null;
+    const opens = /^\/(learn\/already\/?)?$/.test(location.pathname) ? 'home' : /^\/(learn\/[\w-]+|cooldown)\/?$/.test(location.pathname) ? 'lesson' : /^\/fly-the-song\/?$/.test(location.pathname) ? 'fly' : null;
     // That screen's own words (js/i18n.js fetches them on a first visit): asked for now, not after the modules.
     const WORDS = { lesson: 'lesson1', home: 'home1', fly: 'fly1' };
     // A link to a song (?song=, a song page's Learn) opens Home with its sheet: the sheet's words and code too (below).

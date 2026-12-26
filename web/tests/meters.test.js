@@ -4,19 +4,21 @@
 // `meters` takes exactly the old path.
 import { Engine } from '/engine/engine.js';
 import { toMidi } from '/js/midi.js';
-import { barsOf, DIVISIONS, quartersAt, toMusicXML } from '/js/musicxml.js';
+import { gridFor } from '/js/creator.js';
+import { countInBeats, countNow, courseFrom } from '/js/kite-game.js';
+import { barsOf, DIVISIONS, measuresOf, quartersAt, toMusicXML, valuesFor } from '/js/musicxml.js';
 import { withClicks } from '/js/practice.js';
-import { printLayout } from '/js/print-score.js';
+import { barsPerSystem, printLayout } from '/js/print-score.js';
 import { staffLayout } from '/js/sing.js';
 import { validateTemplate } from '/js/templates.js';
-import { barAt, barLines, bars, beatsPerBar, meterAt } from '/js/theory.js';
+import { barAt, barLines, bars, beatsPerBar, compound, meterAt } from '/js/theory.js';
 import { assert, test } from './harness.js';
 
 const fixture = () => fetch('/tests/fixtures/wassail-meters.json').then((r) => r.json());
 const oldDownbeat = (beat, perBar, pickup) => (((beat - pickup) % perBar) + perBar) % perBar === 0;
 
 test('meters: a song in one metre has its bar lines where they always were, count-in included', () => {
-    for (const timeSignature of ['4/4', '3/4', '6/8', '2/4']) {
+    for (const timeSignature of ['4/4', '3/4', '6/8', '2/4', '9/8', '12/8']) {
         const perBar = beatsPerBar(timeSignature);
         for (const pickupBeats of [0, 1, perBar - 1].filter((p) => p >= 0 && p < perBar)) {
             for (let beat = -2 * perBar; beat < 6 * perBar; beat++) {
@@ -172,4 +174,57 @@ test('meters: 12/8 is four dotted-quarter beats a bar, in the bar lines, the che
     assert(xml.includes('<beats>12</beats><beat-type>8</beat-type>') && (xml.match(/<measure /g) ?? []).length === 4, 'MusicXML: 12/8, four measures');
     assert(xml.includes('<beat-unit-dot/>'), 'the tempo in dotted quarters');
     assert(toMidi(song) instanceof Uint8Array || toMidi(song)?.length > 0, 'MIDI writes');
+});
+
+test('meters: 9/8 is three dotted-quarter beats a bar, in the bar lines, the check, the clicks, the staff, the print, MusicXML and MIDI', async () => {
+    const song = await (await fetch('/tests/fixtures/nine-eight.json')).json();
+    assert(beatsPerBar('9/8') === 3 && compound('9/8') && gridFor('9/8') === 1 / 3, 'three beats, each three eighths');
+    assert(barLines(song, 25).map((b) => `${b.number}@${b.beat}`).join(' ') === '1@1 2@4 3@7 4@10 5@13 6@16 7@19 8@22', 'its bar lines, after the pickup');
+    validateTemplate(structuredClone(song));
+    let refused = null;
+    try {
+        validateTemplate({ ...structuredClone(song), pickupBeats: 3 });
+    } catch (e) {
+        refused = e;
+    }
+    assert(refused, 'a pickup of a whole bar is refused');
+    // The count-in: a bar, "1 2 3", its first beat accented, in the app and in the practice track; and the app's clicks after it.
+    assert(countInBeats('9/8') === 3, 'counts 1 2 3');
+    const course = courseFrom(song);
+    assert([-3, -2, -1, 0].map((beat) => countNow(course, beat)).join() === '1,2,3,', `Fly the Song counts ${[-3, -2, -1, 0].map((beat) => countNow(course, beat))}`);
+    const grid = { beatsPerBar: beatsPerBar(song.timeSignature), pickupBeats: song.pickupBeats, meters: null };
+    assert([1, 2, 3, 4, 5, 6, 7].map((b) => (Engine.prototype.isBarLine(b, grid) ? 'A' : 'n')).join('') === 'AnnAnnA', 'the clicks');
+    const out = withClicks({ channels: [new Float32Array(25 * 100)], sampleRate: 1000 }, { beatSeconds: 0.1, beatsPerBar: 3, pickupBeats: 1, accent: new Float32Array([1]), normal: new Float32Array([0.25]) });
+    assert(out.channels[0].length === 28 * 100, `three beats before the song: ${out.channels[0].length}`);
+    // The staff's bar lines, and the notes' real values: no "3" anywhere, a dotted eighth where there's one, a whole bar's note tied.
+    const notes = song.parts[0].guide.notes;
+    const laid = staffLayout(notes.slice(0, 13), { key: song.key, beatsPerBar: 3, pickupBeats: 1 });
+    assert(laid.bars.join() === '1,4,7', `the staff's bar lines: ${laid.bars}`);
+    const bars = barsOf(song);
+    assert(bars.length === 9 && bars[0].length === 36 && bars.slice(1).every((b) => b.length === 108), JSON.stringify(bars));
+    const NAMES = { whole: 'w', half: 'h', quarter: 'q', eighth: '8', '16th': '16' };
+    const said = measuresOf(song.parts[0], song, bars).map((m) => m.items.map((i) => `${NAMES[i.type]}${i.dot ? '.' : ''}${i.triplet ? '3' : ''}${i.tieOut ? '~' : ''}`).join(' '));
+    assert(said[0] === '8 8 8' && said[1] === 'q. q 8 8. 16 8' && said[2] === 'h. 8 8 8' && said[3] === 'q. q. q.' && said[8] === 'h.~ q.', said.join(' | '));
+    assert(barsPerSystem('9/8') === 3, `${barsPerSystem('9/8')} bars a system`);
+    const layout = printLayout(song);
+    assert(layout.time.beats === 9 && layout.time.beatType === 8 && layout.systems.every((s) => s.staves.every((st) => !st.triplets.length)), 'printed in 9/8, with no "3"');
+    assert(layout.systems.reduce((n, s) => n + s.bars.length, 0) === 9, 'every bar printed');
+    const doc = new DOMParser().parseFromString(toMusicXML(song), 'application/xml');
+    const part = doc.querySelector('part');
+    assert(part.querySelector('time beats').textContent === '9' && part.querySelector('time beat-type').textContent === '8' && part.querySelector('beat-unit-dot') && !doc.querySelector('time-modification'), 'MusicXML: 9/8, a dotted-quarter beat, no triplets');
+    assert(part.querySelector('sound').getAttribute('tempo') === '90', '60 dotted quarters a minute are 90 quarters');
+    for (const [i, m] of [...part.querySelectorAll('measure')].entries()) {
+        const sum = [...m.querySelectorAll('note > duration')].reduce((s, d) => s + Number(d.textContent), 0);
+        assert(sum === bars[i].length, `measure ${i}: ${sum}`);
+    }
+    const bytes = toMidi(song);
+    const at = bytes.findIndex((b, i) => b === 0xff && bytes[i + 1] === 0x58);
+    assert(bytes[at + 3] === 9 && 2 ** bytes[at + 4] === 8 && bytes[at + 5] === 36, 'MIDI: 9/8, a click a dotted quarter');
+});
+
+test('meters: a bar held in 12/8 is a dotted whole, and three beats of it a dotted half and a dotted quarter', () => {
+    const said = (d) => valuesFor(d, true).map((v) => `${v.type}${v.dot ? '.' : ''}`).join(' ');
+    assert(said(144) === 'whole.' && said(108) === 'half. quarter.' && said(96) === 'half. quarter' && said(72) === 'half.' && said(36) === 'quarter.', [144, 108, 96, 72, 36].map(said).join(', '));
+    assert(valuesFor(96).map((v) => v.type).join() === 'whole', 'and in 4/4 a whole note is a whole note');
+    for (let d = 3; d <= 288; d++) assert(valuesFor(d, true).reduce((s, v) => s + v.d, 0) === d, `values for ${d}`);
 });

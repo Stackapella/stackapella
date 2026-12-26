@@ -95,7 +95,6 @@ def quiet_moment(f, caught, what):
 def clear_view(f):
     """Nothing is laid over the picture (Hillel, 2026-12-22 and 23): no strip while it's drawn, and no word for a voice off its note,
     which a screen reader hears; in the picture the plane says it itself (flight-middle.js)."""
-    assert not f.js("document.querySelector('[data-flight-height]')"), "a strip over the picture"
     seen = f.js("(() => { const { width, height } = document.querySelector('[data-kite-hint]').getBoundingClientRect(); return [width, height]; })()")
     assert max(seen) <= 1, f"a word over the picture: {seen}"
 

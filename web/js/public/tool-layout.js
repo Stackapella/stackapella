@@ -66,7 +66,7 @@ const SHELL = `
   </dialog>
 </div>`;
 
-const TONES = { good: 'bg-good/15 text-good', warn: 'bg-warn/15 text-warn', muted: 'bg-raised text-muted' };
+const TONES = { good: 'bg-good/10 text-good', warn: 'bg-warn/15 text-warn', muted: 'bg-raised text-muted' };
 
 /**
  * Lays a tool out in `root`. `keySlot` is the page's [data-tool-key] (the brand row's right side), or

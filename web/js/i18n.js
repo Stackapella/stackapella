@@ -44,7 +44,7 @@ const FIRST_WORDS = { lesson: '/locales/lesson1/en.json', home: '/locales/home1/
 const firstWordsIn = (bundle, lang, source = false) => FIRST_WORDS[bundle].replace('/en.json', `/${lang}${source ? '.source' : ''}.json`);
 /** The first words a first visit opening `path` starts with ('lesson', 'home', 'fly'), or null: all of en.json at once. */
 export function firstWordsFor(path) {
-    if (path === '/') return 'home';
+    if (/^\/(learn\/already\/?)?$/.test(path)) return 'home'; // "I already sing" is on Home
     if (/^\/fly-the-song\/?$/.test(path)) return 'fly';
     if (/^\/(learn\/[\w-]+|cooldown)\/?$/.test(path)) return 'lesson';
     return null;

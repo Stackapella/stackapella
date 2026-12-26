@@ -204,8 +204,10 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
         const laidStaves = staffBars.map((st) => {
             const items = [];
             const chords = [];
+            const triplets = []; // each one's first and last item, and where its "3" goes: the middle of them
             for (const bar of sysBars) {
                 const m = st.measures[bar.index];
+                const from = items.length;
                 const wholeRest = m.items.length === 1 && m.items[0].rest && !bars[bar.index].pickup;
                 for (const it of m.items) {
                     if (it.rest) {
@@ -219,23 +221,12 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
                         });
                     }
                 }
+                m.triplets.forEach((_, group) => {
+                    const [first, last] = [m.items.findIndex((it) => it.group === group), m.items.findLastIndex((it) => it.group === group)].map((i) => from + i);
+                    if (first >= from) triplets.push({ x: (items[first].x + items[last].x) / 2, first, last });
+                });
                 for (const c of m.chords) chords.push({ x: xOf(bar, c.at), name: chordName(c.chord, 0, key) });
             }
-            // Triplets: each run of three-in-the-time-of-two marked "3" over its middle.
-            const triplets = [];
-            let run = [];
-            const flush = () => {
-                for (let i = 0; i + 2 < run.length; i += 3) triplets.push({ x: run[i + 1].x });
-                run = [];
-            };
-            for (const it of items) {
-                if (it.triplet && (!run.length || (run.at(-1).bar === it.bar && run.at(-1).d === it.d))) run.push(it);
-                else {
-                    flush();
-                    if (it.triplet) run.push(it);
-                }
-            }
-            flush();
             const positions = items.filter((i) => i.kind === 'note').map((i) => i.position);
             return { key: st.part.key, cue: st.cue, clef: st.clef, items, chords, triplets, high: Math.max(8, ...positions), low: Math.min(0, ...positions), words: items.some((i) => i.word) };
         });

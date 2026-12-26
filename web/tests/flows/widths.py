@@ -74,6 +74,8 @@ STUDIO_TITLE = """(() => { const input = document.querySelector('#song-name'); i
     const w = (el) => Math.round(el.getBoundingClientRect().width); const info = input.nextElementSibling;
     return w(input) < 180 || w(info) < 180 ? `the title ${w(input)} px, its line ${w(info)} px` : null; })()"""
 BOOT_FAILED = "document.querySelector('[data-boot-failed]')"
+# A screen's place is there before its bar: measured then, on a busy Mac, the studio had "no bar" and had it a second later (2026-12-26).
+BAR_DRAWN = "[...document.querySelectorAll('#app header')].some((bar) => [...bar.querySelectorAll('a, button')].some((e) => e.getClientRects().length))"
 OFTEN = 3
 WORKSPACES = ("/p/", "/learn/")  # the studio, Sing and a lesson: their bars the window's width, Back never further in than the site's logo
 
@@ -101,6 +103,7 @@ def journey(f):
         for width in WIDTHS:
             f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 1, "mobile": width < 768})
             open_page(f, path, reloaded)
+            f.wait(BAR_DRAWN, timeout=20, what=f"a bar with a control in it at {path}, {width}px")
             f.run(LONG)
             time.sleep(0.6)
             found = json.loads(f.js(OVER))

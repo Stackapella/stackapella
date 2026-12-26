@@ -408,3 +408,12 @@ test('arranger: the duet and trio keep the third far more often, and the four pa
     }
     assert(leaps <= leapsBefore, `inner leaps over a fifth ${leaps} (was ${leapsBefore})`);
 });
+
+test('hum: told it\'s in 9/8, three dotted beats a bar and thirds of a beat, the pickup kept', async () => {
+    const song = await (await fetch('/tests/fixtures/nine-eight.json')).json();
+    const want = song.parts[0].guide.notes;
+    const events = want.map((n) => ({ start: 1 + n.beat, end: 1 + n.beat + n.length - 0.06, pitch: n.pitch, sure: true }));
+    const got = humToMelody(events, { beats: Array.from({ length: 28 }, (_, i) => i), timeSignature: '9/8' });
+    assert(got.timeSignature === '9/8' && got.pickupBeats === 1, `${got.timeSignature}, a pickup of ${got.pickupBeats}`);
+    assert(got.notes.length === want.length && got.notes.every((n, i) => Math.abs(n.beat - want[i].beat) < 0.01), got.notes.map((n) => n.beat).join());
+});

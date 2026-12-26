@@ -1,164 +1,16 @@
 // The way to the note, for whoever can't see it (docs/kite-game-plan.md, "Reading the height"): held off the note, "Higher" or "Lower" is said to a
 // screen reader. The picture itself shows the notes to come (flight-notes.js) and says sharp or flat by where the plane is in its ring (flight-middle.js): no word stands over it (Hillel,
-// 2026-12-23: it "feels very out of place"). Only while there's no picture (the phone took it away in mid-song, or
-// can't draw it) does a slim paper strip show the flight from the side, so a singer can go on: Hillel, 2026-12-22, "i dont like the
-// overlay, makes it hard to follow everything".
-//
-// The strip: The notes ahead are
-// bars at their heights, as in Sing's Notes view, as tall as their rings reach and as long as they're held, coming to the
-// plane at its own height. The next one is outlined with the way to it; caught, it fills and gets its tick; gone by, it fades
-// at once.
+// 2026-12-23: it "feels very out of place"), and nothing is drawn here, also for the seconds the phone has the picture away: the words and their lines go on at their notes' heights.
 //
 // The view calls `draw({ course, state, scene, position })` on each of its frames, `position` the audio clock's beat: nothing
-// here keeps time, so a still frame is a true one and reduced motion shows the same thing. What's next, caught and gone is
-// kite-game.js's (marksAt); when the word comes and goes is flight-sign.js's.
+// here keeps time. When the word comes and goes is flight-sign.js's.
 
 import { tk } from '../i18n.js';
-import { staffIn } from '../flight-frame.js';
-import { PAPER } from '../flight-paper.js';
-import { LINES } from '../flight-staff.js';
-import { outside } from '../flight-reach.js';
 import { flightSign } from '../flight-sign.js';
-import { everyNote, marksAt } from '../kite-game.js';
 
-const NOW_AT = 0.2; // the plane's nose, across the strip
-const PER_SECOND = 62; // px a second of song, so a quick note is still a bar
-const CAUGHT = '#2c7a60'; // the world's own green for a ring flown through
-const GROUND = PAPER; // the card's paper: its own ground and edge, over snow, a red sky or the night alike
 const WAY_WORDS = { higher: tk('kite.height.higher'), lower: tk('kite.height.lower') };
-const EDGE = 9; // room over the highest bar and under the lowest
-
-/** The side view on `g`, `w` by `h` CSS px. Exported for the picture checks. */
-export function drawHeight(g, w, h, { course, state, position }, { ink, accent }) {
-    const { stepOf } = staffIn(course);
-    const low = stepOf(course.low + 1.5); // half the sky kept round the notes is enough here
-    const high = stepOf(course.high - 1.5);
-    const row = (h - 2 * EDGE) / (high - low);
-    const line = (step) => EDGE + (high - Math.max(low, Math.min(high, step))) * row;
-    const y = (midi) => line(stepOf(midi));
-    const now = Math.round(w * NOW_AT);
-    const beatPx = Math.max(PER_SECOND, w / 7.5) * course.secondsPerBeat;
-    const x = (beat) => now + (beat - position) * beatPx;
-    /** A note's bar, as far up and down as its ring reaches. */
-    const barOf = ({ note, reach }) => {
-        const [top, foot] = [y(note.midi + reach.up), y(note.midi - reach.down)];
-        const more = Math.max(0, 9 - (foot - top)) / 2;
-        return { top: top - more, foot: foot + more };
-    };
-    const marks = marksAt(state, course, position).flatMap((mark) => everyNote([mark.note]).map((note) => ({ ...mark, note }))).filter(({ note }) => x(note.beat) < w && x(note.beat + note.length) > 0);
-    const next = marks.findLast((m) => m.kind === 'next' && m.note.beat <= position) ?? marks.find((m) => m.kind === 'next');
-
-    g.clearRect(0, 0, w, h);
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-    // The staff's lines the song comes near, as in the picture.
-    g.strokeStyle = ink;
-    g.lineWidth = 1;
-    g.globalAlpha = 0.22;
-    for (const step of LINES) {
-        if (step < low || step > high) continue;
-        g.beginPath();
-        g.moveTo(0, line(step));
-        g.lineTo(w, line(step));
-        g.stroke();
-    }
-    g.globalAlpha = 1;
-    const bar = ({ note, kind, fork, alpha, reach }) => {
-        const { top, foot } = barOf({ note, reach });
-        const left = x(note.beat) + 1;
-        const width = Math.max(7, x(note.beat + note.length) - left - 2);
-        g.globalAlpha = alpha;
-        g.beginPath();
-        g.roundRect(left, top, width, foot - top, Math.min(6, (foot - top) / 2, width / 2));
-        if (kind === 'caught') {
-            g.fillStyle = CAUGHT;
-            g.fill();
-        } else if (kind === 'next') {
-            const level = !outside(reach, state.y - note.midi);
-            g.fillStyle = level ? '#ffd98a' : '#fffdf7'; // in line with it: it fills with light, as the ring does
-            g.fill();
-            g.strokeStyle = accent;
-            g.lineWidth = 2.5;
-            g.stroke();
-        } else if (fork) {
-            g.strokeStyle = CAUGHT;
-            g.lineWidth = 1.5;
-            g.stroke();
-        } else {
-            g.fillStyle = ink;
-            g.globalAlpha = alpha * 0.55; // quieter than the next, and still 3:1 on the paper
-            g.fill();
-        }
-        g.globalAlpha = 1;
-    };
-    // What's gone past the plane is let go: only what's still to sing is at full strength.
-    for (const [from, width, alpha] of [[now, w - now, 1], [0, now, 0.35]]) {
-        g.save();
-        g.beginPath();
-        g.rect(from, 0, width, h);
-        g.clip();
-        for (const mark of marks) if (mark !== next) bar({ ...mark, alpha: mark.alpha * alpha });
-        if (next) bar({ ...next, alpha });
-        g.restore();
-    }
-    // A caught note's tick, just ahead of the plane while it's held.
-    for (const { note, kind, alpha } of marks) {
-        const from = Math.max(now, x(note.beat)) + 10;
-        if (kind !== 'caught' || alpha < 1 || x(note.beat + note.length) - from < 12) continue;
-        g.strokeStyle = PAPER;
-        g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(from, y(note.midi));
-        g.lineTo(from + 3, y(note.midi) + 3);
-        g.lineTo(from + 8.5, y(note.midi) - 3.5);
-        g.stroke();
-    }
-    // The way to the next note: level from the plane until it's due, then up or down to its bar.
-    const planeY = y(state.y);
-    if (next) {
-        const at = Math.min(w - 14, Math.max(now + 5, x(next.note.beat) + 5));
-        const off = next.note.midi - state.y;
-        g.strokeStyle = accent;
-        g.lineWidth = 2;
-        g.setLineDash([1, 5]);
-        g.beginPath();
-        g.moveTo(now + 4, planeY);
-        g.lineTo(at, planeY);
-        const up = Math.sign(off);
-        const tip = up > 0 ? barOf(next).foot + 4 : barOf(next).top - 4;
-        if (outside(next.reach, -off) && (planeY - tip) * up > 6) {
-            g.lineTo(at, tip);
-            g.stroke();
-            g.setLineDash([]);
-            g.lineWidth = 2.5;
-            g.beginPath();
-            g.moveTo(at - 5, tip + up * 5);
-            g.lineTo(at, tip);
-            g.lineTo(at + 5, tip + up * 5);
-        }
-        g.stroke();
-        g.setLineDash([]);
-    }
-    // The plane from the side, its nose where the song is now.
-    g.fillStyle = '#ffffff';
-    g.strokeStyle = ink;
-    g.lineWidth = 1.75;
-    g.beginPath();
-    g.moveTo(now + 3, planeY);
-    g.lineTo(now - 21, planeY - 7);
-    g.lineTo(now - 15, planeY);
-    g.lineTo(now - 18, planeY + 7);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    g.beginPath();
-    g.moveTo(now + 3, planeY);
-    g.lineTo(now - 15, planeY);
-    g.stroke();
-}
 
 export const FlightHeight = {
-    props: { dress: { type: Object, required: true }, strip: { type: Boolean, default: false }, told: { type: Boolean, default: true } }, // `strip`: there's no picture to follow; `told` off: a flight watched again, where a word would help nobody
     setup: () => ({ WAY_WORDS }),
     data: () => ({ way: null }),
     created() {
@@ -167,27 +19,11 @@ export const FlightHeight = {
     methods: {
         /** One frame. `position` is the beat heard now; `scene` is null while there's no picture. */
         draw({ course, state, scene, position }) {
-            if (this.$refs.strip) this.profile(this.$refs.strip, { course, state, position });
-            if (this.told) this.way = this.sign.at(state, course, position, scene?.hold ?? null)?.way ?? null;
-        },
-        /** The flight from the side, on the strip's canvas. */
-        profile(canvas, flown) {
-            const w = canvas.clientWidth;
-            const h = canvas.clientHeight;
-            if (!w || !h) return;
-            const ratio = Math.min(3, window.devicePixelRatio || 1);
-            if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
-                canvas.width = Math.round(w * ratio);
-                canvas.height = Math.round(h * ratio);
-            }
-            const g = canvas.getContext('2d');
-            g.setTransform(ratio, 0, 0, ratio, 0, 0);
-            drawHeight(g, w, h, flown, { ink: this.dress.words, accent: this.dress.now });
+            this.way = this.sign.at(state, course, position, scene?.hold ?? null)?.way ?? null;
         },
     },
     template: `
         <div class="pointer-events-none absolute inset-0" :data-flight-way="way">
-            <canvas v-if="strip" ref="strip" class="absolute" role="img" :aria-label="t('kite.height.label')" style="top: max(12px, env(safe-area-inset-top)); left: max(calc(56px + max(16px, env(safe-area-inset-left))), calc(50% - 310px)); width: min(620px, calc(100vw - 68px - max(16px, env(safe-area-inset-left)) - env(safe-area-inset-right)), 84vh); height: clamp(84px, 15vh, 128px); background: ${GROUND}; border-radius: 16px; border: 1px solid rgba(59, 44, 42, 0.4); box-shadow: 0 2px 14px rgba(40, 28, 45, 0.28);" data-flight-height></canvas>
             <p class="sr-only" aria-live="polite" data-kite-hint>{{ way ? t(WAY_WORDS[way]) : '' }}</p>
         </div>`,
 };

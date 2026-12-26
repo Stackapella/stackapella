@@ -1732,6 +1732,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         /** Whether the phone has taken it away: known here before the page is told, and nothing that's on the canvas is worth keeping then. */
         lost,
         painted: () => paper,
+        /** How much of the flight's hour is night, 0 to 1. */
+        night: () => U.uNight.value,
         /** What this flight's land takes you through, and when (flight-world/passes.js). */
         passes: world.passes,
         /** And what happens on it (flight-world/wonders/moments.js). */

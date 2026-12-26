@@ -209,7 +209,7 @@
                         <path d="{{ $bend['path'] }}" class="cp-gr-bendline" data-gr-bendline />
                     </svg>
                     <p class="cp-gr-meter" aria-hidden="true"><b data-gr-cents>{{ __('site.courses.pages.gospel-runs.love.blue.cents', ['n' => $bend['cents']]) }}</b><span data-gr-hz>{{ __('site.courses.pages.gospel-runs.love.blue.hz', ['n' => $bend['hz']]) }}</span></p>
-                    <label class="cp-gr-slider"><span>{{ $blue['slider'] }} <output data-gr-bend-out>{{ __('site.courses.pages.gospel-runs.love.blue.cents', ['n' => $bend['cents']]) }}</output></span><input type="range" min="300" max="400" step="1" value="{{ $bend['cents'] }}" data-gr-bend-to></label>
+                    <label class="cp-gr-slider"><span>{{ $blue['slider'] }} <output data-gr-bend-out>{{ __('site.courses.pages.gospel-runs.love.blue.cents', ['n' => $bend['cents']]) }}</output></span><input type="range" aria-label="{{ $blue['slider'] }}" min="300" max="400" step="1" value="{{ $bend['cents'] }}" data-gr-bend-to></label>
                     <button type="button" class="cp-gr-btn cp-gr-btn-line" data-gr-play="bend" data-play="{{ $blue['play'] }}" data-stop="{{ $blue['stop'] }}" aria-pressed="false"><span class="cp-gr-btn-icon" aria-hidden="true"></span><span data-label>{{ $blue['play'] }}</span></button>
                     <p class="cp-gr-say" role="status" data-gr-bend-say>{{ $blue['ready'] }}</p>
                     <ul class="cp-gr-marks">

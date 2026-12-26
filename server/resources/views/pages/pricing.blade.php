@@ -18,7 +18,7 @@
         {{-- The head and the plans share the Yearly or Monthly switch (no script: the radios and :has). --}}
         <div class="s-plans-sec">
             <section class="pp-top" aria-labelledby="page-h">
-                <x-site.sky hour="golden" flip at="--dy:96;--z:1.1;--my:40%;--mh:40%;--ma:.82" />
+                <x-site.sky hour="golden" flip at="--dy:96;--z:1.1;--my:40%;--mh:40%;--ma:.82;--sa:.84" />
                 <div class="s-wrap s-pricehead">
                 <div>
                     <p class="s-eyebrow s-hub-eyebrow"><span class="s-dots" aria-hidden="true">@foreach ([1, 2, 3, 4] as $n)<b class="s-v{{ $n }}"></b>@endforeach</span><x-site.skin :game="__('pages.landing.game.pricing_kick')" :serious="__('pages.pricing.eyebrow')" /></p>

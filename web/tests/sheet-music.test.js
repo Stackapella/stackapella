@@ -97,6 +97,29 @@ test('sheet music: a pickup, triplets, a tie over the bar, words, breaths and ch
     assert(back.parts[0].doc.querySelector('time beats').textContent === '6' && back.parts[0].doc.querySelector('beat-unit-dot'), '6/8 with a dotted-quarter beat');
 });
 
+test('sheet music: a triplet says where it begins and ends, so another program writes its "3" over the right notes', () => {
+    const third = 1 / 3;
+    const lengths = [1, 2 * third, third, third, third, third, 1, 1, 0.5, third / 2, third];
+    let beat = 0;
+    const notes = lengths.map((length) => {
+        beat += length;
+        return { beat: beat - length, length, pitch: 67, lyric: 'la' };
+    });
+    const song = { ...madeUp('3/4', 0), chords: [], parts: [{ key: 'soprano', name: 'Soprano', melody: true, guide: { type: 'notes', notes } }] };
+    const { parts } = checkSong(song, 'triplets');
+    const said = [...parts[0].doc.querySelectorAll('note')].map((el) => [
+        el.querySelector('tuplet[type="start"]') ? '[' : '', el.querySelector('type').textContent, el.querySelector('dot') ? '.' : '',
+        el.querySelector('time-modification') ? `/${el.querySelector('normal-type')?.textContent}` : '', el.querySelector('tuplet[type="stop"]') ? ']' : '',
+    ].join('')).join(' ');
+    assert(said === 'quarter [quarter/eighth eighth/eighth] [eighth/eighth eighth/eighth eighth/eighth] quarter quarter [eighth./eighth 16th/eighth eighth/eighth]', said);
+    // Each note's length is what its written value comes to: a program that reads the values and not the lengths agrees.
+    const VALUE = { whole: 96, half: 48, quarter: 24, eighth: 12, '16th': 6, '32nd': 3 };
+    for (const el of parts[0].doc.querySelectorAll('note')) {
+        const value = VALUE[el.querySelector('type').textContent] * (el.querySelector('dot') ? 1.5 : 1) * (el.querySelector('time-modification') ? 2 / 3 : 1);
+        assert(value === Number(el.querySelector('duration').textContent), `${el.querySelector('type').textContent}: ${value}, ${el.querySelector('duration').textContent} long`);
+    }
+});
+
 test('sheet music: a library song carries CC BY-SA 4.0 and its public-domain credits; an own song only its own credits', () => {
     const library = { ...madeUp(), credits: { tune: 'traditional', words: 'traditional', arrangement: 'Stackapella (draft)' }, licence: { tune: 'public domain: traditional', words: 'public domain: traditional' } };
     const rights = rightsOf(library);

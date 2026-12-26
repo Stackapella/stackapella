@@ -4393,9 +4393,10 @@
                 "four": "4 (most songs)",
                 "three": "3 (a waltz)",
                 "six": "6/8 (a lilt)",
+                "nine": "9/8 (a gentle sway)",
                 "twelve": "12/8 (a slow lilt)"
             },
-            "straight": "Notes land on eighths, three to a beat in 6/8 and 12/8. Swing isn't in this version.",
+            "straight": "Notes land on eighths, three to a beat in 6/8, 9/8 and 12/8. Swing isn't in this version.",
             "pickupTitle": "Does the tune start before the first beat?",
             "pickupHint": "That's fine. Each line gets a bar of lead-in, so a pickup like the \"A\" in \"A-mazing grace\" has room. The app finds it for you.",
             "mic": "Choose the mic",
@@ -4408,6 +4409,7 @@
                 "four": "ONE two three four",
                 "three": "ONE two three",
                 "six": "ONE two three FOUR five six",
+                "nine": "ONE two three FOUR five six SEVEN eight nine",
                 "twelve": "ONE two three FOUR five six SEVEN eight nine TEN eleven twelve"
             },
             "pickupEyebrow": "Pickup notes",
@@ -7844,7 +7846,7 @@
         "link": "I already sing",
         "title": "I already sing",
         "lead": "About a minute: find your note, match three notes, then sing a short tune back.",
-        "quiet": "Somewhere quiet helps. Nothing is scored or kept.",
+        "quiet": "Somewhere quiet helps. Nothing is scored, and your voice stays on this device.",
         "begin": "Start",
         "note": "Sing a comfortable note and hold it.",
         "item": "{n} of {total}",
@@ -7984,6 +7986,7 @@
         "noDrawing": "This browser can't draw the game.",
         "painting": "Painting the sky",
         "lost": "The picture is on its way back. Keep singing: your take is still recording.",
+        "notBack": "The picture couldn't come back. Keep singing: your take is still recording.",
         "kept": "That flight was cut short. What you sang is kept.",
         "recorded": {
             "account": "Your singing is recorded and saved privately to your account.",
@@ -8089,7 +8092,6 @@
             "wait": "Now wait for {count}"
         },
         "height": {
-            "label": "From the side: the notes ahead at their heights, and your plane",
             "higher": "Higher",
             "lower": "Lower"
         },

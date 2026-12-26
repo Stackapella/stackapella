@@ -51,6 +51,13 @@ final class EasyChordsTest extends TestCase
         }
     }
 
+    public function test_a_bar_is_counted_in_the_beats_the_app_counts(): void
+    {
+        foreach (['4/4' => 4, '3/4' => 3, '2/4' => 2, '6/8' => 2, '9/8' => 3, '12/8' => 4] as $time => $beats) {
+            $this->assertSame($beats, EasyChords::beatsPerBar($time), $time);
+        }
+    }
+
     public function test_a_musicians_play_chords_come_before_made_ones(): void
     {
         $song = ['key' => 'G', 'timeSignature' => '3/4', 'chords' => [['beat' => 0, 'root' => 7, 'quality' => 'maj7', 'bass' => 11]], 'playChords' => [['beat' => 3, 'root' => 0, 'quality' => 'maj', 'bass' => null], ['beat' => 0, 'root' => 7, 'quality' => 'maj', 'bass' => null]]];

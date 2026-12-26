@@ -76,6 +76,19 @@ test('engrave: quick notes in one beat share a beam and lose their flags; one al
     assert(Math.abs(y2 - y1) <= (x2 - x1) / 4 + 0.05, `the leap's beam leans ${(y2 - y1).toFixed(1)} over ${(x2 - x1).toFixed(1)}`);
 });
 
+test('engrave: a triplet has its "3" over its notes, and a bracket where no beam says which they are', () => {
+    const third = 1 / 3;
+    let beat = 0;
+    const notes = [1, 2 * third, third, third, third, third].map((length) => ({ beat: (beat += length) - length, length, pitch: 71, lyric: 'la' }));
+    const template = { key: 'C', timeSignature: '3/4', pickupBeats: 0, tempo: 60, chords: [], parts: [{ key: 'soprano', name: 'Soprano', melody: true, guide: { type: 'notes', notes } }] };
+    const doc = parse(engrave(template, { nameOf: () => '' }).systems[0].svg);
+    const heads = [...doc.querySelectorAll('.eg-note use[href^="#eg-notehead"]')].map((el) => Number(el.getAttribute('x')));
+    const threes = [...doc.querySelectorAll('use[href="#eg-tuplet3"]')].map((el) => Number(el.getAttribute('x')));
+    assert(threes.length === 2 && threes[0] > heads[1] && threes[0] < heads[2] && Math.abs(threes[1] - heads[4]) < 6, `the 3s at ${threes}, the notes at ${heads}`);
+    const brackets = [...doc.querySelectorAll('.eg-bracket')].map((el) => el.getAttribute('d').match(/^M([\d.]+).*H([\d.]+)V/).slice(1).map(Number));
+    assert(brackets.length === 1 && brackets[0][0] < heads[1] && brackets[0][1] > heads[2] && brackets[0][1] < heads[3], `one bracket, over the quarter and the eighth: ${JSON.stringify(brackets)}`);
+});
+
 test('engrave: part names where asked, none where the page has its own; the signs come as one hidden block', async () => {
     const template = await song('amazing-grace');
     const named = parse(engrave(template, { nameOf: (key, first) => (first ? key.toUpperCase() : key[0]) }).systems[0].svg);

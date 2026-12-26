@@ -46,8 +46,12 @@ export const ScoreSystem = {
                 </g>
                 <line :x1="sys.right" :x2="sys.right" :y1="st.y" :y2="st.y + STAFF" stroke-width="1" />
                 <rect v-if="sys.last" :x="sys.right + 2" :y="st.y" width="4" :height="STAFF" stroke="none" />
-                <text v-for="(c, i) in st.chords" :key="'c' + i" :x="c.x" :y="st.y - Math.max(10, (st.high - 8) * 5 + 10) - 4" font-size="14" font-weight="600" stroke="none">{{ c.name }}</text>
-                <text v-for="(tr, i) in st.triplets" :key="'t' + i" :x="tr.x" :y="st.y - Math.max(8, (st.high - 8) * 5 + 8)" font-size="10" font-style="italic" text-anchor="middle" stroke="none">3</text>
+                <text v-for="(c, i) in st.chords" :key="'c' + i" :x="c.x" :y="chordY(st)" font-size="14" font-weight="600" stroke="none">{{ c.name }}</text>
+                <!-- A triplet's "3", in a bracket over the notes it's of: with a flag on each note, only the bracket says which. -->
+                <g v-for="(tr, i) in st.triplets" :key="'t' + i" data-score-triplet>
+                    <path :d="bracket(st, tr)" fill="none" stroke-width="0.9" />
+                    <text :x="tr.x" :y="tripletY(st, tr) + 3.5" font-size="11" font-style="italic" text-anchor="middle" stroke="none">3</text>
+                </g>
                 <path v-for="(tie, i) in st.ties" :key="'tie' + i" :d="tiePath(st, tie)" fill="none" stroke-width="1.1" />
                 <g v-for="(it, i) in st.items" :key="'i' + i" :fill="isLit(it) ? litColor : ink" :stroke="isLit(it) ? litColor : ink" :data-score-note="it.kind === 'note' ? it.note : null" :data-lit="isLit(it) ? 'true' : null">
                     <template v-if="it.kind === 'rest'">
@@ -97,6 +101,19 @@ export const ScoreSystem = {
         },
         stemEnd(st, it) {
             return this.y(st, it.position) + (it.stem === 'up' ? -32 : 32);
+        },
+        /** A triplet's bracket stands over its notes and their stems, and clear of the staff. */
+        tripletY(st, tr) {
+            const tops = st.items.slice(tr.first, tr.last + 1).filter((it) => it.kind === 'note').map((it) => (it.stem === 'up' ? this.stemEnd(st, it) : this.y(st, it.position) - 5));
+            return Math.min(st.y, ...tops) - 9;
+        },
+        bracket(st, tr) {
+            const [x1, x2, y] = [st.items[tr.first].x - 7, st.items[tr.last].x + 7, this.tripletY(st, tr)];
+            return tr.first === tr.last ? '' : `M ${x1} ${y + 5} V ${y} H ${tr.x - 6} M ${tr.x + 6} ${y} H ${x2} V ${y + 5}`;
+        },
+        /** The chords' line: over the staff's highest note, and over its triplets. */
+        chordY(st) {
+            return Math.min(st.y - Math.max(10, (st.high - 8) * 5 + 10) - 4, ...st.triplets.map((tr) => this.tripletY(st, tr) - 9));
         },
         flag(st, it, k) {
             const x = this.stemX(it);

@@ -206,8 +206,8 @@
                 </div>
                 <p class="cp-vi-secs cp-vi-deck-secs" aria-hidden="true">@foreach ((array) $page['deck']['secs'] as $s)<span>{{ $s }}</span>@endforeach</p>
                 <div class="cp-vi-sliders">
-                    <label class="cp-vi-slider"><span>{{ $demo['rate'] }} <output data-vi-rate-out>{{ str_replace(':n', (string) $wave['rate'], $demo['rate_out']) }}</output></span><input type="range" class="range" min="2" max="8" step="0.5" value="{{ $wave['rate'] }}" style="--p: {{ round(($wave['rate'] - 2) / 6 * 100, 1) }}%" data-vi-rate></label>
-                    <label class="cp-vi-slider"><span>{{ $demo['width'] }} <output data-vi-width-out>{{ str_replace(':n', (string) $wave['cents'], $demo['width_out']) }}</output></span><input type="range" class="range" min="0" max="150" step="5" value="{{ $wave['cents'] }}" style="--p: {{ round($wave['cents'] / 150 * 100, 1) }}%" data-vi-width></label>
+                    <label class="cp-vi-slider"><span>{{ $demo['rate'] }} <output data-vi-rate-out>{{ str_replace(':n', (string) $wave['rate'], $demo['rate_out']) }}</output></span><input type="range" aria-label="{{ $demo['rate'] }}" class="range" min="2" max="8" step="0.5" value="{{ $wave['rate'] }}" style="--p: {{ round(($wave['rate'] - 2) / 6 * 100, 1) }}%" data-vi-rate></label>
+                    <label class="cp-vi-slider"><span>{{ $demo['width'] }} <output data-vi-width-out>{{ str_replace(':n', (string) $wave['cents'], $demo['width_out']) }}</output></span><input type="range" aria-label="{{ $demo['width'] }}" class="range" min="0" max="150" step="5" value="{{ $wave['cents'] }}" style="--p: {{ round($wave['cents'] / 150 * 100, 1) }}%" data-vi-width></label>
                 </div>
                 <div class="cp-vi-deck-foot">
                     <button type="button" class="cp-vi-hear cp-vi-hear-big" data-vi-play="own" data-play="{{ $demo['own_play'] }}" data-stop="{{ $demo['stop'] }}" aria-pressed="false"><span class="cp-vi-hear-icon" aria-hidden="true"></span><span data-label>{{ $demo['own_play'] }}</span></button>

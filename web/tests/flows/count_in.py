@@ -2,7 +2,8 @@
 and show 1 2 3 4 on the screen in large nice fading numbers", "or count to 3 if it's a waltz", for every recording): one
 bar of the song's metre, counted 1 to N, ending exactly where the singing starts, pickup or not, each number also large
 in the middle; then recording starts, never "Recording in 3". Amazing Grace (3/4, a pickup) counts 1 2 3; Are You
-Sleeping (4/4, on the downbeat) counts 1 2 3 4.
+Sleeping (4/4, on the downbeat) counts 1 2 3 4; a song in 9/8 (tests/fixtures/nine-eight.json) counts its three dotted
+beats, 1 2 3.
 """
 import sys
 from pathlib import Path
@@ -21,14 +22,26 @@ def journey(f):
     f.run(f"""const a = {AUDIO}; await a.openMic();
         for (const route of ['speakers', 'wired', 'bluetooth']) localStorage.setItem(`stackapella.latency.${{a.audio.mic?.label ?? 'default'}}.${{route}}.${{a.engine.sampleRate}}`, '0');
         a.chooseRoute('wired');""")
-    for template, expected in (("amazing-grace", [1, 2, 3]), ("are-you-sleeping", [1, 2, 3, 4])):
+    for template, expected in (("amazing-grace", [1, 2, 3]), ("are-you-sleeping", [1, 2, 3, 4]), ("nine-eight", [1, 2, 3])):
         count_in(f, template, expected)
     clear_projects(f)
 
 
+def nine_eight(f):
+    """The 9/8 fixture as a song, as meters.py opens its own."""
+    return f.js("""(async () => {
+        const { startFromTemplate } = await import('/js/stores/projects.js');
+        const { validateTemplate } = await import('/js/templates.js');
+        const fixture = await (await fetch('/tests/fixtures/nine-eight.json')).json();
+        const id = (await startFromTemplate(validateTemplate(fixture), { singers: 4 })).id;
+        await (await import('/js/db.js')).get('projects', id);
+        return id;
+    })()""")
+
+
 def count_in(f, template, expected):
     clear_projects(f)
-    song = new_song(f, template)
+    song = nine_eight(f) if template == "nine-eight" else new_song(f, template)
     f.go(f"/p/{song}/sing", "document.querySelector('#app header')")
     f.wait(f"{SESSION}.session.parts.length > 3", what="the parts")
     f.run(f"""const s = {SESSION}; s.session.practice.sing = {{ ...(s.session.practice.sing ?? {{}}), way: 'whole', fitSaid: true, keyChosen: true }};

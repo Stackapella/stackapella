@@ -2,7 +2,7 @@
 // note's place on the staff with its accidental, ledger lines, head and stem. Pure, no Vue and no words, so the public
 // song pages' score (js/public/score.js) loads it as the app's screens do. Unit-tested in tests/staff.test.js.
 
-import { barAt, bars as barsOf, meterChanges } from './theory.js';
+import { barAt, bars as barsOf, compound, meterAt, meterChanges } from './theory.js';
 
 export { transposeKey } from './song-key.js';
 
@@ -110,7 +110,8 @@ export function staffPitch(position, { key = 'C', clef = 'treble' } = {}) {
  * The staff for a line of notes: the clef, the key signature, and each note's position (0 is the
  * bottom line, 1 the space above it, 8 the top line), accidental (`sharp`, `flat`, `natural` or
  * null, against the signature and earlier accidentals in the bar), ledger lines, head (`hollow`
- * for two beats or more) and stem (up below the middle line), plus the bar lines' beats. A song whose time signature
+ * for a half note or more), dot, flags and stem (up below the middle line), plus the bar lines' beats. A beat is a quarter
+ * note, or in 6/8, 9/8 and 12/8 (`timeSignature`) a dotted quarter. A song whose time signature
  * changes (`timeSignature` and `meters`, docs/meters-plan.md) has its bar lines where its bars fall, and `changes` says
  * where a new time signature is written.
  */
@@ -124,6 +125,7 @@ export function staffLayout(notes, { key = 'C', transpose = 0, clef = 'treble', 
     const up = clef === 'treble8' ? 12 : 0; // written an octave over what sounds
     const spelled = spellLine(notes.map((note) => note.pitch + transpose + up), key);
     const laid = notes.map((note, i) => {
+        const quarters = note.length * (compound(song ? meterAt(song, note.beat) : timeSignature) ? 1.5 : 1); // its written length
         const sounding = note.pitch + transpose;
         const s = spelled[i];
         const position = s.step - (clef === 'treble8' ? bottom + 7 : bottom);
@@ -143,9 +145,9 @@ export function staffLayout(notes, { key = 'C', transpose = 0, clef = 'treble', 
             position,
             accidental,
             ledgers,
-            hollow: note.length >= 2 - 1e-9,
-            dotted: [0.75, 1.5, 3].some((length) => Math.abs(note.length - length) < 1e-6),
-            flags: note.length < 0.5 - 1e-6 ? 2 : note.length < 1 - 1e-6 ? 1 : 0,
+            hollow: quarters >= 2 - 1e-6,
+            dotted: [0.75, 1.5, 3].some((length) => Math.abs(quarters - length) < 1e-5),
+            flags: quarters < 0.5 - 1e-5 ? 2 : quarters < 1 - 1e-5 ? 1 : 0,
             stem: position < 4 ? 'up' : 'down',
         };
     });

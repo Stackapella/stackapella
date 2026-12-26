@@ -36,7 +36,7 @@
     <x-site.header />
     <main class="sr-guide">
         <section class="pp-top" aria-labelledby="page-h">
-            <x-site.sky hour="lake" flip at="--dy:84;--ma:.78;--mh:42%" />
+            <x-site.sky hour="lake" flip at="--dy:84;--ma:.78;--mh:42%;--sa:.88" />
             <div class="s-wrap s-head">
             <x-site.crumbs :trail="[[__('pages.guides.eyebrow'), '/guides'], [$guide['title']]]" :ld="true" />
             <h1 id="page-h">{{ \App\Support\Site\Title::red($guide['title'], row: true) }}</h1>

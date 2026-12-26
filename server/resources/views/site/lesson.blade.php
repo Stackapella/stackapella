@@ -34,7 +34,7 @@
     <x-site.header :app-url="$links['app']" />
     <main>
         <section class="s-head s-spart s-lesson-top pp-top pp-on-night" aria-labelledby="page-h">
-            <x-site.sky hour="dusk" flip at="--dy:120;--fx:0%;--z:1.08;--sa:.78;--sm:45%;--se:62%" />
+            <x-site.sky hour="dusk" flip at="--dy:120;--fx:0%;--z:1.08;--sa:.8;--sm:49%;--se:66%" />
             <div class="s-wrap">
             <div @class(['s-spart-hero' => $chips])>
                 <div>

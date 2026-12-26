@@ -93,8 +93,12 @@
 :root.pp .pc.cp-fb > .pp-top .cp-fb-head { --fb-h: clamp(44px, 8.4vw, 118px); } :root.pp .pc.cp-fb > .pp-top .cp-fb-h1 { font-size: var(--fb-h); line-height: .92; }
 /* A full-width board in the painting is the painting's own shade, not a strip of night across a golden hour. */
 :root.pp .pc.pc > .pp-top :is(.cp-acb-floor, .cp-gr-band, .cp-pop-spine) { background: rgb(var(--halo) / .74); box-shadow: none; } :root.pp[data-theme$='-light'] .pc.pc > .pp-top :is(.cp-acb-floor, .cp-gr-band, .cp-pop-spine) { --halo: 40 22 10; }
-/* Tops with words at the right too: the golden afternoon is shaded all across. */
-@media (min-width: 900px) { :root.pp[data-theme$='-light'] .pc:has(> .pp-top :is(.cp-acb-floor, .cp-bv-lead, .cp-br-lead, .cp-di-kick, .cp-dn-chip, .cp-fo-star, .cp-gr-band, .cp-imp-lead, .cp-rg-lead, .cp-pt2-kick, .cp-sc-caption)) > .pp-top.pp-on-night > .pp-sky-golden::after { background: rgb(40 26 20 / .72); } }
+/* Tops with words at the right too, and on a phone down to its foot: the painting is shaded all across, the golden afternoon and the night. */
+:root.pp .pc:has(> .pp-top :is(.cp-acb-floor, .cp-bv-lead, .cp-br-lead, .cp-di-kick, .cp-dn-chip, .cp-fo-star, .cp-gr-band, .cp-imp-lead, .cp-rg-lead, .cp-pt2-kick, .cp-sc-caption)) > .pp-top.pp-on-night > .pp-sky-golden::after { background: rgb(var(--shade, 14 18 48) / .72); }
+/* A source's number on a night is the night's gold, as in a page's top, and a board there is shade, never a lighter film. */
+:root.pp .pc.pc :is(.pc-night, .pp-scene) .s-cite:not(.pp-sheet *, .cp-mt-board *) a { color: #ffd98a; } :root.pp .pc.pc .cp-hum-satb { background: rgb(14 18 48 / .3); }
+/* A caption that stands on the painting itself, toward the sun or the lights, has a mist of its own. */
+:root.pp .pc.pc > .pp-top .cp-bl-cover-note { width: fit-content; margin-inline: auto; padding: 5px 14px; border-radius: 12px; background: rgb(var(--shade, 14 18 48) / .74); }
 :root.pp .pc > .pp-top .cp-br-comma { color: #ffd98a; }
 /* The two registers named in a sentence are paler than in the title, and a word on a colored tile takes the tile's own ink. */
 :root.pp .pc > .pp-top .cp-rg-lead .cp-rg-t-chest { color: #ffdcc4; } :root.pp .pc > .pp-top .cp-rg-lead .cp-rg-t-head { color: #dfe8ff; }
@@ -124,7 +128,7 @@
 :root.pp body.s-arcade .pc > .pp-end .btn-secondary { border: 0; background: rgb(var(--night-rgb) / .82); box-shadow: inset 0 0 0 1.5px #fff6e0; color: #fff6e0; } :root.pp .pc > .pp-end .cp-related a { background: rgb(var(--night-rgb) / .82); box-shadow: inset 0 0 0 1px rgb(255 246 224 / .45); border: 0; color: #fff6e0; }
 
 /* The ending plays over the moon and the village's lights: a shade under its words, and its small words as light as the rest. */
-:root.pp .pc > .pp-end .pp-shore::after { background: linear-gradient(rgb(14 18 48 / .54), rgb(14 18 48 / .64) 40%, rgb(14 18 48 / .64)); } :root.pp .pc > .pp-end p[class]:not([class*='kick'], .pp-sheet *) { color: #fff6e0; }
+:root.pp .pc > .pp-end .pp-shore::after { background: linear-gradient(rgb(14 18 48 / .54), rgb(14 18 48 / .7) 40%, rgb(14 18 48 / .7)); } :root.pp .pc > .pp-end p[class]:not([class*='kick'], .pp-sheet *) { color: #fff6e0; }
 @media (max-width: 599px) {
     :root.pp .pc > .pp-top .pp-sheet:not([class*='-unit']) { padding: 18px 16px 16px; }
     :root.pp .pc :is(.cp-bv-units, .cp-lcp-units, .cp-mt-acts, .cp-wh-units, .cp-dn-units, .cp-fo-sheet, .cp-ss-units, .cp-ll-arrange).pp-sheet { padding: 10px 14px; }

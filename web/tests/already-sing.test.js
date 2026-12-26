@@ -36,3 +36,11 @@ test('I already sing: offered once a device, before any lesson, never in an app 
     assert(!offered({ ...fresh, lessons: { '1-a': { stars: 1 } } }, { done: null }), 'a lesson finished');
     assert(!offered({ ...fresh, placed: { unit: 3 } }, { done: null }), 'placed already');
 });
+
+test('I already sing: its address is Home, with Home\'s own first words and files, and a lesson\'s is still a lesson', async () => {
+    const { firstWordsFor } = await import('/js/i18n.js');
+    for (const path of ['/', '/learn/already', '/learn/already/']) assert(firstWordsFor(path) === 'home', path);
+    for (const path of ['/learn/match-a-note', '/learn/already-there', '/cooldown']) assert(firstWordsFor(path) === 'lesson', path);
+    const opens = (await (await fetch('/js/preload.js')).text()).match(/const opens = \/(.+?)\/\.test\(location\.pathname\) \? 'home'/)[1];
+    assert(new RegExp(opens).test('/learn/already') && new RegExp(opens).test('/') && !new RegExp(opens).test('/learn/match-a-note'), opens);
+});

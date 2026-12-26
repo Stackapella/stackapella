@@ -14,7 +14,7 @@
 //
 // Pure, but for the pen it's given (flight-notes.js).
 
-import { DIVISIONS, quartersAt, valuesFor } from './musicxml.js';
+import { DIVISIONS, metreOf, piecesFor, quartersAt, tripletsIn } from './musicxml.js';
 import { barAt } from './theory.js';
 
 const GLYPH = { whole: 'whole', half: 'half' }; // every other value's head is the black one
@@ -31,6 +31,20 @@ const MIDDLE = 4; // the staff's middle line: under it a stem goes up
 export function flightWriting(template) {
     const known = new WeakMap();
     const at = (beat) => quartersAt(template, beat) * DIVISIONS;
+    // Each part's notes in divisions, `[from, to, pitch]`: which triplet a note is in is told by the notes beside it.
+    const lines = (template.parts ?? []).map((part) => (part.guide?.notes ?? []).map((one) => [Math.round(at(one.beat)), Math.round(at(one.beat + one.length)), one.pitch]));
+    const lineOf = (from, to, pitch) => {
+        const same = (exact) => lines.find((line) => line.some(([a, b, p]) => a === from && b === to && (!exact || p === pitch)));
+        return same(true) ?? same(false) ?? [[from, to, pitch]];
+    };
+    /** The triplets of a note's bar (musicxml.js, tripletsIn), and where the bar starts, in divisions. */
+    const tripletsBy = (line, bar) => {
+        const start = Math.round(at(bar.start));
+        const length = Math.round(at(bar.start + bar.beats)) - start;
+        const cuts = line.flatMap(([from, to]) => [from - start, to - start]).filter((cut) => cut >= 0 && cut <= length);
+        const { quarters } = metreOf(bar.timeSignature);
+        return { start, triplets: tripletsIn(new Set([0, length, ...cuts]), { length, quarters }), compound: quarters !== 1 };
+    };
     const headsOf = (note) => {
         if (known.has(note)) return known.get(note);
         const heads = [];
@@ -38,11 +52,14 @@ export function flightWriting(template) {
             const pitches = word.slide ?? [word];
             pitches.forEach(({ beat, length, midi }, i) => {
                 const end = beat + length;
+                const line = lineOf(Math.round(at(beat)), Math.round(at(end)), midi);
                 let from = beat;
                 while (end - from > 1e-3) {
                     const bar = barAt(template, from + 1e-4);
                     const to = Math.min(end, Math.max(bar.start + bar.beats, from + 1e-2));
-                    const values = valuesFor(Math.max(3, at(to) - at(from))); // a grace note too is written
+                    const { start, triplets, compound } = tripletsBy(line, bar);
+                    const first = Math.round(at(from)) - start;
+                    const values = piecesFor(first, Math.max(first + 3, Math.round(at(to)) - start), triplets, compound); // a grace note too is written
                     const all = values.reduce((sum, { d }) => sum + d, 0);
                     values.forEach(({ type, dot = false, triplet = false }, k) => {
                         const long = ((to - from) * values[k].d) / all;

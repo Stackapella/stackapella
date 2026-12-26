@@ -592,7 +592,7 @@ const SHELL = [
     '/js/singing-test/store.js',
     '/js/singing-test/warmup.js',
     '/js/views/singing-test.js',
-    '/js/views/already-sing.js',
+    '/js/components/already-sing-card.js',
     '/js/components/singing-test-card.js',
     '/js/components/singing-test-board.js',
     '/js/singing-test/items.js',

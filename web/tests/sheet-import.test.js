@@ -100,14 +100,26 @@ test('sheet import: every free song out as MusicXML and MIDI comes back note for
     }
 });
 
+test('sheet import: a score in 9/8 comes in as 9/8, three dotted-quarter beats a bar, from our own export and from MIDI', async () => {
+    const song = await (await fetch('/tests/fixtures/nine-eight.json')).json();
+    for (const [kind, s] of [['MusicXML', readMusicXML(toMusicXML(song))], ['MIDI', readMidi(toMidi(song))]]) {
+        assert(s.timeSignature === '9/8' && s.tempo === 60 && !s.notices.some((n) => n.kind === 'metreWritten'), `${kind}: ${s.timeSignature} at ${s.tempo}`);
+        const t = toTemplate(s, { picks: [{ id: s.lines[0].id, as: 'soprano' }] });
+        validateTemplate(t);
+        assert(t.timeSignature === '9/8' && t.pickupBeats === 1, `${kind}: a pickup of ${t.pickupBeats}`);
+        const want = song.parts[0].guide.notes;
+        t.parts[0].guide.notes.forEach((n, i) => assert(Math.abs(n.beat - want[i].beat) < 0.02 && n.pitch === want[i].pitch, `${kind}, note ${i}: ${n.beat}, not ${want[i].beat}`));
+    }
+});
+
 test('sheet import: the singer decides every voice; only a part named for one voice comes named', () => {
     const line = (part, voicesInPart = 1) => ({ part, voicesInPart });
     assert(namedVoice(line('Soprano')) === 'soprano' && namedVoice(line('T.')) === 'tenor' && namedVoice(line('Bass 2')) === 'bass', 'the file says so');
     assert(namedVoice(line('Soprano Alto', 2)) === null && namedVoice(line('Women')) === null && namedVoice(line('Track 1')) === null && namedVoice(line('Piano')) === null, 'otherwise nothing');
     assert(picksProblem([{ as: 'soprano' }, { as: 'soprano' }]) === 'twice' && picksProblem([{ as: 'soprano' }, { as: 'lead' }]) === 'mixed', 'one line a voice, SATB or barbershop');
     assert(picksProblem([1, 2, 3, 4, 5].map((i) => ({ as: ['soprano', 'alto', 'tenor', 'bass', 'baritone'][i - 1] }))) !== null && picksProblem([{ as: null }]) === 'none' && picksProblem([{ as: 'alto' }]) === null, 'up to four, at least one');
-    assert(keyFromFifths(-3) === 'Eb' && keyFromFifths(2, true) === 'Bm' && keyFromFifths(-7) === 'B' && metreFor(9, 8) === null, 'keys, and a metre we can\'t take');
-    assert(readMusicXML('<nope').unreadable && readMusicXML(score([note('C', 4, 6)], { time: '9/8' })).unsupported === 'metre', 'a broken file and 9/8 are said, not guessed');
+    assert(keyFromFifths(-3) === 'Eb' && keyFromFifths(2, true) === 'Bm' && keyFromFifths(-7) === 'B' && metreFor(5, 4) === null, 'keys, and a metre we can\'t take');
+    assert(readMusicXML('<nope').unreadable && readMusicXML(score([note('C', 4, 6)], { time: '5/4' })).unsupported === 'metre', 'a broken file and 5/4 are said, not guessed');
 });
 
 const editorScore = async (name) => readMusicXML(await (await fetch(`/tests/fixtures/editors/${name}.musicxml`)).text());

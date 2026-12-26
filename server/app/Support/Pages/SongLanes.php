@@ -168,9 +168,9 @@ final class SongLanes
         return false;
     }
 
-    /** As the app counts them (js/theory.js beatsPerBar): 6/8 and 12/8 in dotted quarters. */
+    /** As the app counts them (js/theory.js beatsPerBar): 6/8, 9/8 and 12/8 in dotted quarters. */
     private static function beatsPerBar(string $time): int
     {
-        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2, '12/8' => 4][$time] ?? 4;
+        return ['4/4' => 4, '3/4' => 3, '6/8' => 2, '2/4' => 2, '9/8' => 3, '12/8' => 4][$time] ?? 4;
     }
 }

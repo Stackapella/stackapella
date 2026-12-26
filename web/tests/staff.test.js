@@ -121,3 +121,13 @@ test('staff: a key moves by any of its names, and by an octave keeps its own', (
     assert(transposeKey('Db', 0) === 'Db' && transposeKey('Db', -12) === 'Db' && transposeKey('Gb', 12) === 'Gb', 'its own name');
     assert(transposeKey('G', 2) === 'A' && transposeKey('Em', -2) === 'Dm' && transposeKey('A', 14) === 'B' && transposeKey(null, 3) === null, 'as before');
 });
+
+test('staff: in 6/8, 9/8 and 12/8 a beat is a dotted quarter, and a third of one an eighth', () => {
+    const lengths = [1, 0.666667, 0.333333, 0.5, 0.166667, 2, 1.333333];
+    const written = (options) => staffLayout(lengths.map((length, i) => ({ beat: i, length, pitch: 67 })), options).notes.map((n) => `${n.hollow ? 'h' : ['q', '8', '16'][n.flags]}${n.dotted ? '.' : ''}`).join(' ');
+    for (const timeSignature of ['6/8', '9/8', '12/8']) assert(written({ timeSignature }) === 'q. q 8 8. 16 h. h', `${timeSignature}: ${written({ timeSignature })}`);
+    assert(written({ timeSignature: '4/4' }) === written({}) && written({}).startsWith('q '), `in 4/4 as before: ${written({})}`);
+    // A song that changes from 6/8 to 4/4: each note by the time it's in.
+    const both = staffLayout([{ beat: 0, length: 1, pitch: 67 }, { beat: 2, length: 1, pitch: 67 }], { timeSignature: '6/8', meters: [{ beat: 2, timeSignature: '4/4' }] }).notes;
+    assert(both[0].dotted && !both[1].dotted, 'a dotted quarter in the 6/8, a quarter in the 4/4');
+});

@@ -1,6 +1,7 @@
 """The picture of a flight taken away by the phone, as one short of memory does (js/views/kite.js, pictureLost; js/flight-stand-in.js): in the first line, as the
 rings are counted at the end, with the end card up, watched again and closed before its end, under Share, and with the page away. Each time the song's own
-painting (or after the song their own night) is there from the first frame, never an empty or a black box; the picture comes back by itself, on the canvas
+painting (by day, for a song painted by night, the light one of its land; after the song their own night) is there from the first frame, never an empty or a black box; what's told
+of it stands under every word of the song; the picture comes back by itself, on the canvas
 it had or a new one, where the flight is by then: the fireworks aren't flown twice, and the count never goes back. What was sung is all there.
 Taken with the page away as the mic opens, the start waits for it, and for a mic and a sound that ended meanwhile; taken a fifth time then, the card says so and the
 mic is off, and for a line flown again it's the end card, as it was. And another song has its own painting.
@@ -24,6 +25,12 @@ SEEN = f"""(() => {{ window.bare = 0; window.tally = []; const look = () => {{ c
     if (!game.ui.drawn && !there && !document.querySelector('[data-fly-paper]')) window.bare += 1;
     const n = document.querySelector('[data-kite-end] [data-tally]')?.textContent; if (n && n !== tally.at(-1)) tally.push(n); requestAnimationFrame(look); }}; look(); }})()"""
 
+# From here on: the lowest the words of the song are ever painted, px from the top.
+WORDS = """(() => { window.lowest = 0; const small = document.createElement('canvas'); small.width = 40; setInterval(() => { for (const words of document.querySelectorAll('[data-kite-words] canvas')) {
+    const { top, height, width } = words.getBoundingClientRect(); if (!width || !words.width) continue; small.height = Math.ceil(height);
+    const g = small.getContext('2d', { willReadFrequently: true }); g.drawImage(words, 0, 0, 40, small.height); const paint = g.getImageData(0, 0, 40, small.height).data;
+    for (let i = 3; i < paint.length; i += 4) if (paint[i] > 40) lowest = Math.max(lowest, top + Math.floor(i / 160)); } }, 250); })()"""
+
 
 def black(f):
     """How much of the screen is black, 0 to 1."""
@@ -40,6 +47,10 @@ def taken(f, what, stands, back=True, shot=False):
     assert f.js(f"{STANDS}?.dataset.flightStandIn") == stands, f"{what}: in its place, {f.js(STANDS + '?.dataset.flightStandIn')}"
     dark = black(f)
     assert dark < 0.02, f"{what}: {dark:.0%} of the screen is black"
+    if f.js(PHASE) == "flying":
+        f.told = f.js("document.querySelector('[data-kite-lost] p')?.getBoundingClientRect().toJSON()")
+        assert f.told and f.told["bottom"] <= f.js("innerHeight") and f.told["left"] >= 0, f"{what}: what's told of it, {f.told}"
+        assert not f.js("!!document.querySelector('[data-flight-way] canvas')"), f"{what}: a chart over the painting"
     if shot:
         f.shot(f"{what.replace(' ', '-')}-taken")
     if back:
@@ -83,6 +94,36 @@ def a_line(f):
     f.shot("a-line-taken-too-often")
 
 
+TOLD = "document.querySelector('[data-kite-lost] p')?.textContent.trim()"
+
+
+def too_often(f):
+    """Taken a fifth time in the air: it isn't tried again, and what's told is that, in the same place; the song and the take go on."""
+    asked = "performance.getEntriesByType('resource').some(({ name }) => name.includes('twinkle-day'))"
+    assert not f.js(asked), "the sharp painting is sent for before a picture is lost"
+    lift_off(f)
+    f.js(SING)
+    f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 1", timeout=40, what="into the song")
+    for time in range(5):
+        f.run(f"{LOSE}; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        said = f.js(f"[{TOLD}, (await import('/js/i18n.js')).t('kite.{'lost' if time < 4 else 'notBack'}')]")
+        assert said[0] == said[1], f"loss {time + 1}: {said}"
+        if time == 0:
+            f.wait("Number(getComputedStyle(document.querySelector('[data-flight-stand-in] [data-sharp]') ?? document.body.appendChild(document.createElement('i'))).opacity) === 1 && document.querySelector('[data-sharp]')?.naturalWidth > 1000", timeout=10, what="the sharp painting over the light one")
+            f.shot("sharp-by-day")
+        f.run("await new Promise((r) => setTimeout(r, 150)); lose.restoreContext(); await new Promise((r) => setTimeout(r, 250))")
+    beat = f.js("game.measure().song")
+    f.run("await new Promise((r) => setTimeout(r, 2500))")
+    assert f.js(PHASE) == "flying" and f.js("game.measure().song") > beat + 1, "the song stopped"
+    assert f.js("!game.ui.drawn && !game.ui.painting") and f.js(TOLD) == f.js("(await import('/js/i18n.js')).t('kite.notBack')"), "it's tried again"
+    told = f.js("document.querySelector('[data-kite-lost] p').getBoundingClientRect().toJSON()")
+    assert abs(told["bottom"] - f.told["bottom"]) < 2 and told["left"] >= 0, f"not where the other is: {told}"
+    f.shot("not-back")
+    f.wait(f"{PHASE} === 'done'", timeout=60, what="its end")
+    took = f.js("(async () => { const { session, takeOf } = await import('/js/stores/session.js'); const p = session.parts.find((p) => takeOf(p)); return takeOf(p).length / p.sampleRate; })()")
+    assert took > 35, f"{took} s of the song were kept"
+
+
 def at_the_start(f):
     """Before the song: with the page away, a song chosen meanwhile, and too often."""
     f.run(SLOW_MIC)
@@ -114,7 +155,7 @@ def at_the_start(f):
 
     f.run("window.mics.length = 0")
     for time in range(4):
-        taken(f, f"at the start, {time + 1}", "painting")
+        taken(f, f"at the start, {time + 1}", "painting")  # Amazing Grace, painted by day
     f.run(f"{START}; await new Promise((r) => setTimeout(r, 300)); {LOSE}")
     f.wait(f"{PHASE} === 'noDrawing' && document.querySelector('[data-kite-no-drawing]')", timeout=5, what="taken a fifth time: the card says so")
     f.wait(MICS_OFF, timeout=10, what="and the mic is off")
@@ -130,11 +171,14 @@ def journey(f):
     f.wait(f"{ROOT}.dataset.kiteDrawn === ''", timeout=60, what="painted")
     f.js(FIND)
     f.js(SEEN)
+    f.js(WORDS)
     lift_off(f)
     f.js(SING)
     f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 2", timeout=40, what="into the song")
-    taken(f, "in the first line", "painting", shot=True)
+    taken(f, "in the first line", "light", shot=True)  # Twinkle, painted by night and flown from the morning on
     f.wait(f"{PHASE} === 'done'", timeout=60, what="its end")
+    lowest = f.js("window.lowest")
+    assert 0 < lowest < f.told["top"], f"what's told of it, at {f.told['top']:.0f}, is in the way of words down to {lowest:.0f}"
     f.run("await new Promise((r) => setTimeout(r, 1500))")
     taken(f, "under the fireworks", "painting")
     f.wait("game.ui.carded", timeout=30, what="the end card")
@@ -163,13 +207,20 @@ def journey(f):
     f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", what="watching")
     f.run("document.querySelector('[data-kite-watch]').click()")
     f.wait(f"{WATCH} === 'playing' && game.measure().position > 3", timeout=40, what="watched")
-    taken(f, "watched", "painting", back=False)
+    taken(f, "watched", "light", back=False)
     assert f.js(WATCH) == "playing", "watching stopped"
     f.press("Escape")
     f.wait(f"{PHASE} === 'done' && game.ui.carded", what="closed")
-    taken(f, "watching closed", "painting")
+    taken(f, "watching closed", "light")
     assert f.js("game.measure().since") is None, "closed before its end, and at its fireworks"
     assert f.js("document.querySelector('[data-kite-end]')?.offsetHeight > 0"), "the card is gone"
+
+    f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
+    f.run(HEADPHONES)
+    f.wait(f"{ROOT}.dataset.kiteDrawn === ''", timeout=60, what="painted")
+    f.js(FIND)
+    f.js(SEEN)
+    too_often(f)
 
     f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)

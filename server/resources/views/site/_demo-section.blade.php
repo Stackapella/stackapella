@@ -171,8 +171,8 @@
                                     <div class="s-lp-group" role="group">@foreach (['straight', 'wave', 'wobble'] as $key)<button type="button" class="s-lp-chip" data-vi-play="{{ $key }}" data-play="{{ $vd[$key] }}" data-stop="{{ $vd[$key] }}" aria-pressed="false"><span data-label>{{ $vd[$key] }}</span></button>@endforeach</div>
                                 </div>
                                 <div class="s-vi-sliders">
-                                    <label class="s-vi-slider"><span>{{ $vd['rate'] }} <output data-vi-rate-out></output></span><input type="range" min="0" max="8" step="0.5" value="6" data-vi-rate></label>
-                                    <label class="s-vi-slider"><span>{{ $vd['width'] }} <output data-vi-width-out></output></span><input type="range" min="0" max="150" step="5" value="50" data-vi-width></label>
+                                    <label class="s-vi-slider"><span>{{ $vd['rate'] }} <output data-vi-rate-out></output></span><input type="range" aria-label="{{ $vd['rate'] }}" min="0" max="8" step="0.5" value="6" data-vi-rate></label>
+                                    <label class="s-vi-slider"><span>{{ $vd['width'] }} <output data-vi-width-out></output></span><input type="range" aria-label="{{ $vd['width'] }}" min="0" max="150" step="5" value="50" data-vi-width></label>
                                 </div>
                                 <p class="s-lp-controls"><button type="button" class="s-cb-play" data-vi-play="own" data-play="{{ $vd['own_play'] }}" data-stop="{{ $vd['stop'] }}" aria-pressed="false"><span class="s-cb-play-icon" aria-hidden="true"></span><span data-label>{{ $vd['own_play'] }}</span></button></p>
                                 <p class="s-cb-say" role="status" data-vi-say>{{ $vd['ready'] }}</p>
@@ -184,7 +184,7 @@
                         </x-site.demo>
                     @elseif ($demo['kind'] === 'leap')
                         <x-site.demo src="/js/public/demos/ear-leap.js" fit="content" :caption="$demo['caption']" :start="$demo['start']" :label="$demo['title']">
-                            <div class="s-demo-leap">@include('site.courses._ear-leap')</div>
+                            <div class="s-demo-leap">@include('site.courses._ear-leap', ['headId' => 'leap-demo-h'])</div>
                         </x-site.demo>
                     @endif
                 </section>

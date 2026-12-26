@@ -310,7 +310,7 @@ export const EditorStep = {
             if (!line.length) return null;
             const first = line[0].beat;
             const pickup = (((this.template.pickupBeats - first) % this.perBar) + this.perBar) % this.perBar;
-            return staffLayout(line.map((n) => ({ ...n, beat: n.beat - first })), { key: this.template.key, clef: clefFor(this.focus), beatsPerBar: this.perBar, pickupBeats: pickup });
+            return staffLayout(line.map((n) => ({ ...n, beat: n.beat - first })), { key: this.template.key, clef: clefFor(this.focus), beatsPerBar: this.perBar, pickupBeats: pickup, timeSignature: this.template.timeSignature });
         },
         /** The selected note's actions: Split, Join and Delete, each with its key, or why it can't be done. */
         noteActions() {

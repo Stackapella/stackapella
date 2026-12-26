@@ -39,7 +39,7 @@ export function readClef(home) {
  * signature), 4/4 by default. Returns `{ template, shift }` (`shift` the beats taken off).
  */
 export function readSong(notes, { home, tempo = 72, timeSignature = '4/4', key = null, pickup = 0 }) {
-    const perBar = { '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2, '12/8': 4 }[timeSignature] ?? 4;
+    const perBar = { '4/4': 4, '3/4': 3, '2/4': 2, '6/8': 2, '9/8': 3, '12/8': 4 }[timeSignature] ?? 4;
     const first = Math.min(...notes.map((n) => n.beat));
     // A song's line (`pickup`: beats before its first bar line) keeps the song's bars; a lesson's line
     // starts its bars from its first note's bar.

@@ -134,7 +134,7 @@
                             <rect x="{{ $dot['x'] - 6 }}" y="{{ $dot['y'] - 6 }}" width="12" height="12" rx="1" @class(['cp-cp2-dot', 'cp-cp2-high' => $dot['high'], 'cp-cp2-v1' => ! $dot['high']]) />
                         @endforeach
                     </svg>
-                    <label class="cp-cp2-slider"><span class="cp-cp2-slider-top"><span>{{ $love['streams']['speed'] }}</span><output data-cp-rate-out data-say="{{ $love['streams']['rate'] }}">{{ str_replace(':n', '4', $love['streams']['rate']) }}</output></span><input type="range" min="2" max="12" step="1" value="4" data-cp-rate><span class="cp-cp2-ends" aria-hidden="true"><span>{{ $love['streams']['slow'] }}</span><span>{{ $love['streams']['fast'] }}</span></span></label>
+                    <label class="cp-cp2-slider"><span class="cp-cp2-slider-top"><span>{{ $love['streams']['speed'] }}</span><output data-cp-rate-out data-say="{{ $love['streams']['rate'] }}">{{ str_replace(':n', '4', $love['streams']['rate']) }}</output></span><input type="range" aria-label="{{ $love['streams']['speed'] }}" min="2" max="12" step="1" value="4" data-cp-rate><span class="cp-cp2-ends" aria-hidden="true"><span>{{ $love['streams']['slow'] }}</span><span>{{ $love['streams']['fast'] }}</span></span></label>
                     <p class="cp-cp2-btns">
                         <button type="button" class="cp-cp2-play" data-cp-run-play data-play="{{ $love['streams']['play'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['streams']['play'] }}</span></button>
                         <span class="cp-cp2-readout" aria-live="polite" data-cp-streams data-one="{{ $love['streams']['one'] }}" data-two="{{ $love['streams']['two'] }}"></span>
@@ -195,7 +195,7 @@
                 </div>
                 <div class="cp-cp2-panel cp-cp2-melt" data-cp-panel="melt" data-cp-melt hidden>
                     <p class="cp-cp2-how">{{ $love['fusion']['melt_lead'] }}</p>
-                    <label class="cp-cp2-slider"><span>{{ $love['fusion']['cents'] }} <output data-cp-cents>0</output></span><input type="range" min="-50" max="50" step="1" value="0" data-cp-detune></label>
+                    <label class="cp-cp2-slider"><span>{{ $love['fusion']['cents'] }} <output data-cp-cents>0</output></span><input type="range" aria-label="{{ $love['fusion']['cents'] }}" min="-50" max="50" step="1" value="0" data-cp-detune></label>
                     <p class="cp-cp2-btns">
                         <button type="button" class="cp-cp2-play" data-cp-melt-play data-play="{{ $love['fusion']['hold'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['fusion']['hold'] }}</span></button>
                         <span class="cp-cp2-readout" aria-live="polite" data-cp-melted data-one="{{ $love['fusion']['merged'] }}" data-two="{{ $love['fusion']['apart'] }}"></span>
@@ -355,7 +355,7 @@
                         <g data-cp-links></g>
                     </svg>
                     <p class="cp-cp2-legend" data-cp-legend hidden><span><span class="cp-cp2-key" aria-hidden="true"></span> {{ $love['seek']['fits'] }}</span><span><span class="cp-cp2-key cp-cp2-key-rub" aria-hidden="true"></span> {{ $love['seek']['rubs'] }}</span></p>
-                    <label class="cp-cp2-slider"><span>{{ $love['seek']['delay'] }} <output data-cp-beats>1</output></span><input type="range" min="1" max="6" step="1" value="1" data-cp-delay></label>
+                    <label class="cp-cp2-slider"><span>{{ $love['seek']['delay'] }} <output data-cp-beats>1</output></span><input type="range" aria-label="{{ $love['seek']['delay'] }}" min="1" max="6" step="1" value="1" data-cp-delay></label>
                     <p class="cp-cp2-ticks" aria-hidden="true">@foreach (range(1, 6) as $n)<span data-cp-tick="{{ $n }}">{{ $n }}</span>@endforeach</p>
                     <p class="cp-cp2-btns">
                         <button type="button" class="cp-cp2-play" data-cp-seek-play data-play="{{ $love['seek']['play'] }}" data-stop="{{ $love['stop'] }}" aria-pressed="false"><span class="cp-cp2-play-icon" aria-hidden="true"></span><span data-cp-label>{{ $love['seek']['play'] }}</span></button>

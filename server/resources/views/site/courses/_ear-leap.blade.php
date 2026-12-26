@@ -8,7 +8,7 @@
             <p class="cp-dk-demo-bar"><span class="cp-dk-live"><span class="cp-dk-rec" aria-hidden="true"></span>{{ $demo['kick'] }}</span><span>{{ $demo['lesson'] }}</span></p>
             <div class="cp-dk-demo-in">
                 <div>
-                    <h2 id="demo-h" class="cp-dk-demo-h">{{ $demo['title'] }}</h2>
+                    <h2 id="{{ $headId ?? 'demo-h' }}" class="cp-dk-demo-h">{{ $demo['title'] }}</h2>
                     <p class="cp-dk-demo-lead">{{ $demo['lead'] }}</p>
                     <fieldset class="cp-dk-pick">
                         <legend>{{ $demo['songs_h'] }}</legend>

@@ -163,7 +163,7 @@ def journey(f):
 
     f.chrome.send("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
 
-    # Away from the page it holds; its picture taken by the phone, it's still heard, with the side view. Started over, then closed: the end card, and flying again still works.
+    # Away from the page it holds; its picture taken by the phone, it's still heard, over a painting. Started over, then closed: the end card, and flying again still works.
     f.run("document.querySelector('[data-kite-watch]').click()")
     f.wait(f"{WATCH} === 'playing' && game.measure().position > 1", timeout=40, what="watched again")
     f.run("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
@@ -171,7 +171,7 @@ def journey(f):
     f.run("delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); document.querySelector('[data-flight-watch-toggle]').click()")
     f.wait(f"{WATCH} === 'playing'", what="on again")
     f.run("const c = document.querySelector('[data-kite] canvas'); (c.getContext('webgl2') ?? c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext(); window.lostAt = game.measure().position")
-    f.wait("document.querySelector('[data-flight-height]') && game.measure().position > window.lostAt + 0.3", what="heard on, with the side view")
+    f.wait("document.querySelector('[data-flight-stand-in]') && game.measure().position > window.lostAt + 0.3", what="heard on, over the painting")
     f.run("document.querySelector('[data-flight-watch-toggle]').click()")
     f.wait("document.querySelector('[data-flight-watch-over]')", what="held, with the way to start over")
     f.run("document.querySelector('[data-flight-watch-over]').click()")

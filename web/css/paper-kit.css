@@ -105,8 +105,10 @@
 /* By day the paper behind the header lets go into the sky, and a mist lies only behind the words. */
 :root.pp[data-theme$='-light'] :is(.pp-sky-morning, .pp-sky-golden, .pp-sky-lake)::after { background: linear-gradient(rgb(248 241 227), rgb(248 241 227 / .9) 52px, rgb(248 241 227 / .5) 112px, rgb(248 241 227 / 0) 176px), radial-gradient(ellipse var(--mw, 46%) var(--mh, 50%) at calc(var(--mx, 26%) + max(0px, (100vw - 1440px) * .25)) var(--my, 52%), rgb(248 241 227 / var(--ma, .86)), rgb(248 241 227 / calc(var(--ma, .86) * .84)) 50%, rgb(248 241 227 / 0)); }
 /* A page whose words are cream on the golden hour (a course): a warm shadow behind them instead, and none toward the sun. */
-:root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden { --sky-under: #3a2b28; }
-:root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden::after { background: linear-gradient(rgb(40 26 20 / .78), rgb(40 26 20 / .5) 80px, rgb(40 26 20 / 0) 190px), linear-gradient(90deg, rgb(40 26 20 / var(--sa, .74)), rgb(40 26 20 / calc(var(--sa, .74) * .86)) var(--sm, 44%), rgb(40 26 20 / 0) var(--se, 66%)); }
+/* In the dark theme its night is shaded as deep. */
+@media (min-width: 960px) { :root.pp:not([data-theme$='-light']) :is(.pp-on-night, .pp-scene) > .pp-sky-golden::after { background: linear-gradient(rgb(14 18 48 / .72), rgb(14 18 48 / .4) 84px, rgb(14 18 48 / 0) 170px), linear-gradient(90deg, rgb(14 18 48 / var(--sa, .74)), rgb(14 18 48 / calc(var(--sa, .74) * .86)) var(--sm, 44%), rgb(14 18 48 / 0) var(--se, 66%)); } }
+:root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene):has(> .pp-sky-golden) { --shade: 40 26 20; } :root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden { --sky-under: #3a2b28; }
+:root.pp[data-theme$='-light'] :is(.pp-on-night, .pp-scene) > .pp-sky-golden::after { background: linear-gradient(rgb(40 26 20 / .8), rgb(40 26 20 / .54) 80px, rgb(40 26 20 / 0) 190px), linear-gradient(90deg, rgb(40 26 20 / var(--sa, .74)), rgb(40 26 20 / calc(var(--sa, .74) * .86)) var(--sm, 44%), rgb(40 26 20 / 0) var(--se, 66%)); }
 @media (max-width: 959px) {
     /* Stacked words have the whole width behind them; the painting clears again at its foot. */
     :root.pp .pp-sky::after { background: linear-gradient(rgb(14 18 48 / .6), rgb(14 18 48 / .66) 150px, rgb(14 18 48 / .66) calc(100% - 260px), rgb(14 18 48 / .15)); }
@@ -190,7 +192,7 @@
 :where(:root.pp .pc-night > :not(.pp-shore, .pp-tear)) { position: relative; z-index: 2; text-shadow: 0 1px 8px rgb(10 14 40 / .8); }
 :root.pp .pc-night :is(h2, .pp-t) { color: #fff6e0; } :root.pp .pc-night :is(h2, .pp-t) em { color: #ffd98a; } :root.pp .pc-night :is(button, figure, [class*='btn'], .s-card3d, .pp-night, .pp-sheet) { text-shadow: none; }
 :root.pp .pc-night .s-sec { padding-block: 0; }
-@media (max-width: 899px) { :root.pp .pc-night.pc-night { margin-top: 64px; padding-block: 92px 88px; } :root.pp .pc-night > .pp-shore::after { background: rgb(14 18 48 / .74); } }
+@media (max-width: 899px) { :root.pp .pc-night.pc-night { margin-top: 64px; padding-block: 92px 88px; } :root.pp .pc-night > .pp-shore::after { background: rgb(14 18 48 / .8); } }
 /* What follows Fly the Song's band stands as far from it as what went before. */
 :root.pp.pp.pp .fly-pitch + :is(.s-sec, .s-sec2) { padding-top: 0; }
 

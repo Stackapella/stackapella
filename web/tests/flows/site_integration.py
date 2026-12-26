@@ -2,7 +2,7 @@
 through every public page): each page in all eight themes, at 320, 360, 375, 390, 768, 1440 and 1920 wide, takes the theme chosen (its
 <html data-theme>), never scrolls sideways (Hillel's iPhone, 2026-10-29: the landing's Share card ran
 past the edge), has one h1, and shows no page errors; and at 390 wide every visible word passes AA against what's behind it (4.5:1, or 3:1 for
-large words; docs/ux-spec.md 7). On a phone (390 wide or less), no word, link, button or field on a
+large words; docs/ux-spec.md 7; eyes.py), on the home at each hour its sky has (HOURS). On a phone (390 wide or less), no word, link, button or field on a
 course page sticks out past either edge: their sections clip what overflows, so the page's own width
 never shows it (Yodeling's valley echo and Barbershop's buttons, 2026-10-30). Once a page at 390 wide, the speed budget (SPEED: nothing from another site blocks the first paint, lazy images
 below the fold, its own weight). Needs the server's pages:
@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tool"))
 from cdp import Chrome  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from eyes import low_contrast  # noqa: E402
 from flow import once_more_if_chrome_dies  # noqa: E402
 from sent import kb, sent  # noqa: E402
 
@@ -36,21 +37,16 @@ REQUESTS = 45  # the page's own files (the landing's demo about 32)
 # papers are pictures of its own, 12 files more than the page before it (45), and wait for the first scroll (<html data-far>, GamePreload) or
 # for their place to come near (lazy). Before anyone scrolls it keeps REQUESTS and OWN_KB like every page.
 HOME_SCROLLED_REQUESTS = 57
+LAST_HOME = "/?ref=mudeo"  # the last page of PAGES that is the home
+# The budgets below are in KB as production sends them (sent.py: gzip, our scripts without comments): the heaviest page measured and
+# about 10 more, the size of 40 KB of our own source, so the next 50 KB is a decision and never slips in (docs/performance.md, "Weights as sent").
 # What a page fetches ahead for the app's first screen, once it's idle (AppPrefetch): its own budget, never the page's weight, and it says
-# which files are heaviest. As production sends it (sent.py: gzipped, without comments). On 2026-12-26 a song's page fetched the most,
-# 317 KB in 180 files (Home and the song's sheet), and the home 303 KB in 140 (lesson 1, its words and the courses), so 5% over. Before, it
-# counted the files unpacked, comments and all (1,410 KB), and failed for days on bytes nobody downloads. Over it: take out what the
-# app's first screen doesn't draw (docs/performance.md, "What a page fetches ahead"), and only then move it.
-PREFETCH_SENT_KB = 335
-# The song hubs (/songs and the songbooks: the carols, the collections) are weighed as people download them, gzipped
-# (the coordinator, 2026-11-23): each card carries its opening line's notes so a press plays at once, the hubs' main
-# way in, and that JSON is most of their uncompressed weight but a small part gzipped (/songs 778 KB, 197 gzipped, its
-# page 42 of that). Production sends brotli, smaller still. The heaviest hub gzipped was 224 KB (spirituals, its card
-# pictures; carols 223, /songs 197, hymns 187), so 15% over. Every other page keeps OWN_KB.
-# 260 until the painted songs pages (2026-12-25; the coordinator: what a phone then loads and 5% over): the sky, the papers, the
-# headline's face and Fly the Song's band are new, and what's below the first screen waits for a scroll. The carols weigh 312, the
-# spirituals 307, the hymns 283, /songs 255. A song's page and a part's page keep OWN_KB and REQUESTS (526 and 549 KB, 42 and 45 files).
-HUB_GZ_KB = 328
+# which files are heaviest. On 2026-12-26 a song's page fetched the most, 323 KB in 180 files (Home and the song's sheet), and the home 298
+# KB in 134 (lesson 1, its words and the courses). Before, it counted the files unpacked, comments and all (1,410 KB), and failed for days
+# on bytes nobody downloads. Over it: take out what the app's first screen doesn't draw (docs/performance.md, "What a page fetches ahead"),
+# and only then move it.
+PREFETCH_SENT_KB = 333
+HUB_SENT_KB = 298  # a song hub, its stylesheets aside: 229 to 288, the carols' the heaviest (2026-12-26; 328 before, with our comments)
 SPEED = """(async () => {
   const bad = [];
   const res = performance.getEntriesByType('resource');
@@ -73,18 +69,13 @@ SPEED = """(async () => {
   if (showsCourse && !linksCourses) bad.push('a course class shows, but no course sheet is linked');
   if (!showsCourse && linksCourses) bad.push('a course sheet is linked, but no course class shows');
   if (courses > COURSES_KB) bad.push(`the course sheet is ${Math.round(courses)} KB (budget COURSES_KB)`);
-  if (document.querySelector('.sh-hero, [data-songbook]')) {
-    // A song hub: gzipped, as it travels (its own budget, set in the flow). Pictures and fonts are compressed already; the rest is
-    // gzipped here, the page fetched again for its bytes.
-    const gzip = async (url, init) => { const reader = (await fetch(url, init)).body.pipeThrough(new CompressionStream('gzip')).getReader(); let n = 0; for (;;) { const { done, value } = await reader.read(); if (done) return n; n += value.length; } };
-    let gz = await gzip(location.href, { cache: 'no-store' });
-    for (const r of own.filter((r) => !sheet(r))) gz += /\\.(woff2|webp|avif|png|jpe?g)(\\?|$)/.test(r.name) ? r.decodedBodySize : await gzip(r.name, { cache: 'force-cache' });
-    if (gz / 1024 > HUB_GZ_KB) bad.push(`its own weight gzipped is ${Math.round(gz / 1024)} KB (a song hub's budget HUB_GZ_KB; ${Math.round(kb)} KB uncompressed)`);
-  } else if (kb > OWN_KB) bad.push(`its own weight is ${Math.round(kb)} KB (budget OWN_KB)`);
+  // A song hub is weighed as it's sent (HUB_SENT_KB).
+  const hub = !!document.querySelector('.sh-hero, [data-songbook]');
+  if (!hub && kb > OWN_KB) bad.push(`its own weight is ${Math.round(kb)} KB (budget OWN_KB)`);
   if (css > CSS_KB) bad.push(`site.css is ${Math.round(css)} KB (budget CSS_KB)`);
   if (own.length > REQUESTS) bad.push(`${own.length} requests for its own files (budget REQUESTS)`);
-  return { bad, ahead: [...prefetched].filter((name) => name.startsWith(location.origin)) };
-})()""".replace("OWN_KB", str(OWN_KB)).replace("COURSES_KB", str(COURSES_KB)).replace("CSS_KB", str(CSS_KB)).replace("REQUESTS", str(REQUESTS)).replace("HUB_GZ_KB", str(HUB_GZ_KB))
+  return { bad, ahead: [...prefetched].filter((name) => name.startsWith(location.origin)), hub: hub ? [location.href.split('#')[0], ...own.filter((r) => !sheet(r)).map((r) => r.name)] : [] };
+})()""".replace("OWN_KB", str(OWN_KB)).replace("COURSES_KB", str(COURSES_KB)).replace("CSS_KB", str(CSS_KB)).replace("REQUESTS", str(REQUESTS))
 # Down the page a screen at a time, as someone reads it, then its own files counted as SPEED counts them.
 SCROLLED = """(async () => {
   for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((ok) => setTimeout(ok, 120)); }
@@ -102,10 +93,23 @@ PREFETCH_DONE = """(() => {
   return links.length > 0 && links.every((l) => names.has(l.href));
 })()"""
 THEMES = [f"{family}-{mode}" for family in ("warm", "midnight", "graphite", "stage") for mode in ("light", "dark")]
-WIDTHS = [320, 360, 375, 390, 768, 1440, 1920]
+WIDTHS = [int(w) for w in os.environ.get("SITE_WIDTHS", "320 360 375 390 768 1440 1920").split()]  # SITE_WIDTHS="390": some of them only
 LOOKS = THEMES
 
-# Every visible word's contrast against the first solid background behind it (WCAG's formula).
+# The hours the home's first painting changes at (App\Support\Site\GamePreload), one inside each: morning, afternoon, sunset and night.
+# In the dark theme it's always the night.
+HOURS = [9, 14, 18, 23]
+# The clock a page reads its hour from, so a run says the same whenever it runs; AT_HOUR sets the next page's.
+PINNED = "try { window.__stackapellaHour = Number(sessionStorage.getItem('flow.hour') ?? 9); } catch { window.__stackapellaHour = 9; }"
+
+
+def hours_of(page, theme):
+    """The hours to read a page's words at: every one its sky has."""
+    return HOURS if re.sub(r"^/es(?=/|$)", "", page).split("?")[0] in ("", "/") and theme.endswith("-light") else HOURS[:1]
+
+
+# Every visible word's contrast against the first solid background behind it (WCAG's formula): what the app's own audit starts from
+# (app_audit.py). The site's pages stand on paintings, so theirs are looked at (eyes.py).
 CONTRAST = r"""(() => {
   const rgb = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -162,14 +166,30 @@ STICKS_OUT = r"""(() => {
 })()"""
 
 
-def too_much_ahead(base, page, files):
-    """What the page fetches ahead for the app, weighed as production sends it (sent.py), when it's over its budget. SHOW_WEIGHTS=1 prints it."""
-    if files and os.environ.get("SHOW_WEIGHTS"):
-        print(f"     {page}: the app prefetch {kb(files):.0f} KB as sent, {len(files)} files", flush=True)
-    if kb(files) <= PREFETCH_SENT_KB:
-        return []
-    heaviest = sorted(sent(files).items(), key=lambda one: -one[1])[:4]
-    return [f"the app prefetch is {kb(files):.0f} KB as sent (budget {PREFETCH_SENT_KB}): " + ", ".join(f"{name.replace(base, '')} {size / 1024:.0f} KB" for name, size in heaviest)]
+def weighed(chrome, base, page):
+    """What's wrong with the page's speed budget, as it stands loaded and before any scroll."""
+    # The app prefetch starts at idle: weigh the page once its prefetches have all arrived, so the
+    # budgets read the same every run (it ran 650 KB over or under by when the check happened). Up to 30 s:
+    # with 12, a busy machine weighed a half-arrived list and a page over budget passed (2026-11-30).
+    settle = time.time() + 30
+    while time.time() < settle and not chrome.evaluate(PREFETCH_DONE):
+        time.sleep(0.25)
+    speed = chrome.evaluate(SPEED)
+    bad = speed["bad"]
+    for what, files, budget in (("the app prefetch", speed["ahead"], PREFETCH_SENT_KB), ("its own weight", speed["hub"], HUB_SENT_KB)):
+        if files and os.environ.get("SHOW_WEIGHTS"):
+            print(f"     {page}: {what} {kb(files):.0f} KB as sent, {len(files)} files", flush=True)
+        if kb(files) > budget:
+            heaviest = sorted(sent(files).items(), key=lambda one: -one[1])[:4]
+            bad.append(f"{what} is {kb(files):.0f} KB as sent (budget {budget}): " + ", ".join(f"{name.replace(base, '')} {size / 1024:.0f} KB" for name, size in heaviest))
+    # On the last home page only, for the same reason the weighing comes first.
+    if page == LAST_HOME:
+        count = chrome.evaluate(SCROLLED)
+        if os.environ.get("SHOW_WEIGHTS"):
+            print(f"     {page}: {count} requests once scrolled", flush=True)
+        if count > HOME_SCROLLED_REQUESTS:
+            bad.append(f"{count} requests for its own files once scrolled to the end (budget {HOME_SCROLLED_REQUESTS})")
+    return bad
 
 
 def main():
@@ -182,9 +202,14 @@ def main():
             found = []
             chrome = Chrome(None, width, 900, width < 900)
             try:
-                # The home's first painting follows the hour: the same one whenever this runs (FLOW_HOUR for another).
-                chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": f"window.__stackapellaHour = {int(os.environ.get('FLOW_HOUR', 9))};"})
+                chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": PINNED})
                 chrome.goto(base + "/", "document.readyState === 'complete'")
+                if width == 390:
+                    # Weighed before anything scrolls: what a scroll fetches stays in this Chrome's memory, and would count as the page's first load.
+                    for page in PAGES:
+                        chrome.send("Network.clearBrowserCookies")
+                        chrome.goto(base + page, "document.readyState === 'complete'")
+                        found += [f"{page} speed: {problem}" for problem in weighed(chrome, base, page)]
                 for theme in LOOKS:
                     family, mode = theme.split("-")
                     chrome.evaluate(f"localStorage.setItem('stackapella.appearance', {json.dumps(json.dumps({'mode': mode, 'colour': family, 'at': 1}))})")
@@ -212,24 +237,13 @@ def main():
                             for thing, over in chrome.evaluate(STICKS_OUT):
                                 found.append(f"{where}: sticks out by {over}px: {thing}")
                         if width == 390:
-                            for low in chrome.evaluate(CONTRAST):
-                                found.append(f"{where}: below AA: {low}")
-                        if width == 390 and theme == LOOKS[0]:
-                            # The app prefetch starts at idle: weigh the page once its prefetches have all arrived, so the
-                            # budgets read the same every run (it ran 650 KB over or under by when the check happened). Up to 30 s:
-                            # with 12, a busy machine weighed a half-arrived list and a page over budget passed (2026-11-30).
-                            settle = time.time() + 30
-                            while time.time() < settle and not chrome.evaluate(PREFETCH_DONE):
-                                time.sleep(0.25)
-                            speed = chrome.evaluate(SPEED)
-                            for problem in [*speed["bad"], *too_much_ahead(base, page, speed["ahead"])]:
-                                found.append(f"{page} speed: {problem}")
-                            # On the last home page only: what a scroll fetched stays in this Chrome's memory, and would count as
-                            # fetched before the scroll on the next one.
-                            if page == "/es":
-                                count = chrome.evaluate(SCROLLED)
-                                if count > HOME_SCROLLED_REQUESTS:
-                                    found.append(f"{page} speed: {count} requests for its own files once scrolled to the end (budget {HOME_SCROLLED_REQUESTS})")
+                            for hour in hours_of(page, theme):
+                                if hour != HOURS[0]:
+                                    chrome.evaluate(f"sessionStorage.setItem('flow.hour', '{hour}')")
+                                    chrome.goto(base + page, "document.readyState === 'complete'")
+                                for low in low_contrast(chrome, f"{where} {hour}h"):
+                                    found.append(f"{where} at {hour}: below AA: {low}")
+                            chrome.evaluate("sessionStorage.removeItem('flow.hour')")
                 errors = [e for e in chrome.errors if "favicon" not in e]
                 if errors:
                     found.append(f"{width}px: page errors {errors[:3]}")
