@@ -7,6 +7,7 @@
 import { reactive } from 'vue';
 import { tk } from './i18n.js';
 import { count } from './usage.js';
+import { mayReload } from './stores/session-live.js';
 
 /**
  * The browser and device from the user agent: `{ platform, os, inApp }`. `platform` picks the
@@ -302,7 +303,8 @@ export function closeMicHelp() {
 }
 
 /** Reloads the page to try again (iOS), coming back to this same screen. */
-export function reloadForMic() {
+export async function reloadForMic() {
+    if (!(await mayReload())) return;
     try {
         sessionStorage.setItem(RELOAD_KEY, location.pathname + location.search);
     } catch (error) {

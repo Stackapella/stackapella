@@ -11,6 +11,7 @@ import { t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { encodeWav } from '../wav.js';
 import { account } from '../stores/account.js';
+import { takeOf } from '../stores/session.js';
 import { Icon } from './icon.js';
 import { Notice } from './form.js';
 import { Panel } from './lesson-ui.js';
@@ -63,7 +64,7 @@ export const IdeaVoice = {
             this.state = 'sending';
             this.error = null;
             try {
-                const recorded = await db.getAudio(this.part.id);
+                const recorded = takeOf(this.part) ?? (await db.getAudio(this.part.id)); // the one they heard: one that isn't saved yet is only on the screen
                 if (!recorded) throw Object.assign(new Error('The take is gone from this device'), { code: 'lost' });
                 const { samples, offsetFrames } = ideaTake(recorded, { offsetSeconds: this.part.offsetSeconds ?? 0, nudgeSeconds: this.part.nudgeSeconds ?? 0, sampleRate: this.part.sampleRate });
                 const wav = encodeWav([samples], this.part.sampleRate);

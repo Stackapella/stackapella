@@ -11,6 +11,7 @@ import { mockWanted } from '../api-mode.js';
 import { addPractice, addXp, countDay, dayOf, emptyProgress, levelFor, mergeProgress, paysLessonXp, recordLesson, restartedCourse, starsFor, weekRing, xpFor } from '../course.js';
 import { account } from './account.js';
 import { rewards } from './appearance.js';
+import { notSaved } from './session-live.js';
 import { readStars } from '../new-here.js';
 import { newBadges, tally, withBadges } from '../badges.js';
 import { playSound } from '../sounds.js';
@@ -274,7 +275,7 @@ async function save(progress) {
     progress = withBadges(progress, earned);
     // Kept either way; said, and heard, only while stars and badges are on, and only what this change earned.
     if (rewards()) {
-        if (earned.length || (progress.weeks?.streak ?? 0) > (learning.progress?.weeks?.streak ?? 0)) playSound('special');
+        if (!notSaved.any() && (earned.length || (progress.weeks?.streak ?? 0) > (learning.progress?.weeks?.streak ?? 0))) playSound('special');
         // One celebration at a time (game/badge-news.js): in a lesson, said once at its end; else one short toast.
         sayBadges(earned);
     }

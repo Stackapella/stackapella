@@ -313,8 +313,9 @@ export function toFloat32(samples) {
 }
 
 /**
- * Asks the browser not to clear our storage under pressure. Safari otherwise clears a site's
- * storage after 7 days without a visit (not for installed apps).
+ * Asks the browser not to clear our storage when the device is short of room. In a Safari tab the answer is no, and Safari
+ * can clear a site's storage after 7 days without a visit. An app added from Safari is spared that, but its storage is its
+ * own: it has nothing that was made in Safari (docs/operations-plan.md, "Keeping songs safe").
  */
 export async function persist() {
     try {

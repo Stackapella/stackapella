@@ -9,7 +9,8 @@ import { formatDate, t, timeAgo } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { rewards } from '../stores/appearance.js';
 import { account, selfHosted } from '../stores/account.js';
-import { cloud, syncNow } from '../stores/cloud.js';
+import * as db from '../db.js';
+import { cloud, movedInNow, syncNow } from '../stores/cloud.js';
 import { loadProjects, projects, shownTitle } from '../stores/projects.js';
 import { formatBytes, SyncStatus } from '../components/cloud.js';
 import { EmptyState, Notice } from '../components/form.js';
@@ -18,6 +19,7 @@ import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { confirmAction, deleteSong } from '../components/confirm.js';
 import { courseTakes, deleteCourseTakes } from '../device.js';
+import { songsAway, songsWaiting } from '../sync.js';
 
 /** What a refused restore means, in words. */
 function restoreRefusal(error, usage) {
@@ -32,7 +34,7 @@ function restoreRefusal(error, usage) {
 
 export const StorageView = {
     components: { AccountWall, AppScreen, EmptyState, Notice, Icon, Logo, SyncStatus },
-    data: () => ({ usage: null, bin: null, failed: false, busy: null, notice: null, editable: [], openSong: null, kept: null }),
+    data: () => ({ usage: null, bin: null, failed: false, busy: null, notice: null, editable: [], openSong: null, kept: null, away: 0, waiting: 0 }),
     setup: () => ({ account, cloud, projects, navigate, goBack, formatBytes, formatDate, shownTitle, selfHosted }),
     template: `
         <AppScreen :title="t('cloud.storage.title')" back="/settings" :measure="account.me ? '' : 'max-w-2xl'" content-class="gap-8 pt-4" side-class="mt-8 min-[900px]:pt-4" data-ui="screen" class="bg-ink">
@@ -115,6 +117,10 @@ export const StorageView = {
                     </ul>
                 </section>
 
+                <!-- Songs of someone else's account that haven't gone up (js/sync.js, putAway): that they're here, and no more -->
+                <p v-if="waiting" class="text-sm text-muted" data-songs-waiting>{{ t('cloud.storage.waiting', { count: waiting }) }}</p>
+                <p v-if="away" class="text-sm text-muted" data-songs-away>{{ t('cloud.storage.away', { count: away }) }}</p>
+
                 <!-- The course's voice takes (Then and now), kept only on this device, never synced -->
                 <section v-if="kept?.count" class="card flex flex-wrap items-center justify-between gap-4 p-5" aria-labelledby="course-takes-heading" data-course-takes>
                     <div class="min-w-0 flex-1"><h2 id="course-takes-heading" class="font-semibold text-cream">{{ t('cloud.storage.courseTakes') }}</h2><p class="text-sm text-muted">{{ t('cloud.storage.courseTakesHint', { count: kept.count, size: formatBytes(kept.bytes) }) }}</p></div>
@@ -180,6 +186,7 @@ export const StorageView = {
         'account.me': {
             handler(me) {
                 if (me && !this.usage) this.load();
+                this.countAway().catch((error) => console.warn('Songs put away not counted', error));
             },
             immediate: true,
         },
@@ -189,6 +196,13 @@ export const StorageView = {
         this.countCourseTakes();
     },
     methods: {
+        async countAway() {
+            const me = account.me?.id ?? null;
+            await movedInNow(); // the last one's songs may be on their way out
+            const [keys, songs] = await Promise.all([db.keys('meta'), db.all('projects')]);
+            this.away = songsAway(keys, me, songs);
+            this.waiting = me ? songsWaiting(keys, me, songs) : 0;
+        },
         async load() {
             if (!account.me) return;
             this.failed = false;

@@ -10,6 +10,7 @@ import { formatList, t } from '../i18n.js';
 import { navigate, route } from '../router.js';
 import { BadgeGem } from '../components/badges.js';
 import { dismissToast, toast, toasts } from '../components/ui.js';
+import { notSaved } from '../stores/session-live.js';
 
 export const BADGE_TOAST_SECONDS = 3;
 
@@ -31,6 +32,8 @@ export function quietBadges(on) {
  * first note to the end of a flight, sung or watched: one covered the AI choir's switch.
  */
 export const badgeHold = reactive({ on: false });
+/** Held for those, or while a take couldn't be saved: no cheer comes with bad news, it waits until the take is kept. */
+const held = () => badgeHold.on || notSaved.any();
 
 /** "New badge: X" or "New badges: X, Y and Z". */
 export const badgeWords = (names) => (names.length === 1 ? t('badges.new', { name: names[0] }) : t('badges.newMany', { names: formatList(names) }));
@@ -53,7 +56,7 @@ function toastBadges(ids) {
 /** Says newly earned badges: kept for the lesson's end in a lesson, else one short toast. */
 export function sayBadges(ids) {
     if (!ids.length || (route.name === 'learn' && badgeNews.quiet)) return;
-    if (route.name === 'learn' || badgeHold.on) return keep(ids);
+    if (route.name === 'learn' || held()) return keep(ids);
     toastBadges(ids);
 }
 
@@ -63,16 +66,16 @@ function keep(ids) {
 
 // Held just as one was being said: it waits with the rest.
 watch(
-    () => badgeHold.on,
-    (held) => held && keep(takeDown()),
+    held,
+    (now) => now && keep(takeDown()),
     { flush: 'sync' },
 );
 
 // A lesson left before its end (or a choir clip's take let go): what it earned is said once, on the way out.
 watch(
-    () => [route.name, badgeHold.on],
-    ([name, held]) => {
-        if (name === 'learn' || held || !badgeNews.ids.length) return;
+    () => [route.name, held()],
+    ([name, waits]) => {
+        if (name === 'learn' || waits || !badgeNews.ids.length) return;
         toastBadges(badgeNews.ids.splice(0));
     },
 );

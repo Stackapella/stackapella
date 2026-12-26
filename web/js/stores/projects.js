@@ -1,12 +1,12 @@
 // Projects and their parts. The only module that knows where they're stored: IndexedDB, the
 // working copy, and through the outbox (stores/cloud.js) the account, while signed in.
 
-import { markRaw, reactive, toRaw, watch } from 'vue';
+import { markRaw, reactive, shallowReactive, toRaw, watch } from 'vue';
 import * as db from '../db.js';
 import { local } from '../storage.js';
 import { peaks } from '../dsp.js';
 import { keptFrom, keptKey } from '../kept-takes.js';
-import { otherSingersTake } from '../choir-take-state.js';
+import { notTheirs } from '../choir-take-state.js';
 import { earliestSong, ownSong } from '../first-week.js';
 import { chosenView, isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
 import { firstPhrase, loadTemplate, partsFor } from '../templates.js';
@@ -46,7 +46,7 @@ async function summarise(project) {
 }
 
 export async function loadProjects() {
-    const list = (await db.all('projects')).filter((p) => !otherSingersTake(p, account.me?.id));
+    const list = (await db.all('projects')).filter((p) => !notTheirs(p, account.me?.id));
     ownSong.at = earliestSong(list);
     projects.all = (await Promise.all(list.map(summarise))).sort((a, b) => b.updatedAt - a.updatedAt);
     projects.list = projects.all.filter((p) => !p.beta);
@@ -73,7 +73,7 @@ export function rememberSettings({ bpm, key, timeSignature, countInBars, metrono
 
 /** Whether whoever is here reads the staff: the Staff view is the one they chose in Sing. Fly the Song writes real notes for them (js/flight-written.js). */
 export async function readsStaff(templateId) {
-    const list = projects.loaded ? projects.all : (await db.all('projects')).filter((p) => !otherSingersTake(p, account.me?.id));
+    const list = projects.loaded ? projects.all : (await db.all('projects')).filter((p) => !notTheirs(p, account.me?.id));
     return chosenView(list, templateId) === 'staff';
 }
 
@@ -91,7 +91,7 @@ export async function takesOf(projectId) {
 /** Whether this singer is still new (practice.js isNewSinger): offered the melody first. */
 export async function newSinger({ projectId = null, templateId = null, me = null } = {}) {
     const [parts, list] = await Promise.all([db.all('parts'), db.all('projects')]);
-    return isNewSinger(parts, list, { projectId, templateId, me });
+    return isNewSinger(parts, list.filter((p) => !notTheirs(p, account.me?.id)), { projectId, templateId, me });
 }
 
 /** The project as kept on the device now (the sync may have saved it since a screen read it). */
@@ -142,7 +142,7 @@ function plainCopy(value) {
 // version is the one exception: a copy read before another device's change (pulled while it was
 // open) saves at the version it read, so the account answers "Changed on another device" instead of
 // losing that change; behind only this device's own saves, it takes the latest (js/sync.js).
-const PROJECT_SYNC = ['notSaved', 'readOnly', 'ownVersion', 'accountId'];
+const PROJECT_SYNC = ['notSaved', 'readOnly', 'ownVersion', 'accountId', 'restored', 'awayFor'];
 const PART_SYNC = ['syncedTakeId', 'takeWaiting', 'takeRefused', 'backFor', 'ownVersion'];
 function keepSync(fields, plain, had) {
     const read = plain.version;
@@ -154,7 +154,9 @@ function keepSync(fields, plain, had) {
 
 // Deleted here this visit, 'going' and then 'gone': a save still on its way for one (Sing closing it as it goes) never brings it
 // back. Put back since (an Undo, Recently deleted, a backup), it's saved as any song is.
-const gone = new Map();
+const gone = shallowReactive(new Map());
+/** Whether a song was deleted here, and not brought back. */
+export const deletedHere = (id) => gone.has(id);
 const goneParts = new Set(); // the same, for the parts deleted one by one
 
 /** Saves a project's settings. `there`: only one still on the device; deleted in another tab, it isn't made again. */
@@ -363,7 +365,7 @@ export function notesSeconds(part, tempo) {
 /** A project with its parts (in order) and each part's samples. */
 export async function openProject(id) {
     const project = await db.get('projects', id);
-    if (!project || otherSingersTake(project, account.me?.id)) {
+    if (!project || notTheirs(project, account.me?.id)) {
         return null;
     }
     const parts = (await db.allBy('parts', 'projectId', id)).sort((a, b) => a.order - b.order);
@@ -415,7 +417,7 @@ const TAKE_FIELDS = ['takeId', 'frames', 'sampleRate', 'framesPerPeak', 'peaks',
 const sameTake = (row, copy) => (row.frames || 0) === (copy.frames || 0) && (!row.frames || [row.takeId ?? null, ...(row.takeWas ?? [])].includes(copy.takeId ?? null));
 
 async function writePart(part, samples, { there = false, made = false, clear = false, takeId = null } = {}) {
-    const sound = samples ? db.toInt16(samples) : null;
+    const sound = samples instanceof Int16Array ? samples : samples ? db.toInt16(samples) : null;
     const plain = plainCopy(part); // deep: a nested object set from a screen (a score) can be a proxy
     const saved = await db.together(TAKES, async (at) => {
         const had = await at.get('parts', plain.id);

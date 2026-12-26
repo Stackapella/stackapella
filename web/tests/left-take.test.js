@@ -1,19 +1,71 @@
 // A take is kept though its song is closed before the recording is all in: Stop, and away at once (js/stores/session.js, keepLeft). The recorder's end
 // comes a round trip after Stop; here it's held back as long as a slow phone's. What's on the device is read back, and held against every piece the recorder sent.
-import { all, get, getAudio, allBy, put, remove, useDatabase } from '/js/db.js';
+import { createApp } from 'vue';
+import { all, get, getAudio, allBy, keys, put, remove, useDatabase } from '/js/db.js';
 import { closeMic, engine, unlock } from '/js/audio.js';
 import { loadTemplate } from '/js/templates.js';
 import { createProject, deleteProject, loadProjects, projects, savePart, startFromTemplate } from '/js/stores/projects.js';
-import { account } from '/js/stores/account.js';
+import { account, providerSignIn } from '/js/stores/account.js';
+import { openStripe, stripe } from '/js/stores/plan.js';
+import { local } from '/js/storage.js';
 import { mockFetch } from '/js/api-mock.js';
 import { useTransport } from '/js/api.js';
-import { cloudChanged, syncNow } from '/js/stores/cloud.js';
-import { closeSession, dropPart, dropRecording, finishRecording, holdRecording, keepTake, openSession, session, startRecording, storeTake, takeOf, togglePlay, tryTake, updatePart } from '/js/stores/session.js';
+import { accountDeleted, cloudChanged, inTurn, signedInSync, syncNow } from '/js/stores/cloud.js';
+import { allSaved, closeSession, dropPart, dropRecording, finishRecording, holdRecording, keepTake, openSession, saveAgain, session, startRecording, storeTake, takeOf, togglePlay, tryTake, updatePart } from '/js/stores/session.js';
+import { mayReload, notSaved } from '/js/stores/session-live.js';
+import { deleteFlight, keepFlight, openKeptFlight } from '/js/flight-take.js';
+import { IdeaVoice } from '/js/components/idea-voice.js';
+import { ConfirmHost } from '/js/components/confirm.js';
+import { encodeWav } from '/js/wav.js';
 import { toasts } from '/js/components/ui.js';
 import { t } from '/js/i18n.js';
 import { assert, test } from './harness.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test('one tab at a time: the next waits its turn; one that never ends its turn loses it, and what it does after that is its own', async () => {
+    const seen = [];
+    const slow = inTurn(async () => {
+        await wait(60);
+        seen.push('first');
+        return 1;
+    });
+    assert((await inTurn(async () => (seen.push('second'), 2))) === 2 && (await slow) === 1 && String(seen) === 'first,second', String(seen));
+    let thaw;
+    const frozen = inTurn(() => new Promise((resolve, reject) => (thaw = { resolve, reject })));
+    await wait(20);
+    const began = performance.now();
+    assert((await inTurn(async () => 'on', { patience: 150 })) === 'on' && performance.now() - began >= 140, 'on after a while');
+    thaw.reject(Object.assign(new Error('gone past'), { code: 'another_move' }));
+    assert((await frozen.catch((error) => error.code)) === 'another_move', 'the frozen one hears how its own work ended');
+    assert((await inTurn(async () => { throw new Error('its own'); }).catch((error) => error.message)) === 'its own', 'a failure is its own, never done twice');
+    assert((await inTurn(async () => 'plain', { locks: null })) === 'plain', 'a browser with no locks');
+});
+
+test('one tab at a time: a browser without AbortSignal.timeout (Chrome 96 to 102) has its turn as well, and one whose lock fails before the work begins does it without, once', async () => {
+    const { timeout } = AbortSignal;
+    AbortSignal.timeout = undefined;
+    try {
+        assert((await inTurn(async () => 'there')) === 'there', 'without AbortSignal.timeout');
+        let thaw;
+        const frozen = inTurn(() => new Promise((resolve) => (thaw = resolve)));
+        await wait(20);
+        assert((await inTurn(async () => 'on', { patience: 100 })) === 'on', 'nor to wait for one that never ends');
+        thaw('late');
+        assert((await frozen) === 'late', 'the frozen one');
+    } finally {
+        AbortSignal.timeout = timeout;
+    }
+    const refused = () => Promise.reject(new DOMException('Not here', 'SecurityError'));
+    const never = (name, { signal, steal }) => (steal ? refused() : new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason))));
+    for (const [how, request] of Object.entries({ refused, 'thrown at once': () => { throw new TypeError('No'); }, 'never had, and not to be taken': never })) {
+        let times = 0;
+        assert((await inTurn(async () => (times++, 'done'), { locks: { request }, patience: 50 })) === 'done' && times === 1, `${how}: ${times} times`);
+    }
+    let times = 0;
+    const failed = await inTurn(() => { times++; throw new Error('its own'); }).catch((error) => error.message);
+    assert(failed === 'its own' && times === 1, `${failed}, ${times} times`);
+});
 const HELD = 250; // ms the end of a take is held back
 
 /** `body({ sing, sent })` with an empty device, a noise that never repeats in the mic's place, and the recorder's end held back. */
@@ -528,57 +580,6 @@ test('left take: a save that hangs holds up neither the next one nor a delete, a
     }
 }));
 
-test('left take: a take that can\'t be saved leaves the part as it was, on the screen and on the device', () => withRecorder(async ({ sing, sent }) => {
-    const { project, ids, sung } = await sungSong();
-    const real = IDBObjectStore.prototype.put;
-    const { error } = console;
-    console.error = (what, why, ...more) => why?.name !== 'QuotaExceededError' && error(what, why, ...more); // what it says of the full disk is meant
-    const full = () => (IDBObjectStore.prototype.put = function (value, as) {
-        if (this.name === 'audio') throw new DOMException('No room left', 'QuotaExceededError');
-        return real.call(this, value, as);
-    });
-    const asBefore = async (what) => {
-        await wait(150);
-        const [shown, last] = [partOf('alto'), sung.alto.at(-1).length];
-        assert(shown.frames === last && takeOf(shown)?.length === last && shown.peaks?.length, `${what}: shown ${shown.frames}, ${takeOf(shown)?.length} of ${last}`);
-        await allThere({ ids, sung }, what);
-    };
-    try {
-        await sing(partOf('alto'), 0.6);
-        full();
-        assert((await finishRecording()).kind === 'short', 'said to be kept');
-        updatePart(partOf('alto'), { solo: true });
-        await asBefore('sung here');
-        const parts = session.parts.length;
-        await sing(null, 0.3);
-        await finishRecording();
-        assert(session.parts.length === parts, 'a new part without its sound stays on the screen');
-
-        IDBObjectStore.prototype.put = real;
-        // Saved, and only what's noted beside it fails: it's kept, and stays on the screen.
-        IDBObjectStore.prototype.put = function (value, as) {
-            if (['outbox', 'projects'].includes(this.name)) throw new DOMException('No room left', 'QuotaExceededError');
-            return real.call(this, value, as);
-        };
-        const id = await sing(partOf('alto'), 0.6);
-        assert((await finishRecording()).kind === 'slot', 'one that is saved is said not to be');
-        IDBObjectStore.prototype.put = real;
-        sung.alto.push(sent(id));
-        await asBefore('saved, and not noted');
-
-        await sing(partOf('alto'), 0.6);
-        const keeping = finishRecording();
-        await openSession(project.id);
-        full();
-        assert((await keeping).kind === 'short', 'a late one said to be kept');
-        await asBefore('sung before it was opened again');
-    } finally {
-        IDBObjectStore.prototype.put = real;
-        console.error = error;
-        toasts.list = [];
-    }
-}));
-
 /** The storage as it fails: `broken(error, { stores, times })` makes the writes to those stores fail with an error of that name, `mended()` ends it. */
 async function failingStorage(body) {
     const real = IDBObjectStore.prototype.put;
@@ -605,6 +606,9 @@ async function failingStorage(body) {
         toasts.list = [];
     }
 }
+/** What was said last: `{ message, again }`, `again()` pressing Try again. */
+const said = () => ({ message: toasts.list.at(-1)?.message, again: toasts.list.at(-1)?.actions.find((a) => a.label === t('common.tryAgain'))?.run });
+
 test('left take: a song deleted in another tab while it\'s sung here is there again with what was sung', () => withRecorder(async ({ sing, sent }) => {
     const { project, ids } = await sungSong();
     await (await otherTab()).deleteProject(project.id);
@@ -616,54 +620,253 @@ test('left take: a song deleted in another tab while it\'s sung here is there ag
     await same(ids.alto, sent(id), 'on the device');
 }));
 
-test('left take: a save the browser breaks off is made once more, and nothing is said of it; twice, or with no room left, the part is as it was, and that\'s said', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended, failed }) => {
+test('left take: a save the browser breaks off is made once more, and nothing is said of it', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, failed }) => {
+    const { ids, sung } = await sungSong();
+    const id = await sing(partOf('alto'), 0.3);
+    broken('AbortError', { times: 1 });
+    const kept = await finishRecording();
+    sung.alto.push(sent(id));
+    assert(kept.kind === 'slot' && failed() === 1 && !partOf('alto').unsaved && !toasts.list.length, `${kept.kind}, broken off ${failed()} times, ${partOf('alto').unsaved}, ${toasts.list.length} messages`);
+    await allThere({ ids, sung }, 'made again');
+})));
+
+test('left take: one that can\'t be saved stays on the screen, marked, the one before it whole on the device; Try again saves it, with one sung over it meanwhile', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended, failed }) => {
+    for (const [why, tries] of [['AbortError', 2], ['QuotaExceededError', 1]]) {
+        const { project, ids, sung } = await sungSong();
+        const first = await sing(partOf('alto'), 0.3);
+        broken(why);
+        const kept = await finishRecording();
+        assert(failed() === tries, `${why}: ${failed()} tries`);
+        const shown = () => [partOf('alto').frames, takeOf(partOf('alto'))?.length, partOf('alto').unsaved];
+        assert(kept.kind === 'slot' && String(shown()) === String([sent(first).length, sent(first).length, true]), `${why}: ${kept.kind}, on the screen ${shown()} of ${sent(first).length}`);
+        assert(said().message === t('studio.unsaved.message') && said().again, `${why}: ${said().message}`);
+        updatePart(partOf('alto'), { solo: true });
+        await wait(150);
+        await allThere({ ids, sung }, `${why}, meanwhile`);
+        assert((await get('parts', ids.alto)).solo, `${why}: Solo isn't saved`);
+
+        await said().again();
+        assert(partOf('alto').unsaved && said().again, `${why}: failed once more, and not said`);
+        const second = await sing(partOf('alto'), 0.3);
+        await finishRecording();
+        await allThere({ ids, sung }, `${why}, sung over`);
+        mended();
+        await said().again();
+        sung.alto.push(sent(first), sent(second));
+        await allThere({ ids, sung }, `${why}, tried again`);
+        const part = partOf('alto');
+        assert(!part.unsaved && part.takeId === (await get('parts', ids.alto)).takeId && said().message === t('studio.takeKeptLeft'), `${why}: ${part.unsaved}, ${part.takeId}, ${said().message}`);
+        await closeSession();
+        await deleteProject(project.id);
+    }
+})));
+
+test('left take: one that can\'t be saved is there when the song is left and opened again, sung before it was left or after', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
     const { project, ids, sung } = await sungSong();
     for (const late of [false, true]) {
-        for (const [why, times, tries] of [['AbortError', 1, 1], ['UnknownError', Infinity, 2], ['QuotaExceededError', Infinity, 1]]) {
-            const what = `${late ? 'left' : 'here'}, ${why} ${tries}`;
-            toasts.list = [];
+        const id = await sing(partOf('alto'), 0.3);
+        const keeping = late ? finishRecording() : null;
+        if (late) closeSession();
+        broken('AbortError');
+        await (keeping ?? finishRecording());
+        assert(late || partOf('alto').unsaved, 'not marked');
+        await closeSession();
+        await openSession(project.id);
+        assert(takeOf(partOf('alto')).length === sent(id).length && partOf('alto').unsaved, `opened again: ${takeOf(partOf('alto')).length} of ${sent(id).length}, ${partOf('alto').unsaved}`);
+        await allThere({ ids, sung }, 'still');
+        mended();
+        await closeSession(); // tried again as it's left
+        sung.alto.push(sent(id));
+        await allThere({ ids, sung }, 'left');
+        await openSession(project.id);
+        assert(takeOf(partOf('alto')).length === sent(id).length && !partOf('alto').unsaved, 'and saved');
+    }
+})));
+
+test('left take: one that can\'t be saved let go: the one before it is on the screen again; a new part goes; and each can be had back', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const { ids, sung } = await sungSong();
+    const parts = session.parts.length;
+    const id = await sing(partOf('alto'), 0.6);
+    broken('AbortError');
+    const undo = await (await finishRecording()).undo();
+    const [shown, last] = [partOf('alto'), sung.alto.at(-1).length];
+    assert(shown.frames === last && takeOf(shown)?.length === last && !shown.unsaved, `shown ${shown.frames}, ${takeOf(shown)?.length} of ${last}, ${shown.unsaved}`);
+    await allThere({ ids, sung }, 'let go');
+
+    const free = await sing(null, 0.3);
+    const made = await finishRecording();
+    assert(made.kind === 'new' && session.parts.length === parts + 1 && made.part.unsaved && !(await get('parts', made.part.id)), `${made.kind}, ${session.parts.length} parts, ${made.part.unsaved}`);
+    const back = await made.undo();
+    assert(session.parts.length === parts, 'a new part let go is still there');
+    mended();
+    await back();
+    await wait(150);
+    await same(made.part.id, sent(free), 'the new part, had back');
+    assert(session.parts.length === parts + 1 && !session.parts.find((p) => p.id === made.part.id).unsaved, `${session.parts.length} parts`);
+
+    await undo();
+    sung.alto.push(sent(id));
+    await allThere({ ids, sung }, 'had back');
+
+    // Saved, and only what's noted beside it fails: it's saved, and says nothing else.
+    const other = await sing(partOf('alto'), 0.3);
+    broken('AbortError', { stores: ['outbox', 'projects'] });
+    assert((await finishRecording()).kind === 'slot' && !partOf('alto').unsaved, 'saved, and said not to be');
+    mended();
+    sung.alto.push(sent(other));
+    await allThere({ ids, sung }, 'saved, and not noted');
+})));
+
+/** Runs `act` as the next sound is about to be written, once. What was in `put`'s place then goes on being. */
+function asItsWritten(act) {
+    const mine = IDBObjectStore.prototype.put;
+    let done = false;
+    IDBObjectStore.prototype.put = function (value, as) {
+        if (this.name === 'audio' && !done) {
+            done = true;
+            act();
+        }
+        return mine.call(this, value, as);
+    };
+    return () => done;
+}
+
+test('left take: what\'s changed of a part while its take is saved, can\'t be, or is tried again never says of its sound what another is like, and is kept', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const { ids, sung } = await sungSong();
+    for (const key of ['alto', 'tenor']) { // with a take before it, and with none
+        ids[key] = partOf(key).id;
+        const had = sung[key]?.at(-1)?.length ?? 0;
+        const id = await sing(partOf(key), 0.3);
+        broken('UnknownError');
+        const tapped = asItsWritten(() => updatePart(partOf(key), { solo: true })); // right as its save fails
+        assert((await finishRecording()).kind === 'slot' && tapped(), `${key}: let go, or Solo tapped at another time`);
+        updatePart(partOf(key), { volume: 0.5 }); // and once it has
+        await wait(600);
+        let row = await get('parts', ids[key]);
+        assert(row.frames === had && row.solo && row.volume === 0.5 && !!row.takeId === !!had, `${key}, not saved: ${row.frames} of ${had}, ${row.solo}, ${row.volume}`);
+        await allThere({ ids, sung }, `${key}, not saved`);
+
+        mended();
+        const again = asItsWritten(() => updatePart(partOf(key), { pan: 0.25, score: { percent: 80, takeId: partOf(key).takeId } })); // as a flight's score comes, during Try again
+        await said().again();
+        assert(again(), 'nothing written');
+        await wait(600);
+        mended();
+        (sung[key] ??= []).push(sent(id));
+        row = await get('parts', ids[key]);
+        assert(row.frames === sent(id).length && row.takeId === partOf(key).takeId && row.pan === 0.25 && row.score?.percent === 80 && row.solo && !partOf(key).unsaved, `${key}, saved: ${row.frames} of ${sent(id).length}, ${row.takeId === partOf(key).takeId}, ${row.pan}, ${row.score?.percent}, ${row.solo}`);
+        await allThere({ ids, sung }, `${key}, saved`);
+
+        // A copy read before a take, and saved after it: another tab's, say.
+        const older = row;
+        const next = await sing(partOf(key), 0.3);
+        assert((await finishRecording()).kind === 'slot', `${key}: not kept`);
+        sung[key].push(sent(next));
+        await savePart({ ...older, volume: 0.75, nudgeSeconds: 0.25 }, null, { there: true });
+        row = await get('parts', ids[key]);
+        assert(row.takeId === partOf(key).takeId && row.frames === sent(next).length && row.volume === 0.75 && !row.nudgeSeconds, `${key}, an older copy: ${row.frames} of ${sent(next).length}, ${row.volume}, ${row.nudgeSeconds}`);
+    }
+})));
+
+test('left take: a part deleted while its take is tried again, then Undo: the take is back, saved, and the song opens', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    for (const key of ['alto', 'tenor']) {
+        const { project, ids, sung } = await sungSong();
+        ids[key] = partOf(key).id;
+        const id = await sing(partOf(key), 0.3);
+        broken('AbortError');
+        await finishRecording();
+        mended();
+        let undo = null;
+        const part = partOf(key);
+        const deleted = asItsWritten(() => (undo = dropPart(part)));
+        await said().again();
+        const back = await undo;
+        mended();
+        assert(deleted() && !(await get('parts', ids[key])) && !partOf(key), `${key}: still there`);
+        await back();
+        await wait(150);
+        (sung[key] ??= []).push(sent(id));
+        assert(!partOf(key).unsaved && takeOf(partOf(key))?.length === sent(id).length, `${key}: ${partOf(key).unsaved}, ${takeOf(partOf(key))?.length} of ${sent(id).length}`);
+        await allThere({ ids, sung }, `${key}, had back`);
+        await closeSession();
+        await openSession(project.id);
+        assert(session.project?.id === project.id && takeOf(partOf(key))?.length === sent(id).length, `${key}: the song doesn't open`);
+        await closeSession();
+        await deleteProject(project.id);
+    }
+})));
+
+test('left take: a flight deleted while its take is tried again goes, saved by then or not, and the one before it is there again', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const { ids, sung } = await sungSong();
+    for (const well of [true, false]) {
+        await sing(partOf('alto'), 0.3);
+        broken('AbortError');
+        await finishRecording();
+        if (well) mended();
+        let going = null;
+        const deleted = asItsWritten(() => (going = deleteFlight(partOf('alto'))));
+        await said().again();
+        await going;
+        mended();
+        await wait(150);
+        const row = await get('parts', ids.alto);
+        assert(deleted() && !partOf('alto').unsaved && (well ? !row.takeId && !(await getAudio(ids.alto)) && !partOf('alto').frames : row.frames === sung.alto.at(-1).length && partOf('alto').frames === row.frames), `saved by then ${well}: ${row.takeId}, ${row.frames}, on the screen ${partOf('alto').frames}`);
+        if (well) { // sung again, for the second time round
             const id = await sing(partOf('alto'), 0.3);
-            const keeping = late ? finishRecording() : null;
-            if (late) await openSession(project.id);
-            broken(why, { times });
-            const { kind } = await (keeping ?? finishRecording());
-            assert(failed() === tries, `${what}: ${failed()} tries`);
-            mended();
-            const well = times === 1;
-            if (well) sung.alto.push(sent(id));
-            assert(kind === (well ? 'slot' : 'short'), `${what}: ${kind}`);
-            assert(well ? !toasts.list.length : toasts.list.length === 1 && toasts.list[0].message === t('studio.takeNotSaved'), `${what}: ${toasts.list.map((one) => one.message)}`);
-            await wait(150);
-            const [shown, row, last] = [partOf('alto'), await get('parts', ids.alto), sung.alto.at(-1).length];
-            assert(shown.frames === last && takeOf(shown)?.length === last && shown.takeId === row.takeId, `${what}: shown ${shown.frames}, ${takeOf(shown)?.length} of ${last}, ${shown.takeId === row.takeId}`);
-            await allThere({ ids, sung }, what);
+            await finishRecording();
+            sung.alto = [sent(id)];
         }
     }
 })));
 
-test('left take: a part\'s row never says of its sound what another take is like, whatever is saved of the part while one is being saved, or fails', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+test('left take: Try again of what\'s saved or let go by now says nothing; Share waits for the save; a full device is said to be full the second time', () => withRecorder(({ sing }) => failingStorage(async ({ broken, mended }) => {
+    await sungSong();
+    assert((await saveAgain('no such part')) && (await allSaved()) && (await mayReload()) && !toasts.list.length, `said: ${toasts.list.map((one) => one.message)}`);
+    await sing(partOf('alto'), 0.3);
+    broken('QuotaExceededError');
+    await finishRecording();
+    assert(said().message === t('studio.unsaved.message'), said().message);
+    const { again } = said();
+    assert(!(await allSaved()) && said().message === t('studio.unsaved.full'), `Share: ${said().message}`);
+    assert(notSaved.any() && !(await notSaved.save()), 'a reload would lose it');
+    mended();
+    assert((await allSaved()) && said().message === t('studio.takeKeptLeft') && !notSaved.any(), 'saved, then shared');
+    toasts.list = [];
+    await again();
+    assert(!toasts.list.length, `an old message's Try again: ${said().message}`);
+})));
+
+test('left take: a take that isn\'t saved waits unseen while another account is signed in, and is saved once its own is back; a guest\'s goes into theirs', () => withRecorder(({ sing }) => failingStorage(async ({ broken, mended }) => {
+    const { me } = account;
+    try {
+        for (const guest of [false, true]) {
+            account.me = guest ? null : { id: 'ann', name: 'Ann' };
+            const { project, ids } = await sungSong();
+            await sing(partOf('alto'), 0.3);
+            broken('AbortError');
+            await finishRecording();
+            await closeSession();
+            account.me = { id: 'ben', name: 'Ben' };
+            await wait(50);
+            assert(notSaved.any() === guest, `a guest's ${guest}: ${notSaved.any()}`);
+            const before = (await get('parts', ids.alto)).takeId;
+            mended();
+            await notSaved.save();
+            assert(((await get('parts', ids.alto)).takeId !== before) === guest, `a guest's ${guest}: ${guest ? 'not kept' : 'kept in another account'}`);
+            account.me = guest ? null : { id: 'ann', name: 'Ann' };
+            await wait(400);
+            assert((await get('parts', ids.alto)).takeId !== before && !notSaved.any(), `a guest's ${guest}: lost`);
+            await deleteProject(project.id);
+        }
+    } finally {
+        account.me = me;
+    }
+})));
+
+test('left take: a copy of the part from before a take, saved after it, changes nothing of the take, and its own settings after the sync gave the take another id are saved', () => withRecorder(async ({ sing, sent }) => {
     const { ids, sung } = await sungSong();
     for (const key of ['alto', 'tenor']) { // with a take before it, and with none
         ids[key] = partOf(key).id;
-        const id = await sing(partOf(key), 0.3);
-        broken('UnknownError');
-        const mine = IDBObjectStore.prototype.put;
-        const rows = [];
-        let shown = null;
-        IDBObjectStore.prototype.put = function (value, as) {
-            if (this.name === 'parts' && value.id === ids[key]) rows.push(value.frames);
-            if (this.name === 'audio' && !shown) { // Solo tapped with the new take on the screen, right as its save fails
-                shown = partOf(key).frames;
-                updatePart(partOf(key), { solo: true });
-            }
-            return mine.call(this, value, as);
-        };
-        assert((await finishRecording()).kind === 'short' && shown === sent(id).length, `${key}: kept, or Solo tapped at another time: ${shown}`);
-        await wait(150);
-        mended();
-        const had = sung[key]?.at(-1)?.length ?? 0;
-        assert(rows.length && rows.every((frames) => frames === had) && (await get('parts', ids[key])).solo, `${key}, failed: rows of ${rows}, with a sound of ${had}`);
-
         // A copy read before a take, and saved after it: another tab's, or a song opened again as its left take came in.
         const older = await get('parts', ids[key]);
         const again = await sing(partOf(key), 0.3);
@@ -681,7 +884,7 @@ test('left take: a part\'s row never says of its sound what another take is like
         const now = await get('parts', ids[key]);
         assert(now.nudgeSeconds === 0.1 && now.takeId === 'sent-again', `${key}, the same take: ${now.nudgeSeconds}, ${now.takeId}`);
     }
-})));
+}));
 
 test('session: a change that came for a song while it played is forgotten as it\'s closed: the next one isn\'t opened again for it', () => withRecorder(async () => {
     const [one, other] = [await song(), await song()];
@@ -697,3 +900,208 @@ test('session: a change that came for a song while it played is forgotten as it\
     await wait(300);
     assert(session.reloads === reloads && session.parts === parts, 'opened again');
 }));
+
+/** Waits until `there()`, or says `what` never was. */
+async function until(there, what, seconds = 5) {
+    for (const end = performance.now() + seconds * 1000; performance.now() < end; await wait(25)) if (await there()) return;
+    assert(false, `never: ${what}`);
+}
+
+/** `me` signs in here (null: signs out), as the app has it (main.js): the device's songs change hands. */
+async function signsIn(me) {
+    account.me = me;
+    if (me) await signedInSync().catch((error) => console.info('With no line', error?.message ?? error));
+}
+
+test('left take: a take that isn\'t saved goes through another account\'s visit, signed out before and after it: never on the device meanwhile, nor said to be saved, and saved once its own is back', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const { me } = account;
+    const [ann, ben] = [{ id: 'ann', name: 'Ann' }, { id: 'ben', name: 'Ben' }];
+    const saved = () => toasts.list.some((one) => one.message === t('studio.takeKeptLeft'));
+    try {
+        for (const [way, visits] of Object.entries({ 'signed out between': [null, ben, null], 'straight there and back': [ben], 'sung signed out': [ben, null] })) {
+            await signsIn(ann);
+            const { project, ids } = await sungSong();
+            // Her account has all of it: nothing of it stays on the device as someone else signs in.
+            await put('projects', { ...(await get('projects', project.id)), version: 3, accountId: 'ann' });
+            for (const part of await allBy('parts', 'projectId', project.id)) await put('parts', { ...part, version: 2, syncedTakeId: part.takeId ?? null });
+            for (const key of await keys('outbox')) await remove('outbox', key);
+            await openSession(project.id);
+            if (way === 'sung signed out') await signsIn(null);
+            const id = await sing(partOf('alto'), 0.3);
+            broken('AbortError');
+            await finishRecording();
+            const { takeId } = partOf('alto');
+            await closeSession();
+            await wait(50);
+            let been = false;
+            for (const visit of visits) {
+                await signsIn(visit);
+                if (visit) {
+                    toasts.list = [];
+                    mended();
+                    been = true;
+                }
+                if (!been) continue; // nobody else has been here yet: it's still her device, and could be saved
+                await notSaved.save();
+                document.dispatchEvent(new Event('visibilitychange')); // back in the app
+                await wait(100);
+                assert(!notSaved.any() && !saved() && !(await get('projects', project.id)) && !(await get('parts', ids.alto)) && !(await getAudio(ids.alto)), `${way}, ${visit?.name ?? 'nobody'} here: asked ${notSaved.any()}, said to be saved ${saved()}, on the device ${!!(await get('parts', ids.alto))}`);
+            }
+            await signsIn(ann);
+            await until(async () => (await get('parts', ids.alto))?.takeId === takeId, `${way}: her take on the device`);
+            await wait(150);
+            const there = await get('projects', project.id);
+            assert(there?.accountId === 'ann' && (await get('parts', ids.alto))?.takeId === takeId && !notSaved.any() && saved(), `${way}: ${there?.accountId}, asked ${notSaved.any()}, said ${saved()}`);
+            await same(ids.alto, sent(id), way);
+            await deleteProject(project.id);
+        }
+        // Her account deleted meanwhile: it's no one's, as her songs that never went up are.
+        await signsIn(ann);
+        const { ids } = await sungSong();
+        const id = await sing(partOf('alto'), 0.3);
+        broken('AbortError');
+        await finishRecording();
+        await closeSession();
+        await accountDeleted('ann');
+        await signsIn(null);
+        mended();
+        await signsIn(ben);
+        await notSaved.save();
+        await same(ids.alto, sent(id), 'her account deleted');
+    } finally {
+        account.me = me;
+        for (const key of await keys('meta')) await remove('meta', key);
+    }
+})));
+
+test('left take: a song deleted asks nothing of its take that isn\'t saved, and says it again once it\'s back; the browser\'s own Reload asks while there\'s one', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const asks = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    const { project, ids } = await sungSong();
+    assert(!asks(), 'asks with nothing to lose');
+    const id = await sing(partOf('alto'), 0.3);
+    broken('AbortError');
+    await finishRecording();
+    assert(asks() && said().again, 'a reload would lose it, and nobody asked');
+    await closeSession();
+    const undo = await deleteProject(project.id);
+    await wait(20);
+    assert(!notSaved.any() && !asks() && (await mayReload()) && !toasts.list.length, `deleted: ${notSaved.any()}, ${toasts.list.length} messages`);
+    mended();
+    assert(!(await get('parts', ids.alto)), 'saved in a song that\'s deleted');
+    await undo();
+    await wait(20);
+    assert(notSaved.any() && asks() && said().message === t('studio.unsaved.message'), `back: ${notSaved.any()}, ${said().message}`);
+    await said().again();
+    await same(ids.alto, sent(id), 'saved after the Undo');
+    assert(!asks(), 'asks with all of it saved');
+})));
+
+test('left take: asked before a reload, "Keep it here" holds for a reload the app can do without, till there\'s another; and what they let go isn\'t asked about twice', () => withRecorder(({ sing }) => failingStorage(async ({ broken, mended }) => {
+    const box = document.body.appendChild(document.createElement('div'));
+    const app = createApp(ConfirmHost);
+    app.config.globalProperties.t = t;
+    app.mount(box);
+    const went = [];
+    const { open } = stripe;
+    stripe.open = (url) => (went.push(url), 'here');
+    const signedInWith = local.get('stackapella.lastSignIn');
+    const asked = () => [...document.querySelectorAll('button')].find((one) => one.textContent.trim() === t('studio.unsaved.leave.stay'));
+    const answer = async (words) => {
+        await until(asked, 'the question');
+        [...document.querySelectorAll('button')].find((one) => one.textContent.trim() === t(words)).click();
+    };
+    const asks = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    try {
+        await sungSong();
+        broken('AbortError');
+        await sing(partOf('alto'), 0.3);
+        await finishRecording();
+        let going = mayReload({ once: true });
+        await answer('studio.unsaved.leave.stay');
+        assert(!(await going) && asks(), 'it stays');
+        assert(!(await mayReload({ once: true })) && !asked(), 'asked again for each view');
+        // Leaving for another site's page asks too: Stripe's, Google's.
+        for (const [where, leave] of Object.entries({ Stripe: () => openStripe('https://example.com/pay', 'plus'), Google: () => providerSignIn('google') })) {
+            const leaving = leave();
+            await answer('studio.unsaved.leave.stay');
+            await leaving;
+            assert(!went.length && local.get('stackapella.lastSignIn') === signedInWith && !document.querySelector('form[action^="/auth/"]'), `${where}: gone, though it's to stay`);
+        }
+        await sing(partOf('bass'), 0.3);
+        await finishRecording();
+        going = mayReload({ once: true });
+        await answer('studio.unsaved.leave.go');
+        assert((await going) && !asks(), 'let go, and the browser asks as well');
+        going = openStripe('https://example.com/pay', 'plus');
+        await answer('studio.unsaved.leave.go');
+        await going;
+        assert(went.length === 1, `let go, and to Stripe ${went.length} times`);
+    } finally {
+        stripe.open = open;
+        mended();
+        await notSaved.save();
+        app.unmount();
+        box.remove();
+    }
+})));
+
+test('left take: Try again in two places is one try, said once; a full device is said to be full of the same part sung again too; and a flight that isn\'t saved opens again', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const { ids } = await sungSong();
+    broken('QuotaExceededError');
+    await sing(partOf('alto'), 0.3);
+    await finishRecording();
+    assert(partOf('alto').unsaved === true, `the first time: ${partOf('alto').unsaved}`);
+    const id = await sing(partOf('alto'), 0.3);
+    await finishRecording();
+    assert(partOf('alto').unsaved === 'full' && said().message === t('studio.unsaved.full'), `the second: ${partOf('alto').unsaved}, ${said().message}`);
+    await keepFlight(partOf('alto'), { rings: 'c' });
+    await closeSession();
+    const flight = await openKeptFlight(ids.alto);
+    assert(flight?.slot.takeId === flight?.flight.takeId && takeOf(flight.slot).length === sent(id).length, `opened again: ${JSON.stringify(flight?.flight)}`);
+    mended();
+    toasts.list = [];
+    const both = await Promise.all([saveAgain(ids.alto), saveAgain(ids.alto)]);
+    assert(both.every(Boolean) && toasts.list.filter((one) => one.message === t('studio.takeKeptLeft')).length === 1, `${both}: said ${toasts.list.length} times`);
+    await same(ids.alto, sent(id), 'saved');
+})));
+
+test('left take: a take saved at any moment while its song is being opened is the one on the screen', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    const { project, ids } = await sungSong();
+    for (let i = 0; i < 12; i++) {
+        broken('AbortError');
+        const id = await sing(partOf('alto'), 0.3);
+        await finishRecording();
+        await closeSession();
+        await wait(30);
+        mended();
+        const opening = openSession(project.id);
+        for (let turns = i * 3; turns > 0; turns--) await Promise.resolve();
+        if (i % 3 === 2) await wait(i);
+        await saveAgain(ids.alto);
+        await opening;
+        await wait(50);
+        const shown = partOf('alto');
+        assert(!shown.unsaved && shown.takeId === (await get('parts', ids.alto)).takeId && takeOf(shown)?.length === sent(id).length, `time ${i}: ${shown.unsaved}, ${shown.takeId}, ${takeOf(shown)?.length} of ${sent(id).length}`);
+    }
+})));
+
+test('left take: a voice added to an idea is the take they heard, though it isn\'t saved yet', () => withRecorder(({ sing, sent }) => failingStorage(async ({ broken, mended }) => {
+    await sungSong();
+    broken('AbortError');
+    const id = await sing(partOf('alto'), 0.4);
+    await finishRecording();
+    const part = partOf('alto');
+    assert(part.unsaved && (await getAudio(part.id)).length !== sent(id).length, 'the device has the one before it');
+    let body = null;
+    useTransport(async (url, init) => {
+        if (/voices$/.test(String(url).split('?')[0])) body = JSON.parse(init.body);
+        return new Response(JSON.stringify({ data: { id: 'v1' }, upload: null }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+    const at = { idea: { id: 'i1' }, part, state: 'idle', error: null };
+    await IdeaVoice.methods.send.call(at);
+    const wav = encodeWav([takeOf(part)], part.sampleRate);
+    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await wav.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    assert(at.state === 'sent' && body.frames === sent(id).length && body.sha256 === digest, `${at.state}, ${at.error}: ${body?.frames} of ${sent(id).length}`);
+    mended();
+    await saveAgain(part.id);
+})));

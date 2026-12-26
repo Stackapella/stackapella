@@ -2,7 +2,8 @@
 // cloud save"): versions and conflicts, a project before its parts and a part before its takes,
 // replays by changeId, the take's create, upload and complete, the plan's project limit, and the
 // pull's cursor.
-import { createSync, partBody, partFromServer, projectBody } from '/js/sync.js';
+import { notTheirs } from '/js/choir-take-state.js';
+import { createSync, songsAway, songsWaiting, partBody, partFromServer, projectBody } from '/js/sync.js';
 import { assert, test } from './harness.js';
 
 class Refusal extends Error {
@@ -154,14 +155,30 @@ function fakeDevice() {
     const keyOf = (store, value, key) => key ?? (store === 'outbox' ? value.key : value.id);
     const db = {
         get: async (store, key) => structuredClone(stores[store].get(key)),
-        put: async (store, value, key) => void stores[store].set(keyOf(store, value, key), structuredClone(value)),
+        put: async (store, value, key) => {
+            if (db.refuses?.(store, String(keyOf(store, value, key)), value)) throw new DOMException('No room', 'QuotaExceededError');
+            stores[store].set(keyOf(store, value, key), structuredClone(value));
+        },
         remove: async (store, key) => void stores[store].delete(key),
         all: async (store) => [...stores[store].values()].map((v) => structuredClone(v)),
+        keys: async (store) => [...stores[store].keys()],
         allBy: async (store, index, value) => [...stores[store].values()].filter((v) => v[index] === value).map((v) => structuredClone(v)),
         getAudio: async (key) => stores.audio.get(key),
         putAudio: async (key, samples) => void stores.audio.set(key, samples),
     };
-    db.together = async (names, work) => work(db); // nothing else runs in between here
+    // Nothing else runs in between here. All of it or nothing.
+    db.together = async (names, work) => {
+        const before = names.map((name) => [name, new Map(stores[name])]);
+        try {
+            return await work(db);
+        } catch (error) {
+            for (const [name, had] of before) {
+                stores[name].clear();
+                for (const [key, value] of had) stores[name].set(key, value);
+            }
+            throw error;
+        }
+    };
     db.toInt16 = (samples) => samples; // kept as given
     return { db, stores };
 }
@@ -954,7 +971,7 @@ test('sync: a song gone from the account for good goes up again as a new one, fo
 test('sync: a song that\'s open keeps its id until it\'s closed, and one deleted elsewhere with nothing new in it goes', async () => {
     const { account, mac, onMac } = await deletedElsewhere({ purged: true });
     let open = 'p1';
-    const s = sync(account, mac, { openSong: () => open });
+    const s = sync(account, mac, { openSong: (id) => id === open });
     await s.run();
     assert((await mac.db.get('projects', 'p1')) && (await mac.db.getAudio('a1'))[0] === 0.375, 'the open song was given another id');
     open = null;
@@ -1133,7 +1150,9 @@ test('sync: a song that was in one account never goes up into another\'s, and no
     await mac.db.put('meta', 'ben', 'owner'); // written by another tab after they left
     await ben.adopt();
     await ben.run();
-    assert(!others.projects.size && !others.parts.size && (await mac.db.getAudio('a1'))[0] === 0.375, `in his account: ${[...others.projects.keys()]}`);
+    assert(!others.projects.size && !others.parts.size && !(await mac.db.all('projects')).length && !(await mac.db.all('audio')).length, `in his account, or among his songs: ${[...others.projects.keys()]}`);
+    await ben.takeBack('ann');
+    assert((await mac.db.getAudio('a1'))[0] === 0.375, 'kept for her');
     assert(account.projects.size === 1, 'hers is hers');
 });
 
@@ -1210,7 +1229,7 @@ test('sync: a take refused as broken every time stops nothing after three tries'
 
 // ---- Two tabs of one browser, one account each ----------------------------------------------------
 
-/** Ann's tab and Ben's on one device: `ann` still knows no one but her, `signsIn` is what Ben's tab does (stores/cloud.js, moveIn). */
+/** Ann's tab and Ben's on one device: `ann` still knows no one but her, `signsIn` is what the tab of whoever signs in does (stores/cloud.js). */
 async function twoTabs() {
     const two = await twoDevices();
     const bens = fakeAccount();
@@ -1222,11 +1241,10 @@ async function twoTabs() {
     const ann = (extra = {}) => sync({ ...two.account, api: server('ann', two.account) }, two.mac, { me: () => 'ann', ...extra });
     const ben = sync({ ...bens, api: server('ben', bens) }, two.mac, { me: () => 'ben' });
     await two.mac.db.put('meta', 'ann', 'owner');
+    await two.mac.db.put('meta', true, 'adopted:ann');
     const signsIn = async (who, s) => {
         cookie = who;
-        await s.forget(await two.mac.db.get('meta', 'owner'));
-        await two.mac.db.put('meta', who, 'owner');
-        await s.adopt();
+        await s.moveIn(who);
     };
     return { ...two, bens, ann, ben, signsIn, cookie: (who) => (cookie = who) };
 }
@@ -1272,10 +1290,84 @@ test('sync: a song made while one account is signed in is that one\'s before it 
     await first.enqueue('project', 'late');
     await ben.run();
     await first.run();
-    assert(!bens.projects.size && !bens.parts.size && (await mac.db.getAudio('n1'))[0] === 0.5, `his account has ${[...bens.projects.keys()]}`);
+    assert(!bens.projects.size && !bens.parts.size, `his account has ${[...bens.projects.keys()]}`);
+    assert(!(await mac.db.all('projects')).length && !(await mac.db.all('parts')).length && !(await mac.db.all('audio')).length && !(await mac.db.all('outbox')).length, `among his: ${(await mac.db.all('projects')).map((one) => one.id)}`);
     await signsIn('ann', first);
     await first.run();
+    assert(account.projects.has('late'), 'the one noted after that too');
     assert(account.projects.has('new') && account.parts.get('n1')?.currentTakeId === 'nt' && !(await mac.db.all('outbox')).length, 'hers, in hers');
+});
+
+test('sync: a song with a take that hasn\'t gone up is put away whole while another account is here, and is as it was once its own is back', async () => {
+    const { account, bens, mac, ann, ben, singOn, signsIn } = await twoTabs();
+    const first = ann();
+    await first.run();
+    await singOn(mac, first, 'b1', 't5', 0.5);
+    await first.run();
+    account.limits.offline = true;
+    await singOn(mac, first, 'a1', 't3', 0.375);
+    await mac.db.putAudio('take:t1', new Float32Array(4800).fill(0.125));
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), keptTakes: [{ takeId: 't1', synced: true, frames: 4800, sampleRate: 48000 }] });
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), title: 'Hers now' });
+    await first.enqueue('project', 'p1');
+    const stores = async () => JSON.stringify(await Promise.all(['projects', 'parts', 'outbox'].map(async (store) => (await mac.db.all(store)).sort((a, b) => ((a.id ?? a.key) < (b.id ?? b.key) ? -1 : 1)))));
+    const before = await stores();
+    await signsIn('ben', ben);
+    for (let i = 0; i < 2; i++) await ben.run();
+    for (const store of ['projects', 'parts', 'audio', 'outbox']) assert(!(await mac.db.all(store)).length, `still among his ${store}`);
+    assert(!bens.projects.size && !bens.parts.size && !ben.state.pending, 'in his account, or waiting for it');
+    await signsIn('ann', first);
+    assert((await stores()) === before, `not as it was: ${await stores()}`);
+    assert((await mac.db.getAudio('a1'))[0] === 0.375 && (await mac.db.getAudio('take:t1'))[0] === 0.125 && (await mac.db.getAudio('b1'))[0] === 0.5, 'its sounds');
+    account.limits.offline = false;
+    for (let i = 0; i < 2; i++) await first.run();
+    assert(account.projects.get('p1').title === 'Hers now' && account.parts.get('a1').currentTakeId === 't3' && account.uploads.get('t3').samples[0] === 0.375, 'gone up');
+    assert((await quiet(mac)) && !(await mac.db.keys('meta')).some((key) => key.startsWith('away:')), 'nothing left waiting, or put away');
+});
+
+test('sync: a song put away and then saved again by a tab of its account\'s that was still open is both: no take of either is lost', async () => {
+    const { account, mac, ann, ben, singOn, signsIn } = await twoTabs();
+    const first = ann();
+    await first.run();
+    account.limits.offline = true;
+    await singOn(mac, first, 'b1', 't5', 0.5);
+    await singOn(mac, first, 'a1', 't3', 0.375);
+    const [song, alto, bass] = [await mac.db.get('projects', 'p1'), await mac.db.get('parts', 'a1'), await mac.db.get('parts', 'b1')];
+    await signsIn('ben', ben);
+    // Her studio, still open: the title, another take of the alto, and the bass's level with no sound of it.
+    await mac.db.put('projects', { ...song, title: 'Hers again' });
+    await mac.db.put('parts', { ...alto, takeId: 't4' });
+    await mac.db.putAudio('a1', new Float32Array(4800).fill(0.75));
+    await mac.db.put('parts', { ...bass, volume: 0.25 });
+    for (let i = 0; i < 2; i++) await ben.run();
+    assert(!(await mac.db.all('projects')).length && !(await mac.db.all('audio')).length, 'among his');
+    // And once more, as she signs in.
+    await mac.db.put('projects', { ...song, title: 'Hers at last' });
+    await signsIn('ann', first);
+    const [now, low] = [await mac.db.get('parts', 'a1'), await mac.db.get('parts', 'b1')];
+    assert((await mac.db.get('projects', 'p1')).title === 'Hers at last', 'its title');
+    assert(now.takeId === 't4' && (await mac.db.getAudio('a1'))[0] === 0.75, 'the take sung last');
+    assert(String(now.keptTakes.map((kept) => kept.takeId)).includes('t3') && (await mac.db.getAudio('take:t3'))?.[0] === 0.375, 'the one before it');
+    assert(low.takeId === 't5' && low.volume === 0.25 && (await mac.db.getAudio('b1'))?.[0] === 0.5, 'the sound of a part saved without it');
+    account.limits.offline = false;
+    for (let i = 0; i < 2; i++) await first.run();
+    assert(account.parts.get('a1').currentTakeId === 't4' && account.parts.get('b1').currentTakeId === 't5', 'gone up');
+});
+
+test('sync: a song\'s take that is sung just as another account\'s songs come leaves with it, never deleted', async () => {
+    const { mac, ann, ben, signsIn } = await twoTabs();
+    await ann().run();
+    const { together } = mac.db;
+    mac.db.together = async (names, work) => {
+        mac.db.together = together;
+        await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't9' }); // in her tab, between the look and the leaving
+        await mac.db.putAudio('a1', new Float32Array(4800).fill(0.75));
+        return together(names, work);
+    };
+    await signsIn('ben', ben);
+    assert(!(await mac.db.all('projects')).length, 'still here');
+    await ben.takeBack('ann');
+    assert((await mac.db.getAudio('a1'))?.[0] === 0.75, 'deleted');
 });
 
 test('sync: a guest\'s song still goes into the account they sign in to, and one with a version says whose it is once a run starts', async () => {
@@ -1293,12 +1385,16 @@ test('sync: a guest\'s song still goes into the account they sign in to, and one
 test('sync: a deleted account\'s song that never went up moves into the next one', async () => {
     const { bens, mac, ann, ben, signsIn } = await twoTabs();
     const first = ann();
+    await first.run();
     await mac.db.put('projects', project('new'));
     await first.enqueue('project', 'new');
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't3' });
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), id: 'p2' });
     await first.disown('ann');
     await signsIn('ben', ben);
-    await ben.run();
-    assert(String([...bens.projects.keys()]) === 'new', `${[...bens.projects.keys()]}`);
+    for (let i = 0; i < 2; i++) await ben.run();
+    assert(String([...bens.projects.keys()].sort()) === 'new,p1' && bens.parts.get('a1')?.currentTakeId === 't3', `${[...bens.projects.keys()]}`);
+    assert(!(await mac.db.get('projects', 'p2')), 'one that was all in the deleted account goes');
 });
 
 // ---- What brings a deleted song back, and what doesn't --------------------------------------------
@@ -1579,5 +1675,455 @@ test('sync: a song with a version that doesn\'t say whose it is, saved from a ta
     await mac.db.put('projects', song);
     await first.enqueue('project', 'p1');
     for (let i = 0; i < 2; i++) await ben.run();
-    assert(accountId === 'ann' && (await mac.db.get('projects', 'p1'))?.accountId === 'ann' && !bens.projects.size, `${(await mac.db.get('projects', 'p1'))?.accountId}, ${bens.projects.size} songs in his`);
+    assert(accountId === 'ann' && (await mac.db.get('meta', 'away:ann:p1'))?.project.accountId === 'ann' && !(await mac.db.get('projects', 'p1')) && !bens.projects.size, `${await mac.db.keys('meta')}, ${bens.projects.size} songs in his`);
+});
+
+test('sync: a backup put back with no one signed in goes into the account of whoever signs in, the last one on the device or not', async () => {
+    const { bens, mac, ben, signsIn } = await twoTabs();
+    await mac.db.put('projects', project('old', { version: 3, restored: true }));
+    await mac.db.put('parts', part('one', 'old', { version: 2, takeId: 't7', syncedTakeId: null }));
+    await mac.db.putAudio('one', new Float32Array(4800).fill(0.625));
+    await signsIn('ben', ben);
+    for (let i = 0; i < 3; i++) await ben.run();
+    const [song] = await mac.db.all('projects');
+    assert(song?.accountId === 'ben' && !song.restored && bens.projects.has(song.id) && [...bens.uploads.values()].some(({ samples }) => samples[0] === 0.625), JSON.stringify([song?.id, song?.accountId, song?.restored, bens.projects.size]));
+    assert(songsAway(await mac.db.keys('meta'), 'ben') === 0, 'put away as the last one\'s');
+});
+
+// ---- Little room, and a leaving or a coming back that's cut short ---------------------------------
+
+const tone = (level) => new Float32Array(4800).fill(level);
+/** Every sound on the device, wherever it is, by its level. */
+const levels = (device) => [...[...device.stores.audio.values()].map((sound) => sound[0]), ...[...device.stores.meta].filter(([key]) => String(key).startsWith('awaySound:')).map(([, { sound }]) => sound[0])].sort();
+const listed = async (device, me) => (await device.db.all('projects')).filter((song) => !notTheirs(song, me)).map((song) => song.id).sort();
+
+/** Ann's device with three songs of hers: `p1` with a take that hasn't gone up over an earlier one (a1), `p2` the same (c1), `p3` all in her account. */
+async function threeSongs() {
+    const two = await twoTabs();
+    const { account, mac, ann } = two;
+    account.limits.offline = false;
+    const first = ann();
+    for (const [song, one, take, level] of [['p2', 'c1', 'c-1', 0.0625], ['p3', 'd1', 'd-1', 0.875]]) {
+        await mac.db.put('projects', project(song));
+        await mac.db.put('parts', part(one, song, { takeId: take }));
+        await mac.db.putAudio(one, tone(level));
+        await first.enqueue('project', song);
+        await first.enqueue('part', one, { projectId: song });
+    }
+    await first.run();
+    account.limits.offline = true;
+    for (const [one, take, level] of [['a1', 't3', 0.375], ['c1', 'c-2', 0.625]]) {
+        const had = await mac.db.get('parts', one);
+        await mac.db.putAudio(`take:${had.takeId}`, await mac.db.getAudio(one));
+        await mac.db.putAudio(one, tone(level));
+        await mac.db.put('parts', { ...had, takeId: take, keptTakes: [{ takeId: had.takeId, synced: true, frames: 4800, sampleRate: 48000 }] });
+        await first.enqueue('part', one, { projectId: had.projectId });
+    }
+    return { ...two, first };
+}
+
+test('sync: a song there\'s no room to put away stops nothing: the others leave, the next one\'s save works, nothing of it is seen, and it leaves once there\'s room', async () => {
+    const { account, bens, mac, first, ben, signsIn } = await threeSongs();
+    await bens.api.projects.save('b9', projectBody(project('b9', { title: 'His' }), 'x'));
+    const before = levels(mac);
+    mac.db.refuses = (store, key) => key.startsWith('awaySound:ann:p1:');
+    await signsIn('ben', ben);
+    await ben.run();
+    assert((await mac.db.get('meta', 'owner')) === 'ben' && String(await listed(mac, 'ben')) === 'b9', `his: ${await listed(mac, 'ben')}, the device ${await mac.db.get('meta', 'owner')}`);
+    assert(!(await listed(mac, 'ann')).includes('p1') && !(await listed(mac, null)).includes('p1'), 'seen while it\'s on its way');
+    assert(bens.projects.size === 1 && !bens.parts.size && !ben.state.pending, 'hers in his account, or waiting for it');
+    assert(!(await mac.db.get('projects', 'p2')) && !(await mac.db.get('projects', 'p3')), 'the others');
+    assert(songsAway(await mac.db.keys('meta'), 'ben', await mac.db.all('projects')) === 2, 'how many are here');
+    assert(String(levels(mac)) === String(before.filter((level) => level !== 0.875)), `sounds: ${levels(mac)}`);
+    // He makes one of his own, and hers waits with what it had to say.
+    await mac.db.put('projects', project('b1'));
+    await ben.enqueue('project', 'b1');
+    await ben.run();
+    assert(bens.projects.has('b1') && (await mac.db.get('projects', 'p1')), 'his cloud save');
+    mac.db.refuses = null;
+    await ben.run();
+    assert(!(await mac.db.get('projects', 'p1')) && !(await mac.db.all('parts')).some((one) => one.projectId === 'p1'), 'gone once there\'s room');
+    assert(songsAway(await mac.db.keys('meta'), 'ben', await mac.db.all('projects')) === 2, 'still two');
+    await signsIn('ann', first);
+    account.limits.offline = false;
+    for (let i = 0; i < 2; i++) await first.run();
+    assert(account.parts.get('a1').currentTakeId === 't3' && account.parts.get('c1').currentTakeId === 'c-2' && (await quiet(mac)), 'hers, gone up');
+});
+
+test('sync: a song there\'s no room to bring back holds nothing up either: the others are back, nothing of it goes up in pieces, and it comes once there\'s room', async () => {
+    const { account, phone, onPhone, mac, first, ben, signsIn } = await threeSongs();
+    await signsIn('ben', ben);
+    // The account's own copy changes meanwhile, so that a pull has something to say of the song.
+    account.limits.offline = false;
+    await onPhone.run();
+    await phone.db.put('projects', { ...(await phone.db.get('projects', 'p1')), title: 'From the phone' });
+    await onPhone.enqueue('project', 'p1');
+    await onPhone.run();
+    mac.db.refuses = (store, key) => store === 'audio' && key === 'a1';
+    await signsIn('ann', first);
+    for (let i = 0; i < 2; i++) await first.run();
+    assert(String(await listed(mac, 'ann')) === 'p2,p3', `hers: ${await listed(mac, 'ann')}`);
+    assert(account.parts.get('c1').currentTakeId === 'c-2' && account.parts.get('a1').currentTakeId === 't1' && !first.state.conflicts.length, 'the others went up, and this one waits');
+    assert(levels(mac).includes(0.375), 'its take');
+    mac.db.refuses = null;
+    for (let i = 0; i < 3; i++) await first.run();
+    assert(String(await listed(mac, 'ann')) === 'p1,p2,p3' && account.parts.get('a1').currentTakeId === 't3' && account.uploads.get('t3').samples[0] === 0.375, 'back, and gone up');
+    assert((await mac.db.get('projects', 'p1')).title === 'From the phone' && (await quiet(mac)), 'with what came meanwhile');
+    assert(![...mac.stores.meta.keys()].some((key) => String(key).startsWith('away')), 'nothing left where it was');
+});
+
+test('sync: with no room even to say whose songs are leaving, the ones that are safe in the account go, and then there is', async () => {
+    const { mac, ben, signsIn } = await threeSongs();
+    mac.db.refuses = () => mac.stores.projects.has('p3');
+    await signsIn('ben', ben);
+    assert((await mac.db.get('meta', 'owner')) === 'ben' && !(await mac.db.all('projects')).length, `${[...mac.stores.projects.keys()]}`);
+    assert(songsAway(await mac.db.keys('meta'), 'ben') === 2, 'both put away');
+});
+
+test('sync: a leaving or a coming back that\'s cut short anywhere goes on from there, whoever signs in next, and no take is lost', async () => {
+    let cuts = 0;
+    for (const back of [false, true]) {
+        for (const next of ['ann', 'ben']) {
+            for (let cut = 1; cut < 80; cut++) {
+                const { account, bens, mac, first, ben, signsIn } = await threeSongs();
+                if (back) await signsIn('ben', ben);
+                const { together, put } = mac.db;
+                let left = cut;
+                let closed = false;
+                const step = (what) => async (...args) => {
+                    if (closed || --left < 0) {
+                        closed = true;
+                        throw new Error('The page closed');
+                    }
+                    return what(...args);
+                };
+                Object.assign(mac.db, { together: step(together) });
+                await signsIn(back ? 'ann' : 'ben', back ? first : ben).catch(() => {});
+                Object.assign(mac.db, { together, put });
+                if (!closed) break;
+                cuts++;
+                // Opened again. Then hers, once more.
+                await signsIn(next, next === 'ann' ? first : ben);
+                if (next === 'ben') {
+                    await ben.run();
+                    assert(!(await listed(mac, 'ben')).length && !bens.projects.size && !bens.parts.size, `${back}, ${next}, ${cut}: among his: ${await listed(mac, 'ben')}`);
+                    await signsIn('ann', first);
+                }
+                assert([0.0625, 0.25, 0.375, 0.625].every((level) => level === 0.25 || levels(mac).includes(level)), `${back}, ${next}, ${cut}: ${levels(mac)}`);
+                account.limits.offline = false;
+                for (let i = 0; i < 2; i++) await first.run();
+                assert(account.uploads.get('t3')?.samples[0] === 0.375 && account.uploads.get('c-2')?.samples[0] === 0.625 && account.parts.get('a1').currentTakeId === 't3' && account.parts.get('c1').currentTakeId === 'c-2', `${back}, ${next}, ${cut}: not all up`);
+                assert(String(await listed(mac, 'ann')) === 'p1,p2,p3' && (await mac.db.getAudio('a1'))[0] === 0.375 && (await mac.db.getAudio('take:c-1'))[0] === 0.0625, `${back}, ${next}, ${cut}: not all here`);
+                assert(!first.state.conflicts.length && ![...mac.stores.meta.keys()].some((key) => String(key).startsWith('away')), `${back}, ${next}, ${cut}: left over`);
+            }
+        }
+    }
+    assert(cuts > 30, `${cuts} places`);
+});
+
+test('sync: a run of the last account\'s still under way brings nothing back once the device is someone else\'s', async () => {
+    const { mac, first, ben, signsIn } = await threeSongs();
+    await signsIn('ben', ben);
+    mac.db.refuses = (store, key) => store === 'audio' && key === 'a1';
+    await signsIn('ann', first); // `p1` isn't all back
+    mac.db.refuses = null;
+    const { keys } = mac.db;
+    let once = true;
+    mac.db.keys = async (store) => {
+        const found = await keys(store);
+        if (once) { // her run has just looked what there is to bring back, and he moves in
+            once = false;
+            await signsIn('ben', ben);
+        }
+        return found;
+    };
+    await first.run();
+    mac.db.keys = keys;
+    assert(!(await mac.db.all('projects')).length && songsAway(await mac.db.keys('meta'), 'ben') === 2, `${(await mac.db.all('projects')).map((song) => song.id)}`);
+});
+
+test('sync: a take sung in a tab of its account\'s while the song is on its way out is there with the one before it', async () => {
+    const { mac, first, ben, signsIn } = await threeSongs();
+    mac.db.refuses = (store, key) => key === 'awaySound:ann:p1:t1';
+    await signsIn('ben', ben); // the newest is out, the one before it isn't
+    // As projects.js writes it, finding no sound of the one before.
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't4' });
+    await mac.db.putAudio('a1', tone(0.75));
+    mac.db.refuses = null;
+    await ben.run();
+    assert(!(await mac.db.get('projects', 'p1')), 'still here');
+    await signsIn('ann', first);
+    const now = await mac.db.get('parts', 'a1');
+    assert(now.takeId === 't4' && (await mac.db.getAudio('a1'))[0] === 0.75, 'the new one plays');
+    assert(now.keptTakes.some((kept) => kept.takeId === 't3') && (await mac.db.getAudio('take:t3'))?.[0] === 0.375, `the one before: ${JSON.stringify(now.keptTakes)}`);
+});
+
+// ---- Two tabs that move the songs at once ----------------------------------------------------------
+
+/**
+ * Ann's device, its transactions one after another as the browser's are, with two tabs that sign in at once: `second` begins once `first` has had `at` of them.
+ * `how`: 'lock' (one at a time), 'none' (a browser with no locks), 'frozen' (the first stops there, its lock is taken, and it goes on when the second is done).
+ * `full`: the tabs there's no room for, to say that they move the songs. `blind`: the browser doesn't say who signed in last (its storage is blocked).
+ */
+async function atOnce(first, second, { before = null, at, how, full = [], blind = false }) {
+    const device = fakeDevice();
+    const { stores } = device;
+    const raw = device.db;
+    let here = before ?? first;
+    let last = Promise.resolve();
+    let count = 0;
+    const turn = (work) => {
+        const mine = last.then(() => {
+            if (++count > 4000) throw new Error('Without end');
+            return work();
+        });
+        last = mine.catch(() => {});
+        return mine;
+    };
+    const dbOf = (hold = () => null, noRoom = false) => Object.fromEntries(['get', 'put', 'remove', 'all', 'keys', 'allBy', 'together'].map((name) => [name, async (...args) => {
+        await hold();
+        return turn(() => {
+            raw.refuses = noRoom ? (store, key) => store === 'meta' && key === 'moving' : null;
+            return raw[name](...args);
+        });
+    }]));
+    let queue = Promise.resolve();
+    const inLine = (work) => {
+        const mine = queue.then(work, work);
+        queue = mine;
+        return mine;
+    };
+    const idle = async () => {
+        for (let i = 0; i < 300; i++) await turn(() => null);
+    };
+    const tab = (me, extra = {}) => createSync({ db: dbOf(), me: () => me, signedIn: () => true, uuid: () => crypto.randomUUID(), api: {}, pause: idle, lastHere: () => (blind ? null : here), ...(how === 'lock' ? { alone: inLine } : {}), ...extra });
+    for (const song of ['p1', 'p2']) {
+        await raw.put('projects', project(song, { version: 1, accountId: 'ann' }));
+        for (const [i, one] of [`${song}-a`, `${song}-b`].entries()) {
+            await raw.put('parts', part(one, song, { version: 1, takeId: `${one}-2`, syncedTakeId: `${one}-1`, keptTakes: [{ takeId: `${one}-1`, synced: true, frames: 10, sampleRate: 48000 }] }));
+            await raw.put('audio', new Float32Array([song === 'p1' ? 1 + i : 3 + i]), one);
+            await raw.put('audio', new Float32Array([song === 'p1' ? 5 + i : 7 + i]), `take:${one}-1`);
+        }
+    }
+    await raw.put('meta', 'ann', 'owner');
+    await raw.put('meta', true, 'adopted:ann');
+    if (before) await tab(before, { alone: undefined }).moveIn(before);
+    count = 0;
+    here = first;
+    let over = null;
+    let begins;
+    const begun = new Promise((resolve) => (begins = resolve));
+    let asked = 0;
+    const one = tab(first, { db: dbOf(async () => {
+        if (asked++ < at) return;
+        begins();
+        if (how === 'frozen') await over;
+    }, full.includes('first')) }).moveIn(first).finally(begins);
+    over = begun.then(() => {
+        here = second;
+        return tab(second, { db: dbOf(undefined, full.includes('second')) }).moveIn(second);
+    });
+    const ends = await Promise.allSettled([one, over]);
+    const steps = asked;
+    // Then a run of the one who signed in last, as the app makes it.
+    const songs = [...stores.projects.values()];
+    return { owner: stores.meta.get('owner'), sounds: levels(device), ends, steps, home: songs.filter((song) => !notTheirs(song, second)).map((song) => song.id).sort(), left: [...stores.meta.keys()].filter((key) => String(key).startsWith('away')) };
+}
+
+test('sync: two tabs that sign in at once, at any moment of each other, with a lock, without one, or one frozen while it has it: it ends, the device is the last one\'s, and no take is lost', async () => {
+    const all = '1,2,3,4,5,6,7,8';
+    let starts = 0;
+    for (const [how, full, blind] of [['lock'], ['none'], ['frozen'], ['none', ['first', 'second']], ['none', ['first']], ['none', ['second']], ['frozen', ['first', 'second']], ['frozen', ['second']], ['none', [], true], ['none', ['first', 'second'], true], ['frozen', [], true], ['frozen', ['first', 'second'], true]]) {
+        for (const [first, second, before] of [['ann', 'ann', 'ben'], ['ben', 'ann', null]]) {
+            let at = 0;
+            for (let steps = 1; at <= steps && at < 200; at++) {
+                const it = await atOnce(first, second, { before, at, how, full, blind });
+                if (at === 0) steps = 1000;
+                const where = `${how}${full ? `, no room for the ${full.join(' and the ')}` : ''}${blind ? ', blind' : ''}, ${first} then ${second}, at ${at}`;
+                const failed = it.ends.find((end) => end.status === 'rejected');
+                assert(!failed, `${where}: ${failed?.reason?.stack}`);
+                assert(String(it.sounds) === all, `${where}: sounds ${it.sounds}`);
+                starts++;
+                // Told by nothing who signed in last, it may end as the other's; whole all the same.
+                if (blind && it.owner !== 'ann') {
+                    assert(it.owner === first, `${where}: the device is ${it.owner}'s`);
+                    continue;
+                }
+                assert(it.owner === 'ann', `${where}: the device is ${it.owner}'s`);
+                assert(String(it.home) === 'p1,p2' && !it.left.length, `${where}: hers ${it.home}, left ${it.left}`);
+                if (it.steps <= at) break; // the first was done by then
+            }
+        }
+    }
+    assert(starts > 600, `${starts} starts`);
+});
+
+test('sync: a song of the next one\'s own comes down once another account\'s copy of it, stuck here for want of room, is out of the way', async () => {
+    const { bens, mac, ben, signsIn } = await threeSongs();
+    await bens.api.projects.save('p1', projectBody(project('p1', { title: 'His, the same id' }), 'x'));
+    mac.db.refuses = (store, key) => key.startsWith('awaySound:ann:p1:');
+    await signsIn('ben', ben);
+    assert(bens.projects.get('p1').version === (await mac.db.get('projects', 'p1')).version, 'the same version, as two people\'s copies can have');
+    for (let i = 0; i < 2; i++) await ben.run();
+    assert((await mac.db.get('projects', 'p1')).awayFor?.account === 'ann', 'hers is stuck');
+    mac.db.refuses = null;
+    for (let i = 0; i < 2; i++) await ben.run();
+    const now = await mac.db.get('projects', 'p1');
+    assert(now?.title === 'His, the same id' && now.accountId === 'ben' && !now.awayFor, JSON.stringify(now));
+    assert(songsAway(await mac.db.keys('meta'), 'ben') === 2, 'and hers is put away');
+});
+
+test('sync: where there was no room to write down who signed in, the one before is still said to be the last: the songs move in all the same', async () => {
+    const { bens, mac, signsIn } = await threeSongs();
+    const ben = sync(bens, mac, { me: () => 'ben', lastHere: () => 'ann' });
+    await signsIn('ben', { moveIn: (who) => ben.moveIn(who, null, 'ann') });
+    assert((await mac.db.get('meta', 'owner')) === 'ben' && !(await mac.db.all('projects')).length, `the device is ${await mac.db.get('meta', 'owner')}'s`);
+    const late = sync(bens, mac, { me: () => 'ben', lastHere: () => 'cleo' });
+    await mac.db.put('meta', 'cleo', 'owner');
+    await late.moveIn('ben', null, 'ben');
+    assert((await mac.db.get('meta', 'owner')) === 'cleo', 'someone who signed in since is asked about as ever');
+});
+
+test('sync: with nothing put away and nothing new, a run reads the songs once', async () => {
+    const { account, mac, first } = await threeSongs();
+    account.limits.offline = false; // so that it asks what's new, too
+    for (let i = 0; i < 3; i++) await first.run();
+    const { all } = mac.db;
+    let read = 0;
+    mac.db.all = (store) => {
+        if (store === 'projects') read++;
+        return all(store);
+    };
+    await first.run();
+    assert(read === 1 && !first.state.offline && !first.state.pending, `read ${read} times`);
+});
+
+test('sync: a song there\'s no room for is tried with one sound at each run, not all of them', async () => {
+    const { mac, first, ben, signsIn } = await threeSongs();
+    await signsIn('ben', ben);
+    mac.db.refuses = (store) => store === 'audio';
+    await signsIn('ann', first);
+    const [{ get }, sounds] = [mac.db, []];
+    mac.db.get = (store, key) => {
+        if (String(key).startsWith('awaySound:')) sounds.push(key);
+        return get(store, key);
+    };
+    await first.run();
+    mac.db.get = get;
+    assert(sounds.length === 2, `two songs, a sound each: ${sounds}`);
+    assert(songsWaiting(await mac.db.keys('meta'), 'ann', await mac.db.all('projects')) === 2 && songsAway(await mac.db.keys('meta'), 'ann', await mac.db.all('projects')) === 0, 'said to be hers, and waiting');
+});
+
+test('sync: a part deleted in an old tab while its song was on its way out leaves no sound behind', async () => {
+    const { mac, first, ben, signsIn } = await threeSongs();
+    mac.db.refuses = (store, key) => key === 'awaySound:ann:p1:t1';
+    await signsIn('ben', ben);
+    await mac.db.remove('parts', 'a1');
+    mac.db.refuses = null;
+    await ben.run();
+    await signsIn('ann', first);
+    assert(![...mac.stores.meta.keys()].some((key) => String(key).startsWith('away')), `left: ${[...mac.stores.meta.keys()]}`);
+});
+
+// ---- What a song that comes back sends --------------------------------------------------------------
+
+test('sync: a song that comes back asks nothing about what was changed elsewhere meanwhile, and a newer take from there plays', async () => {
+    const { account, mac, phone, onPhone, ann, ben, singOn, signsIn } = await twoTabs();
+    const first = ann();
+    await first.run();
+    await singOn(mac, first, 'b1', 't5', 0.5);
+    await first.run();
+    await onPhone.run();
+    account.limits.offline = true;
+    await singOn(mac, first, 'a1', 't3', 0.375);
+    await signsIn('ben', ben);
+    account.limits.offline = false;
+    await singOn(phone, onPhone, 'b1', 't6', 0.75); // the bass, on another device of hers
+    await phone.db.put('projects', { ...(await phone.db.get('projects', 'p1')), title: 'From the phone' });
+    await onPhone.enqueue('project', 'p1');
+    await onPhone.run();
+    await signsIn('ann', first);
+    for (let i = 0; i < 2; i++) await first.run();
+    assert(!first.state.conflicts.length && !(await mac.db.get('meta', 'conflicts')).length, JSON.stringify(first.state.conflicts));
+    assert(account.parts.get('b1').currentTakeId === 't6' && (await mac.db.getAudio('b1'))[0] === 0.75, `the bass: ${account.parts.get('b1').currentTakeId}`);
+    assert(account.parts.get('a1').currentTakeId === 't3' && (await mac.db.get('projects', 'p1')).title === 'From the phone', 'the alto, and the title');
+});
+
+test('sync: a title, a level or an empty part made offline is there again with its account, and goes up', async () => {
+    const { account, bens, mac, ann, ben, signsIn } = await twoTabs();
+    const first = ann();
+    await first.run();
+    account.limits.offline = true;
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), title: 'Renamed on the train' });
+    await first.enqueue('project', 'p1');
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), volume: 0.25 });
+    await first.enqueue('part', 'a1', { projectId: 'p1' });
+    await mac.db.put('parts', part('e1', 'p1', { name: 'To sing', frames: 0, takeId: null }));
+    await first.enqueue('part', 'e1', { projectId: 'p1' });
+    await signsIn('ben', ben);
+    await ben.run();
+    assert(!(await listed(mac, 'ben')).length && !bens.projects.size, 'among his');
+    await signsIn('ann', first);
+    account.limits.offline = false;
+    for (let i = 0; i < 2; i++) await first.run();
+    assert(account.projects.get('p1').title === 'Renamed on the train' && account.parts.get('a1').volume === 0.25 && account.parts.get('e1')?.name === 'To sing', `${account.projects.get('p1').title}, ${account.parts.get('a1').volume}`);
+});
+
+test('sync: a take in a friend\'s song, also one they were taken out of, isn\'t lost when the coming back is cut off just before the device is theirs', async () => {
+    for (const removed of [undefined, 'removed']) {
+        const { mac, ann, ben, signsIn } = await twoTabs();
+        const first = ann();
+        await first.run();
+        const shared = { role: 'singer', owner: { id: 'cat', name: 'Cat' }, ...(removed ? { removed } : {}) };
+        await mac.db.put('projects', project('f1', { version: 4, shared }));
+        await mac.db.put('parts', part('mine', 'f1', { version: 2, takeId: 'm2', syncedTakeId: 'm1', createdBy: { id: 'ann', name: 'Ann' } }));
+        await mac.db.putAudio('mine', tone(0.625));
+        await signsIn('ben', ben);
+        assert(!(await mac.db.get('projects', 'f1')) && songsAway(await mac.db.keys('meta'), 'ben') === 1, `${removed}: put away`);
+        // Back, and the page closes before the device is said to be hers.
+        const { put } = mac.db;
+        mac.db.put = async (store, value, key) => {
+            if (key === 'owner' && value === 'ann') throw new Error('The page closed');
+            return put(store, value, key);
+        };
+        await signsIn('ann', first).catch(() => {});
+        mac.db.put = put;
+        assert(await mac.db.get('projects', 'f1'), 'it was back');
+        await signsIn('ben', ben);
+        assert(!(await mac.db.get('projects', 'f1')), 'among his');
+        await signsIn('ann', first);
+        assert((await mac.db.getAudio('mine'))?.[0] === 0.625 && (await mac.db.get('parts', 'mine')).takeId === 'm2', `${removed}: the take`);
+    }
+});
+
+test('sync: a song that\'s all in its account leaves nothing behind, and one with an earlier take that never went up is put away', async () => {
+    const { mac, ann, ben, signsIn } = await twoTabs();
+    const first = ann();
+    await first.run();
+    const had = await mac.db.get('parts', 'a1');
+    for (const synced of [true, false]) {
+        await mac.db.put('projects', project('p7', { version: 1, accountId: 'ann' }));
+        await mac.db.put('parts', { ...had, id: 'g1', projectId: 'p7', keptTakes: [{ takeId: 'old', synced, frames: 4800, sampleRate: 48000 }] });
+        await mac.db.putAudio('g1', tone(0.25));
+        await mac.db.putAudio('take:old', tone(0.875));
+        await signsIn('ben', ben);
+        assert(!mac.stores.audio.size && songsAway(await mac.db.keys('meta'), 'ben') === (synced ? 0 : 1), `${synced}: ${[...mac.stores.audio.keys()]}`);
+        await signsIn('ann', first);
+        assert(((await mac.db.getAudio('take:old'))?.[0] === 0.875) === !synced, `${synced}: the earlier take`);
+    }
+});
+
+test('sync: a deleted account\'s read-only or unsaved song is as any other in the next one', async () => {
+    const { bens, mac, ann, ben, signsIn } = await twoTabs();
+    const first = ann();
+    await first.run();
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), readOnly: 'plan_limit' });
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't3' });
+    await mac.db.put('projects', project('over', { accountId: 'ann', notSaved: 'limit' }));
+    await first.disown('ann');
+    const [one, two] = [await mac.db.get('projects', 'p1'), await mac.db.get('projects', 'over')];
+    assert(!one.readOnly && !two.notSaved && !one.accountId, JSON.stringify([one.readOnly, two.notSaved]));
+    await signsIn('ben', ben);
+    for (let i = 0; i < 2; i++) await ben.run();
+    assert(bens.projects.has('p1') && bens.projects.has('over') && !(await mac.db.get('projects', 'p1')).readOnly, `${[...bens.projects.keys()]}`);
 });

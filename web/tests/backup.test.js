@@ -2,6 +2,9 @@
 // added to what's there. In the tests' own databases, never the person's.
 import * as db from '/js/db.js';
 import { backupName, makeBackup, readBackup, restoreBackup } from '/js/backup.js';
+import { loadProjects, openProject, projects, readsStaff } from '/js/stores/projects.js';
+import { account } from '/js/stores/account.js';
+import { deviceSummary } from '/js/device.js';
 import { assert, test } from './harness.js';
 
 async function fresh(name) {
@@ -65,6 +68,56 @@ test('backup: a take in the file is one still to go up, whatever account it was 
         assert(sung.syncedTakeId === null && !sung.takeWaiting && !sung.takeRefused && !sung.backFor && sung.takeId === 'sung-take', JSON.stringify(sung));
         assert(silent.syncedTakeId === 'silent-take' && friend.syncedTakeId === 'friend-take', 'nothing to send for these');
         assert(!('accountId' in (await db.get('projects', 'own'))), 'whose it was');
+    } finally {
+        db.useDatabase('stackapella');
+    }
+});
+
+test('backup: another account\'s songs, and one on its way out or back, are in no list, open nowhere and go in no backup; the device\'s delete counts them', async () => {
+    const was = account.me;
+    try {
+        await fresh('stackapella-backup-a');
+        for (const [id, more] of [['his', { accountId: 'ben' }], ['no-ones', {}], ['hers', { accountId: 'ann' }], ['leaving', { accountId: 'ann', awayFor: { account: 'ann', outbox: [] } }], ['coming', { accountId: 'ben', awayFor: { account: 'ben', outbox: [] } }], ['friends', { shared: { role: 'singer' }, awayFor: { account: 'ann', outbox: [] } }]]) {
+            await db.put('projects', { id, title: id, createdAt: 1, updatedAt: 1, ...more });
+            await db.put('parts', { id: `${id}-part`, projectId: id, order: 1, name: 'Alto', frames: 480, sampleRate: 48000 });
+        }
+        await db.put('meta', { project: {}, parts: [], outbox: [] }, 'away:ann:gone');
+        account.me = { id: 'ben' };
+        await loadProjects();
+        assert(String(projects.all.map((song) => song.id).sort()) === 'his,no-ones', `listed: ${projects.all.map((song) => song.id)}`);
+        assert(!(await openProject('hers')) && !(await openProject('leaving')) && !(await openProject('coming')) && (await openProject('his')), 'opened');
+        const saved = await readBackup(new Uint8Array(await (await makeBackup()).arrayBuffer()));
+        const text = JSON.stringify(saved.records ?? saved.data ?? saved);
+        assert(text.includes('no-ones-part') && !/hers|leaving|coming|friends/.test(text), text.slice(0, 400));
+        assert((await deviceSummary('ben')).away === 3, `his count: ${(await deviceSummary('ben')).away}`);
+        assert((await deviceSummary(null)).away === 4, `signed out: ${(await deviceSummary(null)).away}`);
+        assert((await readsStaff('none')) === false, 'their view');
+    } finally {
+        account.me = was;
+        db.useDatabase('stackapella');
+        await loadProjects();
+    }
+});
+
+test('backup: put back over another account\'s copy that\'s still on its way out, that copy stays as it is, and the rest of the file comes', async () => {
+    try {
+        await fresh('stackapella-backup-a');
+        const file = (id, title) => ({ id, title, updatedAt: 500 });
+        for (const id of ['stuck', 'other']) {
+            await db.put('projects', file(id, 'From the file'));
+            await db.put('parts', { id: `${id}-part`, projectId: id, name: 'Alto', frames: 480, sampleRate: 48000 });
+            await db.putAudio(`${id}-part`, new Float32Array(480).fill(0.5));
+        }
+        const blob = await makeBackup();
+        await fresh('stackapella-backup-b');
+        const hers = { id: 'stuck', title: 'Hers', updatedAt: 100, accountId: 'ann', awayFor: { account: 'ann', outbox: [{ key: 'part:stuck-part' }] } };
+        await db.put('projects', hers);
+        await db.put('parts', { id: 'stuck-part', projectId: 'stuck', name: 'Hers', takeId: 'only-here', frames: 480, sampleRate: 48000 });
+        await db.putAudio('stuck-part', new Float32Array(480).fill(0.25));
+        const restored = await restoreBackup(await readBackup(new Uint8Array(await blob.arrayBuffer())));
+        assert(restored.songs === 1 && (await db.get('projects', 'other'))?.title === 'From the file', `brought back ${restored.songs}`);
+        assert(JSON.stringify(await db.get('projects', 'stuck')) === JSON.stringify(hers) && (await db.get('parts', 'stuck-part')).takeId === 'only-here', 'hers, as it was');
+        assert(Math.abs((await db.getAudio('stuck-part'))[9] - 0.25) < 1e-3, 'and its sound');
     } finally {
         db.useDatabase('stackapella');
     }

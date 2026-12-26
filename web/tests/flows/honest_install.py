@@ -42,6 +42,14 @@ def journey(f):
     assert "installed app" not in text, "a promise that installing keeps them"
     assert f.js(f"{CARD}.querySelector('[data-install-account]').classList.contains('btn-secondary')"), "Home's own action stays the one primary"
     f.shot("guest-songs")
+    # Chrome on the same iPhone: the same rule, by its own name.
+    f.chrome.send("Emulation.setUserAgentOverride", {"userAgent": IPHONE.replace("Version/18.6", "CriOS/142.0"), "platform": "iPhone"})
+    f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('#app header')")
+    f.js("new Promise((r) => setTimeout(r, 600))")
+    f.run(NO_PROMPT + FRESH_DAY + SONGS)
+    f.wait(f"{CARD}?.dataset.form === 'keep' && {CARD}.textContent.includes({json.dumps(t(f, 'install.keepBrowser'))})", what="Your browser, not Safari")
+    f.run(f"{CARD}.scrollIntoView({{ block: 'center' }})")
+    f.shot("guest-songs-chrome")
     f.run(f"{CARD}.querySelector('[data-install-account]').click()")
     f.wait("location.pathname === '/signin' && new URLSearchParams(location.search).get('for') === 'songs'", what="sign-up, for the songs")
     f.wait_text(t(f, "auth.reason.songs"))

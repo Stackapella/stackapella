@@ -1,6 +1,6 @@
 // Shared UI: modal sheet, toasts, and the waveform canvas.
 
-import { nextTick, reactive } from 'vue';
+import { nextTick, reactive, shallowReactive } from 'vue';
 import { Icon } from './icon.js';
 import { route } from '../router.js';
 
@@ -98,15 +98,49 @@ export const Modal = {
 export const toasts = reactive({ list: [], moved: 0 });
 let nextToast = 1;
 
-/** Shows a short message; `actions` are `{ label, run }` buttons. */
-export function toast(message, { actions = [], tone = 'info', seconds = 6 } = {}) {
+const SETTLE_MS = 800; // a message its own line says waits this long to show: the line may be about to
+const inSight = shallowReactive(new Map()); // a line on the screen -> what it says (v-says)
+
+/**
+ * A line that says what a message does (its `saidBy`): while it's in sight the message doesn't show over it, and is only told to a screen reader.
+ * `v-says.bar`: a bar of buttons stands over the bottom of the screen.
+ */
+export const says = {
+    mounted(el, { value, modifiers }) {
+        el.says = value;
+        el.seen = new IntersectionObserver(([...seen]) => (seen.at(-1).isIntersecting && el.says ? inSight.set(el, el.says) : inSight.delete(el)), { threshold: 0.6, rootMargin: modifiers.bar ? '-56px 0px -140px' : '0px' });
+        el.seen.observe(el);
+    },
+    updated(el, { value }) {
+        if (el.says === value) return;
+        el.says = value;
+        el.seen.unobserve(el); // it says again whether it's seen
+        el.seen.observe(el);
+    },
+    unmounted(el) {
+        el.seen.disconnect();
+        inSight.delete(el);
+    },
+};
+/** Whether a line in sight says it already. */
+export const saidInSight = (item) => !!item.saidBy && [...inSight.values()].includes(item.saidBy);
+
+/** Shows a short message; `actions` are `{ label, run }` buttons. `saidBy`: what a line on the screen says too (v-says); a new one takes the last one's place. */
+export function toast(message, { actions = [], tone = 'info', seconds = 6, saidBy = null } = {}) {
     const id = nextToast++;
-    toasts.list.push({ id, message, actions, tone, seconds });
+    if (saidBy) dismissSaidBy(saidBy);
+    toasts.list.push({ id, message, actions, tone, seconds, saidBy, settling: !!saidBy, until: Date.now() + seconds * 1000 });
+    if (saidBy) setTimeout(() => toasts.list.forEach((item) => item.id === id && (item.settling = false)), SETTLE_MS);
     setTimeout(() => dismissToast(id), seconds * 1000);
 }
 
 export function dismissToast(id) {
     toasts.list = toasts.list.filter((t) => t.id !== id);
+}
+
+/** What a line said is over (a take is saved): its message goes with it. */
+export function dismissSaidBy(saidBy) {
+    toasts.list = toasts.list.filter((item) => item.saidBy !== saidBy);
 }
 
 /** The bar at the top of the screen came or went with no change of page (a flight watched again): the messages find their place again. */
@@ -140,7 +174,7 @@ export const Toasts = {
     directives: {
         countdown: { mounted: (el, { value }) => el.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: value * 1000, easing: 'linear', fill: 'forwards' }) },
     },
-    setup: () => ({ toasts, dismissToast, route }),
+    setup: () => ({ toasts, dismissToast, route, quiet: (item) => item.settling || saidInSight(item) }),
     data: () => ({ under: 0 }),
     computed: {
         top() {
@@ -183,13 +217,13 @@ export const Toasts = {
             <slot />
             <!-- The studio shows its messages in its own card above the transport (components/studio.js StudioNotice). -->
             <div v-for="item in route.name === 'studio' ? [] : toasts.list" :key="item.id"
-                class="pointer-events-auto relative flex max-w-md items-center gap-3 overflow-hidden rounded-2xl border px-4 py-3 text-sm shadow-xl" :data-toast-tone="item.tone"
-                :class="item.tone === 'error' ? 'border-record/50 bg-[color-mix(in_srgb,var(--color-record)_16%,var(--color-raised))] text-cream' : 'border-line bg-raised text-cream'">
+                :data-toast-tone="item.tone" :data-quiet="quiet(item) ? '' : null"
+                :class="quiet(item) ? 'sr-only' : 'pointer-events-auto relative flex max-w-md items-center gap-3 overflow-hidden rounded-2xl border px-4 py-3 text-sm shadow-xl ' + (item.tone === 'error' ? 'border-record/50 bg-[color-mix(in_srgb,var(--color-record)_16%,var(--color-raised))] text-cream' : 'border-line bg-raised text-cream')">
                 <span class="flex-1" @click="dismissToast(item.id)">{{ item.message }}</span>
-                <button v-for="action in item.actions" :key="action.label" type="button" class="font-semibold text-accent-strong hover:underline"
+                <button v-for="action in quiet(item) ? [] : item.actions" :key="action.label" type="button" class="font-semibold text-accent-strong hover:underline"
                     @click="action.run(); dismissToast(item.id)">{{ action.label }}</button>
                 <!-- With an Undo: a bar runs down the time left (78.png) -->
-                <span v-if="item.actions.length" v-countdown="item.seconds" class="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent" aria-hidden="true"></span>
+                <span v-if="item.actions.length && !quiet(item)" v-countdown="(item.until - Date.now()) / 1000" class="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent" aria-hidden="true"></span>
             </div>
         </div>`,
 };

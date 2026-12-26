@@ -9,13 +9,13 @@
 // position for the screen.
 
 import { addSung, flushSung } from '../voice-day.js';
-import { computed, markRaw, reactive, watch } from 'vue';
+import { computed, markRaw, reactive, shallowReactive, toRaw, watch } from 'vue';
 import * as db from '../db.js';
 import { countWeekOne, first, weekOneTakeSeconds } from '../funnel.js';
 import { arrivalSong } from '../already-sing.js';
 import { audio, engine, estimateCorrection, leadSeconds, onTimingMeasured, tookTake, unlock } from '../audio.js';
 import { click, FRAMES_PER_PEAK, isSilent, peaks as toPeaks, suggestTranspose } from '../dsp.js';
-import { liveSession } from './session-live.js';
+import { liveSession, notSaved } from './session-live.js';
 import { renderDroneNotes, renderGuide } from '../guides.js';
 import { styleOf } from '../band-style.js';
 import { lazyView } from '../lazy.js';
@@ -23,13 +23,13 @@ import { guideKey, loadRecordedGuide, mixVoices, recordingApplies } from '../rec
 import { catalogue, loadCatalogue, versionsFor } from './catalogue.js';
 import { t } from '../i18n.js';
 import { BACKING, DRONE, GUIDE_LEVELS, guideId, hasTake, nextSlot, PRACTICE_DEFAULTS, SPEAKERS_UNDER, trackLevels, voiceLevels, withClicks } from '../practice.js';
-import { clearTake, deleteKeptTake, deletePart, makeSlot, openProject, saveLateTake, savePart, saveProject, useKeptTake, wholeSong } from './projects.js';
+import { clearTake, deletedHere, deleteKeptTake, deletePart, makeSlot, openProject, saveLateTake, savePart, saveProject, useKeptTake, wholeSong } from './projects.js';
 import { renderPart } from '../synth.js';
 import { droneNotes } from '../drone.js';
 import { lengthBeats, lyricLines, partsFor, phrases as templatePhrases } from '../templates.js';
 import { beatsPerBar, defaultPartName, PART_COLORS, transposeKey } from '../theme.js';
 import { barAt } from '../theory.js';
-import { toast } from '../components/ui.js';
+import { dismissSaidBy, toast } from '../components/ui.js';
 import { earn, learning, practised } from './learning.js';
 import { onCloudChange, refreshShared, tellSongOpen } from './cloud.js';
 import { account, configKnown } from './account.js';
@@ -160,7 +160,7 @@ Object.assign(session, {
 /** Loads project `id` (its parts and takes) and starts rendering its guides. */
 // Another device changed the open project: it opens again with their change (after playing or
 // recording, never in the middle), so a later save here can't overwrite it.
-tellSongOpen(() => session.openedId);
+tellSongOpen((id) => session.openedId === id || [...unsaved.values()].some(({ part }) => part.projectId === id));
 onCloudChange((changes) => {
     const id = session.openedId;
     if (!id || !changes.some((c) => c.id === id || c.projectId === id)) return;
@@ -198,6 +198,8 @@ export async function openSession(id, { refresh = true } = {}) {
     closeSession();
     session.openedId = id;
     await wholeSong(id).catch((error) => console.warn('The whole song was not put in', error)); // a guest's first phrase, signed in now
+    const writing = [...unsaved.values()].filter(({ part, saving }) => saving && part.projectId === id).map(({ saving }) => saving);
+    if (writing.length) await Promise.race([Promise.all(writing), new Promise((resolve) => setTimeout(resolve, 1500))]); // a take tried again as it was closed
     const opened = await (kept.reading = openProject(id));
     if (session.openedId !== id) return; // another project was opened meanwhile
     if (!opened) {
@@ -212,6 +214,7 @@ export async function openSession(id, { refresh = true } = {}) {
     // render): the first render keeps it, for Home's thumbnail.
     unoutlined = new Set(opened.parts.filter((part) => part.templatePartKey && !part.guidePeaks).map((part) => part.id));
     kept.samples = opened.samples;
+    showUnsaved();
     if (session.project.beta) {
         holdBetaKey(session.project);
         await loadEarlier(id);
@@ -287,6 +290,7 @@ export function closeSession() {
         saves.push(saveSettings(part));
     }
     kept.partSaves.clear();
+    for (const [partId, { part }] of unsaved) if (part.projectId === session.project?.id) saves.push(saveUnsaved(partId));
     if (kept.practiceTimer || saves.length) {
         clearTimeout(kept.practiceTimer);
         saves.push(persist(async () => {})); // the project too, before it goes
@@ -920,11 +924,9 @@ export function syncMix() {
     }
 }
 
-/**
- * Runs `task`, then saves the project the change belongs to, even if it's closed meanwhile, counting what's being saved for the "Saving" label. One deleted in
- * another tab stays deleted, but not with something just sung in it (`there: false`). `failed()` is what to say when it couldn't be.
- */
-export async function persist(task, project = session.project, { there = true, failed = () => t('common.couldNotSave') } = {}) {
+/** Runs `task`, then saves the project the change belongs to, even if it's closed meanwhile, counting what's being saved for the "Saving" label.
+ * `there`: only a song still on the device; one deleted elsewhere isn't made again. */
+export async function persist(task, project = session.project, { there = true } = {}) {
     session.saving++;
     try {
         await task();
@@ -934,7 +936,7 @@ export async function persist(task, project = session.project, { there = true, f
         }
     } catch (error) {
         console.error('Saving failed', error);
-        toast(failed(), { tone: 'error' });
+        toast(t('common.couldNotSave'), { tone: 'error' });
     } finally {
         session.saving--;
     }
@@ -997,7 +999,7 @@ export function updatePart(part, fields) {
 }
 
 function plainPart(part) {
-    const { saveTimer, ...plain } = part;
+    const { saveTimer, unsaved: _unsaved, ...plain } = part;
     return plain;
 }
 
@@ -1680,10 +1682,10 @@ export async function finishRecording({ interrupted = false, held = false } = {}
         const previousScore = target.score ?? null; // for "+6% since last time"
         if (!(await storeTake(target, fields, take.samples))) return notKept;
         // The take recorded over is kept (projects.js savePart): Undo uses it again, and the new one is kept in turn.
-        const stored = await db.get('parts', target.id);
-        Object.assign(target, { takeId: stored?.takeId ?? target.takeId, keptTakes: stored?.keptTakes ?? [] });
-        const previous = !first ? target.keptTakes[0]?.takeId : null;
-        const undo = previous ? () => useTake(target, previous) : () => (before.samples ? storeTake(target, before.fields, before.samples) : clearTakeOf(target));
+        const stored = target.unsaved ? null : await db.get('parts', target.id);
+        if (stored) Object.assign(target, { takeId: stored.takeId, keptTakes: stored.keptTakes ?? [] });
+        const previous = !first && stored ? target.keptTakes[0]?.takeId : null;
+        const undo = !stored ? () => (target.unsaved ? letGo(target) : backFrom(target, first)) : previous ? () => useTake(target, previous) : () => (before.samples ? storeTake(target, before.fields, before.samples) : clearTakeOf(target));
         // Kept, and the project closed or opened again meanwhile (left, or another device's change): only that it's kept.
         if (!stillOpen(id)) {
             if (first) recorded(false); // counted as any take kept
@@ -1701,12 +1703,12 @@ export async function finishRecording({ interrupted = false, held = false } = {}
     }
     session.parts.push(newPart({ ...of, order: session.parts.length }, fields));
     const part = session.parts[session.parts.length - 1]; // the reactive copy
-    if (!(await storeTake(part, fields, take.samples))) {
+    if (!(await storeTake(part, fields, take.samples, { made: true }))) {
         session.parts = session.parts.filter((p) => p.id !== part.id);
         return notKept;
     }
     recorded(false);
-    part.takeId = (await db.get('parts', part.id))?.takeId ?? null; // known here at once, as a slot's is: what's kept with the take says which (flight-take.js)
+    part.takeId ??= (await db.get('parts', part.id))?.takeId ?? null; // known here at once, as a slot's is: what's kept with the take says which (flight-take.js)
     if (!stillOpen(id)) {
         sangBack();
         return { kind: 'new', part, undo: () => dropPart(part), ...about };
@@ -1716,7 +1718,7 @@ export async function finishRecording({ interrupted = false, held = false } = {}
     return { kind: 'new', part, undo: () => dropPart(part), ...about };
 }
 
-const notKept = { kind: 'short', interrupted: false }; // it couldn't be saved, and that's been said (persist)
+const notKept = { kind: 'short', interrupted: false }; // its part was deleted meanwhile
 const tooShort = (take) => !take || take.samples.length < take.sampleRate * 0.3;
 
 const aboutTake = (take, interrupted) => ({ interrupted: interrupted || !!take.interrupted, upTo: take.from + take.samples.length / take.sampleRate, gaps: take.emptyQuanta > 0 });
@@ -1749,10 +1751,10 @@ const newPart = ({ project, look, mark, order }, fields) => ({ id: crypto.random
 async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
     const none = { kind: 'short', interrupted: false };
     if (!project || patch || tooShort(take) || isSilent(take.samples)) return none;
-    const fields = { ...takeFields(take, of.recordedWith), scoring: null, takeId: crypto.randomUUID() };
+    const fields = { ...takeFields(take, of.recordedWith), scoring: null };
     const about = { ...aboutTake(take, interrupted), closed: true, undo: null };
-    let putBack = null;
-    let saved = null;
+    const now = { fields, samples: take.samples, takeId: crypto.randomUUID() };
+    let saving = null; // the part it's being saved with, and what that had before
     session.saving++;
     try {
         await kept.closed; // what was still to be saved of the song first, or it would be saved over the take
@@ -1764,21 +1766,23 @@ async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
             if (!voice) return none;
             slot = await makeSlot(project, project.template, voice, project.transpose || 0, of.mark);
         }
+        if (slot) await saveUnsaved(slot.id); // one before it first
         const had = slot && (await db.get('parts', slot.id));
         if (slot && !had) return none;
         // The same song open again: its own copy of the part has the take from now on, or the next thing saved of it (its volume, Solo) would be saved over the take.
         const open = slot ? await openAgain(project, slot.id) : null;
-        if (open) {
-            putBack = asItWas(open, fields, take.samples);
-            takeOn(open, fields, take.samples);
-        }
+        const before = open ? takeNow(open) : { fields: takeNow(had ?? {}).fields, samples: null };
+        fields.takeId = now.takeId; // with the take from the first moment, so what's saved of the part meanwhile is never taken for the one before it (projects.js, writePart)
+        if (open) takeOn(open, fields, take.samples);
         const part = open ? plainPart(open) : slot ? { ...had, ...fields } : newPart({ project, ...of }, fields);
-        saved = await saveLateTake(part, take.samples, { made: !slot, takeId: fields.takeId });
+        saving = { part: open ?? part, before, made: !slot, project };
+        if (unsaved.has(part.id)) throw behind();
+        const saved = await saveLateTake(part, take.samples, { made: !slot, takeId: now.takeId });
         if (!saved) {
-            putBack?.();
+            if (open && takeNow(open).samples === take.samples) showTake(open, before);
             return none;
         }
-        putBack = null;
+        saving = null;
         part.takeId = saved.takeId;
         const shown = await openAgain(project, part.id);
         if (shown) {
@@ -1797,8 +1801,8 @@ async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
         return slot ? { kind: 'slot', part, first, next: null, everyPart: false, previousScore: had.score ?? null, ...about } : { kind: 'new', part, ...about };
     } catch (error) {
         console.error('Saving failed', error);
-        putBack?.();
-        toast(saved ? t('common.couldNotSave') : t('studio.takeNotSaved'), { tone: 'error' });
+        if (saving) keepUnsaved(saving, now, error); // it isn't lost while the app is open
+        else toast(t('common.couldNotSave'), { tone: 'error' });
         return none;
     } finally {
         session.saving--;
@@ -1812,25 +1816,260 @@ async function openAgain(project, id) {
     return session.project?.id === project.id ? session.parts.find((p) => p.id === id) ?? null : null;
 }
 
+// ---- A take that can't be saved -----------------------------------------------------------------
+// With no room left, or the browser breaking off what's written, the singing is still here: it stays on the screen, its part marked, with Try again, until
+// it's saved, they let it go, or the app is closed. Leaving the song keeps it, and it's tried again then, and as the app comes back to the front. The device
+// has the take before it meanwhile, whole, and what's saved of the part says so.
+
+const TAKE_FIELDS = ['offsetSeconds', 'nudgeSeconds', 'trimStartFrames', 'trimEndFrames', 'recordedAt', 'score', 'scoring', 'sampleRate', 'frames', 'framesPerPeak', 'peaks', 'recordedWith', 'flight', 'takeId'];
+// part id -> { part (as the screen has it), project, me (whose it is), apart (someone else has been here since), made (a new one: the device hasn't got it),
+// before (what's said of the take the device has), takes (oldest first), tries, full (no room left, the last time) }. Each take is `{ fields, samples, takeId }`, its samples 16-bit as the device keeps them: half the memory.
+const unsaved = shallowReactive(new Map());
+const behind = () => Object.assign(new Error('The take before it is not saved yet'), { behind: true });
+const FULL_AFTER = 2; // tries or takes with no room left, before it's said that the device is full
+const compact = (samples) => (samples instanceof Float32Array ? db.toInt16(samples) : samples);
+const heard = (samples) => (samples instanceof Int16Array ? db.toFloat32(samples) : samples);
+
+/** What an open part has of its take now. */
+const takeNow = (part) => ({
+    fields: { ...Object.fromEntries(TAKE_FIELDS.map((key) => [key, part[key] ?? null])), peaks: part.peaks ? markRaw(toRaw(part.peaks)) : null },
+    samples: kept.samples.get(part.id) ?? null,
+});
+
+/** An open part with that take, or with none. */
+function showTake(part, { fields, samples }) {
+    if (samples) return takeOn(part, fields, heard(samples));
+    Object.assign(part, fields);
+    kept.samples.delete(part.id);
+    engine.removePart(part.id);
+    syncMix();
+}
+
+const openPart = (partId) => session.parts.find((p) => p.id === partId) ?? null;
+
+/** A take that couldn't be saved kept here, after those of its part that couldn't be before it. `error`: why. */
+function keepUnsaved({ part, project, before, made }, take, error) {
+    const waiting = unsaved.get(part.id) ?? shallowReactive({ project: project ? toRaw(project) : null, me: account.me?.id ?? project?.accountId ?? null, apart: false, made, before: before.fields, takes: [], tries: 0 });
+    waiting.part = part;
+    waiting.takes.push({ ...take, samples: compact(take.samples) });
+    failedAgain(waiting, error);
+    unsaved.set(part.id, waiting);
+    notSaved.agreed = notSaved.stay = false; // what they answered was about the others (session-live.js)
+    Object.assign(part, { takeId: take.takeId, unsaved: true });
+    showUnsaved(); // where its song is opened again since
+    sayUnsaved(part.id);
+}
+
+function failedAgain(waiting, error) {
+    waiting.tries++;
+    if (!error?.behind) waiting.full = error?.name === 'QuotaExceededError'; // that one wasn't tried itself
+}
+
+function sayUnsaved(partId) {
+    const all = [...unsaved.values()];
+    const waiting = unsaved.get(partId);
+    const full = waiting.full && Math.max(waiting.tries, all.reduce((many, one) => many + one.takes.length, 0)) >= FULL_AFTER;
+    for (const part of new Set([waiting.part, openPart(partId)])) if (part) part.unsaved = full ? 'full' : true; // its line says the same (components/not-saved.js)
+    toast(full ? t('studio.unsaved.full') : t('studio.unsaved.message'), { tone: 'error', seconds: 20, saidBy: partId, actions: [{ label: t('common.tryAgain'), run: () => saveAgain(partId) }] });
+}
+
+/** Nothing of the part waits any more: saved, or let go. */
+function settled(partId) {
+    unsaved.delete(partId);
+    dismissSaidBy(partId);
+}
+
+/** Try again: whether it's saved now, and says which. Of a part with nothing waiting it says nothing: it was saved, or let go, meanwhile. */
+export async function saveAgain(partId) {
+    const waiting = unsaved.get(partId);
+    if (!waiting || !asked(waiting)) return true;
+    // Asked for in two places at once, it's one try, and said once.
+    return (waiting.again ??= saveUnsaved(partId).then((saved) => {
+        if (saved) toast(t('studio.takeKeptLeft'));
+        else if (unsaved.has(partId) && asked(waiting)) sayUnsaved(partId);
+        return saved;
+    }).finally(() => (waiting.again = null)));
+}
+
+/** Whether every take of the open song is saved, those that weren't tried again (and said): what's shared is what's on the account. */
+export async function allSaved() {
+    let all = true;
+    for (const [partId, { part }] of [...unsaved]) if (part.projectId === session.openedId) all = (await saveAgain(partId)) && all;
+    return all;
+}
+
+/** A part's take that isn't saved, once a try under way is over: whether it still isn't. */
+export async function stillUnsaved(part) {
+    await unsaved.get(part.id)?.saving;
+    return unsaved.has(part.id);
+}
+
+/** Every take of a part that isn't saved yet, the oldest first, so each is there among its earlier ones. True once there's none. */
+function saveUnsaved(partId) {
+    const waiting = unsaved.get(partId);
+    if (!waiting) return Promise.resolve(true);
+    return (waiting.saving ??= writeUnsaved(partId, waiting).catch((error) => {
+        console.warn('A take is still not saved', error);
+        failedAgain(waiting, error);
+        return false;
+    }).finally(() => (waiting.saving = null)));
+}
+
+/** Someone else than whoever sang it is signed in, or was last: it's never put in their account, and isn't seen or heard until its own is back. */
+const anothers = ({ me, apart }) => !!me && (apart || (!!account.me && account.me.id !== me));
+/** What whoever is here now is asked about: not another's, nor one in a song they deleted (Undo brings that back). */
+const asked = (waiting) => !anothers(waiting) && !deletedHere(waiting.part.projectId);
+
 /**
- * An open part as it is before `fields` and `samples` become its take: call what this gives when they couldn't be saved. The screen would show a take that
- * isn't on the device, and the next thing saved of the part would describe it over the one that is. Nothing is put back over a take sung since.
+ * Whether the device is theirs whose take it is, as the device itself says: another tab may know before this one that someone else is here, and as they come
+ * back it's still the other's until that one's songs have left (cloud.js, moveIn). Saved before that, it would go with them.
  */
-function asItWas(part, fields, samples) {
-    const before = Object.fromEntries(Object.keys(fields).map((key) => [key, part[key]]));
-    const sound = kept.samples.get(part.id);
-    return () => {
-        if (kept.samples.get(part.id) !== samples) return;
-        if (sound) takeOn(part, before, sound);
-        else {
-            Object.assign(part, before);
+async function itsTurn(waiting) {
+    if (!waiting.me) return true;
+    const owner = await db.get('meta', 'owner');
+    waiting.apart = (account.me ? account.me.id !== waiting.me : waiting.apart && !owner) || (!!owner && owner !== waiting.me);
+    return !waiting.apart;
+}
+
+async function writeUnsaved(partId, waiting) {
+    const { project, takes } = waiting;
+    if (deletedHere(waiting.part.projectId) || !(await itsTurn(waiting))) return false;
+    while (takes.length) {
+        const [take] = takes;
+        const saved = await savePart({ ...plainPart(waiting.part), ...(takes.length > 1 ? take.fields : {}) }, take.samples, { takeId: take.takeId });
+        if (!saved) return false; // its part or song is deleted: it's there for their Undo
+        takes.shift();
+        takeCounted(saved, take.samples);
+        waiting.made = false;
+        waiting.before = takeNow(saved).fields;
+        for (const part of new Set([waiting.part, openPart(partId)])) if (part) part.keptTakes = saved.keptTakes;
+        if (takes.length) continue;
+        if (unsaved.get(partId) === waiting) settled(partId);
+        for (const part of new Set([waiting.part, openPart(partId)])) if (part) part.unsaved = null;
+        const song = (await db.get('projects', waiting.part.projectId)) ?? project;
+        if (song) await saveProject(waiting.me && !song.accountId && !song.shared && !staysOnDevice(song) ? { ...song, accountId: waiting.me } : song);
+        await showSaved(waiting, saved, take).catch((error) => console.warn('A take is saved, and not shown yet', error));
+    }
+    return true;
+}
+
+/** Its song was being opened as the take was saved, and has what the device had before it. */
+async function showSaved({ part, before }, saved, { samples }) {
+    if (session.openedId !== part.projectId || openPart(part.id) === part) return;
+    const shown = await openAgain({ id: part.projectId }, part.id);
+    const earlier = saved.keptTakes ?? [];
+    if (!shown) {
+        if (session.project?.id !== part.projectId || kept.dropped.has(part.id)) return;
+        session.parts.push({ ...saved, peaks: null });
+        session.parts.sort((a, b) => a.order - b.order);
+    } else if (shown.unsaved || (hasTake(shown) && !earlier.some(({ takeId }) => takeId === shown.takeId))) return; // that take, or one after it
+    showTake(openPart(part.id), { fields: before, samples });
+    openPart(part.id).keptTakes = earlier;
+}
+
+/** The song just opened has its takes that aren't saved yet, too. */
+function showUnsaved() {
+    for (const [partId, waiting] of unsaved) {
+        const { part, takes } = waiting;
+        const there = openPart(partId);
+        if (anothers(waiting) || part.projectId !== session.project?.id || kept.dropped.has(partId) || !takes.length || (there && there === part)) continue;
+        if (there) {
+            waiting.before = takeNow(there).fields; // as the device has it
+            showTake(there, { fields: takeNow(part).fields, samples: takes.at(-1).samples });
+            there.unsaved = part.unsaved ?? true;
+        } else if (waiting.made) {
+            session.parts.push(plainPart(part));
+            session.parts.sort((a, b) => a.order - b.order);
+            showTake(openPart(partId), { fields: { unsaved: part.unsaved ?? true }, samples: takes.at(-1).samples });
+        } else continue; // deleted
+        waiting.part = openPart(partId);
+    }
+}
+
+/** A part's newest take gone back from: the one before it, which is the first of its earlier ones, or its guide. */
+const backFrom = (part, first) => (!first && part.keptTakes?.length ? useTake(part, part.keptTakes[0].takeId) : clearTakeOf(part));
+
+/** The newest take of a part that isn't saved let go: the one before it is there again. Resolves to an undo. */
+async function letGo(part) {
+    const waiting = unsaved.get(part.id);
+    const first = !hasTake(waiting.before);
+    let under; // the take the device has, read once nothing's being tried
+    do {
+        if (!(await stillUnsaved(part))) return backFrom(part, first); // it's in by now
+        under = { fields: waiting.before, samples: waiting.made || first || waiting.takes.length > 1 ? null : await db.getAudio(part.id) };
+    } while (waiting.saving || under.fields !== waiting.before || !unsaved.has(part.id));
+    const now = takeNow(part);
+    waiting.takes.pop();
+    if (!waiting.takes.length) {
+        settled(part.id);
+        part.unsaved = null;
+        if (waiting.made) {
+            session.parts = session.parts.filter((p) => p.id !== part.id);
             kept.samples.delete(part.id);
             engine.removePart(part.id);
-            syncMix();
-        }
-        saveSettings(part).catch((error) => console.warn('The part as it was is not saved', error)); // a tap on Solo may have been saved with the take's
+        } else showTake(part, under);
+    } else showTake(part, waiting.takes.at(-1));
+    return () => {
+        if (waiting.made && !openPart(part.id) && session.project?.id === part.projectId) session.parts.push(part);
+        return storeTake(openPart(part.id) ?? part, now.fields, now.samples, { made: waiting.made });
     };
 }
+
+// iOS breaks a save off as the phone is locked: it's tried again as the app comes back.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') for (const [partId, waiting] of [...unsaved]) if (!waiting.again && asked(waiting)) saveUnsaved(partId).then((saved) => saved && !waiting.again && toast(t('studio.takeKeptLeft')));
+});
+
+// Another account signs in on this device, here or in another tab: what the last one sang waits, unseen and unsaid, for as long as the page is open, also once
+// nobody's signed in, and is tried again when they're back and the device is theirs. A guest's goes into the first account that signs in, as their songs do.
+watch(() => account.me?.id, (me) => {
+    for (const [partId, waiting] of unsaved) {
+        if (me) waiting.me ??= me;
+        if (!anothers(waiting)) continue;
+        waiting.apart = true;
+        dismissSaidBy(partId);
+    }
+    backWithTheirs();
+}, { flush: 'sync' });
+onCloudChange((changes) => {
+    if (changes.some(({ id, removed }) => removed && id === null)) backWithTheirs(); // the device has changed hands (cloud.js, moveIn)
+    for (const { kind, id } of changes) {
+        if (kind !== 'account') continue; // deleted: what waits for it is no one's again, as its songs are (js/sync.js, disown)
+        for (const waiting of unsaved.values()) if (waiting.me === id) Object.assign(waiting, { me: null, apart: false, project: waiting.project && { ...waiting.project, accountId: null } });
+    }
+});
+
+function backWithTheirs() {
+    for (const [partId, waiting] of [...unsaved]) {
+        if (!waiting.apart || account.me?.id !== waiting.me) continue;
+        itsTurn(waiting).then((its) => its && unsaved.get(partId) === waiting && saveAgain(partId).then(() => showUnsaved())).catch((error) => console.warn('A take still waits', error));
+    }
+}
+
+// A song deleted has nothing more to say of its takes; brought back (Undo), it does.
+watch(() => [...unsaved].filter(([, { part }]) => deletedHere(part.projectId)).map(([partId]) => partId), (now, was) => {
+    now.forEach(dismissSaidBy);
+    for (const partId of was) if (!now.includes(partId) && unsaved.has(partId) && asked(unsaved.get(partId))) sayUnsaved(partId);
+});
+
+// A reload would lose them: whoever is about to reload the page asks first (session-live.js, mayReload).
+Object.assign(notSaved, {
+    any: () => [...unsaved.values()].some(asked),
+    save: async () => {
+        for (const partId of [...unsaved.keys()]) await saveUnsaved(partId);
+        return !notSaved.any();
+    },
+});
+// The browser's own Reload or Close: it asks in its own words (an iPhone's doesn't ask). Only listened for with something to lose.
+const beforeLeaving = (event) => {
+    if (notSaved.agreed) return;
+    event.preventDefault();
+    event.returnValue = ''; // for the browsers that still go by it
+};
+watch(() => notSaved.any(), (any) => (any ? addEventListener : removeEventListener)('beforeunload', beforeLeaving), { flush: 'sync' });
+
+/** The part whose newest take waits to be saved, as the screen has it, if there's one for whoever is here. */
+export const waitingPart = (partId) => (unsaved.has(partId) && asked(unsaved.get(partId)) ? unsaved.get(partId).part : null);
 
 /** An open part has another take from here on. What's playing, or being recorded, goes on as it is: it's heard the next time. */
 function takeOn(part, fields, samples) {
@@ -1998,6 +2237,9 @@ function recorded(everyPart) {
     earn('part').then(() => everyPart && earn('harmony')).catch((error) => console.error('XP not added', error));
 }
 
+/** Which take a part has: the device's word, or the screen's for one that isn't saved yet. */
+export const takeIdOf = async (part) => (part.unsaved ? part.takeId : (await db.get('parts', part.id))?.takeId) ?? null;
+
 /** The current take's samples for `part` (dry, as recorded), or null. */
 export function takeOf(part) {
     return kept.samples.get(part.id) ?? null;
@@ -2016,21 +2258,47 @@ function takeCounted(part, samples) {
     weekOneTakeSeconds(samples.length / part.sampleRate);
 }
 
-/** A part's new take, heard and saved. False when it couldn't be saved (it's been said, with `failed()`): the part is as it was. */
-export async function storeTake(part, fields, samples, { failed = () => t('studio.takeNotSaved') } = {}) {
-    const takeId = crypto.randomUUID(); // on the screen with the take, so what's saved of the part meanwhile is never taken for the one before it
-    const now = { ...fields, takeId };
-    const putBack = asItWas(part, now, samples);
+/**
+ * A part's new take, heard and saved. One that can't be saved stays on the screen, its part marked `unsaved`, and is said so (keepUnsaved). False when the
+ * part was deleted meanwhile. `made`: a new part. With `failed`, for one that's only an edit of a take there is (a phrase sung again), one that can't be saved
+ * is said not to be, in its words, and false: the part is as it was. A song deleted elsewhere is made again, for what was sung in it.
+ */
+export async function storeTake(part, fields, samples, { made = false, failed: said = null } = {}) {
+    if (part.unsaved) await saveUnsaved(part.id); // the one before first: it's kept among the earlier ones
+    const project = session.project?.id === part.projectId ? session.project : null;
+    const before = takeNow(part);
+    const take = { samples, takeId: crypto.randomUUID() };
     let saved = null;
-    Object.assign(part, now);
+    let failed = null;
+    Object.assign(part, { ...fields, takeId: take.takeId }); // from the first moment, so what's saved of the part meanwhile is never taken for the one before it
     kept.samples.set(part.id, samples);
     engine.setPart(part.id, engineSamples(part, samples), part.sampleRate, voiceMix(part.id));
     syncMix();
-    await persist(async () => (saved = await savePart(plainPart(part), samples, { takeId })), session.project, { there: false, failed: () => (saved ? t('common.couldNotSave') : failed()) });
-    if (!saved) {
-        putBack();
+    take.fields = takeNow(part).fields;
+    session.saving++;
+    try {
+        if (part.unsaved) throw behind();
+        saved = await savePart(plainPart(part), samples, { takeId: take.takeId });
+    } catch (error) {
+        console.error('Saving failed', error);
+        failed = error;
+    } finally {
+        session.saving--;
+    }
+    if (failed && said) {
+        toast(said(), { tone: 'error' });
+        showTake(part, before);
         return false;
     }
+    if (failed) {
+        keepUnsaved({ part, project, before, made }, take, failed);
+        return true;
+    }
+    if (!saved) {
+        if (kept.samples.get(part.id) === samples) showTake(part, before);
+        return false;
+    }
+    await persist(async () => {}, project, { there: false });
     takeCounted(part, samples);
     // A real take for a part a voice like theirs sang (Hear yourself as a choir): the choir is that much more really them.
     if (session.project?.choir && session.guideVoices?.[part.id]?.choir) countChoir('own_choir_replaced');
@@ -2059,6 +2327,7 @@ export async function storeTake(part, fields, samples, { failed = () => t('studi
  * at once, the take it replaces kept in turn. Returns an undo that swaps them back, or null.
  */
 export async function useTake(part, takeId) {
+    if (part.unsaved && !(await saveAgain(part.id))) return null; // it would be lost in their place
     const was = part.takeId;
     const used = await useKeptTake(part.id, takeId);
     if (!used) return null;
@@ -2129,6 +2398,7 @@ export async function lineUpParts(mode) {
 
 /** A template slot goes back to its guide. Returns an undo, or null if there was no take. */
 export async function clearTakeOf(part) {
+    if (part.unsaved) return letGo(part);
     const before = { fields: { offsetSeconds: part.offsetSeconds, nudgeSeconds: part.nudgeSeconds, sampleRate: part.sampleRate, frames: part.frames, peaks: part.peaks, ...trimFields(part) }, samples: kept.samples.get(part.id) };
     Object.assign(part, { frames: 0, peaks: null, trimStartFrames: 0, trimEndFrames: 0 });
     kept.samples.delete(part.id);
@@ -2152,22 +2422,29 @@ export async function dropPart(part) {
         kept.partSaves.delete(one);
     }
     let undoDelete = null;
+    const had = unsaved.get(part.id); // a take of it that isn't saved yet
+    settled(part.id);
     await persist(async () => (undoDelete = await deletePart(part.id)));
     return async () => {
         kept.dropped.delete(part.id);
+        await had?.saving;
+        const waiting = had?.takes.length && !anothers(had) ? had : null; // one that was being tried again may have been saved, and gone with the part
+        if (waiting) unsaved.set(part.id, waiting);
+        else part.unsaved = null;
         // Back on the device as it was there, though the song's closed by now: with a take that came in just before it went, and its earlier ones.
         let back = null;
         await persist(async () => {
             back = (await undoDelete?.()) ?? null;
-            if (back || !undoDelete) return;
+            if (back || !undoDelete || waiting) return;
             const saved = await savePart(plainPart(part), samples, { made: true }); // it was gone already (another tab): from here, then
             back = saved && { part: saved, samples };
         }, stillOpen(id) ? session.project : null);
-        if (!stillOpen(id) || session.parts.some((p) => p.id === part.id) || (undoDelete && !back)) return;
-        if (back && back.part.takeId !== part.takeId) hasTakeOf(part, back.part);
+        if (waiting) saveAgain(part.id).catch((error) => console.warn('A take is still not saved', error));
+        if (!stillOpen(id) || session.parts.some((p) => p.id === part.id) || (undoDelete && !back && !waiting)) return;
+        if (back && !waiting && back.part.takeId !== part.takeId) hasTakeOf(part, back.part);
         session.parts.push(part);
         session.parts.sort((a, b) => a.order - b.order);
-        const sound = back?.samples ?? samples;
+        const sound = waiting ? samples : back?.samples ?? samples;
         if (sound) kept.samples.set(part.id, sound);
         // The engine loads it all again when it next plays (now, if it's running): the take, and a slot's guide.
         kept.guidesKey = null;

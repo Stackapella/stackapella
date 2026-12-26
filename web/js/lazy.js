@@ -14,6 +14,7 @@
 import { checkVersion, FRESH_MS, version } from './version.js';
 import { reloadIntoNew } from './sw-update.js';
 import { allWords } from './i18n.js';
+import { mayReload } from './stores/session-live.js';
 import { session as tabStorage } from './storage.js';
 
 const RELOADED = 'stackapella.reloadedFor';
@@ -22,12 +23,13 @@ const never = () => new Promise(() => {}); // the page is going: nothing renders
 /** A loader for defineAsyncComponent: the view, from the same version as the page, or a reload. Its `prefetch()` imports it ahead. */
 // The reload goes into the new build (its waiting worker first): a plain reload would be served the old build again, and
 // this view's open would reload again, for good (sw.js serves a page its own build's files: js/sw-update.js).
-export function lazyView(load, { reload = () => reloadIntoNew({ build: version.now }), check = checkVersion, state = version, path = () => location.pathname, words = allWords } = {}) {
+export function lazyView(load, { reload = () => reloadIntoNew({ build: version.now }), check = checkVersion, state = version, path = () => location.pathname, words = allWords, may = mayReload } = {}) {
     let view = null; // once imported, opened or fetched ahead
     const loader = async () => {
         if (view) return view;
         if (state.loaded != null) await check({ within: FRESH_MS });
-        if (state.ready) {
+        // A take that isn't saved would go with the reload: kept, the view opens from this page's own build (sw.js).
+        if (state.ready && (await may({ once: true }))) {
             reload();
             return never();
         }
@@ -38,7 +40,7 @@ export function lazyView(load, { reload = () => reloadIntoNew({ build: version.n
         } catch (error) {
             // Two builds' modules met (an export the old one lacks): boot-watch.js takes the page whole from the network, once.
             if (globalThis.stackapellaRecoverMixed?.(error?.message)) return never();
-            if (tabStorage.get(RELOADED) === path()) throw error; // reloaded once already: say so
+            if (tabStorage.get(RELOADED) === path() || !(await may())) throw error; // reloaded once already: say so
             console.warn('A view did not load: reloading as one version', error);
             tabStorage.set(RELOADED, path());
             reload();

@@ -314,7 +314,7 @@ export const PlanSheet = {
             this.error = null;
             try {
                 const { data } = await api.groups.plan.checkout(this.group.id, { plan: this.chosen, currency: this.price().currency, startNowConsent: this.consentNeeded ? this.consent : false });
-                openStripe(data.url, 'choir_plan');
+                await openStripe(data.url, 'choir_plan');
             } catch (error) {
                 this.fail(error);
             } finally {

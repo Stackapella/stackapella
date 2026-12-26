@@ -7,7 +7,7 @@ import { engine } from '../audio.js';
 import { formatDate, t } from '../i18n.js';
 import { account } from '../stores/account.js';
 import { cloud, syncNow } from '../stores/cloud.js';
-import { sessionBusy } from '../stores/session-live.js';
+import { mayReload, sessionBusy } from '../stores/session-live.js';
 import { route } from '../router.js';
 import { version } from '../version.js';
 import { reloadIntoNew } from '../sw-update.js';
@@ -61,6 +61,7 @@ export const NewVersion = {
     methods: {
         /** Sends what's waiting for the account (a few seconds at most), then reloads. */
         async refresh() {
+            if (!(await mayReload())) return;
             // Saving first only when there's something to save (Hillel saw "Saving first" with nothing changed); then Updating.
             this.refreshing = refreshStage({ signedIn: !!account.me, pending: cloud.pending });
             if (this.refreshing === 'saving') {

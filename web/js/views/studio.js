@@ -24,6 +24,7 @@ import { barAt, barLines } from '../theory.js';
 import { encodeWav } from '../wav.js';
 import { ExportDialog, HeadphonesDialog, MicDialog, PartDialog, ProjectDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
 import { Icon } from '../components/icon.js';
+import { NotSaved } from '../components/not-saved.js';
 import { NotesView } from '../components/notes.js';
 import { BetaBanner, BetaReport, SoundCheck } from '../components/beta.js';
 import { TellUs } from './beta.js';
@@ -89,7 +90,7 @@ const PLUS_TEXTS = { mix_download: tk('plus.moment.mixDownload'), stems: tk('plu
 
 export const StudioView = {
     mixins: [RecordSetup],
-    components: { TrackSheet, PlusMoment, CountIn, LyricsLane, KaraokeLine, LineBar, Icon, Waveform, ProjectDialog, HeadphonesDialog, TimingDialog, ExportDialog, PartDialog, MicDialog, RangeDialog, NotesView, BetaBanner, BetaReport, SoundCheck, TellUs, VoiceNote, TrimSheet, LockedBanner, ShareSheet, TogetherSheet, AddVoice, GhostRow, StudioNotice, SetupChoices, VoiceRow, MicLevel, PartsProgress },
+    components: { TrackSheet, PlusMoment, CountIn, LyricsLane, KaraokeLine, LineBar, Icon, Waveform, ProjectDialog, HeadphonesDialog, TimingDialog, ExportDialog, PartDialog, MicDialog, RangeDialog, NotesView, BetaBanner, BetaReport, SoundCheck, TellUs, VoiceNote, TrimSheet, LockedBanner, NotSaved, ShareSheet, TogetherSheet, AddVoice, GhostRow, StudioNotice, SetupChoices, VoiceRow, MicLevel, PartsProgress },
     props: { id: { type: String, required: true } },
     setup: () => ({ PLUS_TITLES, PLUS_TEXTS, ...toRefs(session), sessionStore, audio, aiCtaOpen, defaultPartName, joinSyllables, formatTime, shownTitle, PART_COLORS, roundButton, hasTake, GUIDE_PEAKS_RATE, FRAMES_PER_PEAK, togglePlay, templatePart, prefs, betaBar, count }),
     data: () => ({
@@ -140,7 +141,7 @@ export const StudioView = {
                         <input id="song-name" :value="project.title" maxlength="80" autocomplete="off" translate="no" :placeholder="t('project.namePlaceholder')" :readonly="!!project.shared"
                             class="-my-1.5 block min-h-11 w-full truncate rounded-lg border border-transparent bg-transparent px-1 -mx-1 text-[17px] font-semibold text-cream placeholder:text-muted hover:border-line focus:border-accent md:text-xl"
                             @change="rename($event.target.value)" @keydown.enter="$event.target.blur()" />
-                        <p data-song-meta class="pointer-events-none min-h-6 truncate text-[13px] text-subtle">{{ meta }}<span v-if="credit"> · {{ credit }}</span> · <span class="font-semibold" :class="saving ? 'text-muted' : 'text-good'"><Icon v-if="!saving" name="check" :size="13" class="me-0.5 inline align-[-1px]" />{{ saving ? t('common.saving') : t('common.saved') }}</span></p>
+                        <p data-song-meta class="pointer-events-none min-h-6 truncate text-[13px] text-subtle">{{ meta }}<span v-if="credit"> · {{ credit }}</span> · <span class="font-semibold" :class="saving || unsaved ? 'text-muted' : 'text-good'"><Icon v-if="!saving && !unsaved" name="check" :size="13" class="me-0.5 inline align-[-1px]" />{{ saving ? t('common.saving') : unsaved ? t('studio.unsaved.row') : t('common.saved') }}</span></p>
                     </div>
                     <span v-if="recording" class="flex items-center gap-2 rounded-full bg-record px-3 py-1.5 text-sm font-bold text-record-label" role="status"><span class="size-2 animate-pulse rounded-full bg-record-label"></span><span translate="no">{{ t('studio.recordingNamed', { name: liveName }) }}</span><span class="tabular-nums">{{ formatTime(Math.max(0, position - recordFrom)) }}</span></span>
                     <template v-else>
@@ -152,11 +153,11 @@ export const StudioView = {
                         <button v-if="canTogether" type="button" class="btn-ghost btn-sm hidden items-center gap-2 lg:flex" :class="people.length > 1 ? 'pe-3 ps-1' : ''" data-studio-invite @click="dialog = 'together'">
                             <span v-if="people.length > 1" class="grid size-7 place-items-center rounded-full bg-part-1 text-xs font-bold text-part-text-1" aria-hidden="true">{{ initial }}</span><Icon v-else name="mail" :size="16" />{{ people.length > 1 ? togetherLabel : t('studio.inviteSingers') }}
                         </button>
-                        <button v-if="!project.beta && !fromSheetMusic && sharedParts.length" type="button" class="btn-ghost btn-sm hidden items-center gap-1.5 lg:flex" @click="dialog = 'share'"><Icon name="share" :size="16" /> {{ t('share.title') }}</button>
+                        <button v-if="!project.beta && !fromSheetMusic && sharedParts.length" type="button" class="btn-ghost btn-sm hidden items-center gap-1.5 lg:flex" @click="shareSong"><Icon name="share" :size="16" /> {{ t('share.title') }}</button>
                         <button v-if="!project.beta" type="button" class="btn-ghost btn-sm hidden items-center gap-1.5 lg:flex" :disabled="!parts.length" @click="dialog = 'export'"><Icon name="download" :size="16" /> {{ t('studio.export') }}</button>
                         <button v-if="!project.shared" type="button" class="hidden size-11 place-items-center rounded-full bg-raised text-cream hover:bg-line lg:grid" data-header-btn :aria-label="t('studio.menu.settings')" :title="t('studio.menu.settings')" @click="dialog = 'settings'"><Icon name="sliders" :size="18" /></button>
                         <!-- Share in plain sight on a phone too (a newcomer couldn't find it in the More menu: Hillel's dad, 2026-11-23). -->
-                        <button v-if="!project.beta && !fromSheetMusic && sharedParts.length" type="button" class="btn-secondary btn-sm lg:hidden" data-studio-share @click="dialog = 'share'">{{ t('share.title') }}</button>
+                        <button v-if="!project.beta && !fromSheetMusic && sharedParts.length" type="button" class="btn-secondary btn-sm lg:hidden" data-studio-share @click="shareSong">{{ t('share.title') }}</button>
                         <button v-if="isTemplate && !project.beta" type="button" class="btn-secondary btn-sm flex items-center gap-1.5" @click="navigate('/p/' + id + '/sing')"><Icon name="note" :size="16" /> {{ t('sing.open') }}</button>
                         <details class="relative lg:hidden">
                             <summary class="list-none rounded-full border border-line p-2 text-cream hover:bg-raised" :aria-label="t('common.more')"><Icon name="more" /></summary>
@@ -254,6 +255,7 @@ export const StudioView = {
                                         <template #open>
                                             <!-- The open row (Hillel's studio redesign): Level and Pan with their values, Timing, four equal actions, then the takes. -->
                                             <div class="space-y-3 text-sm" data-row-open>
+                                                <NotSaved :part="part" />
                                                 <p v-if="part.takeWaiting === 'part_limit'" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted" data-part-on-device>{{ t('studio.partLimit.onDevice') }}
                                                     <button type="button" class="btn-ghost btn-sm text-accent-strong" @click="partSheetFor(part)">{{ t('plus.subscribe') }}</button></p>
                                                 <input v-if="renaming === part.id" :value="nameOf(part)" maxlength="40" class="input min-h-10 py-1.5" :aria-label="t('studio.row.renameLabel')" data-rename-input
@@ -401,7 +403,7 @@ export const StudioView = {
                  a learning track's own sheet (tracks_plus), else the Plus sheet for that export. -->
             <TrackSheet v-if="trackFor" :template-id="trackFor" :from="trackFrom" :next="here" :action="plusAction" @close="trackFor = null" />
             <!-- A mix past the free 3 (docs/plus-sales-plan.md 7.4): Get Plus, or share a link instead (always free). -->
-            <PlusMoment v-if="plusFor" :title="t(PLUS_TITLES[plusFor] ?? PLUS_TITLES.mix_download)" :text="t(PLUS_TEXTS[plusFor] ?? PLUS_TEXTS.mix_download)" :from="plusFor" :next="here" :action="plusAction" price :other="plusFor === 'mix_download' ? t('export.shareInstead') : ''" @other="plusFor = null; dialog = 'share'" @close="plusFor = null" />
+            <PlusMoment v-if="plusFor" :title="t(PLUS_TITLES[plusFor] ?? PLUS_TITLES.mix_download)" :text="t(PLUS_TEXTS[plusFor] ?? PLUS_TEXTS.mix_download)" :from="plusFor" :next="here" :action="plusAction" price :other="plusFor === 'mix_download' ? t('export.shareInstead') : ''" @other="plusFor = null; dialog = null; shareSong()" @close="plusFor = null" />
             <PartDialog v-if="dialog === 'part' && dialogPart" :breaths="sessionStore.canSoftenBreaths(dialogPart)" :theirs="sessionStore.mine(dialogPart) ? null : (dialogPart.createdBy?.name ?? project.shared?.owner?.name ?? '')" :part="dialogPart" :shown-name="nameOf(dialogPart)" :color="paint(dialogPart.color)" :voice="guideVoices[dialogPart.id] ?? null" :recording="recording" @voice="chooseVoice(dialogPart, $event)" :slot="!!dialogPart.templatePartKey" :recorded="hasTake(dialogPart)" @close="dialog = null" @update="update(dialogPart, $event)" @rerecord="rerecord(dialogPart)" @delete="removePart(dialogPart)" @clear="clearTakeOf(dialogPart)" @practise="dialog = null; singPart(dialogPart)" :ai-cta="aiCtaOpen(project)" @be-voice="dialog = null; singPart(dialogPart)" @trim="openTrim(dialogPart)" :harmonise="!project.template && !project.beta && !project.shared" @harmonise="harmonise(dialogPart)" />
             <TrimSheet v-if="dialog === 'trim' && dialogPart" :part="dialogPart" :name="nameOf(dialogPart)" :color="paint(dialogPart.color)" :beat-seconds="60 / (project.bpm || 90)" :playing="playing" :can-line-up="parts.filter(hasTake).length > 1"
                 @trim="trim(dialogPart, $event)" @play-start="hearEdge(dialogPart, 'start')" @play-end="hearEdge(dialogPart, 'end')" @play-trimmed="hearTrimmed(dialogPart)" @stop="stopPlayback" @line-up="lineUp" @close="closeTrim(dialogPart)" />
@@ -411,6 +413,8 @@ export const StudioView = {
             </template>
         </div>`,
     computed: {
+        /** Whether a take in it isn't saved yet. */
+        unsaved: (vm) => vm.parts.some((p) => p.unsaved),
         /** The parts with a take, once the project is ready (null while it loads, so loading never sweeps). */
         takenIds: (vm) => (vm.preparing || !vm.parts.length ? null : vm.parts.filter(hasTake).map((p) => p.id)),
         /** Where a recording stops by itself: a song's own length, or the first track's end (not the track being recorded over). */
@@ -589,7 +593,7 @@ export const StudioView = {
         },
         /** The parts' progress (PartsProgress): each in its colour, recorded or not. */
         progressParts() {
-            return this.parts.map((p) => ({ id: p.id, name: this.nameOf(p), voice: p.templatePartKey ?? null, color: this.paint(p.color), recorded: hasTake(p) }));
+            return this.parts.map((p) => ({ id: p.id, name: this.nameOf(p), voice: p.templatePartKey ?? null, color: this.paint(p.color), recorded: hasTake(p), unsaved: !!p.unsaved }));
         },
         /** Where every bar starts, as percents of the lanes: the faint lines through each track. */
         barLines() {
@@ -783,7 +787,8 @@ export const StudioView = {
         const sheet = params.get('sheet');
         if (sheet === 'share' || sheet === 'together') {
             history.replaceState(history.state, '', location.pathname);
-            this.dialog = sheet;
+            if (sheet === 'share') this.shareSong();
+            else this.dialog = sheet;
         }
         // Take it with you (the song sheet, or a part page's ?take=louder|without&part=): the export opens on the practice
         // track for that part, your part louder or without it, as MP3 (brief C).
@@ -926,6 +931,10 @@ export const StudioView = {
         closeMic(); // opened for this session's recordings; the mic light goes out on leaving
     },
     methods: {
+        /** Share, once every take is saved: a link plays what's on the account. */
+        async shareSong() {
+            if (await sessionStore.allSaved()) this.dialog = 'share';
+        },
         /** Silence in place of each part made from someone's singing, for a Learn copy's export (by part key). */
         silentChoir() {
             const keys = this.parts.filter((p) => this.guideVoices[p.id]?.choir).map((p) => p.templatePartKey);
@@ -995,6 +1004,7 @@ export const StudioView = {
                 if (['own', 'other'].includes(this.guideVoices[part.id]?.kind)) return { text: this.badge(part), tone: 'take' };
                 return { text: `${friend ?? this.badge(part)} · ${state}`, tone: 'guide' };
             }
+            if (part.unsaved) return { text: t('studio.unsaved.row'), tone: 'warn' };
             // Refused at sync for the parts limit (Plus lapsed while offline, say): kept here, and said so (part_limit).
             if (part.takeWaiting === 'part_limit') return { text: t('studio.partLimit.onDevice'), tone: 'take' };
             const who = part.fromLesson ? t('studio.badge.fromLesson') : friend ?? t('studio.badge.yourTake');
@@ -1548,7 +1558,8 @@ export const StudioView = {
                 return;
             }
             // After an interruption, one message says where the take stops, with the usual actions.
-            const say = (message, options = {}) => toast(outcome.interrupted ? t('studio.takeKept', { time: formatTime(outcome.upTo) }) : message, { ...options, seconds: outcome.interrupted ? 12 : options.seconds });
+            // One that isn't saved is said to be just that (session.js, sayUnsaved), never "recorded" over it.
+            const say = (message, options = {}) => !outcome.part?.unsaved && toast(outcome.interrupted ? t('studio.takeKept', { time: formatTime(outcome.upTo) }) : message, { ...options, seconds: outcome.interrupted ? 12 : options.seconds });
             const previous = outcome.kind === 'slot' && !outcome.first;
             const undo = { label: previous ? t('studio.takes.undoPrevious') : t('common.undo'), run: () => (previous && count('take_undo'), outcome.undo()) };
             const name = this.nameOf(outcome.part);

@@ -4,12 +4,14 @@ import { bonusRate, rateRaised } from '/js/game/combo.js';
 import { badgeHold, badgeNews, badgeWords, quietBadges, sayBadges } from '/js/game/badge-news.js';
 import { route } from '/js/router.js';
 import { toasts } from '/js/components/ui.js';
+import { notSaved } from '/js/stores/session-live.js';
 import { addXp, DAILY_XP_CAP, dayOf, emptyProgress, xpFor } from '/js/course.js';
 import { assert, test } from './harness.js';
 
 test('badges: a lesson keeps them for its end, merged; the first lesson says none; elsewhere one short toast at a time', async () => {
     const was = route.name;
     const kept = toasts.list;
+    const { any } = notSaved;
     const badge = () => toasts.list.filter((x) => x.tone === 'badge');
     try {
         toasts.list = [];
@@ -37,8 +39,16 @@ test('badges: a lesson keeps them for its end, merged; the first lesson says non
         badgeHold.on = false;
         await new Promise((r) => setTimeout(r));
         assert(!badgeNews.ids.length && badge().length === 1, 'and said when it is let go');
+        // A take that couldn't be saved: no cheer comes with that, it waits until the take is kept.
+        notSaved.any = () => true;
+        sayBadges(['harmony']);
+        assert(!badge().length && badgeNews.ids.join() === 'octave,highG,harmony', `with bad news: ${badgeNews.ids.join()}`);
+        notSaved.any = any;
+        await new Promise((r) => setTimeout(r));
+        assert(!badgeNews.ids.length && badge().length === 1, 'and said once the take is kept');
     } finally {
         badgeHold.on = false;
+        notSaved.any = any;
         quietBadges(false);
         badgeNews.ids.splice(0);
         toasts.list = kept;

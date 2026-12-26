@@ -214,8 +214,8 @@ export const SingView = {
                         <JustRecorded v-else-if="recorded" class="m-auto" :outcome="recorded" :part-name="nameOf(recorded.part)" :next-name="reviewNext ? nameOf(reviewNext) : ''" :hearing="playing"
                             :nudge-ms="nudgeMsOf(recorded.part)" :lining="lining" :lined="lined" :can-resing="phraseRows.length > 1" :color="paint(recorded.part.color)" :stack="recordedStack"
                             :score="recorded.report?.score ?? null" :notes="reportNotes" :track="recorded.report?.track ?? null" :beat-seconds="fullBeatSeconds" :offset-seconds="recorded.part.offsetSeconds + (recorded.part.nudgeSeconds || 0)"
-                            :phrases="reportPhrases" :tomorrow="tomorrowWords" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :played="!!recorded.report?.played" :sung-by="sungBy" :voice="voiceInvite" :ready-check="readyReport" :came-for="cameFor" @keep="keepCame" @ready-phrase="readyPhrase"
-                            @hear="hearTake($event)" @mute="toggleHearing" @again="recordPart" @next="nextPart" @nudge="nudge" @nudged="nudged" @line-up="lineUp" @studio="openStudio" @resing="resingFrom" @trim="openTrim" :polished="prefs.hearPolished" @polish="hearPolished" @share="dialog = 'share'" @hear-phrase="hearPhrase" @voice-share="voiceShare" @voice-later="voiceLater">
+                            :phrases="reportPhrases" :tomorrow="tomorrowWords" :phrase-labels="phraseRows.map((p) => p.label)" :position="position" :length-seconds="lengthSeconds" :bleed="!!recorded.report?.bleed" :played="!!recorded.report?.played" :sung-by="sungBy" :voice="voiceInvite" :ready-check="readyReport" :came-for="cameFor" :guest="guest" :taste="!!project.taste" @sign-up="keepSignUp" @keep="keepCame" @ready-phrase="readyPhrase"
+                            @hear="hearTake($event)" @mute="toggleHearing" @again="recordPart" @next="nextPart" @nudge="nudge" @nudged="nudged" @line-up="lineUp" @studio="openStudio" @resing="resingFrom" @trim="openTrim" :polished="prefs.hearPolished" @polish="hearPolished" @share="shareSong" @hear-phrase="hearPhrase" @voice-share="voiceShare" @voice-later="voiceLater">
                             <template #report>
                                 <!-- Today's challenge sung (docs/daily-challenge-plan.md): say so, and Share its card (both skins) -->
                                 <DailyShare v-if="project.template?.id && recorded.part.templatePartKey" :key="'daily-' + recorded.part.id + '-' + (recorded.part.takeId ?? '')" :template-id="project.template.id" :part-key="recorded.part.templatePartKey"
@@ -1555,6 +1555,10 @@ export const SingView = {
             goBack(`/learn/${this.project.course.lessonId}`);
         },
         /** The studio, to mix, edit and export: one tap from Sing, never where leaving Sing lands by itself. */
+        /** Share, once the take is saved: a link plays what's on the account. */
+        async shareSong() {
+            if (await sessionStore.allSaved()) this.dialog = 'share';
+        },
         openStudio() {
             if (this.recording) return;
             navigate(`/p/${this.id}`);
@@ -1923,6 +1927,10 @@ export const SingView = {
             else if (step === 'own') this.repeatPhrase(this.here);
             else this.playPhrase(this.here);
         },
+        /** A guest's first take, its line's free account: then back here, the song in it. */
+        keepSignUp() {
+            navigate(signUpFor('songs', `/p/${this.id}/sing`));
+        },
         /** The taste's Keep going: a free account, then back here on the whole song (projects.js wholeSong). */
         tasteSignUp() {
             if (this.tasteInvite === 'ask') askYes('acct_phrase');
@@ -2083,7 +2091,7 @@ export const SingView = {
                 else toast(t('studio.silentTake'), { tone: 'error', seconds: 12 });
                 return;
             }
-            if (outcome.interrupted) toast(t('studio.takeKept', { time: formatTime(outcome.upTo) }), { seconds: 12 });
+            if (outcome.interrupted && !outcome.part?.unsaved) toast(t('studio.takeKept', { time: formatTime(outcome.upTo) }), { seconds: 12 });
             this.lined = null;
             this.recorded = outcome;
             // A take from a part page's Sing it arrival (item 1's measure), counted once, anonymous.
@@ -2128,7 +2136,7 @@ export const SingView = {
             const phrases = this.reportPhrases;
             const startSeconds = part.offsetSeconds + (part.nudgeSeconds || 0);
             const key = part.templatePartKey;
-            const takeId = (await db.get('parts', part.id))?.takeId ?? null; // the take this report is about
+            const takeId = await sessionStore.takeIdOf(part); // the take this report is about
             try {
                 const track = await trackInWorker(samples, part.sampleRate);
                 const score = scoreTake(track, notes, { beatSeconds, startSeconds, transpose: project.transpose || 0, phrases, timing: audio.latencyEstimated ? 'estimated' : 'measured' });
@@ -2138,7 +2146,7 @@ export const SingView = {
                 const change = bleed ? null : sinceLast(previous, summary);
                 const { bests, improved } = phraseBests(practice?.bests?.[key] ?? {}, summary.phrases);
                 // Recorded again meanwhile: this report is about a take that's gone.
-                if ((await db.get('parts', part.id))?.takeId !== takeId) return;
+                if ((await sessionStore.takeIdOf(part)) !== takeId) return;
                 // Left meanwhile: the song closed, so no report to show; the score is still kept with its take below.
                 const open = session.project === project;
                 if (open && this.recorded?.part.id !== part.id) {

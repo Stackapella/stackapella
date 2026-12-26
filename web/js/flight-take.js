@@ -23,7 +23,7 @@ import { scoreTake } from './scoring.js';
 import { local, session as tab } from './storage.js';
 import { takeDeleted } from './stores/cloud.js';
 import { deleteProject, loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
-import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, holdRecording, offerVoices, openSession, session, setDrone, setScreen, startRecording, takeOf, templatePart, updatePart } from './stores/session.js';
+import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, holdRecording, offerVoices, openSession, session, setDrone, setScreen, startRecording, stillUnsaved, takeIdOf, takeOf, templatePart, updatePart, waitingPart } from './stores/session.js';
 import { loadTemplate } from './templates.js';
 
 let micError = null;
@@ -184,6 +184,7 @@ export async function onAccount(partId) {
  * (cloud.js, takeDeleted). A copy lent to an AI choir (before 2026-12-23, when a flight began to be sent by itself) goes too. The part stays, as it was before it was sung.
  */
 export async function deleteFlight(part) {
+    if (part.unsaved && (await stillUnsaved(part))) return void (await clearTakeOf(part)); // it was never anywhere else
     const had = await db.get('parts', part.id);
     if (!had?.takeId) return;
     await clearTakeOf(part);
@@ -199,12 +200,12 @@ export async function deleteFlight(part) {
 
 /** The flight of the take now on `partId`, its song open: `{ project, slot, flight }`, or null when there's none any more. */
 export async function openKeptFlight(partId) {
-    const kept = await db.get('parts', partId);
+    const kept = waitingPart(partId) ?? (await db.get('parts', partId)); // one that isn't saved yet is only on the screen
     if (!kept?.flight || kept.flight.takeId !== kept.takeId) return null;
     if (!projects.loaded) await loadProjects();
     await openSession(kept.projectId);
     const slot = session.parts.find((part) => part.id === partId);
-    return slot && takeOf(slot) ? { project: session.project, slot, flight: kept.flight } : null;
+    return slot && takeOf(slot) && slot.flight?.takeId === slot.takeId ? { project: session.project, slot, flight: slot.flight } : null;
 }
 
 let before = null; // what's heard on this song, put back after the flight
@@ -338,14 +339,14 @@ export async function scoreFlight(part) {
         updatePart(part, { scoring: null });
         return { percent: null };
     }
-    const takeId = (await db.get('parts', part.id))?.takeId ?? null;
+    const takeId = await takeIdOf(part);
     try {
         const beatSeconds = 60 / (project.bpm || 90);
         const startSeconds = part.offsetSeconds + (part.nudgeSeconds || 0);
         const phrases = session.phraseList.map((p) => [p.startBeat, p.endBeat]);
         const track = await trackInWorker(samples, part.sampleRate);
         const score = scoreTake(track, tpart.guide.notes, { beatSeconds, startSeconds, transpose: project.transpose || 0, phrases, timing: audio.latencyEstimated ? 'estimated' : 'measured' });
-        if ((await db.get('parts', part.id))?.takeId !== takeId) return { percent: null }; // deleted meanwhile: nothing of it is kept or sent
+        if ((await takeIdOf(part)) !== takeId) return { percent: null }; // deleted meanwhile: nothing of it is kept or sent
         const bleed = bleedCheck(samples, part.sampleRate, { notes: tpart.guide.notes, beatSeconds, startSeconds, track });
         if (score.status !== 'scored' || bleed) {
             updatePart(part, { scoring: null });

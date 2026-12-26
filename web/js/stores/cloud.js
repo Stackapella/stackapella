@@ -8,7 +8,7 @@ import * as db from '../db.js';
 import { api } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { encodeWav } from '../wav.js';
-import { account, loadAccount } from './account.js';
+import { account, lastHere, loadAccount } from './account.js';
 import { syncLearning } from './learning.js';
 import { templatesStore } from '../lazy-stores.js';
 
@@ -35,8 +35,8 @@ async function loadTake(url, sampleRate) {
     return decoded.getChannelData(0);
 }
 
-let songOpen = () => null;
-/** Where the sync hears which song is open (stores/session.js): one that's open is never given another id. */
+let songOpen = () => false;
+/** Where the sync hears whether a song is open, or has a take that isn't saved yet (stores/session.js): it's never given another id then. */
 export function tellSongOpen(ask) {
     songOpen = ask;
 }
@@ -46,6 +46,31 @@ const signedIn = () => !!account.me && !mockWanted();
 async function sayRefused(part) {
     const [{ toast }, { t }, project] = await Promise.all([import('../components/ui.js'), import('../i18n.js'), db.get('projects', part.projectId)]);
     toast(t('cloud.takeRefused', { song: project?.title ?? '' }), { tone: 'error' });
+}
+
+const PATIENCE = 10_000; // ms: far longer than a move takes but for a very large library, and short enough to wait for a tab the phone has frozen
+/** `work`, one tab of the browser's at a time. A tab that has its turn and doesn't end it (frozen, most likely) loses it: sync.js stops what it had begun. */
+export async function inTurn(work, { locks = navigator.locks, patience = PATIENCE } = {}) {
+    if (!locks) return work();
+    let mine = null;
+    const waiting = new AbortController(); // not AbortSignal.timeout: Chrome 96 to 102 don't have it
+    const timer = setTimeout(() => waiting.abort(), patience);
+    const turn = (options) => locks.request('stackapella.moving', options, () => {
+        clearTimeout(timer);
+        return (mine = (async () => work())());
+    });
+    try {
+        return await turn({ signal: waiting.signal }).catch((error) => {
+            if (mine || !waiting.signal.aborted) throw error;
+            return turn({ steal: true });
+        });
+    } catch (error) {
+        if (mine) return mine; // its own failure, or its turn was taken from it: how it ends says which
+        console.warn('No lock across tabs here', error);
+        return work();
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 let made = null;
@@ -61,11 +86,13 @@ const syncer = () => (made ??= import('../sync.js').then(({ createSync }) => cre
     signedIn,
     me: () => account.me?.id ?? null,
     uuid: () => crypto.randomUUID(),
+    alone: inTurn,
+    lastHere,
     sha256: async (blob) => hex(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())),
     encode: (samples, sampleRate) => encodeWav([samples], sampleRate),
     upload: (url, init) => fetch(url, init),
     loadTake,
-    openSong: () => songOpen(),
+    openSong: (id) => songOpen(id),
     onState: (state) => Object.assign(cloud, state),
     onChange: cloudChanged,
     onRefused: (part) => sayRefused(part).catch((error) => console.warn('A recording that stays on this device was not told', error)),
@@ -152,21 +179,19 @@ export function startSync() {
 }
 
 let movedIn = Promise.resolve();
+/** Once the device's songs are those of whoever is signed in. */
+export const movedInNow = () => movedIn;
 let here = null; // who was signed in last in this tab
-/** The device is `me`'s from here on: the last account's songs leave it first, and what's left on it without an account's moves into theirs. */
-async function moveIn(me) {
-    const owner = await db.get('meta', 'owner');
-    const others = !!owner && owner !== me;
-    if (others) {
-        await (await syncer()).forget(owner);
-        await (await templatesStore()).forgetMine();
-        listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }]));
-    }
-    await db.put('meta', me, 'owner');
-    const key = `adopted:${me}`;
-    if (others || !(await db.get('meta', key))) { // what waited to go was forgotten with the last account's
-        await (await syncer()).adopt();
-        await db.put('meta', true, key);
+/**
+ * The device is `me`'s from here on: the last account's songs leave it first, what's left on it without an account's moves into theirs, and their own that
+ * were put away while someone else was here are back.
+ */
+async function moveIn(me, kept) {
+    let others = true;
+    try {
+        others = await (await syncer()).moveIn(me, async () => (await templatesStore()).forgetMine(), kept);
+    } finally {
+        if (others) listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }])); // however far it got
     }
 }
 
@@ -178,7 +203,10 @@ export async function signedInSync() {
     if (!account.me || mockWanted()) return;
     const last = here;
     here = account.me.id;
-    movedIn = moveIn(here);
+    const me = here;
+    const kept = lastHere() ?? me; // another's only where there's no room to write this one down (stores/account.js)
+    const next = () => moveIn(me, kept);
+    movedIn = movedIn.then(next, next); // one after another: two of them at once would each undo what the other does
     await movedIn;
     // The last one's songs left in another tab, where someone else signed in: they're still in this one's lists.
     if (last && last !== here) listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }]));
@@ -188,6 +216,7 @@ export async function signedInSync() {
 /** This account was deleted (Settings, the age question): what it never got is the device's own again. */
 export async function accountDeleted(id) {
     if (id && !mockWanted()) await (await syncer()).disown(id);
+    if (id) cloudChanged([{ kind: 'account', id }]);
 }
 
 // ---- Friends' projects (contract/api.md, "Collaboration: friends on a project") -----------------
@@ -208,7 +237,10 @@ async function ensureTemplate(id) {
         if (!shown) return;
         template = shown.data.template;
     }
-    await db.put('projects', { ...(await db.get('projects', id)), template });
+    await db.together(['projects'], async (at) => {
+        const now = await at.get('projects', id); // as it is by now
+        if (now?.template?.id === ref.id && !Array.isArray(now.template.parts)) await at.put('projects', { ...now, template });
+    });
 }
 
 /** A friend's song kept on the device (sync.js), once the device is this account's. */
@@ -218,7 +250,13 @@ async function keepShared(shown, shared) {
 }
 
 async function markRemoved(project, reason) {
-    await db.put('projects', { ...project, shared: { ...project.shared, removed: reason } });
+    const marked = await db.together(['projects'], async (at) => {
+        const now = await at.get('projects', project.id); // as it is by now: put away meanwhile, there's nothing to mark
+        if (!now?.shared) return false;
+        await at.put('projects', { ...now, shared: { ...now.shared, removed: reason } });
+        return true;
+    });
+    if (!marked) return;
     listeners.forEach((listener) => listener([{ kind: 'project', id: project.id }]));
 }
 
@@ -241,7 +279,7 @@ export async function loadShared() {
     }
     const listed = new Set(items.map((item) => item.project.id));
     for (const project of await db.all('projects')) {
-        if (project.shared && !project.shared.removed && !listed.has(project.id)) await markRemoved(project, 'gone');
+        if (project.shared && !project.awayFor && !project.shared.removed && !listed.has(project.id)) await markRemoved(project, 'gone');
     }
 }
 

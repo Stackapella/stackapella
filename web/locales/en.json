@@ -593,7 +593,17 @@
         "silentTake": "We couldn't hear your mic: the take was silent. Pick another mic in the timing check, or check your system's input settings.",
         "takeKept": "Recording stopped: your take is saved up to {time}.",
         "takeKeptLeft": "Your take is saved.",
-        "takeNotSaved": "Your take couldn't be saved, so it isn't here any more. Please sing it again.",
+        "unsaved": {
+            "message": "Your take isn't saved yet. It's here until you close the app.",
+            "row": "Not saved yet",
+            "full": "This device is out of room, so what you sang isn't saved yet. Free some space, then try again.",
+            "leave": {
+                "title": "Your take isn't saved yet",
+                "body": "Going on would lose it. Free some space on this device, or keep it here and try again.",
+                "go": "Go on and lose it",
+                "stay": "Keep it here"
+            }
+        },
         "everyPartYou": "Every part is you now. Listen to your arrangement, then export it.",
         "recordedNext": "{name} recorded. Next: {next}.",
         "rerecordedNext": "{name} re-recorded. Next: {next}.",
@@ -5983,6 +5993,8 @@
             "resingPhrase": "Re-sing phrase {number}",
             "chartLabel": "Phrase {number}: your pitch against its notes, {percent}% on pitch",
             "saved": "Your take is saved.",
+            "savedHere": "Saved on this device.",
+            "savedHereFirst": "Saved on this device. A **free account** keeps a copy.",
             "keepNext": "Record the {part} next",
             "resingTitle": "Re-sing one phrase",
             "resingHint": "Fix one line without singing the whole part again",
@@ -6453,6 +6465,7 @@
             "bodyGuest": "Your songs, takes and course progress, the voice kept for Then and now, drafts and this device's settings are deleted from this browser. They're kept nowhere else, so this can't be undone.",
             "songs": "Songs here",
             "notBackedUp": "Not backed up",
+            "away": "Another account's songs, not all saved there",
             "courseTakes": "Course voice takes",
             "drafts": "Drafts",
             "betaTakes": "Recordings not sent",
@@ -7075,11 +7088,13 @@
         "whySafari": "It opens like an app, with no browser bar. It keeps its own storage, apart from Safari's, so songs here don't come with it: an account backs them up and syncs them.",
         "signInThere": "It starts fresh, so sign in there and your account comes along.",
         "riskTitle": "Safari may clear this",
-        "risk": "It deletes a website's data after 7 days without a visit, and these are only here: {what}.",
+        "riskTitleOther": "Your browser may clear this",
+        "risk": "It can delete a website's data after 7 days without a visit, and these are only here: {what}.",
         "riskLessons": "{count, plural, one {1 lesson} other {# lessons}}",
         "riskSongs": "{count, plural, one {1 song} other {# songs}}",
         "keepHere": "{songs, plural, one {1 song} other {# songs}}, {takes, plural, one {1 take} other {# takes}}. A free account keeps a copy and opens them on any device.",
-        "keepSafari": "Safari can clear a website's data after 7 days without a visit, and an app added from Safari starts fresh. A free account keeps a copy and opens them on any device."
+        "keepSafari": "Safari can clear a website's data after 7 days without a visit, and an app added from Safari starts fresh. A free account keeps a copy and opens them on any device.",
+        "keepBrowser": "Your browser can clear a website's data after 7 days without a visit, and an app added to your home screen starts fresh. A free account keeps a copy and opens them on any device."
     },
     "home": {
         "question": {
@@ -7444,8 +7459,8 @@
             "see": "See what's using space"
         },
         "status": {
-            "offline": "You're offline. Your work is safe on this device and goes to your account when you're back.",
-            "unverified": "Confirm your email and your recordings go to your account. Until then they're safe on this device.",
+            "offline": "You're offline. Your work is saved on this device and goes to your account when you're back.",
+            "unverified": "Confirm your email and your recordings go to your account. Until then they're only on this device.",
             "full": "Your storage is full, so new recordings stay on this device for now.",
             "readOnly": "Some songs are past the free plan's limit, so their changes stay on this device.",
             "paused": "A friend's song is paused, so your recordings for it stay on this device until it's back.",
@@ -7461,6 +7476,8 @@
             "notLoaded": "Couldn't load your storage just now.",
             "syncNow": "Sync now",
             "noProjects": "No songs yet.",
+            "waiting": "{count, plural, one {# of your songs is waiting for room on this device.} other {# of your songs are waiting for room on this device.}}",
+            "away": "{count, plural, one {# song on this device belongs to another account and isn't all saved there. It shows only when that account is signed in here.} other {# songs on this device belong to another account and aren't all saved there. They show only when that account is signed in here.}}",
             "songsOf": "{used} of {limit} songs",
             "songsCount": "{count, plural, one {# song} other {# songs}}",
             "moreRoom": "More room with Plus",

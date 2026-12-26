@@ -12,7 +12,7 @@ import { chordsFor } from './flight-replay.js';
 import { sungBy } from './flight-together.js';
 import { ownCopies } from './group-songs.js';
 import { loadProjects, projects, shelveTake } from './stores/projects.js';
-import { clearTakeOf, dropPart, openSession, session, updatePart, useTake } from './stores/session.js';
+import { clearTakeOf, dropPart, openSession, session, takeOf, updatePart, useTake } from './stores/session.js';
 
 export const MOST = 4; // voices in one song (contract/api.md, `layer`)
 
@@ -110,7 +110,7 @@ export function ownFlights(template, stack, { but = null } = {}) {
         sungBy: sungBy(met.line),
         setOut: (lifts = met.lifts) => met.setOut(lifts, from),
         async voices(ctx) {
-            sounds ??= Promise.all(beside.map(async (part) => ({ samples: await db.getAudio(part.id), sampleRate: part.sampleRate, at: part.offsetSeconds, by })));
+            sounds ??= Promise.all(beside.map(async (part) => ({ samples: takeOf(part) ?? (await db.getAudio(part.id)), sampleRate: part.sampleRate, at: part.offsetSeconds, by })));
             music ??= await musicUnder(template, { course: met.course, octave: parts[0].flight.octave });
             if (music) return [...(await sounds), music];
             if (chords?.sampleRate !== ctx.sampleRate) chords = { samples: await chordsFor(template, met.course, ctx.sampleRate), sampleRate: ctx.sampleRate, under: true };
@@ -139,6 +139,7 @@ export async function takeBack(part) {
             if (error?.code !== 'not_found') throw error; // stopped already
         }
     }
+    if (part.unsaved) return void (await clearTakeOf(part)); // the one before it, or none, is there again
     if (before && (await useTake(part, before))) return;
     if (!part.templatePartKey) return void (await dropPart(part));
     await shelveTake(part.id);

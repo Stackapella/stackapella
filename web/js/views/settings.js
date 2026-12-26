@@ -17,6 +17,7 @@ import { RangeDialog } from '../components/dialogs.js';
 import { navigate } from '../router.js';
 import { initials } from '../initials.js';
 import { account, loadAccount, loadAuthConfig, providerSignIn, selfHosted, signOut } from '../stores/account.js';
+import { mayReload, notSaved } from '../stores/session-live.js';
 import { Field, Notice, StatusChip } from '../components/form.js';
 import { AppScreen } from '../components/page.js';
 import { Icon, Logo } from '../components/icon.js';
@@ -728,7 +729,7 @@ export const SettingsView = {
         async restoreFrom(event) {
             const file = event.target.files?.[0];
             event.target.value = '';
-            if (!file) return;
+            if (!file || !(await mayReload())) return; // the page loads again after
             this.backup = 'restoring';
             try {
                 const { readBackup, restoreBackup } = await import('../backup.js');
@@ -736,6 +737,7 @@ export const SettingsView = {
                 session.set(RESTORED, JSON.stringify(restored));
                 location.reload();
             } catch (error) {
+                notSaved.agreed = false; // the page stays, and so does what would have been lost
                 if (!error?.code) console.warn('The backup was not restored', error);
                 toast(error?.code === 'not_backup' ? t('settings.guest.notBackup') : error?.code === 'newer_backup' ? t('settings.guest.newerBackup') : t('settings.guest.restoreFailed'), { tone: 'error' });
                 this.backup = null;
@@ -970,7 +972,7 @@ export const SettingsView = {
         },
         /** Everything on this device, after a confirm naming what goes (with counts); signed out here first. */
         async wipeDevice() {
-            const summary = await deviceSummary().catch((error) => {
+            const summary = await deviceSummary(account.me?.id ?? null).catch((error) => {
                 console.warn('What this device keeps could not be counted', error);
                 return null;
             });
@@ -978,6 +980,7 @@ export const SettingsView = {
                 ? [
                       { label: t('settings.wipe.songs'), value: summary.songs },
                       account.me && summary.songs ? { label: t('settings.wipe.notBackedUp'), value: summary.notBackedUp } : null,
+                      summary.away ? { label: t('settings.wipe.away'), value: summary.away } : null,
                       summary.courseTakes ? { label: t('settings.wipe.courseTakes'), value: summary.courseTakes } : null,
                       summary.drafts ? { label: t('settings.wipe.drafts'), value: summary.drafts } : null,
                       summary.betaTakes ? { label: t('settings.wipe.betaTakes'), value: summary.betaTakes } : null,
@@ -996,6 +999,7 @@ export const SettingsView = {
                 // Signed out here first: signed in, the account would bring its songs straight back.
                 if (account.me) await signOut();
                 await deleteEverythingHere();
+                notSaved.agreed = true; // what's only on the screen goes too
                 location.replace('/');
             } catch (error) {
                 console.error('This device was not cleared', error);

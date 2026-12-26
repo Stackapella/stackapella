@@ -15,5 +15,11 @@ export const keptTake = (project) => isChoirTake(project) && project.choir.whose
 /** Someone else's take: sung by another account. */
 export const otherSingersTake = (project, me) => keptTake(project) && project.choir.whose !== (me ?? null);
 
+/**
+ * Not for `me` to see here, whoever is signed in: another singer's take for a choir, or another account's song, until it's out of the way (js/sync.js,
+ * carryAway). One on its way (`awayFor`) shows to no one, its own account neither until it's all back.
+ */
+export const notTheirs = (project, me) => otherSingersTake(project, me) || !!project.awayFor || (!!me && !!project.accountId && project.accountId !== me);
+
 /** The take waiting for a song's choir, of the projects listed here (stores/projects.js, which leaves others' out), or null. */
 export const waitingTake = (projects, templateId = null) => projects.find((p) => keptTake(p) && p.choir.forTemplateId && (!templateId || p.choir.forTemplateId === templateId) && p.recordedCount > 0 && !p.deleted) ?? null;

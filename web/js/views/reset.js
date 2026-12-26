@@ -36,6 +36,7 @@ export const ResetView = {
             const s = this.summary;
             return [
                 { label: t('settings.wipe.songs'), value: s ? s.songs : '' },
+                ...(s?.away ? [{ label: t('settings.wipe.away'), value: s.away }] : []),
                 ...(s?.courseTakes ? [{ label: t('settings.wipe.courseTakes'), value: s.courseTakes }] : []),
                 ...(s?.drafts ? [{ label: t('settings.wipe.drafts'), value: s.drafts }] : []),
                 { label: t('reset.also'), value: t('reset.alsoWhat') },
@@ -43,7 +44,7 @@ export const ResetView = {
         },
     },
     async created() {
-        this.summary = await deviceSummary().catch((error) => {
+        this.summary = await deviceSummary(account.me?.id ?? null).catch((error) => {
             console.warn('What this device keeps could not be counted', error);
             return null;
         });

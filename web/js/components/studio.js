@@ -11,7 +11,7 @@ import { Icon } from './icon.js';
 import { PartBadge } from './painted.js';
 import { AiVoiceLabel } from '../ai-voices.js';
 import { MicLevel } from './sing/frame.js';
-import { dismissToast, toasts } from './ui.js';
+import { dismissToast, saidInSight, toasts } from './ui.js';
 import { rewards } from '../stores/appearance.js';
 
 /** Headphones, count-in and click: what recording will do, as visible choices. */
@@ -105,7 +105,7 @@ export const VoiceRow = {
                     <button type="button" class="tap-44 grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1.5 text-xs font-bold transition @[19rem]:px-2.5" :class="muted ? 'bg-cream text-ink' : !audible ? 'border border-cream/60 bg-cream/25 text-cream' : 'bg-raised text-cream hover:bg-line'" :aria-pressed="muted" :aria-label="t('studio.muteNamed', { name })" :aria-describedby="!muted && !audible ? nameId + '-solo' : null" :data-implied-mute="!muted && !audible ? '' : null" data-mute @click="$emit('mute')"><span class="@[19rem]:hidden" aria-hidden="true">{{ t('studio.row.muteShort') }}</span><span class="hidden @[19rem]:inline" aria-hidden="true">{{ t('studio.row.mute') }}</span></button>
                     <span v-if="!muted && !audible" :id="nameId + '-solo'" class="sr-only">{{ t('studio.silentBySolo') }}</span>
                 </div>
-                <p v-if="status" class="-mt-1.5 truncate text-xs" :class="[pickable ? 'pa-status-in' : 'pa-status-out', status.tone === 'take' ? 'text-good' : status.tone === 'rec' ? 'text-record' : 'text-muted']" translate="no" data-status><span v-if="status.tone === 'take'" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span><template v-if="status.ai"><AiVoiceLabel tag class="align-middle" /> · </template>{{ status.text }}</p>
+                <p v-if="status" class="-mt-1.5 truncate text-xs" :class="[pickable ? 'pa-status-in' : 'pa-status-out', status.tone === 'take' ? 'text-good' : status.tone === 'warn' ? 'text-warn' : status.tone === 'rec' ? 'text-record' : 'text-muted']" translate="no" data-status><span v-if="status.tone === 'take'" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span><template v-if="status.ai"><AiVoiceLabel tag class="align-middle" /> · </template>{{ status.text }}</p>
             </div>
             <div class="flex min-w-0 flex-1 flex-col">
                 <!-- Time runs left to right in every language, as on a staff. -->
@@ -137,7 +137,7 @@ export const PartsProgress = {
     props: { parts: { type: Array, required: true } },
     template: `
         <div v-if="parts.length <= 6" class="flex items-center justify-between gap-3" data-parts-progress>
-            <span class="flex gap-2.5" aria-hidden="true"><span v-for="p in parts" :key="p.id" class="pa-got" :data-recorded="p.recorded ? '' : null" :style="{ '--v': p.color, '--v-ink': paintInk(p.color), '--v-on': paintText(p.color) }"><PartBadge :part="p.voice ?? p.name" /><span v-if="p.recorded" class="pa-coin"><Icon name="check" :size="9" /></span></span></span>
+            <span class="flex gap-2.5" aria-hidden="true"><span v-for="p in parts" :key="p.id" class="pa-got" :data-recorded="p.recorded ? '' : null" :style="{ '--v': p.color, '--v-ink': paintInk(p.color), '--v-on': paintText(p.color) }"><PartBadge :part="p.voice ?? p.name" /><span v-if="p.recorded && !p.unsaved" class="pa-coin"><Icon name="check" :size="9" /></span></span></span>
             <span class="text-[15px] font-bold tabular-nums text-cream">{{ t('studio.progress.recorded', { done, total: parts.length }) }}</span>
         </div>
         <div v-else data-parts-progress>
@@ -222,10 +222,18 @@ export const AddAnother = {
 export const StudioNotice = {
     components: { Icon },
     computed: {
-        main: () => [...toasts.list].reverse().find((item) => item.tone !== 'badge') ?? null,
+        last: () => [...toasts.list].reverse().find((item) => item.tone !== 'badge') ?? null,
+        // What the open row says already isn't said here too, but to a screen reader.
+        quiet() {
+            return !!this.last && saidInSight(this.last);
+        },
+        main() {
+            return this.quiet || this.last?.settling ? null : this.last;
+        },
         badge: () => (rewards() ? [...toasts.list].reverse().find((item) => item.tone === 'badge') ?? null : null),
     },
     template: `
+        <p class="sr-only" role="status">{{ quiet ? last.message : '' }}</p>
         <div v-if="main || badge" class="mx-3 mb-2 flex items-center gap-2 rounded-2xl border py-2 pe-2 ps-4 text-sm md:mx-5" :class="main?.tone === 'error' ? 'border-record/50 bg-[color-mix(in_srgb,var(--color-record)_12%,var(--color-raised))]' : 'border-line bg-raised'" role="status" data-studio-notice>
             <div class="min-w-0 flex-1 py-1">
                 <p v-if="main" class="font-semibold text-cream">{{ main.message }}</p>

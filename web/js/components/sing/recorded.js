@@ -11,7 +11,10 @@ import { formatList, formatNumber, t, tk } from '../../i18n.js';
 import { hzToMidi } from '../../dsp.js';
 import { oneThing, phraseReview } from '../../report.js';
 import { formatTime } from '../../theme.js';
+import { boldParts } from '../../mic-help.js';
+import { local } from '../../storage.js';
 import { Icon } from '../icon.js';
+import { NotSaved } from '../not-saved.js';
 import { BeTheVoice } from '../../be-the-voice.js';
 import { templatePartName } from '../../templates.js';
 
@@ -79,8 +82,10 @@ const PeakRow = {
     },
 };
 
+const SAID_ACCOUNT = 'stackapella.saidAccountKeeps'; // a guest has read once, under a take, that an account keeps a copy
+
 export const JustRecorded = {
-    components: { Icon, PeakRow, BeTheVoice },
+    components: { Icon, NotSaved, PeakRow, BeTheVoice },
     props: {
         outcome: { type: Object, required: true }, // sessionStore.finishRecording's
         partName: { type: String, required: true },
@@ -109,18 +114,20 @@ export const JustRecorded = {
         sungBy: { type: String, default: '' }, // the song and who sang it, once two or more of its parts are yours (onboarding step 10)
         voice: { type: Object, default: null }, // Be the voice's invitation (js/be-the-voice.js): { part, guest }, or null
         readyCheck: { type: Object, default: null }, // a rehearsal plan's ready check: { ready, day, phrases: [index] }, or null
+        guest: Boolean, // no one is signed in: the take is only on this device
+        taste: Boolean, // a library song's first line, whose page asks for the account itself
         cameFor: { type: Object, default: null }, // the part came with the song (a plan, a group, a part page): { why, next }, or null
     },
-    emits: ['hear', 'mute', 'again', 'next', 'nudge', 'nudged', 'line-up', 'studio', 'resing', 'trim', 'polish', 'share', 'hear-phrase', 'voice-share', 'voice-later', 'ready-phrase', 'keep'],
-    data: () => ({ nudging: false, picked: null }),
-    setup: () => ({ MAX_NUDGE_MS, CHART, formatList, formatNumber, formatTime }),
+    emits: ['hear', 'mute', 'again', 'next', 'nudge', 'nudged', 'line-up', 'studio', 'resing', 'trim', 'polish', 'share', 'hear-phrase', 'voice-share', 'voice-later', 'ready-phrase', 'keep', 'sign-up'],
+    data: () => ({ nudging: false, picked: null, firstHere: null }), // firstHere: the take whose line says once that an account keeps a copy
+    setup: () => ({ boldParts, MAX_NUDGE_MS, CHART, formatList, formatNumber, formatTime }),
     template: `
         <section class="flex min-h-full w-full flex-col" aria-labelledby="recorded-title" data-take-review>
             <div class="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 pb-8 pt-5 md:px-8">
                 <!-- The parts, honestly: done, next, then the rest. -->
                 <ol v-if="stack.length > 1" class="flex flex-wrap gap-2" :aria-label="t('sing.parts')">
                     <li v-for="row in stack" :key="row.id" class="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold" :class="row.you ? 'border-cream text-cream' : row.done ? 'border-edge text-cream' : row.name === nextName ? 'border-accent text-cream' : 'border-edge text-muted'" translate="no">
-                        <Icon v-if="row.done || row.you" name="check" :size="12" />{{ row.name }}<span v-if="!row.done && !row.you && row.name === nextName" class="text-accent-strong">· {{ t('sing.review.next') }}</span>
+                        <Icon v-if="(row.done || row.you) && !(row.you && outcome.part.unsaved)" name="check" :size="12" />{{ row.name }}<span v-if="!row.done && !row.you && row.name === nextName" class="text-accent-strong">· {{ t('sing.review.next') }}</span>
                     </li>
                 </ol>
                 <header class="flex flex-wrap items-end justify-between gap-3">
@@ -132,6 +139,7 @@ export const JustRecorded = {
                     </div>
                     <button type="button" class="btn-ghost btn-sm" @click="$emit('studio')">{{ t('sing.openStudio') }}</button>
                 </header>
+                <NotSaved :part="outcome.part" />
                 <p v-if="bleed && !(score && score.status !== 'scored')" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status">{{ t('report.bleedSerious') }}</p>
                 <p v-if="played" class="rounded-2xl bg-raised p-3 text-sm text-cream" role="status" data-played-take>{{ t('sing.play.playedTakeSerious') }}</p>
                 <slot name="report" />
@@ -239,7 +247,8 @@ export const JustRecorded = {
             <!-- One clear decision, always in view. -->
             <div class="footer-bar px-4 py-3.5 md:px-8">
                 <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3" data-review-foot>
-                    <p class="me-auto text-sm text-subtle">{{ t('sing.review.saved') }}</p>
+                    <!-- Where the take is (docs/guest-storage-plan.md). A guest's first says once that an account keeps a copy: no box, no button, no ask counted. -->
+                    <p class="me-auto text-sm text-subtle" :data-review-first="saysAccount || null" data-review-saved><template v-if="saysAccount"><template v-for="(part, i) in boldParts(t('sing.review.savedHereFirst'))" :key="i"><a v-if="part.bold" href="/signin?mode=signup&for=songs" class="link tap-44" data-review-account @click.prevent="$emit('sign-up')">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></template><template v-else>{{ outcome.part.unsaved ? t('studio.unsaved.row') : guest ? t('sing.review.savedHere') : t('sing.review.saved') }}</template></p>
                     <button type="button" class="btn-secondary" @click="$emit('again')">{{ t('sing.recorded.again') }}</button>
                     <!-- Share from the take itself (a newcomer couldn't find it: Hillel's dad, 2026-11-23). -->
                     <button v-if="!outcome.everyPart" type="button" class="btn-secondary" data-review-share @click="$emit('share')">{{ t('share.title') }}</button>
@@ -256,6 +265,13 @@ export const JustRecorded = {
             </div>
         </section>`,
     computed: {
+        /** The take on this page, once it's a guest's own and on the device: '' while it isn't saved, for someone signed in, and after a taste. */
+        savedHere() {
+            return this.guest && !this.taste && !this.outcome.part.unsaved ? `${this.outcome.part.id}:${this.outcome.part.takeId ?? ''}` : '';
+        },
+        saysAccount() {
+            return !!this.savedHere && this.firstHere === this.savedHere;
+        },
         nudgeLabel() {
             return this.nudgeMs > 0 ? `+${formatNumber(this.nudgeMs)}` : formatNumber(this.nudgeMs);
         },
@@ -328,6 +344,17 @@ export const JustRecorded = {
         chartLabel() {
             const p = this.review.find((r) => r.index === this.pickedIndex);
             return t('sing.review.chartLabel', { number: this.pickedIndex + 1, percent: p?.percent ?? 0 });
+        },
+    },
+    watch: {
+        // Said once on this device, of the first take that's there to be kept: one that's saved later (Try again) counts from then.
+        savedHere: {
+            immediate: true,
+            handler(take) {
+                if (!take || local.get(SAID_ACCOUNT)) return;
+                this.firstHere = take;
+                local.set(SAID_ACCOUNT, '1');
+            },
         },
     },
     mounted() {

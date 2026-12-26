@@ -6,6 +6,7 @@ import { reactive, watch } from 'vue';
 import { api, ApiError, tellAccount } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { local, session as tabStorage } from '../storage.js';
+import { mayReload } from './session-live.js';
 
 // The signed-in account, kept on the device (Hillel, 2026-11-02: "keep it on the device"), so a screen
 // opened offline shows who's signed in. It's what account.show answered (name, plan, settings): never a
@@ -23,6 +24,9 @@ function keptAccount() {
         return null;
     }
 }
+
+/** Who signed in last in this browser, in this tab or another: their id, or null where that isn't known. */
+export const lastHere = () => keptAccount()?.id ?? null;
 
 export const account = reactive({ me: keptAccount(), loaded: false, config: null, configStale: false });
 tellAccount(() => account.me?.id ?? null);
@@ -203,6 +207,7 @@ export function csrfToken() {
  * `invite` carries a beta invite through a sign-up.
  */
 export async function providerSignIn(provider, { intended = location.pathname, link = false, invite = null, early = null } = {}) {
+    if (!(await mayReload())) return;
     local.set('stackapella.lastSignIn', provider);
     // The form carries the session's CSRF token: fetched fresh first (auth.config sets the cookie),
     // so a first visit, or a page left open past its session, doesn't come back as "expired" (419).

@@ -667,6 +667,7 @@ const SHELL = [
     '/js/public/season.js',
     '/js/components/ui.js',
     '/js/components/dialogs.js',
+    '/js/components/not-saved.js',
     '/js/components/notes.js',
     '/js/components/practice.js',
     '/js/components/form.js',

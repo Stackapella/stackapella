@@ -569,7 +569,17 @@
         "silentTake": "No pudimos oír tu micrófono: la toma salió en silencio. Elige otro micrófono en la prueba de sincronía, o revisa los ajustes de entrada de tu sistema.",
         "takeKept": "Grabación detenida: tu toma se guardó hasta {time}.",
         "takeKeptLeft": "Tu toma está guardada.",
-        "takeNotSaved": "No se pudo guardar tu toma y ya no está aquí. Cántala otra vez, por favor.",
+        "unsaved": {
+            "message": "Tu toma aún no está guardada. Sigue aquí hasta que cierres la app.",
+            "row": "Aún sin guardar",
+            "full": "Este dispositivo no tiene espacio, así que lo que cantaste aún no está guardado. Libera espacio y vuelve a intentarlo.",
+            "leave": {
+                "title": "Tu toma aún no está guardada",
+                "body": "Si continúas, se perderá. Libera espacio en este dispositivo, o déjala aquí y vuelve a intentarlo.",
+                "go": "Continuar y perderla",
+                "stay": "Dejarla aquí"
+            }
+        },
         "everyPartYou": "Ahora todas las voces son tuyas. Escucha tu arreglo y luego expórtalo.",
         "recordedNext": "{name}: grabada. Siguiente: {next}.",
         "rerecordedNext": "{name}: regrabada. Siguiente: {next}.",
@@ -1967,6 +1977,8 @@
             "resingPhrase": "Volver a cantar frase {number}",
             "chartLabel": "Frase {number}: tu afinación frente a sus notas, {percent}% afinado",
             "saved": "Tu toma está guardada.",
+            "savedHere": "Guardada en este dispositivo.",
+            "savedHereFirst": "Guardada en este dispositivo. Una **cuenta gratis** guarda una copia.",
             "keepNext": "Grabar {part} a continuación",
             "resingTitle": "Volver a cantar una frase",
             "resingHint": "Arregla una frase sin volver a cantar toda la voz",
@@ -2437,6 +2449,7 @@
             "bodyGuest": "Se eliminan de este navegador tus canciones, tomas y progreso del curso, la voz guardada para Antes y ahora, los borradores y los ajustes de este dispositivo. No se guardan en ningún otro sitio, así que no se puede deshacer.",
             "songs": "Canciones aquí",
             "notBackedUp": "Sin copia",
+            "away": "Canciones de otra cuenta, no del todo guardadas en ella",
             "courseTakes": "Tomas de voz del curso",
             "drafts": "Borradores",
             "betaTakes": "Grabaciones sin enviar",
@@ -3059,11 +3072,13 @@
         "whySafari": "Se abre como una app, sin la barra del navegador. Tiene su propio almacenamiento, aparte del de Safari, así que las canciones de aquí no pasan a ella: una cuenta las copia y las sincroniza.",
         "signInThere": "Empieza de cero, así que entra allí y tu cuenta te acompaña.",
         "riskTitle": "Safari puede borrar esto",
-        "risk": "Borra los datos de un sitio web tras 7 días sin visitarlo, y esto solo está aquí: {what}.",
+        "riskTitleOther": "Tu navegador puede borrar esto",
+        "risk": "Puede borrar los datos de un sitio web tras 7 días sin visitarlo, y esto solo está aquí: {what}.",
         "riskLessons": "{count, plural, one {1 lección} other {# lecciones}}",
         "riskSongs": "{count, plural, one {1 canción} other {# canciones}}",
         "keepHere": "{songs, plural, one {1 canción} other {# canciones}}, {takes, plural, one {1 toma} other {# tomas}}. Una cuenta gratis guarda una copia y las abre en cualquier dispositivo.",
-        "keepSafari": "Safari puede borrar los datos de un sitio web tras 7 días sin visitarlo, y una app añadida desde Safari empieza de cero. Una cuenta gratis guarda una copia y las abre en cualquier dispositivo."
+        "keepSafari": "Safari puede borrar los datos de un sitio web tras 7 días sin visitarlo, y una app añadida desde Safari empieza de cero. Una cuenta gratis guarda una copia y las abre en cualquier dispositivo.",
+        "keepBrowser": "Tu navegador puede borrar los datos de un sitio web tras 7 días sin visitarlo, y una app añadida a la pantalla de inicio empieza de cero. Una cuenta gratis guarda una copia y las abre en cualquier dispositivo."
     },
     "home": {
         "question": {
@@ -3428,8 +3443,8 @@
             "see": "Ver qué ocupa espacio"
         },
         "status": {
-            "offline": "No tienes conexión. Tu trabajo está a salvo en este dispositivo y pasará a tu cuenta cuando vuelvas.",
-            "unverified": "Confirma tu correo y tus grabaciones pasarán a tu cuenta. Mientras tanto, están a salvo en este dispositivo.",
+            "offline": "No tienes conexión. Tu trabajo está guardado en este dispositivo y pasará a tu cuenta cuando vuelvas.",
+            "unverified": "Confirma tu correo y tus grabaciones pasarán a tu cuenta. Mientras tanto, solo están en este dispositivo.",
             "full": "Almacenamiento lleno: por ahora, las grabaciones nuevas se quedan en este dispositivo.",
             "readOnly": "Algunas canciones superan el límite del plan gratis, así que sus cambios se quedan en este dispositivo.",
             "paused": "La canción de un amigo está en pausa, así que tus grabaciones para ella se quedan en este dispositivo hasta que vuelva.",
@@ -3445,6 +3460,8 @@
             "notLoaded": "No se pudo cargar tu almacenamiento ahora mismo.",
             "syncNow": "Sincronizar",
             "noProjects": "Aún sin canciones.",
+            "waiting": "{count, plural, one {# de tus canciones espera a que haya sitio en este dispositivo.} other {# de tus canciones esperan a que haya sitio en este dispositivo.}}",
+            "away": "{count, plural, one {# canción de este dispositivo es de otra cuenta y no está del todo guardada en ella. Solo aparece cuando se inicia sesión aquí con esa cuenta.} other {# canciones de este dispositivo son de otra cuenta y no están del todo guardadas en ella. Solo aparecen cuando se inicia sesión aquí con esa cuenta.}}",
             "songsOf": "{used} de {limit} canciones",
             "songsCount": "{count, plural, one {# canción} other {# canciones}}",
             "moreRoom": "Más espacio con Plus",

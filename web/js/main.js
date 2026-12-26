@@ -11,14 +11,14 @@ import './welcome-back.js'; // its preview address (?welcomeback=1), read as the
 import './words-mic.js'; // its preview address (?wordsmic=1), read as the app starts
 import './note-names.js'; // every note name by the person's naming (C4, Do4, H3): dsp.js midiName asks it
 import { navigate, route } from './router.js';
-import { liveSession, sessionBusy } from './stores/session-live.js';
+import { liveSession, mayReload, sessionBusy } from './stores/session-live.js';
 import { toast, Toasts } from './components/ui.js';
 import { watchPlan } from './stores/plan.js';
 import { LaunchCredit } from './components/credit.js';
 import { NewVersion } from './components/version.js';
 import { checkVersion, GIVE_UP_MS, newVersionFound, version, watchVersion } from './version.js';
 import { flightSettled, servedBuild, updateAtLaunch } from './sw-update.js';
-import { listenForInstall } from './install-prompt.js';
+import { askToKeep, listenForInstall } from './install-prompt.js';
 import { fill, fitSegments, radioArrows } from './components/controls.js';
 import { noteAiArrival, syncDeviceAi } from './ai-choice.js';
 import { account, keepLinkToken, loadAccount, loadAuthConfig, lookWhosHere, rememberRef } from './stores/account.js';
@@ -218,7 +218,7 @@ apiEvents.anotherAccount = () => {
 apiEvents.ageUnconfirmed = () => {
     if (account.me) account.me = { ...account.me, birthGiven: false }; // When were you born? asks
 };
-storageEvents.replaced = () => toast(t('common.updatedElsewhere'), { seconds: 600, actions: [{ label: t('common.reload'), run: () => location.reload() }] });
+storageEvents.replaced = () => toast(t('common.updatedElsewhere'), { seconds: 600, actions: [{ label: t('common.reload'), run: async () => (await mayReload()) && location.reload() }] });
 
 // Someone who has used the app gets the app at "/" from now on, not the landing page the server
 // shows first-time visitors (a functional cookie: no id, nothing about the person).
@@ -325,7 +325,10 @@ loadAuthConfig().then(
     },
 );
 daysAway(); // this visit's gap since the last, read before today replaces it (the Safari loss card, js/asks.js)
-if (window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true) first('f_install'); // opened as the installed app
+if (window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true) {
+    first('f_install'); // opened as the installed app
+    askToKeep();
+}
 watch(() => account.me?.id, (id) => id && first('f_account'), { immediate: true });
 watch(() => account.me?.name, (name) => name && first('f_name'), { immediate: true });
 // Cloud save: signed in, the device's projects go to the account, and others' changes come back.

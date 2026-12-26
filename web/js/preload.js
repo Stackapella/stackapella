@@ -130,6 +130,7 @@
         '/js/flight-parts.js',
         '/js/flight-together.js',
         '/js/flight-take.js',
+        '/js/components/not-saved.js',
         '/js/game/badge-news.js',
         '/js/flight-again.js',
         '/js/flight-given.js',

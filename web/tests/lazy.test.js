@@ -27,6 +27,12 @@ test('lazy: a newer build on the server reloads instead of importing into an old
     assert((await quickly(load())) === 'pending' && reloads === 1 && !imported, 'reloaded, nothing imported');
 });
 
+test('lazy: with a take that isn\'t saved, and kept when asked, the view opens from this build instead of a reload', async () => {
+    let reloads = 0;
+    const load = lazyView(async () => 'view', { reload: () => reloads++, check: async () => {}, state: { ready: true }, may: async () => false });
+    assert((await load()) === 'view' && reloads === 0, 'reloaded');
+});
+
 test('lazy: a view that fails to load reloads once, then says so', async () => {
     tabStorage.remove('stackapella.reloadedFor');
     let reloads = 0;

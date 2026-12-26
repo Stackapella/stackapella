@@ -48,7 +48,9 @@ def journey(f):
 
     # An iPhone's Safari: the steps.
     again(f, f"Object.defineProperty(navigator, 'userAgent', {{ get: () => {IPHONE!r}, configurable: true }});")
-    f.wait(f"{ROW} && document.querySelector('[data-install-how]').textContent === {json.dumps(t(f, 'install.iphone'))}", what="the iPhone's steps")
+    # (A real iPhone never has the browser's own offer; the flow's Chrome may make it at any moment, so it's put away with each look.)
+    steps = json.dumps(t(f, "install.iphone") + " " + t(f, "install.signInThere"))
+    f.wait(f"(async () => {{ (await import('/js/components/install.js')).install.prompt = null; return {ROW} && document.querySelector('[data-install-how]').textContent === {steps}; }})()", what="the iPhone's steps")
     assert f.js("!document.querySelector('[data-install-go]')"), "no button where the browser has no prompt"
     f.run("document.querySelector('#device').scrollIntoView({ block: 'center' })")
     f.shot("iphone")

@@ -986,7 +986,7 @@ return [
         'faq' => [
             'mic' => ['Do I need a good microphone?', 'No. The mic in your phone or laptop is fine to start. Headphones matter more than the mic.'],
             'headphones' => ['Do I need headphones?', 'For recording a part over the others, yes: with headphones on, the other parts stay out of your new take. Wired ones keep the timing tightest. Bluetooth works too, after a quick timing check.'],
-            'iphone' => ['Does it work on iPhone?', 'Yes, in Safari 16.4 or newer. Add it to your home screen (Share, then Add to Home Screen), so Safari keeps your songs safe.'],
+            'iphone' => ['Does it work on iPhone?', 'Yes, in Safari 16.4 or newer. Add it to your home screen (Share, then Add to Home Screen) and it opens like an app. It doesn\'t have the songs you sang in Safari: sign in there and they come along.'],
             'privacy' => ['Who hears my recordings?', 'Only you, until you choose. Your singing stays on your device until you save it to your account or share it, and a shared harmony can be heard only by people with its link. If you make a song public, its parts may become guide voices for other singers, credited to you; making it private again stops that.'],
             'guide' => ['Can my voice become a guide voice?', 'Yes, if you\'d like it to. Most songs start with a practice voice. Record a part in the app and offer your take: our team listens to each one, and if we choose yours, it becomes the voice everyone learns from, credited by name or anonymously. A harmony you make public and say yes to featuring can be chosen too. Both are for singers 18 and over.'],
             'coach' => ['Can an app replace a vocal coach?', 'No. No app can replace a real vocal coach. Only a person can hear everything and guide you. Stackapella is for practicing between lessons, or for starting out.'],
@@ -1240,7 +1240,7 @@ return [
                         ['links' => [['guide' => 'timing'], ['guide' => 'timing', 'at' => 'nudge-one-take']]],
                     ]],
                     ['On an iPhone', [
-                        'Use Safari 16.4 or newer, and add Stackapella to your home screen: Share, then Add to Home Screen. Safari keeps an installed app\'s songs, and reminders work only there.',
+                        'Use Safari 16.4 or newer. For reminders, add Stackapella to your home screen: Share, then Add to Home Screen. It doesn\'t have the songs you sang in Safari: sign in there and they come along.',
                         'Keep the phone unlocked while you record. A call, a locked screen or another app stops the take, and we keep it up to that moment.',
                         'The mic won\'t start? Another app may be using it, like a call or a voice note. Close it. If it still won\'t start, close Safari completely, by swiping it away, and open it again.',
                         'Hear nothing at all? Turn the volume up with the side buttons, and switch Silent mode off.',
@@ -1254,7 +1254,7 @@ return [
                     ]],
                     ['Installing the app', [
                         'Stackapella runs in your browser and installs from it: on a computer or Android, the **Install** button on the home page; on an iPhone, Share, then Add to Home Screen.',
-                        'Installed, it opens like an app, keeps your songs safer, and updates itself: when a new version is ready, we say so.',
+                        'Installed, it opens like an app and updates itself: when a new version is ready, we say so.',
                         ['links' => [['guide' => 'install']]],
                     ]],
                     ['A song won\'t open offline', [
@@ -1406,15 +1406,15 @@ return [
             ],
             'iphone' => [
                 'title' => 'The app on iPhone',
-                'summary' => 'Install it on your home screen, so your songs are kept safe.',
+                'summary' => 'Add it to your home screen, and bring your songs along.',
                 'sections' => [
                     ['Add it to your home screen', [
                         'Open Stackapella in Safari, tap Share, then Add to Home Screen, then Add.',
                         'Open it from the new icon on your home screen. It has no browser bar in the way, and it\'s where reminders work.',
                     ]],
                     ['Why it matters', [
-                        'Safari clears a website\'s storage after about 7 days without a visit, unless the app is on your home screen. Songs that are only on your phone could go with it.',
-                        'Installing the app, or saving your songs to a free account, keeps them safe.',
+                        'The app on your home screen is kept apart from Safari. It doesn\'t have the songs you sang in Safari: sign in there and they come along. No account yet? Make a free one in Safari first, where your songs are.',
+                        'Safari can clear a website\'s storage after 7 days without a visit, and songs that are only on your phone could go with it. A free account keeps a copy of them. Your recordings go up once you\'ve confirmed your email.',
                     ]],
                     ['Recording on iPhone', [
                         'Use Safari 16.4 or newer. Wear headphones, and keep the phone unlocked while you record.',
@@ -1431,7 +1431,7 @@ return [
                         [
                             'Stackapella runs in your browser, and there\'s no app store to find it in. You install it from the browser instead.',
                             'Installed, it opens like an app, with no browser bar in the way.',
-                            'It also keeps your songs safer: browsers can clear a website\'s storage, but not an installed app\'s. Signing in to a free account keeps them safe too.',
+                            'In Chrome or Edge, an installed app\'s storage is less likely to be cleared. Only a free account keeps a copy of your songs. Your recordings go up once you\'ve confirmed your email.',
                         ],
                     ],
                     [
@@ -1447,7 +1447,7 @@ return [
                         [
                             'In Chrome or Edge, the same card on the home page has an Install button. Choose it, then confirm in the browser\'s own box.',
                             'Or look for the install icon at the end of the address bar.',
-                            'In Safari on a Mac, choose File, then Add to Dock.',
+                            'In Safari on a Mac, choose File, then Add to Dock. It doesn\'t have the songs you sang in Safari: sign in there and they come along.',
                             'Then open Stackapella from your apps or your Dock, like any other app.',
                         ],
                     ],
@@ -1461,7 +1461,7 @@ return [
                         'The install card',
                         [
                             'Before you\'ve recorded anything, the card is a plain offer, and "Not now" hides it for good on that device.',
-                            'Once you have songs kept only on this device, it says "Your songs are only on this device". "Not now" then hides it for a week.',
+                            'Once you have songs kept only on this device, it says "Your songs are only on this device". "Not now" then hides it for two weeks.',
                             'It goes away once the app is installed. If you never see it, your browser may not offer installing: try Chrome or Edge.',
                         ],
                     ],
@@ -1998,7 +1998,7 @@ return [
                     [
                         'What goes to us, and when',
                         [
-                            'When you\'re signed in, your songs and takes are saved to your account, so they\'re kept safe and open on your other devices.',
+                            'When you\'re signed in, your songs and takes are saved to your account, so they\'re kept safe and open on your other devices. Your recordings go up once you\'ve confirmed your email.',
                             'When you share a harmony, its mix comes to us to make the link, and the video if you make one.',
                             'When you send a take to a coach or teacher, they get the take and its scores. A take you record for Stackapella comes to us to review.',
                             ['text' => 'When you write to us with **Contact us**, we get your message and only what **Sent with it** lists (you can change it before you send), never any audio. Signed in, it carries your account. Without an account, your email is optional: leave it only if you\'d like a reply.', 'flag' => 'feedback2'],

@@ -9,6 +9,7 @@ import { mine } from './templates.js';
 import { hasTake } from '../practice.js';
 import { teams } from '../teams.js';
 import { count, openedAs } from '../usage.js';
+import { mayReload, notSaved } from './session-live.js';
 
 export const plan = reactive({ billing: null, prices: null, loaded: false });
 
@@ -58,13 +59,13 @@ export function guessCurrency(language = navigator.language, zone = Intl.DateTim
  */
 export async function checkout({ interval, currency, moment, startNowConsent = false }) {
     const { data } = await api.billing.checkout({ interval, currency, moment, startNowConsent });
-    openStripe(data.url, 'plus');
+    await openStripe(data.url, 'plus');
 }
 
 /** Stripe's billing portal: change plan or card, see invoices, cancel. `at`: the button's place, for its link (StripeLink). */
 export async function portal(at) {
     const { data } = await api.billing.portal();
-    openStripe(data.url, at, 'billing');
+    await openStripe(data.url, at, 'billing');
 }
 
 /**
@@ -104,8 +105,9 @@ export function clearStripeLink(at = stripeLink.at) {
     Object.assign(stripeLink, { url: null, at: null, kind: 'payment', blocked: false });
 }
 
-/** Opens Stripe's page for the button at `at` (`kind`: payment, or billing for the portal), leaving its link in the installed app. */
-export function openStripe(url, at, kind = 'payment') {
+/** Opens Stripe's page for the button at `at` (`kind`: payment, or billing for the portal), leaving its link in the installed app. In a tab, this page goes. */
+export async function openStripe(url, at, kind = 'payment') {
+    if (openedAs() !== 'app' && notSaved.any() && !(await mayReload())) return;
     clearStripeLink();
     const how = stripe.open(url);
     if (how !== 'window' && how !== 'blocked') return;

@@ -129,7 +129,7 @@ export const LicenceSheet = {
             try {
                 tabStorage.set(HELD, String(this.held));
                 const { data } = await api.school.licenses.checkout({ currency: this.currency, startNowConsent: this.consentNeeded ? this.consent : false });
-                openStripe(data.url, 'licence');
+                await openStripe(data.url, 'licence');
             } catch (error) {
                 this.fail(error);
             } finally {

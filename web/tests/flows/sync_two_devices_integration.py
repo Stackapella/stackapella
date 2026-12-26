@@ -18,6 +18,8 @@ G. Two tabs of one browser: the first one's run is held with a new song and a ne
    for from the first tab, Delete account is refused; then that tab too knows who is signed in.
 H. A backup of a device that had its take from the account, put back into the same account: in step, and later
    changes from the other device come.
+I. While the other account is there, the first one's two songs aren't in the library, a search, Storage or a
+   backup, nor at their own address. Signed in again, they're back, with the takes, and go up.
 Then three quiet minutes (QUIET seconds): no device sends or changes anything.
 """
 import copy
@@ -32,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import Flow, run  # noqa: E402
 from cdp import WebSocket  # noqa: E402
-from accounts_integration import LOG, PASSWORD, sign_in  # noqa: E402
+from accounts_integration import LOG, PASSWORD, sign_in, t  # noqa: E402
 from sync_integration import CLOUD, DB, EXPECTED, PROJECTS  # noqa: E402
 
 SERVER = LOG.parents[2]
@@ -329,6 +331,7 @@ def refused_and_deleted(phone, mac):
     now = song(mac, project)
     assert now and now["parts"][part]["sound"] == mine["sound"], f"the take on the Mac: {now}"
     print("     E deleted on the phone, a refused take in it on the Mac: it stays deleted, and the Mac keeps the take")
+    return project, part, mine["sound"]
 
 
 def backup(f):
@@ -403,7 +406,30 @@ def second_tab(f):
     return tab
 
 
-def two_tabs(phone, mac, email):
+def unseen(tab, titles, *songs):
+    """Nothing of `songs` ("Hers, ...") anywhere the one signed in could come by it. `titles`: their own, of which Home shows the latest few."""
+    own = f"{json.dumps(titles)}.some((title) => document.body.innerText.includes(title))"
+    for path in ("/", "/storage"):
+        tab.go(path)
+        tab.wait(own, timeout=30, what="their own songs")
+        assert "Hers," not in tab.js("document.body.innerText"), f"at {path}"
+        if path == "/storage":
+            tab.wait("document.querySelector('[data-songs-away]')", what="how many of someone else's are here")
+            assert tab.js("document.querySelector('[data-songs-away]').textContent.trim()") == t(tab, "cloud.storage.away", {"count": len(songs)}), "how many"
+        tab.shot(f"i-{path[1:] or 'home'}")
+    tab.go("/").wait(own, timeout=30, what="their own songs")
+    if tab.js("!!document.querySelector('input[type=search]')"):
+        tab.type("input[type=search]", "Hers")
+        time.sleep(1)
+        assert "Hers," not in tab.js("document.body.innerText"), "found by a search"
+    for song_id in songs:
+        tab.go(f"/p/{song_id}")
+        tab.wait_text(t(tab, "studio.missing"), timeout=30)
+    held = tab.js(f"(async () => {{ const {{ makeBackup, readBackup }} = await import('/js/backup.js'); const {{ index, audio }} = await readBackup(new Uint8Array(await (await makeBackup()).arrayBuffer())); return JSON.stringify([index.records.projects.map((p) => p.title), [...audio.keys()].length, index.records.parts.length]); }})()")
+    assert "Hers," not in held, f"in a backup: {held}"
+
+
+def two_tabs(phone, mac, email, hers, refused=None):
     """`mac` is signed in as someone else than the phone; the phone's account signs in in its second tab."""
     listed = "(async () => (await (await import('/js/api.js')).api.sync.pull({})).data.projects.map((p) => [p.id, p.version, p.binnedAt]).sort())()"
     before = phone.js(listed)
@@ -412,6 +438,7 @@ def two_tabs(phone, mac, email):
     mac.run("window.__net.no.length = 0;")
     net(mac, holdSave=True, held=0)
     sing(mac, 370, part, old)
+    take = song(mac, old)["parts"][part]
     new, _ = new_song(mac, "Hers, new", 494)
     mac.run(f"void {CLOUD}.syncNow();")
     mac.wait("window.__net.held > 0", timeout=60, what="her new song on its way")
@@ -435,13 +462,44 @@ def two_tabs(phone, mac, email):
     assert phone.js(listed) == before, f"in the other's account: {phone.js(listed)}, before {before}"
     here = tab.js(f"(async () => {{ const me = {ACCOUNT}.account.me.id; return (await {DB}.all('projects')).map((p) => [p.id, p.accountId === me]).sort(); }})()")
     wanted = sorted([one[0], True] for one in before if not one[2])
-    assert [one for one in here if one[1]] == wanted, f"on the device: {here}, on the account: {wanted}"
-    assert [one[0] for one in here if not one[1]] == [new], f"hers that hasn't gone up, still hers: {here}"
+    if refused:  # E's: a take that can't go up was put away while someone else was signed in, and is back with its own
+        project, one, sound = refused
+        wanted = sorted([*wanted, [project, True]])
+        assert song(tab, project)["parts"][one]["sound"] == sound, "the refused take, back from where it was put away"
+    assert here == wanted, f"on the device: {here}, on the account: {wanted}"
     for project, _, gone in before:
         if not gone and song(phone, project):
             same(phone, tab, project, "the other's song, in the second tab")
-    tab.chrome.ws.sock.close()
     print("     G two tabs: nothing of hers in the other's account, and all of the other's came down")
+    unseen(tab, [song(phone, one[0])["title"] for one in before if not one[2] and song(phone, one[0])], old, new)
+    # What of the other's is only here: a take that lost to one of another device's was never sent, nor were the earlier ones of a song made again after it was deleted for good.
+    lost = tab.js(f"(async () => {{ const parts = (await {DB}.all('parts')).filter((p) => p.keptTakes?.some((one) => !one.synced)); return Promise.all([...new Set(parts.map((p) => p.projectId))].map(async (id) => [id, (await {DB}.get('projects', id)).title])); }})()")
+    print(f"     earlier takes that never went up, in: {sorted(title for _, title in lost)}")
+    assert {title for _, title in lost} <= {"Both sang, mine", "Both sang, theirs", "Deleted for good"}, f"in these alone: {lost}"
+    only_here = sorted({*(one for one, _ in lost), *([refused[0]] if refused else [])})
+    mac.go("/robots.txt")  # the first tab is closed, as far as the app goes
+    tab.chrome.goto(tab.base + "/js/api-mode.js")
+    tab.run(f"""const {{ api }} = await import('/js/api.js');
+        await api.auth.signout(); await api.auth.signin({{ email: {json.dumps(hers)}, password: {json.dumps(PASSWORD)} }});""")
+    tab.go("/")
+    tab.run(HAND)
+    tab.wait(f"(await {DB}.get('meta', 'owner')) === {ACCOUNT}.account.me?.id && {ACCOUNT}.account.me.email === {json.dumps(hers)}", timeout=30, what="she's back")
+    synced(tab, "hers after all")
+    tab.go("/storage")
+    tab.wait_text("Hers, new", timeout=30)
+    line = "document.querySelector('[data-songs-away]')?.textContent.trim() ?? ''"
+    if only_here:  # the other's, put away again now
+        tab.wait(f"({line}) !== ''", what="the other's are here")
+    assert tab.js(line) == (t(tab, "cloud.storage.away", {"count": len(only_here)}) if only_here else ""), f"her own, said to be another's: {tab.js(line)}"
+    for project, sung in ((old, take), (new, None)):
+        parts = list((song(tab, project) or {"parts": {}})["parts"].values())
+        assert len(parts) == 1 and parts[0]["take"] == parts[0]["synced"] and (not sung or parts[0]["sound"] == sung["sound"]), f"hers, {project}: {parts}"
+    there = tab.js("(async () => (await (await import('/js/api.js')).api.sync.pull({})).data.projects.map((p) => p.id))()")
+    away = tab.js(f"(async () => (await {DB}.keys('meta')).filter((k) => String(k).startsWith('away:')).map((k) => k.split(':')[2]).sort())()")
+    assert old in there and new in there and away == only_here, f"on her account: {there}, put away: {away}"
+    assert phone.js(listed) == before, "in the other's account after all"
+    tab.chrome.ws.sock.close()
+    print("     I unseen while the other was there, and back with hers: both songs on her account, with their takes")
 
 
 def journey(phone):
@@ -458,11 +516,11 @@ def journey(phone):
         songs = both_sung(phone, mac) + deleted_elsewhere(phone, mac) + title_theirs(phone, mac)
         quiet(phone, mac, songs)
         mac.shot("both")
-        refused_and_deleted(phone, mac)
+        refused = refused_and_deleted(phone, mac)
         back_into_the_account(phone, mac)
         another_account(phone, mac, other)
         from_a_backup(phone, mac)
-        two_tabs(phone, mac, email)
+        two_tabs(phone, mac, email, other, refused)
     except Exception:
         mac.shot("mac-failed")
         mac.chrome.close()

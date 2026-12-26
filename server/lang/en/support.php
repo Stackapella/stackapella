@@ -29,7 +29,7 @@ return [
         ],
         'iphone' => [
             'title' => 'Installing on iPhone',
-            'body' => "Thanks for writing. On an iPhone, open app.stackapella.com, tap the Share button, then Add to Home Screen. The app then opens full screen from its icon, and keeps your songs on the phone.\n\nIf you don't see Add to Home Screen, open the page in Safari and try again.",
+            'body' => "Thanks for writing. On an iPhone, open app.stackapella.com, tap the Share button, then Add to Home Screen. The app then opens full screen from its icon. It doesn't have the songs you sang in Safari: sign in there and they come along. No account yet? Make a free one in Safari first, where your songs are.\n\nIf you don't see Add to Home Screen, open the page in Safari and try again.",
         ],
         'refunds' => [
             'title' => 'Refunds',

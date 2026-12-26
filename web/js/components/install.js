@@ -49,20 +49,23 @@ export function riskShows({ safari, isInstalled, persisted, signedIn, value, awa
     return safari && !isInstalled && persisted === false && !signedIn && value && away >= 4;
 }
 
+/** Any other browser on an iPhone or iPad: Safari's engine and its rule, but it isn't Safari, and isn't called that. */
+export const otherThanSafari = (userAgent, touchPoints = 0) => /^ios(Chrome|Firefox|Edge|Other)$/.test(deviceOf(userAgent, { touchPoints }).platform);
+
 export const InstallCard = {
     mixins: [homeCardSlot], // one card a visit on Home (js/home-card-slot.js)
     components: { Icon },
     // songs: a song recorded only here; here: the guest's songs and takes on this device, for N2's line.
     props: { songs: { type: Boolean, default: false }, here: { type: Object, default: null } },
     setup: () => ({ install }),
-    data: () => ({ answered: false, iphone: iphone(), mac: macSafari(), installed: installed(), persisted: null }),
+    data: () => ({ answered: false, iphone: iphone(), mac: macSafari(), installed: installed(), persisted: null, other: otherThanSafari(navigator.userAgent, navigator.maxTouchPoints ?? 0) }),
     template: `
         <section v-if="cardShown" class="card flex flex-wrap items-center gap-4 p-5" aria-labelledby="install-title" data-install data-ask :data-form="form">
             <Icon :name="{ offer: 'download', risk: 'shield' }[form] ?? 'lock'" :size="24" class="text-part-4" />
             <div class="min-w-52 flex-1">
-                <h2 id="install-title" class="font-semibold text-cream">{{ form === 'offer' ? t('install.title') : form === 'risk' ? t('install.riskTitle') : t('install.safeTitle') }}</h2>
+                <h2 id="install-title" class="font-semibold text-cream">{{ form === 'offer' ? t('install.title') : form === 'risk' ? (other ? t('install.riskTitleOther') : t('install.riskTitle')) : t('install.safeTitle') }}</h2>
                 <p v-if="form === 'risk'" class="text-sm text-muted">{{ t('install.risk', { what: riskWhat }) }}</p>
-                <p v-else-if="form === 'keep'" class="text-sm text-muted">{{ t('install.keepSafari') }}</p>
+                <p v-else-if="form === 'keep'" class="text-sm text-muted">{{ other ? t('install.keepBrowser') : t('install.keepSafari') }}</p>
                 <p v-else-if="form === 'account'" class="text-sm text-muted">{{ t('install.keepHere', { songs: here.songs, takes: here.takes }) }}</p>
                 <p v-else class="text-sm text-muted">{{ form === 'songs' ? t('install.safe') : safari && !install.prompt ? t('install.whySafari') : t('install.why') }} <template v-if="iphone && !install.prompt">{{ t('install.iphone') }}</template><template v-else-if="mac && !install.prompt">{{ t('install.mac') }}</template></p>
             </div>
@@ -169,8 +172,8 @@ export const InstallRow = {
         how() {
             if (this.inApp) return t('settings.install.inApp', { app: this.inApp });
             if (install.prompt) return t('install.why');
-            if (this.iphone) return t('install.iphone');
-            if (this.mac) return t('install.mac');
+            if (this.iphone) return `${t('install.iphone')} ${t('install.signInThere')}`; // kept apart from Safari
+            if (this.mac) return `${t('install.mac')} ${t('install.signInThere')}`;
             return t('settings.install.menu');
         },
     },

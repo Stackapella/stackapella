@@ -7,7 +7,7 @@
 
 import * as db from './db.js';
 import { local } from './storage.js';
-import { otherSingersTake } from './choir-take-state.js';
+import { notTheirs } from './choir-take-state.js';
 import { mergeProgress } from './course.js';
 import { account } from './stores/account.js';
 import { unzip, zip } from './zip.js';
@@ -36,7 +36,7 @@ export function backupName(at = new Date()) {
 export async function makeBackup(at = new Date()) {
     const records = {};
     for (const name of RECORDS) records[name] = (await db.all(name)).filter((r) => !r.deleted);
-    records.projects = records.projects.filter((p) => !otherSingersTake(p, account.me?.id)); // another account's AI choir take isn't theirs to keep
+    records.projects = records.projects.filter((p) => !notTheirs(p, account.me?.id)); // another account's song or AI choir take isn't theirs to keep
     const projectIds = new Set(records.projects.map((p) => p.id));
     records.parts = (await db.all('parts')).filter((p) => projectIds.has(p.projectId));
     const learningKeys = await db.keys('learning');
@@ -90,9 +90,10 @@ export async function restoreBackup({ index, audio }) {
     let songs = 0;
     const taken = new Map();
     for (const project of records.projects ?? []) {
-        if (!project?.id || !newer(project, await db.get('projects', project.id))) continue;
+        const here = project?.id ? await db.get('projects', project.id) : null;
+        if (!project?.id || here?.awayFor || !newer(project, here)) continue; // `awayFor`: another account's, on its way out, with takes that are only here (js/sync.js)
         const { accountId, ...song } = project; // whose account it was in (js/sync.js) is the other device's to know: here it's whoever restores it
-        await db.put('projects', song);
+        await db.put('projects', { ...song, restored: !account.me }); // with no one signed in, whoever signs in next
         taken.set(project.id, project);
         if (!project.course) songs++;
     }

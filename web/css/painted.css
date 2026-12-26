@@ -113,10 +113,15 @@
 :root:root .input:not(:focus, [aria-invalid='true'], [readonly]):hover { box-shadow: inset 0 0 0 1.5px var(--color-cream); }
 :root:root .input:not(:focus, :hover, [aria-invalid='true'], [readonly]) { background-color: var(--pa-paper); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-cream) 62%, var(--color-panel)); }
 @media (min-width: 640px) { :root:root :is(.btn-primary, .btn-secondary):not(.btn-sm) { padding-inline: 28px; } }
+/* After a guest's first take the line breaks in two before it pushes what comes next onto a row of its own. */
+@media (min-width: 640px) { :root:root [data-review-foot] > p[data-review-first] { flex: 1 1 13rem; } }
 /* After a take on a phone: what's saved, Sing again and Share on one row, and what comes next the whole width under them. */
 @media (max-width: 639.98px) {
     :root:root [data-review-foot] { gap: 10px 8px; }
     :root:root [data-review-foot] > p { flex: 1 1 80px; }
+    /* A guest's first take says more than fits beside the buttons: its own row, and the two buttons share the next. */
+    :root:root [data-review-foot] > p[data-review-first] { flex-basis: 100%; }
+    :root:root [data-review-foot] > p[data-review-first] ~ .btn-secondary:not([data-review-record-next]) { flex: 1 1 auto; }
     :root:root [data-review-pair] > .btn-secondary { height: auto; white-space: normal; padding: 8px 12px; font-size: 15.5px; line-height: 1.2; }
     :root:root [data-review-foot] > .btn-secondary:not([data-review-record-next]) { min-height: 48px; padding-inline: 15px; font-size: 15.5px; }
     :root:root [data-review-foot] > :is(.btn-primary, [data-review-record-next]) { flex: 1 1 100%; }

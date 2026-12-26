@@ -5,8 +5,10 @@
 // Off until the launch (js/your-song-on.js).
 
 import * as db from './db.js';
+import { notTheirs } from './choir-take-state.js';
 import { FRAMES_PER_PEAK, peaks } from './dsp.js';
 import { t, tk } from './i18n.js';
+import { account } from './stores/account.js';
 import { createProject, savePart, saveProject } from './stores/projects.js';
 import { PART_COLORS } from './theme.js';
 import { keyName } from './theory.js';
@@ -45,7 +47,7 @@ async function partsOf(songId) {
 
 /** The song on this device with its parts, or null. Two (a guest's, then the account's) are the one with more parts, else the older. */
 async function kept() {
-    const songs = (await db.all('projects')).filter((p) => p.fromLesson === MARK && Number.isInteger(p.yourSong?.home) && !p.binnedAt && !p.shared);
+    const songs = (await db.all('projects')).filter((p) => p.fromLesson === MARK && Number.isInteger(p.yourSong?.home) && !p.binnedAt && !p.shared && !notTheirs(p, account.me?.id));
     const found = await Promise.all(songs.map(async (song) => ({ song, parts: await partsOf(song.id) })));
     return found.sort((a, b) => Object.keys(b.parts).length - Object.keys(a.parts).length || a.song.createdAt - b.song.createdAt)[0] ?? null;
 }
