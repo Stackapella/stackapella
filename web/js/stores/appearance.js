@@ -53,12 +53,6 @@ document.addEventListener('stackapella:theme', (event) => {
 });
 onRead(() => appearance.version); // a color painted into a view follows the look too
 
-/**
- * Whether the arcade look is on: never, since 2026-12-24. What still asks goes with the rest of that look
- * (docs/one-look-plan.md, step 2). What was a reward behind it asks rewards() instead.
- */
-export const game = () => false;
-
 // ---- Stars and badges, on or off ------------------------------------------------------------------
 // The one switch (Settings; docs/one-look-ux.md, section 2): stars, XP, the level, badges, weeks in a row and leaderboards. On
 // for everyone (Hillel, 2026-12-24: "lets default the game featur son for people but they can turn them off ig they prefer").

@@ -4,7 +4,7 @@ band, the course page (Up next, the map) and every lesson open; once the feature
 account, lesson 1 is open and lesson 2 says it's part of Plus. A finished lesson is kept in the
 course's own place (never in the free course's), and Restart this course asks first, then clears
 only that course. With OUT=<dir> it also shoots the band, the course page and lesson 1 in Warm
-light and Stage dark at both sizes (help_shots.py's atlas mode):
+light and Graphite dark at both sizes (help_shots.py's atlas mode):
 
     OUT=~/Code/shots-review/plus-courses PORT=8297 tool/flows.sh plus_courses
 """
@@ -31,8 +31,8 @@ def picture(f, shot_id, scroll="window.scrollTo(0, 0)"):
     if OUT:
         light_first(f)
         shoot(f, shot_id, scroll=scroll)  # Warm light (the atlas's one look)
-        theme(f, "dark", "stage")
-        f.wait("document.documentElement.dataset.theme === 'stage-dark'", what=f"Stage dark for {shot_id}")
+        theme(f, "dark", "graphite")
+        f.wait("document.documentElement.dataset.theme === 'graphite-dark'", what=f"Graphite dark for {shot_id}")
         capture(f, shot_id + "-dark", "", scroll)
         light_first(f)
     else:
@@ -176,7 +176,7 @@ def journey(f):
         lesson.steps = [{ kind: 'selfcheck', text: { en: 'Sing it like the model, then check.' }, exercise: { tempo: 60, model: { notes: [{ beat: 0, length: 3, step: 0 }], drone: { step: 0 } }, questions: [{ en: 'Did your jaw stay loose?' }, { en: 'Did it sound like the model?' }] } }];
         (await import('/js/router.js')).navigate('/learn/vib-1-easy');""")
     f.wait("document.querySelector('[data-selfcheck]')", what="the self-check")
-    f.wait_text(f.js("(await import('/js/skin.js')).sk('selfcheck.honestSerious', 'selfcheck.honest')"))  # the skin's own words
+    f.wait_text(f.js("(await import('/js/i18n.js')).t('selfcheck.honestSerious')"))
     f.click("Record", "[data-selfcheck-record]")
     f.wait("document.querySelector('[data-selfcheck-questions]')", timeout=30, what="the questions, once recorded")
     assert f.js("!document.querySelector('[data-selfcheck-yours]').disabled"), "yours to hear back"

@@ -153,7 +153,7 @@ export const PlusView = {
                     <PaintedBand scene="golden" />
                     <div class="min-w-0 space-y-4" data-plus-head>
                         <p v-if="line" class="font-semibold text-accent-strong" data-plus-line>{{ line }}</p>
-                        <h2 id="plus-heading" class="text-[clamp(1.5rem,8vw,2.25rem)] leading-[1.04] font-bold tracking-[-0.03em] text-balance text-cream sm:text-[clamp(2.25rem,4.6vw,3.25rem)] [[data-skin=game]_&]:text-[clamp(2.25rem,3vw,2.75rem)] max-sm:[[data-skin=game]_&]:!leading-[0.85]"><span class="block">{{ t('plus.page.headline') }}</span><span class="block text-subtle">{{ t('plus.page.headlineMore') }}</span></h2>
+                        <h2 id="plus-heading" class="text-[clamp(1.5rem,8vw,2.25rem)] leading-[1.04] font-bold tracking-[-0.03em] text-balance text-cream sm:text-[clamp(2.25rem,4.6vw,3.25rem)]"><span class="block">{{ t('plus.page.headline') }}</span><span class="block text-subtle">{{ t('plus.page.headlineMore') }}</span></h2>
                         <p v-if="!onPlus" class="max-w-[33rem] text-lg leading-normal text-pretty text-muted" data-plus-lede>{{ lede }}</p>
                     </div>
 

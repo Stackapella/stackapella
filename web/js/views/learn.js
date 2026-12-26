@@ -1088,10 +1088,10 @@ export const LearnView = {
         'entry.lesson': { handler: (lesson) => prefetchSteps(lesson), immediate: true },
         // A song step's key, said under Open in Sing (Hillel: "One line under Open in Sing").
         current: { handler() { this.loadFitLine(); }, immediate: true },
-        // The course's own game rules (course.json's "game", a lesson's "quiet"), for the lesson open.
+        // The course's own rules (course.json's "game"), for the lesson open.
         entry: {
             handler(entry) {
-                setCourseRules(entry?.course ?? null, entry?.lesson ?? null);
+                setCourseRules(entry?.course ?? null);
                 quietBadges(this.lessonOne); // the first lesson's badges wait on Your voice, unsaid
             },
             immediate: true,

@@ -2,7 +2,7 @@
 map, every lesson opening on its Why with the stop line, lesson 1's light warm-up, and a listening
 round (As easy as talking). While the course is still "soon" in the catalogue (hidden even from
 staff), the flow opens it in memory as if it were live. With OUT=<dir> it shoots the course page,
-lesson 1, its warm-up and the listening round in Warm light and Stage dark at both sizes:
+lesson 1, its warm-up and the listening round in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/belting PORT=8297 tool/flows.sh course_belting
 """

@@ -16,8 +16,17 @@ def journey(f):
     for lang in ("es", "en"):
         f.go(f"/?api=mock&scenario=&lang={lang}&as=signedOut", "document.querySelector('[data-guest-settings]')")
         f.wait(f"(await import('/js/i18n.js')).locale.lang === '{lang}'", what=lang)
-        assert not f.js(BAR), f"{lang}: {f.js(BAR)}"
-        f.shot(f"home-guest-{lang}")
+        for width in (320, 340, 360, 374, 375, 390, 414, 430, 479, 480, 640, 768, 899, 900, 1024, 1440):
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 780, "deviceScaleFactor": 2, "mobile": width < 768})
+            f.wait(f"innerWidth === {width}", what=f"{width} px")
+            assert not f.js(BAR), f"{lang} at {width}: {f.js(BAR)}"
+            # Its paper starts 7 px outside the row (8 on a computer), so the mark stands where the site's does (logo_match).
+            mark = f.js("document.querySelector('#app .app-top [data-ui=logo]').firstElementChild.getBoundingClientRect().left")
+            row = max(0, (f.js("document.getElementById('app').getBoundingClientRect().width") - 1248) / 2) + 24 if width >= 900 else 16  # a scrollbar's gutter aside
+            assert abs(mark - row) <= 1, f"{lang} at {width}: the mark at {mark}, the site's {row}"
+            if width in (320, 360, 390, 430, 1440):
+                f.shot(f"home-guest-{lang}-{width}")
+        f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 360, "height": 780, "deviceScaleFactor": 2, "mobile": True})
     f.go("/contact?from=/settings&moment=settings&api=mock&scenario=&lang=es&as=signedOut", "document.querySelector('[data-topic]')")
     f.wait("(await import('/js/i18n.js')).locale.lang === 'es'", what="Spanish")
     assert f.js("innerWidth") <= 360, f.js("innerWidth")

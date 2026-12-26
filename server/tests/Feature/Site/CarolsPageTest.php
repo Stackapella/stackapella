@@ -63,6 +63,8 @@ final class CarolsPageTest extends TestCase
 
     public function test_each_carol_plays_its_opening_line_and_directors_start_a_group(): void
     {
+        // In the season: the countdown card, with tonight's carol in it, goes after Christmas Day.
+        $this->travelTo('2026-12-10 12:00:00');
         $carols = app(Carols::class)->songs();
         $html = (string) $this->get(Carols::PATH)->assertOk()
             ->assertSee(e(__('site.carols.choirs_body')), false)

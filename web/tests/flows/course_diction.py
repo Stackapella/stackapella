@@ -1,7 +1,7 @@
 """The Diction for singers course (docs/courses/diction.md), as staff: the course page with its map,
 every lesson opening on its Why, lesson 1's first line, and a listening round (Together). While the course is still "soon" in the catalogue (hidden even from staff), the flow opens it
 in memory as if it were live. With OUT=<dir> it shoots the course page, lesson 1, its try and the
-listening round in Warm light and Stage dark at both sizes:
+listening round in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/diction PORT=8297 tool/flows.sh course_diction
 """

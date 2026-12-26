@@ -55,7 +55,6 @@ import { ChoirGalleryRow } from '../components/choir-gallery-row.js';
 import { galleryConfig } from '../choir-gallery.js';
 import { openSession } from '../stores/session.js';
 import { shareProject } from '../stores/sharing.js';
-import { game as gameSkin } from '../stores/appearance.js';
 import { checkKey, choirOf, choirRefusal, countChoir, downloadParts, emailNeeded, songsLeft, deleteEverything, deleteSong, dropHum, hasWords, humFor, isOpen, loadOwnChoir, makeFromVoice, markSeen, ownChoir, ownChoirOn, ownChoirSongsOn, recordingFits, requestFor, savedVoice, sendClip, termsNeeded, tunePart } from '../own-choir.js';
 import { catalogue, loadCatalogue } from '../stores/catalogue.js';
 import { loadMine, mine, ownTemplate } from '../stores/templates.js';
@@ -383,7 +382,6 @@ export const OwnChoirView = {
         together() {
             return togetherOn() || (this.request?.members ?? []).length > 0;
         },
-        game: () => gameSkin(),
         /** Who sings each part (the owner's view), their real takes from the choir project. */
         who() {
             return whoSings(this.request, this.parts, this.project?.yourParts ?? []);
@@ -732,7 +730,7 @@ export const OwnChoirView = {
                     <ol data-choir-steps>
                         <li class="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3.5" data-choir-step="1">
                             <span class="flex flex-col items-center" aria-hidden="true">
-                                <span :class="dotClass(0)" :style="game ? { fontSize: '14px' } : null" data-ui="step-dot"><Icon v-if="savedStep" name="check" :size="16" /><template v-else>{{ formatNumber(1) }}</template></span>
+                                <span :class="dotClass(0)" data-ui="step-dot"><Icon v-if="savedStep" name="check" :size="16" /><template v-else>{{ formatNumber(1) }}</template></span>
                                 <span class="my-1.5 w-px flex-1 bg-line"></span>
                             </span>
                             <div class="flex min-w-0 flex-col pb-8 pt-1" :class="savedStep ? 'gap-[18px]' : 'gap-[22px]'" :data-choir-step-state="savedStep ? 'saved' : hum && !resing ? 'hum' : 'sing'">
@@ -810,7 +808,7 @@ export const OwnChoirView = {
                             </div>
                         </li>
                         <li class="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3.5" data-choir-step="2">
-                            <span class="flex flex-col items-center" aria-hidden="true"><span :class="dotClass(1)" :style="game ? { fontSize: '14px' } : null" data-ui="step-dot">{{ formatNumber(2) }}</span></span>
+                            <span class="flex flex-col items-center" aria-hidden="true"><span :class="dotClass(1)" data-ui="step-dot">{{ formatNumber(2) }}</span></span>
                             <div class="flex min-w-0 flex-col gap-1 pt-[5px]">
                                 <h2 class="text-base font-semibold text-cream/80">{{ t('ownChoir.intro.buildTitle') }}</h2>
                                 <p class="text-[15px] leading-[1.45] text-muted" data-step-body>{{ t('ownChoir.intro.buildBody', { song: choirSong }) }}</p>
@@ -957,14 +955,12 @@ export const OwnChoirView = {
             clipPick.chosen = this.better.better;
             this.resing = true;
         },
-        /** A step's dot: the first filled with the accent, the rest ringed (game: its chips, the first its accent chip). */
-        /** The choir error design's 44 px dots: done (filled with the accent, a tick) or warn (an amber ring, !); game: its chips. */
+        /** A step's dot: the first filled with the accent, the rest ringed. */
+        /** The choir error design's 44 px dots: done (filled with the accent, a tick) or warn (an amber ring, !). */
         bigDot(kind) {
-            if (this.game) return kind === 'done' ? 'chip-accent size-11 justify-center p-0' : 'chip size-11 justify-center p-0 text-warn';
             return kind === 'done' ? 'flex size-11 items-center justify-center rounded-full bg-accent text-accent-ink' : 'flex size-11 items-center justify-center rounded-full border-[1.5px] border-warn text-[20px] font-bold text-warn';
         },
         dotClass(i) {
-            if (this.game) return i === 0 ? 'chip-accent size-8 justify-center p-0 tabular-nums' : 'chip size-8 justify-center p-0 tabular-nums';
             return i === 0 ? 'flex size-8 items-center justify-center rounded-full bg-accent text-[14px] font-bold text-accent-ink tabular-nums' : 'flex size-8 items-center justify-center rounded-full border-[1.5px] border-line text-[14px] font-semibold text-muted tabular-nums';
         },
         statusWord(status) {

@@ -52,12 +52,10 @@ if [[ "${1:-}" == "--watch" ]]; then
   exec "$BIN" -i css/input.css -o css/site.css --watch
 fi
 APP_INPUT=css/.app-input.css
-APP_GAME_INPUT=css/.app-game-input.css
 SITE_INPUT=css/.site-input.css
-SITE_GAME_INPUT=css/.site-game-input.css
 COURSES_INPUT=css/.courses-input.css
 BUILD_LOG=css/.tailwind.log
-trap 'rm -f "$APP_INPUT" "$APP_GAME_INPUT" "$SITE_INPUT" "$SITE_GAME_INPUT" "$COURSES_INPUT" "$BUILD_LOG"' EXIT
+trap 'rm -f "$APP_INPUT" "$SITE_INPUT" "$COURSES_INPUT" "$BUILD_LOG"' EXIT
 
 # One sheet. Its exit status isn't the only check (marketing, 2026-11-11, saw "CssSyntaxError ... Missing opening {"
 # with status 0; most likely a pipe's, as 4.3.3 exits 1 on it here): the binary's own words are read too, and an error
@@ -80,12 +78,9 @@ build() {
   fi
 }
 # The public pages: site.css without the course pages' rules (.cp-*), which are courses.css, linked only by a page
-# that shows one (server/resources/views/public/layout.blade.php). Each of site.css and app.css without its game skin's
-# rules, which are site-game.css and app-game.css, linked only in game mode, right after it (js/game-css.js).
-python3 -I tool/app_css.py --site css/input.css "$SITE_INPUT" "$COURSES_INPUT" "$SITE_GAME_INPUT"
+# that shows one (server/resources/views/public/layout.blade.php).
+python3 -I tool/app_css.py --site css/input.css "$SITE_INPUT" "$COURSES_INPUT"
 build "$SITE_INPUT" css/site.css
-build "$SITE_GAME_INPUT" css/site-game.css
 build "$COURSES_INPUT" css/courses.css
-python3 -I tool/app_css.py css/input.css "$APP_INPUT" "$APP_GAME_INPUT"
+python3 -I tool/app_css.py css/input.css "$APP_INPUT"
 build "$APP_INPUT" css/app.css
-build "$APP_GAME_INPUT" css/app-game.css

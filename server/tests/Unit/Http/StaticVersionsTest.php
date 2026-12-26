@@ -65,7 +65,7 @@ final class StaticVersionsTest extends TestCase
 
         $this->assertMatchesRegularExpression('#^/css/site\.css\?v=[0-9a-f]{12}$#', StaticVersions::url($web, '/css/site.css'));
         // The page's sheet: its family's (docs/css-split-plan.md, step 4), at its own version, or the whole site.css at its hash.
-        $sheet = SiteCss::urls($web, '/pricing', $page)[0];
+        $sheet = SiteCss::url($web, '/pricing', $page);
         $this->assertMatchesRegularExpression('#^/(site-css/info|css/site)\.css\?v=[0-9a-f]{12}$#', $sheet);
         $this->assertStringContainsString('<link rel="stylesheet" href="'.$sheet.'">', $page);
         $this->assertStringContainsString('<script src="'.StaticVersions::url($web, '/js/theme-boot.js').'"></script>', $page);
@@ -91,12 +91,14 @@ final class StaticVersionsTest extends TestCase
         $this->assertStringContainsString('add_header Cache-Control $static_cache always;', $nginx);
         $this->assertStringContainsString('StaticVersions::nginxMap("/app/web");\' > /etc/nginx/static-versions.conf', $docker);
 
-        foreach (array_diff(StaticVersions::FILES, [CourseCss::WHOLE, SiteCss::WHOLE, SiteCss::GAME]) as $file) {
+        foreach (array_diff(StaticVersions::FILES, [CourseCss::WHOLE, SiteCss::WHOLE, StaticVersions::EARLY_PRESS]) as $file) {
             $this->assertStringContainsString("StaticVersions::url(\$web, '{$file}')", $layout);
         }
-        // courses.css is the course sheet's fallback (CourseCss::url), and site.css and site-game.css the family sheets'
-        // (SiteCss::urls, which links them at StaticVersions' hash): the layout links what those pick.
+        // The home page's own, in its head.
+        $this->assertStringContainsString('StaticVersions::EARLY_PRESS)', (string) file_get_contents(resource_path('views/pages/landing.blade.php')));
+        // courses.css is the course sheet's fallback (CourseCss::url), and site.css the family sheets'
+        // (SiteCss::url, which links it at StaticVersions' hash): the layout links what those pick.
         $this->assertStringContainsString('CourseCss::url($web, ', $layout);
-        $this->assertStringContainsString('SiteCss::urls($web, ', $layout);
+        $this->assertStringContainsString('SiteCss::url($web, ', $layout);
     }
 }

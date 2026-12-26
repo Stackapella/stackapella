@@ -1490,12 +1490,12 @@ return [
                         ['shot' => 'getting-started--home', 'alt' => 'The home on a first visit: the course with its four parts and Start singing, then Your songs with New song and Nothing yet.'],
                     ]],
                     ['Your first lesson', [
-                        'Tap **Start singing**. Lesson 1, "Your comfortable note", opens straight away on **Hear it first**: tap play, and three voices sing a chord, then one drops out. That gap is for your voice.',
+                        'Tap **Start singing**. Lesson 1, "Your comfortable note", opens straight away and tells you what\'s coming: hum a comfortable note, hold it gently, then see and hear it.',
                         'Tap **Turn on my mic**. A line under the button says your voice stays on your device. Allow the mic when your browser asks.',
-                        'Sing any easy note, like a long "oo", and hold it. The first line of Amazing Grace comes in around your note, with nothing to tap.',
-                        'The lesson ends by itself: **That\'s harmony.** Your note is 1 of the song\'s 4 parts. **Hear yourself in it** plays it. Then **Keep my part** saves it with a free account (signed in, **Next lesson** goes on), and the line under it says what tomorrow\'s part is.',
-                        'Can\'t sing now? Tap **Can\'t sing right now?**, then **Listen through it** to hear the line with every part sung.',
-                        ['shot' => 'getting-started--first-note', 'alt' => 'The end of lesson 1: That\'s harmony, you\'re 1 of 4 parts of Amazing Grace, the four parts with yours as the held note, Hear yourself in it, then Keep your part now.'],
+                        'Sing any easy note, like a long "oo", and hold it for a couple of seconds. A ring closes around a dot as we hear you.',
+                        'Then it says **That\'s your note.** and names it. **Hear it in a chord** plays other notes around it, and **Try another note** starts over. Tap **Finish**, then **Next lesson**. Without an account, it asks you to make a free one first, which keeps your note and your place.',
+                        'Can\'t sing now? Once the lesson is listening, tap **Skip for now** at the top.',
+                        ['shot' => 'getting-started--first-note', 'alt' => 'Lesson 1, your note found: A3 inside a gold ring, Mic is working, That\'s your note, then Hear A3, Hear it in a chord and Finish.'],
                         ['tip' => 'If the mic won\'t start, we show you how to fix it on your device. The page about the mic has the same steps.'],
                     ], 'steps' => true],
                     ['Choose a song', [
@@ -1539,18 +1539,18 @@ return [
                     ]],
                     ['Find your note', [
                         'Lesson 1 finds the note that\'s easy for your voice. The exercises after it start from there.',
-                        'If it asks, **Tap anywhere to start listening**, then sing any easy note, like a long "oo", and hold it. A dot fills as we hear you, and we say **Hold it right there**. **Try another note** starts over.',
-                        'Hold it, and the first line of Amazing Grace comes in around your note. At the lesson\'s end, **About your note** shows your comfortable note and your easy range, and **Sing my note again** sings it over.',
+                        'If it asks, **Tap anywhere to start listening**, then sing any easy note, like a long "oo", and hold it. A dot fills as we hear you, and we say **Nice and steady**. **Try another note** starts over.',
+                        'Hold it for a couple of seconds, and we say **That\'s your note.** The lesson\'s end shows your comfortable note and a first estimate of your easy range, and **Sing my note again** starts it over.',
                         'Nothing heard for a few seconds? We say **No sound from** your mic (or that we hear it only very quietly, so turn up its gain), with its level, the **Microphone** to pick, and **Things to check**: the input it\'s plugged into, the gain, 48V phantom power for a condenser mic, and that it isn\'t muted. Fix it, then try again.',
-                        '**Can\'t sing right now?** works too: **Listen through it** plays the line with every part sung (or **Skip, I\'ll set up my mic later** when there\'s no sound). The exercises start from a typical note until you find your own.',
-                        ['shot' => 'your-voice--note', 'alt' => 'Finding your note: Sing any easy note on oo, a dot half filled as you hold it, Hold it right there, and the seconds to go.'],
+                        'Can\'t sing right now? **Skip for now** goes on without it (or **Skip, I\'ll set up my mic later** when there\'s no sound). The exercises start from a typical note until you find your own.',
+                        ['shot' => 'your-voice--note', 'alt' => 'Finding your note: Sing an easy "oo" and hold it, a ring closing around a half-filled dot, Hold it, and Nice and steady.'],
                     ]],
                     ['The course map', [
                         'Tap **Course map** on the home. Each unit is a card, and the one you\'re in is open, with its lessons as circles: a tick once you\'ve sung one, and a play mark on your next one. Tap a lesson, then **Start lesson** (or **Sing it again**). A unit ends with a challenge.',
                         'A unit opens once you\'ve sung every lesson in the one before, or sooner with enough stars. A closed unit says which unit to finish, like **Opens as you finish unit 2**.',
                         'At the top are your next lesson, with **Start lesson**, and **Today\'s workout**. Under them, **This week** shows the days you sang, with your **Goal**: 2, 3 or 5 days a week. Your level and XP are on **Your voice**. Signed in, **Remind me on my practice days** sets up reminders.',
                         '**Today\'s workout** is five to eight minutes made for you: a warm-up, one thing to work on, and a quick review. Tap **Start workout**.',
-                        ['shot' => 'your-voice--map', 'alt' => 'The course map: unit 2\'s next lesson with Start lesson, Today\'s workout with Start workout, then This week\'s days and your goal of 2, 3 or 5 days a week.'],
+                        ['shot' => 'your-voice--map', 'alt' => 'The course map: your next lesson, Hold a note, with Start lesson, then unit 2, Steady notes, with its four lessons on a path and their names under it.'],
                     ]],
                     ['A lesson', [
                         'A lesson is a few short steps, one at a time, counted at the top, like **1 of 3**. Tap **Continue** after each, and **Finish** at the end. A step you sing waits until you\'ve sung it once (**Skip** goes past it).',
@@ -1637,7 +1637,7 @@ return [
                         '**Words** shows the line being sung, big, with the syllable now in your part\'s color and the next line under it.',
                         '**Notes** shows your notes as bars moving toward a line, each with its word and its name, and the other parts faint above and below.',
                         '**Staff** shows the music on a staff. A part with no words, like a bass on "oo", always shows it.',
-                        ['shot' => 'learn-a-part--notes', 'alt' => 'Notes on a bigger screen: Your turn at the top, the note to sing now with A little higher, the Alto\'s notes with their words moving toward the now line, the notes you hit ticked, and Loop line and Record.'],
+                        ['shot' => 'learn-a-part--notes', 'alt' => 'Notes on a bigger screen: Your turn at the top, the note to sing now with In tune beside it, the Alto\'s notes with their words moving toward the now line, your voice as a red line on them, and Loop line and Record.'],
                     ]],
                     ['Your notes light up', [
                         'On your turn and while you record, we hear you as you sing. In Notes, your voice is a dot in your part\'s color that grows as you sing louder, with a trail that fades behind it, and each note lights up as you hit it.',
@@ -1682,7 +1682,7 @@ return [
                         'Tap a part\'s name to open its row: **Level** and **Pan**, each with its value, the **Timing** of your take, then **Retake**, **Trim**, **Rename** and **Voice**, **Learn it in Sing** for a song\'s part, and its **Takes**. **Voice** has the rest.',
                         'The part picked to record says **Next to record**, and a recorded part says when, for example **Recorded 1 hour ago**. Under the ruler, **Words** shows the song\'s lines: the one you\'re on is filled, and a tap goes there.',
                         'On the home, **New song**, then **Just record**, opens an empty studio on **Record your first part**: every part you add stacks on top, and you hear the others while you record.',
-                        ['shot' => 'studio--overview', 'alt' => 'The studio for Amazing Grace: the words as lines under the ruler, the Soprano and Alto tagged Your take and recorded an hour ago, the Tenor and Bass as guides, the Bass picked and Next to record, and the red Record Bass button with Headphones, Count-in, Click and Polished beside it.'],
+                        ['shot' => 'studio--overview', 'alt' => 'The studio for Amazing Grace: the words as lines under the ruler, the Soprano and Alto tagged Your take and recorded an hour ago, the Tenor and Bass as guides, the Tenor picked and Next to record, and the red Record Tenor button with Headphones, Count-in, Click and Polished beside it.'],
                     ]],
                     ['Record a part', [
                         'Put your headphones on.',
@@ -1691,7 +1691,7 @@ return [
                         'The first time with a mic, we run the timing check. It takes about 10 seconds.',
                         'A bar of clicks counts you in, with big numbers on screen. Every part that isn\'t muted plays while you sing, the one you\'re recording too (its guide, or your earlier take), softer without headphones.',
                         'Tap **Stop recording** when you\'re done.',
-                        ['shot' => 'studio--recording', 'alt' => 'Recording the Tenor on a phone: its row outlined in red with the waveform growing, Recording Tenor and the time at the top, and Stop recording.'],
+                        ['shot' => 'studio--recording', 'alt' => 'Recording the Tenor on a phone: the line being sung at the top, the Tenor\'s row outlined in red with its waveform growing, then the time and Stop recording at the bottom.'],
                         ['tip' => 'Keep your phone unlocked while you record. If a call or a locked screen stops a take, we keep it up to that moment.'],
                     ], 'steps' => true],
                     ['Headphones, count-in and click', [
@@ -2183,7 +2183,7 @@ return [
                             'Rather hum to a steady beat? Before you start, turn on **Use a click** and set its **Beats a minute** with Slower and Faster. Off, you hum in your own time.',
                             'We write down what you hummed, with its tempo, time and key. **Play it** to hear it back. If one line went wrong, tap that line, like **Line 2 again**, and hum just that line: the rest stays as it was. **Hum it again** starts over.',
                             'Rhythm not quite right? Tap **Tap along**, then tap **Tap on each beat** (or press Space) on every beat while your hum plays back, and we line the bars up. When we\'re not sure of the beat, we ask you to tap along.',
-                            ['shot' => 'create--hum', 'alt' => 'Hum your tune, after humming two lines of Amazing Grace: 16 notes at 80 BPM in 3/4, key of G, drawn on the lane, then Line 1 again, Line 2 again and Next: Notes.'],
+                            ['shot' => 'create--hum', 'alt' => 'Hum your tune, after humming two lines of Amazing Grace: 16 notes at 80 BPM in 3/4, key of G, drawn on the lane, and Next: Notes.'],
                             'Then, at **Notes**, fix any note in the note editor: drag it to move it, or drag an end to change its length. At **The other parts**, choose **Suggest them**, **Write them** or **Just the tune**. Then name it and save it, as below.',
                         ],
                         // Shown once the your_tune switch is on, like the app's Hum a tune card.

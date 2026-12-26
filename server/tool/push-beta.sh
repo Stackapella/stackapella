@@ -1,5 +1,5 @@
 #!/bin/sh
-# The coordinator's push to the beta: rebuilds the stylesheets (web/tool/css-restore.sh --list names all five) when
+# The coordinator's push to the beta: rebuilds the stylesheets (web/tool/css-restore.sh --list names them) when
 # input.css changed since the last push, then tests exactly that commit (H) in a detached worktree of its own (2026-11-02: the
 # suite once ran in the main checkout while agents ff-merged into it, saw mixed files and failed two
 # deploys), and pushes only H (newer commits that landed meanwhile wait for the next run).

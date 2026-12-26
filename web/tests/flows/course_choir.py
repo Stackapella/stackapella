@@ -4,7 +4,7 @@ docs/courses/choir-part-sections-plan.md): the learn cards in that part's words,
 (the course's song's picked part, loaded with the song, the other parts with it where asked), the
 stave, the chord echoes, the hum and the dress rehearsal's Record in Sing. While the course is still "soon" in the catalogue (hidden even from
 staff), the flow opens it in memory as if it were live. With OUT=<dir> it shoots the course page, lesson 1,
-a song line with the others and the stave in Warm light and Stage dark at both sizes:
+a song line with the others and the stave in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/choir-part PORT=8297 tool/flows.sh course_choir
 """

@@ -50,7 +50,7 @@ export function hintStep(state, { cents, dt, tolerance = STRICTNESS.standard }) 
  * (the pitch display research). From the first clear reading in a note; then the median of the
  * last 3 s, changed only after 1.5 s of disagreement.
  */
-function register(state, raw, target, seconds) {
+export function register(state, raw, target, seconds) {
     if (!target) return state;
     const offset = 12 * Math.round((raw - target.pitch) / 12);
     const evidence = [...state.evidence.filter((e) => e.seconds > seconds - REGISTER_WINDOW), { seconds, offset }];
@@ -61,6 +61,18 @@ function register(state, raw, target, seconds) {
     if (usual === state.offset || !enough) return { ...state, evidence, disagreeSince: null };
     const since = state.disagreeSince ?? seconds;
     return seconds - since >= REGISTER_PATIENCE ? { ...state, evidence, offset: usual, disagreeSince: null } : { ...state, evidence, disagreeSince: since };
+}
+
+/**
+ * A sung pitch as a lane from `low` to `high` shows it: in the octave learned (`offset`, by register) while that's on the
+ * lane, else in the one nearest its middle. By the middle alone, a tune an octave tall has a tie at its top note: do sung
+ * with any vibrato jumped between the high do and the low one.
+ */
+export function onLane(midi, offset, low, high) {
+    const centre = (low + high) / 2;
+    const own = midi - (offset ?? 0);
+    const shown = offset !== null && offset !== undefined && own >= low - 1 && own <= high + 1 ? own : midi + 12 * Math.round((centre - midi) / 12);
+    return Math.max(low + 0.3, Math.min(high - 0.3, shown));
 }
 
 const folded = (midi, target) => target + ((((midi - target) % 12) + 18) % 12) - 6;

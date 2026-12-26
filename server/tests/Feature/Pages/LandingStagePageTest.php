@@ -165,6 +165,8 @@ final class LandingStagePageTest extends TestCase
         // beside the song's name (in Hillel's drawing of the page, 2026-12-24; the calm look's only).
         $this->assertSame(1, substr_count($html, ' data-play '));
         $this->assertSame(2, substr_count($html, 'data-lnf-play'));
+        // A press before the player is up is kept for it: that script is a plain one, run before the first of those buttons is there.
+        $this->assertMatchesRegularExpression('#<script src="/js/public/early-press\.js\?v=[0-9a-f]{12}"></script>.*</head>.*data-lnf-play#s', $html);
         // The dock is Play, the time and Start singing: a voice is heard alone by its lane (Hillel, 2026-11-16: "remove
         // the S A T B buttons from the footer"). How harmony clicks has no Learn links (direction B, 2026-12-01): lesson 1's
         // moment with its chord button, then the rail.

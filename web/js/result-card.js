@@ -13,9 +13,6 @@ export const SIZES = { post: { width: 1080, height: 1350 }, story: { width: 1080
 const MARK = [['#ff9139', 294], ['#ffea6b', 217.56], ['#45eca4', 258.72], ['#968dfd', 182.28]];
 const STAR = 'M12 3.8 14.5 8.9 20.1 9.7 16.1 13.6 17.1 19.2 12 16.5 6.9 19.2 7.9 13.6 3.9 9.7 9.5 8.9Z';
 const FONT = 'Figtree, system-ui, sans-serif'; // i18n-ignore: a font stack
-// Game mode's arcade card (its fonts in css/input.css): Bungee for the word and NEW RECORD, the pixel face (Stackapella Pixel) for the score line.
-const DISPLAY = 'Bungee, Figtree, system-ui, sans-serif'; // i18n-ignore: a font stack
-const HUD = '"Stackapella Pixel", ui-monospace, monospace'; // i18n-ignore: a font stack
 
 /** The theme's colours as the page has them now. */
 function theme() {
@@ -27,7 +24,6 @@ function theme() {
         cream: read('--color-cream', '#f4eee6'),
         muted: read('--color-muted', '#a59c92'),
         accent: read('--color-accent', '#b3a5ff'),
-        yellow: read('--ge-yellow', '#ffd84a'),
         parts: [1, 2, 3, 4].map((i) => read(`--color-part-ink-${i}`, MARK[i - 1][0])), // the parts' ink: readable on the theme's ground
         light: document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches),
     };
@@ -75,12 +71,12 @@ function rounded(g, x, y, w, h, r) {
 }
 
 /** Text that fits `max` wide: smaller until it does (never below `least`). */
-function fitText(g, text, x, y, { size, weight = 800, max, least = size * 0.6, color, align = 'left', family = FONT }) {
+function fitText(g, text, x, y, { size, weight = 800, max, least = size * 0.6, color, align = 'left' }) {
     let px = size;
-    g.font = `${weight} ${px}px ${family}`;
+    g.font = `${weight} ${px}px ${FONT}`;
     while (px > least && g.measureText(text).width > max) {
         px -= 2;
-        g.font = `${weight} ${px}px ${family}`;
+        g.font = `${weight} ${px}px ${FONT}`;
     }
     g.fillStyle = color;
     g.textAlign = align;
@@ -161,27 +157,9 @@ function brand(g, { x, y, colors, tagline, site }) {
     g.restore();
 }
 
-/** NEW RECORD in the game's display type, its letters in the four parts' ink in turn (as on screen, game/record.js). */
-function recordWord(g, text, cx, y, max, inks) {
-    let px = 76;
-    g.font = `400 ${px}px ${DISPLAY}`;
-    while (px > 40 && g.measureText(text).width > max) g.font = `400 ${(px -= 2)}px ${DISPLAY}`;
-    let x = cx - g.measureText(text).width / 2;
-    g.save();
-    g.textAlign = 'left';
-    let n = 0;
-    for (const char of text) {
-        g.fillStyle = char === ' ' ? 'transparent' : inks[n++ % inks.length];
-        g.fillText(char, x, y);
-        x += g.measureText(char).width;
-    }
-    g.restore();
-}
-
 /**
  * Draws the card. `words`: { word, line, stats, lesson, unit, challenge, tagline, site } (already in
- * the person's language), and in game mode `arcade` (the game's type and a CRT's faint lines) with
- * `record` (NEW RECORD, only when this take beat an earlier best); `result` the take's result
+ * the person's language); `result` the take's result
  * (stars, dots, target, cents); `color` the part's. Returns a PNG Blob.
  */
 export async function drawResultCard({ size = 'post', words, result, color }) {
@@ -191,8 +169,6 @@ export async function drawResultCard({ size = 'post', words, result, color }) {
     canvas.height = height;
     const g = canvas.getContext('2d');
     await Promise.all([document.fonts?.load(`800 96px ${FONT}`), document.fonts?.load(`500 32px ${FONT}`)]).catch((error) => console.info('Figtree not ready; the card uses the system font', error?.message ?? error));
-    const arcade = !!words.arcade;
-    if (arcade) await Promise.all([document.fonts?.load(`400 96px ${DISPLAY}`), document.fonts?.load(`400 30px ${HUD}`)]).catch((error) => console.info('The game fonts are not ready; the card uses Figtree', error?.message ?? error));
     const colors = theme();
     const pad = 84;
     const story = size === 'story';
@@ -205,29 +181,17 @@ export async function drawResultCard({ size = 'post', words, result, color }) {
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, width, height);
-    if (arcade) {
-        // A CRT's faint lines across the ground.
-        g.fillStyle = colors.light ? 'rgba(40,25,10,0.035)' : 'rgba(255,255,255,0.03)';
-        for (let line = 0; line < height; line += 6) g.fillRect(0, line, width, 2);
-    }
 
     let y = story ? 360 : 170;
-    const recordRoom = arcade && words.record ? 130 : 0;
-    if (recordRoom) {
-        recordWord(g, words.record, width / 2, y - 40, width - pad * 2, colors.parts);
-        y += recordRoom;
-    }
-    // The stars, the middle one biggest (game mode's; serious mode's card is the measure alone).
+    // The stars, the middle one biggest (without stars and badges, the card is the measure alone).
     if (words.stars !== false) {
         const stars = result.stars ?? 0;
         [[-1, 78], [0, 108], [1, 78]].forEach(([at, r], i) => gemDisc(g, width / 2 + at * 230, y + (i === 1 ? 0 : 30), r, colors.accent, { earned: i < stars, light: colors.light, star: STAR }));
         y += 250;
     } else y += 120;
-    if (arcade) fitText(g, words.word.toLocaleUpperCase(), width / 2, y, { size: 112, weight: 400, max: width - pad * 2, color: colors.cream, align: 'center', family: DISPLAY });
-    else fitText(g, words.word, width / 2, y, { size: 120, max: width - pad * 2, color: colors.cream, align: 'center' });
+    fitText(g, words.word, width / 2, y, { size: 120, max: width - pad * 2, color: colors.cream, align: 'center' });
     y += 76;
-    if (arcade) fitText(g, words.stats.toLocaleUpperCase(), width / 2, y, { size: 30, weight: 400, least: 16, max: width - pad * 2, color: colors.yellow, align: 'center', family: HUD });
-    else fitText(g, words.stats, width / 2, y, { size: 44, weight: 600, max: width - pad * 2, color: colors.cream, align: 'center' });
+    fitText(g, words.stats, width / 2, y, { size: 44, weight: 600, max: width - pad * 2, color: colors.cream, align: 'center' });
     y += 58;
     fitText(g, words.lesson, width / 2, y, { size: 34, weight: 500, max: width - pad * 2, color: colors.muted, align: 'center' });
     if (words.by) {
@@ -237,7 +201,7 @@ export async function drawResultCard({ size = 'post', words, result, color }) {
 
     // The pitch trace on a panel.
     y += story ? 90 : 60;
-    const panelH = (story ? 660 : 400) - recordRoom;
+    const panelH = story ? 660 : 400;
     g.fillStyle = colors.panel;
     rounded(g, pad, y, width - pad * 2, panelH, 40);
     g.fill();
@@ -247,8 +211,7 @@ export async function drawResultCard({ size = 'post', words, result, color }) {
     y += panelH;
 
     // The challenge, then the brand at the foot.
-    if (words.challenge && arcade) fitText(g, words.challenge.toLocaleUpperCase(), width / 2, y + (story ? 190 : 110), { size: 38, weight: 400, least: 18, max: width - pad * 2, color: colors.accent, align: 'center', family: HUD });
-    else if (words.challenge) fitText(g, words.challenge, width / 2, y + (story ? 190 : 110), { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
+    if (words.challenge) fitText(g, words.challenge, width / 2, y + (story ? 190 : 110), { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
     brand(g, { x: pad, y: height - pad - 60, colors, tagline: words.tagline, site: words.site });
 
     return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
@@ -266,8 +229,6 @@ export async function drawNoteCard({ size = 'post', words, color }) {
     canvas.height = height;
     const g = canvas.getContext('2d');
     await Promise.all([document.fonts?.load(`800 96px ${FONT}`), document.fonts?.load(`500 32px ${FONT}`)]).catch((error) => console.info('Figtree not ready; the card uses the system font', error?.message ?? error));
-    const arcade = !!words.arcade;
-    if (arcade) await Promise.all([document.fonts?.load(`400 96px ${DISPLAY}`), document.fonts?.load(`400 30px ${HUD}`)]).catch((error) => console.info('The game fonts are not ready; the card uses Figtree', error?.message ?? error));
     const colors = theme();
     const pad = 84;
     const middle = size === 'story' ? 820 : 600;
@@ -328,7 +289,7 @@ function rangeKeys(g, box, { low, high, lowName, highName }, color, colors) {
 /**
  * Your vocal range's card (the free range test's Share my range, js/public/tools/vocal-range-test.js): "My vocal range",
  * the voice type big, the range and its span, a keyboard with the range lit, "What's yours?" and the brand. Made on the
- * device and never sent to us. `words`: { title, type, range, span, lowName, highName, challenge, tagline, site, arcade };
+ * device and never sent to us. `words`: { title, type, range, span, lowName, highName, challenge, tagline, site };
  * `low` and `high` MIDI; `color` the type's part ink. Returns a PNG Blob.
  */
 export async function drawRangeCard({ size = 'post', words, low, high, color }) {
@@ -338,8 +299,6 @@ export async function drawRangeCard({ size = 'post', words, low, high, color }) 
     canvas.height = height;
     const g = canvas.getContext('2d');
     await Promise.all([document.fonts?.load(`800 96px ${FONT}`), document.fonts?.load(`500 32px ${FONT}`)]).catch((error) => console.info('Figtree not ready; the card uses the system font', error?.message ?? error));
-    const arcade = !!words.arcade;
-    if (arcade) await Promise.all([document.fonts?.load(`400 96px ${DISPLAY}`), document.fonts?.load(`400 30px ${HUD}`)]).catch((error) => console.info('The game fonts are not ready; the card uses Figtree', error?.message ?? error));
     const colors = theme();
     const pad = 84;
     const story = size === 'story';
@@ -351,15 +310,10 @@ export async function drawRangeCard({ size = 'post', words, low, high, color }) 
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, width, height);
-    if (arcade) {
-        g.fillStyle = colors.light ? 'rgba(40,25,10,0.035)' : 'rgba(255,255,255,0.03)';
-        for (let line = 0; line < height; line += 6) g.fillRect(0, line, width, 2);
-    }
     let y = top;
     fitText(g, words.title, width / 2, y, { size: 52, weight: 600, max: width - pad * 2, color: colors.muted, align: 'center' });
     y += 180;
-    if (arcade) fitText(g, words.type.toLocaleUpperCase(), width / 2, y, { size: 130, weight: 400, max: width - pad * 2, color, align: 'center', family: DISPLAY });
-    else fitText(g, words.type, width / 2, y, { size: 160, max: width - pad * 2, color, align: 'center' });
+    fitText(g, words.type, width / 2, y, { size: 160, max: width - pad * 2, color, align: 'center' });
     y += 110;
     fitText(g, words.range, width / 2, y, { size: 72, weight: 800, max: width - pad * 2, color: colors.cream, align: 'center' });
     y += 64;
@@ -371,9 +325,7 @@ export async function drawRangeCard({ size = 'post', words, low, high, color }) 
     g.fill();
     rangeKeys(g, { x: pad + 36, y: y + 40, w: width - pad * 2 - 72, h: panelH - 70 }, { low, high, lowName: words.lowName, highName: words.highName }, color, colors);
     y += panelH;
-    // The dare in game mode's HUD type, as the lesson result card's (the game agent's pass, 2026-11-08).
-    if (arcade) fitText(g, words.challenge.toLocaleUpperCase(), width / 2, y + (story ? 200 : 110), { size: 38, weight: 400, least: 18, max: width - pad * 2, color: colors.accent, align: 'center', family: HUD });
-    else fitText(g, words.challenge, width / 2, y + (story ? 200 : 110), { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
+    fitText(g, words.challenge, width / 2, y + (story ? 200 : 110), { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
     brand(g, { x: pad, y: height - pad - 60, colors, tagline: words.tagline, site: words.site });
     return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
 }
@@ -382,7 +334,7 @@ export async function drawRangeCard({ size = 'post', words, low, high, color }) 
  * A free tool's answer to share (docs/improvement-log.md, row 5: the key finder's key, the voicer's parts, the
  * transposer's chords): the range card's layout with the tool's question, the answer big, a line under it, and a panel
  * of rows (a label at left, its value at right, or a value alone across; up to five), then the dare and the brand. `words` is { title, hero,
- * line, rows: [[label, value]], challenge, tagline, site, arcade }. Nothing about the person is on it; made on the device.
+ * line, rows: [[label, value]], challenge, tagline, site }. Nothing about the person is on it; made on the device.
  */
 export async function drawAnswerCard({ size = 'post', words, color }) {
     const { width, height } = SIZES[size];
@@ -391,8 +343,6 @@ export async function drawAnswerCard({ size = 'post', words, color }) {
     canvas.height = height;
     const g = canvas.getContext('2d');
     await Promise.all([document.fonts?.load(`800 96px ${FONT}`), document.fonts?.load(`500 32px ${FONT}`)]).catch((error) => console.info('Figtree not ready; the card uses the system font', error?.message ?? error));
-    const arcade = !!words.arcade;
-    if (arcade) await Promise.all([document.fonts?.load(`400 96px ${DISPLAY}`), document.fonts?.load(`400 30px ${HUD}`)]).catch((error) => console.info('The game fonts are not ready; the card uses Figtree', error?.message ?? error));
     const colors = theme();
     const pad = 84;
     const story = size === 'story';
@@ -404,15 +354,10 @@ export async function drawAnswerCard({ size = 'post', words, color }) {
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, width, height);
-    if (arcade) {
-        g.fillStyle = colors.light ? 'rgba(40,25,10,0.035)' : 'rgba(255,255,255,0.03)';
-        for (let line = 0; line < height; line += 6) g.fillRect(0, line, width, 2);
-    }
     let y = top;
     fitText(g, words.title, width / 2, y, { size: 52, weight: 600, max: width - pad * 2, color: colors.muted, align: 'center' });
     y += 190;
-    if (arcade) fitText(g, words.hero, width / 2, y, { size: 140, weight: 400, least: 48, max: width - pad * 2, color, align: 'center', family: DISPLAY });
-    else fitText(g, words.hero, width / 2, y, { size: 170, least: 56, max: width - pad * 2, color, align: 'center' });
+    fitText(g, words.hero, width / 2, y, { size: 170, least: 56, max: width - pad * 2, color, align: 'center' });
     y += 90;
     if (words.line) fitText(g, words.line, width / 2, y, { size: 46, weight: 700, max: width - pad * 2, color: colors.cream, align: 'center' });
     y += story ? 110 : 60;
@@ -434,8 +379,7 @@ export async function drawAnswerCard({ size = 'post', words, color }) {
         y += panelH;
     }
     const dareY = Math.min(y + (story ? 180 : 100), height - pad - 150);
-    if (arcade) fitText(g, words.challenge.toLocaleUpperCase(), width / 2, dareY, { size: 38, weight: 400, least: 18, max: width - pad * 2, color: colors.accent, align: 'center', family: HUD });
-    else fitText(g, words.challenge, width / 2, dareY, { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
+    fitText(g, words.challenge, width / 2, dareY, { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
     brand(g, { x: pad, y: height - pad - 60, colors, tagline: words.tagline, site: words.site });
     return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
 }
@@ -475,8 +419,6 @@ export async function drawScoreCard({ size = 'post', words, marks = [], color })
     canvas.height = height;
     const g = canvas.getContext('2d');
     await Promise.all([document.fonts?.load(`800 96px ${FONT}`), document.fonts?.load(`500 32px ${FONT}`)]).catch((error) => console.info('Figtree not ready; the card uses the system font', error?.message ?? error));
-    const arcade = !!words.arcade;
-    if (arcade) await Promise.all([document.fonts?.load(`400 96px ${DISPLAY}`), document.fonts?.load(`400 30px ${HUD}`)]).catch((error) => console.info('The game fonts are not ready; the card uses Figtree', error?.message ?? error));
     const colors = theme();
     const pad = 84;
     const story = size === 'story';
@@ -488,15 +430,10 @@ export async function drawScoreCard({ size = 'post', words, marks = [], color })
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, width, height);
-    if (arcade) {
-        g.fillStyle = colors.light ? 'rgba(40,25,10,0.035)' : 'rgba(255,255,255,0.03)';
-        for (let line = 0; line < height; line += 6) g.fillRect(0, line, width, 2);
-    }
     let y = top;
     fitText(g, words.title, width / 2, y, { size: 52, weight: 600, max: width - pad * 2, color: colors.muted, align: 'center' });
     y += 180;
-    if (arcade) fitText(g, words.score.toLocaleUpperCase(), width / 2, y, { size: 130, weight: 400, max: width - pad * 2, color, align: 'center', family: DISPLAY });
-    else fitText(g, words.score, width / 2, y, { size: 160, max: width - pad * 2, color, align: 'center' });
+    fitText(g, words.score, width / 2, y, { size: 160, max: width - pad * 2, color, align: 'center' });
     y += 110;
     fitText(g, words.line, width / 2, y, { size: 56, weight: 800, max: width - pad * 2, color: colors.cream, align: 'center' });
     y += 64;
@@ -518,9 +455,7 @@ export async function drawScoreCard({ size = 'post', words, marks = [], color })
         gemDisc(g, cx, cy, r, color, { earned: !!earned, light: colors.light, star: STAR });
     });
     y += panelH;
-    // The dare in game mode's HUD type, as the lesson result card's (the game agent's pass, 2026-11-08).
-    if (arcade) fitText(g, words.challenge.toLocaleUpperCase(), width / 2, y + (story ? 200 : 110), { size: 38, weight: 400, least: 18, max: width - pad * 2, color: colors.accent, align: 'center', family: HUD });
-    else fitText(g, words.challenge, width / 2, y + (story ? 200 : 110), { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
+    fitText(g, words.challenge, width / 2, y + (story ? 200 : 110), { size: 56, max: width - pad * 2, color: colors.accent, align: 'center' });
     brand(g, { x: pad, y: height - pad - 60, colors, tagline: words.tagline, site: words.site });
     return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The card could not be drawn'))), 'image/png'));
 }
@@ -529,7 +464,7 @@ export async function drawScoreCard({ size = 'post', words, marks = [], color })
  * A lesson moment's card (docs/design-rules.md, "Sharing in lessons"): a unit or a course finished, or Then and now. A small
  * title ("Unit done"), the unit's or course's name big (up to three lines), a line under it (the course, or "Then 45% · now
  * 85%"), the name if one was typed, the dare, and the brand. Made on the device, never sent to us. `words`: { title, headline,
- * line, by, challenge, tagline, site, arcade }. Returns a PNG Blob.
+ * line, by, challenge, tagline, site }. Returns a PNG Blob.
  */
 export async function drawMilestoneCard({ size = 'post', words, color }) {
     const { width, height } = SIZES[size];
@@ -538,8 +473,6 @@ export async function drawMilestoneCard({ size = 'post', words, color }) {
     canvas.height = height;
     const g = canvas.getContext('2d');
     await Promise.all([document.fonts?.load(`800 96px ${FONT}`), document.fonts?.load(`500 32px ${FONT}`)]).catch((error) => console.info('Figtree not ready; the card uses the system font', error?.message ?? error));
-    const arcade = !!words.arcade;
-    if (arcade) await document.fonts?.load(`400 96px ${DISPLAY}`).catch((error) => console.info('The game font is not ready; the card uses Figtree', error?.message ?? error));
     const colors = theme();
     const pad = 84;
     const middle = size === 'story' ? 820 : 600;
@@ -550,11 +483,7 @@ export async function drawMilestoneCard({ size = 'post', words, color }) {
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, width, height);
-    if (arcade) {
-        g.fillStyle = colors.light ? 'rgba(40,25,10,0.035)' : 'rgba(255,255,255,0.03)';
-        for (let line = 0; line < height; line += 6) g.fillRect(0, line, width, 2);
-    }
-    fitText(g, arcade ? words.title.toLocaleUpperCase() : words.title, width / 2, middle - 260, { size: 56, weight: arcade ? 400 : 700, max: width - pad * 2, color, align: 'center', family: arcade ? DISPLAY : FONT });
+    fitText(g, words.title, width / 2, middle - 260, { size: 56, weight: 700, max: width - pad * 2, color, align: 'center' });
     // The name, big, on up to three lines, centred on the middle.
     const px = 104;
     g.font = `800 ${px}px ${FONT}`;

@@ -16,14 +16,14 @@ record every part of a song yourself, one voice at a time, and hear them come to
 <td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="web/icons/readme/sing-dark.jpg">
-  <img src="web/icons/readme/sing-light.jpg" width="100%" alt="Sing on a bigger screen: your turn on a line of Amazing Grace, your notes lit on the lane as you hit them.">
+  <img src="web/icons/readme/sing-light.jpg" width="100%" alt="Sing on a bigger screen: your turn on a line of Amazing Grace, the note to sing now, and your voice as a red line over the notes.">
 </picture>
-<p align="center"><b>Your notes light up as you hit them</b></p>
+<p align="center"><b>See your voice on the notes as you sing</b></p>
 </td>
 <td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="web/icons/readme/studio-dark.jpg">
-  <img src="web/icons/readme/studio-light.jpg" width="100%" alt="The studio: Soprano, Alto and Tenor recorded and stacked in time, with the Bass ready to record.">
+  <img src="web/icons/readme/studio-light.jpg" width="100%" alt="The studio: Soprano and Alto recorded and stacked in time, with the Tenor ready to record.">
 </picture>
 <p align="center"><b>Record every part, exactly in time</b></p>
 </td>
@@ -32,16 +32,16 @@ record every part of a song yourself, one voice at a time, and hear them come to
 <td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="web/icons/readme/course-dark.jpg">
-  <img src="web/icons/readme/course-light.jpg" width="100%" alt="The free course: the next lesson and today's workout, and a lesson's end with three stars and a Did you know? card.">
+  <img src="web/icons/readme/course-light.jpg" width="100%" alt="The free course: the next lesson with its unit's lessons on a path, and a lesson's end with two stars and what's next.">
 </picture>
 <p align="center"><b>A free course to four-part harmony</b></p>
 </td>
 <td width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="web/icons/readme/looks-dark.jpg">
-  <img src="web/icons/readme/looks-light.jpg" width="100%" alt="The same line in Sing in both looks: the game, and the calm practice tool.">
+  <img src="web/icons/readme/looks-light.jpg" width="100%" alt="The app's home by day and by night: Learn to sing harmony, one part at a time, with the four parts of Amazing Grace.">
 </picture>
-<p align="center"><b>Two looks: a game, or a calm practice tool</b></p>
+<p align="center"><b>Painted by day and by night</b></p>
 </td>
 </tr>
 </table>
@@ -50,7 +50,7 @@ record every part of a song yourself, one voice at a time, and hear them come to
 - Record each part over the ones before, lined up exactly in time, and share the whole song.
 - A free course from your first note to four-part harmony, and short courses on skills and styles.
 - Practice tracks and choir groups for choirs.
-- Two looks: a game with stars and combos, or a plain practice tool.
+- Light and dark, both painted, with stars and badges you can turn off.
 
 The server is Laravel and MySQL. The app is Vue loaded from a CDN, with no npm and no build step.
 Recording uses Web Audio and an AudioWorklet, with every part scheduled on the audio clock, and your

@@ -7,12 +7,8 @@ rule whose selectors all need a site class (.s-* for the site, .cp-* for the cou
 never renders those classes (tests/app-css.test.js checks), so a rule that needs one can never match
 there, and taking it out changes nothing the app shows; the site keeps every rule in its old order.
 
-Each of the two is split once more (docs/css-split-plan.md, step 3): its game skin's rules (every selector needs
-<html data-skin="game">) go to their own sheet, css/app-game.css or css/site-game.css, which only game mode loads, linked
-right after its own (js/game-css.js), so the cascade is as it was; serious mode never fetches them.
-
-    python3 -I tool/app_css.py css/input.css css/.app-input.css css/.app-game-input.css
-    python3 -I tool/app_css.py --site css/input.css css/.site-input.css css/.courses-input.css css/.site-game-input.css
+    python3 -I tool/app_css.py css/input.css css/.app-input.css
+    python3 -I tool/app_css.py --site css/input.css css/.site-input.css css/.courses-input.css
     python3 -I tool/app_css.py --check      # the app's code names no site class (tool/test.sh)
 """
 from pathlib import Path
@@ -127,10 +123,6 @@ def filtered(text, pattern=SITE_CLASS, only=False):
 
 # The course pages' classes (.cp-*): their rules are css/courses.css, which only a page showing one loads.
 COURSE_CLASS = re.compile(r"\.cp-[A-Za-z0-9_]")
-# Game mode (theme-boot.js sets <html data-skin="game">; nothing else ever carries data-skin): a rule every selector of
-# which needs it can never match in serious mode, so it goes to the game sheet (step 3). @layer, @keyframes, @font-face
-# and the like stay whole in the main sheet, and so do the course pages' game rules (in courses.css, per page already).
-GAME = re.compile(r"\[data-skin=['\"]?game['\"]?\]")
 
 
 WEB = Path(__file__).resolve().parent.parent
@@ -183,17 +175,6 @@ def site_source(text):
     return out.replace("@import 'tailwindcss';", "@import 'tailwindcss' source(none);\n@source '../../server/resources/views';" + sources, 1)
 
 
-def game_source(source):
-    """A sheet's game skin alone: the rules of `source` (app_source's or site_source's) that need game mode, in their order,
-    each in its @media, with css/input.css's theme and @apply names by reference (nothing of it written again)."""
-    return '@reference "./input.css";\n' + filtered(source, GAME, only=True)
-
-
-def without_game(source):
-    """A sheet less its game skin's rules, which game_source holds."""
-    return filtered(source, GAME)
-
-
 def courses_source(text):
     """The course pages' own stylesheet: their rules only, in their order, with css/input.css's theme and @apply
     names by reference (`@reference`: nothing of it is written again, so no second reset over the site's rules)."""
@@ -244,15 +225,11 @@ def main():
         return
     if sys.argv[1] == "--site":
         text = Path(sys.argv[2]).read_text(encoding="utf-8")
-        site = site_source(text)
-        Path(sys.argv[3]).write_text(without_game(site), encoding="utf-8")
+        Path(sys.argv[3]).write_text(site_source(text), encoding="utf-8")
         Path(sys.argv[4]).write_text(courses_source(text), encoding="utf-8")
-        Path(sys.argv[5]).write_text(game_source(site), encoding="utf-8")
         return
     text = Path(sys.argv[1]).read_text(encoding="utf-8")
-    app = app_source(text)
-    Path(sys.argv[2]).write_text(without_game(app), encoding="utf-8")
-    Path(sys.argv[3]).write_text(game_source(app), encoding="utf-8")
+    Path(sys.argv[2]).write_text(app_source(text), encoding="utf-8")
 
 
 if __name__ == "__main__":

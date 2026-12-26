@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * A public page's stylesheets, only the rules its page family can use (docs/css-split-plan.md, step 4). css/site.css and
- * css/site-game.css are every public page's rules, about 62 and 19 KB gz, render-blocking; a family (the songs, the
+ * A public page's stylesheet, only the rules its page family can use (docs/css-split-plan.md, step 4). css/site.css is
+ * every public page's rules, render-blocking; a family (the songs, the
  * tools, the reference pages, the courses, the rest) uses about half. (The home page is its own document with its own
  * sheet, css/landing.css: no family's.) The layout links
- * /site-css/<family>.css?v=<version> and names /site-css/<family>-game.css in its game-css meta (Public\SiteCssController):
+ * /site-css/<family>.css?v=<version> (Public\SiteCssController):
  * the whole sheet less every rule none of whose selectors could match with the classes the family can show, in the
  * sheet's own order, each in its @media. Nothing that could match is left out and nothing moves, so a page looks exactly
  * as with the whole sheet.
@@ -26,14 +26,12 @@ use Throwable;
  * outside an attribute selector. Rules naming no class, @keyframes, @font-face and @property stay.
  *
  * The safety: a page that shows a class some selector needs and its family's manifest lacks (a new collection's tone, a
- * page added since the manifest was written) gets the whole site.css and site-game.css, as before; tests/Feature/Site/SiteCssPagesTest fails
+ * page added since the manifest was written) gets the whole site.css, as before; tests/Feature/Site/SiteCssPagesTest fails
  * on it, naming the command that writes the manifest again. So a stale manifest costs bytes, never looks.
  */
 final class SiteCss
 {
     public const WHOLE = '/css/site.css';
-
-    public const GAME = '/css/site-game.css';
 
     /** Each family, and the first segments of the paths it serves (a language's /es/ left off); any other page is info. */
     public const FAMILIES = [
@@ -60,7 +58,7 @@ final class SiteCss
     /** @var array<string, string> */
     private static array $newest = [];
 
-    /** @var array<string, string> the two sheets' hashes, once a request */
+    /** @var array<string, string> the sheet's hash, once a request */
     private static array $sheets = [];
 
     /** @var array<string, array<string, array<string, true>>> */
@@ -85,14 +83,12 @@ final class SiteCss
     }
 
     /**
-     * The page's two sheets: [its stylesheet link, its game sheet's], its family's when every class the page shows is one
-     * its family can, else (or if anything fails) the whole site.css and site-game.css.
-     *
-     * @return array{0: string, 1: string}
+     * The page's stylesheet: its family's when every class the page shows is one its family can, else (or if anything
+     * fails) the whole site.css.
      */
-    public static function urls(string $webPath, string $path, string $html): array
+    public static function url(string $webPath, string $path, string $html): string
     {
-        $whole = [StaticVersions::url($webPath, self::WHOLE), StaticVersions::url($webPath, self::GAME)];
+        $whole = StaticVersions::url($webPath, self::WHOLE);
 
         try {
             $family = self::family($path);
@@ -102,7 +98,7 @@ final class SiteCss
                 return $whole;
             }
 
-            return ['/site-css/'.$family.'.css?v='.$version, '/site-css/'.$family.'-game.css?v='.$version];
+            return '/site-css/'.$family.'.css?v='.$version;
         } catch (Throwable $error) {
             report($error);
 
@@ -111,7 +107,7 @@ final class SiteCss
     }
 
     /**
-     * The classes the page's markup shows that its family can't (none: its family's sheets serve it exactly).
+     * The classes the page's markup shows that its family can't (none: its family's sheet serves it exactly).
      *
      * @return list<string>
      */
@@ -138,25 +134,24 @@ final class SiteCss
     }
 
     /**
-     * The version both of a family's sheets are asked for with: the whole sheets', the manifest's and what the layout and
-     * the public JS can show ('' when a sheet is missing).
+     * The version a family's sheet is asked for with: the whole sheet's, the manifest's and what the layout and the public
+     * JS can show ('' when the sheet is missing).
      */
     public static function version(string $webPath): string
     {
         $site = StaticVersions::of($webPath, self::WHOLE);
-        $game = StaticVersions::of($webPath, self::GAME);
 
-        if ($site === '' || $game === '') {
+        if ($site === '') {
             return '';
         }
 
-        return self::$versions[$site.$game] ??= substr(hash('xxh128', $site.$game.self::fingerprint().self::known($webPath)['hash']), 0, 12);
+        return self::$versions[$site] ??= substr(hash('xxh128', $site.self::fingerprint().self::known($webPath)['hash']), 0, 12);
     }
 
-    /** The family's sheet: site.css (or site-game.css) less the rules it can't use, in its order. */
-    public static function sheet(string $webPath, string $family, bool $game): string
+    /** The family's sheet: site.css less the rules it can't use, in its order. */
+    public static function sheet(string $webPath, string $family): string
     {
-        $path = rtrim($webPath, '/').($game ? self::GAME : self::WHOLE);
+        $path = rtrim($webPath, '/').self::WHOLE;
         $css = is_file($path) ? (string) file_get_contents($path) : '';
         $classes = self::manifest()[$family] ?? [];
         $known = self::known($webPath);
@@ -252,7 +247,7 @@ final class SiteCss
      */
     public static function known(string $webPath): array
     {
-        $sheets = self::$sheets[$webPath] ??= StaticVersions::of($webPath, self::WHOLE).StaticVersions::of($webPath, self::GAME).':'.filemtime(__FILE__);
+        $sheets = self::$sheets[$webPath] ??= StaticVersions::of($webPath, self::WHOLE).':'.filemtime(__FILE__);
         // A deployed build's files never change (APP_BUILD, its commit): read once per build and sheets. Locally, again
         // when a view or a script changes (their newest time: a few milliseconds of stat, never a read). In this
         // container's own file cache: a few hundred KB that no other server needs, kept out of the database.
@@ -298,15 +293,13 @@ final class SiteCss
     {
         $styled = [];
 
-        foreach ([self::WHOLE, self::GAME] as $sheet) {
-            $path = rtrim($webPath, '/').$sheet;
-            // Every class a selector needs: cut() asks of each one, and keeps nothing when the answer is always no.
-            self::cut((string) preg_replace('#/\*.*?\*/#s', '', is_file($path) ? (string) file_get_contents($path) : ''), static function (string $class) use (&$styled): bool {
-                $styled[$class] = true;
+        $path = rtrim($webPath, '/').self::WHOLE;
+        // Every class a selector needs: cut() asks of each one, and keeps nothing when the answer is always no.
+        self::cut((string) preg_replace('#/\*.*?\*/#s', '', is_file($path) ? (string) file_get_contents($path) : ''), static function (string $class) use (&$styled): bool {
+            $styled[$class] = true;
 
-                return false;
-            });
-        }
+            return false;
+        });
 
         $words = [];
         $prefixes = [];

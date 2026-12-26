@@ -275,7 +275,6 @@
         0 0 0 calc((var(--gem-ring-knockout) + var(--gem-ring-width)) * 1px) var(--gem-ring),
         0 0 0 calc((var(--gem-ring-knockout) + var(--gem-ring-width) + var(--gem-ring-keyline)) * 1px) var(--gem-surf);
 }
-:root[data-skin="game"] .gem-note { --gem-ring: var(--arc-yellow, #ffd84a); --gem-glow: 0 0 0 0 transparent; }
 /* Motion (docs/glass-spec.md 4): a note settles over the settle time, its colour easing to the settled shade; the ring
    comes in over the onset time and goes over the release time (a transition takes the time of the state it goes to).
    A page that moves --gem-g itself (the next note's ramp) does so a frame at a time. */

@@ -82,7 +82,7 @@ return [
             'course' => [
                 // A real screen of the app in the head (web/icons/help, both themes), and what it shows.
                 'shot' => 'your-voice--map',
-                'shot_alt' => 'The course map in the app: the next lesson, today\'s workout, and the week\'s days with your goal.',
+                'shot_alt' => 'The course map in the app: the next lesson, and the unit\'s lessons on a path.',
                 'end' => ['title' => 'Start with your comfortable note.', 'body' => 'Lesson 1 takes a minute, and it\'s free.'],
                 'pic' => 'course',
                 'name' => 'The course',
@@ -855,7 +855,7 @@ return [
             'beginners' => [
                 // A real screen of the app in the head (web/icons/help, both themes), and what it shows.
                 'shot' => 'your-voice--map',
-                'shot_alt' => 'The course map in the app: the next lesson, today\'s workout, and the week\'s days with your goal.',
+                'shot_alt' => 'The course map in the app: the next lesson, and the unit\'s lessons on a path.',
                 'pic' => 'course',
                 'end' => ['title' => 'Start with one comfortable note.', 'body' => 'Lesson 1 takes a minute, and it\'s free.'],
                 'name' => 'Beginners',
@@ -1501,7 +1501,7 @@ return [
         'eyebrow' => 'How it works',
         'headline' => 'Learn a part. Sing it with the others. Share the harmony.',
         'lead' => 'Stackapella teaches you a harmony part by ear, then lets you record every part of a song yourself, one voice at a time, in your browser.',
-        'shot_alt' => 'The Sing screen: the part\'s notes as shapes on a lane with their words, the note to sing now, and each note ticked as you hit it.',
+        'shot_alt' => 'The Sing screen: the part\'s notes as shapes on a lane with their words, the note to sing now, and your voice as a red line on them.',
         'first' => [
             'kick' => 'Your first lesson',
             'title' => 'From your first note to a harmony',
@@ -1941,7 +1941,7 @@ return [
         'shots' => [
             'getting-started--home' => 'The home screen: the course and your songs',
             'learn-a-part--stage' => 'Learning a part: the words light up as you sing them',
-            'learn-a-part--notes' => 'The part\'s notes, ticked as you hit them, on a wider screen',
+            'learn-a-part--notes' => 'The part\'s notes, and your voice on them as you sing, on a wider screen',
             'studio--overview' => 'The studio: every part stacked, exactly in time',
             'studio--mixer' => 'Mixing the parts, ready to share',
             'your-voice--map' => 'The course map, a unit at a time',
@@ -3017,8 +3017,6 @@ return [
             'proof' => ['Every course free', 'Open source', 'No ads, no tracking'],
             'proof_label' => 'About Stackapella',
             'how_link' => 'How Stackapella works',
-            // Says what the picture shows without naming its song, since it sits on every song's part pages (the SEO audit).
-            'shot_alt' => 'Stackapella recording a part: each note is a bar with its name, and the one being sung says A little low, go up.',
             'stack' => [
                 'title' => 'Amazing Grace',
                 'sub' => '4 parts · all sung by you',
@@ -11170,7 +11168,7 @@ return [
                 'scoring' => 'Up to three stars and XP for how close your held notes come to ringing, or for a part half on pitch and half ringing. The piano\'s third never earns ring stars. You see the plain measure too, like "6 cents high: let it fall".',
                 'safety' => ['Straight, not squeezed: sing medium-soft, and if your throat tightens, let a little wave back in.', 'The tenor stays light and soft; the bass never presses down, chin level.', 'Wear headphones: through a speaker the mic hears the chord too. Stop if anything hurts.'],
                 'songs' => [['Down by the Old Mill Stream', 'Song from 1910, its chorus, public domain; the barbershop parts written for the course'], ['The swipe, the post and the tag', 'Written for the course']],
-                'shots' => ['A chord that rings, the first lesson: hear four straight voices ring, then a hole in the chord where the top note, mi, is yours.', 'Holding mi until it rings: 100% on pitch, a steady A3 for five seconds, and Hear it together with the chord.'],
+                'shots' => ['A chord that rings, the first lesson: hear four straight voices ring, then a hole in the chord where the top note, mi, is yours.', 'Holding mi until it rings: 100% ringing, a steady A3 for five seconds, and Hear it together with the chord.'],
                 // The designed page (site/courses/barbershop): its own sections and words.
                 'app' => 'barbershop',
                 'eyebrow' => 'A free course · 17 lessons',
@@ -13910,7 +13908,7 @@ return [
                 'scoring' => 'Up to three stars and XP for your harmony\'s notes, and some lessons also ask that you never copied the tune. You see the plain measure too, like "76% on pitch".',
                 'safety' => ['Stop if anything tightens or hurts, and don\'t sing when you\'re hoarse.', 'Above a loud tune, go lighter rather than strain to match it.', 'The tune plays under your voice; wired or one-ear headphones help you hear yourself.'],
                 'songs' => [['Michael, Row the Boat Ashore', 'Traditional, public domain'], ['Home on the Range', 'Traditional, 1870s, public domain (the chorus)'], ['Swing Low, Sweet Chariot', 'Spiritual, published 1872, public domain (the chorus)'], ['Shenandoah', 'Traditional, public domain'], ['Steal Away', 'Spiritual, public domain (the refrain)'], ['Simple Gifts', 'Joseph Brackett (attributed), usually dated 1848, public domain'], ['The harmony lines', 'Written for the course']],
-                'shots' => ['The first lesson\'s card: sing the tune\'s next chord tone up, mostly a third and a fourth over so, best with headphones.', 'The part above Michael, Row the Boat Ashore on the note lane, every harmony note lit with its word.'],
+                'shots' => ['The first lesson\'s card: sing two scale steps above the tune, a third, and one step higher where that clashes with the chord, best with headphones.', 'The part above Michael, Row the Boat Ashore on the note lane, every harmony note lit with its word.'],
                 // The designed page (site/courses/improvising-harmony): its own sections and words.
                 'app' => 'improvising-harmony',
                 'eyebrow' => 'A free course · 16 lessons',

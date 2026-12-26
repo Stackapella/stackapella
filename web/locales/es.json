@@ -2822,7 +2822,6 @@
         },
         "weeksInARow": "{count, plural, one {# semana seguida} other {# semanas seguidas}}",
         "unit": "Unidad {number}",
-        "lessonLabel": "{title}, {stars, plural, =0 {sin empezar} other {# de 3 estrellas}}",
         "heard": {
             "skip": "Omitir",
             "friend": "Un amigo",
@@ -3101,9 +3100,6 @@
             "showFewer": "Ver menos",
             "filter": {
                 "all": "Todas",
-                "free": "Gratis",
-                "plus": "Plus",
-                "label": "Qué canciones",
                 "search": "{count, plural, one {Buscar en # canción} other {Buscar en # canciones}}",
                 "searchLabel": "Buscar canciones por título",
                 "groups": "Grupos de canciones",
@@ -5035,7 +5031,7 @@
                 "light": "Azul suave"
             },
             "graphite": {
-                "dark": "Gris suave",
+                "dark": "Cielo nocturno",
                 "light": "Gris frío"
             }
         }
@@ -6604,62 +6600,6 @@
         "statPart": "afinado y resonando"
     },
     "game": {
-        "settings": {
-            "intro": "Los extras del modo juego, uno a uno. Si tu dispositivo tiene el movimiento reducido activado, se quedan quietos.",
-            "all": "Efectos de juego",
-            "allHint": "Todos los momentos arcade de abajo a la vez. Desactívalo para un ensayo tranquilo; el aspecto arcade se mantiene.",
-            "sounds": "Sonidos de juego",
-            "soundsHint": "Sonidos cortos de 16 bits entre tomas, nunca mientras cantas.",
-            "hud": "Marcador",
-            "hudHint": "El reloj, el progreso y el combo de Cantar, en letra arcade.",
-            "popups": "Avisos de bonus",
-            "popupsHint": "\"¡10 seguidas!\", \"Frase superada\", \"¡Aguantada!\" y tu bonus de combo, junto al combo.",
-            "titles": "Títulos y ¿TODO LISTO?",
-            "titlesHint": "Cada lección se abre como un nivel, y ¿TODO LISTO? llega antes de la cuenta de entrada.",
-            "celebrations": "Celebraciones",
-            "celebrationsHint": "El recuento de fase superada, NUEVO RÉCORD, insignias y niveles nuevos, y tu tarjeta para compartir en letra arcade.",
-            "title": "Pantalla de título",
-            "titleHint": "La tarjeta del curso en Inicio como una fase, P1 en tu chip y Empezar partida.",
-            "stages": "Mapa de fases",
-            "stagesHint": "La unidad en la que estás, dibujada como un camino en un mapa.",
-            "versus": "Pantallas versus",
-            "versusHint": "El desafío de un amigo se abre con las dos puntuaciones, cara a cara.",
-            "boss": "Rondas de jefe",
-            "bossHint": "El jefe de la unidad, como fase del jefe: su barra es tu puntuación. Desactivado, es un repaso de unidad tranquilo.",
-            "select": "Selección de personaje",
-            "selectHint": "Elegir una voz parece la pantalla de selección de un juego de lucha.",
-            "ghost": "Fantasma de tu récord",
-            "ghostHint": "Tu mejor toma de una voz, como una línea tenue en el carril para competir con ella.",
-            "initials": "Iniciales en clasificaciones",
-            "initialsHint": "Estilo arcade: tres letras en lugar de tu nombre.",
-            "initialsYoung": "Menores de 18: las clasificaciones solo muestran iniciales, nunca el nombre.",
-            "initialsYours": "Tus iniciales",
-            "initialsNone": "Aún ninguna",
-            "initialsChange": "Cambiar",
-            "initialsChoose": "Elegir",
-            "daily": "Desafío diario",
-            "dailyHint": "La canción y la voz de hoy para todo el mundo, con su propia clasificación.",
-            "monthly": "Clasificación mensual",
-            "monthlyHint": "Una clasificación \"Este mes\" junto a \"Amigos\" y \"Todos\", para que quien acaba de empezar también pueda destacar.",
-            "arcade": "Pantalla arcade",
-            "arcadeHint": "Letra pixelada, bordes rectos, botones gruesos y la pantalla de puntos, como una máquina arcade de los 90.",
-            "lookTitle": "El aspecto",
-            "momentsTitle": "Momentos arcade",
-            "scanlines": "Líneas de barrido",
-            "scanlinesHint": "Líneas tenues sobre la pantalla arcade, como en un monitor antiguo."
-        },
-        "popup": {
-            "combo": "¡{count} seguidas!",
-            "phrase": "Frase superada",
-            "bonus": "Bonus de combo +{count}",
-            "hold": "¡Aguantada!",
-            "rate": "¡Bonus x{count}!"
-        },
-        "arcade": {
-            "stage": "Fase {number}",
-            "hi": "Récord {score}",
-            "slot": "P{number}"
-        },
         "daily": {
             "board": "Clasificación de hoy",
             "failed": "El desafío no pudo empezar. Vuelve a intentarlo.",
@@ -6669,63 +6609,10 @@
             "endsDays": "{days, plural, one {Termina en # día} other {Termina en # días}}",
             "sing": "Cantarla"
         },
-        "initials": {
-            "title": "Escribe tus iniciales",
-            "hint": "Tres letras para las clasificaciones. Usa las flechas o escríbelas.",
-            "up": "Letra {number}: anterior",
-            "down": "Letra {number}: siguiente",
-            "letter": "Letra {number}",
-            "save": "Guardar",
-            "failed": "No se guardaron. Vuelve a intentarlo."
-        },
-        "home": {
-            "p1": "P1",
-            "level": "Nv {level}",
-            "pressStart": "Empezar partida"
-        },
-        "title": {
-            "stage": "Fase {unit}-{lesson}",
-            "unit": "Unidad {number}",
-            "lesson": "Lección {number}",
-            "clear": "¡Fase {unit} superada!",
-            "levelUp": "¡Nivel {level}!"
-        },
         "versus": {
-            "challenger": "¡Te han desafiado!",
-            "incoming": "Nuevo rival",
-            "players": "1P vs 2P",
-            "challengesYou": "Te desafía",
             "song": "Canción",
             "toBeat": "A batir",
-            "accept": "Aceptar",
-            "notNow": "Ahora no",
-            "someone": "Alguien",
-            "none": "Sin puntuación",
-            "yoursSr": "Tu récord en esta voz: {score}"
-        },
-        "map": {
-            "here": "Estás aquí",
-            "special": "Fase especial",
-            "target": "{percent}% afinado para dos estrellas",
-            "locked": "{title}, bloqueada",
-            "node": "{number}: {label}"
-        },
-        "select": {
-            "cursor": "1P",
-            "kick": "1P elige",
-            "range": "Extensión",
-            "busy": "Notas",
-            "notes": "{count, plural, one {# nota} other {# notas}}",
-            "leaps": "Saltos",
-            "few": "Pocos",
-            "some": "Algunos",
-            "many": "Muchos",
-            "key": "Notas: cuántas hay. Saltos: cuántos saltos grandes.",
-            "sing": "Cantar {part}"
-        },
-        "record": {
-            "title": "Nuevo récord",
-            "from": "antes: {before}"
+            "notNow": "Ahora no"
         }
     },
     "chords": {

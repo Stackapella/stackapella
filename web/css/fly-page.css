@@ -187,10 +187,3 @@
 .fp + .s-footer { margin-top: 0; }
 
 @media (prefers-reduced-motion: reduce) { .fp-run li, .fp-row :is(rect, g) { transition: none; } }
-
-/* Game mode squares the site's pictures and buttons, so everything that holds one is square there too, and the paper's words have no neon. */
-[data-skin='game'] :is(.fp-stage, .fp-btn, .fp-pick button, .fp-run ol, .fp-songs picture img) { border-radius: 0; }
-:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp :is(.fp-top, .fp-paper) :is(h1, h2, h3) { text-shadow: none; }
-/* The game's name is the game's own lettering in both. */
-:root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp .fp-top h1 { font: 800 clamp(60px, 19vw, 92px)/.88 'Alegreya', var(--font-sans); font-size-adjust: none; letter-spacing: -.02em; text-transform: none; }
-@media (min-width: 768px) { :root[data-skin='game'][data-gs] body.s-arcade:not(.s-calm) main.fp .fp-top h1 { font-size: clamp(60px, 8.4vw, 124px); } }

@@ -7,14 +7,14 @@
 import { paintInk, token } from './colors.js';
 import { camera, frameFor, moodFor, phraseFrame, stepCamera, viewOf, CAMERA } from './camera.js';
 import { GEM } from './gem-spec.js';
-import { beam, contrast, gemBar, gemFit, gemTick, gemWords, mixColor, shades, sparkles, stage, tickRoom, vignette, whenWordsReady } from './glass.js';
+import { beam, contrast, gemBar, gemFit, gemTick, gemWords, mixColor, shades, stage, tickRoom, vignette, whenWordsReady } from './glass.js';
 import { sungEnd } from './scoring.js';
 
 const NOW_AT = 0.28; // the now line's place across the lane
 const KEYS = 34; // the keyboard's width
 const EDGE = 22; // room at the top and bottom for the chords and the other parts' names
 const BLACK = new Set([1, 3, 6, 8, 10]);
-const HIT_SECONDS = GEM.hit.flashMs / 1000; // a hit's flash and sparkles
+const HIT_SECONDS = GEM.hit.flashMs / 1000; // a hit's flash
 // The envelopes (docs/glass-spec.md 4), all from the audio clock: the next note's glow ramp, the ring's onset and
 // release, the settle, the hit's pop.
 const ONSET = GEM.motion.onsetMs / 1000;
@@ -38,7 +38,6 @@ export const dotRadius = (barH, level = 0) => quietRadius(barH) * (1 + 0.4 * cla
 const CAME_IN = 0.4; // seconds of silence before a voice counts as coming in
 const SMALL_BAR = 18; // px: under this the bars are a small lane's (the strip over the words)
 const glows = new Map(); // the glows drawn so far
-const DITHER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]; // an ordered dither, 4 by 4
 /** A drawing made once and kept, by its key: `size` square, drawn by `make(g)`. */
 function keptDrawing(key, size, make) {
     if (!glows.has(key)) {
@@ -59,16 +58,6 @@ const softGlow = (colour) => keptDrawing(colour, 128, (g) => {
     g.globalCompositeOperation = 'destination-in';
     g.fillStyle = soft;
     g.fillRect(0, 0, 128, 128);
-});
-/** Game mode's: pixels in `colour`, thinning out to `n` of them from the middle. A canvas pixel each. */
-const pixelGlow = (colour, n) => keptDrawing(`${colour}|${n}`, 2 * n + 1, (g) => {
-    g.fillStyle = colour;
-    for (let j = -n; j <= n; j++) {
-        for (let i = -n; i <= n; i++) {
-            const t = clamp01((Math.hypot(i, j) - 4) / (n - 4));
-            if (0.8 * (1 - t) ** 1.2 > (DITHER[j & 3][i & 3] + 0.5) / 16) g.fillRect(i + n, j + n, 1, 1);
-        }
-    }
 });
 // Sing's own lane is paper (Hillel's learning screens, 2026-12-24): a note held in tune turns gold, and your voice is one red
 // line that ends in a dot on the now line. The paper plane is the game's alone (Hillel, 2026-12-25).
@@ -128,7 +117,7 @@ export const LANE_DEFAULTS = {
     nowOnly: false, // only the note now in your colour, the others grey (the AI choir's take)
     nowLine: null, // the now line's colour, drawn at half strength, if not by `state`
     trailGlow: null, // the dot's glow, if not the trail's colour
-    ghost: [], // your best take's pitch line, faint, to race (game mode's ghost): [{ seconds, midi|null }]
+    ghost: [], // your best take's pitch line, faint, to race (the ghost): [{ seconds, midi|null }]
     // Hillel's Notes view (2026-11-23), Sing's lane only (the landing and song pages keep their look): a flat ground with the
     // black keys' rows banded and the note now's row tinted, a wider keyboard naming its white keys, bar lines numbered
     // (barLines: [{ beat, number }], theory.js's), the now line a plain 2 px line 200 px in on a wide lane with a fade behind it. The gems
@@ -182,7 +171,7 @@ export class LanePainter {
     set(props) {
         const notesChanged = ['notes', 'beatSeconds', 'transpose', 'words'].some((k) => k in props && props[k] !== this[k]);
         if ('lit' in props && props.lit !== this.lit) {
-            // A note just hit: its flash, pop and sparkles start here, on the audio clock.
+            // A note just hit: its flash and pop start here, on the audio clock.
             const at = props.position ?? this.position;
             for (const beat of props.lit) if (!this.lit?.has(beat)) this.hitAt.set(beat, at);
         }
@@ -217,7 +206,6 @@ export class LanePainter {
         this.record = token('record', '#f0654a');
         this.accent = token('accent', '#b3a5ff');
         this.light = (document.documentElement.dataset.theme ?? '').endsWith('-light');
-        this.arcYellow = getComputedStyle(document.documentElement).getPropertyValue('--arc-yellow').trim() || '#ffd84a';
     }
 
     /** The flat ground (Hillel's Notes view): the black keys' rows banded, the note now's row tinted, faint row lines, and
@@ -382,11 +370,10 @@ export class LanePainter {
         g.beginPath();
         g.rect(left, EDGE, width - left, inner);
         g.clip();
-        const game = document.documentElement.dataset.skin === 'game';
         const barH = this.barHeight(rowH);
         const head = this.headNow({ x, mid, nowX, barH, top: EDGE, bottom: height - EDGE, dt, still });
         if (head && this.flat) Object.assign(head, { x: nowX, r: 0.62 * head.r, y: between(EDGE + 0.62 * head.r + 4, head.y, height - EDGE - 0.62 * head.r - 4) }); // the line's end, on the now line itself; a voice out of view waits whole at the lanes' edge
-        // Game mode's ghost: under the gems, so it never covers a note to come.
+        // The ghost: under the gems, so it never covers a note to come.
         this.drawGhost(g, { x, mid, left, width });
         // The other parts: ghosts (a dashed outline) at their real pitches, 0.7 of a bar tall.
         for (const other of this.others) {
@@ -398,12 +385,12 @@ export class LanePainter {
             }
         }
         if (head && this.flat) this.drawTuned(g, head);
-        else if (head) this.drawGlow(g, head, { small: barH < SMALL_BAR, game, still });
+        else if (head) this.drawGlow(g, head, { small: barH < SMALL_BAR, still });
         // Your notes as glass gems (docs/glass-spec.md 1): upcoming the full recipe; the next one's glow comes up over its
         // last moment; the note now glows with the ring round it (the theme's text colour between two knockouts in the
-        // lane's ground; game mode's yellow, no soft glow); a hit pops and flashes and keeps its tick; a past note not
+        // lane's ground); a hit pops and flashes and keeps its tick; a past note not
         // hit settles to its colour at 40% (listening isn't failing). Every envelope from the audio position.
-        const ring = game ? this.arcYellow : this.cream;
+        const ring = this.cream;
         const ink = shades(this.color, { light: this.light }).ink;
         const next = this.notes.find((n) => seconds(n.beat) > this.position);
         const lead = Math.min(GEM.motion.nextS, this.beatSeconds);
@@ -440,7 +427,7 @@ export class LanePainter {
             const settle = lit || after < 0 ? 0 : still ? 1 : settleCurve(clamp01(after / SETTLE));
             const color = !this.nowOnly || isNow ? this.color : after < 0 ? this.faint : this.kept('past', () => mixColor(this.faint, this.ink, 0.4));
             drawn.push({ n, index, color, from, w, top, pitch, isNow, lit, settle, fresh, hitAge, ringT, sheen: !lit && after < 0,
-                options: { glow, pop, settle, ring: ringT > 0 ? { color: ring, surf: this.ink, t: ringT } : null, surf: this.ink, light: this.light, game } });
+                options: { glow, pop, settle, ring: ringT > 0 ? { color: ring, surf: this.ink, t: ringT } : null, surf: this.ink, light: this.light } });
         });
         // A ringed gem (the note now, or one letting go) on top of its neighbours.
         for (const d of [...drawn.filter((d) => !d.ringT), ...drawn.filter((d) => d.ringT)]) {
@@ -473,7 +460,6 @@ export class LanePainter {
         for (const d of drawn) {
             const { n, index, color, from, w, top, pitch, lit, settle, fresh, hitAge, ringT } = d;
             const ink = shades(color, { light: this.light }).ink;
-            if (fresh) sparkles(g, from + w / 2, mid(pitch), hitAge, color, { seed: index });
             const following = this.notes[index + 1];
             if (this.flat) {
                 this.paperWords(g, d, { barH, nowX, nextX: following ? x(seconds(following.beat)) : width, width });
@@ -574,7 +560,7 @@ export class LanePainter {
             }
             g.restore();
         }
-        // Something still moving (a hit's sparkles, the camera settling, the next note breathing) while paused: draw again.
+        // Something still moving (a hit's flash, the camera settling, the next note breathing) while paused: draw again.
         const moving = !still && Math.abs(this.cam.vc) + Math.abs(this.cam.vs) > 0.05;
         cancelAnimationFrame(this.again);
         if (moving) this.again = requestAnimationFrame(() => this.draw());
@@ -725,7 +711,7 @@ export class LanePainter {
         g.textBaseline = 'alphabetic';
     }
 
-    /** Your best take's line (game mode's ghost), faint and dashed, under the gems and your voice; a gap where it was silent. */
+    /** Your best take's line (the ghost), faint and dashed, under the gems and your voice; a gap where it was silent. */
     drawGhost(g, { x, mid, left, width }) {
         if (!this.ghost?.length) return;
         g.save();
@@ -812,30 +798,16 @@ export class LanePainter {
 
     /**
      * Your voice's glow, behind the notes so it never veils a word: wider the louder you sing, and swelling for a moment as
-     * your voice comes in. Game mode's is a spray of pixels.
+     * your voice comes in.
      */
-    drawGlow(g, { x, y, r, alpha, loud, since }, { small, game, still }) {
+    drawGlow(g, { x, y, r, alpha, loud, since }, { small, still }) {
         const bloom = still ? 1 : 1 + 0.35 * (1 - easeOut(clamp01(since / 0.5)));
         const own = canvasColor(this.trailGlow) ?? canvasColor(this.trail) ?? this.color;
         // Lit in the dark; in a light theme, dark enough to see.
         const colour = this.kept(`glow${own}`, () => (!this.light ? mixColor(own, '#ffffff', 0.3) : contrast(own, this.ink) >= 3 ? own : mixColor(own, '#000000', 0.45)));
-        if (game) {
-            const ratio = window.devicePixelRatio || 1;
-            const cell = Math.round((small ? 2 : 3) * ratio) / ratio;
-            const across = ((r + (small ? 12 + 6 * loud : 30 + 10 * loud)) * bloom) / cell;
-            if (!(Math.abs(across - this.glowCells) < 0.75)) this.glowCells = Math.round(across); // a steady size, so its pixels don't flicker
-            const n = this.glowCells;
-            // Its pixels belong to the dot, on whole screen pixels, so they never crawl as it moves.
-            const corner = (middle) => Math.round((middle - (n + 0.5) * cell) * ratio) / ratio;
-            g.globalAlpha = alpha * (this.light ? 0.6 : 0.8);
-            g.imageSmoothingEnabled = false;
-            g.drawImage(pixelGlow(colour, n), corner(x), corner(y), (2 * n + 1) * cell, (2 * n + 1) * cell);
-            g.imageSmoothingEnabled = true;
-        } else {
-            const size = (r + (small ? 14 + 8 * loud : 40 + 12 * loud)) * bloom;
-            g.globalAlpha = alpha * (this.light ? 0.4 : 0.85);
-            g.drawImage(softGlow(colour), x - size, y - size, 2 * size, 2 * size);
-        }
+        const size = (r + (small ? 14 + 8 * loud : 40 + 12 * loud)) * bloom;
+        g.globalAlpha = alpha * (this.light ? 0.4 : 0.85);
+        g.drawImage(softGlow(colour), x - size, y - size, 2 * size, 2 * size);
         g.globalAlpha = 1;
     }
 

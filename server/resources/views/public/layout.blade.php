@@ -41,12 +41,12 @@
          landing, the songs, the tools, the reference pages, the courses, the rest), in its own order, /site-css/<family>.css;
          the whole site.css when the page shows a class its family's manifest lacks (App\Support\Site\SiteCss). Read from what
          the page renders, as the course sheet is. --}}
-    @php($siteCss = \App\Support\Site\SiteCss::urls($web, '/'.ltrim(request()->path(), '/'), $__env->yieldContent('content').$__env->yieldContent('head')))
+    @php($siteCss = \App\Support\Site\SiteCss::url($web, '/'.ltrim(request()->path(), '/'), $__env->yieldContent('content').$__env->yieldContent('head')))
     <meta name="css-family" content="{{ \App\Support\Site\SiteCss::family('/'.ltrim(request()->path(), '/')) }}">
     {{-- What the first screen draws with starts downloading here (App\Support\Site\GamePreload; inline, allowed by its CSP hash). --}}
     {{ \App\Support\Site\GamePreload::tag() }}
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
-    <link rel="stylesheet" href="{{ $siteCss[0] }}">
+    <link rel="stylesheet" href="{{ $siteCss }}">
     {{-- The course pages' own rules (.cp-*), only where the page shows one (a course page, or a course demo on a "for",
          guide or feature page) and only the courses it shows: /course-css/<prefixes>.css, courses.css less the other
          courses' rules, in its order (App\Support\Site\CourseCss, docs/css-split-plan.md); the whole css/courses.css if

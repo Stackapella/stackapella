@@ -4,7 +4,7 @@ you sing it and a leap, and Hear yourself offers Hear it right and your answer o
 note. While the course is still "soon" in the catalogue (hidden even from staff), the flow opens it
 in memory as if it were live. Over loopback the mic hears only what plays, so the take sings your
 own note over a drone on it. With OUT=<dir> it shoots the course page, lesson 1, a listening round
-and the take's result in Warm light and Stage dark at both sizes:
+and the take's result in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/ear PORT=8431 tool/flows.sh course_ear
 """

@@ -207,8 +207,7 @@ final class NewCollectionsPageTest extends TestCase
     public function test_a_link_cards_motif_is_drawn_only_for_a_collection_that_has_one(): void
     {
         $this->assertSame('', (string) Motif::svg('hymns', 'x'));
-        $this->assertStringNotContainsString('s-obj-game', (string) Motif::svg('villancicos', 'mo', false));
-        $this->assertMatchesRegularExpression('#^<svg class="mo" viewBox="0 0 150 152" style="aspect-ratio: 150 / 152"#', (string) Motif::svg('villancicos', 'mo', false));
+        $this->assertMatchesRegularExpression('#^<svg class="mo" viewBox="0 0 150 152" style="aspect-ratio: 150 / 152"#', (string) Motif::svg('villancicos', 'mo'));
     }
 
     /** Takes a genre off every song, so a test counts only the songs it tags itself. */

@@ -29,7 +29,7 @@ export const ShareResult = {
     // note: lesson 1's note card instead of a take's ({ name: 'A3', line }), onboarding step 6.
     // daily: today's challenge taken ({ date, templateId, partKey, title, part }) in place of a lesson's entry and titles.
     // icon: the opener's ('share' on the lesson complete screen, as Hillel drew it).
-    props: { icon: { type: String, default: 'arrow' }, label: { type: String, default: null }, note: { type: Object, default: null }, result: { type: Object, default: null }, record: Boolean, entry: { type: Object, default: null }, lessonTitle: { type: String, default: '' }, unitTitle: { type: String, default: '' }, daily: { type: Object, default: null }, color: { type: String, required: true },
+    props: { icon: { type: String, default: 'arrow' }, label: { type: String, default: null }, note: { type: Object, default: null }, result: { type: Object, default: null }, entry: { type: Object, default: null }, lessonTitle: { type: String, default: '' }, unitTitle: { type: String, default: '' }, daily: { type: Object, default: null }, color: { type: String, required: true },
         // The course's public slug (catalogue `slug`; the free course's is 'harmony'): the card links to the lesson's public page.
         courseSlug: { type: String, default: null },
         // A lesson moment's card in place of a take's: { kind: 'unit' | 'course' | 'thenNow', title, headline, line, text, lessonId }.

@@ -4,10 +4,14 @@ element past the right edge (bands that scroll sideways on purpose aside).
 Its page header (components/page.js) never overlaps: the title, the back button and the page's action stay apart, and the
 title's words stay in its box ("Choir groups" ran into Start a group at 360 in game mode until the action dropped under it).
 Every screen's bar is on the site's grid (Hillel, 2026-11-10: "can we make the app and admin header and page width match the
-marketing site"; docs/design-rules.md, "One grid"): Back sits where the site's logo does, 16 px in (40 from 900 px) from
-the 1200 px row's edge, centred in the 60 px bar (80 from 900 px). Home's logo is logo_match's. The studio, Sing and a
+marketing site"; docs/design-rules.md, "One grid"): Back sits where the site's logo does, 16 px in on a phone; from 900 px
+its paper starts where the logo's does, 8 px outside the 1200 px row, centred in the 84 px bar (60 on a phone). Home's logo is logo_match's. The studio, Sing and a
 lesson have bars as wide as the window: their Back may sit further out, toward the window's edge, never further in than
 the site's logo (Hillel, 2026-11-10: "The logo can be further to the sides but shouldn't be further in").
+It opens 132 pages, and on a busy Mac Chrome now and then cancels a page's own requests to the app's worker, a dozen in
+the same millisecond with every file whole in its cache (1 load in 356, 2026-12-26): the app can't start and says
+"Stackapella couldn't load", with Reload (js/boot-watch.js). This presses it, as a person would, and says so; Reload not
+bringing the app, or more than OFTEN in a run, fails.
 """
 import json
 import sys
@@ -54,11 +58,12 @@ GRID = """((outward) => {
   const bar = document.querySelector('#app header');
   const first = bar && [...bar.querySelectorAll('a, button')].find((e) => e.getClientRects().length);
   if (!first) return 'no bar or no control in it';
-  const inset = Math.max(0, (vw - 1200) / 2) + (wide ? 40 : 16);
-  const height = wide ? 80 : 60;
+  const inset = Math.max(0, (vw - 1248) / 2) + (wide ? 24 - 8 : 16); // from 900 px Back's paper starts where the logo's does, 8 px outside the row
+  const height = wide ? 84 : 60;
   const b = first.getBoundingClientRect(), h = bar.getBoundingClientRect();
   const bad = [];
-  if (outward) return b.left > inset + 1 ? `its first control at ${Math.round(b.left)} px, further in than the site's logo at ${inset}` : '';
+  const mark = inset + (wide ? 8 : 0); // the logo's mark itself
+  if (outward) return b.left > mark + 1 ? `its first control at ${Math.round(b.left)} px, further in than the site's logo at ${mark}` : '';
   if (Math.abs(b.left - inset) > 1) bad.push(`its first control at ${Math.round(b.left)} px, the grid's ${inset}`);
   if (Math.round(h.height) <= height + 1 && Math.abs(b.top - h.top - (height - b.height) / 2) > 1) bad.push(`its first control ${Math.round(b.top - h.top)} px down a ${Math.round(h.height)} px bar`);
   return bad.join('; ');
@@ -68,18 +73,34 @@ GRID = """((outward) => {
 STUDIO_TITLE = """(() => { const input = document.querySelector('#song-name'); if (!input) return null;
     const w = (el) => Math.round(el.getBoundingClientRect().width); const info = input.nextElementSibling;
     return w(input) < 180 || w(info) < 180 ? `the title ${w(input)} px, its line ${w(info)} px` : null; })()"""
+BOOT_FAILED = "document.querySelector('[data-boot-failed]')"
+OFTEN = 3
 WORKSPACES = ("/p/", "/learn/")  # the studio, Sing and a lesson: their bars the window's width, Back never further in than the site's logo
+
+
+def open_page(f, path, reloaded):
+    """Opens `path`; the app's "couldn't load" screen has its Reload pressed, once, and the page is added to `reloaded`."""
+    bar = "document.querySelector('#app header, #app h1, #app main')"
+    f.go(path, f"{bar} || {BOOT_FAILED}")
+    if not f.js(f"!!{BOOT_FAILED}"):
+        return
+    reloaded.append(path)
+    print(f"     the app didn't start at {path}; its own Reload pressed ({len(reloaded)} this run)", flush=True)
+    assert len(reloaded) <= OFTEN, f"the app didn't start {len(reloaded)} times in a run: {reloaded}"
+    f.expected_errors.append("404 (Not Found) " + f.base + "/api/counts")  # boot-watch's count, which the mock has no answer for
+    f.run(f"{BOOT_FAILED}.querySelector('button').click()")
+    f.wait(f"window.stackapellaStarted && {bar}", timeout=30, what=f"the app after its Reload at {path}")
 
 
 def journey(f):
     f.go("/?api=mock&as=admin", "document.querySelector('#app header')")
     studio = f.js("(async () => { const { startFromTemplate } = await import('/js/stores/projects.js'); const { loadTemplate } = await import('/js/templates.js'); return (await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4 })).id; })()")
     screens = ["/", "/settings", "/learn", "/learn/1-match", "/plus", "/groups", "/voice", "/storage", "/create", f"/p/{studio}", f"/p/{studio}/sing"]
-    problems = []
+    problems, reloaded = [], []
     for path in screens:
         for width in WIDTHS:
             f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": 900, "deviceScaleFactor": 1, "mobile": width < 768})
-            f.go(path, "document.querySelector('#app header, #app h1, #app main')")
+            open_page(f, path, reloaded)
             f.run(LONG)
             time.sleep(0.6)
             found = json.loads(f.js(OVER))

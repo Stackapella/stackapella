@@ -59,7 +59,7 @@ test('fonts: every face is served from our own address, and every file is there'
     const css = await (await fetch('/css/app.css', { cache: 'no-store' })).text();
     assert(!/googleapis|gstatic/.test(css), 'no third-party font host');
     const files = [...new Set([...css.matchAll(/url\((['"]?)(\/fonts\/[^'")]+)\1\)/g)].map((m) => m[2]))];
-    for (const family of ['Figtree', 'Noto Music', 'Bungee', 'Stackapella Pixel', 'VT323']) assert(css.includes(`font-family:${family}`) || css.includes(`font-family:"${family}"`) || css.includes(`font-family: '${family}'`), `${family} has a face`);
+    for (const family of ['Figtree', 'Noto Music']) assert(css.includes(`font-family:${family}`) || css.includes(`font-family:"${family}"`) || css.includes(`font-family: '${family}'`), `${family} has a face`);
     assert(files.length >= 10, `the faces' files: ${files.length}`);
     for (const file of files) assert((await fetch(file, { method: 'HEAD' })).ok, `${file} is served`);
 });

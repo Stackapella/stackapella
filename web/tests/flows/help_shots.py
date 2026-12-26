@@ -1,5 +1,5 @@
 """The user guide's screenshots (docs/user-guide-shots.md): 22 screens of the real app on the mock
-API, each in Warm light and Stage dark, written to icons/help/ as <id>.png, <id>-dark.png and the
+API, each in Warm light and Graphite dark, written to icons/help/ as <id>.png, <id>-dark.png and the
 same in webp (the guide shows a shot once all four are there). Phone shots are 390 x 844 at 2x,
 desktop ones 1440 x 900 at 1x. Singing is a synthesized voice played into the mic (loopback).
 
@@ -8,7 +8,7 @@ desktop ones 1440 x 900 at 1x. Singing is a synthesized voice played into the mi
     SHOTS_LANG=es PORT=8410 tool/flows.sh help_shots   # the Spanish screens, in icons/help/es/
 
 Each screen is shot in Warm light, then the theme changes in place (the app redraws its canvases
-on a change) and it's shot in Stage dark, so a moment that can't be had twice (a held note, a take
+on a change) and it's shot in Graphite dark, so a moment that can't be had twice (a held note, a take
 recording) is the same in both. Such a moment is held still by holding back the page's animation
 frames.  Pillow compresses the shots at the end, through a plain python3 (this script runs isolated).
 """
@@ -37,9 +37,9 @@ SESSION = "(await import('/js/stores/session.js'))"
 ONLY = [s for s in os.environ.get("ONLY", "").split(",") if s]
 # Shots that wait for the app.
 SKIPPED = {}
-# Warm light, then Stage dark: (mode, colour, file suffix, data-theme).
-THEMES = (("light", "warm", "", "warm-light"), ("dark", "stage", "-dark", "stage-dark"))
-# An atlas for review (OUT=<dir>): Warm light only (and Stage dark too with OUT_DARK=1), every
+# Warm light, then Graphite dark, the painted night a dark device opens on: (mode, colour, file suffix, data-theme).
+THEMES = (("light", "warm", "", "warm-light"), ("dark", "graphite", "-dark", "graphite-dark"))
+# An atlas for review (OUT=<dir>): Warm light only (and Graphite dark too with OUT_DARK=1), every
 # screen at both sizes, as <id>-<size>.png there; the guide's own files (icons/help) are left alone.
 OUT = Path(os.environ["OUT"]).expanduser() if os.environ.get("OUT") else None
 if OUT and not os.environ.get("OUT_DARK"):
@@ -48,18 +48,7 @@ VIEWPORT = {"phone": (390, 844), "desktop": (1440, 900)}
 PIXELS = {"phone": (780, 1688), "desktop": (1440, 900)}
 RAW = []  # (raw png, output base, width, height), compressed at the end
 
-COMPRESS = r"""
-import json, os, sys
-from PIL import Image
-for raw, base, width, height in json.load(sys.stdin):
-    image = Image.open(raw).convert("RGB")
-    if image.size != (width, height):
-        sys.exit(f"{base}: {image.size}, not {width} x {height}")
-    # The png is the fallback and the full-size link: a 256-colour palette keeps it a third the size.
-    image.convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(base + ".png", optimize=True)
-    image.save(base + ".webp", quality=82, method=6)
-    os.unlink(raw)
-"""
+FIT = Path(__file__).resolve().parents[2] / "tool" / "shot_fit.py"  # writes the webp and the png, no bigger than the ones they replace
 
 # Holding the page still: animation frames asked for once `window.__freezeWhen()` is true are kept
 # back (the audio goes on) until thaw() hands them back.
@@ -109,15 +98,17 @@ def theme(f, mode, colour):
 
 def capture(f, shot_id, suffix, scroll=None, wait=0.6):
     """Fonts in, no caret, no toasts, animations done, scrolled where the list says; then the
-    viewport at its exact pixel size."""
+    viewport at its exact pixel size. The logo without its Christmas hat (public/season.js): these pictures stay up all year."""
     f.js("document.fonts.ready.then(() => true)")
     f.run("""if (!document.querySelector('#help-shot-style')) { const s = document.createElement('style'); s.id = 'help-shot-style';
-        s.textContent = '*, *::before, *::after { caret-color: transparent !important; scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; }'; document.head.append(s); }
+        s.textContent = '*, *::before, *::after { caret-color: transparent !important; scrollbar-width: none !important; } ::-webkit-scrollbar, [data-hat-christmas] { display: none !important; }'; document.head.append(s); }
         if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur?.();
         (await import('/js/components/ui.js')).toasts.list.splice(0);""")
     if scroll:
         f.run(scroll)
     time.sleep(wait)
+    if f.js("(await import('/js/components/ui.js')).toasts.list.splice(0).length"):  # a notice that came meanwhile
+        time.sleep(0.6)
     width, height = VIEWPORT[f.size]
     view = f.chrome.send("Page.getLayoutMetrics")["cssVisualViewport"]
     data = f.chrome.send("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": False,
@@ -129,7 +120,7 @@ def capture(f, shot_id, suffix, scroll=None, wait=0.6):
 
 
 def shoot(f, shot_id, scroll=None, wait=0.6):
-    """The screen as it is, in Warm light and then Stage dark."""
+    """The screen as it is, in Warm light and then Graphite dark."""
     for mode, colour, suffix, look in THEMES:
         theme(f, mode, colour)
         f.wait(f"document.documentElement.dataset.theme === {json.dumps(look)}", what=f"{look} for {shot_id}")
@@ -141,7 +132,7 @@ def compress():
     if not RAW:
         return
     (OUT or HELP).mkdir(parents=True, exist_ok=True)
-    done = subprocess.run(["python3", "-c", COMPRESS], input=json.dumps(RAW), capture_output=True, text=True,
+    done = subprocess.run(["python3", str(FIT)], input=json.dumps(RAW), capture_output=True, text=True,
                           env={k: v for k, v in os.environ.items() if not k.startswith("PYTHON")})
     if done.returncode:
         raise AssertionError(f"compressing: {done.stderr.strip()[-400:]}")
@@ -234,10 +225,12 @@ def getting_started(f):
     home_page(f, "signedOut")
     f.run("localStorage.setItem('stackapella.asks', JSON.stringify({ stopped: ['install'] }));")
     if wanted("getting-started--home"):
+        f.run("sessionStorage.setItem('stackapella.mockFeedback2', '1')")  # on in production: Settings in a guest's bar
         light_first(f)
         home_page(f, "signedOut")
         f.wait("document.querySelector('#home-songs > li')", what="the songs")
         shoot(f, "getting-started--home")
+        f.run("sessionStorage.removeItem('stackapella.mockFeedback2')")
 
     if wanted("getting-started--song"):
         # The sheet as the article tells it: a signed-in singer with a lesson sung, so How many singers? and Edit show
@@ -332,6 +325,34 @@ def their_turn(f):
     return False
 
 
+def on_to(f, notes):
+    """On to the step whose lane has `notes` notes: a lesson may open by singing something else first (units 1 and 2, since the launch), which is skipped."""
+    for _ in range(5):
+        f.wait("document.querySelector('main h1')", what="a step")
+        if f.js("document.querySelectorAll('.lane-stage [data-lane-note]').length") == notes:
+            return
+        before = f.js("document.querySelector('main h1').textContent")
+        if f.js("!!document.querySelector('[data-go-on]:not(:disabled)')"):
+            f.go_on()
+        else:
+            f.click_t("course.skip")
+        f.wait(f"document.querySelector('main h1')?.textContent !== {json.dumps(before)}", what=f"the step after {before!r}")
+    raise AssertionError(f"no step with {notes} notes")
+
+
+def to_the_end(f):
+    """The take scored, then on to the lesson's end, past any step after it (a real song's piece)."""
+    f.wait("document.querySelector('[data-go-on]:not(:disabled)')", timeout=40, what="the take scored")
+    f.js(f"{AUDIO}.engine.setLoopback(false)")
+    f.go_on()
+    for _ in range(3):
+        f.wait("document.querySelector('[data-lesson-end]') || document.querySelector('[data-go-on]:disabled')", what="the end screen, or another step")
+        if f.js("!!document.querySelector('[data-lesson-end]')"):
+            return
+        f.click_t("course.skip")
+        time.sleep(0.5)
+
+
 def lesson_end(f):
     """A unit 2 lesson just finished with 2 stars. Hold a note scores its one note as all or half
     (100% or 50%), so 2 stars can't be sung there: Vowels' three notes can, two on the note and the
@@ -347,7 +368,7 @@ def lesson_end(f):
     f.go("/learn/2-vowels?api=mock&as=member", "document.querySelector('main h1')")
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
-    f.click_t("course.continue")
+    on_to(f, 3)
     beats = 0 if their_turn(f) else None
     f.wait(f"{AUDIO}.engine.playing?.recording", timeout=20, what="the take")
     # The voice comes in on the turn: after the three notes and a beat's gap (7 beats at 72 BPM).
@@ -356,10 +377,7 @@ def lesson_end(f):
         const sung = sing(sr, {{ notes, bpm: 72, vibrato: {{ hz: 5.5, cents: 10 }}, cents: (n) => (n.beat === 4 ? 95 : 4) }});
         const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime) + {7 if beats is None else beats} * beat;
         const voice = new Float32Array(Math.round(lead * sr) + sung.length); voice.set(sung, Math.round(lead * sr)); engine.preview(voice, sr);""")
-    finish = t(f, "course.finish")
-    f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === {finish!r} && !b.disabled)", timeout=40, what="the take scored")
-    f.js(f"{AUDIO}.engine.setLoopback(false)")
-    f.click_t("course.finish")
+    to_the_end(f)
     f.wait("document.querySelector('[data-lesson-end]')", what="the end screen")
     print(f"     Vowels: {f.js('document.querySelector(\'[data-lesson-end] h1\').textContent')}, {f.js('(await import(\'/js/stores/learning.js\')).learning.progress.lessons[\'2-vowels\'].stars')} stars, {f.js('(await import(\'/js/stores/learning.js\')).learning.progress.lessons[\'2-vowels\'].bestPercent')}%")
     celebration_over(f)
@@ -384,7 +402,7 @@ def fact_card(f):
     f.go("/learn/3-steps-up?api=mock&as=member", "document.querySelector('main h1')")
     f.js(f"{AUDIO}.unlock()")
     f.js(f"{AUDIO}.engine.setLoopback(true)")
-    f.click_t("course.continue")
+    on_to(f, 3)
     beats = 0 if their_turn(f) else None
     f.wait(f"{AUDIO}.engine.playing?.recording", timeout=20, what="the take")
     f.run(f"""const {{ engine }} = {AUDIO}; const {{ sing }} = await import('/tests/fixtures.js'); const sr = engine.sampleRate; const beat = 60 / 72;
@@ -392,18 +410,12 @@ def fact_card(f):
         const sung = sing(sr, {{ notes, bpm: 72, vibrato: {{ hz: 5.5, cents: 10 }}, cents: 4 }});
         const lead = Math.max(0, engine.playing.startTime - engine.ctx.currentTime) + {5 if beats is None else beats} * beat;
         const voice = new Float32Array(Math.round(lead * sr) + sung.length); voice.set(sung, Math.round(lead * sr)); engine.preview(voice, sr);""")
-    finish = t(f, "course.finish")
-    f.wait(f"[...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === {finish!r} && !b.disabled)", timeout=40, what="the take scored")
-    f.js(f"{AUDIO}.engine.setLoopback(false)")
-    f.click_t("course.finish")
+    to_the_end(f)
     f.wait("document.querySelector('[data-lesson-end] [data-fact]') || document.querySelector('[data-fact]')", what="the fact card")
     celebration_over(f)
     time.sleep(1.5)
-    # Down to the fact card, but never past the stars: every gem stays whole, with room above it.
-    shoot(f, "your-voice--fact", scroll="""window.scrollTo(0, 0); const card = document.querySelector('[data-fact]').getBoundingClientRect();
-        // The card (its lesson dots since the 2026-11-23 language): its top stays in view.
-        const gems = (document.querySelector('[data-lesson-end] .gem')?.parentElement ?? document.querySelector('[data-lesson-end]')).getBoundingClientRect();
-        window.scrollBy(0, Math.max(0, Math.min(card.bottom - innerHeight + 24, gems.top - 24)));""")
+    # Down to the whole fact card, under the end's own sheets.
+    shoot(f, "your-voice--fact", scroll="window.scrollTo(0, 0); window.scrollBy(0, Math.max(0, document.querySelector('[data-fact]').getBoundingClientRect().bottom - innerHeight + 24));")
     f.run("const k = JSON.parse(localStorage.getItem('stackapella.funnel') || '{}'); delete k.arrived; localStorage.setItem('stackapella.funnel', JSON.stringify(k));")
 
 
@@ -573,6 +585,7 @@ def settings(f):
         # Match my device, with the theme's own accent: Warm on a light device, Stage on a dark one.
         for index, (mode, colour, suffix, look) in enumerate(THEMES):
             f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": mode}]})
+            theme(f, "system", colour)  # the mock account's choice too, else the last look shot comes back with it
             f.run(f"window.stackapellaTheme.choose({{ mode: 'system', colour: {json.dumps(colour)}, accent: null, customAccent: null }});")
             f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('main, #app h1')")
             f.wait_text(t(f, "settings.nav.account"))

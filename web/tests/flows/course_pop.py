@@ -1,7 +1,7 @@
 """The Pop and country styling course (docs/courses/pop-country.md), as staff: the course page,
 every lesson opening on its Why, the scoop lesson's listening round, and a tone colour's
 self-check. With OUT=<dir>,
-shots in Warm light and Stage dark at both sizes:
+shots in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/pop PORT=8300 tool/flows.sh course_pop
 """

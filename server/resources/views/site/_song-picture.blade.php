@@ -17,11 +17,6 @@
         @else
         <img src="{{ $picture['src'] }}" @if ($picture['srcset'] !== '') srcset="{{ $picture['srcset'] }}" sizes="{{ $sizes }}" @endif width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="{{ $picture['alt'] }}" loading="lazy" decoding="async">
         @endif
-        {{-- Game mode's pixel art of it, in its place (Hillel, 2026-11-18: "for game mode can we apply a pixel art effect"): a
-             few KB, drawn large in crisp blocks; never fetched in calm, where it isn't shown. --}}
-        @if (($background ?? false) && ($picture['pixel'] ?? null) !== null)
-            <img class="s-fpic-px" src="{{ $picture['pixel'] }}" width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="" loading="lazy" decoding="async">
-        @endif
         @if ($picture['credit'] !== null && ($credited ?? true))
             {{-- The credit as its licence asks, the licence's name linked once (SongPictures: creditBefore). --}}
             <figcaption class="s-fpic-credit">{{ $picture['creditBefore'] }}@if ($picture['licenceUrl'] !== null)

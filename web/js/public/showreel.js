@@ -1,11 +1,10 @@
 // The landing's film (pages/landing/_showreel-film.blade.php, also on /how-it-works; server/resources/promo/showreel/README.md).
 // Nothing loads until the frame is in view and the page has been scrolled; then the cut matching the
-// look and the theme plays muted (game's cuts under data-skin="game", calm's amber ones otherwise: Hillel,
-// 2026-11-17, calm mode has no pink) and loops, and pauses when it leaves the screen or the tab hides. Pause, captions
+// theme plays muted (amber, never pink: Hillel, 2026-11-17) and loops, and pauses when it leaves the screen or the tab hides. Pause, captions
 // and sound are buttons on the picture. The captions show only when asked for, sound or not, remembered
 // on this device, and never on the picture: the track stays hidden and its cue is written in a line under
 // the film (Hillel, 2026-11-08: they covered the film's own words), the end card's credit left to the
-// card. The .vtt itself never changes (a new one would be a new film version on the CDN). A theme or skin switch mid-play
+// card. The .vtt itself never changes (a new one would be a new film version on the CDN). A theme switch mid-play
 // seeks the other cut to the same moment and crossfades once it's ready (the CSS shows the cut named on
 // the frame; before the script runs, the theme's). Reduced motion or
 // Save-Data, or a frame marked data-reel-press (on a page's first screen: /how-it-works): the poster with a play

@@ -8,5 +8,3 @@
     .fp-card img { width: 46%; height: auto; object-fit: cover; }
     .fp-card-words { padding: 20px 24px; }
 }
-/* Game mode squares the site's pictures, so what holds one is square there too. */
-[data-skin='game'] .fp-card .s-th-card { border-radius: 0; }

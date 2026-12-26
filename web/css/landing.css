@@ -3,9 +3,8 @@
    written by hand (no Tailwind, nothing from site.css), every class .lnf-*: a page that scrolls like a page (Hillel,
    2026-11-23), the headline and the ways in, the showreel's four lanes once, the story's four steps each with its
    picture, then free, the plans, the finale; a slim see-through top line, and a small player (play, the time, the sung
-   line, Start singing) that rises from the foot only while the song plays and the lanes have gone by. Calm only, light and dark; game
-   mode's dress is a sheet of its own (css/landing-game.css, the game agent's, under [data-skin=game]; the top line's
-   Game mode switch and Language and appearance are the site's own, css/game-toggle.css). The foot is the site's footer component, dressed here.
+   line, Start singing) that rises from the foot only while the song plays and the lanes have gone by. Light and dark; the
+   top line's Language and appearance is the site's own (css/look-menu.css). The foot is the site's footer component, dressed here.
    js/public/landing.js sets data-away, data-reveal, data-alone, data-top, data-tail on .lnf (data-in on a section), --lnf-t (the song's place, in
    beats) on the lanes' tracks, the trace and the strips' bands, and --lnf-run (how far through the play, 0 to 1) on the rail, data-wait and data-in on a lane as the voices join
    one by one, and data-live on a strip of lanes down the page while it shows the song; the player (mixer.js) sets
@@ -304,7 +303,6 @@
         0 0 0 calc((var(--gem-ring-knockout) + var(--gem-ring-width)) * 1px) var(--gem-ring),
         0 0 0 calc((var(--gem-ring-knockout) + var(--gem-ring-width) + var(--gem-ring-keyline)) * 1px) var(--gem-surf);
 }
-:root[data-skin="game"] .gem-note { --gem-ring: var(--arc-yellow, #ffd84a); --gem-glow: 0 0 0 0 transparent; }
 /* Motion (docs/glass-spec.md 4): a note settles over the settle time, its colour easing to the settled shade; the ring
    comes in over the onset time and goes over the release time (a transition takes the time of the state it goes to).
    A page that moves --gem-g itself (the next note's ramp) does so a frame at a time. */
@@ -397,7 +395,7 @@ body { margin: 0; background: var(--ground); }
 .lnf-nav { display: flex; gap: 4px; }
 .lnf-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 99px; color: color-mix(in srgb, var(--ink) 78%, transparent); }
 .lnf-nav a:hover { color: var(--ink); background: var(--panel); }
-/* Language and appearance: the site header's own pill and menu (css/game-toggle.css carries its rules), in this page's
+/* Language and appearance: the site header's own pill and menu (css/look-menu.css carries its rules), in this page's
    colours. */
 .lnf .lnf-look { --lk-ink: var(--ink); --lk-mute: var(--mute); --lk-btn: var(--panel); --lk-btn-line: var(--edge); --lk-panel: color-mix(in srgb, var(--ground) 92%, var(--ink)); --lk-raised: var(--panel); --lk-line: var(--edge); --lk-em: var(--em); --lk-gutter: var(--pad); }
 .lnf-look .s-look-panel { box-shadow: 0 20px 50px -20px rgb(0 0 0 / .6); }
@@ -414,10 +412,6 @@ body { margin: 0; background: var(--ground); }
 /* A line above the page for someone who came a particular way (an outreach partner's link, the mudeo email's). */
 .lnf-notes { position: relative; z-index: 41; background: color-mix(in srgb, var(--em) 24%, var(--ground)); color: var(--ink); font: 600 14.5px/1.4 Figtree, system-ui, sans-serif; text-align: center; }
 .lnf-note-bar { margin: 0; padding: 10px 20px; } .lnf-note-bar p { margin: 0; } .lnf-notes a { color: inherit; }
-/* Words that differ by skin (x-site.skin): game mode's are hidden everywhere else. */
-:root:not([data-skin="game"]) .s-skin-g { display: none !important; }
-/* A pair inside the kicker's row stays part of its one run of words (no gap opens after it). */
-.lnf-kick .s-skin-s { display: contents; }
 
 /* The ground: light in the four voices' colours (plain gradients, never a blurred layer), and a vignette. */
 .lnf-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
@@ -713,7 +707,6 @@ body { margin: 0; background: var(--ground); }
    page's line, Start singing, then "Explore Stackapella", the other four pages, each a glass tile lit in a voice's colour. */
 .lnf-close.s-ink.s-close { text-align: center; }
 /* A heading's words by skin (x-site.skin): the calm ones are its text here. */
-.lnf .s-skin-s.s-skin-sr { display: inline; }
 .lnf-close .s-close-in { display: grid; justify-items: center; gap: 22px; }
 .lnf-close h2 { margin: 0; font-size: clamp(50px, 7.7vw, 112px); font-weight: 800; letter-spacing: -.045em; line-height: .93; text-wrap: balance; } .lnf-close h2 span, .lnf-close h2 em { display: block; } .lnf-close .s-hl-em { font-style: normal; color: var(--em); }
 .lnf-close .s-close-act { display: grid; justify-items: center; gap: 14px; } .lnf-close .s-close-act p { margin: 0; max-width: 30em; font-size: clamp(16.5px, 1.4vw, 20px); line-height: 1.45; color: color-mix(in srgb, var(--ink) 86%, transparent); }
@@ -727,7 +720,7 @@ body { margin: 0; background: var(--ground); }
 .lnf-close .s-explore-ic.bubble { grid-area: ic; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; --bubble: var(--c); --bubble-ink: var(--gi); }
 .lnf-close .s-explore-name { grid-area: name; font-size: 18px; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; } .lnf-close .s-explore-go { grid-area: go; display: grid; color: var(--mute); } .lnf-close .s-explore-hud { display: none; }
 .lnf-close .s-explore-fact { grid-area: fact; font-size: 14.5px; line-height: 1.45; color: var(--mute); } .lnf-close .s-n { color: var(--ink); font-weight: 800; }
-.lnf-close .s-kick, .lnf-close .s-player { margin: 0; }
+.lnf-close .s-kick { margin: 0; }
 /* A mudeo arrival's letter. */
 .lnf-letter { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 20px 72px; align-items: start; } .lnf-letter .lnf-say { max-width: 36em; } .lnf-letter .lnf-kick svg { border-radius: 6px; }
 /* The site's own foot (components/site/footer.blade.php), in this page's dress: the mark and its line, the site's
@@ -757,10 +750,6 @@ body { margin: 0; background: var(--ground); }
     .lnf-after { display: flex; justify-content: center; margin-top: 8px; } .lnf-carols { flex-basis: 100%; justify-content: center; text-align: center; }
 }
 @media (max-width: 1180px) and (min-width: 900px) {
-    /* A narrow desktop, as the site header: Game mode shows its switch alone (its name stays for a screen reader), so the
-       top line fits in Spanish too. */
-    .lnf-game .gt-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .lnf .lnf-game.gt--pill { padding-inline: 8px; }
     .lnf-money { grid-template-columns: 1fr; }
     .lnf-next { display: none; } .lnf-dock { gap: 12px; } .lnf-tp { gap: 8px; }
 }
@@ -858,22 +847,18 @@ body { margin: 0; background: var(--ground); }
     .lnf-tp, .lnf-start { grid-area: auto; }
     .lnf-foot-wrap { padding-bottom: calc(64px + env(safe-area-inset-bottom) + 24px); }
 }
-}
 /* The site's phase of the 2026-11-23 language, on the home's own pieces (Hillel said yes, 2026-11-23; input.css has the
-   site kit's half): in the calm look, the stage's Play is an outline, the secondary beside Try the first lesson, and
-   the home's cards and panels share the 22 px corner. The home's labels are already its quiet grey; the arcade keeps
-   its own pieces (landing-game.css). */
-:root:not([data-skin='game']) .lnf-stage .lnf-play { background: transparent; }
-:root:not([data-skin='game']) :is(.lnf-glass, .lnf-lesson) { border-radius: 22px; }
-@media (min-width: 900px) { :root:not([data-skin='game']) .lnf-path a { border-radius: 22px; } }
+   site kit's half): in the calm look, the home's cards and panels share the 22 px corner. The home's labels are already its quiet grey. */
+:root:root :is(.lnf-glass, .lnf-lesson) { border-radius: 22px; }
+@media (min-width: 900px) { :root:root .lnf-path a { border-radius: 22px; } }
 
 /* ---------- Hillel's 2026-11-24 home design ----------
    The first screen in two columns (the promise and its two ways in, the three paths stacked beside it, each path's
    colour on its eyebrow and dot, never a stripe); the four steps as cards, each its picture over its words; free to
    learn beside lesson 1; choir directors as a band with the director's view; then the plans and the close. */
 .lnf-path .lnf-who::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-:root:not([data-skin='game']) .lnf-path .lnf-who { color: var(--c); }
-:root:not([data-skin='game']) .lnf-path b { color: var(--ink); }
+:root:root .lnf-path .lnf-who { color: var(--c); }
+:root:root .lnf-path b { color: var(--ink); }
 /* How harmony clicks (Hillel, 2026-12-01: "B: one moment, then a rail"): lesson 1's moment, its heading beside a card of
    the chord with you inside it (three rows of glass, the middle one yours, ringed) and the button that sings one chord
    of the song; then the three steps after it as a rail, side by side on a wide screen, one under the other on a phone. */

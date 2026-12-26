@@ -215,7 +215,7 @@ function setUp() {
     });
 
     // The player says when it starts and stops (its attribute): the lanes follow its next frame.
-    new MutationObserver(() => {
+    const told = () => {
         liven();
         for (const button of songButtons) button.setAttribute('aria-label', playing() ? button.dataset.labelStop : button.dataset.labelPlay);
         if (playing()) {
@@ -224,7 +224,8 @@ function setUp() {
             rest();
             if (root.hasAttribute('data-played')) say(live?.dataset.stopped);
         }
-    }).observe(root, { attributes: true, attributeFilter: ['data-playing'] });
+    };
+    new MutationObserver(told).observe(root, { attributes: true, attributeFilter: ['data-playing'] });
 
     function say(text) {
         if (!live || !text) return;
@@ -499,8 +500,11 @@ function setUp() {
     }
 
     onScroll();
+    // A press from before this ran may be loading, or playing already (js/public/early-press.js).
     rest();
-    root.dataset.ready = '';
+    if (playing()) told();
+    loadWords();
+    root.dataset.lnfReady = '';
     fitWords();
 
     // ---- the gems' words: the app's fit ladder (docs/glass-spec.md 2) ---------------------------------------------

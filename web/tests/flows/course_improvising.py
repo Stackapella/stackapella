@@ -2,7 +2,7 @@
 its map, every lesson on its Why, and lesson 1's part above: the guide sings Michael, Row the Boat
 Ashore while you sing the part above it, every note lit, then Hear it together. While the course is
 still "soon" in the catalogue, the flow opens it in memory as if it were live. With OUT=<dir> it
-shoots the course page, lesson 1, the lane and the result in Warm light and Stage dark:
+shoots the course page, lesson 1, the lane and the result in Warm light and Graphite dark:
 
     OUT=~/Code/shots-review/improvising PORT=8432 tool/flows.sh course_improvising
 """

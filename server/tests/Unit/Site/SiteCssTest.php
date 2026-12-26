@@ -20,7 +20,7 @@ final class SiteCssTest extends TestCase
         $this->assertSame(['s-a'], SiteCss::required('.s-a:not(.s-calm) :is(.s-x,.s-y) :where(.s-z)'));
         $this->assertSame(['s-a'], SiteCss::required('.s-a[href$=".pdf"]'));
         $this->assertSame(['s-a', 's-b'], SiteCss::required('.s-a:has(.s-b)'));
-        $this->assertSame([], SiteCss::required(':root[data-skin=\'game\'] body'));
+        $this->assertSame([], SiteCss::required(':root[data-theme=\'warm-dark\'] body'));
         // Tailwind's escapes: a variant's colon, a fraction, an arbitrary value, a leading digit.
         $this->assertSame(['md:flex'], SiteCss::required('.md\\:flex'));
         $this->assertSame(['w-1/2'], SiteCss::required('.w-1\\/2'));

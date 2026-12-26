@@ -1,5 +1,5 @@
 // The combo's rules and the pop-ups' queue (docs/game-feel-plan.md, slice 1), pure, so the app's views count the
-// same way (through game/popups.js).
+// same way.
 
 export const POPUP_SECONDS = 1.2;
 export const QUIET_START = 2; // seconds into a take before the first

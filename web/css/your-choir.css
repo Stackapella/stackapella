@@ -2,8 +2,7 @@
    impressive, as immersive as our home page: something immersive to experience one real voice becoming 2 fake ones".
    The page's own sheet, written by hand (no Tailwind, nothing from site.css), every class .yc-*, in the home page's
    dress (css/landing.css: its tokens, its top line, its lanes and gems, its dock, its footer) so the two read as one
-   site. Calm only, light and dark; a game-mode visitor sees this calm page. The top line's Game mode switch and
-   Language and appearance are the site's own (css/game-toggle.css).
+   site. Light and dark. The top line's Language and appearance are the site's own (css/look-menu.css).
    js/public/your-choir.js sets on .yc: data-reveal (motion allowed: sections rise as they come into view, data-shown), data-away (the lanes scrolled out of view),
    data-tail (past the stage), data-top ("small" on the way down), data-playing, data-loading, data-failed, data-played
    and data-load (the percent) with --yc-load (0 to 1) while the voices come; on each lane's track and each floor's
@@ -305,7 +304,6 @@
         0 0 0 calc((var(--gem-ring-knockout) + var(--gem-ring-width)) * 1px) var(--gem-ring),
         0 0 0 calc((var(--gem-ring-knockout) + var(--gem-ring-width) + var(--gem-ring-keyline)) * 1px) var(--gem-surf);
 }
-:root[data-skin="game"] .gem-note { --gem-ring: var(--arc-yellow, #ffd84a); --gem-glow: 0 0 0 0 transparent; }
 /* Motion (docs/glass-spec.md 4): a note settles over the settle time, its colour easing to the settled shade; the ring
    comes in over the onset time and goes over the release time (a transition takes the time of the state it goes to).
    A page that moves --gem-g itself (the next note's ramp) does so a frame at a time. */
@@ -409,7 +407,6 @@ body { margin: 0; background: var(--ground); }
 .yc[data-tail] .yc-top { background: color-mix(in srgb, var(--ground) 86%, transparent); }
 .yc-notes { position: relative; z-index: 41; background: color-mix(in srgb, var(--em) 24%, var(--ground)); color: var(--ink); font: 600 14.5px/1.4 Figtree, system-ui, sans-serif; text-align: center; }
 .yc-note-bar { margin: 0; padding: 10px 20px; } .yc-notes a { color: inherit; }
-:root:not([data-skin="game"]) .s-skin-g { display: none !important; }
 
 /* The ground: light in the four voices' colours (plain gradients, never a blurred layer), and a vignette. Each view
    moves it a little, as the home page's scenes do. */
@@ -706,8 +703,6 @@ body { margin: 0; background: var(--ground); }
 
 /* ---------- wide ---------- */
 @media (max-width: 1180px) and (min-width: 900px) {
-    .yc-game .gt-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .yc .yc-game.gt--pill { padding-inline: 8px; }
     .yc-dock { gap: 12px; } .yc-tp { gap: 8px; }
 }
 

@@ -19,7 +19,7 @@ from eight_themes import THEMES  # noqa: E402
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8412"
 SERVER = Path(__file__).resolve().parents[3] / "server"
-PAGE = "/courses/perfect-your-pitch/scoop-or-clean"
+PAGE = "/courses/vibrato/hear-the-difference"  # its first lesson has a round made of notes, the first choice right
 CARD = "document.querySelector('[data-lesson-try]')"
 
 
@@ -50,6 +50,7 @@ def dark(f):
 def lit(f):
     f.go(PAGE, "document.querySelector('[data-lesson-try-start]')")
     assert f.js("!document.querySelector('[data-lesson-try-play]')"), "the round loads before a tap"
+    f.wait("document.readyState === 'complete'", what="the page's script")  # the button is in the page before its script
     f.run("document.querySelector('[data-lesson-try-start]').click()")
     f.wait("document.querySelector('[data-lesson-try-play]')", what="the round")
     # Drawn at once with its buttons waiting (no layout shift when the voice arrives), then ready.
@@ -78,11 +79,11 @@ def lit(f):
     assert f.js(f"!{CARD}.dataset.answered && !document.querySelector('[data-lesson-try-choice]').disabled && !document.querySelector('[data-lesson-try-mark]')"), "Try again clears the answer and its marks"
     f.run("document.querySelector('[data-lesson-try-choice=\"0\"]').click()")
     said = f.js(f"{CARD}.querySelector('[role=status]').textContent")
-    assert f.js(f"{CARD}.dataset.answered") == "right" and said.startswith("Right.") and "scoop" in said, said
+    assert f.js(f"{CARD}.dataset.answered") == "right" and said.startswith("Right.") and "one line" in said, said
     marks = f.js("[...document.querySelectorAll('[data-lesson-try-choice]')].map((b) => [b.dataset.lessonTryMark ?? null, b.querySelector('.sr-only')?.textContent ?? ''])")
     assert marks[0][0] == "right" and "Your answer" in marks[0][1] and marks[1][0] is None, f"right, and yours: {marks}"
     link = f.js("document.querySelector('[data-lesson-try-app]').href")
-    assert link.endswith("/learn/pp-1-scoop?ref=lesson-try"), link
+    assert link.endswith("/learn/vib-1-hear?ref=lesson-try"), link
     f.no_sideways("the round answered")
     f.run(f"{CARD}.scrollIntoView({{ block: 'center' }})")
     f.shot("round")

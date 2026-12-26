@@ -7,8 +7,8 @@
 //   t('studio.parts', { count: 3 })                       "{count, plural, one {# part} other {# parts}}"
 //
 // Messages use a small subset of ICU: {name}, and {name, plural, =0 {...} one {...} other {...}}
-// with # for the number, chosen by Intl.PluralRules. Not supported (keep messages simple): select,
-// apostrophe escaping (write ' as it is), and # meaning an inner plural's number inside a nested
+// with # for the number, chosen by Intl.PluralRules, and {name, select, up {...} other {...}} by the value
+// itself. Not supported (keep messages simple): apostrophe escaping (write ' as it is), and # meaning an inner plural's number inside a nested
 // plural. Dates, numbers and durations go through Intl (formatNumber, formatDate, timeAgo,
 // formatList), never built by hand.
 //
@@ -346,7 +346,7 @@ async function getJson(path, options = {}) {
 
 // ---- Messages -----------------------------------------------------------------------------------
 
-/** Fills in `{name}` and `{name, plural, ...}`. A name that ends in a period ("Ada E.") at the end of a sentence has only that one. */
+/** Fills in `{name}`, `{name, plural, ...}` and `{name, select, ...}`. A name that ends in a period ("Ada E.") at the end of a sentence has only that one. */
 export function format(message, values) {
     let out = '';
     let i = 0;
@@ -378,7 +378,7 @@ function matching(text, open) {
 function argument(body, values) {
     const [name, kind] = body.split(',', 2).map((s) => s.trim());
     const value = kind === 'plural' ? values[name] ?? 0 : values[name];
-    if (kind !== 'plural') {
+    if (kind !== 'plural' && kind !== 'select') {
         return value === undefined || value === null ? '' : typeof value === 'number' ? formatNumber(value) : String(value);
     }
     const cases = {};
@@ -390,6 +390,7 @@ function argument(body, values) {
         cases[rest.slice(0, open).trim()] = rest.slice(open + 1, close);
         rest = rest.slice(close + 1);
     }
+    if (kind === 'select') return format(cases[value] ?? cases.other ?? '', values);
     const chosen = cases[`=${value}`] ?? cases[cached(Intl.PluralRules).select(value)] ?? cases.other ?? '';
     return format(outsideBraces(chosen, (text) => text.replaceAll('#', formatNumber(value))), values);
 }

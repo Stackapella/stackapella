@@ -81,7 +81,7 @@ export const HearFirst = {
                 </div>
             </div>
             <!-- With a hello to come, recorded or not, the lanes leave room for its words (the game's letters are wider). -->
-            <div class="mt-4 grid border-t border-line pt-4 *:col-start-1 *:row-start-1" :class="hello.length ? 'min-h-[6.5rem] [[data-skin=game]_&]:min-h-[9rem]' : ''" data-hello-room>
+            <div class="mt-4 grid border-t border-line pt-4 *:col-start-1 *:row-start-1" :class="hello.length ? 'min-h-[6.5rem]' : ''" data-hello-room>
             <ol class="flex flex-col justify-evenly gap-2" :class="saying ? 'invisible' : ''" :aria-label="t('mic2.lanes')">
                 <li v-for="lane in lanes" :key="lane.index" class="flex items-center gap-3" :data-hear-lane="lane.index === GAP ? 'gap' : 'voice'">
                     <span class="w-24 shrink-0 text-xs font-semibold" :class="lane.index === GAP ? 'text-cream' : 'text-muted'">{{ lane.index === GAP ? (filled ? t('mic2.guideHere') : t('mic2.yourVoice')) : t('mic2.voice') }}</span>

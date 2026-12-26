@@ -2,7 +2,7 @@
 map, every lesson opening on its Why, lesson 1's line under the group, and a listening round (Bright or
 dark?). While the course is still "soon" in the catalogue (hidden even from staff), the flow opens it
 in memory as if it were live. With OUT=<dir> it shoots the course page, lesson 1, its try and the
-listening round in Warm light and Stage dark at both sizes:
+listening round in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/bass PORT=8297 tool/flows.sh course_bass
 """

@@ -43,6 +43,8 @@ python3 -I tool/course_check.py
 python3 -I tool/experiments_check.py
 python3 -I tool/flags_check.py
 python3 -I tool/skin_check.py
+python3 -I tool/one_look_css.py --test
+python3 -I tool/one_look_css.py --check
 python3 -I tool/preload_list.py --check
 python3 -I tool/tool_preloads.py --check
 python3 -I tool/torn_edges.py --check

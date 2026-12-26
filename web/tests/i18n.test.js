@@ -26,6 +26,12 @@ test('i18n: a name that ends in a period never gets a second one at the end of a
     same(format('{name}, {song}...', { name: 'Ada E.', song: 'Hm.' }), 'Ada E., Hm....');
 });
 
+test('i18n: a select picks its case by the value, and anything else is its other', () => {
+    const message = 'then {then} ({direction, select, up {sube} other {igual a {then}}})';
+    assert(format(message, { then: 'Sol', direction: 'up' }) === 'then Sol (sube)', format(message, { then: 'Sol', direction: 'up' }));
+    assert(format(message, { then: 'Sol', direction: 'same' }) === 'then Sol (igual a Sol)', 'other');
+});
+
 test('i18n: plurals pick the case by Intl.PluralRules, with exact matches first', async () => {
     same(t('studio.partCount', { count: 1 }), '1 part');
     same(t('studio.partCount', { count: 3 }), '3 parts');

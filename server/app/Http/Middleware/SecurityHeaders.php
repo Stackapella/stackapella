@@ -150,7 +150,7 @@ final class SecurityHeaders
 
         return $this->build([
             'default-src' => ["'self'"],
-            // GamePreload's one inline script (game mode's sheet and VT323 started early), by its hash, where it's drawn: the
+            // GamePreload's one inline script (what the first screen draws with, started early), by its hash, where it's drawn: the
             // public pages and the tool embeds, never the admin or another embed.
             'script-src' => ["'self'", ...(! $isAdmin && (! $isEmbed || $isToolEmbed) ? [GamePreload::hash()] : []), ...($isFlight ? $this->shell->drawingSources() : []), ...$turnstile],
             // Our own embeds may be framed by a page of ours (/tools/embed previews them); the admin and

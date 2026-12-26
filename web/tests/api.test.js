@@ -214,7 +214,7 @@ test('api: every api.<name>(…) the app calls exists, and a plain one is given 
     const missing = [];
     for (const path of modules) {
         const source = await (await fetch(path)).text();
-        // Only modules that import api.js's `api` (game-toggle.js has an `api` of its own).
+        // Only modules that import api.js's `api`.
         if (!/import\s*\{[^}]*\bapi\b[^}]*\}\s*from\s*'[^']*\/api\.js'/.test(source)) continue;
         for (const [, chain, first] of source.matchAll(/\bapi\.([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*)\(\s*(\S)/g)) {
             const fn = chain.split('.').reduce((at, key) => at?.[key], api);

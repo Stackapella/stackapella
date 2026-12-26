@@ -50,11 +50,17 @@ export function appearanceSummary() {
     return t('settings.appearanceSummary', { mode: t(MODE_WORDS[mode]), theme, accent });
 }
 
+/** The app's own paper and night, as css/painted.css paints them: their cards show those, not the palettes under them. */
+const PAINTED = {
+    'warm-light': { ink: '#f8f1e3', panel: '#fffbf2', line: '#cdbda2', cream: '#3a2b28', muted: '#54433d' },
+    'graphite-dark': { ink: '#141a40', panel: '#232b61', line: '#454d8a', cream: '#f8f1e3', muted: '#c9c4e2' },
+};
+
 /** A theme in miniature, as wide as its card: its background, a panel with two lines of words, and a button in the accent. */
 const MiniScreen = {
     props: { theme: { type: String, required: true }, accent: { type: String, default: null }, custom: { type: Object, default: null } },
     computed: {
-        s: (vm) => SURFACES[vm.theme],
+        s: (vm) => PAINTED[vm.theme] ?? SURFACES[vm.theme],
         button: (vm) => (vm.custom ? vm.custom.accent : ACCENT_COLOURS[vm.theme][vm.accent ?? 'own']),
     },
     template: `

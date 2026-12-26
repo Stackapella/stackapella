@@ -139,8 +139,7 @@ final class InfoPagesController extends Controller
 
     /**
      * The arcade home's old address (/arcade, /es/arcade), for good to its language's home, its query kept (a ?ref still
-     * counts). Game mode is a look, never a page of its own (Hillel, 2026-11-30: "i notice enabling game mode taekes me to
-     * an /arcade URL, i expect to stay on the same page"): the home puts on its own game dress (css/landing-game.css).
+     * counts). The arcade look had a page of its own until 2026-11-30, and went on 2026-12-24.
      */
     public function arcadeMoved(Request $request): RedirectResponse
     {

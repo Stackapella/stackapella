@@ -1,7 +1,7 @@
 """The Yodeling course (docs/courses/yodel.md), as staff: the course page, every built lesson
 opening on its Why, the siren sung over loopback with a flipping voice played into it (its result
 says where the voice flipped, and the flip is kept with the course), a step set from the singer's flip note saying so until the flip is
-found, and the same step once a flip is kept. With OUT=<dir>, shots in Warm light and Stage dark at both sizes:
+found, and the same step once a flip is kept. With OUT=<dir>, shots in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/yodel PORT=8300 tool/flows.sh course_yodel
 """

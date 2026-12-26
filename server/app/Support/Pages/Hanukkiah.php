@@ -10,7 +10,7 @@ use Illuminate\Support\HtmlString;
  * The Jewish songs' lamp, a hanukkiah (Hillel, 2026-11-12: "I see the lights but no menora itself", then "make the
  * menorah look nicer, you can do better"): eight arms in even half rings off one stem, their tips level, a cup and a short
  * candle on each, the shamash raised on the stem, two knops and a stepped foot. Warm gold metal and two-tone flames with a
- * soft glow in the serious skin; the same lamp in the arcade's colours, square and pixel-crisp, in game mode. Drawn on the
+ * soft glow. Drawn on the
  * collection's hero, its /songs panel and its link card (server/tool/link_cards.py asks for this same drawing).
  *
  * During Hanukkah the page lights the shamash and that night's candles (js/public/hanukkiah.js, Hillel: "have it so the
@@ -30,9 +30,6 @@ final class Hanukkiah
     /** How deep each half ring is against its width (a true half circle would be 1). */
     private const DEPTH = .62;
 
-    /** The pixel lamp's cell. */
-    private const CELL = 4;
-
     /**
      * The lamp's SVG. `nights` adds the first evenings the page's script counts the night from; the link card has none, so
      * it stays all lit.
@@ -43,7 +40,7 @@ final class Hanukkiah
         $data = $firsts !== '' ? ' data-hanukkiah="'.e($firsts).'"' : '';
 
         return new HtmlString('<svg class="'.e($class).'" viewBox="0 -2 240 152" preserveAspectRatio="xMaxYMin meet" aria-hidden="true" focusable="false"'.$data.'>'
-            .self::defs().'<g class="s-hk-serious">'.self::serious().'</g><g class="s-hk-game" shape-rendering="crispEdges">'.self::pixel().'</g></svg>');
+            .self::defs().self::lamp().'</svg>');
     }
 
     /**
@@ -73,7 +70,7 @@ final class Hanukkiah
             .'</defs>';
     }
 
-    private static function serious(): string
+    private static function lamp(): string
     {
         $c = self::C;
         $svg = '<g fill="none" stroke="url(#hk-metal)" stroke-width="4" stroke-linecap="round">';
@@ -116,59 +113,5 @@ final class Hanukkiah
         return '<g'.($n > 0 ? ' data-hk="'.$n.'"' : '').'>'
             .'<rect x="'.($x - 2.4).'" y="'.$head.'" width="4.8" height="14" rx=".8" fill="#FBF3E2"/><rect x="'.($x + .6).'" y="'.$head.'" width="1.8" height="14" fill="#E3D3B2"/>'
             .'<path d="M'.$x.' '.$head.' V'.($head - 3).'" stroke="#4A3520" stroke-width="1.2" stroke-linecap="round"/>'.$flame.'</g>';
-    }
-
-    /** The arcade lamp: the same shape on a 4-unit grid, gold with a darker underside, flames in orange and yellow. */
-    private static function pixel(): string
-    {
-        $s = self::CELL;
-        $c = self::C;
-        $cells = [];
-        foreach (self::RADII as $r) {
-            for ($i = 0; $i <= 180; $i++) {
-                $a = M_PI * $i / 180;
-                $x = (int) (floor(($c - $r * cos($a)) / $s) * $s);
-                $y = (int) (floor((self::TIP + $r * self::DEPTH * sin($a)) / $s) * $s);
-                $cells[$x.','.$y] = [$x, $y];
-            }
-        }
-        // Each row's cells as runs, one rect a run.
-        $rows = [];
-        foreach ($cells as [$x, $y]) {
-            $rows[$y][] = $x;
-        }
-        $svg = '<g fill="#FFC93C">';
-        foreach ($rows as $y => $xs) {
-            sort($xs);
-            $from = $xs[0];
-            foreach ($xs as $i => $x) {
-                if (! isset($xs[$i + 1]) || $xs[$i + 1] !== $x + $s) {
-                    $svg .= '<rect x="'.($from - 2).'" y="'.$y.'" width="'.($x - $from + $s).'" height="'.$s.'"/>';
-                    $from = $xs[$i + 1] ?? 0;
-                }
-            }
-        }
-        $svg .= '<rect x="'.($c - 4).'" y="32" width="8" height="104"/><rect x="'.($c - 8).'" y="96" width="16" height="4"/><rect x="'.($c - 8).'" y="122" width="16" height="4"/>'
-            .'<rect x="'.($c - 16).'" y="136" width="32" height="4"/><rect x="'.($c - 28).'" y="140" width="56" height="8"/>';
-        foreach ([$c => 32] + array_fill_keys(array_values(self::candles()), self::TIP) as $x => $top) {
-            $svg .= '<rect x="'.($x - 8).'" y="'.($top - 4).'" width="16" height="4"/>';
-        }
-        $svg .= '</g><g fill="#C77D0A"><rect x="'.($c - 28).'" y="144" width="56" height="4"/><rect x="'.$c.'" y="32" width="4" height="104"/></g>'
-            .self::pixelLight($c, 28, 0);
-        foreach (self::candles() as $n => $x) {
-            $svg .= self::pixelLight($x, self::TIP - 4, $n);
-        }
-
-        return $svg;
-    }
-
-    private static function pixelLight(int $x, int $foot, int $n): string
-    {
-        $head = $foot - 12;
-
-        return '<g'.($n > 0 ? ' data-hk="'.$n.'"' : '').'><rect x="'.($x - 2).'" y="'.$head.'" width="4" height="12" fill="#F7F1E6"/><rect x="'.($x - 2).'" y="'.($head - 4).'" width="4" height="4" fill="#3A2A1A"/>'
-            // A pixel flame: an orange tip and body round a yellow core, a white-hot heart at its foot.
-            .'<g class="s-hk-flame"><rect x="'.($x - 2).'" y="'.($head - 18).'" width="4" height="4" fill="#FF9139"/><rect x="'.($x - 4).'" y="'.($head - 14).'" width="8" height="10" fill="#FF9139"/>'
-            .'<rect x="'.($x - 2).'" y="'.($head - 12).'" width="4" height="8" fill="#FFEA6B"/><rect x="'.($x - 2).'" y="'.($head - 8).'" width="4" height="4" fill="#FFF8D6"/></g></g>';
     }
 }

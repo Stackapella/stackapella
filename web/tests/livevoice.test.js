@@ -1,7 +1,7 @@
 // Your voice live (js/livevoice.js): a steady line that holds (never drops) through an unclear
 // moment, a lone jump held back, another octave folded onto your note, and a note lit only within
 // the scorer's tolerance.
-import { follow, hintStep, voiceFollower } from '/js/livevoice.js';
+import { follow, hintStep, onLane, register, voiceFollower } from '/js/livevoice.js';
 import { assert, test } from './harness.js';
 
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
@@ -53,6 +53,23 @@ test('livevoice: singing an octave down, the line never drops at a note edge or 
     }
     assert(s.offset === -12, `learned the octave: ${s.offset}`);
     assert(s.points.every((p) => p.midi > 65), `no drop: ${Math.min(...s.points.map((p) => p.midi)).toFixed(1)}`);
+});
+
+test("livevoice: a lesson's lane an octave tall keeps its top note at the top, vibrato and all", () => {
+    const [low, high] = [48, 64]; // D3 to D4 with room round them: D4 is a tie from the middle
+    const sung = (transpose) => {
+        let voice = { evidence: [] };
+        const shown = [];
+        for (let i = 0; i < 90; i++) {
+            const midi = 62 + transpose + 0.1 * Math.sin(i / 2);
+            voice = register(voice, midi, { pitch: 62 }, i / 30);
+            shown.push(onLane(midi, voice.offset, low, high));
+        }
+        return shown;
+    };
+    for (const transpose of [0, -12]) assert(sung(transpose).every((m) => Math.abs(m - 62) < 0.2), `D4 sung ${transpose} stays on D4: ${sung(transpose).slice(0, 8)}`);
+    assert(onLane(57, null, low, high) === 57 && onLane(45, null, low, high) === 57, 'nothing learned yet: the octave nearest the middle');
+    assert(onLane(80, 0, low, high) <= high, 'never off the lane');
 });
 
 test('livevoice: where you were in tune is kept per note, for the lane to fill', () => {

@@ -77,10 +77,10 @@ final class JewishSongsPageTest extends TestCase
         ]]);
         $svg = (string) Hanukkiah::svg('s-hk');
         $this->assertStringContainsString('data-hanukkiah="2026-12-04 2027-12-24"', $svg);
-        // Each candle in both skins' drawings, and the shamash and every candle lit as drawn (the script unlights).
-        $this->assertSame(2, substr_count($svg, 'data-hk="1"'));
-        $this->assertSame(2, substr_count($svg, 'data-hk="8"'));
-        $this->assertSame(18, substr_count($svg, 'class="s-hk-flame"'));
+        // Each candle once, and the shamash and every candle lit as drawn (the script unlights).
+        $this->assertSame(1, substr_count($svg, 'data-hk="1"'));
+        $this->assertSame(1, substr_count($svg, 'data-hk="8"'));
+        $this->assertSame(9, substr_count($svg, 'class="s-hk-flame"'));
         $this->assertStringNotContainsString('data-unlit', $svg);
         // The link card's has no dates to count from: always all lit.
         $this->assertStringNotContainsString('data-hanukkiah', (string) Hanukkiah::svg('hk', false));

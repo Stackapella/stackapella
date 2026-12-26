@@ -97,7 +97,7 @@ test('stars and badges: what a device opens with, and what turning them on or of
     await device({}, async () => assert((await opened()).rewards(), 'a new device: on'));
     await device({ 'stackapella.appearance': { skin: 'game', mode: 'dark', at: 1 } }, async () => {
         const a = await opened();
-        assert(a.rewards() && a.hadArcade() && !a.game(), 'game mode before: on, and no arcade');
+        assert(a.rewards() && a.hadArcade(), 'game mode before: on');
     });
     await device({ 'stackapella.appearance': { skin: 'serious', at: 1 } }, async () => {
         const a = await opened();

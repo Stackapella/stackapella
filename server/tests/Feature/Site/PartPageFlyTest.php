@@ -95,7 +95,7 @@ final class PartPageFlyTest extends TestCase
         $this->fly(true);
         // A class the family's list lacks would give the page the whole site.css, twice the size (web/tool/site_families.py).
         $this->assertStringContainsString('<link rel="stylesheet" href="/site-css/songs.css?v=', $this->page('/songs/amazing-grace/alto'));
-        $sheet = SiteCss::sheet((string) config('app.web_path'), 'songs', false);
+        $sheet = SiteCss::sheet((string) config('app.web_path'), 'songs');
         $this->assertStringContainsString('.s-spart-end-card', $sheet);
     }
 

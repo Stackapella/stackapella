@@ -4,7 +4,7 @@ when you stop, and Hear yourself says how it ended. While the course is still "s
 catalogue (hidden even from staff), the flow opens it in memory as if it were live. Over loopback
 the mic hears the drone on your own note, a perfectly steady hold, so the step is shortened to
 three seconds. With OUT=<dir> it shoots the course page, lesson 1, the bar and its result in Warm
-light and Stage dark at both sizes:
+light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/breath PORT=8431 tool/flows.sh course_breath
 """

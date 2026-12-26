@@ -117,13 +117,13 @@ const lerpRgb = (a, b, t) => (t <= 0 ? a : t >= 1 ? b : mix(a, b, t));
  * - `settle` 0 to 1: how far into Settled (the 240 ms ease from the audio clock; 1 when `state` is 'settled');
  * - `glow`: the state's glow level g (next ramps to GEM.level.next, now GEM.level.now, a hit flashes 1);
  * - `ring`: { color, surf, t } round the note being sung (`t` 0 to 1: its onset or release, from the audio clock);
- * - `surf`: the colour under the lane; `light`: a light theme; `game`: game mode (no soft glow);
+ * - `surf`: the colour under the lane; `light`: a light theme;
  * - `pop`: a scale about its centre (a hit's 1.05); `lift`: a dragged note's raised drop (px).
  * Old names still read: `dim` is Settled, `rim` (a colour) is the ring.
  */
 export function gemBar(g, x, y, w, h, color, opts = {}) {
     if (w <= 0 || h <= 0) return;
-    const { glow = 0, pop = 1, lift = 0, light = false, game = false } = opts;
+    const { glow = 0, pop = 1, lift = 0, light = false } = opts;
     const surf = opts.surf ?? opts.ring?.surf ?? null;
     const ring = opts.ring ?? (opts.rim ? { color: opts.rim, surf, t: 1 } : null);
     const state = opts.state ?? (opts.ghost ? 'ghost' : opts.dim ? 'settled' : 'upcoming');
@@ -169,7 +169,7 @@ export function gemBar(g, x, y, w, h, color, opts = {}) {
     body.addColorStop(GEM.body.flatFrom, flat);
     body.addColorStop(GEM.body.flatTo, flat);
     body.addColorStop(1, bottom);
-    if (glow > 0 && !game) {
+    if (glow > 0) {
         g.shadowColor = css(s.rgb, (light ? GEM.glow.lightAlpha : GEM.glow.darkAlpha) * glow);
         g.shadowBlur = light ? GEM.glow.lightBlur : GEM.glow.darkBlur;
     }
@@ -363,35 +363,6 @@ export function gemWords(g, { x, y, w, h, word, name = '', ink, above, nextX = I
     }
     g.restore();
     return fit;
-}
-
-/** A hit's sparkle burst from (cx, cy), `age` seconds in (gone after 0.5 s): small four-point glints. */
-export function sparkles(g, cx, cy, age, color, { count = 8, seed = 1 } = {}) {
-    if (age < 0 || age > 0.5) return;
-    if (document.documentElement.dataset.skin === 'serious') return; // a hit's burst is game mode's; the tick stays
-    const t = age / 0.5;
-    g.save();
-    g.globalAlpha = 1 - t;
-    for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 + seed * 0.7;
-        const reach = (14 + ((i * 7 + seed * 13) % 9)) * (0.4 + t);
-        const px = cx + Math.cos(angle) * reach;
-        const py = cy + Math.sin(angle) * reach * 0.8;
-        const size = 4 * (1 - t * 0.6);
-        g.fillStyle = i % 2 ? '#ffffff' : color;
-        g.beginPath();
-        g.moveTo(px, py - size);
-        g.lineTo(px + size * 0.3, py - size * 0.3);
-        g.lineTo(px + size, py);
-        g.lineTo(px + size * 0.3, py + size * 0.3);
-        g.lineTo(px, py + size);
-        g.lineTo(px - size * 0.3, py + size * 0.3);
-        g.lineTo(px - size, py);
-        g.lineTo(px - size * 0.3, py - size * 0.3);
-        g.closePath();
-        g.fill();
-    }
-    g.restore();
 }
 
 /**

@@ -33,7 +33,7 @@ final class CourseCss
     private const BLOCKS = ['@media', '@supports', '@container', '@layer'];
 
     /** A course with fewer bytes of rules than this is kept on every page (see parse()). */
-    private const SMALL = 2048;
+    private const SMALL = 1500;
 
     /** @var array<string, array{prefixes: list<string>, rules: list<array{0: string|null, 1: list<string>, 2: string}>}> */
     private static array $parsed = [];

@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class CourseCssTest extends TestCase
 {
-    /** Enough rules for a course of its own (2 KB or more). */
+    /** Enough rules for a course of its own (1.5 KB or more). */
     private static function own(string $prefix): string
     {
         return implode('', array_map(static fn (int $i): string => ".cp-{$prefix}-r{$i}{color:red;margin:{$i}px;padding:{$i}px;border:1px solid blue}", range(1, 40)));

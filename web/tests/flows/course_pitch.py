@@ -4,7 +4,7 @@ answer lands as a dart, then Hear yourself says where. While the course is still
 catalogue (hidden even from staff), the flow opens it in memory as if it were live. Over loopback
 the mic hears only what plays, so the take echoes your own note over a drone on it: every answer
 lands dead centre. With OUT=<dir> it shoots the course page, lesson 1, the board and its result in
-Warm light and Stage dark at both sizes:
+Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/pitch PORT=8431 tool/flows.sh course_pitch
 """

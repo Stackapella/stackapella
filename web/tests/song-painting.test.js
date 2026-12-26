@@ -40,7 +40,7 @@ test('the paper plane: on no screen of the app but the ways into Fly the Song', 
 
 test('the game\'s own windows: the app\'s window rules stay out of them, for theirs is day paper at any hour', async () => {
     const css = (await fetch('/css/painted.css').then((r) => r.text())).replace(/\/\*[^]*?\*\//g, '');
-    const rules = css.split('}').map((rule) => rule.split('{').at(-2) ?? '').filter((selector) => /^\s*:root(?::not\([^)]*\))? \[role='dialog'\]/.test(selector));
+    const rules = css.split('}').map((rule) => rule.split('{').at(-2) ?? '').filter((selector) => /^\s*:root(?::root|:not\([^)]*\))? \[role='dialog'\]/.test(selector));
     assert(rules.length >= 4, `the window rules are found: ${rules.length}`);
-    for (const selector of rules) assert(selector.includes(':not([data-skin=\'game\'], [data-paper])'), selector.trim());
+    for (const selector of rules) assert(/:not\([^)]*\[data-paper\]\)/.test(selector), selector.trim());
 });

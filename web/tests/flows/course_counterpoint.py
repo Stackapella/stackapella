@@ -3,7 +3,7 @@ every unit 1 lesson on its Why, Which voice moved?'s first round, the pedal's la
 partner voices (`with`) come in behind you, then Hear it together plays your take with them. While
 the course is still "soon" in the catalogue (hidden even from staff), the flow opens it in memory as
 if it were live. With OUT=<dir> it shoots the course page, lesson 1, its lane and the round's result
-in Warm light and Stage dark at both sizes:
+in Warm light and Graphite dark at both sizes:
 
     OUT=~/Code/shots-review/counterpoint PORT=8432 tool/flows.sh course_counterpoint
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import compress  # noqa: E402
-from plus_courses import picture, t  # noqa: E402
+from plus_courses import OUT, picture, t  # noqa: E402
 
 STORE = "(await import('/js/stores/learning.js'))"
 ROUTER = "(await import('/js/router.js'))"
@@ -138,8 +138,19 @@ def journey(f):
     f.wait(f"{AUDIO}.engine.playing?.recording", what="recording the round")
     parts = f.js(f"[...{AUDIO}.engine.parts.keys()].sort().join()")
     assert parts == "ex:drone,ex:with0,ex:with1,ex:with2", f"the drone and three partner voices: {parts}"
+    if OUT:
+        # The pictures (one is on the course's page) show the singer's own line: the mic hears a sung Row, Row, Row and not the voices around it.
+        f.run(f"""const {{ engine }} = {AUDIO}; const {{ sing }} = await import('/tests/fixtures.js');
+            const lesson = {STORE}.learning.courses.counterpoint.units.flatMap((u) => u.lessons).find((l) => l.id === 'cp-1-round');
+            const {{ notes, tempo }} = lesson.steps.findLast((s) => s.exercise?.keep === 'counterpoint.first-round').exercise;
+            engine.playBus.disconnect(engine.inputBus);
+            const sung = sing(engine.sampleRate, {{ notes: notes.map((n) => ({{ beat: n.beat, length: n.length, pitch: 57 + n.step }})), bpm: tempo, vibrato: {{ hz: 5.5, cents: 10 }}, cents: 4 }});
+            const voice = new AudioBufferSourceNode(engine.ctx, {{ buffer: new AudioBuffer({{ length: sung.length, sampleRate: engine.sampleRate }}) }});
+            voice.buffer.copyToChannel(sung, 0); voice.connect(engine.inputBus); voice.start(0, Math.max(0, engine.positionSeconds())); window.__voice = voice;""")
     f.wait(f"{AUDIO}.engine.positionSeconds() > 12", what="the second and third voices in")
     picture(f, "counterpoint-round-singing")
+    if OUT:
+        f.run(f"window.__voice.stop(); {AUDIO}.engine.setLoopback(true);")
     f.wait("document.querySelector('[data-take-result]')", timeout=150, what="the round's result")  # a 56-second take, then scoring
     f.js(f"{AUDIO}.engine.setLoopback(false)")
     f.wait_text(t(f, "results.hearTogether"))

@@ -49,7 +49,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import flow  # noqa: E402
 
 SITE = os.environ.get("SITE", "http://127.0.0.1:8412")
-READY = "document.querySelector('[data-lnf]')?.dataset.ready !== undefined && document.getElementById('lnf')?.hasAttribute('data-ready')"
+# The page's own script and the player's are both up (each marks the same root).
+READY = "document.getElementById('lnf')?.hasAttribute('data-lnf-ready') && document.getElementById('lnf').hasAttribute('data-ready')"
 # Light or dark, from the top line's Language and appearance (the site header's own pill; Hillel, 2026-11-16: "combine
 # the two buttons"): the menu opened, the other look pressed, the menu closed.
 FLIP = """(() => { const menu = document.querySelector('.lnf-top [data-look-menu]'); menu.open = true;
@@ -638,6 +639,44 @@ def still(base, size):
         f.close()
 
 
+# Play pressed by the page itself at a moment no clock could hit, the same every time: as the button comes into the page (before any
+# of the page's scripts), or as the player is up and the page's own script, with the big buttons' handlers, isn't.
+EARLY = """(() => { const how = new URLSearchParams(location.search).get('early'); let done = false;
+    const press = () => document.querySelector('[data-lnf-play]').click();
+    new MutationObserver((_, watch) => {
+        const root = document.getElementById('lnf');
+        if (done || !(how === 'between' ? root?.hasAttribute('data-ready') : document.querySelector('[data-lnf-play]'))) return;
+        done = true; watch.disconnect();
+        window.__early = { player: root.hasAttribute('data-ready'), page: root.hasAttribute('data-lnf-ready') };
+        press(); window.__early.loading = root.hasAttribute('data-loading');
+        if (how === 'twice') press();
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ready'] });
+})()"""
+
+
+def early(base, size):
+    """The first press of Play is never lost, however early (2026-12-25), and a second one still takes it back."""
+    f = flow.Flow(base, size, "landing_early", skin="serious")
+    f.expected_errors.append(RENDER)
+    for source in (VOICES, EARLY):
+        f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": source})
+    try:
+        for how, player in (("first", False), ("between", True)):
+            f.go(f"/?early={how}", READY)
+            at = f.js("window.__early")
+            assert at["player"] is player and not at["page"], f"pressed when meant, {how}: {at}"
+            assert at["loading"], f"the press is answered at once, {how}"
+            f.wait("document.getElementById('lnf').hasAttribute('data-playing')", timeout=40, what=f"the song playing from an early press, {how}")
+            assert f.js("[...document.querySelectorAll('[data-lnf-play][data-label-stop], [data-play]')].every((b) => b.getAttribute('aria-label') === b.dataset.labelStop)"), f"every Play says Stop, {how}"
+            f.run("document.querySelector('[data-lnf-play]').click()")
+            f.wait("!document.getElementById('lnf').hasAttribute('data-playing')", timeout=5, what=f"the next press stops it, {how}")
+        f.go("/?early=twice", READY)
+        time.sleep(3)
+        assert f.js("window.__early.loading && !document.getElementById('lnf').matches('[data-loading], [data-playing], [data-played], [data-failed]')"), "two early presses: nothing plays"
+    finally:
+        f.close()
+
+
 def main():
     failures = []
     for size in ("desktop", "phone"):
@@ -667,6 +706,10 @@ def main():
             still(SITE, size)
         except AssertionError as error:
             failures.append(f"{size}, still: {error}")
+        try:
+            early(SITE, size)
+        except AssertionError as error:
+            failures.append(f"{size}, an early press: {error}")
         try:
             recorded_only(SITE, size)
         except AssertionError as error:

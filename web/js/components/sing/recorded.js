@@ -214,7 +214,7 @@ export const JustRecorded = {
                             <span class="flex items-center gap-1.5"><span class="h-0.5 w-4 rounded-full bg-cream"></span>{{ t('sing.review.legendYou') }}</span>
                             <span class="flex items-center gap-1.5"><span class="h-2 w-4 rounded-full border-2 border-part-1"></span>{{ t('sing.review.legendTrouble') }}</span>
                         </p>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-2 gap-2" data-review-pair>
                             <button type="button" class="btn-secondary" @click="$emit('hear-phrase', pickedIndex)">{{ t('sing.review.playPhrase', { number: pickedIndex + 1 }) }}</button>
                             <button v-if="canResing" type="button" class="btn-secondary" @click="$emit('resing', pickedIndex)">{{ t('sing.review.resingPhrase', { number: pickedIndex + 1 }) }}</button>
                         </div>
@@ -238,7 +238,7 @@ export const JustRecorded = {
             </div>
             <!-- One clear decision, always in view. -->
             <div class="footer-bar px-4 py-3.5 md:px-8">
-                <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
+                <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3" data-review-foot>
                     <p class="me-auto text-sm text-subtle">{{ t('sing.review.saved') }}</p>
                     <button type="button" class="btn-secondary" @click="$emit('again')">{{ t('sing.recorded.again') }}</button>
                     <!-- Share from the take itself (a newcomer couldn't find it: Hillel's dad, 2026-11-23). -->

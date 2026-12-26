@@ -22,7 +22,6 @@ import { FirstNoteStep, HeadphonesPick, rememberedHeadphones } from '../componen
 import { ClipChoice, clipLine, clipPick, clipTemplate, dropJoinClip, joinClipFor, joinWithClip, pickedClip, tunePart } from '../own-choir.js';
 import { choirRefusal, keepJoin, loadOwnChoir, ownChoir, partList, savedVoice, termsNeeded, togetherOn } from '../own-choir.js';
 import { loadChoir, playChoir, stopChoir } from '../own-choir-player.js';
-import { game as gameSkin } from '../stores/appearance.js';
 
 export const ChoirTogetherJoinView = {
     components: { AiOffNotice, AccountWall, Agreement, AppScreen, ClipChoice, FirstNoteStep, HeadphonesPick, Switch },
@@ -53,7 +52,6 @@ export const ChoirTogetherJoinView = {
             const owner = this.invite?.owner ?? '';
             return [t('ownChoir.together.agree.one', { count: this.yourParts.length, owner, parts: partList(this.yourParts, this.template), song: this.invite?.title ?? '' }), t('ownChoir.together.agree.two', { owner }), t('ownChoir.together.agree.three', { owner })];
         },
-        game: () => gameSkin(),
         /** What the tune just sung found, when it's fewer than the invite's parts; else nothing to say. */
         found() {
             if (this.state !== 'agree' || !this.withClip) return '';
@@ -303,7 +301,7 @@ export const ChoirTogetherJoinView = {
             <!-- The own-choir terms, once (as the choir page has them). -->
             <section v-else-if="state === 'terms' && terms" class="space-y-5" data-join-terms>
                 <h1 class="t-title text-cream" translate="no">{{ terms.title }}</h1>
-                <div class="card p-5" :class="game ? '' : 'max-h-[50dvh] overflow-y-auto'" tabindex="0" role="region" :aria-label="terms.title"><Agreement :agreement="terms" :level="2" /></div>
+                <div class="card max-h-[50dvh] overflow-y-auto p-5" tabindex="0" role="region" :aria-label="terms.title"><Agreement :agreement="terms" :level="2" /></div>
                 <button type="button" class="btn-primary" :disabled="busy" data-choir-agree @click="agreeTerms">{{ t('ownChoir.terms.agree') }}</button>
             </section>
 

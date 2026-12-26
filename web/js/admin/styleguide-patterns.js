@@ -1,5 +1,5 @@
 // The style guides' Patterns (the coordinator for Hillel, 2026-11-22: "a page of our design language"): the composed
-// pieces the app reuses, drawn with the app's own classes so game mode reskins them as it does the screens. Shown by
+// pieces the app reuses, drawn with the app's own classes. Shown by
 // both /styleguide and /styleguide/game: the Reference layout (docs/design-rules.md), the stepper, the amber alert that
 // says how to fix it, the AI chips, a choir's part rows, the count-in's big number, the guide chips, and a segmented
 // row with its hint (Choir settings).
@@ -8,7 +8,6 @@ import { formatNumber, t, tk } from '../i18n.js';
 import { AiVoiceLabel } from '../ai-voices.js';
 import { Segmented } from '../components/controls.js';
 import { Icon } from '../components/icon.js';
-import { game as gameSkin } from '../stores/appearance.js';
 
 const PARTS = ['soprano', 'alto', 'tenor', 'bass'];
 const PART_WORDS = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
@@ -32,7 +31,6 @@ export const PatternsSection = {
     data: () => ({ timing: 'natural', count: 3 }),
     setup: () => ({ PARTS, PART_WORDS, STATUS, PROGRESS, GUIDES, formatNumber }),
     computed: {
-        game: () => gameSkin(),
         timingOptions: () => TIMING.map((value) => ({ value, label: t(TIMING_WORDS[value]) })),
     },
     methods: {
@@ -75,7 +73,7 @@ export const PatternsSection = {
                 <ol class="card p-5">
                     <li class="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3.5">
                         <span class="flex flex-col items-center" aria-hidden="true">
-                            <span :style="game ? { fontSize: '14px' } : null" :class="game ? 'chip-accent size-8 justify-center p-0' : 'flex size-8 items-center justify-center rounded-full bg-accent text-[14px] font-bold text-accent-ink'">{{ formatNumber(1) }}</span>
+                            <span class="flex size-8 items-center justify-center rounded-full bg-accent text-[14px] font-bold text-accent-ink">{{ formatNumber(1) }}</span>
                             <span class="my-1.5 w-px flex-1 bg-line"></span>
                         </span>
                         <div class="flex min-w-0 flex-col gap-4 pb-8 pt-1">
@@ -87,7 +85,7 @@ export const PatternsSection = {
                         </div>
                     </li>
                     <li class="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3.5">
-                        <span class="flex flex-col items-center" aria-hidden="true"><span :style="game ? { fontSize: '14px' } : null" :class="game ? 'chip size-8 justify-center p-0' : 'flex size-8 items-center justify-center rounded-full border-[1.5px] border-line text-[14px] font-semibold text-muted'">{{ formatNumber(2) }}</span></span>
+                        <span class="flex flex-col items-center" aria-hidden="true"><span class="flex size-8 items-center justify-center rounded-full border-[1.5px] border-line text-[14px] font-semibold text-muted">{{ formatNumber(2) }}</span></span>
                         <div class="pt-[5px]"><p class="font-semibold text-cream/80">{{ t('styleguide.patterns.stepTwo') }}</p></div>
                     </li>
                 </ol>
@@ -110,14 +108,14 @@ export const PatternsSection = {
                 </div>
             </div>
 
-            <!-- 5. A choir's parts while it's made: each part's state, the count in a quiet footer (game: part chips). -->
+            <!-- 5. A choir's parts while it's made: each part's state, the count in a quiet footer. -->
             <div class="space-y-3" data-sg-pattern="parts">
                 <h3 class="font-bold text-cream">{{ t('styleguide.patterns.parts') }}</h3>
                 <div class="card space-y-2 p-5">
-                    <ul :class="game ? 'flex flex-wrap gap-2' : 'divide-y divide-line'" class="pb-1">
-                        <li v-for="p in PROGRESS" :key="p.part" :class="game ? 'chip gap-2' : 'flex min-h-11 items-center justify-between gap-3 py-1'">
-                            <span :class="game ? '' : 'font-semibold text-cream'">{{ t(PART_WORDS[p.part]) }}</span>
-                            <span class="inline-flex items-center gap-2" :class="game ? '' : 'text-sm'"><span class="size-2.5 shrink-0 rounded-full" :class="dot(p.status)" aria-hidden="true"></span><span :class="p.status === 'waiting' ? 'text-muted' : 'text-cream'">{{ t(STATUS[p.status]) }}</span></span>
+                    <ul class="divide-y divide-line pb-1">
+                        <li v-for="p in PROGRESS" :key="p.part" class="flex min-h-11 items-center justify-between gap-3 py-1">
+                            <span class="font-semibold text-cream">{{ t(PART_WORDS[p.part]) }}</span>
+                            <span class="inline-flex items-center gap-2 text-sm"><span class="size-2.5 shrink-0 rounded-full" :class="dot(p.status)" aria-hidden="true"></span><span :class="p.status === 'waiting' ? 'text-muted' : 'text-cream'">{{ t(STATUS[p.status]) }}</span></span>
                         </li>
                     </ul>
                     <p class="border-t border-line pt-3 text-sm tabular-nums text-muted">{{ t('ownChoir.wait.partsReady', { n: 1, count: 4 }) }}</p>

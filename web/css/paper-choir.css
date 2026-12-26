@@ -13,9 +13,11 @@
 :root.pp .yc-prim { height: 56px; padding: 0 28px; border-radius: 28px; font-size: 17px; font-weight: 700; } :root.pp .yc-quiet { height: 56px; border: 0; box-shadow: inset 0 0 0 1.5px var(--ink); font-size: 17px; }
 
 /* ---------- the head: its links on the painting, the page scrolls with it ---------- */
-:root.pp .yc { --top: 84px; } :root.pp .yc .yc-top { padding-inline: var(--pp-pad); font-size: 16px; } :root.pp .yc-logo { gap: 11px; font-size: 21px; } :root.pp .yc-logo > svg:not(.s-hat) { width: 30px; height: 30px; }
+:root.pp .yc { --top: 84px; } :root.pp .yc .yc-top { padding-inline: var(--pp-pad); font-size: 16px; } :root.pp .yc-logo { --mark: 36px; gap: 11px; font-size: 21px; } :root.pp .yc-logo > svg:not(.s-hat) { width: var(--mark); height: var(--mark); }
 /* The Santa hat fits the smaller mark, whole on a phone's low bar. */
-:root.pp .yc-logo > .s-hat { left: -7px; top: calc(50% - 20px); width: 28px; height: 30px; }
+:root.pp .yc-logo > .s-hat { left: calc(var(--mark) * -.3); top: calc(50% - var(--mark) * .9); width: calc(var(--mark) * 1.3); height: calc(var(--mark) * 1.4); }
+/* On a phone and a tablet the head is the home page's too: 96 px for its two rows, 16 px in, so the mark is in the site's place. */
+@media (max-width: 899px) { :root.pp .yc { --top: 96px; } :root.pp .yc .yc-top { padding-inline: 16px; } :root.pp .yc-logo { --mark: 32px; gap: 9px; font-size: 18px; } }
 :root.pp .yc .yc-top { position: absolute; top: 0; background: none; color: var(--ink); } :root.pp .yc-nav a { color: var(--ink); text-shadow: 0 0 10px rgb(10 14 40 / .9); } :root.pp .yc-open { background: #fffcf5; border: 0; color: #3a2b28; }
 :root.pp .yc-stage { padding-top: calc(var(--top) + 28px); }
 :root.pp .yc-hero { z-index: 0; padding-bottom: 262px; color: var(--ink); } :root.pp .yc-hero .pp-sky { inset: calc(-1 * (var(--top) + 28px)) 0 0; }

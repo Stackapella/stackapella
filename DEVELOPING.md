@@ -79,9 +79,8 @@ analytics and no licence check. The server contacts your storage and mail provid
 its keys are set; practice reminders go through the browsers' own push services, only for people
 who turn them on. The weekly check of Cloudflare's published IP ranges runs only behind Cloudflare
 (`BEHIND_CLOUDFLARE`, off by default on a self-hosted install). Your users' browsers load Vue (and lamejs, when exporting an MP3)
-from jsDelivr, each pinned to an exact version with an SRI hash. The fonts (Figtree, Noto Music,
-and game mode's VT323, Press Start 2P and Bungee, all under the SIL Open Font License) are the
-install's own files in `web/fonts/`, so no request goes to Google.
+from jsDelivr, each pinned to an exact version with an SRI hash. The fonts (Figtree and
+Noto Music, under the SIL Open Font License) are the install's own files in `web/fonts/`, so no request goes to Google.
 
 **Content and the name:** the courses, the song arrangements, the guides and help, What's new
 and the screenshots and share images are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

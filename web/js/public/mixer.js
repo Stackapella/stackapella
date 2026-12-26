@@ -1155,5 +1155,9 @@ function setUp(root) {
     showSets();
     showSolos();
     show(0);
+    // The home's Play can be pressed before this ran: that press is kept, its sound let in (js/public/early-press.js).
+    const early = window.stackapellaPress?.take(root);
+    context ??= early?.context ?? null;
+    if (early?.pressed) begin();
     return { stop };
 }

@@ -14,8 +14,11 @@ namespace App\Support\Http;
  */
 final class StaticVersions
 {
-    /** The files the public layout links with ?v= (paths under the web root). */
-    public const FILES = ['/js/theme-boot.js', '/css/site.css', '/css/courses.css'];
+    /** The home page's own, in its head: a press of Play before the player is up is kept (js/public/early-press.js). */
+    public const EARLY_PRESS = '/js/public/early-press.js';
+
+    /** The files the public layout (and the home page) links with ?v= (paths under the web root). */
+    public const FILES = ['/js/theme-boot.js', self::EARLY_PRESS, '/css/site.css', '/css/courses.css'];
 
     private const LENGTH = 12;
 

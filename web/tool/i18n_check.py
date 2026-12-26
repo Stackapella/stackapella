@@ -116,8 +116,6 @@ for path in sorted((WEB / "locales").glob("*.json")):
 
 used = set()
 KEY = re.compile(r"""\bt[k]?\(\s*['"]([\w.]+)['"]""")
-# sk('serious.key', 'game.key') (js/skin.js): both keys are used.
-SKIN_KEYS = re.compile(r"""\bsk\(\s*['"]([\w.]+)['"]\s*,\s*['"]([\w.]+)['"]""")
 TEMPLATE = re.compile(r"template:\s*`(.*?)`", re.S)
 STATIC_ATTRIBUTE = re.compile(r"""(?<![:\w-])(title|aria-label|placeholder|alt|label)="([^"]*)\"""")
 # A quoted sentence or capitalised word in code: 'Stop recording', "Saved", `Bar ${n}`.
@@ -131,7 +129,6 @@ for path in sorted((WEB / "js").rglob("*.js")):
     source = "\n".join("" if line.strip().startswith(("//", "*", "/*")) else line for line in path.read_text().splitlines())
     name = path.relative_to(WEB)
     used.update(KEY.findall(source))
-    used.update(key for pair in SKIN_KEYS.findall(source) for key in pair)
     for call in LITERAL_CALL.finditer(source):
         line = source.count("\n", 0, call.start()) + 1
         problems.append(f"{name}:{line}: {call.group(1)}() with a literal string; use t()")

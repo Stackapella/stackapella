@@ -90,7 +90,7 @@ final class SongPictures
      * its story, or one added for its card alone ("placement": "card" in media.json: the song photos, 2026-11-18), so a
      * story's translations are untouched. `wide`: the frame is (SongPaintings::of).
      *
-     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, strip: string, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
+     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, focus: string, strip: string, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
      */
     public static function featured(string $slug, bool $wide = true): ?array
     {
@@ -145,7 +145,7 @@ final class SongPictures
 
     /**
      * @param  array<string, array<string, mixed>>  $images  SongMedia::forPage()'s, by name
-     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, pixel: string|null, focus: string, strip: string, cut: array{src: string, width: int, height: int}|null, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
+     * @return array{name: string, src: string, srcset: string, width: int, height: int, alt: string, focus: string, strip: string, cut: array{src: string, width: int, height: int}|null, credit: string|null, creditBefore: string|null, licenceName: string|null, licenceUrl: string|null}|null
      */
     private static function choose(string $slug, ?string $hero, array $images, string $language = 'en', bool $wide = true): ?array
     {
@@ -176,8 +176,6 @@ final class SongPictures
             'width' => $painting['width'] ?? (int) $image['width'],
             'height' => $painting['height'] ?? (int) $image['height'],
             'alt' => $painting['alt'] ?? (string) ($image['alt'] ?? ''),
-            // Game mode's pixel art of the photo (SongMedia::PIXEL), or null; a painting stays a painting.
-            'pixel' => $painting === null && is_string($image['pixel'] ?? null) ? $image['pixel'] : null,
             'focus' => $painting['focus'] ?? self::FOCUS,
             'strip' => $painting['strip'] ?? self::FOCUS,
             // The painting's strip as a small file of its own (SongPaintings), or null.

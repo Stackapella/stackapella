@@ -14,7 +14,7 @@ import { CAMERA, frameFor } from '../camera.js';
 import { hzToMidi, midiName } from '../dsp.js';
 import { formatNumber, t, tk } from '../i18n.js';
 import { isSolfa, naming } from '../note-names.js';
-import { loudnessStep } from '../livevoice.js';
+import { loudnessStep, onLane, register } from '../livevoice.js';
 import { pitchDisplay, stepDisplay } from '../pitch-display.js';
 import { rangeFor, trackFrame, trackInWorker, WHISTLE_RANGE } from '../pitchtrack.js';
 import { foldLive, foldTrack, sayFoldOnce } from '../whistle.js';
@@ -847,9 +847,9 @@ export const Exercise = {
         passBeat(beat) {
             return this.onePass && beat >= this.laid.turnFrom - 1e-6 ? beat - this.laid.turnFrom : beat;
         },
-        /** A voice's pitch as the lane shows it: in the frame's octave, and at its edge when far off. */
+        /** A voice's pitch as the lane shows it: in the octave you sing in, learned as Sing learns it, and at the frame's edge when far off. */
         inFrame(midi) {
-            return Math.max(this.low + 0.3, Math.min(this.high - 0.3, midi + 12 * Math.round((this.camFrame.centre - midi) / 12)));
+            return onLane(midi, this.octave?.offset, this.low, this.high);
         },
         ringStyle(n, i) {
             const left = this.x(n.beat);
@@ -1286,6 +1286,7 @@ export const Exercise = {
                 // A whistle's dot is moved to the octave of the note now (or next): its take is folded the same way.
                 const around = (at >= 0 ? target[at] : target.find((n) => n.beat >= this.beatNow) ?? target.at(-1))?.pitch;
                 this.live = reading?.hz ? this.foldLive(hzToMidi(reading.hz), around) : null;
+                if (this.live !== null && at >= 0) this.octave = register(this.octave ?? { evidence: [] }, this.live, { pitch: around }, this.position);
                 this.showVoice(reading);
                 this.voiced(reading);
                 if (this.tuning) this.readRing(at >= 0 ? target[at] : null);
@@ -1444,6 +1445,7 @@ export const Exercise = {
             }
             this.live = null;
             this.bead = this.beadAt = this.beadLine = this.trail = null;
+            if (this.octave) this.octave = { ...this.octave, evidence: [], disagreeSince: null }; // the octave stays: it's yours
             const seconds = (performance.now() - this.startedAt) / 1000 + (this.listened ?? 0);
             this.listened = 0;
             const alone = this.only === 'sing'; // your turn on its own

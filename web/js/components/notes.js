@@ -65,10 +65,8 @@ export const NotesView = {
             let current = null;
             const cream = getComputedStyle(canvas).getPropertyValue('--color-cream').trim() || '#f3ead8';
             // The spec's states (docs/glass-spec.md 1, 4) from the playing position: the next note's glow comes up, the
-            // note now rings, a past note settles. The ring: the theme's text colour (game mode's yellow) between two
+            // note now rings, a past note settles. The ring: the theme's text colour between two
             // knockouts in the row's own colour.
-            const game = document.documentElement.dataset.skin === 'game';
-            const ringColour = game ? getComputedStyle(document.documentElement).getPropertyValue('--arc-yellow').trim() || '#ffd84a' : cream;
             const surf = surfaceUnder(canvas, getComputedStyle(canvas).getPropertyValue('--color-ink').trim() || '#15110e');
             const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
             const lead = Math.min(GEM.motion.nextS, this.beatSeconds);
@@ -89,7 +87,7 @@ export const NotesView = {
                 const settle = playing && after >= 0 ? (still ? 1 : 1 - (1 - Math.min(1, after / (GEM.motion.settleMs / 1000))) ** 5) : 0;
                 const args = [g, x(start), y, Math.max(4, x(end) - x(start) - 2), brick, this.color, {
                     glow: now ? GEM.level.next + (GEM.level.now - GEM.level.next) * ring : GEM.level.next * ramp,
-                    ring: now ? { color: ringColour, surf, t: ring } : null, settle, surf, light, game }];
+                    ring: now ? { color: cream, surf, t: ring } : null, settle, surf, light }];
                 if (now) ringed.push(args);
                 else gemBar(...args);
                 if (now) current = { x: x(start) + Math.min(14, (x(end) - x(start)) / 2), y: (high - pitch) * row, name: midiName(pitch) };

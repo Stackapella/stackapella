@@ -43,6 +43,8 @@
     <meta name="calm-first" data-morning="/icons/home/sunrise.avif" data-morning-phone="/icons/home/sunrise-phone.avif" data-afternoon="/icons/home/afternoon.avif" data-afternoon-phone="/icons/home/afternoon-phone.avif" data-sunset="/icons/home/sunset.avif" data-sunset-phone="/icons/home/sunset-phone.avif" data-night="/icons/home/evening.avif" data-night-phone="/icons/home/evening-phone.avif" data-font="/fonts/alegreya-latin-800.woff2">
     {{ \App\Support\Site\GamePreload::tag() }}
     <script src="{{ \App\Support\Http\StaticVersions::url($web, '/js/theme-boot.js') }}"></script>
+    {{-- Play answers from the moment it's seen: a press before the player is up is kept for it. --}}
+    <script src="{{ \App\Support\Http\StaticVersions::url($web, \App\Support\Http\StaticVersions::EARLY_PRESS) }}"></script>
     {{-- css/landing.css, css/paper.css (the pieces every public page shares) and css/landing-paper.css in one, without their
          comments (App\Support\Site\HomeCss). The last is
          Hillel's painted home of 2026-12-24: paper, torn edges and the valley from morning to night. --}}

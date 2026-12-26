@@ -8,15 +8,15 @@
 //   the attribute's value, and data-gem-state 'dim', 'now', 'ghost' or 'faint'. For bricks laid out
 //   by CSS (the previews, the chord shapes).
 // A brick's states, as the Sing lane's (docs/glass-spec.md 1): `settle` 0 to 1 (past and not hit; `dim` is 1),
-// `rim` (the note now: the ring, in the theme's text colour, game mode's yellow; `ringT` its onset, 0 to 1), `glow`
+// `rim` (the note now: the ring, in the theme's text colour; `ringT` its onset, 0 to 1), `glow`
 // 0 to 1, `ghost` (only to listen to: the dashed outline), `lift` (dragged, px), `faint` (quiet: Settled's colour, never see-through),
 // `next` (the next note's glow, when the caller has no clock to ramp it), `hitAt` (performance.now() of the
-// detection: it flashes, pops and sparkles), `fill` 0 to 1 with `fillColor` (a held note filling). The ring's
+// detection: it flashes and pops), `fill` 0 to 1 with `fillColor` (a held note filling). The ring's
 // knockouts are the colour under the canvas. Motion stops for reduced motion.
 
 import { token } from '../colors.js';
 import { GEM } from '../gem-spec.js';
-import { gemBar, shades, sparkles, surfaceUnder } from '../glass.js';
+import { gemBar, shades, surfaceUnder } from '../glass.js';
 import { appearance } from '../stores/appearance.js';
 
 const HIT_SECONDS = GEM.hit.flashMs / 1000;
@@ -103,11 +103,10 @@ export const Gems = {
             const light = isLight();
             const still = stillMotion();
             const now = performance.now();
-            const game = document.documentElement.dataset.skin === 'game';
-            const ring = game ? getComputedStyle(document.documentElement).getPropertyValue('--arc-yellow').trim() || '#ffd84a' : token('cream', '#f5efe6');
+            const ring = token('cream', '#f5efe6');
             const surf = surfaceUnder(canvas, token('ink', '#15110e'));
             let moving = false;
-            this.list().forEach((b, index) => {
+            this.list().forEach((b) => {
                 const age = b.hitAt ? (now - b.hitAt) / 1000 : Infinity;
                 const fresh = !still && age >= 0 && age < HIT_SECONDS;
                 moving ||= fresh;
@@ -121,7 +120,6 @@ export const Gems = {
                     lift: b.lift ?? 0,
                     pop: fresh && age < POP_SECONDS ? 1 + (GEM.hit.pop - 1) * Math.sin(Math.PI * age / POP_SECONDS) : 1,
                     light,
-                    game,
                 };
                 gemBar(g, b.x, b.y, b.w, b.h, b.color, options);
                 if (b.fill > 0 && b.fillColor) {
@@ -132,9 +130,8 @@ export const Gems = {
                     gemBar(g, b.x, b.y, b.w, b.h, solidColor(b.fillColor, canvas), { ...options, settle: 0, glow: GEM.level.now });
                     g.restore();
                 }
-                if (fresh) sparkles(g, b.x + b.w / 2, b.y + b.h / 2, age, b.color, { seed: index });
             });
-            // A hit's flash and burst move on their own: drawn each frame only while they last.
+            // A hit's flash moves on its own: drawn each frame only while they last.
             cancelAnimationFrame(this.frame);
             if (moving) this.frame = requestAnimationFrame(() => this.draw());
         },

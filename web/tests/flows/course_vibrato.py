@@ -3,7 +3,7 @@ as staff, who preview every unit: every lesson opens and every step shows its ow
 step's headline, the trace lane, listen and choose, a play-along), skipping the sung ones. Then over
 loopback, where the mic hears the straight drone: the ghost wave's free hold is a calm, steady note,
 and the bloom honestly says the wave hasn't come yet, while the straight start still earns stars.
-With OUT=<dir>, shots of the course page and those two results in Warm light and Stage dark:
+With OUT=<dir>, shots of the course page and those two results in Warm light and Graphite dark:
 
     OUT=~/Code/shots-review/vibrato PORT=8297 tool/flows.sh course_vibrato
 """
@@ -29,8 +29,8 @@ def picture(f, shot_id, scroll="window.scrollTo(0, 0)"):
     if OUT:
         light_first(f)
         shoot(f, shot_id, scroll=scroll)
-        theme(f, "dark", "stage")
-        f.wait("document.documentElement.dataset.theme === 'stage-dark'", what=f"Stage dark for {shot_id}")
+        theme(f, "dark", "graphite")
+        f.wait("document.documentElement.dataset.theme === 'graphite-dark'", what=f"Graphite dark for {shot_id}")
         capture(f, shot_id + "-dark", "", scroll)
         light_first(f)
     else:

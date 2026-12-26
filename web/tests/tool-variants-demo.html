@@ -8,10 +8,8 @@
          tool with a preset: the tool's page puts `preset` in its data (site/tool.blade.php's data-tool-data), page.js
          hands it to the mount. ?tool=tuner|drone|tuning-forks picks the tool, ?preset= the JSON. The tuner's words come
          from its demo page; the drone and forks get the few words the flow reads. -->
-    <meta name="game-css" content="/css/site-game.css">
     <link rel="stylesheet" href="/css/site.css">
     <script src="/js/theme-boot.js"></script>
-    <script src="/js/game-css.js"></script>
 </head>
 <body class="bg-ink text-cream" data-tool-name="Tool">
     <script>document.body.dataset.toolName = { tuner: 'Tuner', drone: 'Drone', 'tuning-forks': 'Tuning forks' }[new URLSearchParams(location.search).get('tool') || 'tuner'];</script>

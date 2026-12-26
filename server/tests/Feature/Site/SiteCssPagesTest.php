@@ -96,7 +96,7 @@ final class SiteCssPagesTest extends TestCase
 
     public function test_every_kind_of_sitemap_page_links_its_familys_sheets(): void
     {
-        $this->assertNotSame('', $this->version, 'css/site.css and css/site-game.css are built');
+        $this->assertNotSame('', $this->version, 'css/site.css is built');
         $shapes = [];
         $missing = [];
         $checked = 0;
@@ -153,12 +153,9 @@ final class SiteCssPagesTest extends TestCase
         $lacking = array_values(array_filter(array_map('strval', array_keys($known['styled'])), static fn (string $class): bool => ! isset($songs[$class]) && ! isset($known['words'][$class])));
         $this->assertNotSame([], $lacking);
 
-        $this->assertSame(['/css/site.css?v=', '/css/site-game.css?v='], array_map(
-            static fn (string $url): string => (string) preg_replace('/[0-9a-f]{12}$/', '', $url),
-            SiteCss::urls($this->web, '/songs', '<main class="'.htmlspecialchars($lacking[0]).'"></main>'),
-        ));
+        $this->assertMatchesRegularExpression('#^/css/site\.css\?v=[0-9a-f]{12}$#', SiteCss::url($this->web, '/songs', '<main class="'.htmlspecialchars($lacking[0]).'"></main>'));
         // One no rule needs changes nothing, whatever sheet it gets.
-        $this->assertSame("/site-css/songs.css?v={$this->version}", SiteCss::urls($this->web, '/songs', '<main class="flex s-no-such-class-ever"></main>')[0]);
+        $this->assertSame("/site-css/songs.css?v={$this->version}", SiteCss::url($this->web, '/songs', '<main class="flex s-no-such-class-ever"></main>'));
     }
 
     public function test_the_route_answers_known_families_kept_a_year_at_this_version(): void
@@ -172,14 +169,14 @@ final class SiteCssPagesTest extends TestCase
         // Kept a week, never forever: each build's sheets leave the cache (and the nightly backup) on their own.
         $this->assertLessThanOrEqual(now()->addDays(8)->timestamp, (int) DB::table('cache')->where('key', 'like', "%site-css:{$this->version}:songs")->value('expiration'));
         $this->get("/site-css/songs.css?v={$this->version}", ['If-None-Match' => (string) $songs->headers->get('ETag')])->assertStatus(304);
-        $this->get("/site-css/tools-game.css?v={$this->version}")->assertOk();
 
         foreach (['/site-css/songs.css?v=000000000000', '/site-css/songs.css'] as $stale) {
             $this->assertStringContainsString('no-cache', (string) $this->get($stale)->assertOk()->headers->get('Cache-Control'), $stale);
         }
 
         $this->get('/site-css/nope.css')->assertNotFound();
-        $this->get('/site-css/songs-games.css')->assertNotFound();
+        // The arcade look's sheets went with it (docs/one-look-plan.md).
+        $this->get('/site-css/songs-game.css')->assertNotFound();
     }
 
     public function test_a_family_sheet_keeps_every_rule_its_pages_classes_need(): void
@@ -189,8 +186,8 @@ final class SiteCssPagesTest extends TestCase
         $known = SiteCss::known($this->web);
         $toolsOnly = array_values(array_filter(array_keys($manifest['tools'] ?? []), static fn (string $class): bool => str_starts_with($class, 's-tool') && ! isset($manifest['songs'][$class]) && ! isset($known['words'][$class])));
         $this->assertNotSame([], $toolsOnly);
-        $songs = SiteCss::sheet($this->web, 'songs', false);
-        $tools = SiteCss::sheet($this->web, 'tools', false);
+        $songs = SiteCss::sheet($this->web, 'songs');
+        $tools = SiteCss::sheet($this->web, 'tools');
         $whole = (string) file_get_contents($this->web.SiteCss::WHOLE);
         $class = null;
 

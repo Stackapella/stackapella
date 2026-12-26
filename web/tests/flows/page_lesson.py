@@ -26,7 +26,7 @@ def from_page(f, lesson, who="signedOut"):
 
 
 def shows(f, what):
-    locked = f.js("(await import('/js/skin.js')).sk('course.lockedSerious', 'course.locked')")  # the skin's own words for a locked lesson
+    locked = f.js("(await import('/js/i18n.js')).t('course.lockedSerious')")
     f.wait(f"(document.querySelector('[data-step-bars], [data-go-on]') && !{WALL}) || {WALL} || document.body.innerText.includes({json.dumps(locked)})", what=what)
     if f.js(f"!!{WALL}"):
         return "walled"
