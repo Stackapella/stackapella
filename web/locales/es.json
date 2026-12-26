@@ -452,6 +452,21 @@
     "countIn": {
         "label": "Cuenta de entrada"
     },
+    "flyNews": {
+        "new": "Nuevo",
+        "line": "Tu voz hace volar un avión de papel. Canta más agudo y sube, más grave y baja.",
+        "go": "Vuela Twinkle",
+        "tell": "Cuéntanos qué te parece"
+    },
+    "newsEmails": {
+        "question": "¿Quieres saber cuándo hay algo nuevo?",
+        "yes": "Sí, por correo",
+        "no": "No, gracias",
+        "thanks": "Te avisaremos cuando haya algo nuevo.",
+        "title": "Avísame por correo cuando haya algo nuevo",
+        "hint": "Novedades de Stackapella. Desactívalo cuando quieras.",
+        "failed": "No se guardó. Inténtalo de nuevo."
+    },
     "common": {
         "didntWork": "No funcionó. Inténtalo de nuevo.",
         "loading": "Abriendo",

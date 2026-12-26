@@ -77,7 +77,7 @@ def journey(f):
     # counted yet has no row, and the songs flown are by name, the most flown first.
     rows = f.js("[...document.querySelectorAll('[data-usage-area=fly] [data-kind]')].map((row) => row.dataset.kind)")
     assert rows[:6] == ["home_fly_shown", "home_fly_tap", "flight_open", "flight_mic", "kite_start", "kite_end"], rows
-    assert "flight_link" in rows and "flight_keep_shown" not in rows and "plus_bought:video_flight" not in rows, rows
+    assert "flight_link" in rows and "flight_keep_shown" not in rows and not [k for k in rows if "news" in k] and "plus_bought:video_flight" not in rows, rows
     shares = f.js("Object.fromEntries([...document.querySelectorAll('[data-share-of]')].map((el) => [el.closest('[data-kind]').dataset.kind, el.textContent.trim()]))")
     assert shares == {"home_fly_tap": t(f, "admin.usage.shareOf.shown", {"percent": "35%"}), "flight_mic": t(f, "admin.usage.shareOf.opened", {"percent": "80%"}), "kite_end": t(f, "admin.usage.shareOf.started", {"percent": "75%"})}, shares
     songs = f.js("[...document.querySelectorAll('[data-usage-detail=fly] [data-detail-id]')].map((row) => row.innerText.replace(/\\s+/g, ' ').trim())")

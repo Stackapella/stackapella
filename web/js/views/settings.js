@@ -28,6 +28,7 @@ import { clearRange, learning, loadLearning, restartCourse, undoRestart } from '
 import { formatBytes, SyncStatus } from '../components/cloud.js';
 import { appearanceSummary } from '../components/appearance.js';
 import { Switch } from '../components/controls.js';
+import { answerNews, newsEmails } from '../news-emails.js';
 import { playAlongOffered, setPlay } from '../play-along.js';
 import { prefs } from '../stores/prefs.js';
 import { chooseVoices, spokenKnown } from '../voice-clips.js';
@@ -134,7 +135,7 @@ export const SettingsView = {
         editing: null, // 'email' or 'password': its change open under its row
         section: 'learning', // the group in view, marked in the sidebar
     }),
-    setup: () => ({ initials, badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, rewards, setRewards }),
+    setup: () => ({ newsEmails, initials, badgeOffered, earlyOffered, EMAIL_WORDS, spokenKnown, chooseVoices, playAlongOffered, setPlay, aiOn, aiOptional, ownChoirOn, siteHomeUrl, voiceCare, setNotes, ideas, learning, prefs, account, locale, noteNames, NAMINGS, LEGAL, chooseNaming, METHODS, HANDLE_REASONS, EXPORT, formatDate, formatBytes, SECTIONS, SECTION_WORDS, appearanceSummary, selfHosted, CREDIT_SITE, rewards, setRewards }),
     template: `
         <AppScreen :title="t('settings.title')" back="/" measure="" data-ui="screen" class="bg-ink" bare scene="sky" data-pa-settings>
             <!-- How it looks is the header's Theme button, here as on every screen (Hillel's call). -->
@@ -394,6 +395,10 @@ export const SettingsView = {
                         <div class="card divide-y divide-line overflow-hidden">
                             <div v-for="kind in emailKinds" :key="kind" class="py-3 pe-3 ps-5" :data-email-kind="kind">
                                 <Switch :on="emailOn(kind)" :label="t(EMAIL_WORDS[kind][0])" :hint="t(EMAIL_WORDS[kind][1])" :disabled="busy === 'emails'" @change="setEmail(kind, $event)" />
+                            </div>
+                            <!-- News, last: the one that's off until they say yes, and shown only where it may be asked (js/news-emails.js). -->
+                            <div v-if="newsEmails()" class="py-3 pe-3 ps-5" data-email-kind="news">
+                                <Switch :on="newsEmails().on" :label="t('newsEmails.title')" :hint="t('newsEmails.hint')" :disabled="busy === 'emails'" @change="setNews" />
                             </div>
                         </div>
                         <p class="t-hint" data-emails-asked>{{ t('settings.emails.asked') }}</p>
@@ -855,6 +860,10 @@ export const SettingsView = {
                 account.me = { ...account.me, ...old, emails: { ...(account.me.emails ?? {}), [kind]: on } };
                 toast(t('settings.saved'));
             }
+        },
+        /** News by email: their yes, or no more of it. */
+        async setNews(on) {
+            if (await this.run('emails', () => answerNews(on, 'settings'))) toast(t('settings.saved'));
         },
         async setBoardsGlobal(on) {
             if (await this.run('boards', () => setGlobal(on))) {

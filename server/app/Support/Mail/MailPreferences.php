@@ -12,7 +12,8 @@ use App\Support\FirstSong\PartEmails;
  * Which emails a person turned off (users.emails_off, a list of MailKinds::OFFABLE), and whether one may go to an
  * address. The choir and ideas switches that came first (choir_email, idea_emails) are kept in step, as their own
  * senders read them. An address with no account that unsubscribed is an EmailSuppression with the reason
- * "unsubscribed": it stops all but what it asks for.
+ * "unsubscribed": it stops all but what it asks for. News is the other way round, no until they say yes, and NewsEmails
+ * keeps it: it's never in off(), view() or a set() that turns things on, and turning everything off turns it off too.
  */
 final class MailPreferences
 {
@@ -67,7 +68,7 @@ final class MailPreferences
         $off = self::off($user);
 
         foreach ($on as $kind => $comes) {
-            $kinds = $kind === MailKinds::ALL ? MailKinds::OFFABLE : (MailKinds::offable($kind) ? [$kind] : []);
+            $kinds = $kind === MailKinds::ALL ? MailKinds::OFFABLE : [$kind];
             $off = $comes ? array_diff($off, $kinds) : [...$off, ...$kinds];
         }
 
@@ -78,21 +79,33 @@ final class MailPreferences
             'idea_emails' => ! in_array('ideas', $off, true),
         ])->save();
 
+        // News needs a yes of its own (NewsEmails::agree), so it's only ever turned off here.
+        if (($on[MailKinds::ALL] ?? null) === false || ($on[MailKinds::NEWS] ?? null) === false) {
+            NewsEmails::stop($user);
+        }
+
         // "Your next part is ready" comes as lesson emails: off, it's stopped for good, until they tap for it again.
         if (in_array('lessons', $off, true)) {
             PartEmails::stop($user);
         }
     }
 
+    /** Whether this one kind (offable) is off. */
+    public static function isOff(User $user, string $kind): bool
+    {
+        return $kind === MailKinds::NEWS ? ! NewsEmails::agreed($user) : in_array($kind, self::off($user), true);
+    }
+
     /** Whether everything they didn't ask for is off. */
     public static function allOff(User $user): bool
     {
-        return array_diff(MailKinds::OFFABLE, self::off($user)) === [];
+        return array_diff(MailKinds::OFFABLE, self::off($user)) === [] && ! NewsEmails::agreed($user);
     }
 
     /**
      * May an email of this kind go to this address? Asked-for and admin email always; an offable kind unless its
-     * account turned it off; a list or outreach email unless the address unsubscribed or its account turned all off.
+     * account turned it off; news only to an account that said yes to it; a list or outreach email unless the address
+     * unsubscribed or its account turned all the others off.
      */
     public static function allows(string $address, string $kind): bool
     {
@@ -106,11 +119,16 @@ final class MailPreferences
 
         $user = User::query()->where('email', $address)->first();
 
+        if ($kind === MailKinds::NEWS) {
+            return $user !== null && NewsEmails::mayGo($user);
+        }
+
         if ($user === null) {
             return true;
         }
 
-        return MailKinds::offable($kind) ? ! in_array($kind, self::off($user), true) : ! self::allOff($user);
+        // A yes to our news is no yes to a list's or outreach's email: those still stop once every other kind is off.
+        return MailKinds::offable($kind) ? ! self::isOff($user, $kind) : array_diff(MailKinds::OFFABLE, self::off($user)) !== [];
     }
 
     /** An address with no account said stop (the footer's link on an outreach or invite email); a bounce stays a bounce. */

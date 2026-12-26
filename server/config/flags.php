@@ -201,6 +201,10 @@ return [
     // fly_song: Fly the Song (docs/kite-game-plan.md), open: on, anyone plays, with one card on Home and Fly this song on the song
     // pages; for one account first, just them (never the song pages, one copy for everyone). Off, staff only and linked nowhere.
     'fly_song' => ['kind' => 'feature', 'values' => ['off', 'on']],
+    // news_emails: news by email offered (App\Support\Mail\NewsEmails): "Want to hear when there's something new?" once, by a card
+    // on Home, and the switch in Settings. The privacy policy says so while this is on, and as long as anyone's yes is kept (its words are marked with
+    // this name in resources/legal/en/privacy.md; Hillel approved them, 2026-12-24). Off, it's offered to nobody and no news goes, whoever said yes before.
+    'news_emails' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // Parts on your own songs: 2 free, unlimited with Plus (docs/plus-value-plan.md, feature 1; Hillel, 2026-12-21: "free
     // gets 2 tracks, plus is unlimited", and on when to switch it on: "now"). On from the start (`default`); it exists only
     // so it can be turned off if the read says so (App\Support\Usage\PartLimit). Retired once the read is in.

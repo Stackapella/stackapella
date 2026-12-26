@@ -5,6 +5,7 @@ sheet of paper in the middle, so every word is still there where an app crops to
     cd server && python3 tool/link_cards.py papers          # the five finished sheets the server writes titles on, resources/link-cards/
     python3 tool/link_cards.py ready [name ...]             # home's picture and Fly the Song's, whole, web/icons/og/<name>.jpg
     python3 tool/link_cards.py square                       # Fly the Song's square and story, for posts, and the app's Home picture
+    python3 tool/link_cards.py announce                     # Fly the Song's announcement: its card in the app and its email
     python3 tool/link_cards.py choir                        # Hear yourself as a choir's own two, web/icons/og/*ai-harmony-singing.png
 
 The server draws every other page's picture itself, once, when it's first asked for (App\\Support\\Sharing\\LinkCards, PaperCard), and
@@ -27,7 +28,7 @@ import tempfile
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 SERVER = Path(__file__).resolve().parents[1]
 WEB = SERVER.parent / "web"
@@ -414,7 +415,57 @@ def choirs(_):
             print("drew", card["key"])
 
 
-RUNS = {"papers": papers, "ready": ready, "square": square, "choir": choirs}
+# The announcement of Fly the Song (its card in the app and its email): each picture's plate, the left, top and width of what's shown of it, its
+# size, and where the plane is and how large.
+ANNOUNCE = {
+    "announce-wide": ("golden", (330, 0, 933), (960, 720), (400, 372, 1.25)),
+    "announce-phone": ("golden", (190, 0, 1241), (780, 440), (302, 222, 0.86)),
+}
+
+
+def _flight(plate, part, size, flying):
+    """A painting with the plane over it, seen as the game is: a ring behind it turned gold, two violet ones ahead, its ribbon after it. No words."""
+    left, top, wide = part
+    (width, height), (x, y, k), big = size, flying, 3
+    scene = Image.open(PLATES / f"{plate}.jpg").convert("RGB")
+    assert left + wide <= scene.width and top + wide * height / width <= scene.height + 1, f"{plate} has no such part"
+    scene = scene.crop((left, top, left + wide, top + round(wide * height / width))).resize(size, Image.LANCZOS).convert("RGBA")
+    icons = WEB / "icons" / "fly"
+
+    def lay(name, dx, dy, d, opacity=1.0, share=1.0):
+        d = round(d * k)
+        drawn = Image.open(name).convert("RGBA").resize((d, d), Image.LANCZOS).crop((0, 0, round(d * share), d))
+        drawn.putalpha(drawn.getchannel("A").point(lambda a: round(a * opacity)))
+        scene.alpha_composite(drawn, (round(x + dx * k - d / 2), round(y + dy * k - d / 2)))
+
+    lay(icons / "pitch-ring.webp", 318, -150, 74, 0.9)
+    lay(icons / "pitch-ring.webp", 212, -128, 112, 0.95)
+    lay(icons / "ring.webp", 62, -62, 196)
+    lay(icons / "pitch-ring-gold.webp", -196, 118, 150)
+    curve = [((-8, 92), (-30, 150), (-86, 96), (-122, 118)), ((-122, 118), (-160, 140), (-214, 178), (-300, 128))]
+    dots = [tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d for a, b, c, d in zip(*part)) for part in curve for t in (i / 160 for i in range(161))]
+    for color, across, right, down, opacity in (("#461414", 15, 0, 4, 0.3), ("#D93A26", 13, 0, 0, 1), ("#ff9678", 3, -3, 0, 0.7)):
+        drawn = Image.new("L", (width * big, height * big))
+        pen = ImageDraw.Draw(drawn)
+        for i, (dx, dy) in enumerate(dots):  # thinner to its end
+            r, cx, cy = across * k * big / 2 * (1 - 0.72 * (i / len(dots)) ** 1.6), (x + (dx + right) * k) * big, (y + (dy + down) * k) * big
+            pen.ellipse((cx - r, cy - r, cx + r, cy + r), fill=round(255 * opacity))
+        scene.paste(color, (0, 0), drawn.resize(size, Image.LANCZOS))
+    lay(icons / "pitch-ring-gold.webp", -196, 118, 150, share=0.5)  # the ribbon goes through it
+    lay(Path(__file__).resolve().parent / "fly" / "plane-behind.png", -5, 65, 250)
+    return scene.convert("RGB")
+
+
+def announce(_):
+    """The announcement card's pictures, a computer's and a phone's (web/icons/fly/announce-*)."""
+    for name, (plate, part, size, flying) in ANNOUNCE.items():
+        image = _flight(plate, part, size, flying)
+        image.save(WEB / "icons" / "fly" / f"{name}.avif", quality=62, speed=2)
+        image.save(WEB / "icons" / "fly" / f"{name}.webp", quality=78, method=6)
+        print("drew", name, *(f"{(WEB / 'icons' / 'fly' / f'{name}.{kind}').stat().st_size // 1024} KB" for kind in ("avif", "webp")))
+
+
+RUNS = {"papers": papers, "ready": ready, "square": square, "choir": choirs, "announce": announce}
 
 if __name__ == "__main__":
     if sys.argv[1:2] == [] or sys.argv[1] not in RUNS:

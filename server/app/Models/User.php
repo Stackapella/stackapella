@@ -56,6 +56,10 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
  * @property bool $choir_email email me when my choir is ready (on by default)
  * @property bool $show_plus_badge the Plus badge beside their name on a shared song's page (on by default)
  * @property bool $early_access features in early access appear for them, while they have Plus (Flags::onFor)
+ * @property Carbon|null $news_emails_at when they said yes to news by email (App\Support\Mail\NewsEmails); null is no
+ * @property string|null $news_emails_wording the version of the words they said yes to
+ * @property string|null $news_emails_place where they said it: card or settings
+ * @property bool $news_emails_asked they've answered, yes or no, or closed the question, so it isn't asked again
  * @property list<string>|null $emails_off the emails turned off (MailKinds::OFFABLE; choir and ideas are their columns)
  * @property string|null $country the latest country signed in from (Country)
  * @property Carbon|null $board_global_at when they chose to show on the global part leaderboards (18+)
@@ -271,6 +275,8 @@ final class User extends Authenticatable implements PasskeyUser
             'show_plus_badge' => 'boolean',
             'early_access' => 'boolean',
             'emails_off' => 'array',
+            'news_emails_at' => 'datetime',
+            'news_emails_asked' => 'boolean',
             'apple_refresh_token' => 'encrypted',
             'apple_web_refresh_token' => 'encrypted',
             'store_plus_until' => 'datetime',

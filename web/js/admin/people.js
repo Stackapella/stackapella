@@ -173,7 +173,7 @@ function ageOf(person) {
 
 const PeopleList = {
     components: { EmptyState, Icon, LoadFailed, StatusChip },
-    data: () => ({ people: null, cursor: null, failed: false, loadingMore: false, q: '', suspended: '', plan: '', adult: '', role: '', uses: '', sort: 'newest', country: '', countries: null }),
+    data: () => ({ people: null, cursor: null, failed: false, loadingMore: false, q: '', suspended: '', plan: '', adult: '', role: '', uses: '', sort: 'newest', country: '', countries: null, newsEmails: null }),
     setup: () => ({ SUSPENDED, PLANS, AGES, ROLES, SORTS, COLUMNS, chipsOf, listPlan, shortDay, activityItems, streakOf, lastThing, countryOf, formatNumber, when }),
     template: `
         <section class="space-y-6" aria-labelledby="people-h">
@@ -190,6 +190,7 @@ const PeopleList = {
                     </li>
                 </ul>
             </section>
+            <p v-if="newsEmails" class="text-sm text-muted" data-news-people>{{ t('admin.people.newsEmails', { count: newsEmails }) }}</p>
             <form class="flex flex-wrap items-end gap-3" role="search" @submit.prevent="load()">
                 <label class="min-w-0 flex-1 text-sm text-muted">{{ t('admin.people.search') }}
                     <input v-model.trim="q" type="search" class="input mt-1 w-full" :placeholder="t('admin.people.searchHint')" />
@@ -263,7 +264,9 @@ const PeopleList = {
     methods: {
         async loadCountries() {
             try {
-                this.countries = (await api.admin.people.countries()).data;
+                const { data, newsEmails } = await api.admin.people.countries();
+                this.countries = data;
+                this.newsEmails = newsEmails ?? null;
             } catch (error) {
                 console.warn('The countries did not load', error);
                 this.countries = [];

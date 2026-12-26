@@ -112,7 +112,10 @@ for (const kind of ['home_explore_shown', 'home_voice_tap', 'home_choir_card_tap
 for (const tile of ['test', 'ai_choir', 'play_along', 'warmups', 'be_voice', 'lead_choir', 'tools', 'gift', 'requests', 'history']) KINDS.add(`home_explore_tap:${tile}`);
 // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, and the song sheet's. (The public pages' card counts itself, js/public/fly-pitch.js.)
 for (const kind of ['home_fly_shown', 'home_fly_tap', 'sheet_fly_tap']) KINDS.add(kind);
-for (const kind of ['home_card_shown:rehearsal', 'home_card_shown:choir_panel', 'home_card_shown:install', 'home_card_shown:remind', 'home_card_shown:first_week', 'home_card_shown:plus', 'home_card_shown:joined', 'home_card_shown:your_choir', 'home_card_shown:name']) KINDS.add(kind);
+// Its announcement on Home (components/fly-news.js): shown, opened by Fly Twinkle, and closed. The
+// question about news by email is home_card_shown:news, and its answers are the server's (news_yes:, news_no:).
+for (const kind of ['fly_news_shown', 'fly_news_tap', 'fly_news_close']) KINDS.add(kind);
+for (const kind of ['home_card_shown:rehearsal', 'home_card_shown:choir_panel', 'home_card_shown:news', 'home_card_shown:install', 'home_card_shown:remind', 'home_card_shown:first_week', 'home_card_shown:plus', 'home_card_shown:joined', 'home_card_shown:your_choir', 'home_card_shown:name']) KINDS.add(kind);
 for (const kind of ['st_start:home_today', 'st_start:explore', 'st_start:voice']) KINDS.add(kind);
 // The way a return came (back_via, js/usage.js backVia): the calendar entry, day one's welcome email, another link, or none.
 for (const way of ['calendar', 'welcome', 'link', 'direct']) KINDS.add(`back_via:${way}`);

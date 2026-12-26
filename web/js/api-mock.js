@@ -563,6 +563,10 @@ async function stateful(operation, params, body, cases, query = {}) {
         if (choirEmail !== null) data.choirEmail = choirEmail === '1';
         // Which emails come, as this tab last set them (account.update's emails), over the example's all on.
         data.emails = { ...(data.emails ?? {}), ...JSON.parse(tabStorage.get('stackapella.mockEmails') || '{}') };
+        // News by email (stackapella.mockNewsEmails, this tab): 'ask' never answered, 'none' not offered (the switch off, or under
+        // 18), '1' and '0' as this tab answered; else the example's, answered with a no.
+        const news = tabStorage.get('stackapella.mockNewsEmails');
+        data.newsEmails = news === 'none' ? null : news === null ? data.newsEmails : { on: news === '1', asked: news !== 'ask' };
         const hidden = tabStorage.get('stackapella.mockHideProfile');
         if (hidden !== null) data.hideProfile = hidden === '1';
         // The Plus badge (on by default) and trying new features early (Plus only), as this tab last set them.
@@ -661,6 +665,10 @@ async function stateful(operation, params, body, cases, query = {}) {
     if (operation === 'account.update' && typeof body?.aiFeatures === 'boolean' && as !== 'signedOut') {
         tabStorage.set('stackapella.mockAiFeatures', body.aiFeatures ? '1' : '0');
         tabStorage.set('stackapella.mockAiSource', body.aiFeaturesSource ?? 'settings');
+        return respond(200, await accountAs(as));
+    }
+    if (operation === 'account.update' && body?.newsEmails && as !== 'signedOut') {
+        if (!body.newsEmails.closed || tabStorage.get('stackapella.mockNewsEmails') !== '1') tabStorage.set('stackapella.mockNewsEmails', body.newsEmails.on ? '1' : '0');
         return respond(200, await accountAs(as));
     }
     if (operation === 'account.update' && body?.emails && as !== 'signedOut') {

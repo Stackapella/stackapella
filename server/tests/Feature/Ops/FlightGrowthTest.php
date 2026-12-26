@@ -134,8 +134,9 @@ final class FlightGrowthTest extends TestCase
         // Counted since the opening and nobody did it: 0. Begun a day later: from that day. Never reached: null, not 0.
         $this->assertSame(['n' => 0, 'since' => '2026-12-23'], self::kind($data, 'flight_mic'));
         $this->assertSame(['n' => 0, 'since' => '2026-12-24'], self::kind($data, 'flight_link'));
-        $this->assertSame(['n' => null, 'since' => null], self::kind($data, 'flight_from:shared'));
-        // The doors began as one: with one counted, nobody through another is a 0.
+        $this->assertSame(['n' => null, 'since' => null], self::kind($data, 'fly_pitch_tap:tool'));
+        // The doors, by config counts.breaks: counted from 24 December, so nobody through one is a 0.
+        $this->assertSame(['n' => 0, 'since' => '2026-12-24'], self::kind($data, 'flight_from:shared'));
         self::counted('2026-12-24', 'flight_from:card', 3);
         Cache::flush();
         $data = $this->flights('7d');

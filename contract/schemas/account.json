@@ -47,7 +47,8 @@
         "aiFeaturesSource",
         "nameAsked",
         "showPlusBadge",
-        "earlyAccess"
+        "earlyAccess",
+        "newsEmails"
     ],
     "properties": {
         "id": {
@@ -502,6 +503,20 @@
         "earlyAccess": {
             "type": "boolean",
             "description": "Try new features early (Plus only, off by default): the features auth.config's earlyAccess names are on for them. False without Plus; the choice is kept, so it's back when Plus is."
+        },
+        "newsEmails": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["on", "asked"],
+            "properties": {
+                "on": {
+                    "type": "boolean"
+                },
+                "asked": {
+                    "type": "boolean"
+                }
+            },
+            "description": "News by email (since 2026-12-24): `on` is false until they say yes, unlike the kinds in `emails`; `asked` is true once they've answered, yes or no, anywhere, and then the app doesn't ask again (Settings keeps the switch). Null where it isn't offered, and then the app shows no switch: the account isn't known to be 18 or over, or the news_emails switch is off for it. One who said yes always gets the object, so they can turn it off."
         },
         "choirEmail": {
             "type": "boolean",

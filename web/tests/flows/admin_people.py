@@ -57,6 +57,7 @@ def journey(f):
     # People by country: the top countries with their flags and counts, and Not known; a country narrows the list.
     uk = f.js("new Intl.DisplayNames(['en'], { type: 'region' }).of('GB')")
     f.wait(f"document.querySelector('[data-countries]')?.innerText.includes({json.dumps(uk)})", what="the countries summary")
+    f.wait("document.querySelector('[data-news-people]')?.textContent.trim() === '14 people want news by email.'", what="how many want news by email")
     f.wait_text(t(f, "admin.people.countryUnknown"))
     assert f.js(f"document.querySelector('[data-people] li')?.innerText.includes({json.dumps(uk)})"), "each row says where they joined from"
     f.run(f"[...document.querySelectorAll('[data-countries] button')].find((b) => b.textContent.includes({json.dumps(uk)})).click()")

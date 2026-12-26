@@ -82,6 +82,10 @@ import { sungYet } from '../first-song.js';
 import { flyCardShown } from '../fly-song.js';
 import { PaintedBand } from '../components/painted.js';
 import { FlyCard } from '../components/fly-card.js'; // on Home's first screen, so it comes with the view
+import { FlyNews } from '../components/fly-news.js'; // and so does its announcement
+import { NewsAsk } from '../components/news-ask.js';
+import { flyNewsShown, hereBefore } from '../fly-news.js';
+import { cardTurn, lateHomeCard } from '../home-card-slot.js';
 
 const DIFFICULTY = { beginner: tk('templates.difficulty.beginner'), intermediate: tk('templates.difficulty.intermediate'), advanced: tk('templates.difficulty.advanced') };
 // The bands' marks are the accent: nothing on the home that isn't a part wears a part's colour (Hillel's call).
@@ -118,9 +122,9 @@ const SEASON_WORDS = { carols: tk('home.songs.news.carols') };
 const dialogLoader = lazyView(() => import('../components/dialogs.js').then((m) => m.TemplateDialog));
 // Home's parts that only some singers see (the first week's card, the reminders' ask, the choirs joined): each loaded when
 // first drawn, so they aren't on the first screen's list nor in what a song page prefetches (site_integration's budget).
-const wrapPart = (name) => defineAsyncComponent(lazyView(() => import('../components/session-wrap.js').then((m) => m[name])));
-const FirstWeek = wrapPart('FirstWeek');
-const RemindAsk = wrapPart('RemindAsk');
+const wrapPart = (name, key) => lateHomeCard(key, lazyView(() => import('../components/session-wrap.js').then((m) => m[name])));
+const FirstWeek = wrapPart('FirstWeek', 'first_week');
+const RemindAsk = wrapPart('RemindAsk', 'remind');
 const JoinedChoirs = defineAsyncComponent(lazyView(() => import('../components/joined-choirs.js').then((m) => m.JoinedChoirs)));
 const TemplateDialog = defineAsyncComponent(dialogLoader);
 // Ready by rehearsal's line (components/rehearsal-plans.js): loaded only for someone with a plan, so a first visit carries none of it.
@@ -129,9 +133,9 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { ArcadeRetired, FlyCard, PaintedBand, WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
+    components: { ArcadeRetired, FlyCard, FlyNews, NewsAsk, PaintedBand, WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
     setup: () => ({ saysKey, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale }),
-    data: () => ({ retired: retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, welcomed: welcomeBefore(), storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
+    data: () => ({ retired: retiredDue(), otherNews: !retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, welcomed: welcomeBefore(), storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
         <div class="relative min-h-dvh" data-pa-home :data-pa-first="welcomeLeads ? '' : null">
             <PaintedBand :scene="welcomeLeads ? 'morning' : learning.loaded ? 'golden' : ''" />
@@ -206,7 +210,11 @@ export const ProjectsView = {
                 <!-- Your voice on a phone (the Home redesign): one row under the card; a wide screen has it in the side column. -->
                 <VoiceStrip v-if="learning.progress.home !== null && learning.progress.home !== undefined" row class="-mt-2" />
                 <!-- Fly the Song (js/fly-song.js): one card for everyone, straight under what leads (Hillel, 2026-12-23: "let's now show the CTA to the game in the app"). -->
-                <FlyCard v-if="flyCard" />
+                <!-- Its announcement first, for someone with an account, in the same place until they're done with it: never both (js/fly-news.js). -->
+                <FlyNews v-if="flyCard && flyNews" />
+                <FlyCard v-else-if="flyCard && !newsInPlace" />
+                <!-- News by email, asked once (js/news-emails.js): where the announcement was for whoever had it, under the game's card for a new account. -->
+                <NewsAsk v-if="learning.loaded && otherNews && cameFor !== 'work' && !(flyCard && flyNews)" home-card="news" />
                 <!-- The AI choir under the plan where the side slot isn't shown (a phone): part of the plan, never the one card. -->
                 <ChoirPanel v-if="!choirInLead && !choirLate" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
@@ -602,6 +610,10 @@ export const ProjectsView = {
         firstVisit() {
             return !this.courseStarted && !this.used;
         },
+        /** Fly the Song's announcement: not in a visit that says the old look has gone (`otherNews`), so there's one piece of news at a time. */
+        flyNews: (vm) => vm.otherNews && flyNewsShown(),
+        /** The question about news stands where the announcement stood, for whoever had it. */
+        newsInPlace: () => hereBefore() && cardTurn() === 'news',
         /** Fly the Song's card: while the switch is on, once a first lesson is done or a song is theirs (never in a first lesson's way). */
         flyCard() {
             // With the welcome drawn from the first frame (`welcomed`), the card is too: a moment later it pushed the songs down.

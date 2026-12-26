@@ -29,7 +29,12 @@ data. Questions: contact@stackapella.com.
 - **Your recordings are private.** A shared harmony can be heard only by people with its link, and
   it isn't offered to search engines, unless you put it in the gallery, a choir or an idea (18 and
   over).
+<!-- while news_emails -->
+- **We only email you about your account or something you did, and our news only if you say yes to
+  it.**
+<!-- otherwise -->
 - **We only email you about your account or something you did.** No newsletters, no bulk email.
+<!-- end -->
 - **You can download your data or delete your account** at any time, in Settings.
 
 ## What we keep, and why
@@ -243,7 +248,11 @@ while we're protecting the app from an attack.
 
 ## Emails we send
 
+<!-- while news_emails -->
+About your account or something you did: confirming your address, a one-time sign-in link,
+<!-- otherwise -->
 Only about your account or something you did: confirming your address, a one-time sign-in link,
+<!-- end -->
 resetting your password, a sign-in from a new browser or app, a change of email (to your old
 address too, with a way to undo it), a note if someone tries to sign up with your address, a failed
 payment, your data download being ready, answers to your support messages, and a
@@ -255,6 +264,13 @@ the last one, and send at most three emails, each about a day after you sing a p
 the same way. Stripe sends payment
 receipts.
 
+<!-- while news_emails -->
+**News, only if you say yes.** If you're 18 or over, we ask once whether you want an email when
+there's something new. We send none unless you say yes. We keep when and where you said yes, and
+the words you saw. Say no any time in Settings or with the link in each email, and we delete those
+and keep only that you answered, so we don't ask again.
+
+<!-- end -->
 Separately, we sent former mudeo users one email about Stackapella, with a one-click unsubscribe.
 
 ## How long we keep it

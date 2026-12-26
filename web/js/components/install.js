@@ -112,24 +112,13 @@ export const InstallCard = {
         // Whether Safari has promised to keep this site's storage (the loss card only shows when it hasn't).
         navigator.storage?.persisted?.().then((kept) => (this.persisted = kept), (error) => console.info('Storage persistence unknown', error?.message ?? error));
     },
-    watch: {
-        // The funnel: the install ask, counted the first time this device sees it. After the page has rendered, so a
-        // wall that comes up in the same render (the course wall on a walled guest's Home) is in the ledger first, and
-        // this card, put back for it, doesn't use up its day or start its month.
-        shown: {
-            handler() {
-                this.seen();
-            },
-            flush: 'post',
-        },
-    },
-    mounted() {
-        this.seen();
-    },
     methods: {
-        /** On screen: counted, and the ledger told (it keeps the day). */
-        seen() {
-            if (!this.shown) return;
+        /**
+         * On screen (js/home-card-slot.js, never while another card has the place): counted the first time this device sees it, and
+         * the ledger told (it keeps the day). After the page has rendered, so a wall that comes up in the same render (the course
+         * wall on a walled guest's Home) is in the ledger first, and this card, put back for it, doesn't use up its day or month.
+         */
+        onScreen() {
             askShown({ keep: 'account', account: 'acct_songs', risk: 'acct_risk' }[this.form] ?? 'install');
             askSeen(this.askName);
         },

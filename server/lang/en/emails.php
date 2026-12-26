@@ -39,6 +39,7 @@ return [
             'requests' => 'emails when a song you asked for is ready',
             'billing' => 'plan and payment reminders',
             'notices' => 'notices about your account',
+            'news' => 'news from Stackapella',
         ],
     ],
 ];

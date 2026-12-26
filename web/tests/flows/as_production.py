@@ -187,6 +187,12 @@ def journey(f):
         def fresh():
             shots.progress(f, {}, 0, 0, ", home: null, range: null")
 
+        def home_first():
+            """The first visit: nothing started, so the welcome's own painting goes far down the page."""
+            shots.clear_projects(f)
+            shots.progress(f, {}, 0, 0, ", startedAt: null, home: null, range: null")
+            go(f, who, "/", "document.querySelector('[data-pa-first] [data-lead-sheet]')", 2)
+
         def under_way():
             shots.progress(f, begun, 240, 3, ", home: 57, range: { low: 55, high: 76 }, startedAt: Date.now() - 30 * 86400000")
 
@@ -260,7 +266,7 @@ def journey(f):
             return lambda: go(f, who, path, ready, 1.8)
 
         screens = {
-            "home": home, "home-under-way": home_under_way, "note": note, "course": course, "lesson": lesson,
+            "home-first": home_first, "home": home, "home-under-way": home_under_way, "note": note, "course": course, "lesson": lesson,
             "lesson-end": lambda: lesson_end(f, None, 0 if guest else 1, 0 if guest else -1, percent=96, stars=3, who=who),
             "part": page("/t/amazing-grace"), "sing": sing, "studio": studio, "export": export, "voice": page("/voice"), "warm-up": warmup,
             "choir": page("/t/silent-night/choir"), "create": create, "group-plan": lambda: group(True), "group": lambda: group(False), "plus": page("/plus"), "settings": page("/settings"),

@@ -11,5 +11,9 @@ language (`en/` first). Each starts with a front-matter block:
   - **One exception:** the singers' agreement (`beta-agreement.md`). Hillel approved its version 2 as binding on
     2026-12-08, unreviewed by a lawyer (version 3 only drops the word "beta"), so it stays `reviewed: false` and carries no "draft" notice.
 
+Lines between `<!-- while a_flag -->` and `<!-- end -->` are shown only while that switch is on for everyone, and those after an
+`<!-- otherwise -->` in between until then (`LegalText::asSwitched`), so a page and what it tells of come together. The words about
+news by email also stay for as long as anyone's yes is kept (`NewsEmails::inPolicy`).
+
 Drafted by the backend agent (2026-10-26) from the plans; they are starting points for the lawyer,
 not legal advice.

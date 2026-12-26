@@ -452,6 +452,21 @@
     "countIn": {
         "label": "Counting in"
     },
+    "flyNews": {
+        "new": "New",
+        "line": "Your voice flies a paper airplane. Sing higher and it climbs, lower and it dives.",
+        "go": "Fly Twinkle",
+        "tell": "Tell us what you think"
+    },
+    "newsEmails": {
+        "question": "Want to hear when there's something new?",
+        "yes": "Yes, email me",
+        "no": "No thanks",
+        "thanks": "You'll hear from us when there's something new.",
+        "title": "Email me when there's something new",
+        "hint": "News from Stackapella. Turn it off any time.",
+        "failed": "That didn't save. Try again."
+    },
     "common": {
         "didntWork": "That didn't work. Try again.",
         "loading": "Opening",
@@ -1875,6 +1890,7 @@
             "practice_set": "Practice the set",
             "next_part": "The next part of your song",
             "flight_shares": "Shared flights",
+            "news_emails": "News emails",
             "fly_song": "Fly the Song",
             "play_along": "Play along",
             "chord_pages": "Chord pages",
@@ -1945,6 +1961,7 @@
             "practice_set": "A choir group's songs as one set to practice, your part louder, playing on with the phone locked. Staff always have it. Off: no button on the group page.",
             "next_part": "Home's song card names the next part to sing in a song you've started, in your range, and opens Sing on it over your own parts with Hear it first. Staff always have it. Off: no line on the card.",
             "flight_shares": "Fly the Song: Share sends the flight itself, flown again on its link's page. Staff only until the privacy notice says so.",
+            "news_emails": "Asks adults once whether they want news by email, by a card on Home, and adds the switch to Settings. Keep off until the privacy policy's words for it are live. Off: offered to nobody, and no news is sent.",
             "fly_song": "Opens the singing game to everyone, guests too: one card on Home, and Fly this song on each song's page and sheet. On for one account, just them, without the song pages. Off: staff only, by its address, and nothing links to it. The song pages follow within 15 minutes.",
             "play_along": "Guitar and ukulele players see chord shapes over the words in Sing (Settings, I play). Staff always have it. Off: no I play setting, no Play along on the song sheet, and ?play= links do nothing.",
             "chord_pages": "Each song's chords for guitar and ukulele at /songs/<song>/chords, linked from its song and part pages (English). Waits for the lawyer's look at chord display synced to playback. Off: those pages are not found and nothing links to them.",
@@ -3623,6 +3640,7 @@
             "country": "Country",
             "countryUnknown": "Not known",
             "byCountry": "People by country",
+            "newsEmails": "{count, plural, =0 {Nobody has asked for news by email yet.} one {# person wants news by email.} other {# people want news by email.}}",
             "boardsReset": "Remove leaderboard entries",
             "boardsRemoved": "Their leaderboard entries are removed.",
             "act": {
@@ -3818,6 +3836,14 @@
             "kind": {
                 "home_fly_shown": "Card shown on Home",
                 "home_fly_tap": "Card tapped",
+                "fly_news_shown": "Announcement shown on Home",
+                "fly_news_tap": "Announcement: Fly Twinkle tapped",
+                "fly_news_close": "Announcement closed",
+                "news_ask_card": "News by email asked, on Home",
+                "news_yes_card": "Yes, on Home",
+                "news_no_card": "No thanks, on Home",
+                "news_yes_settings": "News turned on in Settings",
+                "news_no_settings": "News turned off in Settings",
                 "flight_open": "The game opened",
                 "flight_mic": "Mic allowed",
                 "kite_start": "Flight started",

@@ -32,6 +32,10 @@
         "hideProfile": false,
         "showPlusBadge": true,
         "earlyAccess": false,
+        "newsEmails": {
+            "on": false,
+            "asked": true
+        },
         "initials": null,
         "boardsName": "name",
         "ideaEmails": true,

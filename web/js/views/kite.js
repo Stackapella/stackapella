@@ -68,6 +68,7 @@ import { askedFrom, choirBehind as loadBehind, choirReady, choirRow, flightAsked
 import { ringTones, soundsOf } from '../flight-moment-sounds.js';
 import { bellsFor, lightOf, playVictory, victoryOf } from '../flight-victory.js';
 import { burstOn, farewellFor } from '../flight-world/wonders/farewell.js';
+import { doneWithFlyNews } from '../fly-news.js';
 import { knowIfOpen, mayFly } from '../fly-song.js';
 import { chooseLand, flownNow, landAsked, NEW, recordFrom } from '../flight-choice.js';
 import { accountToFly, FIRST_SONG, flightAsk, flightDoor, flightPath, flownTitle, fourToFly, loadSongsToFly, NEXT_SONG, opensForGuests, openSong, partFor, songNamed, STAND_IN } from '../flight-songs.js';
@@ -1259,6 +1260,7 @@ export const KiteView = {
             if (speaker === null) return askListening(); // headphones the last time, and with the mic open the sound's way out is seen to be another
             if (!(await mayBegin(since))) return; // it couldn't be drawn, which is said; or left meanwhile
             count('kite_start');
+            doneWithFlyNews(); // Home needn't tell them of it now
             countFor('fly_s', song.id);
             started += 1;
             if (started === 1) countFor('flight_flew', door);

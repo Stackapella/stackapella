@@ -2,7 +2,8 @@
      title on the left and its words on the right, split by hairlines, folding to one column on a phone. `rows` is a list
      of ['title', 'body', 'id' (an anchor: the title links to it), 'href' (or the title links there)]; `numbered` puts
      "01" before each title; `list` names the list for a site/r/_search over it; `heading` is each title's tag (h2 when the
-     rows are the page's sections, else h3); `label` names the list for a screen reader; `first` shows only that many rows, with `more` ("Show all") under them
+     rows are the page's sections, else h3); a row's `picture` (a path without .avif or .webp, 4:3) goes over its words, and its
+     `link` ['href', 'words'] after them; `label` names the list for a screen reader; `first` shows only that many rows, with `more` ("Show all") under them
      (js/public/row-search.js; a search still looks through every row, and every row shows without script). --}}
 @php($tag = $heading ?? 'h3')
 <ol class="sp-rows" @isset($list) data-search-list="{{ $list }}" @endisset @isset($first) data-search-first="{{ (int) $first }}" @endisset @isset($label) aria-label="{{ $label }}" @endisset>
@@ -16,7 +17,22 @@
                     {{ $row['title'] }}
                 @endif
             </{{ $tag }}>
-            <p>{{ $row['body'] }}</p>
+            @if (isset($row['picture']) || isset($row['link']))
+                <div class="sp-row-more">
+                    @isset($row['picture'])
+                        <picture>
+                            <source type="image/avif" srcset="{{ $row['picture'] }}.avif">
+                            <img src="{{ $row['picture'] }}.webp" alt="" width="960" height="720" loading="lazy" decoding="async">
+                        </picture>
+                    @endisset
+                    <p>{{ $row['body'] }}</p>
+                    @isset($row['link'])
+                        <a href="{{ $row['link']['href'] }}">{{ $row['link']['words'] }}</a>
+                    @endisset
+                </div>
+            @else
+                <p>{{ $row['body'] }}</p>
+            @endif
         </li>
     @endforeach
 </ol>

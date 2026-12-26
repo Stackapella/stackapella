@@ -29,6 +29,7 @@ use App\Mail\Account\VerifyEmailAddress;
 use App\Mail\Account\WelcomeNextLesson;
 use App\Mail\Ideas\IdeaVoicesMail;
 use App\Mail\Mudeo\MudeoInvite;
+use App\Mail\News\NewsMail;
 use App\Mail\Outreach\OutreachEmail;
 use App\Mail\Support\SupportAnswer;
 
@@ -39,6 +40,8 @@ use App\Mail\Support\SupportAnswer;
  * - asked: what the person asked for just then (a sign-in link, a reset, a receipt, an answer). It always goes; its
  *   footer's link turns off everything they didn't ask for.
  * - one of OFFABLE: sent without being asked. Each is a switch in Settings and the footer's link turns that one off.
+ * - news: only to whoever asked for it (NewsEmails): off until they turn it on, unlike every kind in OFFABLE. Any mailable
+ *   that extends NewsMail is one, named here or not.
  * - list, outreach: to addresses that may have no account (the mudeo list, a note to an organisation), stopped by the
  *   address's own unsubscribe.
  * - admin: to us (readiness, alerts, the second factor), never stopped.
@@ -54,6 +57,8 @@ final class MailKinds
     public const OUTREACH = 'outreach';
 
     public const ADMIN = 'admin';
+
+    public const NEWS = 'news';
 
     /** The one-click link's choice for "everything I didn't ask for". */
     public const ALL = 'all';
@@ -97,16 +102,17 @@ final class MailKinds
     /** The kind of a mailable class; an unnamed one counts as unasked (stopped by "everything"), never as asked. */
     public static function of(string $class): string
     {
-        return self::KINDS[$class] ?? 'notices';
+        return is_subclass_of($class, NewsMail::class) ? self::NEWS : (self::KINDS[$class] ?? 'notices');
     }
 
     public static function known(string $class): bool
     {
-        return isset(self::KINDS[$class]);
+        return isset(self::KINDS[$class]) || is_subclass_of($class, NewsMail::class);
     }
 
+    /** Whether a link in the email turns this kind off by itself: every switch in Settings, news too. */
     public static function offable(string $kind): bool
     {
-        return in_array($kind, self::OFFABLE, true);
+        return $kind === self::NEWS || in_array($kind, self::OFFABLE, true);
     }
 }

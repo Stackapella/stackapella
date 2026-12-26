@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
+use App\Support\Flags;
+use App\Support\Http\Hosts;
 use App\Support\Site\WhatsNew;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
@@ -31,6 +33,20 @@ final class RedesignedPagesTest extends TestCase
         if (count($entries) > 12) {
             $page->assertSee('data-search-first="12"', false)->assertSee(__('site.whats_new.show_all'));
         }
+    }
+
+    public function test_whats_new_shows_an_entrys_picture_and_link_once_its_switch_is_on_for_everyone(): void
+    {
+        app(Flags::class)->set('fly_song', 'off', null, 'test');
+        $this->get('/whats-new')->assertOk()->assertDontSee('id="fly-the-song"', false);
+
+        app(Flags::class)->set('fly_song', 'on', null, 'test');
+        /** @var array{flyNews: array<string, string>} $words */
+        $words = json_decode((string) file_get_contents(base_path('../web/locales/en.json')), true, flags: JSON_THROW_ON_ERROR);
+        // The same picture and link as its announcement on Home (web/js/components/fly-news.js).
+        $this->get('/whats-new')->assertOk()->assertSee('id="fly-the-song"', false)
+            ->assertSee('src="/icons/fly/announce-wide.webp"', false)->assertSee(Hosts::app('/fly-the-song?song=twinkle-twinkle-little-star'), false)->assertSee($words['flyNews']['go']);
+        $this->assertFileExists(base_path('../web/icons/fly/announce-wide.avif'));
     }
 
     public function test_press_keeps_its_facts_files_and_copy_buttons(): void

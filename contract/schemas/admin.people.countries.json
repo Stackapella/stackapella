@@ -5,6 +5,10 @@
         "data"
     ],
     "properties": {
+        "newsEmails": {
+            "type": "integer",
+            "description": "How many people have said yes to news by email and may be sent it (since 2026-12-24): a total, never who."
+        },
         "data": {
             "type": "array",
             "items": {

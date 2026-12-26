@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\Billing\BillingGateway;
 use App\Support\Admin\PlusQuery;
 use App\Support\Http\CursorList;
+use App\Support\Mail\NewsEmails;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -74,13 +75,13 @@ final class PeopleController extends Controller
     }
 
     /**
-     * How many people last signed in from each country, most first; counts only.
+     * How many people last signed in from each country, most first, and how many want news by email; counts only.
      */
     public function countries(): JsonResponse
     {
         $rows = User::query()->selectRaw('country, count(*) as people')->groupBy('country')->orderByDesc('people')->get();
 
-        return response()->json(['data' => $rows->map(static fn (User $row): array => ['country' => $row->country, 'people' => (int) $row->getAttribute('people')])->values()->all()]);
+        return response()->json(['data' => $rows->map(static fn (User $row): array => ['country' => $row->country, 'people' => (int) $row->getAttribute('people')])->values()->all(), 'newsEmails' => NewsEmails::people()]);
     }
 
     public function show(User $person): AccountAdminResource

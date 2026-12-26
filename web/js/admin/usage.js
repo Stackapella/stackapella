@@ -20,7 +20,7 @@ const TICK_MS = 1000; // how long ago it was updated, counting up
 // The moments counted (js/usage.js; sign-ups the server counts itself), by area, each in the order a person meets them.
 const AREAS = [
     { key: 'everyday', title: tk('admin.usage.area.everyday'), kinds: ['app_open', 'app_day', 'app_week', 'app_month', 'sign_up', 'lesson_start', 'lesson_done', 'unit_done', 'song_created', 'take_recorded', 'harmonise_used', 'export_done', 'share_created', 'result_shared', 'part_play'] },
-    { key: 'fly', title: tk('admin.usage.area.fly'), kinds: ['home_fly_shown', 'home_fly_tap', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_keep_shown', 'flight_keep_tap', 'kite_share', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video', 'flight_video_free_used', 'flight_watched', 'flight_with', 'flight_own', 'flight_sign_up', 'plus_sheet_shown:video_flight', 'plus_sheet_shown:flight_friends', 'plus_sheet_shown:flight_voice', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'], songs: true },
+    { key: 'fly', title: tk('admin.usage.area.fly'), kinds: ['home_fly_shown', 'home_fly_tap', 'fly_news_shown', 'fly_news_tap', 'fly_news_close', 'home_card_shown:news', 'news_yes:card', 'news_no:card', 'news_yes:settings', 'news_no:settings', 'flight_open', 'flight_mic', 'kite_start', 'kite_end', 'flight_again', 'flight_keep_shown', 'flight_keep_tap', 'kite_share', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video', 'flight_video_free_used', 'flight_watched', 'flight_with', 'flight_own', 'flight_sign_up', 'plus_sheet_shown:video_flight', 'plus_sheet_shown:flight_friends', 'plus_sheet_shown:flight_voice', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'], songs: true },
     { key: 'skins', title: tk('admin.usage.area.skins'), kinds: ['rewards_on', 'rewards_off', 'daily_viewed', 'daily_sung', 'open_game', 'open_serious', 'game_on', 'game_off'] },
     { key: 'plus', title: tk('admin.usage.area.plus'), kinds: ['sharpen_up', 'then_now', 'keep_song', 'fact_source', 'grp_plus_seen', 'grp_paused_seen', 'grp_link_shown', 'grp_link_sent'], courses: true },
     { key: 'free', title: tk('admin.usage.area.free'), kinds: [], lessons: true },
@@ -90,6 +90,14 @@ export const KINDS = {
     // Fly the Song (views/kite.js; kite_ its legacy names), from its card on Home to Plus.
     home_fly_shown: tk('admin.usage.kind.home_fly_shown'),
     home_fly_tap: tk('admin.usage.kind.home_fly_tap'),
+    fly_news_shown: tk('admin.usage.kind.fly_news_shown'),
+    fly_news_tap: tk('admin.usage.kind.fly_news_tap'),
+    fly_news_close: tk('admin.usage.kind.fly_news_close'),
+    'home_card_shown:news': tk('admin.usage.kind.news_ask_card'),
+    'news_yes:card': tk('admin.usage.kind.news_yes_card'),
+    'news_no:card': tk('admin.usage.kind.news_no_card'),
+    'news_yes:settings': tk('admin.usage.kind.news_yes_settings'),
+    'news_no:settings': tk('admin.usage.kind.news_no_settings'),
     flight_open: tk('admin.usage.kind.flight_open'),
     flight_mic: tk('admin.usage.kind.flight_mic'),
     kite_start: tk('admin.usage.kind.kite_start'),
@@ -117,9 +125,9 @@ export const KINDS = {
 };
 // A moment that's always one of another's, so it's a share of it: Home's card is tapped where it's shown, the mic allowed is counted once an opening, and a flight ends
 // once or not at all. Share, a link or a video isn't one of the flights just flown (a kept flight is shared later, or twice).
-const SHARE_OF = { home_fly_tap: { of: 'home_fly_shown', words: tk('admin.usage.shareOf.shown') }, flight_mic: { of: 'flight_open', words: tk('admin.usage.shareOf.opened') }, kite_end: { of: 'kite_start', words: tk('admin.usage.shareOf.started') } };
+const SHARE_OF = { home_fly_tap: { of: 'home_fly_shown', words: tk('admin.usage.shareOf.shown') }, fly_news_tap: { of: 'fly_news_shown', words: tk('admin.usage.shareOf.shown') }, 'news_yes:card': { of: 'home_card_shown:news', words: tk('admin.usage.shareOf.shown') }, flight_mic: { of: 'flight_open', words: tk('admin.usage.shareOf.opened') }, kite_end: { of: 'kite_start', words: tk('admin.usage.shareOf.started') } };
 // Counted only once the game's next changes are live: each shows from its first count, so a 0 never stands for "not counted yet".
-const FROM_FIRST = new Set(['flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video_free_used', 'plus_sheet_shown:flight_friends', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends']);
+const FROM_FIRST = new Set(['fly_news_shown', 'fly_news_tap', 'fly_news_close', 'home_card_shown:news', 'news_yes:card', 'news_no:card', 'news_yes:settings', 'news_no:settings', 'flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_video_free_used', 'plus_sheet_shown:flight_friends', 'plus_bought:video_flight', 'plus_bought:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends']);
 const TOP_COUNTRIES = 10;
 const WEEK = 7;
 

@@ -15,6 +15,7 @@ use App\Support\Accounts\AiChoice;
 use App\Support\Gallery\Gallery;
 use App\Support\Mail\MailKinds;
 use App\Support\Mail\MailPreferences;
+use App\Support\Mail\NewsEmails;
 use App\Support\Push\AppPushes;
 use App\Support\Sharing\HarmonyFiles;
 use App\Support\Trust\Limits;
@@ -42,6 +43,17 @@ final class UpdateProfile
         // Trying new features early is Plus (docs/plus-value-plan.md, feature 11); turning it off never is.
         if (($changes['earlyAccess'] ?? null) === true && ! app(Plans::class)->isPlus($user)) {
             throw new Refusal(403, 'plus_required', ['reason' => 'early_access']);
+        }
+
+        // A yes to news: from an adult, and only while it's offered. A no is always taken.
+        $news = is_array($changes['newsEmails'] ?? null) ? (bool) ($changes['newsEmails']['on'] ?? false) : null;
+
+        if ($news === true && ! NewsEmails::adult($user)) {
+            throw new Refusal(403, 'adult_required');
+        }
+
+        if ($news === true && ! NewsEmails::offered($user)) {
+            throw ValidationException::withMessages(['newsEmails' => __('validation.prohibited', ['attribute' => 'newsEmails'])]);
         }
 
         $fields = [];
@@ -218,6 +230,17 @@ final class UpdateProfile
             }
 
             MailPreferences::set($user, $on);
+        }
+
+        // News by email: their answer, counted by where it was given when it's a new one (never who).
+        if ($news === false && ($changes['newsEmails']['closed'] ?? false)) {
+            NewsEmails::close($user);
+        } elseif ($news !== null) {
+            $place = (string) ($changes['newsEmails']['place'] ?? NewsEmails::SETTINGS);
+
+            if ($news ? NewsEmails::agree($user, (string) $changes['newsEmails']['wording'], $place) : NewsEmails::stop($user)) {
+                app(RecordCounts::class)->serverAmount(($news ? 'news_yes:' : 'news_no:').$place, 1);
+            }
         }
 
         // Choir emails turned off in the app (Settings, or the take review's Don't email me), counted as the email's

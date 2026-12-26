@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Legal;
 
+use App\Support\Flags;
+use App\Support\Mail\NewsEmails;
 use RuntimeException;
 
 /**
@@ -96,6 +98,20 @@ final class LegalText
     }
 
     /**
+     * Words that go with a switch, so a page never tells of what isn't there, nor leaves out what is: the lines from
+     * "<!-- while a_flag -->" are shown while it's on for everyone, and those after "<!-- otherwise -->", if any, until then. The words about news stay as long as
+     * anyone's yes to it is kept (NewsEmails::inPolicy).
+     */
+    private function asSwitched(string $text): string
+    {
+        return (string) preg_replace_callback(
+            '/^<!-- while ([a-z_]+) -->\n(.*?)(?:^<!-- otherwise -->\n(.*?))?^<!-- end -->\n/ms',
+            static fn (array $part): string => ($part[1] === NewsEmails::FLAG ? NewsEmails::inPolicy() : app(Flags::class)->on($part[1])) ? $part[2] : ($part[3] ?? ''),
+            $text,
+        );
+    }
+
+    /**
      * @return array{version: int, reviewed: bool, language: string, title: string, description: string|null, song: string|null, blocks: list<array{type: string, level: int|null, text: string|null, items: list<string>|null}>}
      */
     private function parse(string $root, string $name, string $language): array
@@ -113,6 +129,8 @@ final class LegalText
         if (! is_file($path) || preg_match('/^---\n(.*?)\n---\n(.*)$/s', $text, $parts) !== 1) {
             throw new RuntimeException("No legal text [{$name}], or it has no front matter.");
         }
+
+        $parts[2] = $this->asSwitched($parts[2]);
 
         preg_match('/^version:\s*(\d+)/m', $parts[1], $version);
         preg_match('/^reviewed:\s*(true|false)/m', $parts[1], $reviewed);

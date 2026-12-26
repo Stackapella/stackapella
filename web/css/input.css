@@ -15345,6 +15345,10 @@ a.sr-step:hover .sr-arrow { color: var(--sx-rust); }
 .sp-row-title a:hover { color: var(--sx-rust); }
 .sp-row-n { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sx-arrow); }
 .sp-rows > li > p { flex: 2 1 420px; max-width: 680px; font-size: 16.5px; line-height: 1.65; color: var(--sx-lede); text-wrap: pretty; }
+.sp-rows > li > .sp-row-more { flex: 2 1 420px; min-width: 0; max-width: 680px; font-size: 16.5px; line-height: 1.65; color: var(--sx-lede); text-wrap: pretty; }
+.sp-row-more img { display: block; width: 100%; max-width: 480px; height: auto; margin-bottom: 18px; border-radius: 12px; }
+.sp-row-more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--sx-ink); text-decoration: underline; text-underline-offset: 4px; }
+.sp-row-more a:hover { color: var(--sx-rust); }
 .sp-rows-more { display: inline-flex; align-items: center; min-height: 48px; margin-top: 28px; padding: 0 22px; border: 1px solid var(--sx-card-edge); border-radius: 999px; background: var(--sx-card); font-size: 15px; font-weight: 700; color: var(--sx-ink); }
 .sp-rows-more:hover { border-color: var(--sx-card-edge-hover); color: var(--sx-rust); }
 .sp-rows-more[hidden] { display: none; }

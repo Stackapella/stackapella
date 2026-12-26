@@ -12,6 +12,7 @@ use App\Support\Accounts\Age;
 use App\Support\Languages\Languages;
 use App\Support\Mail\MailKinds;
 use App\Support\Mail\MailPreferences;
+use App\Support\Mail\NewsEmails;
 use App\Support\Push\AppPushes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -77,6 +78,12 @@ final class UpdateAccountRequest extends FormRequest
             // Which emails come (Hillel, 2026-12-06): any of signIn, lessons, choir, ideas, billing, notices.
             'emails' => ['sometimes', 'array:'.implode(',', array_map(MailPreferences::field(...), MailKinds::OFFABLE))],
             'emails.*' => ['boolean'],
+            // News by email (App\Support\Mail\NewsEmails): a yes names the wording it was given to, and where.
+            'newsEmails' => ['sometimes', 'array:on,wording,place,closed'],
+            'newsEmails.closed' => ['sometimes', 'boolean', 'declined_if:newsEmails.on,true'], // with on: false, the question closed without an answer
+            'newsEmails.on' => ['required_with:newsEmails', 'boolean'],
+            'newsEmails.wording' => ['required_if_accepted:newsEmails.on', 'string', Rule::in(array_keys(NewsEmails::WORDINGS))],
+            'newsEmails.place' => ['required_if_accepted:newsEmails.on', 'string', Rule::in(NewsEmails::PLACES)],
             // Push to the apps: which of the bell's kinds, and quiet hours in their time zone.
             'pushTypes' => ['sometimes', 'array:'.implode(',', AppPushes::KINDS)],
             'pushTypes.*' => ['boolean'],

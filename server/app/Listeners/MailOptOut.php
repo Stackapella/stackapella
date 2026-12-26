@@ -21,7 +21,7 @@ use Symfony\Component\Mime\Address;
  * (false stops it). One that goes gets List-Unsubscribe and List-Unsubscribe-Post (RFC 8058) pointing at its own
  * signed link, unless it brought its own. Email to the admins passes untouched. "Your next part is ready", the one email
  * that comes more than once, goes only as PartEmails lets it: to whoever tapped for it, three at most, ever. "Your song is
- * ready" goes only as SongReadyEmail lets it: to whoever asked for the song, once.
+ * ready" goes only as SongReadyEmail lets it: to whoever asked for the song, once. News goes only to whoever turned it on.
  */
 final class MailOptOut
 {
@@ -34,6 +34,11 @@ final class MailOptOut
         }
 
         $to = array_map(static fn (Address $a): string => $a->getAddress(), $event->message->getTo());
+
+        // News goes to one person at a time, so nobody else's yes, copy or blind copy carries it to them.
+        if ($kind === MailKinds::NEWS && (count($to) !== 1 || $event->message->getCc() !== [] || $event->message->getBcc() !== [])) {
+            return false;
+        }
 
         foreach ($to as $address) {
             if (! MailPreferences::allows($address, $kind)) {

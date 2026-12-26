@@ -97,7 +97,7 @@ final class UnsubscribeController extends Controller
         ['user' => $user, 'address' => $address] = MailUnsubscribe::who($who);
         $kind = MailKinds::offable($kind) ? $kind : MailKinds::ALL;
         $done = match (true) {
-            $user !== null => $kind === MailKinds::ALL ? MailPreferences::allOff($user) : in_array($kind, MailPreferences::off($user), true),
+            $user !== null => $kind === MailKinds::ALL ? MailPreferences::allOff($user) : MailPreferences::isOff($user, $kind),
             $address !== null => MailPreferences::unsubscribed($address),
             default => true,
         };

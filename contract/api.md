@@ -847,7 +847,8 @@ when not known); `?country=GB` lists one country's people.
 #### `admin.people.countries`
 
 How many people last signed in from each country, most first: counts only, with `country` null for
-those not known. **Request:** none.
+those not known. `newsEmails` (since 2026-12-24) is how many have said yes to news by email and may be sent it.
+**Request:** none.
 
 | Status | Code | Schema | Example |
 |---|---|---|---|
@@ -2282,7 +2283,11 @@ replace it; under 13 answers `422 too_young`; the old `ageConfirmed` is refused,
 or over, `403 adult_required`), `showPlusBadge` (since 2026-12-21, `true` by default: the Plus badge beside their
 name on the page of a song they share, `/h/<id>`, while they have Plus; never for someone who hasn't said they're 18 or
 over, whatever it says), `earlyAccess` (since 2026-12-21: `true`, try new features early, needs Plus, `403 plus_required`
-with `reason: early_access`; `false` never does), `initials` (three letters A to Z, upper case, or null: initials on the boards; a blocked
+with `reason: early_access`; `false` never does), `newsEmails` (since 2026-12-24, news by email, off until they say yes: `{ "on": true, "wording": "2026-12-24", "place": "card" }`
+or `{ "on": false, "place": "card" }`; `wording` is the version of the words shown and `place` where (`card` or `settings`),
+kept with the moment of the yes, and one the server doesn't know is `422`; a no keeps only that they answered, and its `place`
+is optional; `{ "on": false, "closed": true }` is the question closed without an answer: `asked` is true from then, never a yes, and a yes that stands isn't touched; a yes from an account not known to be 18 or over is `403 adult_required`, and while
+it isn't offered `422`; a no is always taken), `initials` (three letters A to Z, upper case, or null: initials on the boards; a blocked
 combination is `422` on `initials`) and `boardsName` (`name` or `initials`: what the boards and
 challenges show; `initials` needs initials set, else `422` on `boardsName`; under 18 it's always
 initials), `hideProfile` (Hide profile: everyone else sees "Anonymous" with no

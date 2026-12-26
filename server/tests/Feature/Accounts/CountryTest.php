@@ -66,6 +66,7 @@ final class CountryTest extends TestCase
         $counts = $this->getJson('/api/admin/people/countries');
         $this->assertMatchesContract($counts, 'admin.people.countries', 200);
         $this->assertSame(['country' => 'US', 'people' => 2], $counts->json('data.0'));
+        $counts->assertJsonPath('newsEmails', 0);
 
         $gb = $this->getJson('/api/admin/people?country=gb');
         $this->assertMatchesContract($gb, 'admin.people.list', 200);

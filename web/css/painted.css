@@ -268,6 +268,9 @@
 :root:root [data-pa-home]:not(:has(.pa-choir, [data-your-choir-skel])) [data-plan-header] > div:first-child { position: relative; z-index: 0; }
 :root:root [data-pa-home]:not(:has(.pa-choir, [data-your-choir-skel])) [data-plan-header] > div:first-child > * { position: relative; }
 :root:root [data-pa-home]:not(:has(.pa-choir, [data-your-choir-skel])) [data-plan-header] > div:first-child > *::before { content: ''; position: absolute; z-index: -1; inset: -8px -16px; border-radius: 24px; background: color-mix(in srgb, var(--pa-halo) 86%, transparent); filter: blur(8px); pointer-events: none; }
+/* On a first visit the painting goes on under the choir's sheet, and the line of their other groups stands on its roofs: the same soft light, as wide as the words. */
+:root:root [data-pa-first] [data-your-choir-others] { position: relative; z-index: 0; width: fit-content; max-width: 100%; color: var(--color-cream); }
+:root:root [data-pa-first] [data-your-choir-others]::before { content: ''; position: absolute; z-index: -1; inset: -6px -14px; border-radius: 20px; background: color-mix(in srgb, var(--pa-halo) 86%, transparent); filter: blur(8px); pointer-events: none; }
 
 /* The workout is the plan's next sheet, and Songs' own rows stand close under its heading. */
 :root:root [data-pa-home] > .app-wrap > .mt-10:has(> .space-y-10 > [data-workout-card]:first-child) { margin-top: 24px; }
@@ -276,6 +279,11 @@
 /* A first visit: the headline in the sky, the four voices and the way in on a sheet over the torn edge. */
 :root:root [data-lead]:has([data-lead-sheet]) { overflow: visible; padding: 0; border: 0; background: none !important; }
 :root:root [data-lead]:has([data-lead-sheet]) h1 { max-width: none; font-size: clamp(1.75rem, 9.1vw, 4rem); line-height: 1.02; letter-spacing: -.0125em; text-shadow: 0 0 22px color-mix(in srgb, var(--pa-halo) 95%, transparent), 0 0 6px color-mix(in srgb, var(--pa-halo) 85%, transparent); }
+/* Where the headline stands on more than sky (the hills under a choir's sheet, the night's moon and stars), the same soft light is behind it. */
+:root:root[data-theme$='-dark'] [data-pa-first] [data-lead]:has([data-lead-sheet]) h1, :root:root [data-pa-first]:has(.pa-choir) [data-lead]:has([data-lead-sheet]) h1 { --light: 64%; position: relative; z-index: 0; width: fit-content; max-width: 100%; }
+:root:root [data-pa-first]:has(.pa-choir) [data-lead]:has([data-lead-sheet]) h1 { --light: 80%; }
+:root:root[data-theme$='-dark'] [data-pa-first] [data-lead]:has([data-lead-sheet]) h1::before, :root:root [data-pa-first]:has(.pa-choir) [data-lead]:has([data-lead-sheet]) h1::before { content: ''; position: absolute; z-index: -1; inset: -14px var(--reach, -16px); border-radius: 60px; background: color-mix(in srgb, var(--pa-halo) var(--light), transparent); filter: blur(20px); pointer-events: none; }
+@media (min-width: 640px) { :root:root [data-pa-first] { --reach: -34px; } }
 :root:root [data-lead-sheet] { display: block; margin-top: 24px; padding: 20px 16px 22px; }
 :root:root [data-lead-sheet] > .pa-lanes { margin: 0; }
 :root:root [data-lead-sheet] > .t-lead { margin-top: 18px; font-size: 17px; line-height: 1.45; color: var(--color-cream); }

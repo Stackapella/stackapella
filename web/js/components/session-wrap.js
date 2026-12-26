@@ -174,17 +174,7 @@ export const RemindAsk = {
         shown() {
             // Signed in only: reminders need an account, and a guest's home already asks for one (the coordinator,
             // 2026-11-08: hide it for guests rather than wall it).
-            return !!account.me && this.due && !this.answered && !this.installAsks;
-        },
-    },
-    watch: {
-        shown: {
-            handler(shown) {
-                if (!shown) return;
-                askShown('remind');
-                askSeen('remind');
-            },
-            immediate: true,
+            return !!account.me && this.due && !this.answered && !this.installAsks && askDue('remind');
         },
     },
     async created() {
@@ -198,6 +188,11 @@ export const RemindAsk = {
         this.due = true;
     },
     methods: {
+        /** On screen, never while another card has the place (js/home-card-slot.js): only then is it the day's ask. */
+        onScreen() {
+            askShown('remind');
+            askSeen('remind');
+        },
         yes() {
             navigate(account.me ? '/settings/reminders' : '/signin?mode=signup&for=reminders&next=/settings/reminders');
         },
@@ -321,29 +316,27 @@ export const FirstWeek = {
         },
     },
     watch: {
-        // The offer seen: counted once a day (wk_share_shown).
-        weekShare: {
-            immediate: true,
-            handler(share) {
-                const today = new Date().toDateString();
-                if (!share || local.get(SHARE_SEEN) === today) return;
-                local.set(SHARE_SEEN, today);
-                count('wk_share_shown');
-            },
-        },
-        keep: {
-            handler(keep) {
-                if (!keep) return;
-                askShown('acct_week');
-                askSeen('acct_week');
-            },
-            immediate: true,
-        },
+        // Either may come while the card is already up.
+        weekShare: { flush: 'post', handler: 'onScreen' },
+        keep: { flush: 'post', handler: 'onScreen' },
     },
     created() {
         dayOneNote().then((kept) => (this.dayOne = kept), (error) => console.warn('Day one\'s note was not read', error));
     },
     methods: {
+        /** On screen, never while another card has the place (js/home-card-slot.js): the share counted once a day, and the keep row the day's ask. */
+        onScreen() {
+            if (!this.cardShown) return;
+            const today = new Date().toDateString();
+            if (this.weekShare && local.get(SHARE_SEEN) !== today) {
+                local.set(SHARE_SEEN, today);
+                count('wk_share_shown');
+            }
+            if (this.keep) {
+                askShown('acct_week');
+                askSeen('acct_week');
+            }
+        },
         done() {
             local.set(WEEK_SEEN, '1');
             this.seen = true;

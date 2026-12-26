@@ -30,6 +30,7 @@ use App\Models\UserLearning;
 use App\Support\Http\Hosts;
 use App\Support\Ids;
 use App\Support\Mail\MailPreferences;
+use App\Support\Mail\NewsEmails;
 use App\Support\Mixes\MixAccess;
 use App\Support\Push\AppPushes;
 use App\Support\Sharing\FlightVideos;
@@ -132,6 +133,8 @@ final class BuildExport implements ShouldQueue
             'earlyAccess' => (bool) ($user->getAttributes()['early_access'] ?? false),
             // Which emails come (Settings, and every email's footer link).
             'emails' => MailPreferences::view($user),
+            // News by email: their answer, and of a yes when, where and to which words; null while they've given none.
+            'newsEmails' => NewsEmails::kept($user),
             // The first song whose practice tracks they took free (tracks.claim).
             'freeTrackSong' => $user->getAttributes()['free_track_song'] ?? null,
             // The own songs whose mix they downloaded free (mixes.claim).

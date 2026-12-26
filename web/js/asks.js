@@ -53,6 +53,9 @@ export function askHold(id, on) {
     else holds.delete(id);
 }
 
+/** Whether an ask other than `name` is on screen now and holds the rest. */
+export const askHeld = (name) => [...holds].some((id) => id !== name);
+
 /** Whether a wall is on screen now. */
 export const wallShowing = () => walls.size > 0;
 

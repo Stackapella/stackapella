@@ -7,7 +7,11 @@
     {
         "date": "2026-12-24",
         "title": "Fly the Song",
-        "body": "Your voice flies a paper plane through a painted sky. Sing higher and it climbs, sing lower and it glides down, and every note you hit lights a ring. Start with Twinkle, Twinkle, Little Star, on headphones, then sing a harmony with yourself. It's free to try, with no account."
+        "body": "Your voice flies a paper plane through a painted sky. Sing higher and it climbs, sing lower and it glides down, and every note you hit lights a ring. Start with Twinkle, Twinkle, Little Star, on headphones, then sing a harmony with yourself. It's free to try, with no account.",
+        "picture": "/icons/fly/announce-wide",
+        "link": "/fly-the-song?song=twinkle-twinkle-little-star",
+        "linkWords": "Fly Twinkle",
+        "flag": "fly_song"
     },
     {
         "date": "2026-11-30",

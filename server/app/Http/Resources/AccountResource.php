@@ -13,6 +13,7 @@ use App\Support\Flags;
 use App\Support\Gallery\Gallery;
 use App\Support\Legal\Terms;
 use App\Support\Mail\MailPreferences;
+use App\Support\Mail\NewsEmails;
 use App\Support\Push\AppPushes;
 use App\Support\Usage\Plans;
 use Illuminate\Http\Request;
@@ -87,6 +88,8 @@ final class AccountResource extends JsonResource
             'choirEmail' => (bool) ($user->getAttributes()['choir_email'] ?? true),
             // Which emails come, each a switch in Settings (Hillel, 2026-12-06); what they ask for always comes.
             'emails' => MailPreferences::view($user),
+            // News by email, off until they turn it on; null where it isn't offered (NewsEmails).
+            'newsEmails' => NewsEmails::view($user),
             'heardFrom' => $user->heard_from,
             'plan' => $plan,
             // The Plus badge beside their name on a shared song's page: on unless they turned it off (HarmonyFacts::plusBadge).

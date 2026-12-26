@@ -164,7 +164,7 @@ final class FlySongTest extends TestCase
 
     public function test_its_taps_and_its_source_are_counted(): void
     {
-        foreach (['home_fly_shown', 'home_fly_tap', 'sheet_fly_tap'] as $kind) {
+        foreach (['home_fly_shown', 'home_fly_tap', 'sheet_fly_tap', 'fly_news_shown', 'fly_news_tap', 'fly_news_close'] as $kind) {
             $this->assertContains($kind, (array) config('counts.kinds'));
         }
         $this->assertContains(FlySong::SOURCE, (array) config('counts.sources'));

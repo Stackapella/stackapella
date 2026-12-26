@@ -204,7 +204,7 @@ return [
         // the director's Your choir card.
         'home_explore_shown', 'home_voice_tap', 'home_choir_card_tap', 'home_today_test_shown', 'home_today_test_tap',
         ...array_map(static fn (string $t): string => 'home_explore_tap:'.$t, ['test', 'ai_choir', 'play_along', 'warmups', 'be_voice', 'lead_choir', 'tools', 'gift', 'requests', 'history']),
-        ...array_map(static fn (string $c): string => 'home_card_shown:'.$c, ['rehearsal', 'choir_panel', 'install', 'remind', 'first_week', 'plus', 'joined', 'your_choir', 'name']),
+        ...array_map(static fn (string $c): string => 'home_card_shown:'.$c, ['rehearsal', 'choir_panel', 'news', 'install', 'remind', 'first_week', 'plus', 'joined', 'your_choir', 'name']),
         'st_start:home_today', 'st_start:explore', 'st_start:voice',
         // Melody first: what the app suggested, and whether the singer changed it.
         'sug_melody', 'sug_part', 'sug_switch',
@@ -305,6 +305,8 @@ return [
         'flight_second',
         // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, and the song sheet's.
         'home_fly_shown', 'home_fly_tap', 'sheet_fly_tap',
+        // Its announcement on Home (web/js/components/fly-news.js): shown, opened by Fly Twinkle, closed.
+        'fly_news_shown', 'fly_news_tap', 'fly_news_close',
         // Its card on the public pages (App\Support\Site\FlyPitch), shown and tapped by the page's family, and its film watched.
         'fly_pitch_shown:part', 'fly_pitch_shown:song', 'fly_pitch_shown:home', 'fly_pitch_shown:tool', 'fly_pitch_shown:course',
         'fly_pitch_shown:guide', 'fly_pitch_shown:songs', 'fly_pitch_shown:reference', 'fly_pitch_shown:warmup', 'fly_pitch_shown:for',
@@ -456,6 +458,8 @@ return [
         'part_limit_reached', 'own_part_new:free', 'own_part_new:plus',
         // The Plus badge on shared songs turned off, and early access turned on (docs/plus-value-plan.md, feature 11).
         'plus_badge_off', 'early_access_on',
+        // Its answers, by where they were given (App\Support\Mail\NewsEmails): each account's first, or a change of it.
+        'news_yes:card', 'news_no:card', 'news_yes:settings', 'news_no:settings',
         // The grid video (docs/plus-value-plan.md, feature 4; RenderShareVideo): each one made, by its owner's plan, and those
         // made in HD or ending without our card.
         'grid_video_made:free', 'grid_video_made:plus', 'video_hd', 'video_mark_off',
@@ -713,6 +717,9 @@ return [
         '2026-12-24' => [
             ['kinds' => ['flight_keep_shown', 'flight_keep_tap', 'flight_film_offered', 'flight_film_unable', 'flight_link', 'flight_hers_on', 'flight_round_on', 'flight_video_free_used', 'plus_sheet_shown:flight_friends', 'plus_sheet_tap:flight_friends', 'plus_resumed:video_flight', 'plus_resumed:flight_friends'],
                 'note' => 'Fly the Song\'s new start and end screens: keeping a guest\'s flight, a link made, the film offered, an account\'s first flight video free, friends singing with a flight on Plus and the way back from paying begin; 25 December is the first whole day'],
+            // Deploy 41444757e, live about 17:52 UTC, with Admin > Flights.
+            ['kinds' => ['flight_from:*', 'flight_flew:*', 'flight_second'],
+                'note' => 'how Fly the Song was opened, the first flight started by that way in, and a second flight in the same opening begin (deploy 41444757e, about 17:52 UTC); 25 December is the first whole day'],
         ],
     ],
 

@@ -452,6 +452,21 @@
     "countIn": {
         "label": "Counting in"
     },
+    "flyNews": {
+        "new": "New",
+        "line": "Your voice flies a paper airplane. Sing higher and it climbs, lower and it dives.",
+        "go": "Fly Twinkle",
+        "tell": "Tell us what you think"
+    },
+    "newsEmails": {
+        "question": "Want to hear when there's something new?",
+        "yes": "Yes, email me",
+        "no": "No thanks",
+        "thanks": "You'll hear from us when there's something new.",
+        "title": "Email me when there's something new",
+        "hint": "News from Stackapella. Turn it off any time.",
+        "failed": "That didn't save. Try again."
+    },
     "common": {
         "didntWork": "That didn't work. Try again.",
         "loading": "Opening",

@@ -375,7 +375,10 @@ final class SitePagesController extends Controller
             ...$this->frame('whats_new', '/whats-new', Landing::ref($request->query('ref'))),
             'entries' => WhatsNew::entries(),
             // Each entry as a row (site/r/_rows), linkable by its title.
-            'rows' => array_map(static fn (array $entry): array => ['id' => Str::slug($entry['title']), 'title' => $entry['title'], 'body' => $entry['body']], WhatsNew::entries()),
+            'rows' => array_map(static fn (array $entry): array => [
+                'id' => Str::slug($entry['title']), 'title' => $entry['title'], 'body' => $entry['body'], 'picture' => $entry['picture'],
+                'link' => $entry['link'] === null ? null : ['href' => Hosts::app($entry['link']), 'words' => $entry['linkWords']],
+            ], WhatsNew::entries()),
         ], 200, SongPagesController::headers());
     }
 
