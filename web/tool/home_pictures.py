@@ -38,7 +38,9 @@ HEADS = {
 }
 PAPERS = {'tear-1': 'eb2b9500', 'tear-2': '772d4d2e', 'tear-night': 'a8155873', 'sheet': '3bb4ede2', 'sheet-white': '6b99044b', 'sheet-lilac': '8434038e'}
 # name: (the sheet it's dyed from, its paper: Plus's gold, and the night's)
-DYED = {'sheet-gold': ('sheet', (246, 231, 194)), 'sheet-night': ('sheet-white', (35, 43, 97)), 'sheet-night-lilac': ('sheet-lilac', (44, 42, 110))}
+DYED = {'sheet-gold': ('sheet', (246, 231, 194)), 'sheet-night': ('sheet-white', (35, 43, 97)), 'sheet-night-lilac': ('sheet-lilac', (44, 42, 110)),
+        # The app's dark, Graphite (css/painted.css): the site keeps the night's.
+        'sheet-graphite': ('sheet-white', (34, 35, 38)), 'sheet-graphite-lilac': ('sheet-lilac', (45, 43, 54)), 'tear-graphite': ('tear-night', (21, 22, 23))}
 
 
 def no_birds(im: Image.Image, box: tuple[int, int, int, int]) -> None:
@@ -180,6 +182,8 @@ def paper(source: Path, name: str) -> None:
     im = Image.open(source / HOME / f'{PAPERS[DYED[name][0] if name in DYED else name]}.png').convert('RGBA')
     if name in DYED:
         # Each channel scaled from the day's paper to the night's: the lip stays lighter, the shadow stays a shadow.
+        if name == 'tear-graphite':  # from the night's blue its light edge would turn yellow: its blue is taken out first
+            im = Image.merge('RGBA', [im.convert('L')] * 3 + [im.getchannel('A')])
         base = im.getpixel((im.width // 2, im.height // 2))
         *rgb, alpha = im.split()
         im = Image.merge('RGBA', [c.point([min(255, round(v * to / of)) for v in range(256)]) for c, to, of in zip(rgb, DYED[name][1], base)] + [alpha])

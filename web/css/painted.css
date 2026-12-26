@@ -1,7 +1,7 @@
 /* The painted app: Hillel's own drawings of the app's screens (2026-12-24; docs/design-rules.md, "The painted app"), in the home page's
    paper and paintings (css/landing-paper.css). Linked after css/app.css, which it dresses again: colors, type, buttons and sheets for every
    screen first, then the screens drawn so far (Home, Find your note, Sign in). Written by hand, like the home page's sheet.
-   The paper and the night belong to the two looks nobody chose (Warm by day, Graphite by night). A color family someone chose keeps
+   The paper and the dark gray belong to the two looks nobody chose (Warm by day, Graphite by night: Hillel, 2026-12-26, "it turned from dark gray to blue"). A color family someone chose keeps
    its own ground and plain round cards, under the same layout, letters and paintings (--pa-tear and the sheets are none there).
    Pictures: icons/app/ (tool/app_pictures.py) and the home page's sheets and tears (icons/home/). */
 @font-face { font-family: 'Alegreya'; font-weight: 800; font-display: swap; src: url('/fonts/alegreya-latin-800.woff2') format('woff2'); }
@@ -35,29 +35,29 @@
     --pa-tear: url('/icons/home/tear-1.webp'); --pa-tear-2: url('/icons/home/tear-2.webp'); --pa-ground: image-set(url('/icons/home/paper.avif') type('image/avif'), url('/icons/home/paper.webp') type('image/webp')); --pa-sheet-r: 0px; --pa-fill-in: 6px;
 }
 :root:root[data-theme='graphite-dark'] {
-    --color-ink: #141a40; --color-panel: #232b61; --color-raised: #2c3470; --color-well: #1a2150; --color-line: #454d8a; --color-edge: #3a427d;
-    --color-cream: #f8f1e3; --color-muted: #c9c4e2; --color-subtle: #bcb6da; --color-faint: #8f8ab8;
+    --color-ink: #151617; --color-panel: #222326; --color-raised: #2c2e31; --color-well: #1a1b1d; --color-line: #4a4c50; --color-edge: #383a3e;
+    --color-cream: #f4f1ea; --color-muted: #c5c4c1; --color-subtle: #b6b5b2; --color-faint: #8d8e90;
     --color-good: #63d6a5; --color-warn: #ecc65a; --color-bad: #ff8f78; --color-record: #ff6b52; --color-up: #7fb9ff; --color-down: #f2a45c;
     --color-part-1: #ffab6e; --color-part-ink-1: #ffab6e; --color-part-2: #ecc65a; --color-part-ink-2: #ecc65a; --color-part-3: #63d6a5; --color-part-ink-3: #63d6a5;
-    --color-part-text-1: #141a40; --color-part-text-2: #141a40; --color-part-text-3: #141a40; --color-part-text-4: #141a40;
-    --pa-red: #f6c65b; --pa-paper: #2c3470; --pa-well: #1a2150; --pa-lilac: #38327c; --pa-off-edge: #8f8ab8; --pa-unlit: #3a4180; --pa-gold-sheet: #4a3f4e; --pa-gold-ink: #ffdf9a; --pa-ok: #214a55; --pa-ok-ink: #8ce6bf; --pa-halo: #141a40; --pa-dash: rgb(255 246 224 / .26);
-    --pa-white: #232b61; --pa-plain: #232b61; --pa-lilac-sheet: #2c2a6e; --primary: #fff6e0; --primary-ink: #3a2b28;
-    --pa-sheet: url('/icons/home/sheet-night.webp'); --pa-sheet-plain: var(--pa-sheet); --pa-sheet-lilac: url('/icons/home/sheet-night-lilac.webp');
-    --pa-tear: url('/icons/home/tear-night.webp'); --pa-tear-2: var(--pa-tear); --pa-sheet-r: 0px; --pa-fill-in: 6px;
+    --color-part-text-1: #151617; --color-part-text-2: #151617; --color-part-text-3: #151617; --color-part-text-4: #151617;
+    --pa-red: #f6c65b; --pa-paper: #2c2e31; --pa-well: #1a1b1d; --pa-lilac: #3b374c; --pa-off-edge: #8d8e90; --pa-unlit: #3e4044; --pa-gold-sheet: #463d2c; --pa-gold-ink: #ffdf9a; --pa-ok: #24443a; --pa-ok-ink: #8ce6bf; --pa-halo: #151617; --pa-dash: rgb(255 246 224 / .24);
+    --pa-white: #222326; --pa-plain: #222326; --pa-lilac-sheet: #2d2b36; --primary: #fff6e0; --primary-ink: #3a2b28;
+    --pa-sheet: url('/icons/home/sheet-graphite.webp'); --pa-sheet-plain: var(--pa-sheet); --pa-sheet-lilac: url('/icons/home/sheet-graphite-lilac.webp');
+    --pa-tear: url('/icons/home/tear-graphite.webp'); --pa-tear-2: var(--pa-tear); --pa-sheet-r: 0px; --pa-fill-in: 6px;
 }
 /* What opens from Fly the Song is day paper at any hour (input.css, data-paper): so are the colors these rules bring to it. */
 :root[data-paper] body > .fixed > [role='dialog'], :root[data-paper] [data-toasts] > [data-toast-tone] {
     --pa-red: #8e2414; --pa-paper: #fffcf5; --pa-well: #f6eedd; --pa-lilac: #ebe5f5; --pa-off-edge: #a8977f; --pa-unlit: #e3d8c4; --pa-gold-sheet: #f6e6c2; --pa-gold-ink: #5c3f00; --pa-ok: #dcebdd; --pa-ok-ink: #14532f; --pa-halo: #f8f1e3; --pa-shadow: 0 2px 6px rgb(58 43 40 / .22); --pa-shadow-btn: 0 4px 12px rgb(58 43 40 / .28); --pa-dash: rgb(58 43 40 / .22); --pa-off: #dccfb8; --pa-white: #fefaf2; --pa-plain: #f7f0e2; --pa-lilac-sheet: #ebe5f5;
 }
-:root:root[data-theme='graphite-dark']:not([data-accent]) { --color-accent: #b3a5ff; --color-accent-strong: #cabfff; --color-accent-ink: #141a40; }
+:root:root[data-theme='graphite-dark']:not([data-accent]) { --color-accent: #b3a5ff; --color-accent-strong: #cabfff; --color-accent-ink: #151617; }
 @supports (border-image-source: image-set(url('a.avif') type('image/avif'))) {
     :root:root[data-theme='warm-light'] {
         --pa-sheet: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --pa-sheet-plain: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --pa-sheet-lilac: image-set(url('/icons/home/sheet-lilac.avif') type('image/avif'), url('/icons/home/sheet-lilac.webp') type('image/webp'));
         --pa-tear: image-set(url('/icons/home/tear-1.avif') type('image/avif'), url('/icons/home/tear-1.webp') type('image/webp')); --pa-tear-2: image-set(url('/icons/home/tear-2.avif') type('image/avif'), url('/icons/home/tear-2.webp') type('image/webp'));
     }
     :root:root[data-theme='graphite-dark'] {
-        --pa-sheet: image-set(url('/icons/home/sheet-night.avif') type('image/avif'), url('/icons/home/sheet-night.webp') type('image/webp')); --pa-sheet-lilac: image-set(url('/icons/home/sheet-night-lilac.avif') type('image/avif'), url('/icons/home/sheet-night-lilac.webp') type('image/webp'));
-        --pa-tear: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp'));
+        --pa-sheet: image-set(url('/icons/home/sheet-graphite.avif') type('image/avif'), url('/icons/home/sheet-graphite.webp') type('image/webp')); --pa-sheet-lilac: image-set(url('/icons/home/sheet-graphite-lilac.avif') type('image/avif'), url('/icons/home/sheet-graphite-lilac.webp') type('image/webp'));
+        --pa-tear: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp'));
     }
 }
 /* A voice's own color, its tint and the words on it, wherever a piece says which voice it is (data-part-voice). */
@@ -595,7 +595,7 @@
 [data-key-middle] { fill: var(--color-muted); }
 :root:root [data-key-strip] [data-key='white'] { fill: #fffcf5; opacity: 1; stroke: #b8a78d; stroke-width: .8; }
 :root:root [data-key-strip] [data-key='black'] { fill: #3a2b28; }
-:root:root[data-theme$='-dark'] [data-key-strip] [data-key='black'] { fill: #141a40; }
+:root:root[data-theme$='-dark'] [data-key-strip] [data-key='black'] { fill: #151617; }
 :root:root [data-key-strip] [data-lit][data-key] { fill: var(--pa-gold); stroke: var(--pa-gold-edge); }
 :root:root [data-key-name] rect { fill: var(--primary); }
 :root:root [data-key-name] text { fill: var(--primary-ink); }

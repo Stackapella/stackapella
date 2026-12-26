@@ -50,10 +50,10 @@ export function appearanceSummary() {
     return t('settings.appearanceSummary', { mode: t(MODE_WORDS[mode]), theme, accent });
 }
 
-/** The app's own paper and night, as css/painted.css paints them: their cards show those, not the palettes under them. */
+/** The app's own paper and dark gray, as css/painted.css paints them: their cards show those, not the palettes under them. */
 const PAINTED = {
     'warm-light': { ink: '#f8f1e3', panel: '#fffbf2', line: '#cdbda2', cream: '#3a2b28', muted: '#54433d' },
-    'graphite-dark': { ink: '#141a40', panel: '#232b61', line: '#454d8a', cream: '#f8f1e3', muted: '#c9c4e2' },
+    'graphite-dark': { ink: '#151617', panel: '#222326', line: '#4a4c50', cream: '#f4f1ea', muted: '#c5c4c1' },
 };
 
 /** A theme in miniature, as wide as its card: its background, a panel with two lines of words, and a button in the accent. */

@@ -13,7 +13,7 @@
 // nothing here; the app reads `skin` once, for whether its rewards start on (js/stores/appearance.js).
 (function () {
     const COLOURS = {"warm-dark": "#17120f", "warm-light": "#faf5ee", "midnight-dark": "#0d1220", "midnight-light": "#f1f5fb", "graphite-dark": "#151617", "graphite-light": "#f3f3f1", "stage-dark": "#000000", "stage-light": "#f0f0f0"};
-    const PAINTED = { 'warm-light': '#f8f1e3', 'graphite-dark': '#141a40' }; // the app's own paper and night (css/painted.css), in the app only
+    const PAINTED = { 'warm-light': '#f8f1e3', 'graphite-dark': '#151617' }; // the app's own paper and dark gray (css/painted.css), in the app only
     const FAMILIES = ['stage', 'warm', 'midnight', 'graphite']; // Plum went: a choice of it shows as the mode's own
     const ACCENTS = ['coral', 'amber', 'green', 'teal', 'sky', 'indigo', 'violet', 'rose']; // tool/accents.py; else the palette's own
     // Each theme's surfaces [ink, panel, raised, mode], written by tool/accents.py, for a custom accent.
