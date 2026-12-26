@@ -1801,6 +1801,7 @@
             "cancel": "Conservar la anterior",
             "different": "Este trozo suena un poco distinto del resto. ¿Lo intentas otra vez o grabas de nuevo toda la voz?",
             "kept": "Frase nueva conservada.",
+            "notSaved": "No se pudo guardar esa frase, así que tu toma sigue como estaba. Puedes volver a cantar la frase.",
             "cantJoin": "Esta toma se grabó con otra configuración, así que no se puede cambiar una frase. Graba de nuevo toda la voz."
         },
         "yourPart": {
@@ -3417,11 +3418,13 @@
             "full": "Almacenamiento lleno: por ahora, las grabaciones nuevas se quedan en este dispositivo.",
             "readOnly": "Algunas canciones superan el límite del plan gratis, así que sus cambios se quedan en este dispositivo.",
             "paused": "La canción de un amigo está en pausa, así que tus grabaciones para ella se quedan en este dispositivo hasta que vuelva.",
+            "refused": "Una grabación no se pudo guardar en tu cuenta, así que se queda en este dispositivo.",
             "pending": "{count, plural, one {# cambio va} other {# cambios van}} de camino a tu cuenta.",
             "saved": "Todo está guardado en tu cuenta.",
             "starting": "Comprobando tu cuenta."
         },
         "notSaved": "Sin guardar en tu cuenta",
+        "takeRefused": "Una grabación de «{song}» no se pudo guardar en tu cuenta. Sigue en este dispositivo.",
         "storage": {
             "title": "Almacenamiento",
             "notLoaded": "No se pudo cargar tu almacenamiento ahora mismo.",

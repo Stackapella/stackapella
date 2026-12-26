@@ -4,8 +4,8 @@ sync_integration), with two devices (two browser profiles): a phone and a Mac.
 A new account signs in on the phone, records a part and earns a lesson's stars; the Mac signs in,
 has the stars, and opens the project, take and all. Both change the title before hearing from the
 other: the second to save is asked "Changed on another device" and keeps theirs. The phone deletes
-the project; the Mac sees it go, and brings it back from "Recently deleted". A fourth project past
-the free plan stays on the device, marked "Not saved to your account". Needs the queue worker (the take's processing is a job).
+the project; the Mac sees it go, and brings it back from "Recently deleted". Three more songs are
+saved too: the free plan doesn't count them. Needs the queue worker (the take's processing is a job).
 """
 import json
 import subprocess
@@ -29,7 +29,6 @@ EXPECTED = [
     "419 (Unknown Status Code) http://127.0.0.1",
     "404 (Not Found) http://127.0.0.1",
     "409 (Conflict) http://127.0.0.1",  # the stale title, on purpose
-    "403 (Forbidden) http://127.0.0.1",  # the fourth project, on purpose
 ]
 
 
@@ -103,16 +102,13 @@ def journey(phone):
         mac.wait(f"(await {DB}.all('parts')).some((p) => p.projectId === {json.dumps(project_id)} && p.frames === 48000)", timeout=60, what="its part back on the Mac")
         mac.shot("mac-restored")
 
-        # Two more fill the free plan; a fourth, made past the device's own check, stays on the Mac.
-        mac.run(f"const store = {PROJECTS}; await store.createProject({{ title: 'Second', bpm: 90 }}); await store.createProject({{ title: 'Third', bpm: 90 }});")
-        synced(mac, "two more projects went up")
-        mac.run(f"""const now = Date.now(); const p = {{ id: crypto.randomUUID(), title: 'Fourth', bpm: 90, key: null, timeSignature: '4/4', createdAt: now, updatedAt: now }};
-            await {DB}.put('projects', p); await {CLOUD}.changed('project', p);""")
-        synced(mac, "the fourth was refused")
-        mac.wait(f"(await {DB}.all('projects')).some((p) => p.title === 'Fourth' && p.notSaved === 'limit')", timeout=30, what="the fourth marked not saved")
+        # Three more: the free plan doesn't count songs (config/usage.php), so every one is saved.
+        mac.run(f"const store = {PROJECTS}; for (const title of ['Second', 'Third', 'Fourth']) await store.createProject({{ title, bpm: 90 }});")
+        synced(mac, "three more projects went up")
+        mac.wait(f"(await {DB}.all('projects')).filter((p) => p.version > 0 && !p.notSaved).length === 4", timeout=30, what="all four in the account")
         mac.go("/?api=real", "document.querySelector('#band-projects')")
-        mac.wait_text(t(mac, "cloud.notSaved"), timeout=20)
-        mac.shot("mac-not-saved")
+        assert t(mac, "cloud.notSaved") not in mac.js("document.body.innerText"), "a song said not to be saved"
+        mac.shot("mac-four")
         mac.go("/storage?api=real", "document.querySelector('#bin-heading')")
         mac.wait_text(t(mac, "cloud.status.saved"), timeout=20)
         mac.shot("mac-storage")

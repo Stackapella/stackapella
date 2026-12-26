@@ -585,11 +585,26 @@ export function serverReachable() {
     return fetch(OPERATIONS['auth.config'][1], { cache: 'no-store', credentials: 'same-origin' }).then(() => true, () => false);
 }
 
-export async function call(operation, { params = {}, query = {}, body = undefined, headers: extra = {}, origin = null } = {}) {
+/** Who's signed in as this tab knows it, for `X-Account` (stores/account.js tells). */
+let whoAsks = () => null;
+export function tellAccount(ask) {
+    whoAsks = ask;
+}
+/** What says whose request it is: another tab can have signed in as someone else, with this one's songs still in hand (contract/api.md, "Requests"). */
+const SAYS_WHOSE = /^(sync|projects|parts|takes|account\.learning)\./;
+// And whatever changes something: this tab's person asked for it (Delete account, above all). Not the counts, which are no one's; nor signing in and the
+// links in an email, which are for whoever they're for.
+const NO_ONES = /^(auth|counts|live|admin)\.|^account\.email\.(confirm|revert)$/;
+const saysWhose = (operation, method) => SAYS_WHOSE.test(operation) || (method !== 'GET' && !NO_ONES.test(operation));
+
+export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null } = {}) {
     const [method, pattern] = OPERATIONS[operation] ?? [];
     if (!method) {
         throw new Error(`No such operation: ${operation}`);
     }
+    // Read once: a try again after a 419 is sent with whatever session there is by then, and is still this account's request.
+    const whose = !origin && saysWhose(operation, method) ? whoAsks() : null;
+    const extra = whose ? { ...given, 'X-Account': whose } : given;
     const path = pattern.replace(/\{(\w+)\}/g, (_, name) => {
         if (params[name] === undefined || params[name] === null) throw new Error(`${operation} needs ${name}`);
         return encodeURIComponent(params[name]);
@@ -610,7 +625,7 @@ export async function call(operation, { params = {}, query = {}, body = undefine
 }
 
 /** What the app does about an answer whatever the screen: an app too old for the API says so once. */
-export const apiEvents = { outdated: null, ageUnconfirmed: null };
+export const apiEvents = { outdated: null, ageUnconfirmed: null, anotherAccount: null };
 
 /** Sends the request; no connection at all is an ApiError with the code `offline`. */
 async function send(method, url, body, operation, extra = {}, { crossOrigin = false } = {}) {
@@ -663,6 +678,8 @@ async function read(response, operation) {
     }
     // The age question wasn't answered on this account: the app asks it again (then the person retries).
     if (json?.code === 'age_unconfirmed') apiEvents.ageUnconfirmed?.();
+    // Someone else signed in, in another tab: this one asks who.
+    if (json?.code === 'another_account') apiEvents.anotherAccount?.();
     throw new ApiError({
         status: response.status,
         code: json?.code ?? (response.ok ? 'bad_response' : 'server_error'),

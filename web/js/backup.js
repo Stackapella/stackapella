@@ -88,16 +88,19 @@ const newer = (theirs, mine) => !mine || (theirs.updatedAt ?? 0) > (mine.updated
 export async function restoreBackup({ index, audio }) {
     const records = index.records;
     let songs = 0;
-    const taken = new Set();
+    const taken = new Map();
     for (const project of records.projects ?? []) {
         if (!project?.id || !newer(project, await db.get('projects', project.id))) continue;
-        await db.put('projects', project);
-        taken.add(project.id);
+        const { accountId, ...song } = project; // whose account it was in (js/sync.js) is the other device's to know: here it's whoever restores it
+        await db.put('projects', song);
+        taken.set(project.id, project);
         if (!project.course) songs++;
     }
     for (const part of records.parts ?? []) {
         if (!taken.has(part?.projectId)) continue;
-        await db.put('parts', part);
+        // Whether the account it was on still has its take, nobody here knows: it's one that hasn't gone up, so a song that's gone from there isn't taken from
+        // here, and an account that has the take answers with it. A friend's song is theirs to keep.
+        await db.put('parts', audio.has(part.id) && !taken.get(part.projectId).shared ? { ...part, syncedTakeId: null, takeRefused: null, takeWaiting: null, backFor: null } : part);
         if (audio.has(part.id)) await db.put('audio', audio.get(part.id), part.id);
     }
     for (const name of ['templates', 'templateDrafts']) {

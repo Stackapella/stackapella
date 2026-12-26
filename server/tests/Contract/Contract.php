@@ -29,6 +29,7 @@ final class Contract
         401 => ['unauthenticated'],
         403 => ['forbidden'],
         404 => ['not_found'],
+        409 => ['another_account'],
         419 => ['csrf_mismatch'],
         422 => ['validation_failed'],
         426 => ['app_outdated'],

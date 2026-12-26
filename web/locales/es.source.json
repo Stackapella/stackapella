@@ -1801,6 +1801,7 @@
             "cancel": "Keep the old one",
             "different": "This bit sounds a little different from the rest. Try again, or record the whole part again?",
             "kept": "New phrase kept.",
+            "notSaved": "That phrase couldn't be saved, so your take is as it was. You can sing the phrase again.",
             "cantJoin": "This take was recorded on a different setup, so a phrase can't be swapped in. Record the whole part again instead."
         },
         "yourPart": {
@@ -3417,11 +3418,13 @@
             "full": "Your storage is full, so new recordings stay on this device for now.",
             "readOnly": "Some songs are past the free plan's limit, so their changes stay on this device.",
             "paused": "A friend's song is paused, so your recordings for it stay on this device until it's back.",
+            "refused": "A recording couldn't be saved to your account, so it stays on this device.",
             "pending": "{count, plural, one {# change is} other {# changes are}} on the way to your account.",
             "saved": "Everything is saved to your account.",
             "starting": "Checking your account."
         },
         "notSaved": "Not saved to your account",
+        "takeRefused": "A recording in “{song}” couldn't be saved to your account. It's still on this device.",
         "storage": {
             "title": "Storage",
             "notLoaded": "Couldn't load your storage just now.",

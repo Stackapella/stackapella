@@ -133,15 +133,17 @@ export const BirthHost = {
         /** Under 13: the account just made goes, and the app works on without one. */
         async remove() {
             this.busy = true;
+            const who = account.me?.id;
             try {
                 await api.account.delete({});
+                await import('../stores/cloud.js').then((m) => m.accountDeleted(who)).catch((error) => console.warn('Songs still the deleted account\'s', error));
             } catch (error) {
                 // Not deleted (too long since signing in, or offline): signed out here, and told so.
                 console.error('Deleting an under-13 account failed', error);
-                await signOut().catch((failed) => console.error('Signing out failed', failed));
+                if (error?.code !== 'another_account') await signOut().catch((failed) => console.error('Signing out failed', failed));
                 toast(t('auth.ageCheck.notDeleted'), { tone: 'error', seconds: 20, actions: contactActions({ code: 'not_deleted', topic: 'account', from: '/' }, tk('contact.title')) });
             } finally {
-                account.me = null;
+                if (account.me?.id === who) account.me = null; // else someone else is signed in by now, in another tab
                 this.busy = false;
                 this.under = false;
                 this.close(false);

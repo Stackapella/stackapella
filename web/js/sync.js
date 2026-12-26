@@ -16,9 +16,10 @@
 // createSync() takes its dependencies, so tests/sync.test.js runs it against a fake account.
 
 import { isChoirTake, keptTake } from './choir-take-state.js';
+import { keptFrom, keptKey } from './kept-takes.js';
 
-export const ORDER = { score: 0, project: 0, restoreProject: 0, part: 1, deleteTake: 2, deletePart: 2, deleteProject: 3 };
-const PROJECT_FIELDS = ['id', 'title', 'bpm', 'key', 'timeSignature', 'createdAt', 'updatedAt', 'version', 'ownVersion', 'binnedAt', 'readOnly', 'notSaved', 'bytes', 'shared'];
+export const ORDER = { restoreProject: -1, score: 0, project: 0, part: 1, deleteTake: 2, deletePart: 2, deleteProject: 3 };
+const PROJECT_FIELDS = ['id', 'title', 'bpm', 'key', 'timeSignature', 'createdAt', 'updatedAt', 'version', 'ownVersion', 'binnedAt', 'readOnly', 'notSaved', 'bytes', 'shared', 'accountId'];
 const PART_TAKE_FIELDS = ['offsetSeconds', 'sampleRate', 'frames', 'peaks', 'framesPerPeak'];
 const PART_OWN_FIELDS = ['id', 'projectId', 'name', 'color', 'order', 'volume', 'pan', 'muted', 'solo', 'templatePartKey', 'createdAt', 'updatedAt', 'version', 'ownVersion', 'takeId', 'syncedTakeId', 'nudgeSeconds', 'takeWaiting', 'scoring', 'createdBy'];
 // What the person sees and sets: a conflict on anything else (the practice state in `settings`) is
@@ -31,9 +32,10 @@ const PART_DERIVED = ['guidePeaks', 'guidePeaksRate', 'guideSeconds'];
 // only with a flight they share, as the privacy notice says; a long song's is also more than a part's settings may hold.
 // Nor the earlier takes kept here (projects.js, keptTakes): each has its whole waveform, far more than settings may hold, so a part sung again was refused
 // and the account went on playing its first take (2026-12-23). The account has every take anyway, in its own history.
-const PART_DEVICE_ONLY = ['flight', 'keptTakes'];
+const PART_DEVICE_ONLY = ['flight', 'keptTakes', 'takeWas', 'takeRefused', 'backFor'];
 
 const SCORING_WAIT_MS = 120_000;
+const TAKE_TRIES = 3; // how often a take the account can't make anything of is sent before it stays on the device
 const iso = (ms) => new Date(ms ?? Date.now()).toISOString();
 const ms = (text) => (text ? Date.parse(text) : Date.now());
 const omit = (record, fields) => Object.fromEntries(Object.entries(record).filter(([key]) => !fields.includes(key)));
@@ -136,6 +138,7 @@ export function partFromServer(server, take, local = null) {
         version: server.version,
         ownVersion: null,
         takeId: server.currentTakeId ?? null,
+        takeWas: local && local.takeId === server.currentTakeId ? local.takeWas ?? null : null,
         syncedTakeId: server.currentTakeId ?? null,
         sampleRate,
         frames: take ? take.frames : 0,
@@ -149,42 +152,71 @@ export function partFromServer(server, take, local = null) {
 /**
  * The sync, over its dependencies:
  * - `api`: the contract's functions (api.js's `api`);
- * - `db`: db.js's get, put, remove, all, allBy, getAudio, putAudio;
+ * - `db`: db.js's get, put, remove, all, allBy, getAudio, putAudio, together, toInt16, toFloat32;
  * - `upload(url, { method, headers, body })`: the presigned PUT (fetch);
  * - `loadTake(url, sampleRate)`: a take's FLAC, decoded at its own rate, as a Float32Array;
  * - `signedIn()`: whether to send at all; `uuid()`; `sha256(blob)`; `encode(samples, rate)`: a WAV Blob.
+ * - `openSong()`: the id of the song that's open, if any: it's never given another id meanwhile.
+ * - `onRefused(part)`: a recording that will stay on this device, told once for each.
  * `onChange(kind, ids)` hears what a pull changed; `onState(state)` the state for the screen.
  */
 export function createSync(deps) {
-    const { api, db } = deps;
-    let running = null;
-    let again = false;
-    let mended = false; // looked once for takes let go of (mend)
+    const { db } = deps;
+    let running = null; // { me, over }: whose run it is, and when it's over
+    let mendedFor; // whose takes let go of were looked for already (mend)
 
     const state = { pending: 0, conflicts: [], waiting: null, offline: false, lastSynced: null };
-    let restUntil = 0;
+    const shared = { state, again: false, restUntil: 0, conflicts, setConflicts, enqueue, lookAgain };
     const report = () => deps.onState?.({ ...state });
+    const whose = () => deps.me?.() ?? null;
 
     async function conflicts() {
         return (await db.get('meta', 'conflicts')) ?? [];
     }
-    async function setConflicts(list) {
+    async function setConflicts(list, together = db.together) {
+        await together(['meta'], (at) => at.put('meta', list, 'conflicts'));
         state.conflicts = list;
-        await db.put('meta', list, 'conflicts');
         report();
+    }
+
+    /** The songs to look at again on the next pull: `ids` put there, those in `done` taken away. */
+    function lookAgain(ids, done = [], together = db.together) {
+        return together(['meta'], async (at) => {
+            const now = ((await at.get('meta', 'recheck')) ?? []).filter((id) => !done.includes(id));
+            await at.put('meta', [...new Set([...now, ...ids])], 'recheck');
+        });
     }
 
     /** A record changed on the device: it goes to the account (with a fresh changeId). */
     async function enqueue(kind, targetId, extra = {}) {
-        const entry = { key: `${kind}:${targetId}`, kind, targetId, changeId: deps.uuid(), at: Date.now(), ...extra };
+        const entry = entryOf(deps, kind, targetId, extra);
         const store = { part: 'parts', project: 'projects' }[kind];
         if (!store) return void (await db.put('outbox', entry));
         await db.together(['outbox', store], async (at) => {
             // Deleted since it was saved, here or in another tab: there's nothing to send, and its delete still goes.
-            if (!(await at.get(store, targetId))) return;
+            const record = await at.get(store, targetId);
+            if (!record) return;
+            if (kind === 'project') await claimed(at, record, whose()); // a tab of the last account's too: what it saves is theirs
             // Saved again before its delete went (an Undo): the delete never goes.
             await at.remove('outbox', `${kind === 'part' ? 'deletePart' : 'deleteProject'}:${targetId}`);
             await at.put('outbox', entry);
+        });
+    }
+
+    /** A song says whose it is from the first time it's to go up, so that it goes to no one else however long that takes. */
+    async function claimed(at, project, me) {
+        if (me && unclaimed(project)) await at.put('projects', { ...project, accountId: me });
+    }
+    /** The songs from before songs said it, and those made while no one knew. */
+    async function claim(me) {
+        const ids = me ? (await db.all('projects')).filter(unclaimed).map((project) => project.id) : [];
+        if (!ids.length) return;
+        await db.together(['projects', 'meta'], async (at) => {
+            if (((await at.get('meta', 'owner')) ?? me) !== me) return;
+            for (const id of ids) {
+                const project = await at.get('projects', id);
+                if (project) await claimed(at, project, me);
+            }
         });
     }
 
@@ -197,21 +229,38 @@ export function createSync(deps) {
         if (record.version > 0) await enqueue(kind === 'project' ? 'deleteProject' : 'deletePart', record.id, { version: record.version });
     }
 
-    /** An Undo of a project's delete: never sent, the delete just goes; sent, it's restored from the bin. */
+    /**
+     * An Undo of a project's delete. It may be on its way, sent with its answer still to come, so the account is always asked to bring the song back from the
+     * bin: one that isn't there stays as it is.
+     */
     async function undoDelete(project) {
-        const sent = !(await db.get('outbox', `deleteProject:${project.id}`));
         await db.remove('outbox', `deleteProject:${project.id}`);
-        if (sent && project.version > 0) await enqueue('restoreProject', project.id);
+        if (project.version > 0) {
+            await enqueue('restoreProject', project.id);
+            await lookAgain([project.id]); // what another device did to it meanwhile was passed over
+        }
         await enqueue('project', project.id);
-        for (const part of await db.allBy('parts', 'projectId', project.id)) await enqueue('part', part.id, { projectId: project.id });
+        for (const part of await db.allBy('parts', 'projectId', project.id)) {
+            // Asked for by hand: its takes bring it back whatever they did before.
+            if (part.backFor) await db.together(['parts'], async (at) => {
+                const now = await at.get('parts', part.id);
+                if (now) await at.put('parts', { ...now, backFor: null });
+            });
+            await enqueue('part', part.id, { projectId: project.id });
+        }
     }
 
     /**
      * Another account signed in on this device: the last account's synced projects leave the device
      * (they're safe in that account), with the sync's own state; projects never saved stay, to move
-     * into this account as on a first sign-in. `was`: the last account's id.
+     * into this account as on a first sign-in. `was`: whose the device was (meta's `owner`). That it's no longer theirs is written first: a run of theirs
+     * still under way in another tab then writes nothing more (workFor), and one cut short here is done again.
      */
     async function forget(was = null) {
+        was = was?.replace(LEAVING, '') ?? null;
+        if (was) await db.put('meta', LEAVING + was, 'owner');
+        mendedFor = undefined;
+        shared.restUntil = 0;
         for (const project of await db.all('projects')) {
             if (!(project.version > 0)) {
                 // An AI choir's take from before takes said whose they are, never saved: it's the last account's, not this one's.
@@ -230,10 +279,27 @@ export function createSync(deps) {
         await setConflicts([]);
     }
 
+    /**
+     * An account was deleted: its songs that never went up are no one's again, and move into the next one that signs in. As in forget, that the device is no
+     * longer theirs comes first: another tab's next run would say they're theirs again.
+     */
+    async function disown(was) {
+        await db.together(['meta'], async (at) => {
+            if ((await at.get('meta', 'owner')) === was) await at.put('meta', LEAVING + was, 'owner');
+        });
+        for (const { id, accountId, version } of await db.all('projects')) {
+            if (accountId !== was || version > 0) continue;
+            await db.together(['projects'], async (at) => {
+                const now = await at.get('projects', id);
+                if (now) await at.put('projects', { ...now, accountId: null });
+            });
+        }
+    }
+
     /** Every project on the device goes to the account (the first sign-in, or a project that wasn't saved). */
     async function adopt() {
         for (const project of await db.all('projects')) {
-            if (staysOnDevice(project)) continue;
+            if (staysOnDevice(project) || anothers(project, whose())) continue;
             if (!project.shared) await enqueue('project', project.id);
             for (const part of await db.allBy('parts', 'projectId', project.id)) {
                 if (mayChangePart(project, part, deps.me?.())) await enqueue('part', part.id, { projectId: project.id });
@@ -242,46 +308,381 @@ export function createSync(deps) {
     }
 
     /**
-     * A take the account has a part for but was never told to play: its save was refused and let go (a part sung again, until 2026-12-23). Looked for
-     * once each time the app opens, and sent again.
+     * A take the account has a song for but was never told to play: its save was refused and let go (a part sung again, until 2026-12-23), or never noted.
+     * Looked for once each time the app opens, and sent again.
      */
     async function mend() {
         const waiting = new Set((await db.all('outbox')).map((entry) => entry.targetId));
         for (const { id } of await conflicts()) waiting.add(id);
         for (const part of await db.all('parts')) {
-            if (!unsent(part) || !(part.version > 0) || waiting.has(part.id)) continue;
+            // The account couldn't make anything of it the last time the app was open: once more, unless it's what no try can change.
+            if (stays(part) && part.takeRefused.why !== 'too_long') {
+                await db.together(['parts'], async (at) => {
+                    const now = await at.get('parts', part.id);
+                    if (now && stays(now)) await at.put('parts', { ...now, ...anotherId(deps, now), takeRefused: null });
+                });
+            }
+            if (!unsent(part) || waiting.has(part.id)) continue;
             const project = await db.get('projects', part.projectId);
-            if (project && !staysOnDevice(project) && !project.notSaved && mayChangePart(project, part, deps.me?.())) await enqueue('part', part.id, { projectId: project.id });
+            // Brought back from the account's bin when there was no room for it: there may be now.
+            if (project?.notSaved && project.version > 0 && !anothers(project, whose()) && !waiting.has(project.id)) await enqueue('project', project.id);
+            const theirs = project?.version > 0 || (!!project?.accountId && project.accountId === whose());
+            if (theirs && !anothers(project, whose()) && !staysOnDevice(project) && !project.notSaved && mayChangePart(project, part, deps.me?.())) await enqueue('part', part.id, { projectId: project.id });
         }
     }
 
-    async function finished(entry) {
-        const now = await db.get('outbox', entry.key);
-        if (now?.changeId === entry.changeId) await db.remove('outbox', entry.key);
+    /** Sends what's waiting, then brings back what changed elsewhere. One run at a time; a call during a run runs again after. */
+    function run() {
+        if (!deps.signedIn()) return Promise.resolve();
+        if (Date.now() < shared.restUntil) return Promise.resolve(); // the server asked us to wait (429)
+        const me = whose();
+        if (running?.me === me) {
+            shared.again = true;
+            return running.over;
+        }
+        // Another account's run still under way writes and asks nothing more (workFor), so this one doesn't wait for it.
+        const mine = (running = { me, over: null });
+        return (mine.over = runFor(me).finally(() => {
+            if (running === mine) running = null;
+        }));
     }
+
+    async function runFor(me) {
+        const work = workFor(deps, shared, me);
+        try {
+            do {
+                // Another tab signed in as someone else, or this one did a moment ago and the last one's songs haven't left yet (forget): nothing goes up or
+                // comes down until who's signed in here is who the songs are.
+                if (((await db.get('meta', 'owner')) ?? me) !== me) return;
+                await claim(me);
+                shared.again = false;
+                state.offline = false;
+                state.waiting = null; // set again by a refusal that still holds
+                if (mendedFor !== me) await mend();
+                mendedFor = me;
+                if (await work.push()) await work.pull();
+                state.pending = (await db.all('outbox')).length;
+                state.conflicts = await conflicts();
+                report();
+            } while (shared.again && whose() === me);
+        } catch (error) {
+            if (error?.code === 'another_account') return;
+            if (error?.code !== 'offline') console.warn('The sync stopped', error);
+            state.offline = error?.code === 'offline';
+            // Storage itself may be what failed (Sentry JAVASCRIPT-F): the count stays as it was, never a second error.
+            state.pending = await db.all('outbox').then((entries) => entries.length, () => state.pending);
+            report();
+        }
+    }
+
+    const asNow = (name) => (...args) => workFor(deps, shared, whose())[name](...args);
+
+    return { enqueue, enqueueDelete, undoDelete, adopt, forget, disown, push: asNow('push'), pull: asNow('pull'), run, resolve: asNow('resolve'), keepShared: asNow('keepShared'), state };
+}
+
+/** Before the last account's id in meta's `owner`, while its songs leave the device (forget). */
+const LEAVING = 'leaving:';
+
+/**
+ * A part whose take is the same under another id, wherever the part names it: its score, how it was flown. What it was called before is noted: a screen
+ * still has it so (projects.js, sameTake).
+ */
+function anotherId(deps, part) {
+    const takeId = deps.uuid();
+    return { ...(part.takeId ? renamed(part, new Map([[part.takeId, takeId]])) : part), takeId, takeWas: [...(part.takeWas ?? []), part.takeId ?? null], takeRefused: null };
+}
+
+/** Whether a part's take was refused for good, and stays on this device. */
+const stays = (part) => unsent(part) && part.takeRefused?.id === part.takeId;
+
+/**
+ * Whether a take brings its song (or part) back when that's deleted elsewhere: not one the account can't make anything of, and each only once, for as long as
+ * it's kept from going up (no room, no plan) every delete would be undone. `backFor`: the take it did that for, or isn't to.
+ */
+const bringsBack = (part) => unsent(part) && !stays(part) && part.backFor !== part.takeId;
+
+/** A song that was in another account than `me`'s: it never goes up into this one. */
+const anothers = (project, me) => !!project?.accountId && project.accountId !== me;
+
+/** A song of the device's that doesn't say whose it is yet, and that an account has or is to have. */
+const unclaimed = (project) => !project.accountId && !project.shared && !staysOnDevice(project);
+
+/** What the outbox keeps of a change: sent under the same `changeId` until it's in. */
+const entryOf = (deps, kind, targetId, extra = {}) => ({ key: `${kind}:${targetId}`, kind, targetId, changeId: deps.uuid(), at: Date.now(), ...extra });
+
+/** `target` as it is, but every function in it says `check()` first. */
+const checked = (target, check) => new Proxy(target, {
+    get(of, key) {
+        const value = of[key];
+        if (typeof value === 'function') return (...args) => (check(), value.apply(of, args));
+        return value && typeof value === 'object' ? checked(value, check) : value;
+    },
+});
+
+/** `value` with every id in it that `ids` has another for, as a value or as a key. A waveform stays as it is. */
+function renamed(value, ids) {
+    if (typeof value === 'string') return ids.get(value) ?? value;
+    if (Array.isArray(value)) return typeof value[0] === 'number' ? value : value.map((one) => renamed(one, ids));
+    if (Object.getPrototypeOf(value ?? 0) !== Object.prototype) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, one]) => [ids.get(key) ?? key, renamed(one, ids)]));
+}
+
+/**
+ * What goes up and comes down, for account `me` alone. Another one can sign in on this device while a run waits for an answer (forget takes the last one's
+ * songs away then): from that moment this asks nothing more, and writes nothing.
+ */
+function workFor(given, shared, me) {
+    const another = () => Object.assign(new Error('Another account is signed in now'), { code: 'another_account' });
+    const check = () => {
+        if ((given.me?.() ?? null) !== me) throw another();
+    };
+    const deps = checked(given, check);
+    const { api, db } = deps;
+    const { state } = shared;
+    const { conflicts, enqueue } = checked({ conflicts: shared.conflicts, enqueue: shared.enqueue }, check);
+
+    /** db.together, unless the device is another account's by now: signed in in another tab, which this one's own account doesn't say. */
+    const together = (stores, work) => db.together([...new Set([...stores, 'meta'])], async (at) => {
+        if (me !== null && ((await at.get('meta', 'owner')) ?? me) !== me) throw another();
+        return work(at);
+    });
+    const setConflicts = (list) => shared.setConflicts(list, together);
+    const lookAgain = (ids, done) => shared.lookAgain(ids, done, together);
+
+    /** What the account answered for a record, written into it as it is by now. Resolves to it, or null when it's deleted here. */
+    const answered = (store, id, fields) => together([store], async (at) => {
+        const now = await at.get(store, id);
+        if (!now) return null;
+        const next = { ...now, ...fields(now) };
+        await at.put(store, next);
+        return next;
+    });
+
+    const HELD = ['projects', 'parts', 'audio', 'outbox'];
+    /** Whether something of a part made here isn't on the account yet: a change on its way, its delete, a recording. Nothing from the account goes over it. */
+    async function waitsToGo(at, id, now, projectId) {
+        if (now && unsent(now)) return true;
+        for (const key of [`part:${id}`, `deletePart:${id}`, `deleteProject:${projectId}`]) if (await at.get('outbox', key)) return true;
+        return false;
+    }
+
+    /** A take of a part the account hasn't got is kept among its earlier ones, before the account's own plays there (Use theirs). */
+    async function shelve(at, part) {
+        const sound = unsent(part) ? await at.get('audio', part.id) : null;
+        if (!sound || part.keptTakes?.some((kept) => kept.takeId === part.takeId)) return;
+        await at.put('audio', sound, keptKey(part.takeId));
+        part.keptTakes = [keptFrom(part), ...(part.keptTakes ?? [])];
+        await at.put('parts', part);
+    }
+
+    /**
+     * What the account has of a song, written unless it was changed or deleted here since `local` was read, or something of it waits to go: false then.
+     */
+    const bringProject = (server, local) => together(['projects', 'outbox'], async (at) => {
+        const now = await at.get('projects', server.id);
+        if (!now !== !local || now?.version !== local?.version) return false;
+        for (const kind of ['project', 'deleteProject', 'restoreProject']) if (await at.get('outbox', `${kind}:${server.id}`)) return false;
+        await at.put('projects', { ...projectFromServer(server, now), ...(now?.shared ? {} : { accountId: me }) });
+        return true;
+    });
+
+    /**
+     * What the account has of a part, its row and its take's sound (`samples`, downloaded before this), written in one step. False, with nothing written, when
+     * the device's copy is another by now than `local`, read before the download: sung again meanwhile, say. `chosen`: over what waits here too (Use theirs).
+     */
+    async function bring(server, take, local, samples, { chosen = false } = {}) {
+        const sound = samples ? db.toInt16(samples) : null;
+        return together(HELD, async (at) => {
+            const now = await at.get('parts', server.id);
+            if (!(await at.get('projects', server.projectId))) return false; // deleted meanwhile
+            if (now?.takeId !== local?.takeId || now?.version !== local?.version) return false;
+            if (!chosen && (await waitsToGo(at, server.id, now, server.projectId))) return false;
+            if (now && (sound || !server.currentTakeId)) await shelve(at, now);
+            if (sound) await at.put('audio', sound, server.id);
+            if (!server.currentTakeId) await at.remove('audio', server.id);
+            await at.put('parts', partFromServer(server, take, now));
+            return true;
+        });
+    }
+
+    /** A part gone from the account goes from here too, unless something of it made here isn't there yet. */
+    const dropPart = (id) => together(HELD, async (at) => {
+        const now = await at.get('parts', id);
+        if (!now || (await waitsToGo(at, id, now, now.projectId))) return false;
+        await at.remove('audio', id);
+        await at.remove('parts', id);
+        return true;
+    });
+
+    /** A project gone from the account goes from here too, unless there's a recording in it the account never had. */
+    const dropProject = (id) => together(['projects', 'parts', 'audio'], async (at) => {
+        const parts = await at.allBy('parts', 'projectId', id);
+        if (parts.some(unsent)) return false;
+        for (const part of parts) {
+            await at.remove('audio', part.id);
+            await at.remove('parts', part.id);
+        }
+        await at.remove('projects', id);
+        return true;
+    });
+
+    /** Whether a recording among `parts` brings back what was deleted elsewhere: that delete never knew of it (2026-12-26). If none does, none will later either. */
+    async function brings(at, parts) {
+        if (parts.some(bringsBack)) return true;
+        await done(at, parts);
+        return false;
+    }
+    /** They've brought it back, or aren't to: from here on the song may be deleted, and stays on this device alone. */
+    async function done(at, parts) {
+        for (const part of parts) if (unsent(part) && part.backFor !== part.takeId) await at.put('parts', { ...part, backFor: part.takeId });
+    }
+    const theirs = (project) => !!project && !project.shared && !staysOnDevice(project);
+
+    /** A song in the account's bin with such a recording: it's brought back from there, and what the account hasn't got goes up. False when there's none. */
+    async function bringBack(id) {
+        return together(HELD, async (at) => {
+            if (await at.get('outbox', `restoreProject:${id}`)) return true; // it's to come back already
+            const parts = await at.allBy('parts', 'projectId', id);
+            if (!theirs(await at.get('projects', id)) || !(await brings(at, parts))) return false;
+            for (const part of parts) {
+                if ((unsent(part) || !(part.version > 0)) && !(await at.get('outbox', `part:${part.id}`))) await at.put('outbox', entryOf(given, 'part', part.id, { projectId: id }));
+            }
+            await at.put('outbox', entryOf(given, 'restoreProject', id));
+            shared.again = true;
+            return true;
+        });
+    }
+
+    /** Asks for a song out of the account's bin. Once it's out, and only then, the recordings in it have brought it back. */
+    async function sendRestore(id) {
+        await api.projects.restore(id);
+        await together(['projects', 'parts'], async (at) => {
+            const project = await at.get('projects', id);
+            if (project?.notSaved) await at.put('projects', { ...project, notSaved: null });
+            await done(at, await at.allBy('parts', 'projectId', id));
+        });
+    }
+
+    /** A part as one the account has never had, under the ids in `ids`: its row, its take and its earlier ones. Written in the transaction `at`; gives the row. */
+    async function asNew(at, part, ids) {
+        const next = { ...renamed(part, ids), version: 0, ownVersion: null, syncedTakeId: null, takeWas: null, takeRefused: null, takeWaiting: null };
+        next.backFor = next.takeId ?? null; // once for each take, under whatever id
+        if (part.keptTakes) next.keptTakes = next.keptTakes.map((kept) => ({ ...kept, synced: false }));
+        for (const [from, to] of [[part.id, next.id], ...(part.keptTakes ?? []).map((kept) => [keptKey(kept.takeId), keptKey(ids.get(kept.takeId))])]) {
+            const sound = await at.get('audio', from);
+            if (!sound) continue;
+            await at.put('audio', sound, to);
+            await at.remove('audio', from);
+        }
+        await at.put('parts', next);
+        await at.remove('parts', part.id);
+        return next;
+    }
+    /** New ids for a part, its take and its earlier ones. */
+    const newIds = (part) => [part.id, part.takeId, ...(part.keptTakes ?? []).map((kept) => kept.takeId)].filter(Boolean).map((id) => [id, deps.uuid()]);
+
+    /**
+     * Such a song, gone from the account for good: it goes up again as a new one. 'done', 'later' (it's open: it keeps its id until it's closed), or null when
+     * there's no such recording, or the song isn't this account's (`known`: this account said it's gone).
+     */
+    async function remakeProject(id, { known = false } = {}) {
+        const made = await together(HELD, async (at) => {
+            const project = await at.get('projects', id);
+            const parts = await at.allBy('parts', 'projectId', id);
+            if (!theirs(project) || (!known && anothers(project, me)) || !(await brings(at, parts))) return null;
+            if (deps.openSong?.() === id) return 'later';
+            const ids = new Map([[id, deps.uuid()], ...parts.flatMap(newIds)]);
+            const next = { ...renamed(project, ids), accountId: me, version: 0, ownVersion: null, readOnly: null, notSaved: null };
+            await at.put('projects', next);
+            await at.remove('projects', id);
+            for (const kind of ['project', 'restoreProject', 'deleteProject']) await at.remove('outbox', `${kind}:${id}`);
+            await at.put('outbox', entryOf(given, 'project', next.id));
+            for (const part of parts) {
+                await at.remove('outbox', `part:${part.id}`);
+                await at.put('outbox', entryOf(given, 'part', (await asNew(at, part, ids)).id, { projectId: next.id }));
+            }
+            return next.id;
+        });
+        if (!made || made === 'later') return made;
+        shared.again = true;
+        deps.onChange?.([{ kind: 'project', id, removed: true }, { kind: 'project', id: made }]);
+        return 'done';
+    }
+
+    /** A song the account no longer has: gone from here too, or, with a recording it never had, there again. Whether it's to be looked at again. */
+    async function goneFor(id, changed, known) {
+        if ((await db.get('projects', id))?.shared) return false; // a friend's: marked so, and kept to listen to (stores/cloud.js)
+        if (await dropProject(id)) changed.push({ kind: 'project', id, removed: true });
+        else return (await remakeProject(id, { known })) === 'later';
+        return false;
+    }
+
+    /** A friend took them out of their song: it's marked so, and nothing more goes up. */
+    async function removedFrom(projectId) {
+        await answered('projects', projectId, ({ shared }) => (shared ? { shared: { ...shared, removed: true } } : {}));
+        return 'drop';
+    }
+
+    /** The account doesn't have a part, or its song, that it had: 'drop' once it's to go up as a new one, 'keep' while it can't yet. */
+    async function lost(part) {
+        let shown = null;
+        try {
+            shown = (await api.projects.show(part.projectId)).data;
+        } catch (error) {
+            if (error?.code === 'another_account') throw error;
+            if (error?.code === 'removed_from_project') return removedFrom(part.projectId);
+            if (error?.code !== 'not_found') return 'keep';
+        }
+        if (!shown) return (await remakeProject(part.projectId)) === 'later' ? 'keep' : 'drop';
+        if (shown.project.binnedAt) return (await bringBack(part.projectId)) ? 'keep' : 'drop';
+        if (shown.parts.some((one) => one.id === part.id)) return 'keep';
+        await remake(part.id);
+        return 'drop';
+    }
+
+    /** A song of theirs that's gone from the account, with nothing in it to bring back: the next pull takes it from here too. */
+    async function lookAgainAtOwn(id) {
+        const project = await db.get('projects', id);
+        if (theirs(project)) await lookAgain([id]);
+    }
+
+    const finished = (entry) => together(['outbox'], async (at) => {
+        const now = await at.get('outbox', entry.key);
+        if (now?.changeId === entry.changeId) await at.remove('outbox', entry.key);
+    });
+
+    /** Something to know of an entry on its next try; one called off or changed again meanwhile stays as it is. */
+    const note = (entry, what) => together(['outbox'], async (at) => {
+        const same = (await at.get('outbox', entry.key))?.changeId === entry.changeId;
+        Object.assign(entry, what);
+        if (same) await at.put('outbox', entry);
+    });
 
     async function sendProject(entry) {
         const project = await db.get('projects', entry.targetId);
-        if (!project || staysOnDevice(project) || project.shared) return; // a friend's project is theirs to change
+        if (!project || staysOnDevice(project) || project.shared || anothers(project, me)) return; // a friend's project is theirs to change
         const { data } = await api.projects.save(project.id, projectBody(project, entry.changeId));
-        const fresh = await db.get('projects', project.id);
-        if (!fresh) {
+        if (!(await answered('projects', project.id, () => ({ version: data.version, ownVersion: data.version, notSaved: null, accountId: me })))) {
             // Deleted here while it was on its way: the account is told, at the version it now has.
             await enqueue('deleteProject', project.id, { version: data.version });
             return;
         }
-        await db.put('projects', { ...fresh, version: data.version, ownVersion: data.version, notSaved: null });
         // Saved at last (past the plan's limit before): its parts follow.
         if (project.notSaved) {
             for (const part of await db.allBy('parts', 'projectId', project.id)) await enqueue('part', part.id, { projectId: project.id });
-            again = true;
+            shared.again = true;
         }
     }
 
-    /** A take, as the contract has it: create, upload the 16-bit WAV, complete. Returns its status. */
+    /** A take, as the contract has it: create, upload the 16-bit WAV, complete. Returns its status, or 'replaced' when it was sung again before it was read. */
     async function sendTake(part) {
-        const samples = await db.getAudio(part.id);
-        if (!samples) return null;
+        const samples = await together(['parts', 'audio'], async (at) => ((await at.get('parts', part.id))?.takeId === part.takeId ? { sound: await at.get('audio', part.id) } : null));
+        if (!samples) return 'replaced'; // never another take's sound under this one's id
+        if (!samples.sound) return null;
+        return uploadTake(part, samples.sound instanceof Int16Array ? db.toFloat32(samples.sound) : samples.sound);
+    }
+
+    async function uploadTake(part, samples) {
         const wav = deps.encode(samples, part.sampleRate);
         const body = {
             id: part.takeId,
@@ -298,7 +699,14 @@ export function createSync(deps) {
             // Flown in Fly the Song (docs/kite-game-plan.md), and over how many flights of their own (contract/api.md, `layer`).
             ...(part.flownTakes?.includes(part.takeId) ? { source: 'flight', ...(part.flight?.takeId === part.takeId && part.flight.over?.length ? { layer: part.flight.over.length + 1 } : {}) } : {}),
         };
-        const { data: take, upload } = await api.takes.create(body);
+        let made;
+        try {
+            made = await api.takes.create(body);
+        } catch (error) {
+            if (error?.code !== 'validation_failed') throw error;
+            return hasAlready(part, samples.length);
+        }
+        const { data: take, upload } = made;
         if (take.status === 'uploading' && upload) {
             const response = await deps.upload(upload.url, { method: upload.method ?? 'PUT', headers: upload.headers ?? {}, body: wav });
             if (!response.ok) throw Object.assign(new Error(`The upload failed: ${response.status}`), { code: 'upload_failed', retry: true });
@@ -307,15 +715,61 @@ export function createSync(deps) {
         return done.status;
     }
 
+    /**
+     * The account won't have a take under its id. It has one of that id already, with a sound that's not the same to the byte: this device had it from there
+     * once (a take brought down and sent again, from a backup, is one 32768th off where it's loud). Then it's in. Anything else goes under another id.
+     */
+    async function hasAlready({ id, takeId }, frames) {
+        const there = await api.takes.show(takeId).then(({ data }) => data, (error) => {
+            if (['not_found', 'validation_failed'].includes(error?.code)) return null;
+            throw error;
+        });
+        return there?.partId === id && there.frames === frames && ['processing', 'ready'].includes(there.status) ? there.status : 'failed';
+    }
+
+    const takeStays = () => Object.assign(new Error('The account can\'t make anything of the take'), { code: 'take_refused' });
+
+    /**
+     * A take that failed on the account, which is final: it goes again under a new id, a few times, and then stays on this device, which is said once.
+     * One sung again meanwhile keeps its own id. Resolves to the part's row.
+     */
+    async function failed(id, takeId, why) {
+        let tell = false;
+        const now = await answered('parts', id, (now) => {
+            if (now.takeId !== takeId) return {};
+            const times = (now.takeWas ?? []).filter(Boolean).length + 1;
+            const syncedTakeId = now.syncedTakeId === takeId ? null : now.syncedTakeId ?? null;
+            if (times < TAKE_TRIES && why !== 'too_long') return { ...anotherId(given, now), syncedTakeId };
+            tell = now.takeRefused?.id !== takeId && times <= TAKE_TRIES;
+            return { takeRefused: { id: takeId, why }, syncedTakeId };
+        });
+        if (tell) deps.onRefused?.(now);
+        return now;
+    }
+
+    const sungAgain = () => Object.assign(new Error('The part was sung again meanwhile'), { code: 'sung_again' });
+
     async function sendPart(entry) {
         let part = await db.get('parts', entry.targetId);
         if (!part) return;
         const project = await db.get('projects', part.projectId);
-        if (!project || staysOnDevice(project) || project.notSaved) return;
+        if (!project || staysOnDevice(project) || project.notSaved || anothers(project, me)) return;
         if (!mayChangePart(project, part, deps.me?.())) return; // someone else's part in a friend's project: changed here only
         if (part.frames > 0 && !part.takeId) {
-            part = { ...part, takeId: deps.uuid() }; // a take recorded before cloud save: it gets its id now
-            await db.put('parts', part);
+            part = await answered('parts', part.id, (now) => (now.takeId ? {} : anotherId(given, now))); // a take recorded before cloud save: it gets its id now
+            if (!part) return;
+        }
+        if (stays(part)) {
+            // What else changed in the part still goes, with the take the account has: once, however long the entry is kept.
+            if (!entry.saved) {
+                const { data } = await api.parts.save(part.id, partBody(part, entry.changeId, part.syncedTakeId ?? null));
+                if (!(await answered('parts', part.id, () => ({ version: data.version, ownVersion: data.version })))) {
+                    await enqueue('deletePart', part.id, { version: data.version });
+                    return;
+                }
+                await note(entry, { saved: true, changeId: deps.uuid() }); // a change of its own when the take goes after all
+            }
+            throw takeStays();
         }
         // A new take whose How it went is still being worked out waits for it (two minutes at most),
         // so its report goes up with it: takes are immutable once sent.
@@ -326,61 +780,58 @@ export function createSync(deps) {
             if (!part.version) {
                 // The account needs the part before its take: made pointing at what it already has,
                 // under a change id kept with the entry, so a retry after a lost answer is a replay.
-                if (!entry.createChangeId) await db.put('outbox', Object.assign(entry, { createChangeId: deps.uuid() }));
+                if (!entry.createChangeId) await note(entry, { createChangeId: deps.uuid() });
                 const { data } = await api.parts.save(part.id, partBody(part, entry.createChangeId, part.syncedTakeId ?? null));
                 part = { ...part, version: data.version };
-                const now = await db.get('parts', part.id);
-                if (!now) {
+                if (!(await answered('parts', part.id, () => ({ version: data.version, ownVersion: data.version })))) {
                     await enqueue('deletePart', part.id, { version: data.version });
                     return;
                 }
-                await db.put('parts', { ...now, version: data.version, ownVersion: data.version });
             }
             const takeId = part.takeId;
             const status = await sendTake(part);
+            if (status === 'replaced') throw sungAgain(); // the next run sends that one
             // Another complete for this take is still checking it: try again on the next run.
             if (status === 'uploading') throw Object.assign(new Error('The take is still being checked'), { code: 'upload_pending', retry: true });
             if (status === 'failed') {
-                // A failed take is final: it goes again under a new id on the next run.
-                await db.put('parts', { ...((await db.get('parts', part.id)) ?? part), takeId: deps.uuid() });
+                const now = await failed(part.id, takeId, null);
+                if (now && stays(now)) throw takeStays();
                 throw Object.assign(new Error('The take failed on the server'), { code: 'take_failed', retry: true });
             }
             const fresh = await db.get('parts', part.id);
-            if (!fresh || fresh.takeId !== takeId) return; // recorded again meanwhile: the next run sends that
+            if (!fresh) return;
+            if (fresh.takeId !== takeId) throw sungAgain();
             part = fresh;
         }
         const current = part.frames > 0 ? part.takeId : null;
         const { data } = await api.parts.save(part.id, partBody(part, entry.changeId, current));
-        const fresh = await db.get('parts', part.id);
-        if (!fresh) {
-            await enqueue('deletePart', part.id, { version: data.version });
-            return;
-        }
-        await db.put('parts', { ...fresh, version: data.version, ownVersion: data.version, syncedTakeId: current ?? fresh.syncedTakeId ?? null, takeWaiting: null });
+        const saved = await answered('parts', part.id, (now) => ({ version: data.version, ownVersion: data.version, syncedTakeId: current ?? now.syncedTakeId ?? null, takeWaiting: null }));
+        if (!saved) await enqueue('deletePart', part.id, { version: data.version });
     }
 
     /**
      * A part the account deleted (part_gone: deleted elsewhere, or an Undo after the delete went
-     * up) that's still wanted here comes back as a new part: a new id, its take a new take.
+     * up) that's still wanted here comes back as a new part: a new id, its take a new take. One with a take that can't go up stays on this device alone.
      */
     async function remake(id) {
-        const part = await db.get('parts', id);
-        if (!part) return;
-        const fresh = { ...part, id: deps.uuid(), version: 0, syncedTakeId: null, takeId: part.frames > 0 ? deps.uuid() : null, takeWaiting: null };
-        const samples = await db.getAudio(id);
-        await db.put('parts', fresh);
-        if (samples) await db.putAudio(fresh.id, samples);
-        await db.remove('audio', id);
-        await db.remove('parts', id);
-        await enqueue('part', fresh.id, { projectId: part.projectId });
-        again = true;
-        deps.onChange?.([{ kind: 'part', id, projectId: part.projectId, removed: true }, { kind: 'part', id: fresh.id, projectId: part.projectId }]);
+        const fresh = await together(HELD, async (at) => {
+            const part = await at.get('parts', id);
+            if (!part || (unsent(part) && !(await brings(at, [part])))) return null;
+            const again = await asNew(at, part, new Map(newIds(part)));
+            await at.remove('outbox', `part:${id}`);
+            await at.put('outbox', entryOf(given, 'part', again.id, { projectId: again.projectId }));
+            return again;
+        });
+        if (!fresh) return;
+        const { projectId } = fresh;
+        shared.again = true;
+        deps.onChange?.([{ kind: 'part', id, projectId, removed: true }, { kind: 'part', id: fresh.id, projectId }]);
     }
 
     async function send(entry) {
         if (entry.kind === 'project') return sendProject(entry);
         if (entry.kind === 'part') return sendPart(entry);
-        if (entry.kind === 'restoreProject') return api.projects.restore(entry.targetId);
+        if (entry.kind === 'restoreProject') return sendRestore(entry.targetId);
         if (entry.kind === 'score') return api.scores.create(entry.body);
         if (entry.kind === 'deleteTake') return api.takes.delete(entry.targetId, { everywhere: true });
         if (entry.kind === 'deleteProject') return api.projects.delete(entry.targetId, { version: entry.version, changeId: entry.changeId });
@@ -395,10 +846,16 @@ export function createSync(deps) {
         if (code === 'offline' || code === 'server_error' || error instanceof TypeError || error?.status === 423 || error?.status === 429 || error?.retry) {
             state.offline = code === 'offline';
             // Limited (the day's upload cap can be hours away): kept, and not tried again until then.
-            if (error?.status === 429) restUntil = Date.now() + Math.max(30, error.retryAfter ?? 60) * 1000;
+            if (error?.status === 429) shared.restUntil = Date.now() + Math.max(30, error.retryAfter ?? 60) * 1000;
             return 'stop';
         }
-        if (code === 'unauthenticated') return 'stop';
+        if (code === 'unauthenticated' || code === 'another_account') return 'stop';
+        // Undone, or changed again, while it was on its way: what the account says of it is about something that's no longer wanted.
+        const now = await db.get('outbox', entry.key);
+        if (now?.changeId !== entry.changeId) {
+            shared.again ||= !!now;
+            return 'keep';
+        }
         if (code === 'version_conflict') {
             if ((entry.kind === 'project' || entry.kind === 'part') && (await mergedQuietly(entry, error.current))) return 'drop';
             const list = (await conflicts()).filter((c) => c.id !== entry.targetId);
@@ -407,13 +864,17 @@ export function createSync(deps) {
         }
         if (code === 'project_missing') {
             const part = await db.get('parts', entry.targetId);
-            if (part) await enqueue('project', part.projectId);
+            if (!part) return 'drop';
+            if ((await db.get('projects', part.projectId))?.version > 0) return lost(part); // it had it
+            await enqueue('project', part.projectId);
             return 'keep';
         }
-        if (code === 'part_missing') return 'keep'; // the part goes first on the next run
+        if (code === 'part_missing') {
+            const part = await db.get('parts', entry.targetId);
+            return part?.version > 0 ? lost(part) : part ? 'keep' : 'drop'; // the part goes first on the next run
+        }
         if (code === 'project_limit') {
-            const project = await db.get('projects', entry.targetId);
-            if (project) await db.put('projects', { ...project, notSaved: 'limit' });
+            await answered('projects', entry.targetId, () => ({ notSaved: 'limit' }));
             return 'drop';
         }
         // Waiting on the person (an email to confirm, room to make, a plan): kept, and sent again on
@@ -424,17 +885,38 @@ export function createSync(deps) {
         // the part says it's on this device only, with the Plus sheet on tap (docs/plus-value-plan.md, feature 1).
         if (code === 'storage_limit' || code === 'email_unverified' || code === 'project_read_only' || code === 'shared_paused' || code === 'plus_required') {
             const waiting = code === 'plus_required' && error?.body?.reason === 'part_limit' ? 'part_limit' : code;
-            const part = await db.get('parts', entry.targetId);
-            if (part) await db.put('parts', { ...part, takeWaiting: waiting });
+            await answered('parts', entry.targetId, () => ({ takeWaiting: waiting }));
             state.waiting = waiting;
             return 'keep';
         }
-        if (code === 'scoring') return 'keep';
+        if (code === 'take_refused') {
+            state.waiting = code;
+            return 'keep';
+        }
+        if (code === 'sung_again') shared.again = true;
+        if (code === 'scoring' || code === 'sung_again') return 'keep';
         // The upload didn't arrive whole: sent again from the start on the next run.
         if (code === 'upload_incomplete' || code === 'upload_mismatch') return 'keep';
         if (code === 'part_gone') {
             await remake(entry.targetId);
             return 'drop';
+        }
+        if (code === 'binned' && ['project', 'part'].includes(entry.kind)) {
+            const id = entry.projectId ?? entry.targetId;
+            if (await bringBack(id)) return 'keep';
+            await lookAgainAtOwn(id);
+            return 'drop';
+        }
+        if (code === 'not_found' && ['project', 'restoreProject'].includes(entry.kind)) {
+            const made = await remakeProject(entry.targetId);
+            if (made === 'later') return 'keep';
+            if (!made) await lookAgainAtOwn(entry.targetId);
+            return 'drop';
+        }
+        if (code === 'not_found' && entry.kind === 'part') {
+            const part = await db.get('parts', entry.targetId);
+            // Of a song from a backup, say, that was in another account: the song's version tells, for a part that never went up too.
+            return part && (await db.get('projects', part.projectId))?.version > 0 ? lost(part) : 'drop';
         }
         if (code === 'binned' || code === 'not_found') return 'drop';
         // A friend's project: the owner's settings or another singer's part (the app doesn't offer
@@ -442,9 +924,7 @@ export function createSync(deps) {
         if (code === 'owner_only' || code === 'not_your_part') return 'drop';
         if (code === 'removed_from_project') {
             const part = await db.get('parts', entry.targetId);
-            const project = part && (await db.get('projects', part.projectId));
-            if (project?.shared) await db.put('projects', { ...project, shared: { ...project.shared, removed: true } });
-            return 'drop';
+            return part ? removedFrom(part.projectId) : 'drop';
         }
         console.error('Not saved to the account', entry, error);
         return 'drop';
@@ -457,19 +937,33 @@ export function createSync(deps) {
     async function mergedQuietly(entry, theirs) {
         if (!theirs) return false;
         const project = entry.kind === 'project';
-        const local = await db.get(project ? 'projects' : 'parts', entry.targetId);
+        const store = project ? 'projects' : 'parts';
+        const local = await together([store], async (at) => {
+            const now = await at.get(store, entry.targetId);
+            const merged = now && merge(now);
+            if (merged) await at.put(store, merged);
+            return merged;
+        });
         if (!local) return false;
-        const mine = project ? projectBody(local, '') : partBody(local, '', local.frames > 0 ? local.takeId : null);
-        if (!(project ? PROJECT_CORE : PART_CORE).every((field) => JSON.stringify(mine[field] ?? null) === JSON.stringify(theirs[field] ?? null))) return false;
-        await db.put(project ? 'projects' : 'parts', { ...(project ? projectFromServer(theirs, local) : local), ...mine.settings, version: theirs.version, ownVersion: theirs.version });
         await enqueue(entry.kind, entry.targetId, project ? {} : { projectId: local.projectId });
-        again = true;
+        shared.again = true;
         return true;
+
+        function merge(local) {
+            const mine = project ? projectBody(local, '') : partBody(local, '', local.frames > 0 ? local.takeId : null);
+            if (!(project ? PROJECT_CORE : PART_CORE).every((field) => JSON.stringify(mine[field] ?? null) === JSON.stringify(theirs[field] ?? null))) return null;
+            return { ...(project ? projectFromServer(theirs, local) : local), ...mine.settings, version: theirs.version, ownVersion: theirs.version };
+        }
     }
 
     async function push() {
         const entries = (await db.all('outbox')).sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.at - b.at);
         for (const entry of entries) {
+            const now = await db.get('outbox', entry.key);
+            if (now?.changeId !== entry.changeId) { // called off since (an Undo), or changed again
+                shared.again ||= !!now;
+                continue;
+            }
             try {
                 await send(entry);
                 await finished(entry);
@@ -505,20 +999,32 @@ export function createSync(deps) {
             cursor = answer.meta?.cursor ?? cursor;
             if (!answer.meta?.more) break;
         }
-        // Projects to look at again: a take that was still on its way, or a download that failed.
-        const recheck = (await db.get('meta', 'recheck')) ?? [];
-        for (const id of recheck) {
+        // Songs to look at again: a take that was still on its way, a download that failed, something done here meanwhile. Each is off the list once it's been
+        // looked at and what it had is written.
+        const looked = [];
+        const gone = [];
+        for (const id of (await db.get('meta', 'recheck')) ?? []) {
+            if (await db.get('outbox', `restoreProject:${id}`)) continue; // not until it's out of the bin
             try {
                 const shown = (await api.projects.show(id)).data;
+                if (!changes.projects.some((p) => p.id === id)) changes.projects.push(shown.project);
                 changes.parts.push(...shown.parts.filter((p) => !changes.parts.some((c) => c.id === p.id)));
                 changes.takes.push(...shown.takes);
             } catch (error) {
-                if (error?.code === 'offline') throw error;
+                if (error?.code === 'not_found') gone.push(id);
+                else if (error?.status !== 410) {
+                    if (error?.code === 'offline' || error?.code === 'another_account') throw error;
+                    if (error?.status !== 429) continue;
+                    shared.restUntil = Date.now() + Math.max(30, error.retryAfter ?? 60) * 1000;
+                    break;
+                }
             }
+            looked.push(id);
         }
-        await db.put('meta', [], 'recheck');
-        const changed = await apply(changes, full);
-        await db.put('meta', cursor, 'cursor');
+        changes.removed.push(...gone.filter((id) => !changes.removed.some((one) => one.id === id)).map((id) => ({ kind: 'project', id, asked: true })));
+        const { changed, recheck } = await apply(changes, full);
+        await lookAgain([...recheck], looked);
+        await together(['meta'], (at) => at.put('meta', cursor, 'cursor'));
         state.lastSynced = Date.now();
         if (changed.length) deps.onChange?.(changed);
     }
@@ -530,23 +1036,21 @@ export function createSync(deps) {
         const recheck = new Set();
         const takesById = new Map(takes.map((t) => [t.id, t]));
         const changed = [];
-        const dropPart = async (id) => {
-            await db.remove('audio', id);
-            await db.remove('parts', id);
-        };
         for (const server of projects) {
             if (pending.has(server.id)) continue;
             const local = await db.get('projects', server.id);
             if (server.binnedAt) {
                 if (local) {
-                    for (const part of await db.allBy('parts', 'projectId', server.id)) await dropPart(part.id);
-                    await db.remove('projects', server.id);
-                    changed.push({ kind: 'project', id: server.id, removed: true });
+                    if (await dropProject(server.id)) changed.push({ kind: 'project', id: server.id, removed: true });
+                    else await bringBack(server.id); // or it stays, on this device alone
                 }
                 continue;
             }
             if (local && local.version === server.version) continue;
-            await db.put('projects', projectFromServer(server, local));
+            if (!(await bringProject(server, local))) {
+                recheck.add(server.id);
+                continue;
+            }
             changed.push({ kind: 'project', id: server.id });
             // New to this device since the last pull (restored from the bin, say): its parts may
             // not have changed, so they come with the project, from projects.show.
@@ -556,7 +1060,7 @@ export function createSync(deps) {
                     parts = [...parts.filter((p) => p.projectId !== server.id), ...shown.parts];
                     for (const take of shown.takes) takesById.set(take.id, take);
                 } catch (error) {
-                    if (error?.code === 'offline') throw error;
+                    if (error?.code === 'offline' || error?.code === 'another_account') throw error;
                     recheck.add(server.id);
                 }
             }
@@ -566,6 +1070,7 @@ export function createSync(deps) {
             // One part that can't come down (a take still on its way, a download that failed) is
             // looked at again next time; the rest of the pull goes on.
             try {
+                if (!(await db.get('projects', server.projectId))) continue; // in the bin, or deleted here: it comes with its song, if that comes back
                 const local = await db.get('parts', server.id);
                 if (local && local.version === server.version && local.takeId === server.currentTakeId) continue;
                 let take = server.currentTakeId ? takesById.get(server.currentTakeId) : null;
@@ -575,15 +1080,14 @@ export function createSync(deps) {
                     if (take?.status !== 'failed') recheck.add(server.projectId);
                     continue;
                 }
-                if (newTake) {
-                    const url = take.url ?? (await api.takes.show(take.id)).data.url;
-                    await db.putAudio(server.id, await deps.loadTake(url, take.sampleRate));
+                const samples = newTake ? await deps.loadTake(take.url ?? (await api.takes.show(take.id)).data.url, take.sampleRate) : null;
+                if (!(await bring(server, take, local, samples))) {
+                    recheck.add(server.projectId);
+                    continue;
                 }
-                if (!server.currentTakeId) await db.remove('audio', server.id);
-                await db.put('parts', partFromServer(server, take, local));
                 changed.push({ kind: 'part', id: server.id, projectId: server.projectId });
             } catch (error) {
-                if (error?.code === 'offline') throw error;
+                if (error?.code === 'offline' || error?.code === 'another_account') throw error;
                 // A friend's take on a shared private arrangement, while this account has no Plus (plus_private): what
                 // plays here stays, and it comes down once Plus is on (the project's next change brings it).
                 if (error?.code === 'plus_required') continue;
@@ -591,66 +1095,39 @@ export function createSync(deps) {
                 recheck.add(server.projectId);
             }
         }
+        // A take that arrived whole and that the account then couldn't make anything of: it never plays anywhere else, so it goes again from here.
+        for (const take of takesById.values()) {
+            if (take.status !== 'failed' || !take.partId) continue;
+            const part = await db.get('parts', take.partId);
+            if (part?.takeId !== take.id || part.syncedTakeId !== take.id || !(await db.get('audio', part.id))) continue;
+            await failed(part.id, take.id, take.failure ?? null);
+            await enqueue('part', part.id, { projectId: part.projectId });
+            shared.again = true;
+        }
         for (const gone of removed) {
             if (pending.has(gone.id)) continue;
             const goingPart = gone.kind === 'part' ? await db.get('parts', gone.id) : null;
             if (goingPart) {
-                await dropPart(gone.id);
-                changed.push({ kind: 'part', id: gone.id, projectId: goingPart.projectId, removed: true });
+                if (await dropPart(gone.id)) changed.push({ kind: 'part', id: gone.id, projectId: goingPart.projectId, removed: true });
+                else if ((await db.get('parts', gone.id)) && !(await db.get('outbox', `part:${gone.id}`))) {
+                    await enqueue('part', gone.id, { projectId: goingPart.projectId }); // sung again here meanwhile: it goes up as a new part (remake)
+                    shared.again = true;
+                }
             }
             if (gone.kind === 'project' && (await db.get('projects', gone.id))) {
-                for (const part of await db.allBy('parts', 'projectId', gone.id)) await dropPart(part.id);
-                await db.remove('projects', gone.id);
-                changed.push({ kind: 'project', id: gone.id, removed: true });
+                if (await goneFor(gone.id, changed, !gone.asked)) recheck.add(gone.id);
             }
         }
-        if (recheck.size) await db.put('meta', [...new Set([...((await db.get('meta', 'recheck')) ?? []), ...recheck])], 'recheck');
         if (full) {
             // Pulled from the start: anything the account had (version > 0) but no longer lists is gone.
             const listed = new Set([...projects.map((p) => p.id), ...parts.map((p) => p.id)]);
             for (const project of await db.all('projects')) {
-                if (project.version > 0 && !listed.has(project.id) && !pending.has(project.id) && !staysOnDevice(project) && !project.shared) {
-                    for (const part of await db.allBy('parts', 'projectId', project.id)) await dropPart(part.id);
-                    await db.remove('projects', project.id);
-                    changed.push({ kind: 'project', id: project.id, removed: true });
+                if (project.version > 0 && !listed.has(project.id) && !pending.has(project.id) && !staysOnDevice(project) && !project.shared && !anothers(project, me)) {
+                    if (await goneFor(project.id, changed, false)) recheck.add(project.id);
                 }
             }
         }
-        return changed;
-    }
-
-    /** Sends what's waiting, then brings back what changed elsewhere. One run at a time; a call during a run runs again after. */
-    async function run() {
-        if (!deps.signedIn()) return;
-        if (Date.now() < restUntil) return; // the server asked us to wait (429)
-        if (running) {
-            again = true;
-            return running;
-        }
-        running = (async () => {
-            try {
-                do {
-                    again = false;
-                    state.offline = false;
-                    state.waiting = null; // set again by a refusal that still holds
-                    if (!mended) await mend();
-                    mended = true;
-                    if (await push()) await pull();
-                    state.pending = (await db.all('outbox')).length;
-                    state.conflicts = await conflicts();
-                    report();
-                } while (again);
-            } catch (error) {
-                if (error?.code !== 'offline') console.warn('The sync stopped', error);
-                state.offline = error?.code === 'offline';
-                // Storage itself may be what failed (Sentry JAVASCRIPT-F): the count stays as it was, never a second error.
-                state.pending = await db.all('outbox').then((entries) => entries.length, () => state.pending);
-                report();
-            } finally {
-                running = null;
-            }
-        })();
-        return running;
+        return { changed, recheck };
     }
 
     /**
@@ -667,7 +1144,8 @@ export function createSync(deps) {
         if (choice === 'mine' && deleting) {
             await enqueue(conflict.kind, conflict.id, { version: conflict.theirs.version });
         } else if (choice === 'mine' && local) {
-            await db.put(isProject ? 'projects' : 'parts', { ...local, version: conflict.theirs.version, ownVersion: conflict.theirs.version });
+            // Only the version: whatever was done to it while they were asked stays.
+            await answered(isProject ? 'projects' : 'parts', conflict.id, () => ({ version: conflict.theirs.version, ownVersion: conflict.theirs.version }));
             await enqueue(conflict.kind, conflict.id, isProject ? {} : { projectId: local.projectId });
         } else {
             let shown = null;
@@ -676,31 +1154,43 @@ export function createSync(deps) {
             } catch (error) {
                 if (error?.code !== 'not_found' && error?.status !== 410) throw error;
             }
-            if (!shown) {
-                // Gone from the account meanwhile: gone from here too.
-                if (isProject) {
-                    for (const part of await db.allBy('parts', 'projectId', conflict.id)) {
-                        await db.remove('audio', part.id);
-                        await db.remove('parts', part.id);
-                    }
-                }
-                await db.remove(isProject ? 'projects' : 'parts', conflict.id);
+            const project = await db.get('projects', projectId);
+            if (!shown || (shown.project.binnedAt && !project?.shared)) {
+                // Gone from the account meanwhile, or in its bin: gone from here too, but for a recording it never had.
+                // A friend's stays, to listen to.
+                changes = [];
+                if (project?.shared) changes.push({ kind: 'project', id: projectId });
+                else if (await dropProject(projectId)) changes.push({ kind: 'project', id: projectId, removed: true });
+                else if (shown) await bringBack(projectId);
+                else if ((await remakeProject(projectId, { known: true })) === 'later') await lookAgain([projectId]);
             } else {
-                const project = await db.get('projects', projectId);
-                await db.put('projects', projectFromServer(shown.project, project));
+                if (isProject || !project) {
+                    await together(['projects'], async (at) => {
+                        const now = await at.get('projects', projectId);
+                        const own = project?.shared ? { shared: project.shared } : { accountId: me };
+                        if (now || !project) await at.put('projects', { ...projectFromServer(shown.project, now), ...own }); // deleted here just now: it stays so
+                    });
+                }
                 const takes = new Map(shown.takes.map((t) => [t.id, t]));
                 const wanted = isProject ? shown.parts : shown.parts.filter((p) => p.id === conflict.id);
+                // Theirs was chosen for this record alone: a part of the song with something of its own waiting here stays as it is, and goes up.
+                const chosen = !isProject;
                 for (const server of wanted) {
                     const had = await db.get('parts', server.id);
                     const take = server.currentTakeId ? takes.get(server.currentTakeId) ?? null : null;
                     const ready = take?.status === 'ready';
-                    if (ready && take.id !== had?.takeId) await db.putAudio(server.id, await deps.loadTake(take.url ?? (await api.takes.show(take.id)).data.url, take.sampleRate));
+                    const samples = ready && take.id !== had?.takeId ? await deps.loadTake(take.url ?? (await api.takes.show(take.id)).data.url, take.sampleRate) : null;
                     // A take still on its way keeps what plays here until it arrives (looked at again on the next pull).
                     if (take && !ready) {
-                        await db.put('parts', { ...partFromServer(server, null, had), ...Object.fromEntries(PART_TAKE_FIELDS.map((f) => [f, had?.[f] ?? null])), takeId: had?.takeId ?? null, syncedTakeId: had?.takeId ?? null });
-                        await db.put('meta', [...new Set([...((await db.get('meta', 'recheck')) ?? []), projectId])], 'recheck');
+                        await together(HELD, async (at) => {
+                            const now = await at.get('parts', server.id);
+                            if (now?.takeId !== had?.takeId || (!chosen && (await waitsToGo(at, server.id, now, projectId)))) return; // sung again just now, or its own
+                            if (now) await shelve(at, now);
+                            await at.put('parts', { ...partFromServer(server, null, now), ...Object.fromEntries(PART_TAKE_FIELDS.map((f) => [f, now?.[f] ?? null])), takeId: now?.takeId ?? null, takeWas: now?.takeWas ?? null, syncedTakeId: now?.takeId ?? null });
+                        });
+                        await lookAgain([projectId]);
                     } else {
-                        await db.put('parts', partFromServer(server, take, had));
+                        await bring(server, take, had, samples, { chosen }); // sung again while it came: that one stays, and goes up
                     }
                 }
                 changes = [{ kind: 'project', id: projectId }, ...wanted.map((p) => ({ kind: 'part', id: p.id, projectId }))];
@@ -722,7 +1212,7 @@ export function createSync(deps) {
         const pending = new Set([...(await db.all('outbox')).map((e) => e.targetId), ...(await db.all('parts')).filter(unsent).map((p) => p.id)]);
         const changed = [];
         if (!local || local.version !== shown.project.version || JSON.stringify(local.shared) !== JSON.stringify(shared)) {
-            await db.put('projects', { ...projectFromServer(shown.project, local), shared });
+            await together(['projects'], async (at) => at.put('projects', { ...projectFromServer(shown.project, await at.get('projects', id)), shared }));
             changed.push({ kind: 'project', id });
         }
         // A shared private arrangement without this person's own Plus (plus_private): the song and every take already
@@ -741,27 +1231,20 @@ export function createSync(deps) {
                 let take = server.currentTakeId ? takes.get(server.currentTakeId) ?? (await api.takes.show(server.currentTakeId)).data : null;
                 const newTake = server.currentTakeId && server.currentTakeId !== had?.takeId;
                 if (newTake && take?.status !== 'ready') continue; // still on its way: next time
-                if (newTake) await db.putAudio(server.id, await deps.loadTake(take.url ?? (await api.takes.show(take.id)).data.url, take.sampleRate));
-                if (!server.currentTakeId) {
-                    await db.remove('audio', server.id);
-                    take = null;
-                }
-                await db.put('parts', partFromServer(server, take, had));
-                changed.push({ kind: 'part', id: server.id, projectId: id });
+                const samples = newTake ? await deps.loadTake(take.url ?? (await api.takes.show(take.id)).data.url, take.sampleRate) : null;
+                if (await bring(server, server.currentTakeId ? take : null, had, samples)) changed.push({ kind: 'part', id: server.id, projectId: id });
             } catch (error) {
-                if (error?.code === 'offline') throw error;
+                if (error?.code === 'offline' || error?.code === 'another_account') throw error;
                 console.warn('A part of a shared project did not come down; trying again next time', server.id, error);
             }
         }
         for (const part of await db.allBy('parts', 'projectId', id)) {
             if (listed.has(part.id) || pending.has(part.id) || !(part.version > 0)) continue;
-            await db.remove('audio', part.id);
-            await db.remove('parts', part.id);
-            changed.push({ kind: 'part', id: part.id, projectId: id, removed: true });
+            if (await dropPart(part.id)) changed.push({ kind: 'part', id: part.id, projectId: id, removed: true });
         }
         if (changed.length) deps.onChange?.(changed);
         return changed;
     }
 
-    return { enqueue, enqueueDelete, undoDelete, adopt, forget, push, pull, run, resolve, keepShared, state };
+    return { push, pull, resolve, keepShared };
 }

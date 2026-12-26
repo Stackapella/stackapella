@@ -3,7 +3,7 @@
 // server's session cookie is the sign-in; this only remembers what account.show said.
 
 import { reactive, watch } from 'vue';
-import { api, ApiError } from '../api.js';
+import { api, ApiError, tellAccount } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { local, session as tabStorage } from '../storage.js';
 
@@ -25,6 +25,7 @@ function keptAccount() {
 }
 
 export const account = reactive({ me: keptAccount(), loaded: false, config: null, configStale: false });
+tellAccount(() => account.me?.id ?? null);
 
 watch(() => account.me, (me) => {
     if (mockWanted()) return;
@@ -55,6 +56,18 @@ export function loadAccount({ fresh = false } = {}) {
         return account.me;
     })();
     return loading;
+}
+
+let looking = null;
+/** The server said someone else is signed in, in another tab: who, asked once however many requests were told so. Resolves to whether it's another account now. */
+export function lookWhosHere() {
+    const was = account.me?.id ?? null;
+    looking ??= loadAccount({ fresh: true }).then((me) => {
+        if ((me?.id ?? null) === was) return false;
+        configChanged();
+        return true;
+    }).finally(() => (looking = null));
+    return looking;
 }
 
 // Some of auth.config's answers are an account's own (its age, its plan): read before someone signed in, or before they gave a birth date, it's not theirs.

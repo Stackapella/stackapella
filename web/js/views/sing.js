@@ -2219,7 +2219,7 @@ export const SingView = {
             if (this.playing) await sessionStore.stopPlayback();
             this.resung = null;
             const undo = await sessionStore.keepTake(outcome.part, samples, before);
-            toast(t('sing.resing.kept'), { seconds: 10, actions: [{ label: t('common.undo'), run: undo }] });
+            if (undo) toast(t('sing.resing.kept'), { seconds: 10, actions: [{ label: t('common.undo'), run: undo }] });
             this.recorded = { kind: 'slot', part: outcome.part, first: false, next: null };
         },
         /** Puts the take back as it was. */

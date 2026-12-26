@@ -25,6 +25,15 @@ so neither side can drift without a test failing.
   - `Accept: application/json`;
   - `X-App-Version: <the app's version>`. A version the server no longer supports gets `426` with
     `app_outdated`, and the app says "Update the app".
+- **`X-Account: <the account's id>`** (`account.show`'s `id`), sent while signed in with `sync.pull`,
+  every `projects.*`, `parts.*`, `takes.*` and `account.learning.*`, and with everything else that
+  changes something (`account.delete` above all): whose request it is, as the app knows it. Not with
+  `auth.*`, `account.email.confirm` and `.revert` (an email's links), the admin's, nor `counts.create`
+  and `live.beat`, which are no one's. Two tabs share one session, so when someone else signs in in one of them, the other
+  still has the first person's songs in hand. When it isn't the signed-in account's id, any
+  operation answers `409 another_account` with nothing read or written; the app stops there,
+  keeps what it has, and asks `account.show` who is signed in. Without the header a request is served as it always was, and signed out it's
+  the usual `401`. It's only compared: never logged and never kept.
 - **Request bodies** are JSON (`Content-Type: application/json`), with the same naming as
   responses.
 - **No data-changing `GET`.**
@@ -75,6 +84,7 @@ Every error response has this shape (`schemas/error.json`):
 | 403 | *(a specific code)* | A refusal with a reason: `not_admin`, `second_factor_required`, `sudo_required`, `blocked`, `project_limit`, `project_read_only`, `storage_limit`, `email_unverified`, `plus_required`, `shared_paused` (a shared song or group whose starter's Plus has ended: nothing to buy for this person), `account_required`, `consent_required`... | Words that code |
 | 404 | `not_found` | No such record, or one the person can't see | Says it's gone |
 | 409 | `version_conflict` | The record changed since the app read it (its `version`); `current` is the server's copy | Asks "Keep mine or Use theirs" (or merges, for a project's `settings`) |
+| 409 | `another_account` | The request's `X-Account` isn't the signed-in account's id: someone else signed in, in another tab | Stops, and keeps everything on the device for the account it's of |
 | 409 | *(a specific code)* | The record's state doesn't allow it: `binned`, `part_gone`, `project_missing`, `part_missing`, `upload_incomplete`, `upload_mismatch`... | Words or handles that code |
 | 410 | *(a specific code)* | Expired or revoked: `invite_expired`, `invite_revoked`, `cursor_expired`... | Words or handles that code |
 | 419 | `csrf_mismatch` | The CSRF token is missing or stale | Refreshes the token and retries once |
@@ -2712,7 +2722,8 @@ one) is `410 link_closed`.
 ### Projects and cloud save (M4)
 
 **The device first** (`docs/backend-plan.md` C5). IndexedDB stays the working copy; while signed
-in, the outbox sends each change here, and `sync.pull` brings other devices' changes back. Every
+in, the outbox sends each change here, and `sync.pull` brings other devices' changes back. Each says
+whose it is (`X-Account`, "Requests"), so one account's songs never reach another's. Every
 operation here answers `401 unauthenticated` signed out, and `404 not_found` for a project, part or
 take that belongs to someone else (never `403`, so IDs can't be probed). Beta singers' recording
 projects never sync, and don't count toward the limit.

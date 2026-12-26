@@ -48,6 +48,28 @@ test('backup: songs, takes, progress and course takes come back on another devic
     }
 });
 
+test('backup: a take in the file is one still to go up, whatever account it was on; a friend\'s song stays as it was', async () => {
+    try {
+        await fresh('stackapella-backup-a');
+        const synced = (id, projectId) => ({ id, projectId, takeId: `${id}-take`, syncedTakeId: `${id}-take`, takeWaiting: 'storage_limit', takeRefused: { id: `${id}-take` }, backFor: `${id}-take`, version: 3, frames: 480, sampleRate: 48000 });
+        await db.put('projects', { id: 'own', title: 'Own', version: 5, accountId: 'ann', updatedAt: 100 });
+        await db.put('projects', { id: 'theirs', title: 'Theirs', version: 5, shared: { role: 'singer' }, updatedAt: 100 });
+        await db.put('parts', synced('sung', 'own'));
+        await db.put('parts', synced('silent', 'own'));
+        await db.put('parts', synced('friend', 'theirs'));
+        for (const id of ['sung', 'friend']) await db.putAudio(id, new Float32Array(480).fill(0.25));
+        const blob = await makeBackup();
+        await fresh('stackapella-backup-b');
+        await restoreBackup(await readBackup(new Uint8Array(await blob.arrayBuffer())));
+        const [sung, silent, friend] = await Promise.all(['sung', 'silent', 'friend'].map((id) => db.get('parts', id)));
+        assert(sung.syncedTakeId === null && !sung.takeWaiting && !sung.takeRefused && !sung.backFor && sung.takeId === 'sung-take', JSON.stringify(sung));
+        assert(silent.syncedTakeId === 'silent-take' && friend.syncedTakeId === 'friend-take', 'nothing to send for these');
+        assert(!('accountId' in (await db.get('projects', 'own'))), 'whose it was');
+    } finally {
+        db.useDatabase('stackapella');
+    }
+});
+
 test('backup: a file that is not one, or from a newer app, is refused', async () => {
     const codeOf = (promise) => promise.then(() => null, (error) => error.code);
     assert((await codeOf(readBackup(new TextEncoder().encode('hello')))) === 'not_backup', 'any other file');

@@ -28,8 +28,22 @@ function fakeAccount({ projectLimit = 3 } = {}) {
         record.change = ++changeNo;
         log.push({ kind, id: record.id, change: changeNo });
     };
+    const inBin = (id) => {
+        if (projects.get(id)?.binnedAt) throw new Refusal(409, 'binned');
+    };
+    /** Thirty days in the bin, or Delete now there: only that the song is gone is still known. */
+    const purge = (id) => {
+        for (const p of [...parts.values()].filter((p) => p.projectId === id)) {
+            for (const take of [...takes.values()].filter((take) => take.partId === p.id)) takes.delete(take.id);
+            parts.delete(p.id);
+        }
+        projects.delete(id);
+        log.push({ kind: 'removedProject', id, change: ++changeNo });
+    };
     const save = (map, id, body, extra) => {
         const had = map.get(id);
+        inBin(map === projects ? id : body.projectId);
+        if (!had && map === projects && body.version) throw new Refusal(404, 'not_found');
         if (had && had.changeId === body.changeId) return { data: had };
         if ((had?.version ?? 0) !== body.version) throw new Refusal(409, 'version_conflict', had);
         const record = { ...had, ...body, ...extra, id, version: (had?.version ?? 0) + 1, updatedAt: new Date().toISOString() };
@@ -53,11 +67,15 @@ function fakeAccount({ projectLimit = 3 } = {}) {
             },
             restore: async (id) => {
                 const p = projects.get(id);
+                if (!p) throw new Refusal(404, 'not_found');
+                if (!p.binnedAt) return { data: p };
+                if (limits.noRoom) throw new Refusal(403, 'project_limit');
                 p.binnedAt = null;
                 changed('project', p);
                 return { data: p };
             },
             show: async (id) => {
+                if (!projects.has(id)) throw new Refusal(404, 'not_found');
                 const own = [...parts.values()].filter((part) => part.projectId === id);
                 return { data: { project: projects.get(id), parts: own, takes: own.map((part) => takes.get(part.currentTakeId)).filter(Boolean) } };
             },
@@ -85,8 +103,11 @@ function fakeAccount({ projectLimit = 3 } = {}) {
                 if (limits.full) throw new Refusal(403, 'storage_limit');
                 if (limits.paused) throw new Refusal(403, 'shared_paused');
                 if (limits.capped) throw Object.assign(new Refusal(429, 'rate_limited'), { retryAfter: 3600 });
+                if (deletedParts.has(body.partId)) throw new Refusal(409, 'part_gone');
                 if (!parts.has(body.partId)) throw new Refusal(409, 'part_missing');
+                inBin(parts.get(body.partId).projectId);
                 const had = takes.get(body.id);
+                if (had && had.sha256 !== body.sha256) throw new Refusal(422, 'validation_failed'); // StartTake: one id, one sound
                 const take = had ?? { ...body, status: 'uploading', peaks: null, framesPerPeak: 512 };
                 takes.set(body.id, take);
                 return { data: take, upload: take.status === 'uploading' ? { url: `upload://${body.id}`, method: 'PUT', headers: {} } : null };
@@ -116,7 +137,7 @@ function fakeAccount({ projectLimit = 3 } = {}) {
                         projects: newer(projects),
                         parts: newer(parts),
                         takes: newer(takes),
-                        removed: log.filter((l) => l.kind === 'removed' && l.change > since).map((l) => ({ kind: 'part', id: l.id })),
+                        removed: log.filter((l) => l.kind.startsWith('removed') && l.change > since).map((l) => ({ kind: l.kind === 'removed' ? 'part' : 'project', id: l.id })),
                     },
                     meta: { cursor: String(changeNo), more: false },
                 };
@@ -124,7 +145,7 @@ function fakeAccount({ projectLimit = 3 } = {}) {
         },
     };
     api.scores = { create: async (body) => (scores.set(body.id, body), { data: body }) };
-    return { api, projects, parts, takes, uploads, limits, scores, takeScores };
+    return { api, projects, parts, takes, uploads, limits, scores, takeScores, purge };
 }
 
 /** A device: an in-memory IndexedDB with the stores sync.js uses. */
@@ -141,6 +162,7 @@ function fakeDevice() {
         putAudio: async (key, samples) => void stores.audio.set(key, samples),
     };
     db.together = async (names, work) => work(db); // nothing else runs in between here
+    db.toInt16 = (samples) => samples; // kept as given
     return { db, stores };
 }
 
@@ -700,4 +722,862 @@ test("sync: an AI choir's take stays on the device until the singer sends it; a 
     await s.run();
     assert(kept() === 'choir,old,song | choir-part,old-part,song-part | choir-take,old-take,song-take', `on the account, with one from before takes said whose they are, as it always was: ${kept()}`);
     assert(!(await phone.db.all('outbox')).length, 'nothing left waiting to go');
+});
+
+// ---- Something done here while the sync is under way ---------------------------------------------
+
+/** Two devices with p1's part a1 the same on both, and what a change on the phone brings the Mac; `during()` runs in the middle of the Mac's next download. */
+async function twoDevices() {
+    const account = fakeAccount();
+    const [phone, mac] = [fakeDevice(), fakeDevice()];
+    let during = null;
+    const onPhone = sync(account, phone);
+    const onMac = sync(account, mac, {
+        loadTake: async (url) => {
+            const then = during;
+            during = null;
+            await then?.();
+            return account.uploads.get(url.replace('take://', '')).samples;
+        },
+    });
+    await recorded(account, phone, onPhone);
+    await onMac.run();
+    assert((await mac.db.get('parts', 'a1'))?.takeId === 't1', 'the same on both');
+    const singOn = async (device, s, id, takeId, fill) => {
+        await device.db.putAudio(id, new Float32Array(4800).fill(fill));
+        await device.db.put('parts', { ...((await device.db.get('parts', id)) ?? part(id, 'p1')), takeId, frames: 4800 });
+        await s.enqueue('part', id, { projectId: 'p1' });
+    };
+    return { account, phone, mac, onPhone, onMac, singOn, meanwhile: (then) => (during = then) };
+}
+
+test('sync: a part sung again here while another device\'s take of it comes down keeps the one sung here, and asks', async () => {
+    const { account, phone, mac, onPhone, onMac, singOn, meanwhile } = await twoDevices();
+    await singOn(phone, onPhone, 'a1', 't2', 0.25);
+    await onPhone.run();
+    meanwhile(() => singOn(mac, onMac, 'a1', 't3', 0.375));
+    await onMac.pull();
+    const now = await mac.db.get('parts', 'a1');
+    assert(now.takeId === 't3' && (await mac.db.getAudio('a1'))[0] === 0.375, `${now.takeId}, ${(await mac.db.getAudio('a1'))[0]}`);
+    assert(String(await mac.db.get('meta', 'recheck')) === 'p1', `looked at again: ${await mac.db.get('meta', 'recheck')}`);
+    await onMac.run();
+    assert(onMac.state.conflicts.length === 1 && account.takes.get('t3')?.status === 'ready' && (await mac.db.getAudio('a1'))[0] === 0.375, `${onMac.state.conflicts.length} questions, sent: ${account.takes.get('t3')?.status}`);
+});
+
+test('sync: a take not noted for the account yet, a changed name and a delete here stand too, whatever comes down meanwhile', async () => {
+    for (const [what, act, stands] of [
+        ['a take', async (mac) => { await mac.db.putAudio('a1', new Float32Array(4800).fill(0.375)); await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't3' }); }, (now) => now?.takeId === 't3'],
+        ['a name', async (mac, s) => { await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), name: 'Mine' }); await s.enqueue('part', 'a1', { projectId: 'p1' }); }, (now) => now?.name === 'Mine'],
+        ['a delete', async (mac, s) => { const had = await mac.db.get('parts', 'a1'); await mac.db.remove('parts', 'a1'); await mac.db.remove('audio', 'a1'); await s.enqueueDelete('part', had); }, (now) => !now],
+    ]) {
+        const { phone, mac, onPhone, onMac, singOn, meanwhile } = await twoDevices();
+        await singOn(phone, onPhone, 'a1', 't2', 0.25);
+        await onPhone.run();
+        meanwhile(() => act(mac, onMac));
+        await onMac.pull();
+        const [now, sound] = [await mac.db.get('parts', 'a1'), (await mac.db.getAudio('a1'))?.[0]];
+        assert(stands(now) && sound !== 0.25, `${what}: ${JSON.stringify([now?.takeId, now?.name])}, ${sound}`);
+    }
+});
+
+test('sync: a part or song deleted on another device stays here with a take sung in it as that comes down; with none, it goes', async () => {
+    for (const whole of [false, true]) {
+        for (const sung of [true, false]) {
+            const { phone, mac, onPhone, onMac, singOn, meanwhile } = await twoDevices();
+            await singOn(phone, onPhone, 'b1', 't5', 0.5); // something to come down first
+            await onPhone.run();
+            await phone.db.put('projects', project('p2'));
+            await phone.db.put('parts', part('c1', 'p2', { takeId: 't6' }));
+            await phone.db.putAudio('c1', new Float32Array(4800).fill(0.625));
+            await onPhone.enqueue('project', 'p2');
+            await onPhone.enqueue('part', 'c1', { projectId: 'p2' });
+            await onPhone.run();
+            const had = whole ? await phone.db.get('projects', 'p1') : await phone.db.get('parts', 'a1');
+            await phone.db.remove(whole ? 'projects' : 'parts', had.id);
+            await onPhone.enqueueDelete(whole ? 'project' : 'part', had);
+            await onPhone.run();
+            const sing = async () => {
+                await mac.db.putAudio('a1', new Float32Array(4800).fill(0.375));
+                await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't3' });
+            };
+            if (whole && sung) await sing(); // a song goes before anything is downloaded
+            else if (sung) meanwhile(sing);
+            await onMac.pull();
+            const [now, sound, song] = [await mac.db.get('parts', 'a1'), (await mac.db.getAudio('a1'))?.[0], await mac.db.get('projects', 'p1')];
+            assert(sung ? now?.takeId === 't3' && sound === 0.375 && song : !now && !sound && !!song === !whole, `${whole ? 'the song' : 'the part'}, ${sung ? 'sung in' : 'not'}: ${now?.takeId}, ${sound}, ${!!song}`);
+        }
+    }
+});
+
+test('sync: a take sung while the one before it is refused as broken keeps its own id; a part deleted then isn\'t made again', async () => {
+    for (const away of [false, true]) {
+        const account = fakeAccount();
+        const phone = fakeDevice();
+        const s = sync(account, phone);
+        await phone.db.put('projects', project('p1'));
+        await phone.db.put('parts', part('a1', 'p1', { takeId: 't1' }));
+        await phone.db.putAudio('a1', new Float32Array(4800).fill(0.125));
+        await s.enqueue('project', 'p1');
+        await s.enqueue('part', 'a1', { projectId: 'p1' });
+        const complete = account.api.takes.complete;
+        account.api.takes.complete = async (id) => {
+            account.api.takes.complete = complete;
+            const had = await phone.db.get('parts', 'a1');
+            if (away) await phone.db.remove('parts', 'a1');
+            else await phone.db.put('parts', { ...had, takeId: 't2' });
+            return { data: { ...account.takes.get(id), status: 'failed' } };
+        };
+        await s.push();
+        const now = await phone.db.get('parts', 'a1');
+        assert(away ? !now : now.takeId === 't2', `${away ? 'deleted' : 'sung again'}: ${now?.takeId}`);
+    }
+});
+
+test('sync: a delete undone while the run it was to go with is under way is never sent', async () => {
+    const account = fakeAccount();
+    const phone = fakeDevice();
+    const s = sync(account, phone);
+    await recorded(account, phone, s);
+    const had = await phone.db.get('parts', 'a1');
+    await phone.db.remove('parts', 'a1');
+    await phone.db.put('projects', { ...(await phone.db.get('projects', 'p1')), title: 'Changed' });
+    await s.enqueue('project', 'p1'); // goes first
+    await s.enqueueDelete('part', had);
+    const save = account.api.projects.save;
+    account.api.projects.save = async (...args) => {
+        account.api.projects.save = save;
+        await phone.db.put('parts', had); // Undo
+        await phone.db.remove('outbox', 'deletePart:a1');
+        return save(...args);
+    };
+    await s.run();
+    assert(account.parts.has('a1') && (await phone.db.get('parts', 'a1')), 'deleted on the account');
+});
+
+test('sync: sung again just as the take before it is read to go up: never the new sound under the old one\'s id, and the new one follows', async () => {
+    const account = fakeAccount();
+    const phone = fakeDevice();
+    const s = sync(account, phone);
+    await recorded(account, phone, s);
+    const sing = async (takeId, fill) => {
+        await phone.db.putAudio('a1', new Float32Array(4800).fill(fill));
+        await phone.db.put('parts', { ...(await phone.db.get('parts', 'a1')), takeId });
+        await s.enqueue('part', 'a1', { projectId: 'p1' });
+    };
+    await sing('t2', 0.25);
+    const get = phone.db.get;
+    phone.db.get = async (store, id) => {
+        const row = await get(store, id);
+        if (store === 'parts' && row?.takeId === 't2') {
+            phone.db.get = get;
+            await sing('t3', 0.375);
+        }
+        return row;
+    };
+    await s.run();
+    await s.run();
+    assert(account.uploads.get('t2')?.samples?.[0] !== 0.375, 't3 sent as t2');
+    assert(account.parts.get('a1').currentTakeId === 't3' && account.uploads.get('t3')?.samples?.[0] === 0.375, `on the account: ${account.parts.get('a1').currentTakeId}`);
+});
+
+test('sync: a take given another id says what it was called before, on this device only, until another take is there', async () => {
+    const account = fakeAccount();
+    const phone = fakeDevice();
+    const s = sync(account, phone);
+    await phone.db.put('projects', project('p1'));
+    await phone.db.put('parts', part('a1', 'p1', { takeId: 't1' }));
+    await phone.db.putAudio('a1', new Float32Array(4800).fill(0.125));
+    await s.enqueue('project', 'p1');
+    await s.enqueue('part', 'a1', { projectId: 'p1' });
+    const { complete } = account.api.takes;
+    let fails = 2;
+    account.api.takes.complete = async (id) => (fails-- > 0 ? { data: { ...account.takes.get(id), status: 'failed' } } : complete(id));
+    for (let i = 0; i < 3; i++) await s.run();
+    const now = await phone.db.get('parts', 'a1');
+    assert(now.takeWas?.length === 2 && now.takeWas[0] === 't1' && !now.takeWas.includes(now.takeId) && now.syncedTakeId === now.takeId, JSON.stringify([now.takeId, now.takeWas, now.syncedTakeId]));
+    const server = account.parts.get('a1');
+    assert(!('takeWas' in server.settings), 'sent to the account');
+    assert(partFromServer(server, account.takes.get(now.takeId), now).takeWas?.length === 2, 'the same take pulled');
+    assert(partFromServer({ ...server, currentTakeId: 't9' }, { sampleRate: 48000, frames: 10, offsetFrames: 0 }, now).takeWas === null, 'another take pulled');
+});
+
+// ---- A song deleted elsewhere with a recording here that the account never had --------------------
+
+/** The song p1 deleted on the phone; the Mac, not yet told, sings a1 again (t3) and a new part (n1, t4). */
+async function deletedElsewhere({ purged = false, noted = true } = {}) {
+    const two = await twoDevices();
+    const { account, phone, mac, onPhone, onMac, singOn } = two;
+    const had = await phone.db.get('projects', 'p1');
+    for (const id of ['a1']) (await phone.db.remove('parts', id), await phone.db.remove('audio', id));
+    await phone.db.remove('projects', 'p1');
+    await onPhone.enqueueDelete('project', had);
+    await onPhone.run();
+    if (purged) account.purge('p1');
+    await singOn(mac, onMac, 'a1', 't3', 0.375);
+    await singOn(mac, onMac, 'n1', 't4', 0.625);
+    if (!noted) for (const id of ['a1', 'n1']) await mac.db.remove('outbox', `part:${id}`);
+    return two;
+}
+const quiet = async (device) => !(await device.db.all('outbox')).length && !((await device.db.get('meta', 'recheck')) ?? []).length;
+
+test('sync: a song put in the bin elsewhere comes back from it for a take and a part it never knew of, on both devices', async () => {
+    for (const noted of [true, false]) {
+        const { account, phone, mac, onPhone, onMac } = await deletedElsewhere({ noted });
+        await onMac.run();
+        await onMac.run();
+        assert(!account.projects.get('p1').binnedAt && account.parts.get('a1').currentTakeId === 't3' && account.parts.get('n1')?.currentTakeId === 't4', `on the account (noted: ${noted}): ${JSON.stringify([account.projects.get('p1').binnedAt, account.parts.get('a1').currentTakeId, account.parts.get('n1')?.currentTakeId])}`);
+        assert(await quiet(mac), 'nothing left waiting');
+        await onPhone.run();
+        assert((await phone.db.get('projects', 'p1')) && (await phone.db.getAudio('a1'))[0] === 0.375 && (await phone.db.getAudio('n1'))[0] === 0.625, 'back on the phone, both sung parts with it');
+    }
+});
+
+test('sync: a song gone from the account for good goes up again as a new one, for a take it never knew of; an earlier take comes along', async () => {
+    for (const noted of [true, false]) {
+        const { account, phone, mac, onPhone, onMac } = await deletedElsewhere({ purged: true, noted });
+        await mac.db.putAudio('take:t1', new Float32Array(4800).fill(0.125));
+        await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), keptTakes: [{ takeId: 't1', synced: true, frames: 4800, sampleRate: 48000 }] });
+        await onMac.run();
+        await onMac.run();
+        const songs = await mac.db.all('projects');
+        assert(songs.length === 1 && songs[0].id !== 'p1' && account.projects.has(songs[0].id), `songs: ${songs.map((p) => p.id)}`);
+        const parts = await mac.db.allBy('parts', 'projectId', songs[0].id);
+        assert(parts.length === 2 && (await mac.db.all('parts')).length === 2 && parts.every((p) => account.parts.get(p.id)?.currentTakeId === p.takeId && !['a1', 'n1', 't3', 't4'].includes(p.id) && !['t3', 't4'].includes(p.takeId)), JSON.stringify(parts.map((p) => [p.id, p.takeId])));
+        const again = parts.find((p) => p.keptTakes);
+        assert((await mac.db.getAudio(again.id))[0] === 0.375 && (await mac.db.getAudio(`take:${again.keptTakes[0].takeId}`))[0] === 0.125, 'its sounds');
+        assert(await quiet(mac), 'nothing left waiting');
+        await onPhone.run();
+        assert((await phone.db.allBy('parts', 'projectId', songs[0].id)).length === 2, 'on the phone too');
+    }
+});
+
+test('sync: a song that\'s open keeps its id until it\'s closed, and one deleted elsewhere with nothing new in it goes', async () => {
+    const { account, mac, onMac } = await deletedElsewhere({ purged: true });
+    let open = 'p1';
+    const s = sync(account, mac, { openSong: () => open });
+    await s.run();
+    assert((await mac.db.get('projects', 'p1')) && (await mac.db.getAudio('a1'))[0] === 0.375, 'the open song was given another id');
+    open = null;
+    await s.run();
+    assert(!(await mac.db.get('projects', 'p1')) && account.projects.size === 1 && (await quiet(mac)), 'closed, it goes up');
+    // Only renamed here: a delete wins over that.
+    for (const purged of [true, false]) {
+        const two = await twoDevices();
+        await two.onPhone.enqueueDelete('project', await two.phone.db.get('projects', 'p1'));
+        await two.phone.db.remove('projects', 'p1');
+        await two.phone.db.remove('parts', 'a1');
+        await two.onPhone.run();
+        if (purged) two.account.purge('p1');
+        await two.mac.db.put('projects', { ...(await two.mac.db.get('projects', 'p1')), title: 'Renamed' });
+        await two.onMac.enqueue('project', 'p1');
+        await two.onMac.run();
+        await two.onMac.run();
+        assert(!(await two.mac.db.get('projects', 'p1')) && !(await two.mac.db.get('parts', 'a1')) && (await quiet(two.mac)), `renamed, then deleted elsewhere (for good: ${purged})`);
+    }
+    void onMac;
+});
+
+test('sync: an Undo while a song\'s delete is on its way brings it back from the bin', async () => {
+    for (const refusedLate of [false, true]) {
+        const { account, phone, onPhone: s } = await twoDevices();
+        const had = await phone.db.get('projects', 'p1');
+        const row = await phone.db.get('parts', 'a1');
+        const sound = await phone.db.getAudio('a1');
+        await phone.db.remove('projects', 'p1');
+        await phone.db.remove('parts', 'a1');
+        await s.enqueueDelete('project', had);
+        const { delete: send } = account.api.projects;
+        account.api.projects.delete = async (id, body) => {
+            account.api.projects.delete = send;
+            if (refusedLate) account.projects.get('p1').version = 9; // changed elsewhere: the delete is refused, but no one wants it any more
+            const answer = await send(id, body).catch((error) => error);
+            await phone.db.put('projects', had); // Undo, before the answer is here
+            await phone.db.put('parts', row);
+            await phone.db.putAudio('a1', sound);
+            await s.undoDelete(had);
+            if (answer) throw answer;
+        };
+        await s.run();
+        await s.run(); // the app's own, a moment after the Undo
+        assert(!account.projects.get('p1').binnedAt, 'in the bin');
+        assert(!s.state.conflicts.some((c) => c.kind === 'deleteProject') && (await phone.db.get('projects', 'p1')) && (await phone.db.get('parts', 'a1')), `asked: ${JSON.stringify(s.state.conflicts.map((c) => c.kind))}`);
+    }
+});
+
+test('sync: Use theirs for a title leaves a take waiting in the song alone, and it goes up; one chosen for a part keeps the take among the earlier ones', async () => {
+    const { account, phone, mac, onPhone, onMac, singOn } = await twoDevices();
+    await phone.db.put('projects', { ...(await phone.db.get('projects', 'p1')), title: 'Phone' });
+    await onPhone.enqueue('project', 'p1');
+    await singOn(phone, onPhone, 'a1', 't2', 0.25);
+    await onPhone.run();
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), title: 'Mac' });
+    await onMac.enqueue('project', 'p1');
+    account.limits.offline = true; // the part's save doesn't get through yet
+    await singOn(mac, onMac, 'a1', 't3', 0.375);
+    await onMac.run();
+    account.limits.offline = false;
+    const title = onMac.state.conflicts.find((c) => c.kind === 'project');
+    await onMac.resolve(title, 'theirs');
+    let now = await mac.db.get('parts', 'a1');
+    assert((await mac.db.get('projects', 'p1')).title === 'Phone' && now.takeId === 't3' && now.syncedTakeId !== 't3' && (await mac.db.getAudio('a1'))[0] === 0.375, `the title theirs, the take mine: ${JSON.stringify([now.takeId, now.syncedTakeId])}`);
+    await onMac.run();
+    const part = onMac.state.conflicts.find((c) => c.kind === 'part');
+    assert(part, 'the part asks for itself');
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't4' }); // sung once more, not on the account
+    await mac.db.putAudio('a1', new Float32Array(4800).fill(0.75));
+    await onMac.resolve(part, 'theirs');
+    now = await mac.db.get('parts', 'a1');
+    assert(now.takeId === 't2' && (await mac.db.getAudio('a1'))[0] === 0.25, `theirs plays: ${now.takeId}`);
+    assert(now.keptTakes?.[0].takeId === 't4' && (await mac.db.getAudio('take:t4'))[0] === 0.75, 'mine is among the earlier ones');
+});
+
+test('sync: a title with Use theirs, gone from the account meanwhile, takes no unsent take with it', async () => {
+    for (const purged of [true, false]) {
+        const { account, mac, onMac } = await deletedElsewhere({ purged });
+        await onMac.resolve({ kind: 'project', id: 'p1', projectId: null, theirs: {} }, 'theirs');
+        await onMac.run();
+        await onMac.run();
+        const song = (await mac.db.all('projects'))[0];
+        assert(song && (await mac.db.allBy('parts', 'projectId', song.id)).length === 2 && [...account.parts.values()].filter((p) => p.projectId === song.id && p.currentTakeId).length === 2, `for good: ${purged}`);
+    }
+});
+
+test('sync: a song to be looked at again stays so while the account can\'t be asked, and until it\'s written', async () => {
+    for (const status of [500, 429, 0]) {
+        const { account, mac, onMac } = await twoDevices();
+        await mac.db.put('meta', ['p1', 'p1b'], 'recheck');
+        const { show } = account.api.projects;
+        account.api.projects.show = async () => { throw new Refusal(status, status === 0 ? 'offline' : status === 429 ? 'rate_limited' : 'server_error'); };
+        await onMac.pull().catch(() => null);
+        assert(String(await mac.db.get('meta', 'recheck')) === 'p1,p1b', `after ${status}: ${await mac.db.get('meta', 'recheck')}`);
+        account.api.projects.show = show;
+        await onMac.pull();
+        assert(!(await mac.db.get('meta', 'recheck')).length, 'looked at');
+    }
+});
+
+test('sync: a song renamed or deleted here while the account is asked for it stays so', async () => {
+    for (const gone of [false, true]) {
+        const { account, phone, mac, onPhone, onMac } = await twoDevices();
+        await phone.db.put('projects', { ...(await phone.db.get('projects', 'p1')), title: 'Phone' });
+        await onPhone.enqueue('project', 'p1');
+        await onPhone.run();
+        await mac.db.put('meta', ['p1'], 'recheck');
+        const { show } = account.api.projects;
+        const { put, together } = mac.db;
+        const here = async () => {
+            mac.db.together = together;
+            const had = await mac.db.get('projects', 'p1');
+            if (gone) {
+                await mac.db.remove('projects', 'p1');
+                await onMac.enqueueDelete('project', had);
+            } else {
+                await put('projects', { ...had, title: 'Mac' });
+                await onMac.enqueue('project', 'p1');
+            }
+        };
+        // Just before the song's row would be written: everything the pull read is old by now.
+        mac.db.together = async (names, work) => {
+            if (String(names).startsWith('projects,outbox')) await here();
+            return together(names, work);
+        };
+        account.api.projects.show = show;
+        await onMac.pull();
+        const now = await mac.db.get('projects', 'p1');
+        assert(gone ? !now : now.title === 'Mac', `${gone ? 'deleted' : 'renamed'}: ${now?.title}`);
+        assert((await mac.db.get('meta', 'recheck')).includes('p1'), 'looked at again');
+    }
+});
+
+test('sync: another account signed in while a run waits: the first one\'s songs and cursor are not written, and nothing more is asked', async () => {
+    const { account, phone, onPhone, singOn, mac } = await twoDevices();
+    await singOn(phone, onPhone, 'a1', 't2', 0.25);
+    await onPhone.run();
+    const others = fakeAccount();
+    let me = 'ann';
+    let asked = 0;
+    const api = Object.fromEntries(Object.entries(account.api).map(([group, calls]) => [group, Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, (...args) => {
+        asked += me === 'ann' ? 0 : name === 'pull' ? 0 : 1;
+        return (me === 'ann' ? call : others.api[group][name])(...args);
+    }]))]));
+    let s;
+    let switched = null;
+    s = sync(account, mac, {
+        api,
+        me: () => me,
+        loadTake: async () => {
+            me = 'ben';
+            await s.forget('ann');
+            await mac.db.put('meta', 'ben', 'owner');
+            switched = s.run(); // Ben's own run doesn't wait for hers
+            await switched;
+            return new Float32Array(4800).fill(0.25);
+        },
+    });
+    await mac.db.put('meta', 'ann', 'owner');
+    await s.run();
+    assert(switched, 'it never got to the download');
+    assert(!(await mac.db.all('projects')).length && !(await mac.db.all('parts')).length && !(await mac.db.all('audio')).length, 'hers on his device');
+    assert((await mac.db.get('meta', 'cursor')) === '0' && !((await mac.db.get('meta', 'recheck')) ?? []).length && asked === 0, `cursor ${await mac.db.get('meta', 'cursor')}, asked ${asked}`);
+});
+
+test('sync: a song that was in one account never goes up into another\'s, and nothing goes while who is signed in isn\'t who the songs are', async () => {
+    const { account, mac, singOn, onMac } = await twoDevices();
+    await singOn(mac, onMac, 'a1', 't3', 0.375);
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), accountId: 'ann' });
+    await mac.db.put('meta', 'ann', 'owner');
+    const others = fakeAccount();
+    const ben = sync(others, mac, { me: () => 'ben' });
+    await ben.run(); // before her songs left the device (forget)
+    assert(!others.projects.size && !(await mac.db.get('projects', 'p1')).notSaved && (await mac.db.all('outbox')).length === 1, 'sent, or asked for');
+    await mac.db.put('meta', 'ben', 'owner'); // written by another tab after they left
+    await ben.adopt();
+    await ben.run();
+    assert(!others.projects.size && !others.parts.size && (await mac.db.getAudio('a1'))[0] === 0.375, `in his account: ${[...others.projects.keys()]}`);
+    assert(account.projects.size === 1, 'hers is hers');
+});
+
+test('sync: a part sung again just as its save is answered stays waiting, and goes up in the same run', async () => {
+    const { account, phone, onPhone: s, singOn } = await twoDevices();
+    await singOn(phone, s, 'a1', 't2', 0.25);
+    const { complete } = account.api.takes;
+    account.api.takes.complete = async (id) => {
+        account.api.takes.complete = complete;
+        // Its row is written, its place in the outbox not yet.
+        await phone.db.putAudio('a1', new Float32Array(4800).fill(0.375));
+        await phone.db.put('parts', { ...(await phone.db.get('parts', 'a1')), takeId: 't3' });
+        return complete(id);
+    };
+    await s.run();
+    assert(account.parts.get('a1').currentTakeId === 't3' && account.uploads.get('t3').samples[0] === 0.375 && (await quiet(phone)), account.parts.get('a1').currentTakeId);
+});
+
+test('sync: a take that arrives and then fails on the account goes again under a new id, three times, and then stays here, said once, holding nothing up', async () => {
+    for (const why of ['processing_error', 'too_long']) {
+        const { account, phone } = await twoDevices();
+        const told = [];
+        const s = sync(account, phone, { onRefused: (part) => told.push(part.takeId) });
+        const { create, complete } = account.api.takes;
+        const sent = [];
+        account.api.takes.create = async (body) => (sent.push(body.id), create(body));
+        let broken = true;
+        account.api.takes.complete = async (id) => {
+            const { data } = await complete(id);
+            const answer = { data: { ...data, status: 'processing' } };
+            if (broken) Object.assign(account.takes.get(id), { status: 'failed', failure: why }); // a moment later, on the queue
+            return answer;
+        };
+        await phone.db.putAudio('a1', new Float32Array(4800).fill(0.25));
+        await phone.db.put('parts', { ...(await phone.db.get('parts', 'a1')), takeId: 't2', takeWas: null });
+        await s.enqueue('part', 'a1', { projectId: 'p1' });
+        await s.run();
+        await phone.db.put('projects', { ...(await phone.db.get('projects', 'p1')), title: 'Renamed' });
+        await s.enqueue('project', 'p1');
+        for (let i = 0; i < 3; i++) await s.run();
+        const now = await phone.db.get('parts', 'a1');
+        assert(sent.length === (why === 'too_long' ? 1 : 3) && new Set(sent).size === sent.length && sent[0] === 't2', `${why}, sent: ${sent}`);
+        assert(told.length === 1 && s.state.waiting === 'take_refused' && now.syncedTakeId !== now.takeId && (await phone.db.getAudio('a1'))[0] === 0.25, `${why}, told ${told.length}, ${s.state.waiting}`);
+        assert(account.projects.get('p1').title === 'Renamed' && (await phone.db.all('outbox')).length === 1, 'the rest goes on');
+        assert(!('takeRefused' in account.parts.get('a1').settings), 'sent to the account');
+        // The app opened again, the account well again: once more, but not what can't change.
+        broken = false;
+        const later = sync(account, phone, { onRefused: (part) => told.push(part.takeId) });
+        await later.run();
+        const [row, there] = [await phone.db.get('parts', 'a1'), account.parts.get('a1')];
+        assert(told.length === 1 && (why === 'too_long' ? sent.length === 1 : there.currentTakeId === row.takeId && row.syncedTakeId === row.takeId && !row.takeRefused), `${why}, opened again: ${sent}`);
+        // And one sung anew goes up whatever happened to the last.
+        await phone.db.put('parts', { ...row, takeId: 't9', takeWas: null });
+        await later.enqueue('part', 'a1', { projectId: 'p1' });
+        await later.run();
+        assert(account.parts.get('a1').currentTakeId === 't9' && !(await phone.db.all('outbox')).length, 'a new take');
+    }
+});
+
+test('sync: a take refused as broken every time stops nothing after three tries', async () => {
+    const { account, phone, onPhone, singOn } = await twoDevices();
+    const told = [];
+    const s = sync(account, phone, { onRefused: () => told.push(1) });
+    const { complete } = account.api.takes;
+    account.api.takes.complete = async (id) => ({ data: { ...(await complete(id)).data, status: 'failed' } });
+    await singOn(phone, onPhone, 'a1', 't2', 0.25);
+    await s.enqueue('deleteTake', 'gone-already'); // after it, every time
+    for (let i = 0; i < 2; i++) await s.run();
+    assert(await phone.db.get('outbox', 'deleteTake:gone-already'), 'two tries');
+    for (let i = 0; i < 3; i++) await s.run();
+    assert(!(await phone.db.get('outbox', 'deleteTake:gone-already')) && (await phone.db.get('outbox', 'part:a1')) && told.length === 1, `told ${told.length}`);
+    assert((await phone.db.get('parts', 'a1')).takeWas.length === 2 && (await phone.db.getAudio('a1'))[0] === 0.25, 'its take');
+});
+
+// ---- Two tabs of one browser, one account each ----------------------------------------------------
+
+/** Ann's tab and Ben's on one device: `ann` still knows no one but her, `signsIn` is what Ben's tab does (stores/cloud.js, moveIn). */
+async function twoTabs() {
+    const two = await twoDevices();
+    const bens = fakeAccount();
+    let cookie = 'ann';
+    const server = (who, account) => Object.fromEntries(Object.entries(account.api).map(([group, calls]) => [group, Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, async (...args) => {
+        if (cookie !== who) throw new Refusal(409, 'another_account');
+        return call(...args);
+    }]))]));
+    const ann = (extra = {}) => sync({ ...two.account, api: server('ann', two.account) }, two.mac, { me: () => 'ann', ...extra });
+    const ben = sync({ ...bens, api: server('ben', bens) }, two.mac, { me: () => 'ben' });
+    await two.mac.db.put('meta', 'ann', 'owner');
+    const signsIn = async (who, s) => {
+        cookie = who;
+        await s.forget(await two.mac.db.get('meta', 'owner'));
+        await two.mac.db.put('meta', who, 'owner');
+        await s.adopt();
+    };
+    return { ...two, bens, ann, ben, signsIn, cookie: (who) => (cookie = who) };
+}
+
+test('sync: another account signed in in another tab while a run waits: this tab writes nothing more, its cursor either, and all of theirs comes down', async () => {
+    const { account, bens, phone, mac, onPhone, singOn, ann, ben, signsIn } = await twoTabs();
+    const bensPhone = fakeDevice();
+    const his = sync(bens, bensPhone);
+    await bensPhone.db.put('projects', project('b1', { title: 'His' }));
+    await his.enqueue('project', 'b1');
+    await his.run();
+    await singOn(phone, onPhone, 'a1', 't2', 0.25);
+    await onPhone.run();
+    const first = ann({
+        loadTake: async (url) => {
+            await signsIn('ben', ben);
+            return account.uploads.get(url.replace('take://', '')).samples;
+        },
+    });
+    await first.run();
+    assert((await mac.db.get('meta', 'owner')) === 'ben', 'it never got to the download');
+    assert(!(await mac.db.all('projects')).length && !(await mac.db.all('audio')).length && !(await mac.db.get('meta', 'cursor')) && !(await mac.db.get('meta', 'recheck')), 'hers written on his device');
+    await ben.run();
+    await first.run();
+    const songs = await mac.db.all('projects');
+    assert(songs.length === 1 && songs[0].id === 'b1' && songs[0].accountId === 'ben', JSON.stringify(songs.map((one) => [one.id, one.accountId])));
+    assert(bens.projects.size === 1 && !bens.parts.size, 'hers in his account');
+});
+
+test('sync: a song made while one account is signed in is that one\'s before it has gone up: it never goes into another\'s, and goes up once they\'re back', async () => {
+    const { account, bens, mac, ann, ben, signsIn, cookie } = await twoTabs();
+    const first = ann();
+    await mac.db.put('projects', project('new', { title: 'Hers' }));
+    await mac.db.put('parts', part('n1', 'new', { takeId: 'nt' }));
+    await mac.db.putAudio('n1', new Float32Array(4800).fill(0.5));
+    await first.enqueue('project', 'new');
+    await first.enqueue('part', 'n1', { projectId: 'new' });
+    cookie('ben'); // signed in in the other tab, which has got no further yet
+    await first.run();
+    assert(!bens.projects.size && (await mac.db.get('projects', 'new')), 'sent to him');
+    await signsIn('ben', ben);
+    await mac.db.put('projects', project('late')); // her tab goes on: made and noted there after that
+    await first.enqueue('project', 'late');
+    await ben.run();
+    await first.run();
+    assert(!bens.projects.size && !bens.parts.size && (await mac.db.getAudio('n1'))[0] === 0.5, `his account has ${[...bens.projects.keys()]}`);
+    await signsIn('ann', first);
+    await first.run();
+    assert(account.projects.has('new') && account.parts.get('n1')?.currentTakeId === 'nt' && !(await mac.db.all('outbox')).length, 'hers, in hers');
+});
+
+test('sync: a guest\'s song still goes into the account they sign in to, and one with a version says whose it is once a run starts', async () => {
+    const { account, bens, mac, ann, ben, signsIn } = await twoTabs();
+    await ann().run();
+    assert((await mac.db.get('projects', 'p1')).accountId === 'ann', 'hers, from before songs said so');
+    await mac.db.put('projects', project('guest'));
+    await mac.db.put('projects', project('lesson', { course: true }));
+    await signsIn('ben', ben);
+    await ben.run();
+    assert(bens.projects.has('guest') && (await mac.db.get('projects', 'guest')).accountId === 'ben' && !(await mac.db.get('projects', 'lesson')).accountId, `${[...bens.projects.keys()]}`);
+    assert(account.projects.size === 1 && !(await mac.db.get('projects', 'p1')), 'hers left the device');
+});
+
+test('sync: a deleted account\'s song that never went up moves into the next one', async () => {
+    const { bens, mac, ann, ben, signsIn } = await twoTabs();
+    const first = ann();
+    await mac.db.put('projects', project('new'));
+    await first.enqueue('project', 'new');
+    await first.disown('ann');
+    await signsIn('ben', ben);
+    await ben.run();
+    assert(String([...bens.projects.keys()]) === 'new', `${[...bens.projects.keys()]}`);
+});
+
+// ---- What brings a deleted song back, and what doesn't --------------------------------------------
+
+async function deleteOnPhone({ phone, onPhone }) {
+    const had = await phone.db.get('projects', 'p1');
+    await phone.db.remove('projects', 'p1');
+    for (const one of await phone.db.allBy('parts', 'projectId', 'p1')) await phone.db.remove('parts', one.id);
+    await onPhone.enqueueDelete('project', had);
+    await onPhone.run();
+}
+
+test('sync: a song deleted elsewhere stays deleted there when its only new take is one the account can\'t make anything of, also once the app is opened again', async () => {
+    for (const purged of [false, true]) {
+        const two = await twoDevices();
+        const { account, mac, onMac, singOn } = two;
+        const { complete } = account.api.takes;
+        account.api.takes.complete = async (id) => ({ data: { ...(await complete(id)).data, status: 'failed' } });
+        await singOn(mac, onMac, 'a1', 't3', 0.375);
+        for (let i = 0; i < 4; i++) await onMac.run();
+        assert(onMac.state.waiting === 'take_refused', 'refused');
+        await deleteOnPhone(two);
+        if (purged) account.purge('p1');
+        for (const s of [onMac, sync(account, mac), sync(account, mac)]) for (let i = 0; i < 3; i++) await s.run();
+        assert(purged ? !account.projects.size : account.projects.get('p1').binnedAt, `for good ${purged}: ${[...account.projects.keys()]}`);
+        assert((await mac.db.get('projects', 'p1')) && (await mac.db.getAudio('a1'))[0] === 0.375, 'its take, on the device it was sung on');
+        assert(await quiet(mac), 'nothing left to go or to look at');
+        // Another one sung into it does bring it back.
+        account.api.takes.complete = complete;
+        await singOn(mac, onMac, 'a1', 't4', 0.5);
+        for (let i = 0; i < 3; i++) await onMac.run();
+        const song = [...account.projects.values()].find((one) => !one.binnedAt);
+        assert(song && [...account.parts.values()].some((one) => one.projectId === song.id && one.currentTakeId), `sung again: ${JSON.stringify(song)}`);
+    }
+});
+
+test('sync: a take waiting for room brings its deleted song back once; deleted again, it stays so', async () => {
+    const two = await twoDevices();
+    const { account, phone, mac, onPhone, onMac, singOn } = two;
+    account.limits.full = true;
+    await singOn(mac, onMac, 'a1', 't3', 0.375);
+    await singOn(mac, onMac, 'n1', 't4', 0.625); // two at once, one bringing back
+    await onMac.run();
+    await deleteOnPhone(two);
+    for (let i = 0; i < 3; i++) await onMac.run();
+    assert(!account.projects.get('p1').binnedAt, 'back the first time');
+    await onPhone.run();
+    assert(await phone.db.get('projects', 'p1'), 'on the phone too');
+    await deleteOnPhone(two);
+    for (const s of [onMac, sync(account, mac)]) for (let i = 0; i < 3; i++) await s.run();
+    account.limits.full = false; // room again: they go no further than the bin
+    for (let i = 0; i < 2; i++) await onMac.run();
+    assert(account.projects.get('p1').binnedAt && (await quiet(mac)), `deleted, the second time: ${account.projects.get('p1').binnedAt}, ${JSON.stringify(await mac.db.all('outbox'))}`);
+    assert((await mac.db.getAudio('a1'))[0] === 0.375 && (await mac.db.getAudio('n1'))[0] === 0.625, 'its takes, on that device');
+});
+
+test('sync: a song from a backup, in another account or gone from there, is a new one once anything in it changes; the account it was in just has it', async () => {
+    const back = (one) => ({ ...one, syncedTakeId: null, takeRefused: null, takeWaiting: null, backFor: null }); // backup.js, restoreBackup
+    for (const change of ['project', 'part']) {
+        const { account, phone } = await twoDevices();
+        const [song, sung] = [await phone.db.get('projects', 'p1'), back(await phone.db.get('parts', 'a1'))];
+        for (const own of [false, true]) {
+            const there = own ? account : fakeAccount();
+            // As the server says it of a part in someone else's song.
+            const { save } = there.api.parts;
+            if (!own) there.api.parts.save = async (id, body) => (body.projectId === 'p1' ? Promise.reject(new Refusal(404, 'not_found')) : save(id, body));
+            const device = fakeDevice();
+            const s = sync(there, device, { me: () => 'ben' });
+            await device.db.put('meta', 'ben', 'owner');
+            await s.run();
+            await device.db.put('projects', { ...song, title: change === 'project' ? 'Renamed' : song.title });
+            await device.db.put('parts', { ...sung, name: change === 'part' ? 'Renamed' : sung.name });
+            await device.db.putAudio('a1', new Float32Array(4800).fill(0.1));
+            await s.enqueue(change, change === 'part' ? 'a1' : 'p1', change === 'part' ? { projectId: 'p1' } : {});
+            for (let i = 0; i < 4; i++) await s.run();
+            const [songs, parts] = [await device.db.all('projects'), await device.db.all('parts')];
+            assert(songs.length === 1 && (songs[0].id === 'p1') === own && parts.length === 1, `${change}, its own account ${own}: ${songs.map((one) => one.id)}`);
+            assert(there.projects.size === 1 && there.parts.get(parts[0].id)?.currentTakeId === parts[0].takeId && (await device.db.getAudio(parts[0].id))?.length === 4800 && (await quiet(device)), `${change}, its own account ${own}: on the account`);
+        }
+    }
+});
+
+// ---- Smaller things a take or a song keeps --------------------------------------------------------
+
+test('sync: a take sung after Keep mine was asked, and before it\'s answered, isn\'t written over', async () => {
+    const { account, phone, mac, onPhone, onMac, singOn } = await twoDevices();
+    await singOn(phone, onPhone, 'a1', 't2', 0.25);
+    await onPhone.run();
+    await singOn(mac, onMac, 'a1', 't3', 0.375);
+    await onMac.run();
+    const { together } = mac.db;
+    mac.db.together = async (names, work) => {
+        mac.db.together = together;
+        await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), takeId: 't4' });
+        await mac.db.putAudio('a1', new Float32Array(4800).fill(0.75));
+        return together(names, work);
+    };
+    await onMac.resolve(onMac.state.conflicts[0], 'mine');
+    await onMac.run();
+    assert((await mac.db.get('parts', 'a1')).takeId === 't4' && account.parts.get('a1').currentTakeId === 't4' && account.uploads.get('t4').samples[0] === 0.75, `${account.parts.get('a1').currentTakeId}`);
+});
+
+test('sync: a part\'s name goes up though its take can\'t, once for each change', async () => {
+    const { account, mac, onMac, singOn } = await twoDevices();
+    const { complete } = account.api.takes;
+    account.api.takes.complete = async (id) => ({ data: { ...(await complete(id)).data, status: 'failed' } });
+    await singOn(mac, onMac, 'a1', 't3', 0.375);
+    for (let i = 0; i < 4; i++) await onMac.run();
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), name: 'Tenor', volume: 0.5 });
+    await onMac.enqueue('part', 'a1', { projectId: 'p1' });
+    await onMac.run();
+    const there = account.parts.get('a1');
+    assert(there.name === 'Tenor' && there.volume === 0.5 && there.currentTakeId === 't1', JSON.stringify([there.name, there.volume, there.currentTakeId]));
+    const { version } = there;
+    for (let i = 0; i < 3; i++) await onMac.run();
+    assert(account.parts.get('a1').version === version && onMac.state.waiting === 'take_refused' && !onMac.state.conflicts.length, 'sent again and again');
+    // The account well again, the app opened: the take goes, with the same entry.
+    account.api.takes.complete = complete;
+    await sync(account, mac).run();
+    const now = await mac.db.get('parts', 'a1');
+    assert(now.syncedTakeId === now.takeId && account.parts.get('a1').currentTakeId === now.takeId && (await quiet(mac)), 'the take after it');
+});
+
+test('sync: a friend\'s song that\'s gone from the account when it\'s looked at again stays to listen to', async () => {
+    const { account, mac, onMac } = await twoDevices();
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), shared: { role: 'singer', owner: { name: 'Ann' } } });
+    await mac.db.put('meta', ['p1'], 'recheck');
+    account.purge('p1');
+    await onMac.run();
+    assert((await mac.db.get('projects', 'p1')) && (await mac.db.getAudio('a1')) && (await quiet(mac)), 'gone from here');
+    await onMac.resolve({ kind: 'part', id: 'a1', projectId: 'p1', theirs: {} }, 'theirs');
+    assert(await mac.db.getAudio('a1'), 'gone with Use theirs');
+});
+
+test('sync: a take given another id keeps its score and how it was flown', async () => {
+    const { account, phone, onPhone, singOn } = await twoDevices();
+    const { complete } = account.api.takes;
+    let tries = 0;
+    account.api.takes.complete = async (id) => ({ data: { ...(await complete(id)).data, status: ++tries === 1 ? 'failed' : 'ready' } });
+    await phone.db.put('parts', { ...(await phone.db.get('parts', 'a1')), score: { takeId: 't2', pitchPercent: 82 }, flownTakes: ['t1', 't2'], flight: { takeId: 't2', over: ['x'] } });
+    await singOn(phone, onPhone, 'a1', 't2', 0.25);
+    for (let i = 0; i < 2; i++) await onPhone.run();
+    const now = await phone.db.get('parts', 'a1');
+    assert(now.takeId !== 't2' && now.syncedTakeId === now.takeId && String(now.takeWas) === 't2', JSON.stringify([now.takeId, now.syncedTakeId, now.takeWas]));
+    assert(now.score.takeId === now.takeId && now.flight.takeId === now.takeId && String(now.flownTakes) === `t1,${now.takeId}`, JSON.stringify([now.score, now.flight, now.flownTakes]));
+    const sent = account.takes.get(now.takeId);
+    assert(sent.scores?.pitchPercent === 82 && sent.source === 'flight' && sent.layer === 2, JSON.stringify([sent.scores, sent.source, sent.layer]));
+});
+
+// ---- The third reading (2026-12-26) ---------------------------------------------------------------
+
+test('sync: a backup of a device that had a take from the account, put back into that account, ends in sync: the take is the account\'s, and later changes come', async () => {
+    const { account, phone, mac, onPhone } = await twoDevices();
+    // As restoreBackup leaves it (backup.js): one that hasn't gone up, its sound a shade off what was sent.
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), syncedTakeId: null });
+    const again = sync(account, mac, { sha256: async () => 'e'.repeat(64) });
+    await again.enqueue('part', 'a1', { projectId: 'p1' });
+    for (let i = 0; i < 2; i++) await again.run();
+    const now = await mac.db.get('parts', 'a1');
+    assert(now.takeId === 't1' && now.syncedTakeId === 't1' && account.takes.size === 1 && !(await mac.db.all('outbox')).length, `${now.takeId}, ${now.syncedTakeId}, ${account.takes.size} takes`);
+    await onPhone.run();
+    await phone.db.put('parts', { ...(await phone.db.get('parts', 'a1')), name: 'Second alto' });
+    await onPhone.enqueue('part', 'a1', { projectId: 'p1' });
+    await onPhone.run();
+    await again.run();
+    assert((await mac.db.get('parts', 'a1')).name === 'Second alto', 'the other device\'s change never came');
+});
+
+test('sync: a take the account won\'t have under its id, and that isn\'t the one it has, goes up under another', async () => {
+    for (const there of [null, { partId: 'other' }, { frames: 9 }]) {
+        const { account, mac, onMac, singOn } = await twoDevices();
+        const { create, show } = account.api.takes;
+        account.api.takes.create = async (body) => {
+            if (body.id === 't3') throw new Refusal(422, 'validation_failed');
+            return create(body);
+        };
+        account.api.takes.show = async (id) => {
+            if (id !== 't3') return show(id);
+            if (!there) throw new Refusal(404, 'not_found');
+            return { data: { id, partId: 'a1', frames: 4800, status: 'ready', ...there } };
+        };
+        await singOn(mac, onMac, 'a1', 't3', 0.375);
+        for (let i = 0; i < 3; i++) await onMac.run();
+        const now = await mac.db.get('parts', 'a1');
+        assert(now.takeId !== 't3' && now.syncedTakeId === now.takeId && account.uploads.get(now.takeId).samples[0] === 0.375, `${JSON.stringify(there)}: ${now.takeId}, ${now.syncedTakeId}`);
+    }
+});
+
+test('sync: a take whose song couldn\'t come out of the bin still brings it back: gone from there by then, or once there\'s room', async () => {
+    for (const purged of [true, false]) {
+        const two = await twoDevices();
+        const { account, mac, onMac, singOn } = two;
+        await deleteOnPhone(two);
+        await singOn(mac, onMac, 'a1', 't3', 0.375);
+        account.limits.noRoom = !purged;
+        const { restore } = account.api.projects;
+        account.api.projects.restore = async (id) => {
+            if (purged) account.purge(id); // just as it's asked for
+            return restore(id);
+        };
+        for (let i = 0; i < 3; i++) await onMac.run();
+        if (!purged) {
+            assert((await mac.db.get('projects', 'p1')).notSaved === 'limit' && account.projects.get('p1').binnedAt, 'not said to be here only');
+            account.limits.noRoom = false;
+        }
+        const next = sync(account, mac); // the app opened again
+        for (let i = 0; i < 3; i++) await next.run();
+        const [song] = await mac.db.all('projects');
+        const [alto] = await mac.db.all('parts');
+        const there = account.projects.get(song.id);
+        assert(there && !there.binnedAt && !song.notSaved && alto.syncedTakeId === alto.takeId && account.uploads.get(alto.takeId).samples[0] === 0.375, `${purged ? 'gone' : 'no room'}: ${JSON.stringify([song.id, song.notSaved, alto.takeId, alto.syncedTakeId])}`);
+        assert(!(await mac.db.all('outbox')).length, 'still something waiting');
+    }
+});
+
+test('sync: a song\'s delete undone brings it back for a take that did so before', async () => {
+    const two = await twoDevices();
+    const { account, mac, onMac, singOn } = two;
+    account.limits.full = true;
+    await singOn(mac, onMac, 'a1', 't3', 0.375);
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), backFor: 't3' });
+    account.limits.full = false;
+    account.purge('p1');
+    await onMac.undoDelete(await mac.db.get('projects', 'p1'));
+    for (let i = 0; i < 3; i++) await onMac.run();
+    assert(account.projects.size === 1 && [...account.uploads.values()].some(({ samples }) => samples[0] === 0.375), `${account.projects.size} songs on the account`);
+});
+
+test('sync: a friend\'s song you were taken out of is marked so, and nothing of it is tried again', async () => {
+    const { account, mac, onMac } = await twoDevices();
+    await mac.db.put('projects', { ...(await mac.db.get('projects', 'p1')), shared: { role: 'singer', owner: { id: 'cat', name: 'Cat' } } });
+    await mac.db.put('parts', { ...(await mac.db.get('parts', 'a1')), createdBy: { id: 'me', name: 'Me' } });
+    const mine = sync(account, mac, { me: () => 'me' });
+    account.api.parts.save = async () => { throw new Refusal(404, 'not_found'); };
+    account.api.projects.show = async () => { throw new Refusal(410, 'removed_from_project'); };
+    await mine.enqueue('part', 'a1', { projectId: 'p1' });
+    await mine.push();
+    assert((await mac.db.get('projects', 'p1')).shared.removed === true && !(await mac.db.all('outbox')).length, JSON.stringify([(await mac.db.get('projects', 'p1')).shared, await mac.db.all('outbox')]));
+});
+
+test('sync: a part that never went up, in a song from another account\'s backup, comes along in the new song', async () => {
+    const { bens, mac } = await twoTabs();
+    const ben = sync(bens, mac, { me: () => 'ben' });
+    await mac.db.put('meta', 'ben', 'owner');
+    for (const one of await mac.db.all('projects')) await mac.db.remove('projects', one.id);
+    for (const one of await mac.db.all('parts')) await mac.db.remove('parts', one.id);
+    await mac.db.put('projects', project('old', { version: 3 }));
+    await mac.db.put('parts', part('new', 'old', { takeId: 't7' }));
+    await mac.db.putAudio('new', new Float32Array(4800).fill(0.625));
+    bens.api.parts.save = ((save) => async (id, body) => {
+        if (!bens.projects.has(body.projectId)) throw new Refusal(404, 'not_found'); // another account's song
+        return save(id, body);
+    })(bens.api.parts.save);
+    await ben.enqueue('part', 'new', { projectId: 'old' });
+    for (let i = 0; i < 3; i++) await ben.run();
+    assert(bens.projects.size === 1 && [...bens.uploads.values()].some(({ samples }) => samples[0] === 0.625), `${bens.projects.size} songs, ${bens.uploads.size} takes`);
+});
+
+test('sync: a deleted account\'s song isn\'t said to be theirs again by a tab of theirs that\'s still open', async () => {
+    const { bens, mac, ann, ben, signsIn } = await twoTabs();
+    const [first, second] = [ann(), ann()];
+    await mac.db.put('projects', project('new'));
+    await first.enqueue('project', 'new');
+    await first.disown('ann');
+    await second.run();
+    assert((await mac.db.get('projects', 'new')).accountId === null, 'hers again');
+    await signsIn('ben', ben);
+    await ben.run();
+    assert(bens.projects.has('new'), 'it never went to the next one');
+});
+
+test('sync: a song with a version that doesn\'t say whose it is, saved from a tab of the last account\'s, is the last account\'s', async () => {
+    const { bens, mac, ann, ben, signsIn } = await twoTabs();
+    const first = ann();
+    await first.run();
+    const { accountId, ...song } = await mac.db.get('projects', 'p1');
+    await signsIn('ben', ben);
+    await mac.db.put('projects', song);
+    await first.enqueue('project', 'p1');
+    for (let i = 0; i < 2; i++) await ben.run();
+    assert(accountId === 'ann' && (await mac.db.get('projects', 'p1'))?.accountId === 'ann' && !bens.projects.size, `${(await mac.db.get('projects', 'p1'))?.accountId}, ${bens.projects.size} songs in his`);
 });

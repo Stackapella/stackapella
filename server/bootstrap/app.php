@@ -57,6 +57,7 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAgeAnswered;
 use App\Http\Middleware\EnsureBetaSinger;
 use App\Http\Middleware\EnsureEditor;
+use App\Http\Middleware\EnsureSameAccount;
 use App\Http\Middleware\EnsureSecondFactor;
 use App\Http\Middleware\EnsureSudo;
 use App\Http\Middleware\FlySongSite;
@@ -318,6 +319,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ReadOnlyMode::class,
             'throttle:api',
             NoStore::class,
+            // A request that says whose it is, for anyone but the signed-in account: refused (another tab signed in as someone else).
+            EnsureSameAccount::class,
             GrantBetaPass::class,
             // The request's language: the account's, or the browser's among the open ones (RequestLanguage).
             RequestLanguage::class,

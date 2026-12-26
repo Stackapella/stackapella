@@ -144,6 +144,7 @@ export const SyncStatus = {
             if (cloud.waiting === 'storage_limit') return t('cloud.status.full');
             if (cloud.waiting === 'project_read_only') return t('cloud.status.readOnly');
             if (cloud.waiting === 'shared_paused') return t('cloud.status.paused');
+            if (cloud.waiting === 'take_refused') return t('cloud.status.refused');
             if (cloud.pending) return t('cloud.status.pending', { count: cloud.pending });
             if (cloud.lastSynced) return t('cloud.status.saved');
             return this.quietStart ? '' : t('cloud.status.starting');

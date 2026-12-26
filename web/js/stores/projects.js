@@ -5,6 +5,7 @@ import { markRaw, reactive, toRaw, watch } from 'vue';
 import * as db from '../db.js';
 import { local } from '../storage.js';
 import { peaks } from '../dsp.js';
+import { keptFrom, keptKey } from '../kept-takes.js';
 import { otherSingersTake } from '../choir-take-state.js';
 import { earliestSong, ownSong } from '../first-week.js';
 import { chosenView, isNewSinger, PRACTICE_DEFAULTS } from '../practice.js';
@@ -141,8 +142,8 @@ function plainCopy(value) {
 // version is the one exception: a copy read before another device's change (pulled while it was
 // open) saves at the version it read, so the account answers "Changed on another device" instead of
 // losing that change; behind only this device's own saves, it takes the latest (js/sync.js).
-const PROJECT_SYNC = ['notSaved', 'readOnly', 'ownVersion'];
-const PART_SYNC = ['syncedTakeId', 'takeWaiting', 'ownVersion'];
+const PROJECT_SYNC = ['notSaved', 'readOnly', 'ownVersion', 'accountId'];
+const PART_SYNC = ['syncedTakeId', 'takeWaiting', 'takeRefused', 'backFor', 'ownVersion'];
 function keepSync(fields, plain, had) {
     const read = plain.version;
     Object.assign(plain, Object.fromEntries(fields.map((f) => [f, had?.[f] ?? plain[f] ?? null])));
@@ -410,8 +411,8 @@ export function savePart(part, samples = null, how = {}) {
 
 /** What a part's row says of its take. */
 const TAKE_FIELDS = ['takeId', 'frames', 'sampleRate', 'framesPerPeak', 'peaks', 'offsetSeconds', 'nudgeSeconds', 'trimStartFrames', 'trimEndFrames', 'recordedAt', 'recordedWith', 'score', 'scoring', 'flight'];
-/** Whether two copies of a part are of the same take, or both of none. The sync can give a take another id (one that failed there): when it was sung says it too. */
-const sameTake = (a, b) => (a.frames || 0) === (b.frames || 0) && (!a.frames || a.takeId === b.takeId || (a.recordedAt ?? null) === (b.recordedAt ?? null));
+/** Whether a part's row and a copy of it are of the same take, or both of none. `takeWas`: the ids the row's take had before the sync gave it another (js/sync.js). */
+const sameTake = (row, copy) => (row.frames || 0) === (copy.frames || 0) && (!row.frames || [row.takeId ?? null, ...(row.takeWas ?? [])].includes(copy.takeId ?? null));
 
 async function writePart(part, samples, { there = false, made = false, clear = false, takeId = null } = {}) {
     const sound = samples ? db.toInt16(samples) : null;
@@ -435,7 +436,8 @@ async function writePart(part, samples, { there = false, made = false, clear = f
         if (!sound && !clear && had && !sameTake(had, plain)) for (const field of TAKE_FIELDS) if (field in had || field in plain) plain[field] = had[field] ?? null;
         // A new recording is a new take (the account's takes are immutable); otherwise it's the same one.
         plain.takeId = sound ? takeId ?? crypto.randomUUID() : plain.frames > 0 ? had?.takeId ?? plain.takeId ?? null : null;
-        // The kept takes are the device's record: a screen's copy of the part never replaces them.
+        // The kept takes are the device's record: a screen's copy of the part never replaces them. Nor what the take was called before.
+        plain.takeWas = sound || clear ? null : had?.takeWas ?? null;
         plain.keptTakes = replaced ? [replaced, ...(had.keptTakes ?? [])] : had?.keptTakes ?? plain.keptTakes ?? [];
         await at.put('parts', plain);
         return true;
@@ -466,24 +468,6 @@ export async function saveLateTake(part, samples, { made = false, takeId = null 
         console.error('A take is saved, its song not marked as changed', error);
         return saved;
     }
-}
-
-/** Where a kept take's audio is (the audio store, beside the parts' current takes). */
-export const keptKey = (takeId) => `take:${takeId}`;
-
-/** A part's current take as a kept one: its id, whether the account has it, and how to play and show it. */
-function keptFrom(part) {
-    return {
-        takeId: part.takeId ?? crypto.randomUUID(),
-        synced: !!part.takeId && part.takeId === part.syncedTakeId,
-        recordedAt: part.recordedAt ?? part.updatedAt ?? null,
-        frames: part.frames,
-        sampleRate: part.sampleRate,
-        framesPerPeak: part.framesPerPeak ?? null,
-        peaks: part.peaks ?? null,
-        offsetSeconds: part.offsetSeconds ?? 0,
-        score: part.score ?? null,
-    };
 }
 
 /**
@@ -517,6 +501,7 @@ export function useKeptTake(partId, takeId) {
                 trimStartFrames: 0,
                 trimEndFrames: 0,
                 takeId,
+                takeWas: null,
                 syncedTakeId: entry.synced ? takeId : had.syncedTakeId ?? null,
                 keptTakes,
             };
@@ -560,6 +545,13 @@ export function clearTake(part) {
     return inTurn(part.id, () => writePart({ ...toRaw(part), frames: 0, peaks: null }, null, { there: true, clear: true }));
 }
 
+/** A deleted part back, and its delete called off, in one step: a sync in between would send the delete. Null when its song is gone. */
+const undone = ({ part, sound }) => db.together([...TAKES, 'outbox'], async (at) => {
+    if (!(await at.get('projects', part.projectId))) return null;
+    await at.remove('outbox', `deletePart:${part.id}`);
+    return putBack(at, { ...part, backFor: null }, new Map([[part.id, sound]])); // asked for by hand: its take brings it back whatever it did before (js/sync.js)
+});
+
 /**
  * Deletes a part and its take, once what was being saved of it is in. The earlier takes' sounds stay where they are. Returns an undo that puts back what
  * was on the device: it resolves to `{ part, samples }`, or null when there was nothing, or its song is gone.
@@ -579,13 +571,13 @@ export async function deletePart(id) {
             return was;
         } catch (error) {
             goneParts.delete(id); // still here, or here again: it saves as before
-            if (was?.part) await db.together(TAKES, (at) => putBack(at, was.part, new Map([[id, was.sound]])));
+            if (was?.part) await undone(was);
             throw error;
         }
     });
     return () => inTurn(id, async () => {
         goneParts.delete(id);
-        const back = part && (await db.together(TAKES, async (at) => ((await at.get('projects', part.projectId)) ? putBack(at, part, new Map([[id, sound]])) : null)));
+        const back = part && (await undone({ part, sound }));
         if (!back) return null;
         await partChanged(back);
         return { part: back, samples: heard(await db.get('audio', id)) };

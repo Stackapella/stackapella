@@ -1,7 +1,8 @@
 // The contract from the app's side (docs/parallel-agents-plan.md, "Testing the contract from both
 // sides"): api.js has every operation, the examples pass their schemas, the templates pass
 // template.json, and the rules (headers, CSRF, errors) hold, against the mock and a fake server.
-import { api, ApiError, APP_VERSION, call, decodePeaks8, functionFor, OPERATIONS, useTransport } from '/js/api.js';
+import { api, ApiError, APP_VERSION, call, decodePeaks8, functionFor, OPERATIONS, tellAccount, useTransport } from '/js/api.js';
+import { account } from '/js/stores/account.js';
 import { loadContract, mockFetch, parseContract, productionKeys, useScenario } from '/js/api-mock.js';
 import { check } from '/js/schema.js';
 import { assert, test } from './harness.js';
@@ -154,6 +155,34 @@ test('api: every call sends the version and JSON, changes send the CSRF token, a
     await call('admin.blocklist.list', { query: { type: 'email', cursor: '' } });
     assert(seen.at(-1).url === '/api/admin/blocklist?type=email', seen.at(-1).url);
     document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+});
+
+test('api: what is of an account says whose it is, the same on a try again though someone else has signed in meanwhile; nothing else says it, the counts least of all', async () => {
+    const seen = [];
+    let me = 'Us3Ann';
+    tellAccount(() => me);
+    try {
+        useTransport(async (url, init) => {
+            seen.push([url, init.headers['X-Account'] ?? null]);
+            if (init.method === 'PUT' && seen.length === 1) {
+                me = 'Us3Ben';
+                return new Response(JSON.stringify({ message: 'x', code: 'csrf_mismatch' }), { status: 419 });
+            }
+            return new Response(JSON.stringify({ data: {} }), { status: 200 });
+        });
+        await api.projects.save('p1', { version: 0 });
+        assert(String(seen.map(([, who]) => who)) === 'Us3Ann,,Us3Ann', JSON.stringify(seen));
+        seen.length = 0;
+        for (const ask of [() => api.sync.pull(), () => api.projects.show('p1'), () => api.parts.save('a1', {}), () => api.takes.create({}), () => api.scores.create({}), () => api.account.delete({}), () => api.account.update({}), () => api.account.learning.show(), () => api.account.learning.update({}), () => api.bin.purge('project', 'p1')]) await ask();
+        assert(seen.every(([, who]) => who === 'Us3Ben'), JSON.stringify(seen));
+        seen.length = 0;
+        for (const ask of [() => api.account.show(), () => api.scores.list(), () => api.templates.catalogue(), () => call('counts.create', { body: {} }), () => call('auth.signin', { body: {} }), () => call('account.email.confirm', { body: {} }), () => call('reports.create', { body: {}, origin: 'https://app.example.com' })]) await ask();
+        me = null;
+        await api.sync.pull();
+        assert(seen.length === 8 && seen.every(([, who]) => who === null), JSON.stringify(seen));
+    } finally {
+        tellAccount(() => account.me?.id ?? null);
+    }
 });
 
 test("api: a server's error page (not JSON) is a server_error, and Retry-After is read from the header", async () => {

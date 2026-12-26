@@ -10,7 +10,7 @@ return [
     'allowed_methods' => ['GET', 'POST'],
     'allowed_origins' => array_values(array_filter([env('PUBLIC_URL')])),
     'allowed_origins_patterns' => [],
-    'allowed_headers' => ['Content-Type', 'Accept'],
+    'allowed_headers' => ['Content-Type', 'Accept', 'X-Account'],
     'exposed_headers' => [],
     'max_age' => 0,
     'supports_credentials' => false,

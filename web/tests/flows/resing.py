@@ -1,7 +1,7 @@
 """Re-sing a phrase (feature 11, with Hillel's join rules): after a take of the Alto's first two
 phrases over loopback, Just recorded offers Re-sing a phrase; the second is picked, sung again (it
 stops by itself after the join), heard in place, and kept. The take changes only between the joins,
-keeps its length, and Undo puts the old take back.
+keeps its length, and Undo puts the old take back. One that can't be saved is said not to be, and the take is as it was.
 """
 import sys
 from pathlib import Path
@@ -12,6 +12,7 @@ from flow import run  # noqa: E402
 I18N = "(await import('/js/i18n.js'))"
 AUDIO = "(await import('/js/audio.js'))"
 SESSION = "(await import('/js/stores/session.js'))"
+BROKEN = "window.realPut = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { if (this.name === 'audio') throw new DOMException('Broken off', 'AbortError'); return window.realPut.apply(this, a); };"
 ALTO = f"{SESSION}.session.parts.find((p) => p.templatePartKey === 'alto')"
 
 
@@ -28,6 +29,27 @@ def setup_dialogs(f):
         f.wait(f"document.body.innerText.includes({I18N}.t('timing.startRecording'))", timeout=40, what="the timing measured")
         f.click_t("timing.startRecording")
     f.wait(f"{AUDIO}.engine.playing?.recording", timeout=20, what="recording")
+
+
+def resing(f, again):
+    # Re-sing the second phrase: picked, then sung (it stops by itself after the join).
+    # From the review: the second phrase picked and Re-sing it; or, with no phrase feedback (a
+    # take not heard over loopback), the Re-sing tile and the second phrase in its sheet.
+    f.wait("document.querySelector('[data-take-review]')", what="the review")
+    f.wait(f"document.body.innerText.includes({I18N}.t('sing.review.resingTitle')) || document.body.innerText.includes({I18N}.t('sing.review.resingPhrase', {{ number: 1 }}))", timeout=40, what="a way to re-sing")
+    if f.js(f"document.body.innerText.includes({I18N}.t('sing.review.resingTitle'))"):
+        f.click_t("sing.review.resingTitle")
+        f.wait("document.querySelector('[role=dialog] .card-interactive')", what="the phrases")
+        f.run("document.querySelectorAll('[role=dialog] .card-interactive')[1].click()")
+    else:
+        f.click_t("sing.review.phrase", {"number": 2})
+        f.click_t("sing.review.resingPhrase", {"number": 2})
+    f.wait_text(t(f, "sing.resing.ready"))
+    f.shot(f"ready{again}")
+    f.run("document.querySelector('[role=dialog] .btn-primary').click()")  # the sheet's own Sing it
+    setup_dialogs(f)
+    f.wait_text(t(f, "sing.resing.doneTitle"), timeout=40)
+    f.shot(f"resung{again}")
 
 
 def journey(f):
@@ -56,24 +78,7 @@ def journey(f):
     f.wait("document.querySelector('[data-take-review]')", what="the review after the take")
     before = f.js(f"(async () => {{ const s = {SESSION}; const a = {ALTO}; const x = s.takeOf(a); return {{ frames: x.length, sum: x.reduce((m, v) => m + Math.abs(v), 0) }}; }})()")
 
-    # Re-sing the second phrase: picked, then sung (it stops by itself after the join).
-    # From the review: the second phrase picked and Re-sing it; or, with no phrase feedback (a
-    # take not heard over loopback), the Re-sing tile and the second phrase in its sheet.
-    f.wait("document.querySelector('[data-take-review]')", what="the review")
-    f.wait(f"document.body.innerText.includes({I18N}.t('sing.review.resingTitle')) || document.body.innerText.includes({I18N}.t('sing.review.resingPhrase', {{ number: 1 }}))", timeout=40, what="a way to re-sing")
-    if f.js(f"document.body.innerText.includes({I18N}.t('sing.review.resingTitle'))"):
-        f.click_t("sing.review.resingTitle")
-        f.wait("document.querySelector('[role=dialog] .card-interactive')", what="the phrases")
-        f.run("document.querySelectorAll('[role=dialog] .card-interactive')[1].click()")
-    else:
-        f.click_t("sing.review.phrase", {"number": 2})
-        f.click_t("sing.review.resingPhrase", {"number": 2})
-    f.wait_text(t(f, "sing.resing.ready"))
-    f.shot("ready")
-    f.run("document.querySelector('[role=dialog] .btn-primary').click()")  # the sheet's own Sing it
-    setup_dialogs(f)
-    f.wait_text(t(f, "sing.resing.doneTitle"), timeout=40)
-    f.shot("resung")
+    resing(f, "")
     plan = f.js(f"(async () => {{ const s = {SESSION}; return s.resingPlan({ALTO}, 1); }})()")
     assert plan["from"] > 8 and plan["to"] < 19.5, plan
     f.click_t("sing.resing.hear")
@@ -91,6 +96,19 @@ def journey(f):
     assert check["frames"] == before["frames"] and check["savedFrames"] == before["frames"], (check, before)
     f.click_t("common.undo")
     f.wait(f"(async () => {{ const x = {SESSION}.takeOf({ALTO}); return Math.abs(x.reduce((m, v) => m + Math.abs(v), 0) - {before['sum']}) < 1e-3 * {before['sum']}; }})()", what="the old take back with Undo")
+
+    # Sung again once more, and the save fails: it says that, never that it's kept, and the take is as it was.
+    resing(f, "-again")
+    f.expected_errors.append("Saving failed")
+    f.run(f"(await import('/js/components/ui.js')).toasts.list = []; {BROKEN}")
+    f.click_t("sing.resing.keep")
+    f.wait_text(t(f, "sing.resing.notSaved"))
+    f.wait("document.querySelector('[data-take-review]')", what="the review")
+    f.shot("not-saved")
+    assert t(f, "sing.resing.kept") not in f.js("document.body.innerText"), "said to be kept as well"
+    now = f.js(f"(async () => {{ const x = {SESSION}.takeOf({ALTO}); return x.reduce((m, v) => m + Math.abs(v), 0); }})()")
+    assert abs(now - before["sum"]) < 1e-3 * before["sum"], (now, before)
+    f.run("IDBObjectStore.prototype.put = window.realPut")
     f.js(f"{AUDIO}.engine.setLoopback(false)")
     f.run(f"(await import('/js/stores/projects.js')).deleteProject('{grace}')")
 

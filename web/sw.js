@@ -411,6 +411,7 @@ const SHELL = [
     '/js/song-news.js',
     '/js/unit-song.js',
     '/js/livevoice.js',
+    '/js/kept-takes.js',
     '/js/sync.js',
     '/js/trim.js',
     '/js/polish.js',

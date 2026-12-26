@@ -35,7 +35,19 @@ async function loadTake(url, sampleRate) {
     return decoded.getChannelData(0);
 }
 
+let songOpen = () => null;
+/** Where the sync hears which song is open (stores/session.js): one that's open is never given another id. */
+export function tellSongOpen(ask) {
+    songOpen = ask;
+}
+
 const signedIn = () => !!account.me && !mockWanted();
+/** A recording the account couldn't make anything of, tried a few times: said once, with where it is. */
+async function sayRefused(part) {
+    const [{ toast }, { t }, project] = await Promise.all([import('../components/ui.js'), import('../i18n.js'), db.get('projects', part.projectId)]);
+    toast(t('cloud.takeRefused', { song: project?.title ?? '' }), { tone: 'error' });
+}
+
 let made = null;
 /**
  * The sync (js/sync.js), made on first use: a guest's first visit never needs it until something of theirs changes (its
@@ -53,8 +65,10 @@ const syncer = () => (made ??= import('../sync.js').then(({ createSync }) => cre
     encode: (samples, sampleRate) => encodeWav([samples], sampleRate),
     upload: (url, init) => fetch(url, init),
     loadTake,
+    openSong: () => songOpen(),
     onState: (state) => Object.assign(cloud, state),
     onChange: cloudChanged,
+    onRefused: (part) => sayRefused(part).catch((error) => console.warn('A recording that stays on this device was not told', error)),
 })));
 /** A sync run: nothing to load or do signed out (sync.js's run returns at once then). */
 const run = () => (signedIn() ? syncer().then((sync) => sync.run()) : Promise.resolve());
@@ -137,25 +151,43 @@ export function startSync() {
     setInterval(() => document.visibilityState === 'visible' && runQuietly(), 60_000);
 }
 
+let movedIn = Promise.resolve();
+let here = null; // who was signed in last in this tab
+/** The device is `me`'s from here on: the last account's songs leave it first, and what's left on it without an account's moves into theirs. */
+async function moveIn(me) {
+    const owner = await db.get('meta', 'owner');
+    const others = !!owner && owner !== me;
+    if (others) {
+        await (await syncer()).forget(owner);
+        await (await templatesStore()).forgetMine();
+        listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }]));
+    }
+    await db.put('meta', me, 'owner');
+    const key = `adopted:${me}`;
+    if (others || !(await db.get('meta', key))) { // what waited to go was forgotten with the last account's
+        await (await syncer()).adopt();
+        await db.put('meta', true, key);
+    }
+}
+
 /**
  * Signed in: the device's projects move into the account (once per account), then the sync runs.
  * Another account than last time: the last one's synced projects leave the device first.
  */
 export async function signedInSync() {
     if (!account.me || mockWanted()) return;
-    const owner = await db.get('meta', 'owner');
-    if (owner && owner !== account.me.id) {
-        await (await syncer()).forget(owner);
-        await (await templatesStore()).forgetMine();
-        listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }]));
-    }
-    await db.put('meta', account.me.id, 'owner');
-    const key = `adopted:${account.me.id}`;
-    if (!(await db.get('meta', key))) {
-        await (await syncer()).adopt();
-        await db.put('meta', true, key);
-    }
+    const last = here;
+    here = account.me.id;
+    movedIn = moveIn(here);
+    await movedIn;
+    // The last one's songs left in another tab, where someone else signed in: they're still in this one's lists.
+    if (last && last !== here) listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }]));
     await Promise.all([run(), syncLearning(), templatesStore().then((store) => store.loadMine())]);
+}
+
+/** This account was deleted (Settings, the age question): what it never got is the device's own again. */
+export async function accountDeleted(id) {
+    if (id && !mockWanted()) await (await syncer()).disown(id);
 }
 
 // ---- Friends' projects (contract/api.md, "Collaboration: friends on a project") -----------------
@@ -179,6 +211,12 @@ async function ensureTemplate(id) {
     await db.put('projects', { ...(await db.get('projects', id)), template });
 }
 
+/** A friend's song kept on the device (sync.js), once the device is this account's. */
+async function keepShared(shown, shared) {
+    await movedIn.catch((error) => console.info('The last account\'s songs did not leave', error?.message ?? error));
+    return (await syncer()).keepShared(shown, shared);
+}
+
 async function markRemoved(project, reason) {
     await db.put('projects', { ...project, shared: { ...project.shared, removed: reason } });
     listeners.forEach((listener) => listener([{ kind: 'project', id: project.id }]));
@@ -198,7 +236,7 @@ export async function loadShared() {
         cursor = page.meta?.nextCursor ?? null;
     } while (cursor);
     for (const item of items) {
-        await (await syncer()).keepShared(item, { role: item.role, owner: item.owner });
+        await keepShared(item, { role: item.role, owner: item.owner });
         await ensureTemplate(item.project.id).catch((error) => console.warn('A shared project\'s song did not load', error));
     }
     const listed = new Set(items.map((item) => item.project.id));
@@ -214,7 +252,7 @@ export async function refreshShared(id) {
     if (!project?.shared || project.shared.removed || !account.me || mockWanted()) return;
     try {
         const { data } = await api.projects.show(id);
-        await (await syncer()).keepShared(data, project.shared);
+        await keepShared(data, project.shared);
         await ensureTemplate(id);
     } catch (error) {
         if (error?.code === 'removed_from_project') await markRemoved(project, 'removed');
@@ -227,7 +265,7 @@ export async function refreshShared(id) {
 export async function joinedProject(shown, owner) {
     const local = await db.get('projects', shown.project.id);
     if (local && !local.shared) return; // your own project's link: it's yours already
-    await (await syncer()).keepShared(shown, { role: 'singer', owner });
+    await keepShared(shown, { role: 'singer', owner });
     await ensureTemplate(shown.project.id);
 }
 

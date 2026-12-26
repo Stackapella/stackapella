@@ -9,7 +9,7 @@
 // position for the screen.
 
 import { addSung, flushSung } from '../voice-day.js';
-import { computed, markRaw, reactive } from 'vue';
+import { computed, markRaw, reactive, watch } from 'vue';
 import * as db from '../db.js';
 import { countWeekOne, first, weekOneTakeSeconds } from '../funnel.js';
 import { arrivalSong } from '../already-sing.js';
@@ -31,9 +31,9 @@ import { beatsPerBar, defaultPartName, PART_COLORS, transposeKey } from '../them
 import { barAt } from '../theory.js';
 import { toast } from '../components/ui.js';
 import { earn, learning, practised } from './learning.js';
-import { onCloudChange, refreshShared } from './cloud.js';
+import { onCloudChange, refreshShared, tellSongOpen } from './cloud.js';
 import { account, configKnown } from './account.js';
-import { mayChangePart } from '../sync.js';
+import { mayChangePart, staysOnDevice } from '../sync.js';
 import { FADE_SECONDS, joinOn, joinPoints, matchGain, soundsDifferent, splice } from '../patch.js';
 import { heardSpan, lineUp, trimmedSamples, trimsOf } from '../trim.js';
 import { softened, softenedCopy } from '../soften-breaths.js';
@@ -160,12 +160,19 @@ Object.assign(session, {
 /** Loads project `id` (its parts and takes) and starts rendering its guides. */
 // Another device changed the open project: it opens again with their change (after playing or
 // recording, never in the middle), so a later save here can't overwrite it.
+tellSongOpen(() => session.openedId);
 onCloudChange((changes) => {
     const id = session.openedId;
     if (!id || !changes.some((c) => c.id === id || c.projectId === id)) return;
     if (session.recording || session.playing || session.busy || kept.takeComing) kept.reloadAfter = true; // opened again, it would forget which part is to be recorded
     else reloadFromCloud();
 });
+
+// Someone else signed in while a song of the last one's is open here: whatever is still saved of it is theirs, in their account alone (js/sync.js).
+watch(() => account.me?.id, (now, was) => {
+    const project = session.project;
+    if (was && now !== was && project && !project.accountId && !project.shared && !staysOnDevice(project)) project.accountId = was;
+}, { flush: 'sync' });
 
 /** The open project opened again, with what's on the device now. */
 async function reloadOpened() {
@@ -1974,11 +1981,16 @@ export function tryTake(part, samples) {
     engine.projectId = null; // the engine takes the new samples when it next plays
 }
 
-/** Keeps a re-sung phrase: a new take for the part. Returns an undo to the take before. */
+/** Keeps a re-sung phrase: a new take for the part. Returns an undo to the take before, or null when it couldn't be saved (it's been said): the one before is there again. */
 export async function keepTake(part, samples, before) {
+    const { recordedAt = null } = part;
     // Peaks made here are at 512 frames each; a take from the account may have had coarser ones.
-    await storeTake(part, { peaks: markRaw(toPeaks(samples, FRAMES_PER_PEAK)), framesPerPeak: FRAMES_PER_PEAK }, samples);
-    return () => storeTake(part, { peaks: markRaw(toPeaks(before, FRAMES_PER_PEAK)), framesPerPeak: FRAMES_PER_PEAK }, before);
+    const of = (sound, at) => ({ peaks: markRaw(toPeaks(sound, FRAMES_PER_PEAK)), framesPerPeak: FRAMES_PER_PEAK, recordedAt: at });
+    if (!(await storeTake(part, of(samples, Date.now()), samples, { failed: () => t('sing.resing.notSaved') }))) {
+        tryTake(part, before); // the phrase was on trial: it's what storeTake found, and put back
+        return null;
+    }
+    return () => storeTake(part, of(before, recordedAt), before, { failed: () => t('common.couldNotSave') });
 }
 
 /** XP for a part's first take, and for the take that finishes a harmony. */
@@ -2004,8 +2016,8 @@ function takeCounted(part, samples) {
     weekOneTakeSeconds(samples.length / part.sampleRate);
 }
 
-/** A part's new take, heard and saved. False when it couldn't be saved (it's been said): the part is as it was. */
-export async function storeTake(part, fields, samples) {
+/** A part's new take, heard and saved. False when it couldn't be saved (it's been said, with `failed()`): the part is as it was. */
+export async function storeTake(part, fields, samples, { failed = () => t('studio.takeNotSaved') } = {}) {
     const takeId = crypto.randomUUID(); // on the screen with the take, so what's saved of the part meanwhile is never taken for the one before it
     const now = { ...fields, takeId };
     const putBack = asItWas(part, now, samples);
@@ -2014,7 +2026,7 @@ export async function storeTake(part, fields, samples) {
     kept.samples.set(part.id, samples);
     engine.setPart(part.id, engineSamples(part, samples), part.sampleRate, voiceMix(part.id));
     syncMix();
-    await persist(async () => (saved = await savePart(plainPart(part), samples, { takeId })), session.project, { there: false, failed: () => (saved ? t('common.couldNotSave') : t('studio.takeNotSaved')) });
+    await persist(async () => (saved = await savePart(plainPart(part), samples, { takeId })), session.project, { there: false, failed: () => (saved ? t('common.couldNotSave') : failed()) });
     if (!saved) {
         putBack();
         return false;

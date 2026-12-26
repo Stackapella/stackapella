@@ -8,7 +8,7 @@ import { account } from '/js/stores/account.js';
 import { mockFetch } from '/js/api-mock.js';
 import { useTransport } from '/js/api.js';
 import { cloudChanged, syncNow } from '/js/stores/cloud.js';
-import { closeSession, dropPart, dropRecording, finishRecording, holdRecording, openSession, session, startRecording, storeTake, takeOf, togglePlay, updatePart } from '/js/stores/session.js';
+import { closeSession, dropPart, dropRecording, finishRecording, holdRecording, keepTake, openSession, session, startRecording, storeTake, takeOf, togglePlay, tryTake, updatePart } from '/js/stores/session.js';
 import { toasts } from '/js/components/ui.js';
 import { t } from '/js/i18n.js';
 import { assert, test } from './harness.js';
@@ -441,6 +441,62 @@ test('left take: a Solo tap waiting as its part is deleted, here or in another t
     }
 }));
 
+test('left take: Undo of a deleted part calls its delete off in the same step that puts it back', () => withRecorder(async () => {
+    const { ids, sung } = await sungSong();
+    await put('parts', { ...(await get('parts', ids.alto)), version: 3 });
+    const undo = await dropPart(partOf('alto'));
+    assert(await get('outbox', `deletePart:${ids.alto}`), 'its delete waits to go');
+    const real = IDBObjectStore.prototype.put;
+    let together = null;
+    IDBObjectStore.prototype.put = function (value, as) {
+        const request = real.call(this, value, as);
+        if (this.name === 'parts' && value.id === ids.alto && together === null) {
+            const { transaction } = this;
+            together = false;
+            if (transaction.objectStoreNames.contains('outbox')) transaction.objectStore('outbox').get(`deletePart:${ids.alto}`).onsuccess = (event) => (together = !event.target.result);
+        }
+        return request;
+    };
+    try {
+        await undo();
+    } finally {
+        IDBObjectStore.prototype.put = real;
+    }
+    assert(together === true, 'put back with its delete still waiting');
+    await allThere({ ids, sung }, 'undone');
+}));
+
+test('left take: a phrase sung again that can\'t be saved leaves the take as it was, heard too; kept, a copy from before it changes nothing of it; and Undo', () => withRecorder(() => failingStorage(async ({ broken, mended }) => {
+    const { ids, sung } = await sungSong();
+    const part = partOf('alto');
+    updatePart(part, { recordedAt: 1000 });
+    await wait(600);
+    const before = takeOf(part);
+    const [was, row] = [{ peaks: String(part.peaks), takeId: part.takeId }, await get('parts', ids.alto)];
+    const samples = before.map((x, i) => (i < 2000 ? x : x * 0.5));
+    tryTake(part, samples);
+    broken('UnknownError');
+    const none = await keepTake(part, samples, before);
+    mended();
+    await wait(150);
+    assert(none === null && takeOf(part) === before && String(part.peaks) === was.peaks && part.takeId === was.takeId && part.recordedAt === 1000, `not saved: ${none}, the take before heard: ${takeOf(part) === before}, ${part.takeId === was.takeId}, ${part.recordedAt}`);
+    assert(toasts.list.length === 1 && toasts.list[0].message === t('sing.resing.notSaved'), `${toasts.list.map((one) => one.message)}`);
+    await allThere({ ids, sung }, 'not saved');
+
+    tryTake(part, samples);
+    const undo = await keepTake(part, samples, before);
+    sung.alto.push([...samples]);
+    const kept = await get('parts', ids.alto);
+    assert(undo && kept.recordedAt > 1000 && kept.frames === row.frames, `kept: ${!!undo}, sung at ${kept.recordedAt}`);
+    await savePart({ ...row, nudgeSeconds: 0.25, volume: 0.5 }, null, { there: true });
+    const now = await get('parts', ids.alto);
+    assert(now.volume === 0.5 && !now.nudgeSeconds && now.recordedAt === kept.recordedAt && String(now.peaks) === String(kept.peaks), `an older copy: ${now.volume}, ${now.nudgeSeconds}, ${now.recordedAt === kept.recordedAt}`);
+    await undo();
+    sung.alto.push([...before]);
+    assert((await get('parts', ids.alto)).recordedAt === 1000, 'Undo: sung when it was');
+    await allThere({ ids, sung }, 'Undo');
+})));
+
 test('left take: a save that hangs holds up neither the next one nor a delete, and brings nothing back when it goes on', () => withRecorder(async () => {
     const { project, ids } = await sungSong();
     await put('parts', { ...(await get('parts', ids.alto)), version: 3 });
@@ -620,7 +676,7 @@ test('left take: a part\'s row never says of its sound what another take is like
         await allThere({ ids, sung }, `${key}, an older copy`);
 
         // And its own settings, its take given another id by the sync, are saved as ever.
-        await put('parts', { ...row, takeId: 'sent-again' });
+        await put('parts', { ...row, takeId: 'sent-again', takeWas: [row.takeId] });
         await savePart({ ...row, nudgeSeconds: 0.1 }, null, { there: true });
         const now = await get('parts', ids[key]);
         assert(now.nudgeSeconds === 0.1 && now.takeId === 'sent-again', `${key}, the same take: ${now.nudgeSeconds}, ${now.takeId}`);

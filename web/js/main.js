@@ -11,7 +11,7 @@ import './welcome-back.js'; // its preview address (?welcomeback=1), read as the
 import './words-mic.js'; // its preview address (?wordsmic=1), read as the app starts
 import './note-names.js'; // every note name by the person's naming (C4, Do4, H3): dsp.js midiName asks it
 import { navigate, route } from './router.js';
-import { liveSession } from './stores/session-live.js';
+import { liveSession, sessionBusy } from './stores/session-live.js';
 import { toast, Toasts } from './components/ui.js';
 import { watchPlan } from './stores/plan.js';
 import { LaunchCredit } from './components/credit.js';
@@ -21,7 +21,7 @@ import { flightSettled, servedBuild, updateAtLaunch } from './sw-update.js';
 import { listenForInstall } from './install-prompt.js';
 import { fill, fitSegments, radioArrows } from './components/controls.js';
 import { noteAiArrival, syncDeviceAi } from './ai-choice.js';
-import { account, keepLinkToken, loadAccount, loadAuthConfig, rememberRef } from './stores/account.js';
+import { account, keepLinkToken, loadAccount, loadAuthConfig, lookWhosHere, rememberRef } from './stores/account.js';
 import { signedInSync, startSync } from './stores/cloud.js';
 import { adoptAccountAppearance, appearance } from './stores/appearance.js';
 import { paint, paintInk, paintText } from './colors.js';
@@ -211,6 +211,10 @@ apiEvents.outdated = () => newVersionFound();
 // answer: after a deploy a page can open on the build before it, and must know so (js/sw-update.js).
 version.loaded = servedBuild();
 watchVersion();
+// Someone else signed in in another tab. What's open here is the last one's (a song, Delete account being asked): Home, as whoever is signed in now sees it.
+apiEvents.anotherAccount = () => {
+    lookWhosHere().then((another) => another && !sessionBusy() && navigate('/')).catch((error) => console.warn('Who is signed in was not found out', error));
+};
 apiEvents.ageUnconfirmed = () => {
     if (account.me) account.me = { ...account.me, birthGiven: false }; // When were you born? asks
 };
