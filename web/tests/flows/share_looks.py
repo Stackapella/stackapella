@@ -65,7 +65,7 @@ def journey(f):
     f.wait("document.querySelector('form[data-share]')", what="the share form")
     here = f.js(f"{LOOK}(document.querySelector('[role=dialog]'))")
     night = f.js("document.documentElement.dataset.theme.endsWith('-dark')")
-    torn = ("sheet-night" if night else "sheet-white") if f.size == "desktop" else "none"
+    torn = ("sheet-graphite" if night else "sheet-white") if f.size == "desktop" else "none"
     assert torn in here["edge"] and here["head"] == "Alegreya" and here["paper"] != PAPER, f"the studio's own window: {here}"
     assert f.js("document.documentElement.dataset.paper === undefined") and f.js(FACES) == 0, "the studio has the game's paper or its second face"
     f.shot("studio")

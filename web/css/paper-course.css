@@ -7,7 +7,7 @@
     --vi-orange: var(--trail); --vi-orange-text: var(--red); --vi-free: #f6d488; --vi-free-ink: #3a2b28; --vi-rule: var(--ink); --vi-row: var(--dash);
     --vi-lilac: var(--c4); --vi-gold: var(--ink); --vi-ok: var(--c3); --vi-warn: var(--red); --vi-mono: Figtree, system-ui, sans-serif;
     --vi-night: transparent; --vi-night-card: var(--card); --vi-night-deep: var(--box-4); --vi-night-ink: var(--ink); --vi-night-body: var(--ink); --vi-night-muted: var(--color-muted); --vi-night-line: var(--dash); --vi-night-grid: var(--dash); --vi-night-dash: var(--dash);
-    --trail: #e0452b; --box: #333c78; --box-1: #4a3a55; --box-3: #234e63; --box-4: #3b3a80;
+    --trail: #e0452b; --box: var(--night-tan); --box-1: #4a3a55; --box-3: #234e63; --box-4: var(--night-violet);
     padding: 0; background: none; color: var(--ink);
 }
 :root.pp[data-theme$='-light'] main.cp-vibrato.cp { --box: #f3ead8; --box-1: #f3e3d0; --box-3: #dde8d8; --box-4: #e6e0f6; --trail: #d93e24; }
@@ -101,13 +101,13 @@
 :root.pp .cp-vi-deck-box { height: 150px; margin-top: 10px; border-radius: 12px; } :root.pp .cp-vi-deck-box :is(.cp-vi-grid-top, .cp-vi-grid-bottom) { display: none; } :root.pp .cp-vi-deck-box .cp-vi-grid { inset-inline: 0; }
 :root.pp .cp-vibrato .cp-vi-deck [data-vi-wave] { stroke-width: 4px; } :root.pp .cp-vi-deck-secs { padding-inline: 2px; }
 :root.pp .cp-vi-sliders { gap: 14px 30px; margin-top: 10px; } :root.pp .cp-vi-slider { gap: 2px; font-size: 15px; } :root.pp .cp-vi-slider output { font-weight: 700; } :root.pp .cp-vi-slider .range { --selected: #a99bff; --fill-3: rgb(255 246 224 / .3); }
-:root.pp .cp-vi-slider .range::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px #141a40, 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px #141a40, 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range:focus-visible { outline: 3px solid #ffd98a; outline-offset: 0; border-radius: 22px; }
+:root.pp .cp-vi-slider .range::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px var(--night), 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px var(--night), 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range:focus-visible { outline: 3px solid #ffd98a; outline-offset: 0; border-radius: 22px; }
 :root.pp .cp-vi-deck .cp-vi-hear { background: var(--tan); } :root.pp .cp-vi-deck-foot { margin-top: 8px; }
 :root.pp .cp-vi-verdict { font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; } :root.pp .cp-vi-verdict span { padding: 4px 12px; border-radius: 14px; background: var(--box-3); } :root.pp .cp-vi-verdict span:is([data-state='wobble'], [data-state='tremble']) { background: var(--box-1); } :root.pp .cp-vi-verdict span:is([data-state='straight'], [data-state='steered']) { background: var(--tan); }
 :root.pp .cp-vi-deck-note { font-size: 15px; } :root.pp .cp-vi-wade { gap: 28px 52px; }
 
 /* ---------- what the app hears, at night ---------- */
-:root.pp .cp-vi-under { position: relative; margin-top: 96px; padding-block: 130px; background: #141a40; color: #fff6e0; }
+:root.pp .cp-vi-under { position: relative; margin-top: 96px; padding-block: 130px; background: var(--night); color: #fff6e0; }
 :root.pp .cp-vi-under > .pp-shore { position: absolute; inset: 0; overflow: hidden; } :root.pp .cp-vi-under > .pp-shore img { height: 100%; aspect-ratio: auto; }
 :root.pp .cp-vi-under > .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(14 18 48 / .72), rgb(14 18 48 / .5) 50%, rgb(14 18 48 / .12)); }
 :root.pp .cp-vi-under-grid { position: relative; z-index: 2; gap: 40px 72px; align-items: center; }
@@ -134,10 +134,10 @@
 :root.pp .cp-vi-sources { padding-block: 56px 0; } :root.pp .cp-vi-sources ol { font-size: 14px; }
 
 /* ---------- the night it ends in: its line, the way in, and the courses that go with it on a strip of the day's paper ---------- */
-:root.pp .cp-vi-close.pp-close { padding: 0; overflow: visible; background: #141a40; }
+:root.pp .cp-vi-close.pp-close { padding: 0; overflow: visible; background: var(--night); }
 :root.pp .cp-vi-close .cp-vi-kick { position: absolute; z-index: 1; left: 0; right: 0; top: 5cqw; color: #ffd98a; text-shadow: 0 1px 8px rgb(12 16 56 / .9); } :root.pp .cp-vi-close h2 { top: 7cqw; }
 :root.pp .cp-vi-close .s-close-act { top: 15cqw; gap: 16px; } :root.pp .cp-vi-close .cp-vi-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; margin: 0; gap: 16px 20px; }
-:root.pp .cp-vi-close .s-close-act p { margin-inline: auto; } :root.pp body.s-arcade .cp-vi-close .btn-secondary { border: 0; background: rgb(20 26 64 / .82); box-shadow: inset 0 0 0 1.5px #fff6e0; color: #fff6e0; }
+:root.pp .cp-vi-close .s-close-act p { margin-inline: auto; } :root.pp body.s-arcade .cp-vi-close .btn-secondary { border: 0; background: rgb(var(--night-rgb) / .82); box-shadow: inset 0 0 0 1.5px #fff6e0; color: #fff6e0; }
 :root.pp .cp-vi-with .cp-related.cp-related { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 30px; padding: 18px 28px; text-align: start; } :root.pp .cp-vi-with .cp-related.cp-related li { border: 0; }
 :root.pp .cp-vi-with .cp-related a { min-height: 44px; padding: 0; background: none; font-size: 17px; font-weight: 700; color: #3a2b28; } :root.pp .cp-vi-with .cp-related a:hover { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 899px) {

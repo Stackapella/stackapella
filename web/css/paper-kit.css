@@ -11,7 +11,7 @@
     --color-part-1: var(--c1); --color-part-ink-1: var(--c1); --color-part-text-1: var(--on-part); --color-part-2: var(--c2); --color-part-ink-2: var(--c2); --color-part-text-2: var(--on-part);
     --color-part-3: var(--c3); --color-part-ink-3: var(--c3); --color-part-text-3: var(--on-part); --color-part-4: var(--c4); --color-part-ink-4: var(--c4); --color-part-text-4: var(--on-part);
     --on-part: var(--btn-ink); --primary: var(--btn); --primary-ink: var(--btn-ink); --selected: var(--btn); --selected-ink: var(--btn-ink); --ring: var(--c4);
-    --s-hl-em: var(--em); --s-hl-em-on-ink: #f6c65b; --k-line: var(--edge); --k-line-strong: var(--mute); --k-band: #141a40; --k-band-ink: #fff6e0; --k-band-muted: #c9c4e2; --s-ink-bg: #141a40;
+    --s-hl-em: var(--em); --s-hl-em-on-ink: #f6c65b; --k-line: var(--edge); --k-line-strong: var(--mute); --k-band: var(--night); --k-band-ink: #fff6e0; --k-band-muted: var(--night-mute); --s-ink-bg: var(--night);
     color-scheme: var(--scheme);
 }
 :root.pp body.s-arcade, :root.pp body .pp-day, :root.pp[data-theme] body :is(.pp-on-night, .pp-scene) .pp-sheet { --btn-soft: var(--card); --btn-soft-hover: var(--tan); --btn-soft-active: var(--tan); --btn-outline: inset 0 0 0 1.5px var(--ink); --btn-outline-pressed: inset 0 0 0 1.5px var(--ink); }
@@ -91,7 +91,7 @@
 :root.pp .pp-top { position: relative; z-index: 0; padding-bottom: var(--foot, 130px); } /* --foot: how much of the picture shows under the words, less of it on a phone */
 /* One torn edge for every page but the home, turned and moved along so no two meet alike: one file, kept from page to page. */
 :root.pp.pp.pp { --tear-2: var(--tear-1); } :root.pp .pp-tear-up { background-position: -760px 0; }
-:root.pp .pp-sky { position: absolute; z-index: -1; inset: calc(-1 * var(--pp-bar)) 0 0; overflow: hidden; background: var(--sky-under, #141a40); pointer-events: none; }
+:root.pp .pp-sky { position: absolute; z-index: -1; inset: calc(-1 * var(--pp-bar)) 0 0; overflow: hidden; background: var(--sky-under, var(--night)); pointer-events: none; }
 :root.pp .pp-sky > i:first-child { position: absolute; inset: 0; background: var(--sky-pic) var(--fx, 50%) calc(100% + var(--dy, 0) * 1px + max(0px, (100vw - 1440px) * (320 + var(--dy, 0)) / 1440)) / max(100% * var(--z, 1), 1440px * var(--z, 1)) auto no-repeat; }
 :root.pp .pp-sky[data-flip] > i:first-child { transform: scaleX(-1); }
 :root.pp .pp-sky .pp-tear { background-position: 0 0; }
@@ -137,7 +137,7 @@
     :root.pp .s-crumb > a:nth-of-type(3) ~ [aria-current] { flex: none; }
 }
 /* The header over a top whose words are cream in both themes: dusk, night, and a course's golden hour. */
-:root.pp body:has(.pp-top.pp-on-night, .pp-sky-night) .s-top { --ink: #f8f1e3; --em: #f6c65b; --panel: rgb(20 26 64 / .72); --edge: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --card: #232b61; --tan: #333c78; --mute: #c9c4e2; --color-muted: #c9c4e2; } /* its menus too: the night's paper under the night's letters */
+:root.pp body:has(.pp-top.pp-on-night, .pp-sky-night) .s-top { --ink: #f8f1e3; --em: #f6c65b; --panel: rgb(var(--night-rgb) / .72); --edge: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --card: var(--night-card); --tan: var(--night-tan); --mute: var(--night-mute); --color-muted: var(--night-mute); } /* its menus too: the night's paper under the night's letters */
 
 /* ---------- a list on one sheet, its cells parted by dashed lines ---------- */
 /* <div class="pp-sheet pp-sheet-white pp-cells"><ul>: as many columns as --cols, fewer on a narrow screen; a cell left out leaves no line behind it. */
@@ -166,7 +166,7 @@
 :root.pp .pp-cells .s-cards .s-card b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 18.5px; font-weight: 700; line-height: 1.28; } :root.pp .pp-cells .s-cards .s-card:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 :root.pp .pp-cells .s-cards .s-card span:not(.s-soon) { font-size: 15.5px; line-height: 1.45; }
 :root.pp :is(.s-soon.s-open, .s-soonpill .s-soon) { padding: 2px 10px; border-radius: 12px; background: var(--box-3, var(--tan)); }
-:root.pp { --box: #333c78; --box-3: #234e63; } :root.pp[data-theme$='-light'], :root.pp .pp-day { --box: #f3ead8; --box-3: #dde8d8; }
+:root.pp { --box: var(--night-tan); --box-3: #234e63; } :root.pp[data-theme$='-light'], :root.pp .pp-day { --box: #f3ead8; --box-3: #dde8d8; }
 
 /* ---------- a painting across the page, torn above and below, its words at the left and a picture on white paper at the right ---------- */
 :root.pp .pp-scene { position: relative; z-index: 0; margin-top: 84px; padding: 128px 0 126px; background: none; color: #fff6e0; --ink: #fff6e0; --color-cream: #fff6e0; }
@@ -184,7 +184,7 @@
 @media (max-width: 899px) { :root.pp .pp-scene { margin-top: 64px; padding: 100px 0 96px; } :root.pp[data-theme$='-light'] .pp-top:has(> .pp-sky-morning) .s-lede { color: #2c1f1c; } }
 
 /* A course page's dark band as the night (site/courses/_night), as Vibrato's "What the app listens for" is drawn: its words keep their own layout. */
-:root.pp .pc-night.pc-night { position: relative; z-index: 0; margin-top: 90px; padding-block: 118px 112px; border: 0; background: #141a40; color: #fff6e0; }
+:root.pp .pc-night.pc-night { position: relative; z-index: 0; margin-top: 90px; padding-block: 118px 112px; border: 0; background: var(--night); color: #fff6e0; }
 :root.pp .pc-night > .pp-shore { position: absolute; inset: 0; overflow: hidden; } :root.pp .pc-night > .pp-shore img { height: 100%; aspect-ratio: auto; }
 :root.pp .pc-night > .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(14 18 48 / .8), rgb(14 18 48 / .72) 60%, rgb(14 18 48 / .5)); }
 :where(:root.pp .pc-night > :not(.pp-shore, .pp-tear)) { position: relative; z-index: 2; text-shadow: 0 1px 8px rgb(10 14 40 / .8); }
@@ -257,7 +257,7 @@
 @container (min-width: 560px) { :root.pp .ln-page i > b.ln-r3 { position: static; transform: none; font: inherit; color: inherit; } }
 /* The still drawing: the red line where the song stands, through every lane, with its dot above them. */
 /* The line that shows where the song is: red on paper, brighter with a thin dark edge on the night's lanes. */
-:root.pp { --play-line: #ff7a5c; --play-edge: 0 0 0 1px rgb(20 26 64 / .55); } :root.pp[data-theme$='-light'], :root.pp .pp-day { --play-line: #b3301c; --play-edge: none; }
+:root.pp { --play-line: #ff7a5c; --play-edge: 0 0 0 1px rgb(var(--night-rgb) / .55); } :root.pp[data-theme$='-light'], :root.pp .pp-day { --play-line: #b3301c; --play-edge: none; }
 :root.pp .ln-still { position: relative; } :root.pp .ln-still .ln-name { width: 128px; } :root.pp .ln-still-bar { position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--at); width: 2.5px; margin-left: -1px; background: var(--play-line); box-shadow: var(--play-edge); } :root.pp .ln-lane:first-child .ln-still-bar::before { content: ''; position: absolute; left: -3.5px; top: 0; width: 9.5px; height: 9.5px; border-radius: 50%; background: inherit; }
 :root.pp .ln-still.ln-bare .ln-name { width: 50px; justify-content: center; padding: 0; } :root.pp .ln-still.ln-bare .ln-lane { height: 48px; } @container (max-width: 329px) { :root.pp .ln-bare .ln-page i > b { display: none; } } @container (max-width: 439px) { :root.pp .ln-bare .ln-page i > b:not(.ln-r1) { display: none; } } @container (max-width: 559px) { :root.pp .ln-bare .ln-page i > b:not(.ln-r1, .ln-r2) { display: none; } } :root.pp .ln-bare .ln-page i > b.ln-r0 { display: none; } /* lanes this low have no room beside a note */
 /* On a phone a lane shows the start of its line at its own size, not the whole of it squeezed. */
@@ -266,7 +266,7 @@
 
 /* ---------- the four voices as lanes: Play, the line's name, a row for each (components/site/mixer) ---------- */
 :root.pp .s-ch.s-v1 { --tint: var(--l1, var(--t1)); } :root.pp .s-ch.s-v2 { --tint: var(--l2, var(--t2)); } :root.pp .s-ch.s-v3 { --tint: var(--l3, var(--t3)); } :root.pp .s-ch.s-v4 { --tint: var(--l4, var(--t4)); }
-:root.pp:not([data-theme$='-light']) { --l1: #4a3a55; --l2: #45405a; --l3: #234e63; --l4: #3b3a80; }
+:root.pp:not([data-theme$='-light']) { --l1: #4a3a55; --l2: #45405a; --l3: #234e63; --l4: var(--night-violet); }
 :root.pp .s-mixer:not(.s-mixer-studio, .pp-sheet) .s-ch .s-disc { width: 40px; height: 40px; font-size: 17px; } /* a mixer not on paper: its disc keeps to its column */
 :root.pp body.s-arcade .s-mixer.pp-sheet { margin-top: 0; padding: 22px 24px 20px; border-radius: 0; }
 :root.pp .s-mixer.pp-sheet .s-mix-head { gap: 10px 14px; margin: 0; padding: 0; }
@@ -312,14 +312,14 @@
 
 /* The short ending: the last line at the left and the button at the right, over the village and its lights (site/x/_dark-band, form `row`). The
    whole painting stands on the foot, its water below the edge, so the houses are in view and the words on the sky. */
-:root.pp .pp-end { position: relative; max-width: none; margin-top: 112px; padding: 88px 0 172px; overflow: hidden; background: #141a40; color: #fff6e0; }
+:root.pp .pp-end { position: relative; max-width: none; margin-top: 112px; padding: 88px 0 172px; overflow: hidden; background: var(--night); color: #fff6e0; }
 :root.pp .pp-end > .pp-shore { position: absolute; inset: 0; overflow: hidden; } :root.pp .pp-end > .pp-shore img { position: absolute; left: 50%; bottom: calc(-1 * max(172px, 11.94vw)); width: max(100%, 1440px); max-width: none; height: auto; aspect-ratio: 1440 / 878; transform: translateX(-50%); }
 :root.pp .pp-end > .pp-shore::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(14 18 48 / .5), rgb(14 18 48 / .5) 46%, rgb(14 18 48 / 0) 72%); }
 :root.pp .pp-end .sx-band { position: relative; z-index: 1; padding-block: 0; border-radius: 0; background: none; }
 :root.pp .pp-end .sx-band-head > div { flex: 1 1 520px; }
 :root.pp.pp.pp .pp-end h2 em { display: block; font-style: normal; color: #ffd98a; }
 :root.pp .pp-end h2 { max-width: 16em; font: 800 clamp(38px, 4.2vw, 60px)/1.05 var(--title); letter-spacing: -.01em; color: #fff6e0; text-shadow: 0 0 30px rgb(12 16 56 / .9), 0 2px 8px rgb(12 16 56 / .7); text-wrap: balance; }
-:root.pp .pp-end .sx-band-head p { width: fit-content; max-width: 46em; margin-top: 14px; padding: 7px 18px; border-radius: 19px; background: rgb(20 26 64 / .82); font-size: 16px; font-weight: 500; line-height: 1.45; color: #f8f1e3; }
+:root.pp .pp-end .sx-band-head p { width: fit-content; max-width: 46em; margin-top: 14px; padding: 7px 18px; border-radius: 19px; background: rgb(var(--night-rgb) / .82); font-size: 16px; font-weight: 500; line-height: 1.45; color: #f8f1e3; }
 :root.pp .pp-end .sx-band-btn { gap: 12px; min-height: 68px; padding: 0 30px 0 34px; border-radius: 34px; background: #fff6e0; color: #3a2b28; font-size: 20px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); transition: transform .15s ease; }
 :root.pp .pp-end .sx-band-btn:hover { transform: translateY(-2px); }
 
@@ -341,7 +341,7 @@
    }
 
 /* On the site's own base (css/input.css): the foot's icon loses its glass, a phone's links keep 44 px, and the band's title is a step smaller. */
-:root.pp .s-footer .s-iconbtn { color: #ddd9f0; } :root.pp .s-footer .s-iconbtn::before, :root.pp .s-footer .s-iconbtn::after { display: none; }
+:root.pp .s-footer .s-iconbtn { color: var(--night-soft); } :root.pp .s-footer .s-iconbtn::before, :root.pp .s-footer .s-iconbtn::after { display: none; }
 @media (max-width: 899px) { :root.pp .s-footer .s-flink { min-height: 44px; } }
 :root.pp .pc .fly-pitch a.fly-pitch-go { color: #fffaf0; text-decoration: none; } :root.pp .pc .fly-pitch-ticket a.fly-pitch-go { color: var(--btn-ink); } :root.pp main.cp-vibrato .fly-pitch a.fly-pitch-go { color: #fffaf0; } :root.pp main.cp-vibrato .fly-pitch-ticket a.fly-pitch-go { color: var(--btn-ink); } :root.pp main.cp-vibrato .fly-pitch a.fly-pitch-go b { color: inherit; }
 :root.pp body.s-arcade .fly-pitch h2 { font-size: clamp(28px, 2.64vw, 38px); line-height: 1.04; }
@@ -363,7 +363,7 @@
 
 /* An ending's buttons side by side: the way in, and a quieter one (components/site/night). */
 :root.pp .pp-close-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 20px; margin: 0; }
-:root.pp body.s-arcade .pp-close .btn-secondary { border: 0; background: rgb(20 26 64 / .82); box-shadow: inset 0 0 0 1.5px #fff6e0; color: #fff6e0; }
+:root.pp body.s-arcade .pp-close .btn-secondary { border: 0; background: rgb(var(--night-rgb) / .82); box-shadow: inset 0 0 0 1.5px #fff6e0; color: #fff6e0; }
 
 /* The closing band on a computer: a long line a little smaller, its sheet as wide as the page's other sheets, and lower when it leads nowhere else. */
 @media (min-width: 900px) {
@@ -386,7 +386,7 @@
 
 /* A page that ends without words has the village's shore over its foot (components/site/footer prints it; left out where the page has a night
    ending of its own). */
-:root.pp .pp-quiet { position: relative; height: 250px; margin-top: 90px; overflow: hidden; background: #141a40; }
+:root.pp .pp-quiet { position: relative; height: 250px; margin-top: 90px; overflow: hidden; background: var(--night); }
 :root.pp .pp-quiet .pp-shore img { position: absolute; left: 50%; bottom: -172px; width: max(100%, 1100px); max-width: none; aspect-ratio: auto; transform: translateX(-50%); }
 :root.pp main:has(> :is(.pp-close, .pp-end):last-child, > :is(.pp-close, .pp-end) + script:last-child) ~ .pp-quiet { display: none; }
 @media (max-width: 899px) { :root.pp .pp-end { margin-top: 76px; padding: 78px 0 170px; } :root.pp .pp-quiet { height: 200px; margin-top: 64px; } }

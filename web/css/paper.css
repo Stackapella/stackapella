@@ -8,20 +8,30 @@
 @font-face { font-family: 'Alegreya Fallback'; src: local('Georgia Bold'), local('Georgia-Bold'), local('Georgia'); size-adjust: 82%; }
 @font-face { font-family: 'Alegreya Fallback Android'; src: local('Noto Serif Bold'), local('NotoSerif-Bold'); size-adjust: 76%; }
 
+/* ---------- the dark's own ground, sheets and quiet letters: Graphite's dark gray in the dark look, the same as the app's (css/painted.css; Hillel,
+   2026-12-26: "have it the same everywhere"), and night blue by day, where only a night painting's own band and the foot under it use them ---------- */
+:root.pp {
+    --night: #151617; --night-card: #222326; --night-well: #1a1b1d; --night-tan: #383a3e; --night-lilac: #2d2b36; --night-sel: #3b374c; --night-violet: #3b374c; --night-plus: #463d2c;
+    --night-mute: #c5c4c1; --night-soft: #e2e0db; --night-ink: #ece9e3; --night-halo: 16 17 18; --night-rgb: 21 22 23;
+}
+:root.pp[data-theme$='-light'] {
+    --night: #141a40; --night-card: #232b61; --night-well: #10153a; --night-tan: #333c78; --night-lilac: #2c2a6e; --night-sel: #3a3780; --night-violet: #3b3a80; --night-plus: #3b3f6b;
+    --night-mute: #c9c4e2; --night-soft: #ddd9f0; --night-ink: #ede9f7; --night-halo: 14 18 60; --night-rgb: 20 26 64;
+}
 /* ---------- colors: the night's first, then the day's; .pp-night and .pp-day are a piece that keeps its own in both ---------- */
 :root.pp, :root.pp :is(.pp-night, .pp-on-night, .s-ink) {
     --c1: #ffab6e; --c2: #ecc65a; --c3: #63d6a5; --c4: #b3a5ff;
     --s1: #a14301; --s2: #7a5a00; --s3: #00704f; --s4: #5a3ec8;
     --t1: #f3e2cf; --t2: #efe4cb; --t3: #dee7d4; --t4: #e7e1f2;
-    --ink: #f8f1e3; --mute: #c9c4e2; --ground: #141a40; --em: #f6c65b; --gi: #fff; --btn: #fff6e0; --btn-ink: #3a2b28; --btn-soft: #5e4d46;
-    --card: #232b61; --line: rgb(255 246 224 / .28); --edge: var(--line); --panel: rgb(20 26 64 / .72); --red: #f6c65b;
-    --dash: rgb(255 246 224 / .24); --tan: #333c78; --plus: #3b3f6b; --halo: 14 18 60; --scheme: dark;
-    --paper: #232b61; --paper-white: #232b61; --paper-lilac: #2c2a6e; --sel: #3a3780;
+    --ink: #f8f1e3; --mute: var(--night-mute); --ground: var(--night); --em: #f6c65b; --gi: #fff; --btn: #fff6e0; --btn-ink: #3a2b28; --btn-soft: #5e4d46;
+    --card: var(--night-card); --line: rgb(255 246 224 / .28); --edge: var(--line); --panel: rgb(var(--night-rgb) / .72); --red: #f6c65b;
+    --dash: rgb(255 246 224 / .24); --tan: var(--night-tan); --plus: var(--night-plus); --halo: var(--night-halo); --scheme: dark;
+    --paper: var(--night-card); --paper-white: var(--night-card); --paper-lilac: var(--night-lilac); --sel: var(--night-sel);
 }
 :root.pp {
-    --sheet: url('/icons/home/sheet-night.webp'); --sheet-white: url('/icons/home/sheet-night.webp'); --sheet-lilac: url('/icons/home/sheet-night-lilac.webp');
-    --sheet-day: url('/icons/home/sheet.webp'); --tear-dark: url('/icons/home/tear-night.webp'); /* the same by day and by night */
-    --tear-1: url('/icons/home/tear-night.webp'); --tear-2: url('/icons/home/tear-night.webp');
+    --sheet: url('/icons/home/sheet-graphite.webp'); --sheet-white: url('/icons/home/sheet-graphite.webp'); --sheet-lilac: url('/icons/home/sheet-graphite-lilac.webp');
+    --sheet-day: url('/icons/home/sheet.webp'); --tear-dark: url('/icons/home/tear-graphite.webp');
+    --tear-1: url('/icons/home/tear-graphite.webp'); --tear-2: url('/icons/home/tear-graphite.webp');
     --ground-pic: none; --title: 'Alegreya', 'Alegreya Fallback', 'Alegreya Fallback Android', Georgia, serif;
     --pp-bar: calc(60px + env(safe-area-inset-top)); --pp-pad: max(24px, calc((100% - 1200px) / 2));
     background: var(--ground);
@@ -36,12 +46,12 @@
 :root.pp[data-theme$='-light'] {
     --sheet: url('/icons/home/sheet.webp'); --sheet-white: url('/icons/home/sheet-white.webp'); --sheet-lilac: url('/icons/home/sheet-lilac.webp');
     --tear-1: url('/icons/home/tear-1.webp'); --tear-2: url('/icons/home/tear-2.webp');
-    --ground-pic: url('/icons/home/paper.webp');
+    --ground-pic: url('/icons/home/paper.webp'); --tear-dark: url('/icons/home/tear-night.webp');
 }
 /* The same torn paper, lighter to fetch, where a border can take it. */
 @supports (border-image-source: image-set(url('a.avif') type('image/avif'))) {
-    :root.pp { --sheet: image-set(url('/icons/home/sheet-night.avif') type('image/avif'), url('/icons/home/sheet-night.webp') type('image/webp')); --sheet-white: var(--sheet); --sheet-lilac: image-set(url('/icons/home/sheet-night-lilac.avif') type('image/avif'), url('/icons/home/sheet-night-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp')); --tear-2: var(--tear-1); --sheet-day: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --tear-dark: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp')); }
-    :root.pp[data-theme$='-light'] { --sheet: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --sheet-white: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --sheet-lilac: image-set(url('/icons/home/sheet-lilac.avif') type('image/avif'), url('/icons/home/sheet-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-1.avif') type('image/avif'), url('/icons/home/tear-1.webp') type('image/webp')); --tear-2: image-set(url('/icons/home/tear-2.avif') type('image/avif'), url('/icons/home/tear-2.webp') type('image/webp')); }
+    :root.pp { --sheet: image-set(url('/icons/home/sheet-graphite.avif') type('image/avif'), url('/icons/home/sheet-graphite.webp') type('image/webp')); --sheet-white: var(--sheet); --sheet-lilac: image-set(url('/icons/home/sheet-graphite-lilac.avif') type('image/avif'), url('/icons/home/sheet-graphite-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp')); --tear-2: var(--tear-1); --sheet-day: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --tear-dark: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] { --tear-dark: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp')); --sheet: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --sheet-white: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --sheet-lilac: image-set(url('/icons/home/sheet-lilac.avif') type('image/avif'), url('/icons/home/sheet-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-1.avif') type('image/avif'), url('/icons/home/tear-1.webp') type('image/webp')); --tear-2: image-set(url('/icons/home/tear-2.avif') type('image/avif'), url('/icons/home/tear-2.webp') type('image/webp')); }
 }
 /* Until someone scrolls the home page, only its first screen's pictures are fetched (App\Support\Site\GamePreload sets data-far and takes it away):
    plain paper holds the places below, in the same boxes. */
@@ -81,7 +91,7 @@
 
 /* ---------- the night a page ends in, and the foot under it ---------- */
 /* The whole of it: the painting, the page's last line, Start singing, and the four ways on, on a strip of the day's paper (components/site/close-band). */
-:root.pp .pp-close { position: relative; display: block; margin-top: 90px; padding: 0; border: 0; background: #141a40; container-type: inline-size; text-align: center; }
+:root.pp .pp-close { position: relative; display: block; margin-top: 90px; padding: 0; border: 0; background: var(--night); container-type: inline-size; text-align: center; }
 :root.pp .pp-close > .s-close-in { display: block; max-width: none; margin: 0; padding: 0; opacity: 1; translate: none; }
 :root.pp .pp-shore { display: block; margin: 0; }
 :root.pp .pp-shore img { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 822; object-fit: cover; object-position: 50% 0; }
@@ -92,9 +102,9 @@
 :root.pp .pp-close .s-close-act { position: absolute; z-index: 1; left: 0; right: 0; top: 24cqw; margin: 0; }
 :root.pp body .pp-close .btn-primary.btn-lg { display: inline-flex; align-items: center; gap: 12px; width: auto; height: 70px; min-height: 0; padding: 0 30px 0 34px; border-radius: 35px; background: #fff6e0; color: #3a2b28 !important; font-size: 21px; font-weight: 800; box-shadow: 0 0 0 6px rgb(255 220 140 / .2), 0 0 46px rgb(255 214 120 / .55), 0 6px 18px rgb(8 10 40 / .5); }
 :root.pp .pp-close .s-close-cue { font-size: 15px; font-weight: 500; color: #5e4d46; opacity: 1; }
-:root.pp .pp-close .s-close-act p { max-width: min(100%, 40em); box-sizing: border-box; margin: 0; padding: 7px 18px; border-radius: 19px; background: rgb(20 26 64 / .82); color: #f8f1e3; font-size: 16px; font-weight: 500; line-height: 1.5; }
+:root.pp .pp-close .s-close-act p { max-width: min(100%, 40em); box-sizing: border-box; margin: 0; padding: 7px 18px; border-radius: 19px; background: rgb(var(--night-rgb) / .82); color: #f8f1e3; font-size: 16px; font-weight: 500; line-height: 1.5; }
 :root.pp .pp-close .s-explore { position: relative; z-index: 2; width: auto; margin: -150px var(--pp-pad) 0; }
-:root.pp .pp-close .s-explore-h { display: inline-block; padding: 5px 14px; border-radius: 14px; background: rgb(20 26 64 / .82); color: #fff6e0; font-size: 13px; letter-spacing: .16em; line-height: 1.5; }
+:root.pp .pp-close .s-explore-h { display: inline-block; padding: 5px 14px; border-radius: 14px; background: rgb(var(--night-rgb) / .82); color: #fff6e0; font-size: 13px; letter-spacing: .16em; line-height: 1.5; }
 :root.pp .pp-close .s-explore-h::after { display: none; }
 :root.pp .pp-close .s-explore ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 10px; padding: 14px 4px; border: 1px solid transparent; border-radius: 0; border-image: var(--sheet-day) 72 fill / 36px / 18px round; background: linear-gradient(#f7f0e2, #f7f0e2) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat, none content-box #f7f0e2; color: #3a2b28; }
 :root.pp .pp-close .s-explore li { translate: none; } :root.pp .pp-close .s-explore li + li { border-inline-start: 2px dashed rgb(58 43 40 / .22); }
@@ -105,13 +115,13 @@
 :root.pp .pp-close .s-explore-name { font: 800 28px/1.2 var(--title); letter-spacing: 0; } :root.pp .pp-close .s-explore-go { color: #3a2b28; } :root.pp .pp-close .s-explore-go svg { width: 20px; height: 20px; }
 :root.pp .pp-close .s-explore-fact { font-size: 15.5px; letter-spacing: -.005em; color: #5e4d46; } :root.pp .pp-close .s-explore-fact .s-n { color: #3a2b28; }
 /* The foot, in the same night. */
-:root.pp .s-footer { --ink: #ede9f7; --mute: #c9c4e2; --color-line: transparent; max-width: none; margin: 0; padding: 56px var(--pp-pad) 38px; background: #141a40; color: var(--ink); font-size: 15px; line-height: 1.45; }
+:root.pp .s-footer { --ink: var(--night-ink); --mute: var(--night-mute); --color-line: transparent; max-width: none; margin: 0; padding: 56px var(--pp-pad) 38px; background: var(--night); color: var(--ink); font-size: 15px; line-height: 1.45; }
 :root.pp .s-footer .s-foot-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3.35fr); gap: 40px; padding-top: 0; border-top: 0; }
 :root.pp .s-footer .s-foot-cols { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 32px 16px; }
 :root.pp .s-brand > .s-hat { overflow: visible; } /* its peak stands a little over its frame */
 :root.pp .s-footer .s-brand { gap: 10px; font-size: 21px; color: var(--ink); } :root.pp .s-footer .s-foot-brand p { font-weight: 400; color: var(--mute); }
 :root.pp .s-footer .s-foot-h { margin: 0 0 6px; font-size: 13px; letter-spacing: .14em; color: var(--mute); }
-:root.pp .s-footer .s-flink { min-height: 44px; font-weight: 400; color: #ddd9f0; } :root.pp .s-footer .s-flink:hover { color: #ffd98a; text-decoration: underline; text-underline-offset: 4px; }
+:root.pp .s-footer .s-flink { min-height: 44px; font-weight: 400; color: var(--night-soft); } :root.pp .s-footer .s-flink:hover { color: #ffd98a; text-decoration: underline; text-underline-offset: 4px; }
 :root.pp .s-footer .s-iconbtn { border: 1px solid rgb(221 217 240 / .4); background: none; box-shadow: none; }
 :root.pp .s-footer .s-foot-legal { margin: 28px 0 0; padding-top: 0; border-top: 0; font-size: 13px; color: var(--mute); } :root.pp .s-footer .s-foot-legal + .s-foot-legal { margin-top: 6px; }
 

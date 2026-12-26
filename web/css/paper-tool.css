@@ -17,7 +17,7 @@
 }
 /* Its parts: picked is ink, a panel is the wash behind the notes, Play the way in. */
 :root.pp .s-tool [data-ui='tool-hero'] [data-key-name] { font-family: var(--title); font-weight: 800; letter-spacing: 0; }
-:root.pp .s-tool [data-ui='tool-panel'] { border-radius: 12px; background: var(--box-tool); } :root.pp { --box-tool: #3b3a80; } :root.pp[data-theme$='-light'] { --box-tool: #e6e0f6; }
+:root.pp .s-tool [data-ui='tool-panel'] { border-radius: 12px; background: var(--box-tool); } :root.pp { --box-tool: var(--night-violet); } :root.pp[data-theme$='-light'] { --box-tool: #e6e0f6; }
 :root.pp .s-tool [data-ui='tool-label'] { letter-spacing: .16em; color: var(--color-muted); }
 :root.pp .s-tool .filter-chip:not([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); }
 :root.pp .s-tool-say { margin-inline: auto; }
