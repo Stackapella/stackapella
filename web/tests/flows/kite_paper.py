@@ -13,6 +13,9 @@ from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
 from kite_praise import again  # noqa: E402
 
 CARD = "document.querySelector('[data-kite-end]')"
+# What on the card the three numbers lie over: nothing.
+OVER = """(() => { const card = document.querySelector('[data-kite-end]'), sums = card.querySelector('[data-kite-told-of]'), a = sums.getBoundingClientRect();
+    return [...card.querySelectorAll('button, a, p, h1, h2, span, svg')].filter((one) => !sums.contains(one) && one.checkVisibility() && (one.textContent.trim() || one.tagName === 'svg')).filter((one) => { const b = one.getBoundingClientRect(); return b.width && b.top < a.bottom - 1 && b.bottom > a.top + 1 && b.left < a.right && b.right > a.left; }).map((one) => one.textContent.trim().slice(0, 40)); })()"""
 # Every other note off by a fourth: about half the rings.
 HALF = SING.replace("hz(midi)", "hz(midi + (i % 2 ? 5 : 0))")
 # Looked at once each frame is painted: what comes on the card (a badge) is laid out and the sheet put back to its place between a frame's own calls and its paint.
@@ -20,7 +23,7 @@ SEEN = """(() => { window.seen = []; window.whole = null; window.ended = null; c
     if (root.dataset.kite === 'done') { window.ended ??= performance.now(); const card = root.querySelector('.fly-end'), wrap = card?.parentElement, end = !!root.querySelector('[data-kite-end]');
         if (card) { const r = card.getBoundingClientRect(), clip = card.style.clipPath.match(/[-\\d.]+px/g)?.map(parseFloat) ?? null;
             seen.push({ at: (performance.now() - window.ended) / 1000, n: Number(card.querySelector('[data-tally]')?.textContent), cards: root.querySelectorAll('[data-tally]').length, end, inert: wrap.inert, hidden: wrap.getAttribute('aria-hidden'), alpha: Number(getComputedStyle(wrap).opacity),
-                box: [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10), clip: clip?.[2] ?? null, scale: r.width / card.offsetWidth, full: [...root.querySelectorAll('[data-paint]')].filter((p) => !p.style.clipPath || p.style.clipPath === 'none').length, told: document.activeElement?.hasAttribute('data-kite-told') }); }
+                box: [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10), clip: clip?.[2] ?? null, scale: r.width / card.offsetWidth, sums: (({ top, bottom, left, right }) => [top, bottom, left, right])(card.querySelector('[data-tally]').getBoundingClientRect()), full: [...root.querySelectorAll('[data-paint]')].filter((p) => !p.style.clipPath || p.style.clipPath === 'none').length, told: document.activeElement?.hasAttribute('data-kite-told') }); }
         if (end) { window.whole ??= performance.now(); if (performance.now() - window.whole > 700) return; } }
     next(); }; const next = () => requestAnimationFrame(() => painted.port2.postMessage(0)); painted.port1.onmessage = look; look(); })()"""
 
@@ -57,6 +60,12 @@ def counted(f, what, focus="data-kite-end"):
     counting = [place for place in there if abs(place[3] - there[0][3]) <= 0.3]
     moved = max(max(side) - min(side) for side in zip(*counting))
     assert moved <= 0.6 and len(counting) > 10, f"{what}: the small sheet moved {moved:.1f} px: {sorted(set(counting))[:4]}"
+    # The number that counts is on the small sheet, and the three numbers lie on nothing once the card is whole.
+    waits = [one for one in small if one["alpha"] == 1 and abs(one["box"][3] - one["clip"] * one["scale"] - there[0][3]) <= 0.3]
+    off = [one for one in waits if one["sums"][0] < one["box"][1] or one["sums"][1] > one["box"][1] + there[0][3] or one["sums"][2] < one["box"][0] or one["sums"][3] > one["box"][0] + one["box"][2]]
+    assert waits and not off, f"{what}: the number isn't on the small sheet in {len(off)} of {len(waits)} frames: {off[0]['sums']}, the sheet {off[0]['box']}, {there[0][3]:.1f} px of it seen"
+    laid = f.js(OVER)
+    assert not laid, f"{what}: the numbers lie over {laid}"
     # Drawn down without a step back, and nothing jumps where it's whole.
     tall = [one["box"][3] for one in small if one["alpha"] == 1]
     assert all(b >= a - 0.2 for a, b in zip(tall, tall[1:])), f"{what}: it shrank as it opened"

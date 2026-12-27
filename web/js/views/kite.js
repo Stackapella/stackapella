@@ -3023,7 +3023,7 @@ export const KiteView = {
             <!-- Which way when off the note, for a screen reader. -->
             <FlightHeight v-if="ui.phase === 'flying'" ref="height" />
             <!-- Low, under the lowest word there can be (flight-frame.js). -->
-            <div v-if="ui.lost && ui.phase === 'flying' && !ui.held" class="fly-told" role="status" data-kite-lost><p>{{ ui.notBack ? t('kite.notBack') : t('kite.lost') }}</p></div>
+            <div v-if="ui.lost && ui.phase === 'flying' && !ui.held" class="fly-lost" role="status" data-kite-lost><p>{{ ui.notBack ? t('kite.notBack') : t('kite.lost') }}</p></div>
             <p v-if="ui.note" class="pointer-events-none absolute" style="right: max(12px, env(safe-area-inset-right)); transform: translateY(-50%);" :style="{ top: ui.note.top + '%' }" aria-hidden="true" translate="no" data-kite-note><span class="inline-block px-3 py-1 text-lg font-bold" :style="dress.pill">{{ ui.note.name }}</span></p>
             <Transition :css="false" @enter="cardComes" @leave="cardGoes"><FlightWords v-if="['tone', 'settling', 'flying', 'watching'].includes(ui.phase)" ref="words" /></Transition>
             <!-- What's asked or chosen opens over the sky, as the options do, so the plane stays in sight. -->

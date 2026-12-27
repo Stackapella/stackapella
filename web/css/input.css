@@ -1956,12 +1956,12 @@ select:disabled {
 /* Only read, nothing on it to press: cream. */
 :is(#fly, .fly-hum, .fly-say:not(.has-ways)) { --torn: var(--fly-torn-cream); --sheet: var(--fly-cream); }
 /* Told while they sing: a small one at the foot, under the lowest word there can be (js/flight-frame.js keeps 170 px there, and 64 on a phone on its side). */
-:is(#fly, .fly-told) { position: absolute; inset-inline: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; padding-inline: 16px; pointer-events: none; }
-:is(#fly, .fly-told) > p {
+:is(#fly, .fly-lost) { position: absolute; inset-inline: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; padding-inline: 16px; pointer-events: none; }
+:is(#fly, .fly-lost) > p {
     box-sizing: border-box; max-width: 460px; padding: 20px 28px; font-family: var(--fly-ui); font-size: 1rem; font-weight: 600; line-height: 1.35; letter-spacing: 0; text-align: center; text-wrap: balance; color: var(--fly-ink);
     background: linear-gradient(var(--fly-cream), var(--fly-cream)) 14px 14px / calc(100% - 28px) calc(100% - 28px) no-repeat; border: 1px solid transparent; border-image: var(--fly-torn-cream) 72 fill / 36px / 8px round; filter: drop-shadow(0 4px 8px rgb(30 18 14 / 0.3));
 }
-@media (max-height: 499px) { :is(#fly, .fly-told) { bottom: max(4px, calc(env(safe-area-inset-bottom) - 8px)); } :is(#fly, .fly-told) > p { max-width: none; padding: 5px 16px; font-size: 0.875rem; line-height: 1.25; border: 0; border-radius: 14px; background: var(--fly-cream); filter: none; } }
+@media (max-height: 499px) { :is(#fly, .fly-lost) { bottom: max(4px, calc(env(safe-area-inset-bottom) - 8px)); } :is(#fly, .fly-lost) > p { max-width: none; padding: 5px 16px; font-size: 0.875rem; line-height: 1.25; border: 0; border-radius: 14px; background: var(--fly-cream); filter: none; } }
 /* Where the screen is tall the sheet stands high, so the painting, and the plane in it, goes on under it. */
 @media (min-height: 700px) { :is(#fly, .fly-behind) { align-items: flex-start; padding-top: max(clamp(68px, 13.5dvh - 8px, 114px), calc(env(safe-area-inset-top) + 60px)); } }
 /* On a phone there's no room beside the plane: the pause goes as high as it can, over it. */
