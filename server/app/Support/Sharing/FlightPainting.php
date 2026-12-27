@@ -10,7 +10,7 @@ use App\Support\Http\StaticVersions;
 /**
  * Our own painting of the country a song is flown over, for a shared flight's page and card: one for each of the game's
  * worlds, a wide and a tall (web/icons/og/fly/worlds, painted by web/tool/flight_paintings.py). Nobody's screen is ever sent.
- * Which world is a song's is the game's rule: web/js/flight-world/books/1.js, the same lists (FlightPaintingTest holds them together).
+ * Which world is a song's is the game's rule: web/js/flight-world/books, the same lists (FlightPaintingTest holds them together).
  */
 final class FlightPainting
 {
@@ -19,6 +19,7 @@ final class FlightPainting
         'skye-boat-song' => 'sea', 'the-water-is-wide' => 'sea', 'la-paloma' => 'sea', 'asleep-in-the-deep' => 'sea', 'with-cat-like-tread' => 'sea',
         'abide-with-me' => 'evening', 'all-through-the-night' => 'evening', 'o-sacred-head-now-wounded' => 'evening', 'when-i-survey-the-wondrous-cross' => 'evening',
         'caro-mio-ben' => 'hills', 'now-is-the-month-of-maying' => 'spring', 'twinkle-twinkle-little-star' => 'starlit',
+        'crown-him-with-many-crowns' => 'sea', 'guide-me-o-thou-great-redeemer' => 'river', 'battle-hymn-of-the-republic' => 'river', 'america-the-beautiful' => 'mountains',
     ];
 
     /** The first of these that one of the song's genres names decides. */

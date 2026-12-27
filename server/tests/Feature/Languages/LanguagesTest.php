@@ -21,8 +21,10 @@ use App\Support\Languages\TranslationMaps;
 use App\Support\Legal\LegalText;
 use App\Support\Pages\Carols;
 use App\Support\Pages\Prices;
+use App\Support\Pages\SongCredit;
 use App\Support\Site\HelpGuide;
 use App\Support\Site\SitemapPaths;
+use App\Support\Templates\Catalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -622,6 +624,39 @@ final class LanguagesTest extends TestCase
         $this->assertSame("3,33\u{A0}US$", Prices::format(333, 'usd'));
         app()->setLocale('en');
         $this->assertSame('$3.33', Prices::format(333, 'usd'));
+    }
+
+    public function test_every_open_songs_credits_have_a_spanish_line(): void
+    {
+        // Panis angelicus showed "Thomas Aquinas, the hymn..." on its Spanish page. English words can't be told from names
+        // and titles by looking, so every credit shown has a line, and one with nothing to translate ("Charles Wesley
+        // (1739)") stands as itself: somebody read it.
+        app(SyncOfficialTemplates::class)->handle();
+        $lines = (array) json_decode((string) file_get_contents(resource_path('data/song_credits/es.json')), true);
+        $songs = Template::query()->with('currentVersion')->get()->filter(Catalogue::isOpen(...));
+        $this->assertGreaterThan(100, $songs->count());
+
+        app()->setLocale('es');
+        $missing = [];
+        foreach ($songs as $song) {
+            $data = (array) $song->currentVersion?->data;
+            foreach (['words', 'tune', 'arrangement'] as $kind) {
+                $credit = $data['credits'][$kind] ?? null;
+                if (! is_string($credit) || $credit === '') {
+                    continue;
+                }
+                $credit = $kind === 'arrangement' ? trim((string) preg_replace('/\s*\(draft\)$/', '', $credit)) : $credit;
+                if (! is_string($lines[$credit] ?? null)) {
+                    $missing[] = "{$song->slug}, {$kind}: {$credit}";
+                } elseif ($kind === 'arrangement') {
+                    // The harmony line the page shows says it with that very line (SongCredit).
+                    $this->assertStringContainsString($lines[$credit], (string) SongCredit::harmony($data));
+                }
+            }
+        }
+        app()->setLocale('en');
+
+        $this->assertSame([], $missing, 'Credits with no line in resources/data/song_credits/es.json.');
     }
 
     public function test_a_song_has_its_own_title_in_spanish_and_the_catalogue_names_its_group_and_titles(): void

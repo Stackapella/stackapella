@@ -35,19 +35,19 @@ final class SongPictures
      */
     public const SCENES = [
         'abide-with-me' => ['4'], 'adir-hu' => ['5'], 'adon-olam' => ['6', '5'], 'all-glory-laud-and-honour' => ['5'], 'all-through-the-night' => ['3', '2'],
-        'amazing-grace' => ['2'], 'and-the-glory-of-the-lord' => ['2', '1'], 'angels-from-the-realms-of-glory' => ['1'],
+        'america-the-beautiful' => ['1'], 'amazing-grace' => ['2'], 'and-the-glory-of-the-lord' => ['2', '1'], 'angels-from-the-realms-of-glory' => ['1'],
         'angels-we-have-heard-on-high' => ['4'], 'are-you-sleeping' => ['5'], 'asleep-in-the-deep' => ['4'],
         'auld-lang-syne' => ['1'], 'ave-verum-corpus' => ['4'], 'away-in-a-manger' => ['5', '4'], 'balm-in-gilead' => ['4'],
-        'be-thou-my-vision' => ['4'], 'befiehl-du-deine-wege' => ['4'], 'blessed-assurance' => ['1'], 'blow-boys-blow' => ['5', '1'], 'blow-the-man-down' => ['3'],
+        'battle-hymn-of-the-republic' => ['1'], 'be-thou-my-vision' => ['4'], 'befiehl-du-deine-wege' => ['4'], 'blessed-assurance' => ['1'], 'blow-boys-blow' => ['5', '1'], 'blow-the-man-down' => ['3'],
         'brahms-lullaby' => ['5', '4'], 'bully-in-the-alley' => ['5'], 'cantique-de-jean-racine' => ['1'], 'christ-the-lord-is-risen-today' => ['5'], 'christians-awake' => ['2', '1'],
         'come-thou-fount' => ['5'], 'come-ye-thankful-people' => ['4', '3'], 'comin-thro-the-rye' => ['5'],
-        'coventry-carol' => ['4'], 'daisy-bell' => ['5', '4'], 'danny-boy' => ['3', '4'], 'deck-the-halls' => ['5', '2'],
+        'coventry-carol' => ['4'], 'crown-him-with-many-crowns' => ['1'], 'daisy-bell' => ['5', '4'], 'danny-boy' => ['3', '4'], 'deck-the-halls' => ['5', '2'],
         'deep-river' => ['4'], 'didnt-my-lord-deliver-daniel' => ['2'], 'dies-irae-mozart' => ['4'], 'ding-dong-merrily-on-high' => ['2', '1'], 'down-by-the-old-mill-stream' => ['3'],
         'drunken-sailor' => ['1'], 'echad-mi-yodea' => ['4'], 'ein-keloheinu' => ['1'], 'el-cant-dels-ocells' => ['4'],
         'eliyahu-hanavi' => ['4', '3'], 'every-time-i-feel-the-spirit' => ['1'], 'ezekiel-saw-the-wheel' => ['3'],
         'for-unto-us-a-child-is-born' => ['1'], 'go-down-moses' => ['3'], 'god-rest-ye' => ['4'], 'god-so-loved-the-world-stainer' => ['5'],
         'good-christian-men-rejoice' => ['1'], 'good-king-wenceslas' => ['1'], 'greensleeves' => ['6'],
-        'hallelujah-chorus' => ['1'], 'happy-birthday' => ['4', '3'], 'hark-the-herald' => ['3'], 'haul-away-joe' => ['2'],
+        'guide-me-o-thou-great-redeemer' => ['1'], 'hallelujah-chorus' => ['1'], 'happy-birthday' => ['4', '3'], 'hark-the-herald' => ['3'], 'haul-away-joe' => ['2'],
         'haul-on-the-bowline' => ['5'], 'heavenly-treasures' => ['4', '2'], 'hey-ho-nobody-home' => ['5', '4'],
         'holy-holy-holy' => ['4'], 'home-on-the-range' => ['1', '2'], 'i-saw-three-ships' => ['4'],
         'i-will-bow-and-be-simple' => ['1'], 'in-dulci-jubilo' => ['1'], 'in-the-bleak-midwinter' => ['1'],
@@ -98,10 +98,8 @@ final class SongPictures
         if ($scenes === []) {
             return null;
         }
-        $story = SongStories::read($slug);
-        $hero = ($story['reviewed'] ?? false) === true && is_string($story['hero'] ?? null) ? $story['hero'] : null;
 
-        return self::choose($slug, $hero, SongMedia::forPage($slug, $scenes, app()->getLocale(), static fn (string $caption): string => e($caption)), app()->getLocale(), $wide);
+        return self::choose($slug, SongStories::front($slug)['hero'] ?? null, SongMedia::forPage($slug, $scenes, app()->getLocale(), static fn (string $caption): string => e($caption)), app()->getLocale(), $wide);
     }
 
     /** A credit's words before its licence's name, with the comma that joins them (none when the credit is the name alone). */

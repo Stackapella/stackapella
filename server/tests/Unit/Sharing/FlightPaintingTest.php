@@ -17,7 +17,11 @@ final class FlightPaintingTest extends TestCase
     public function test_the_lists_are_the_games_own(): void
     {
         $js = (string) file_get_contents(rtrim((string) config('app.web_path'), '/').'/js/flight-world/books/1.js');
-        $songs = (string) preg_replace('/^.*?\n {4}songs: \{(.*?)\n {4}\},.*$/s', '$1', $js);
+        // The first book's songs, and those a later one names (books/7.js: a song there is put with its own world from then on).
+        $songs = implode("\n", array_map(
+            static fn (string $book): string => preg_match('/\n {4}songs: \{(.*?)\n {4}\},/s', File::get($book), $list) === 1 ? $list[1] : '',
+            File::glob(rtrim((string) config('app.web_path'), '/').'/js/flight-world/books/*.js'),
+        ));
         $genres = (string) preg_replace('/^.*?\n {4}genres: \[(.*?)\n {4}\],.*$/s', '$1', $js);
 
         preg_match_all("/^\s*'?([a-z-]+)'?: '([a-z]+)',/m", $songs, $found);
@@ -85,6 +89,7 @@ final class FlightPaintingTest extends TestCase
         yield 'by name, before its genres' => ['shenandoah', ['Sea shanty', 'American'], 'river'];
         yield 'the British version is the same song' => ['abide-with-me-uk', ['Hymn'], 'evening'];
         yield 'a country of its own' => ['twinkle-twinkle-little-star', ['Lullaby', "Children's"], 'starlit'];
+        yield 'a song named in a later book' => ['america-the-beautiful', ['Patriotic', 'American', 'Hymn'], 'mountains'];
         yield 'a carol in snow' => ['silent-night', ['Hymn', 'Christmas'], 'winter'];
         yield 'a Jewish song never in snow, whatever else it is' => ['maoz-tzur', ['Christmas', 'Jewish'], 'hills'];
         yield 'one genre, not a list' => ['wade-in-the-water', 'Spiritual', 'river'];

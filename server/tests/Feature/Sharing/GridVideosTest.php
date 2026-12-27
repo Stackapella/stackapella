@@ -260,6 +260,11 @@ final class GridVideosTest extends TestCase
         $sam->forceFill(['hide_profile' => true])->save();
         $this->assertSame(['AR', ''], $notes());
 
+        // In letters the video's type lacks: no initials for the singer, and the part by its number.
+        $sam->forceFill(['hide_profile' => false, 'name' => 'שמואל לוי'])->save();
+        $harmony->forceFill(['tracks' => [$harmony->tracks[0], [...$harmony->tracks[1], 'name' => 'אלט']]])->save();
+        $this->assertSame([[$tracks[0]['name'], 'Part 2'], ['AR', '']], [array_column(app(HarmonyFacts::class)->tiles($harmony->fresh() ?? $harmony)['tracks'], 'name'), $notes()]);
+
         // Alone, a part's name says it all.
         $harmony->forceFill(['singer_ids' => []])->save();
         $this->assertSame(['', ''], $notes());

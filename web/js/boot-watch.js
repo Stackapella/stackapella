@@ -1,14 +1,14 @@
 // The app that never starts (Hillel's PH-eve check, 2026-11-02): when Vue or another of the app's modules can't load
 // (the CDN unreachable, a dropped connection), the module graph fails without a word and the page stays blank. main.js
 // marks itself started on its first line, which only runs once every import has loaded; if that hasn't happened a moment
-// after the page's load event, this says so, calmly, with Reload, and an email and the site's help
-// for when Reload doesn't fix it. A classic script in old JavaScript, its words English
+// after the page's load event, main.js is asked for once more, and then this says so, calmly, with Reload, and an email and the
+// site's help for when Reload doesn't fix it. A classic script in old JavaScript, its words English
 // only (the translations load with the app); an old browser without import maps is old-browser.js's to explain.
 (function () {
     var script = window.HTMLScriptElement;
     if (!script || typeof script.supports !== 'function' || !script.supports('importmap')) return;
 
-    // Counted, anonymous, once a page each (boot_failed, boot_reset): how often the app fails to start, and the way back
+    // Counted, anonymous, once a page each (boot_failed, boot_again, boot_reset): how often the app fails to start, starts on a second asking, and the way back
     // is taken (the PWA update pass's watch, 2026-11-14). A beacon to our own server, nothing about who.
     // As js/automated.js does for the app: never for a robot, and only once someone has pressed, typed, touched or wheeled
     // (held till then; a page closed untouched sends nothing).
@@ -43,6 +43,15 @@
             .then(function () { location.reload(); }, function () { location.reload(); });
     }
 
+    // The page is leaving by itself (recoverMixed's reload, or startAgain's): until it's gone nothing else acts, so there's never a
+    // second reload, nor the screen shown and counted for a start that then works. Still here after a while: the screen after all.
+    var LEAVING_MS = 15000;
+    var leaving = false;
+    function leave() {
+        leaving = true;
+        setTimeout(function () { leaving = false; couldntLoad(); }, LEAVING_MS);
+    }
+
     // Two builds' modules met (Sentry JAVASCRIPT-G, 2026-11-29: a new dialogs.js beside an old stores/plan.js, "Importing
     // binding name 'tracksSold' is not found"): an import names something its module doesn't export. Only the network's
     // one whole build mends that, so the page goes there at once, by itself, once a tab (a second time in ten minutes
@@ -51,6 +60,7 @@
     var RECOVERED = 'stackapella.mixedRecovered';
     function recoverMixed(message) {
         if (!MIXED.test(String(message || ''))) return false;
+        if (leaving) return true;
         try {
             var last = Number(sessionStorage.getItem(RECOVERED) || 0);
             if (Date.now() - last < 10 * 60 * 1000) return false;
@@ -59,14 +69,87 @@
             return false; // no tab storage: nothing to stop a loop, so the screen's Reload is the way
         }
         count('boot_mixed', true);
+        leave();
         fromTheNetwork();
         return true;
     }
     window.stackapellaRecoverMixed = recoverMixed; // js/lazy.js, for a view imported later
     window.addEventListener('error', function (event) { recoverMixed(event && (event.message || (event.error && event.error.message))); });
 
-    function check() {
-        if (window.stackapellaStarted || document.querySelector('[data-boot-failed]')) return;
+    // The start asked for once more, by itself, before anyone is told (2026-12-27). On a page its worker serves, Chrome now and
+    // then cancels a few of main.js's modules, all at one instant, a moment after asking for them; one missing stops the
+    // whole start, and the same files come when they're asked for again. The address is exactly the same, so a start that's only
+    // slow is joined, and main.js never runs twice.
+    // Safari keeps a failed module for the page's life (seen in WebKit; Firefox not tried), so there it fails again at once,
+    // and one plain reload is the way: once a tab in ten minutes, never offline, and only when the page answers. Then the screen.
+    var RELOADED = 'stackapella.startReloaded';
+    var SETTLE_MS = 200; // asked for in the very instant the others are being cancelled, it can fail with them (seen 1 ms later)
+    var AGAIN_MS = 15000; // the second asking with no answer at all: the screen, taken away if the app starts after all
+    var PAGE_MS = 5000; // the page's own answer, before a reload
+    var again = false;
+    function controller() { return navigator.serviceWorker ? navigator.serviceWorker.controller : null; }
+    var workerAtStart = controller();
+    function mainScript() { return document.querySelector('script[type="module"][src$="/js/main.js"]'); }
+    function startAgain(failed) { // `failed`: the script's own error event; none from the check, which only knows it hasn't started
+        if (again || leaving || window.stackapellaStarted) return;
+        again = true;
+        setTimeout(function () { askAgain(failed); }, SETTLE_MS);
+        setTimeout(couldntLoad, AGAIN_MS);
+    }
+    function askAgain(failed) {
+        if (leaving || window.stackapellaStarted) return;
+        var first = mainScript();
+        if (!first) { couldntLoad(); return; }
+        // Another worker took over meanwhile (a new build's): what's missing would come from it, beside the old build's files.
+        if (controller() !== workerAtStart) { reloadOnce(); return; }
+        var next = document.createElement('script');
+        next.type = 'module';
+        next.src = first.src;
+        next.onload = function () {
+            if (!window.stackapellaStarted) { couldntLoad(); return; } // its code itself is broken: a reload wouldn't mend it
+            var box = document.querySelector('[data-boot-failed]');
+            if (box) { box.parentNode.removeChild(box); document.getElementById('app').hidden = false; }
+            if (failed) count('boot_again'); // how often the second asking helps
+        };
+        next.onerror = reloadOnce;
+        document.head.appendChild(next);
+    }
+    // One reload, or the screen. The page is asked for first (its path alone, so no code in its address is sent twice): with the line
+    // gone and no worker, a reload would put the browser's own error page where ours has Reload, an email and the help.
+    function reloadOnce() {
+        if (!navigator.onLine || !window.fetch || reloadedLately()) { couldntLoad(); return; }
+        var waiting = true;
+        function answer(good) {
+            if (!waiting) return;
+            waiting = false;
+            if (leaving || window.stackapellaStarted || document.querySelector('[data-boot-failed]')) return; // never from under the screen
+            if (!good || !markReloaded()) { couldntLoad(); return; }
+            leave();
+            location.reload();
+        }
+        setTimeout(function () { answer(false); }, PAGE_MS);
+        fetch(location.pathname, { cache: 'no-store' }).then(function (response) { answer(response.ok); }, function () { answer(false); });
+    }
+    function reloadedLately() {
+        try {
+            return Date.now() - Number(sessionStorage.getItem(RELOADED) || 0) < 10 * 60 * 1000;
+        } catch (error) {
+            return true; // no tab storage: nothing to stop a loop
+        }
+    }
+    function markReloaded() {
+        try {
+            sessionStorage.setItem(RELOADED, String(Date.now()));
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+    // A file that didn't come is said at once, by the script itself (this file runs before it); the check below is the net.
+    if (mainScript()) mainScript().addEventListener('error', startAgain);
+
+    function couldntLoad() {
+        if (leaving || window.stackapellaStarted || document.querySelector('[data-boot-failed]')) return;
         // At once, while the page is seen: the person this failed for is the one most likely to leave untouched, so
         // waiting for a touch would hide the very failures this counts (backend and the coordinator, 2026-11-14).
         if (document.visibilityState === 'visible') count('boot_failed', true);
@@ -143,5 +226,5 @@
     }
 
     // A moment past the load event: a started app has set its mark well before then.
-    window.addEventListener('load', function () { setTimeout(check, 3000); });
+    window.addEventListener('load', function () { setTimeout(function () { startAgain(null); }, 3000); });
 })();

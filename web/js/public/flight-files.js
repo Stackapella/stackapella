@@ -87,6 +87,7 @@ export const FILES = [
     '/js/flight-world/books/4.js',
     '/js/flight-world/books/5.js',
     '/js/flight-world/books/6.js',
+    '/js/flight-world/books/7.js',
     '/js/flight-one-paper.js',
     '/js/flight-count.js',
 ];

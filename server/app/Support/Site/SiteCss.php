@@ -388,14 +388,11 @@ final class SiteCss
             preg_match_all('/[A-Za-z_][A-Za-z0-9_-]*/', $code, $strict);
             preg_match_all('/(?<![A-Za-z0-9_-])([A-Za-z][A-Za-z0-9_-]*-)(?:\$\{|\{\{|[\'"`]\s*[+.])/', $code, $pre);
 
-            foreach ([...$loose[0], ...$strict[0]] as $word) {
-                $words[$word] = true;
-            }
-
-            foreach ($pre[1] as $prefix) {
-                $prefixes[] = $prefix;
-            }
+            $words += array_fill_keys($loose[0], true) + array_fill_keys($strict[0], true);
+            $prefixes += array_fill_keys($pre[1], true);
         }
+
+        $prefixes = array_map('strval', array_keys($prefixes));
 
         $known = [];
 

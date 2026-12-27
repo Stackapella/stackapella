@@ -150,7 +150,8 @@ final class HarmonyFacts
 
             if ($i < $most) {
                 $marked += $sungByAi ? 1 : 0;
-                $tiles[] = [...$track, 'note' => $sungByAi ? __('sharing.video.ai_part') : ($initials[$track['part'] ?? 0] ?? '')];
+                $name = Lettering::drawable((string) $track['name']) ?: (string) __('sharing.video.part_number', ['number' => $i + 1]);
+                $tiles[] = [...$track, 'name' => $name, 'note' => $sungByAi ? __('sharing.video.ai_part') : ($initials[$track['part'] ?? 0] ?? '')];
             }
         }
 
@@ -189,7 +190,8 @@ final class HarmonyFacts
         $words = array_values(array_filter(preg_split('/[^\p{L}\p{M}\'’]+/u', $name) ?: []));
         $picked = count($words) > 1 ? [$words[0], $words[count($words) - 1]] : $words;
 
-        return mb_strtoupper(implode('', array_map(static fn (string $word): string => mb_substr($word, 0, 1), $picked)));
+        // They're only ever drawn (on a tile): none in letters the video's type lacks.
+        return Lettering::drawable(mb_strtoupper(implode('', array_map(static fn (string $word): string => mb_substr($word, 0, 1), $picked))));
     }
 
     public function singersLine(Harmony $harmony): string
@@ -264,7 +266,7 @@ final class HarmonyFacts
     }
 
     /** The singers' names joined, the sharer's first; `$after` goes right after the sharer's. */
-    public function names(Harmony $harmony, string $after = ''): string
+    public function names(Harmony $harmony, string $after = '', ?string $type = null): string
     {
         // In the choir gallery (docs/choir-gallery-plan.md, version 1): never a name, on its page or in its preview.
         if (ChoirGallery::lists($harmony->id)) {
@@ -272,6 +274,8 @@ final class HarmonyFacts
         }
 
         $names = array_column($this->singers($harmony), 'name');
+        // On a picture, a name in letters its type lacks is a singer's all the same, and the others keep theirs.
+        $names = $type === null ? $names : array_map(static fn (string $name): string => Lettering::drawable($name, $type) ?: __('sharing.a_singer'), $names);
         $names[0] .= $after;
         $last = array_pop($names);
 
@@ -410,6 +414,29 @@ final class HarmonyFacts
             $song['ours'] => __('sharing.song_line', ['song' => $song['title']]),
             default => $song['title'] === $this->title($harmony) ? '' : $song['title'],
         };
+    }
+
+    /**
+     * Its words as they're drawn on its card and in its video, in the letters of the type there (a page shows them as they
+     * are): a title we can't write is the song's name, or what it is ("A harmony on Stackapella").
+     *
+     * @param  Lettering::*  $type
+     * @return array{title: string, singers: string, song: string}
+     */
+    public function drawn(Harmony $harmony, string $type = Lettering::FIGTREE): array
+    {
+        $song = Lettering::drawable((string) ($this->song($harmony)['title'] ?? ''), $type);
+        $title = Lettering::drawable($this->title($harmony), $type);
+        $line = $this->songLine($harmony);
+        // One part of a song, the part named in letters we lack: the song still is.
+        $line = $line === '' ? '' : (Lettering::drawable($line, $type) ?: $song);
+
+        return [
+            'title' => $title !== '' ? $title : ($song ?: (string) __('sharing.page.eyebrow')),
+            'singers' => $this->credit($harmony, $this->names($harmony, type: $type)),
+            // Not said twice, where the song's name stands in for the title.
+            'song' => $title === '' && $line === $song ? '' : $line,
+        ];
     }
 
     public function description(Harmony $harmony): string

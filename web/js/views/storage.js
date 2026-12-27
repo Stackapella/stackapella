@@ -19,7 +19,7 @@ import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { confirmAction, deleteSong } from '../components/confirm.js';
 import { courseTakes, deleteCourseTakes } from '../device.js';
-import { songsAway, songsWaiting } from '../sync.js';
+import { songsAway, songsDeleted, songsWaiting } from '../sync.js';
 
 /** What a refused restore means, in words. */
 function restoreRefusal(error, usage) {
@@ -34,7 +34,7 @@ function restoreRefusal(error, usage) {
 
 export const StorageView = {
     components: { AccountWall, AppScreen, EmptyState, Notice, Icon, Logo, SyncStatus },
-    data: () => ({ usage: null, bin: null, failed: false, busy: null, notice: null, editable: [], openSong: null, kept: null, away: 0, waiting: 0 }),
+    data: () => ({ usage: null, bin: null, failed: false, busy: null, notice: null, editable: [], openSong: null, kept: null, away: 0, gone: 0, waiting: 0 }),
     setup: () => ({ account, cloud, projects, navigate, goBack, formatBytes, formatDate, shownTitle, selfHosted }),
     template: `
         <AppScreen :title="t('cloud.storage.title')" back="/settings" :measure="account.me ? '' : 'max-w-2xl'" content-class="gap-8 pt-4" side-class="mt-8 min-[900px]:pt-4" data-ui="screen" class="bg-ink">
@@ -120,6 +120,7 @@ export const StorageView = {
                 <!-- Songs of someone else's account that haven't gone up (js/sync.js, putAway): that they're here, and no more -->
                 <p v-if="waiting" class="text-sm text-muted" data-songs-waiting>{{ t('cloud.storage.waiting', { count: waiting }) }}</p>
                 <p v-if="away" class="text-sm text-muted" data-songs-away>{{ t('cloud.storage.away', { count: away }) }}</p>
+                <p v-if="gone" class="text-sm text-muted" data-songs-deleted>{{ t('cloud.storage.fromDeleted', { count: gone }) }}</p>
 
                 <!-- The course's voice takes (Then and now), kept only on this device, never synced -->
                 <section v-if="kept?.count" class="card flex flex-wrap items-center justify-between gap-4 p-5" aria-labelledby="course-takes-heading" data-course-takes>
@@ -200,7 +201,8 @@ export const StorageView = {
             const me = account.me?.id ?? null;
             await movedInNow(); // the last one's songs may be on their way out
             const [keys, songs] = await Promise.all([db.keys('meta'), db.all('projects')]);
-            this.away = songsAway(keys, me, songs);
+            this.gone = songsDeleted(keys, songs);
+            this.away = songsAway(keys, me, songs) - this.gone;
             this.waiting = me ? songsWaiting(keys, me, songs) : 0;
         },
         async load() {

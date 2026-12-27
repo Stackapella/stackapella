@@ -3,6 +3,7 @@
 import { createApp } from 'vue';
 import { all, get, getAudio, allBy, keys, put, remove, together, useDatabase } from '/js/db.js';
 import { closeMic, engine, unlock } from '/js/audio.js';
+import { DELETED } from '/js/choir-take-state.js';
 import { loadTemplate } from '/js/templates.js';
 import { createProject, deleteProject, loadProjects, openProject, projects, savePart, saveProject, startFromTemplate, useKeptTake } from '/js/stores/projects.js';
 import { account, providerSignIn } from '/js/stores/account.js';
@@ -1065,6 +1066,32 @@ test('left take: a take that isn\'t saved waits unseen while another account is 
         }
     } finally {
         account.me = me;
+    }
+})));
+
+test('left take: one that can\'t be saved in a deleted account\'s song, sung with no one signed in, is saved once there\'s room', () => withRecorder(({ sing }) => failingStorage(async ({ broken, mended }) => {
+    const { me } = account;
+    const owner = await get('meta', 'owner');
+    try {
+        account.me = null;
+        await put('meta', 'ann', 'owner'); // whoever was signed in here last
+        const { project, ids } = await sungSong();
+        await put('projects', { ...(await get('projects', project.id)), accountId: DELETED });
+        await openSession(project.id);
+        await sing(partOf('alto'), 0.3);
+        broken('QuotaExceededError');
+        await finishRecording();
+        assert(partOf('alto').unsaved, 'saved');
+        const before = (await get('parts', ids.alto)).takeId;
+        mended();
+        await notSaved.save();
+        const now = await get('parts', ids.alto);
+        assert(now.takeId !== before && !now.sungBy && !notSaved.any(), `still not saved: ${JSON.stringify([now.takeId, before, now.sungBy])}`);
+        assert((await get('projects', project.id)).accountId === DELETED, 'whose the song is');
+        await deleteProject(project.id);
+    } finally {
+        account.me = me;
+        await (owner === undefined ? remove('meta', 'owner') : put('meta', owner, 'owner'));
     }
 })));
 

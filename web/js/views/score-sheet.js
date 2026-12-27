@@ -9,6 +9,7 @@
 import { engrave, glyphDefs } from '../engrave.js';
 import { t } from '../i18n.js';
 import { rightsOf } from '../musicxml.js';
+import { takesMorePages } from '../paper-fit.js';
 import { goBack, navigate } from '../router.js';
 import { sheetAsk, sheetFile, sheetPart, writtenParts } from '../sheet-files.js';
 import { harmonyLine } from '../song-credit.js';
@@ -19,6 +20,7 @@ import { notHereLine, withheldSongs } from '../withheld.js';
 import { signInTo, signUpFor } from '../components/account-wall.js';
 
 const PAPER = { background: '#fff', color: '#000', fontFamily: "Georgia, 'Times New Roman', Times, serif" }; // i18n-ignore: paper, and the words' face
+const LINE_GAP = 10; // px between the score's lines
 
 export const ScoreSheetView = {
     props: { id: { type: String, required: true } },
@@ -56,7 +58,7 @@ export const ScoreSheetView = {
                     <p class="mt-3 text-sm text-muted">{{ t('print.hint') }}</p>
                     <p v-if="sent" class="mt-2 text-sm text-cream" role="status" data-score-sent>{{ t('score.sent', { file: sent }) }}</p>
                 </div>
-                <article class="mx-auto max-w-3xl rounded-lg px-6 py-8" :style="PAPER" translate="no" data-score-paper>
+                <article class="mx-auto max-w-3xl rounded-lg px-6 py-8" :style="PAPER" translate="no" ref="paper" data-score-paper>
                     <header class="mb-2 text-center">
                         <h1 class="text-3xl" :style="{ fontFamily: PAPER.fontFamily, fontWeight: 400, textShadow: 'none', color: '#000' }">{{ title }}</h1>
                         <p class="mt-1 text-sm font-semibold">{{ part ? nameOf(part) : t('score.full') }}</p>
@@ -64,7 +66,7 @@ export const ScoreSheetView = {
                     <p class="flex items-end justify-between gap-4 text-sm"><span>{{ words }}</span><span class="max-w-[64%] text-balance text-end">{{ tune }}<br v-if="tune && harmony"><span data-score-harmony>{{ harmony }}</span></span></p>
                     <!-- The engraver's own SVG (its words escaped there), a system a block so none splits over two pages -->
                     <div ref="systems" data-score-systems></div>
-                    <p v-if="rights" class="mt-4 text-center text-xs">{{ rights }}</p>
+                    <p v-if="rights" class="mt-4 text-center text-xs" style="break-inside: avoid">{{ rights }}</p>
                 </article>
             </template>
         </div>`,
@@ -153,8 +155,13 @@ export const ScoreSheetView = {
             await this.$nextTick();
             if (!document.getElementById('eg-gClef')) document.body.insertAdjacentHTML('beforeend', glyphDefs());
             const names = (key, first) => (this.part ? '' : first ? this.nameOf(key) : `${[...this.nameOf(key)][0]}.`);
-            const made = engrave(this.song, { partKeys: this.part ? [this.part] : null, names: this.part ? 14 : true, nameOf: names });
-            this.$refs.systems.innerHTML = made.systems.map((sys) => `<div data-print-system style="margin-top:10px">${sys.svg}</div>`).join('');
+            const make = (joinLast) => engrave(this.song, { partKeys: this.part ? [this.part] : null, names: this.part ? 14 : true, nameOf: names, joinLast }).systems;
+            const put = (systems) => (this.$refs.systems.innerHTML = systems.map((sys) => `<div data-print-system style="margin-top:${LINE_GAP}px">${sys.svg}</div>`).join(''));
+            const made = make(true);
+            put(made);
+            // A bar brought down to a lone last one, unless that takes another page.
+            const was = made.at(-1).bars[1] - made.at(-1).bars[0] === 1 ? make(false) : null;
+            if (was && takesMorePages(this.$refs.paper, was, made, LINE_GAP)) put(was);
         },
         show(key) {
             this.part = key;

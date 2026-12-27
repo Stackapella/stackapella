@@ -9,7 +9,9 @@ use App\Support\Pages\SongMedia;
 use App\Support\Pages\SongPictures;
 use App\Support\Pages\SongsHub;
 use App\Support\Templates\Catalogue;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use ReflectionMethod;
 use Tests\Support\BetaFixtures;
 use Tests\TestCase;
@@ -63,6 +65,25 @@ final class SongPicturesTest extends TestCase
                 $this->assertContains($picture['name'], SongPictures::SCENES[$song['slug']] ?? [], $song['slug'].': its card shows a page');
             }
         }
+    }
+
+    public function test_a_page_of_cards_never_reads_a_whole_story_for_a_picture(): void
+    {
+        // Each sample's whole story was turned into HTML for one line of it: 5 of the 7 seconds of the first /songs after a release.
+        $stories = [];
+        Event::listen(KeyWritten::class, static function (KeyWritten $kept) use (&$stories): void {
+            if (str_starts_with($kept->key, 'song-story:')) {
+                $stories[] = $kept->key;
+            }
+        });
+        foreach (['/songs', '/es/songs', '/songs/christmas-carols'] as $page) {
+            $this->app->forgetScopedInstances();
+            $this->get($page)->assertOk();
+        }
+        $this->assertSame([], $stories);
+        // The listener does hear one: a song's own page reads its story.
+        $this->get('/songs/amazing-grace')->assertOk();
+        $this->assertCount(1, $stories);
     }
 
     public function test_the_story_hero_wins_then_the_pick_then_the_first_scene(): void

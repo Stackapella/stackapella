@@ -8,6 +8,7 @@ use App\Support\Site\SitePages;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use League\CommonMark\GithubFlavoredMarkdownConverter;
 
 /**
  * A song's story (Hillel, 2026-11-12: "Make people come here instead of wikipeadia"; the courses lead's
@@ -79,9 +80,34 @@ final class SongStories
     /** The day the shown story last changed (the sitemap's lastmod), or null. */
     public static function updated(string $slug): ?string
     {
-        $story = self::story($slug);
+        return self::front($slug, App::getLocale())['updated'] ?? null;
+    }
 
-        return is_string($story['updated'] ?? null) ? $story['updated'] : null;
+    /**
+     * What a reviewed story's front matter says of it, as story() gives the same fields, or null when story() is. For a
+     * card, a list or the sitemap: they ask one line of many songs, and turning each whole story into HTML for it was most
+     * of the first /songs after a release (6.5 seconds, 2026-12-27).
+     *
+     * @return array{hero: string|null, lead: string, updated: string|null}|null
+     */
+    public static function front(string $slug, string $language = 'en'): ?array
+    {
+        $file = self::file($slug, $language);
+        $front = $file === null ? [] : self::split((string) file_get_contents($file))[0];
+
+        return self::isReviewed($front) ? ['hero' => self::hero($front), 'lead' => (string) ($front['lead'] ?? ''), 'updated' => self::date($front['updated'] ?? null)] : null;
+    }
+
+    /** @param array<string, string> $front */
+    private static function isReviewed(array $front): bool
+    {
+        return ($front['reviewed'] ?? '') === 'true';
+    }
+
+    /** @param array<string, string> $front */
+    private static function hero(array $front): ?string
+    {
+        return preg_match('/^[a-z0-9-]+$/', (string) ($front['hero'] ?? '')) === 1 ? (string) $front['hero'] : null;
     }
 
     /** @return list<string> the songs with a story file in English */
@@ -98,13 +124,9 @@ final class SongStories
     public static function read(string $slug, string $language = 'en'): ?array
     {
         $english = self::path($slug);
-        if ($english === null) {
+        $file = self::file($slug, $language);
+        if ($english === null || $file === null) {
             return null;
-        }
-        $file = $english;
-        if ($language !== 'en' && preg_match('/^[a-z]{2}$/', $language) === 1 && is_file($translated = self::root().'/'.$language.'/'.$slug.'.md')
-            && (self::split((string) file_get_contents($translated))[0]['translatedFrom'] ?? null) === self::hash($english)) {
-            $file = $translated;
         }
         $text = (string) file_get_contents($file);
         $keys = $file === $english ? null : self::keys((string) file_get_contents($english));
@@ -112,6 +134,18 @@ final class SongStories
         // Parsed once per version of the file (its hash is in the key) and per page language (its citations' labels are in it),
         // on the file store: never the database.
         return Cache::store((string) config('content.stories_cache', 'file'))->rememberForever('song-story:'.self::PARSER.':'.app()->getLocale().':'.$slug.':'.sha1($text.json_encode($keys)), static fn (): array => self::parse($slug, $file === $english ? 'en' : $language, $text, $keys));
+    }
+
+    /** A story's file in a language: its translation while that is the English file's as it is now, else the English. */
+    private static function file(string $slug, string $language): ?string
+    {
+        $english = self::path($slug);
+        if ($english !== null && $language !== 'en' && preg_match('/^[a-z]{2}$/', $language) === 1 && is_file($translated = self::root().'/'.$language.'/'.$slug.'.md')
+            && (self::split((string) file_get_contents($translated))[0]['translatedFrom'] ?? null) === self::hash($english)) {
+            return $translated;
+        }
+
+        return $english;
     }
 
     /** The first 12 hex of a file's sha256: what a translation names in `translatedFrom`. */
@@ -288,7 +322,7 @@ final class SongStories
             : '', $html);
         // A picture placed on a line of its own (`![[1]]`) is a placeholder the page splits on (`<!--figure:1-->`), never
         // in a paragraph; the hero's placement is dropped, as the page draws it by the heading (marketing, 2026-11-12).
-        $hero = preg_match('/^[a-z0-9-]+$/', (string) ($front['hero'] ?? '')) === 1 ? (string) $front['hero'] : null;
+        $hero = self::hero($front);
         $figures = static fn (string $html): string => (string) preg_replace_callback('#<p>!\[\[([a-z0-9-]+)\]\]</p>\n?#', static fn (array $m): string => $m[1] === $hero ? '' : '<!--figure:'.$m[1].'-->'."\n", $html);
         // Plain text: the markdown's HTML without its tags, and its entities (&quot;, &amp;) read back as the characters
         // they stand for, since every use prints or encodes it again (a view's {{ }}, JSON-LD).
@@ -349,7 +383,7 @@ final class SongStories
         return [
             'slug' => $slug,
             'language' => $language,
-            'reviewed' => ($front['reviewed'] ?? '') === 'true',
+            'reviewed' => self::isReviewed($front),
             'title' => (string) ($front['title'] ?? ''),
             // The song page's <title> and og:title instead of SongPage::pageTitle's, where set and it fits (SongPage::titleFor).
             'searchTitle' => trim((string) ($front['searchTitle'] ?? '')),
@@ -657,10 +691,15 @@ final class SongStories
         return $questions;
     }
 
-    /** Markdown to HTML, our own text only: raw HTML stripped and unsafe links refused. */
+    /** @var GithubFlavoredMarkdownConverter|null one for every line of every story: making it was most of the work, and it keeps nothing of a text */
+    private static ?GithubFlavoredMarkdownConverter $converter = null;
+
+    /** Markdown to HTML (as Str::markdown), our own text only: raw HTML stripped and unsafe links refused. */
     private static function markdown(string $text): string
     {
-        return Str::markdown($text, ['html_input' => 'strip', 'allow_unsafe_links' => false]);
+        self::$converter ??= new GithubFlavoredMarkdownConverter(['html_input' => 'strip', 'allow_unsafe_links' => false]);
+
+        return (string) self::$converter->convert($text);
     }
 
     /** One line of Markdown, without its paragraph. */

@@ -7,6 +7,7 @@ namespace App\Services\Sharing;
 use App\Services\Audio\Ffmpeg;
 use App\Support\AiVoices\AiMark;
 use App\Support\Sharing\Karaoke;
+use App\Support\Sharing\PartShades;
 use Closure;
 use GdImage;
 use Illuminate\Support\Facades\File;
@@ -68,6 +69,7 @@ final class ShareVideoRenderer
             $total = $section + ($card ? (float) config('sharing.videos.end_card_seconds') : 0.0);
             $fps = (int) config('sharing.videos.fps');
             $look = Drawing::LOOKS[$job['look']] ?? Drawing::LOOKS['dark'];
+            $job['tracks'] = PartShades::on($job['tracks'], light: $job['look'] === 'light');
 
             // Each still read once and repeated in memory (`loop`): an image input looped by the reader is decoded again
             // for every frame, the full-size background most of all.

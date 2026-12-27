@@ -9,7 +9,7 @@ import * as db from './db.js';
 import { local } from './storage.js';
 import { notTheirs } from './choir-take-state.js';
 import { mergeProgress } from './course.js';
-import { friendNamed, putBackIn, sungHere } from './sync.js';
+import { friendNamed, putBackIn, staysOnDevice, sungHere } from './sync.js';
 import { account } from './stores/account.js';
 import { unzip, zip } from './zip.js';
 
@@ -96,6 +96,7 @@ export async function restoreBackup({ index, audio }) {
         // Whose account it was in is the other device's to know: here it's whoever restores it, or, with no one signed in, whoever signs in next. `restored`
         // says so until then, and which account it was, for what a friend sang in it (js/sync.js, restoredFor).
         const { accountId, ...song } = project;
+        if (account.me && !project.shared && !staysOnDevice(project)) song.accountId = account.me.id;
         await db.put('projects', { ...song, restored: account.me && (project.shared || accountId === account.me.id) ? false : accountId ?? true });
         taken.set(project.id, project);
         if (!project.course) songs++;

@@ -902,4 +902,34 @@ return [
         'tenor' => 'Sings "oo" for the first two lines, then the words from "Up above the world", mostly on G and F, up to C on "Up a-", "Like a" and the last "star".',
         'bass' => 'Holds long notes on "oo", mostly C and G, going F, C, G under both "Up above the world so high" and "Like a diamond in the sky", and joins the words for the last line, "How I wonder what you are".',
     ],
+    'crown-him-with-many-crowns' => [
+        'soprano' => 'Carries the tune, over one octave from E to the E above, most often on C-sharp and B. The top E comes three times in each verse: twice in the fourth line ("All" and the end of "music" in verse 1) and once in the seventh ("hail").',
+        'alto' => 'Sings close under the tune, with more than half its notes on E, from the low B of the opening "Crown Him with" up to G-sharp once in each verse, on the end of "music" in verse 1. The hard step is E-sharp, on "Of" in "Of Him Who died for thee" and at the same place in every verse.',
+        'tenor' => 'Sings in the middle of the chords within a fourth, G-sharp up to C-sharp, with more than half its notes on B. Its A-sharps, five in each verse, color the third, fourth and sixth lines.',
+        'bass' => 'Sings the bass line, most often on E, up to a high B twice in each verse, on "thee" and the end of "matchless" in verse 1, where it meets the tenor on one note, and down to a low G-sharp once, on the first note of the last line.',
+    ],
+    'guide-me-o-thou-great-redeemer' => [
+        'soprano' => 'Carries the tune, over one octave from E to the E above. The top E comes seven times in each verse, five of them in the two "Feed me till I want no more" lines, where it holds the first "more" for four beats (the same place in every verse).',
+        'alto' => 'Sings close under the tune, most often on E, from C-sharp at the start up to the C-sharp an octave higher, once in each verse, on the second "heaven". With the bass it sings the echo, "want no more", climbing from E to B while the soprano holds.',
+        'tenor' => 'Sings around A through the first four lines, then moves up to a high E, held or repeated eleven times in a row from the end of the second "heaven" to the last "Feed me till", while the tune comes down and leaps back up.',
+        'bass' => 'Sings the bass line, from low A up to the D above middle C, which comes once in each verse, at the top of the echo on "want no more" that it sings with the alto.',
+    ],
+    'battle-hymn-of-the-republic' => [
+        'soprano' => 'Carries the tune in verse and chorus, over one octave from D to the D above, most often on B-flat and F. Each chorus reaches the top D twice and holds it, on the first and third "Hallelujah"; the verses touch it on quick notes, on "coming of" and "terrible" in verse 1.',
+        'alto' => 'Sings just under the tune, with about half its notes on D, up to G and down to a low B-flat at or just before the end of the second line in every verse and chorus.',
+        'tenor' => 'Sings only four different notes, F, G, A and B-flat, most of them F or B-flat. In each chorus it has a small line of its own on the first and third "Hallelujah": it moves down from B-flat to G while the soprano holds the top D, then on to F.',
+        'bass' => 'Keeps the beat under the others, with more than half its notes on B-flat, moving up to E-flat for the first half of the second line. Its highest note, G, comes once in each verse, on the last word of the third line ("sword" in verse 1).',
+    ],
+    'america-the-beautiful' => [
+        'soprano' => 'Carries the tune, from middle C up to the D a ninth above, most often on F and B-flat. The top D comes three times in each verse, twice in the first "America" and once just before it, on "fruited" in verse 1.',
+        'alto' => 'Sings under the tune, mostly on F, E-flat and D, down to the A below middle C. On "From sea to shin-" in verse 1, and at the same place in every verse, it sings the soprano\'s own notes, up to a high B-flat.',
+        'tenor' => 'Sings within a fifth, F up to middle C, most often on B-flat and A. It has small moving notes under the soprano\'s long ones, on "grain", "plain" and "thee" in verse 1.',
+        'bass' => 'Sings the bass line, from low F up to the B-flat an octave and a fourth above, which comes twice in each verse: on "thee", where it drops an octave, and on "to" in "From sea to shining sea", in verse 1. Just after that it drops an octave from F to low F, on "shining".',
+    ],
+    'blessed-assurance' => [
+        'soprano' => 'Carries Knapp\'s tune, most often on A, which reaches its top E once in each chorus, on "my" in the second "This is my story", and dips to its low C-sharp just before the last word of every verse and chorus.',
+        'alto' => 'Sings the words under the tune, mostly on D and F-sharp: "Blessed assurance, Jesus is mine" is all on D but for the F-sharp on "-ance", and the first "all the day long" of the chorus is on its top A, with a G-sharp on "day".',
+        'tenor' => 'Sings the words mostly on D and F-sharp, steps down A, G, F-sharp to open "Blessed assurance" and "Heir of salvation", and rises to its top E on the first "all the day long" of the chorus.',
+        'bass' => 'Sings the words mostly on the roots, with D under more than half the song, its low G on "Spirit", "mercy", "goodness" and the last "Saviour" of each chorus, and its top A on the first "long" and the second "This is my".',
+    ],
 ];

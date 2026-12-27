@@ -5,6 +5,8 @@ slow or frozen does, so the deletion waits.
 1. The dialog stays busy to the end and says what it's doing, and a second Delete does nothing. What never went up is no one's again before the
    wait is over: that tab is closed in the middle of it, and the song goes into the next account that signs in, with its sound.
 2. Someone else signs in in another tab during the wait: the tab the account was deleted in has them, signed in, and says nothing of a deletion, on Home.
+3. A song that was all saved is still here with its sound once the account is deleted. Someone else signs in: it's nowhere to be seen, and Storage says
+   how many there are. Signed out, it's back, and it's deleted there.
 """
 import json
 import sys
@@ -59,8 +61,8 @@ def busy(f):
 def journey(f):
     f.expected_errors += [*EXPECTED, "Failed to fetch", "401 (Unauthorized) http://127.0.0.1", "409 (Conflict) http://127.0.0.1"]
     stamp = f"{f.size}-{int(time.time())}"
-    one, two, other = (f"{name}-{stamp}@example.com" for name in ("gone", "gone-too", "other"))
-    for email in (one, two, other):
+    one, two, three, other = (f"{name}-{stamp}@example.com" for name in ("gone", "gone-too", "gone-saved", "other"))
+    for email in (one, two, three, other):
         account(email)
     holder = second_tab(f)
     holder.go("/", "document.querySelector('#app header')")
@@ -103,6 +105,42 @@ def journey(f):
     f.wait("location.pathname === '/' && document.querySelector('#home-yours')", timeout=20, what="Home, as they see it")
     f.shot("someone-else")
     print("     2 someone else signed in meanwhile: they're who's here in both tabs")
+
+    f.run(f"await {ACCOUNT}.signOut()")
+    title = f"All saved {stamp}"
+    signed_in(f, three)
+    f.run(HAND)
+    project, part = new_song(f, title, 294)
+    synced(f, "all of it is saved")
+    sound = song(f, project)["parts"][part]["sound"]
+    assert server(f"return DB::table('projects')->where('title', '{title}')->count();"), "in the account"
+    f.go("/settings?api=real", "document.querySelector('#data')")
+    delete_form(f, three)
+    f.run("document.querySelector('[role=dialog] form').requestSubmit()")
+    f.wait(f"!{ACCOUNT}.account.me && location.pathname === '/'", timeout=30, what="deleted")
+    assert not server(f"return DB::table('projects')->where('title', '{title}')->count();"), "gone from the server with the account"
+    seen = f"[...document.querySelectorAll('main li')].some((one) => one.innerText.includes({json.dumps(title)}))"
+
+    def shows(when):
+        f.go("/storage").wait(seen, timeout=20, what=f"the song is listed {when}")
+        now = song(f, f.js(f"(async () => (await {DB}.all('projects')).find((p) => p.title === {json.dumps(title)} && !p.awayFor)?.id)()"))
+        assert [one["sound"] for one in now["parts"].values()] == [sound], f"with its sound {when}"
+
+    shows("once the account is deleted")
+    signed_in(f, other)
+    f.go("/storage").wait("document.querySelector('[data-songs-deleted]')", timeout=20, what="how many deleted accounts' songs are here")
+    assert f.js("document.querySelector('[data-songs-deleted]').textContent.trim()") == t(f, "cloud.storage.fromDeleted", {"count": 1})
+    assert title not in f.js("document.body.innerText") and not f.js("!!document.querySelector('[data-songs-away]')"), "nothing else of it"
+    f.shot("deleted-accounts-song")
+    assert not server(f"return DB::table('projects')->where('title', '{title}')->count();"), "never in the next account"
+    f.run(f"await {ACCOUNT}.signOut()")
+    f.wait(f"(async () => (await {DB}.all('projects')).some((p) => p.title === {json.dumps(title)} && !p.awayFor))()", timeout=20, what="back as they sign out")
+    shows("with no one signed in")
+    f.run(f"const row = [...document.querySelectorAll('main li')].find((one) => one.innerText.includes({json.dumps(title)})); row.querySelector('button').click();")
+    f.wait(f"[...document.querySelectorAll('main li button')].some((one) => one.textContent.trim() === {json.dumps(t(f, 'confirm.deleteProject.action'))})", what="its Delete").click_t("confirm.deleteProject.action")
+    f.wait("document.querySelector('[role=dialog] .btn-danger')", what="asked first").run("document.querySelector('[role=dialog] .btn-danger').click()")
+    f.wait(f"(async () => !(await {DB}.all('projects')).some((p) => p.title === {json.dumps(title)}) && !(await {DB}.get('parts', {json.dumps(part)})) && !(await {DB}.get('audio', {json.dumps(part)})))()", timeout=20, what="deleted, with its sound")
+    print("     3 a saved song outlives its account here: hidden from the next one, back when no one is signed in, and deleted there")
 
 
 if __name__ == "__main__":

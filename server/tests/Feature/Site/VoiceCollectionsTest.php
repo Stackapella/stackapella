@@ -42,6 +42,8 @@ final class VoiceCollectionsTest extends TestCase
             }
             $this->assertEqualsCanonicalizing($with, array_column($parts, 'url'), $slug);
             $this->assertSame([$key], array_values(array_unique(array_column($parts, 'key'))), $slug);
+            // Which pages are open is told by counting them: the same number as the page lists.
+            $this->assertSame(count($parts), app(SongParts::class)->songsByPart()[$key] ?? 0, $slug);
 
             // Easiest first: the levels never go back down the page.
             $levels = array_map(static fn (?string $level): int => $level === null ? count(SongParts::LEVELS) : (int) array_search($level, SongParts::LEVELS, true), array_column($parts, 'level'));

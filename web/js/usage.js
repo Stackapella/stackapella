@@ -86,7 +86,7 @@ for (const kind of [
     'choir_view_with_choir', 'chord_live_heard', 'chord_live_start', 'chord_once_more', 'rr_cal_add', 'rr_day_done', 'rr_page_pick', 'rr_home_pick',
     'rr_plan_made', 'rr_ready_check', 'tracks_made:louder', 'tracks_made:without', 'tracks_take',
     // Every part's learning tracks in one tap (docs/next-features-2026-11-29.md item 1): the ZIP made, and its Plus line seen.
-    'pack_made', 'pack_plus_shown', 'boot_reset', 'boot_mixed',
+    'pack_made', 'pack_plus_shown', 'boot_reset', 'boot_again', 'boot_mixed',
     'challenge_accepted', 'leaderboard_viewed',
 ]) KINDS.add(kind);
 // The first week (docs/first-week-plan.md; backend's admin.growth.firstWeek): your chord again, the skill line's change,

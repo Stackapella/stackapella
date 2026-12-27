@@ -41,8 +41,8 @@ final class HarmonyFactory extends Factory
             'stored_bytes' => 480000,
             'peaks' => array_fill(0, 600, 0.5),
             'tracks' => [
-                ['name' => 'Soprano', 'color' => '#e4a94b', 'peaks' => base64_encode(str_repeat(chr(180), 600))],
-                ['name' => 'Alto', 'color' => '#6fa8dc', 'peaks' => base64_encode(str_repeat(chr(120), 600))],
+                ['name' => 'Soprano', 'color' => '#f2a06b', 'peaks' => base64_encode(str_repeat(chr(180), 600))],
+                ['name' => 'Alto', 'color' => '#c9b456', 'peaks' => base64_encode(str_repeat(chr(120), 600))],
             ],
             'guide_ids' => [],
             'ready_at' => now(),

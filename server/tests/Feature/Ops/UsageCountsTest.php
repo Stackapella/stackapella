@@ -302,12 +302,12 @@ final class UsageCountsTest extends TestCase
     {
         // The "didn't start" screen and its Reset, a broken cached file, a render that fell back to the voices
         // (the coordinator, 2026-11-14): anonymous daily counts, signed in or not.
-        $kinds = ['boot_failed', 'boot_reset', 'sw_cache_broken', 'render_fallback'];
+        $kinds = ['boot_failed', 'boot_again', 'boot_reset', 'sw_cache_broken', 'render_fallback'];
         $this->postJson('/api/counts', ['events' => array_map(static fn (string $kind): array => ['kind' => $kind], [...$kinds, 'boot_whatever']), 'signedIn' => false])->assertNoContent();
 
         $kept = DB::table('usage_counts')->pluck('kind')->all();
         sort($kept);
         sort($kinds);
-        $this->assertSame($kinds, $kept, 'the four, and nothing unknown');
+        $this->assertSame($kinds, $kept, 'the five, and nothing unknown');
     }
 }

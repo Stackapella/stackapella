@@ -1002,6 +1002,7 @@ export const SettingsView = {
                       { label: t('settings.wipe.songs'), value: summary.songs },
                       account.me && summary.songs ? { label: t('settings.wipe.notBackedUp'), value: summary.notBackedUp } : null,
                       summary.away ? { label: t('settings.wipe.away'), value: summary.away } : null,
+                      summary.fromDeleted ? { label: t('settings.wipe.fromDeleted'), value: summary.fromDeleted } : null,
                       summary.courseTakes ? { label: t('settings.wipe.courseTakes'), value: summary.courseTakes } : null,
                       summary.drafts ? { label: t('settings.wipe.drafts'), value: summary.drafts } : null,
                       summary.betaTakes ? { label: t('settings.wipe.betaTakes'), value: summary.betaTakes } : null,

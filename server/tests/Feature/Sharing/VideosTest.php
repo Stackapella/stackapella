@@ -8,6 +8,7 @@ use App\Actions\Templates\SyncOfficialTemplates;
 use App\Jobs\RenderShareVideo;
 use App\Models\Harmony;
 use App\Models\ShareVideo;
+use App\Models\TemplateVersion;
 use App\Services\Audio\Ffmpeg;
 use App\Support\AiVoices\AiMark;
 use App\Support\Flags;
@@ -83,6 +84,37 @@ final class VideosTest extends TestCase
         } finally {
             @unlink($file);
         }
+    }
+
+    public function test_a_video_never_draws_letters_its_type_lacks(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        $user = $this->owner();
+        $version = TemplateVersion::query()->whereHas('template', fn ($query) => $query->where('slug', 'shchedryk'))->firstOrFail();
+        $harmony = Harmony::factory()->create(['project_id' => null, 'user_id' => $user->id, 'template_version_id' => $version->id, 'words_part_key' => $version->data['parts'][0]['key'], 'bpm' => 120, 'beat_zero_ms' => 0]);
+        Storage::disk('private')->put((string) $harmony->audio_key, Wav::stereo(4.0));
+
+        // The picture of a video of it as it now is, its words asked for or not.
+        $picture = function (string $title, string $name, bool $words) use ($harmony, $user): string {
+            ShareVideo::query()->delete();
+            $harmony->forceFill(['title' => $title])->save();
+            $user->forceFill(['name' => $name])->save();
+            $this->postJson('/api/harmonies/'.$harmony->public_id.'/videos', ['startSeconds' => 0, 'endSeconds' => 3, 'look' => 'dark', 'words' => $words])->assertStatus(202);
+            $file = (string) tempnam(sys_get_temp_dir(), 'video-letters');
+            file_put_contents($file, (string) Storage::disk('private')->get((string) ShareVideo::query()->firstOrFail()->file_key));
+
+            try {
+                return Process::run(['ffmpeg', '-v', 'error', '-i', $file, '-map', '0:v', '-f', 'md5', '-'])->throw()->output();
+            } finally {
+                @unlink($file);
+            }
+        };
+
+        // The song's Ukrainian words are left off, a Hebrew title is the song's name and a Hebrew name a singer: the very
+        // same pictures as with those typed.
+        $plain = $picture('Shchedryk', 'A Stackapella singer', false);
+        $this->assertSame($plain, $picture('שיר לסבתא', 'נועה', true));
+        $this->assertNotSame($plain, $picture('For Grandma', 'Ana', true));
     }
 
     public function test_the_same_choices_again_answer_the_same_video_without_counting_and_the_limit_refuses_more(): void

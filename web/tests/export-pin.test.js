@@ -1,7 +1,7 @@
 // The app's Export, pinned (docs/song-sheet-music-plan.md): the MusicXML, the MIDI and the printed layout of three
 // songs kept as they were on 2026-11-16 (a hymn with an upbeat in 3/4, a round in 4/4, a 6/8 tune in a minor key),
 // by their SHA-256. The song pages' score shares these modules; a change here must be meant, and its pins rewritten
-// (the failing message gives the new hash).
+// (the failing message gives the new hash). Rewritten 2026-12-27 for the round's print: its last bar was alone on a line.
 import { toMidi } from '/js/midi.js';
 import { toMusicXML } from '/js/musicxml.js';
 import { printLayout } from '/js/print-score.js';

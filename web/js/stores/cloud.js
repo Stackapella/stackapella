@@ -12,6 +12,7 @@ import { inTurn } from '../request-line.js';
 import { account, lastHere, loadAccount } from './account.js';
 import { syncLearning } from './learning.js';
 import { templatesStore } from '../lazy-stores.js';
+import { DELETED } from '../choir-take-state.js';
 
 export const cloud = reactive({ pending: 0, conflicts: [], waiting: null, offline: false, lastSynced: null });
 
@@ -146,6 +147,15 @@ export async function finishDeletions() {
     for (const id of await (await syncer()).finishGone(account.me?.id ?? null)) cloudChanged([{ kind: 'account', id }]);
 }
 
+/** No one is signed in (any more): a deleted account's songs that wait here show again (js/sync.js, showDeleted). */
+export async function showDeleted() {
+    if (mockWanted() || account.me || lastHere()) return;
+    const [keys, songs] = await Promise.all([db.keys('meta'), db.all('projects')]);
+    if (!keys.some((key) => String(key).startsWith(`away:${DELETED}:`)) && !songs.some(({ awayFor }) => awayFor?.account === DELETED)) return;
+    const back = await (await syncer()).showDeleted();
+    if (back.length) cloudChanged(back.map((id) => ({ kind: 'project', id })));
+}
+
 let started = false;
 /** Starts the sync's rhythm (once, at start). */
 export function startSync() {
@@ -203,7 +213,7 @@ export async function signedInSync() {
 }
 
 const MOVED_WITHIN = 8_000; // how long a deletion waits for songs that are changing hands
-/** This account was deleted (Settings, the age question): what it never got is the device's own again. */
+/** This account was deleted (Settings, the age question): its songs are the device's own again, or wait here (js/sync.js, waitHere). */
 export async function accountDeleted(id) {
     if (id && !mockWanted()) {
         const { disown } = await syncer();

@@ -119,7 +119,9 @@ final class SongCollectionsTest extends TestCase
         // A song's other names (`aliases`) are searched too, by the server and by the script (data-title).
         $silent = Template::query()->where('slug', 'silent-night')->with('currentVersion')->firstOrFail();
         TemplateVersion::query()->whereKey($silent->current_version_id)->update(['data' => json_encode([...(array) $silent->currentVersion?->data, 'aliases' => ['Stille Nacht, heilige Nacht']])]);
-        $silent->touch(); // as the sync does when a song's words change under the same version
+        // As the sync does when a song's words change under the same version; a second on, as the list is kept by when its songs last changed, to the second.
+        $this->travel(1)->seconds();
+        $silent->touch();
         $html = (string) $this->get('/songs?q=stille')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<li data-in="[a-z -]+" data-title="silent night\nstille nacht, heilige nacht" >#', $html);
         $this->assertMatchesRegularExpression('#<li data-in="[a-z -]+" data-title="amazing grace"\s+hidden\s*>#', $html);
@@ -422,7 +424,7 @@ final class SongCollectionsTest extends TestCase
         ];
         $songs = app(SongCollections::class)->songs('easter-songs');
         $this->assertEqualsCanonicalizing($expected, array_column($songs, 'slug'));
-        $this->assertCount(19, $songs);
+        $this->assertCount(20, $songs);
 
         foreach (['en', 'es'] as $language) {
             $intro = implode(' ', (array) __('site.collections.easter-songs.intro', [], $language));

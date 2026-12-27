@@ -47,7 +47,7 @@ final class VoiceCollections
     public function parts(string $slug): array
     {
         $key = self::VOICES[$slug] ?? null;
-        if ($key === null || ! Lang::has('site.voice_collections.'.$slug.'.title') || ! SongParts::open()) {
+        if ($key === null || ! self::worded($slug) || ! SongParts::open()) {
             return [];
         }
 
@@ -64,6 +64,12 @@ final class VoiceCollections
     /** @var array<string, list<array{title: string, name: string, url: string, low: int, high: int, lowName: string, highName: string, key: string, level: string|null}>> */
     private array $listed = [];
 
+    /** Whether the page has its words in this language or English. */
+    private static function worded(string $slug): bool
+    {
+        return Lang::has('site.voice_collections.'.$slug.'.title');
+    }
+
     /**
      * The pages that are open now, each with its path and name, for /songs, the sitemap and the voice-type pages.
      *
@@ -78,7 +84,12 @@ final class VoiceCollections
         // Which pages are open, kept under the catalogue's fingerprint (Catalogue::kept), so /songs and the voice-type
         // pages never read every song's notes for a line of links (OpenIndexTest).
         $catalogue = app(Catalogue::class);
-        $slugs = (array) Catalogue::kept('voice-collections.open.'.$catalogue->fingerprint(), fn (): array => array_values(array_filter(self::slugs(), fn (string $slug): bool => $this->parts($slug) !== [])));
+        $slugs = (array) Catalogue::kept('voice-collections.open.'.$catalogue->fingerprint(), function (): array {
+            // Counted, not listed: listing put every part of every song into words four times over, for four yes or no answers.
+            $songs = $this->parts->songsByPart();
+
+            return array_values(array_filter(self::slugs(), static fn (string $slug): bool => self::worded($slug) && ($songs[self::VOICES[$slug]] ?? 0) >= SongCollections::MIN));
+        });
 
         $open = [];
         foreach (self::VOICES as $slug => $key) {

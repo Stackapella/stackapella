@@ -311,12 +311,12 @@ final class SeaShantiesPage
             [$title, $credit] = [(string) ($song[0] ?? ''), (string) ($song[1] ?? '')];
             $year = preg_match('/ \((\d{4})\)/', $credit, $match) === 1 ? $match[1] : null;
             $slug = self::SONGS[count($book)] ?? null;
-            $story = $slug !== null ? SongStories::story($slug) : null;
+            $story = $slug !== null ? SongStories::front($slug, app()->getLocale()) : null;
             $book[] = [
                 'title' => $title,
                 'year' => $year,
                 'source' => $year === null ? $credit : (string) preg_replace('/ \('.$year.'\)/', '', $credit, 1),
-                'lead' => is_string($story['lead'] ?? null) ? $story['lead'] : '',
+                'lead' => $story['lead'] ?? '',
                 'url' => $story !== null && in_array($slug, $open, true) ? '/songs/'.$slug : null,
             ];
         }

@@ -26,6 +26,7 @@ const [CLOSE, TOUCH] = [0.12, 0.03]; // and where words come quicker than that: 
 const [LINE, FAINT] = [0.26, 0.55]; // the line for holding: its height to a stroke's, and how strong it is till it's sung
 const SHORT = 1; // a line shorter than this, to the letters' size, would read as a dash between two words
 const PACES = { narrow: [3.55, 4.8], wide: [4.4, 5.6] }; // px a second, to the letters' size: two and a half seconds of the song in sight on a phone; the second where a song's words need it, all of them alike
+const [OFF, RUSH, STEP] = [0.35, 1.15, 1.03]; // a line with a word further off its beat than this, in seconds, goes by faster still (quick words on one note: the Battle Hymn's), so much faster at the most, a step at a time
 const CROWDED = 7.5; // letters' sizes there should be at least from where words are gone to the picture's edge
 const [TIGHT, LEAST] = [0.78, 15]; // what's still too long for its time is written this much smaller at the most, and never under this many px. What's too long even so begins a little early and ends a little late
 const [CLEAR, GAP] = [1.32, 3]; // where the last of a word is gone: as wide as a ring grows as it's flown through, to half of one, and px more
@@ -194,26 +195,31 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
             const next = spots.slice(i + 1).find((other) => meets(one, other));
             one.time = next ? (next.word.beat - one.word.beat) * pace : Infinity;
         });
-        const speed = Math.min(fast * size, Math.max(slow * size, ...spots.map(({ says, time }) => (says ? ((says + 2 * CLOSE + TOUCH) * size) / time : 0))));
+        let speed = Math.min(fast * size, Math.max(slow * size, ...spots.map(({ says, time }) => (says ? ((says + 2 * CLOSE + TOUCH) * size) / time : 0))));
         const words = spots.filter(({ says }) => says);
-        for (const one of words) {
-            const room = one.time * speed;
-            const fits = view.width - edge - READS * speed;
-            one.near = clamp(Math.max((one.says + 2 * PAD + AIR - room / size) / (2 * (PAD - CLOSE) + AIR - TOUCH), (one.says + 2 * PAD - fits / size) / (2 * (PAD - CLOSE))));
-            one.pad = PAD + (CLOSE - PAD) * one.near;
-            const air = AIR + (TOUCH - AIR) * one.near;
-            one.size = one.near < 1 ? size : Math.min(size, Math.max(LEAST, size * TIGHT, Math.min(room / (one.says + 2 * one.pad + air), fits / (one.says + 2 * one.pad))));
-            one.patch = (one.says + 2 * one.pad) * one.size;
-            one.takes = one.patch + air * one.size;
-            one.room = room - air * one.size;
-        }
-        // Each one's front is there on its beat. In a run too quick for that they keep in line, half of what's too much before the beat and half after.
-        words.forEach((one, i) => {
-            one.late = Math.max(one.word.beat * pace * speed, ...words.slice(Math.max(0, i - 12), i).filter((before) => meets(one, before)).map((before) => before.late + before.takes));
-        });
-        words.toReversed().forEach((one, i, back) => {
-            one.soon = Math.min(one.word.beat * pace * speed, ...back.slice(Math.max(0, i - 12), i).filter((after) => meets(one, after)).map((after) => after.soon - one.takes));
-        });
+        /** Each word's size and place at this speed; how far off its beat the worst of them is, in seconds. */
+        const place = () => {
+            for (const one of words) {
+                const room = one.time * speed;
+                const fits = view.width - edge - READS * speed;
+                one.near = clamp(Math.max((one.says + 2 * PAD + AIR - room / size) / (2 * (PAD - CLOSE) + AIR - TOUCH), (one.says + 2 * PAD - fits / size) / (2 * (PAD - CLOSE))));
+                one.pad = PAD + (CLOSE - PAD) * one.near;
+                const air = AIR + (TOUCH - AIR) * one.near;
+                one.size = one.near < 1 ? size : Math.min(size, Math.max(LEAST, size * TIGHT, Math.min(room / (one.says + 2 * one.pad + air), fits / (one.says + 2 * one.pad))));
+                one.patch = (one.says + 2 * one.pad) * one.size;
+                one.takes = one.patch + air * one.size;
+                one.room = room - air * one.size;
+            }
+            // Each one's front is there on its beat. In a run too quick for that they keep in line, half of what's too much before the beat and half after.
+            words.forEach((one, i) => {
+                one.late = Math.max(one.word.beat * pace * speed, ...words.slice(Math.max(0, i - 12), i).filter((before) => meets(one, before)).map((before) => before.late + before.takes));
+            });
+            words.toReversed().forEach((one, i, back) => {
+                one.soon = Math.min(one.word.beat * pace * speed, ...back.slice(Math.max(0, i - 12), i).filter((after) => meets(one, after)).map((after) => after.soon - one.takes));
+            });
+            return Math.max(0, ...words.map(({ word, late, soon }) => Math.abs((late + soon) / 2 / speed - word.beat * pace)));
+        };
+        while (place() > OFF && speed < fast * size * RUSH) speed = Math.min(speed * STEP, fast * size * RUSH);
         const strokes = [];
         const hold = (word, note, more = {}) => {
             const long = (note.end - note.beat) * pace * speed - (word.text ? 0 : AIR * size);

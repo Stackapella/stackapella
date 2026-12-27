@@ -2,8 +2,8 @@
 // cloud save"): versions and conflicts, a project before its parts and a part before its takes,
 // replays by changeId, the take's create, upload and complete, the plan's project limit, and the
 // pull's cursor.
-import { notTheirs } from '/js/choir-take-state.js';
-import { createSync, songsAway, songsWaiting, partBody, partFromServer, projectBody, sungHere, friendNamed, putBackIn } from '/js/sync.js';
+import { DELETED, notTheirs } from '/js/choir-take-state.js';
+import { createSync, songsAway, songsDeleted, songsWaiting, partBody, partFromServer, projectBody, sungHere, friendNamed, putBackIn } from '/js/sync.js';
 import { assert, test } from './harness.js';
 
 class Refusal extends Error {
@@ -1394,7 +1394,7 @@ test('sync: a deleted account\'s song that never went up moves into the next one
     await signsIn('ben', ben);
     for (let i = 0; i < 2; i++) await ben.run();
     assert(String([...bens.projects.keys()].sort()) === 'new,p1' && bens.parts.get('a1')?.currentTakeId === 't3', `${[...bens.projects.keys()]}`);
-    assert(!(await mac.db.get('projects', 'p2')), 'one that was all in the deleted account goes');
+    assert(!(await mac.db.get('projects', 'p2')) && (await mac.db.get('meta', `away:${DELETED}:p2`)), 'one that was all in the deleted account is put away');
 });
 
 // ---- What brings a deleted song back, and what doesn't --------------------------------------------
@@ -2367,6 +2367,189 @@ test('sync: an account\'s deletion that broke off is finished with no one signed
     assert(!(await finishGone()).length, 'and no more');
 });
 
+// ---- A deleted account's songs that were all saved: what's here is the last of them ---------------
+
+/** No one signed in, on this device. */
+const noOne = (mac, extra = {}) => sync(fakeAccount(), mac, { me: () => null, signedIn: () => false, ...extra });
+
+test('sync: a deleted account\'s song that was all saved is never deleted: it\'s put away whole while anyone is signed in, and shows while no one is, every time', async () => {
+    for (const again of [false, true]) for (const away of [false, true]) { // `again`: the same person, with a new account; `away`: put away as it was deleted, for a title that hadn't gone up
+        const { bens, mac, ann, ben, signsIn } = await theSong('ann', project('p1', { version: 1, accountId: 'ann', readOnly: 'over_limit' }));
+        const had = String(levels(mac));
+        const first = ann();
+        if (away) {
+            await first.enqueue('project', 'p1');
+            await signsIn('ben', ben);
+        }
+        await first.disown('ann');
+        await first.disown('ann'); // as the app does (stores/cloud.js, accountDeleted)
+        const [who, here] = again ? ['ann2', sync(bens, mac, { me: () => 'ann2' })] : ['ben', ben];
+        const where = `again ${again}, away ${away}`;
+        for (let i = 0; i < 3; i++) {
+            if (i || !away) {
+                const song = (await mac.db.all('projects'))[0];
+                assert((await listed(mac, null)).length === 1 && song.accountId === DELETED && !song.readOnly && String([...mac.stores.audio.values()].map((sound) => sound[0]).sort()) === had, `${where}, ${i}: shown whole: ${JSON.stringify(song)}, ${levels(mac)}`);
+                assert((await mac.db.allBy('parts', 'projectId', song.id)).some(({ createdBy }) => createdBy?.id === 'ben'), `${where}, ${i}: his part still says it's his`);
+            }
+            await signsIn(who, here);
+            for (let j = 0; j < 2; j++) await here.run();
+            const [keys, songs] = [await mac.db.keys('meta'), await mac.db.all('projects')];
+            assert(!songs.length && String(levels(mac)) === had && songsDeleted(keys, songs) === 1 && songsAway(keys, who, songs) === 1, `${where}, ${i}: put away: ${keys}, ${levels(mac)}`);
+            assert(!bens.projects.size && !bens.uploads.size, `${where}, ${i}: nothing of it goes up`);
+            assert(!(await noOne(mac, { lastHere: () => who }).showDeleted()).length && !(await mac.db.all('projects')).length, `${where}, ${i}: not while someone is signed in in another tab`);
+            assert((await noOne(mac).showDeleted()).length === 1, `${where}, ${i}: back`);
+        }
+    }
+});
+
+test('sync: a deleted account\'s saved song survives whatever it breaks off at: the deletion, its way out, with no room, and its way back', async () => {
+    const start = async () => {
+        const all = await theSong('ann', project('p1', { version: 1, accountId: 'ann' }));
+        return { ...all, had: String(levels(all.mac)) };
+    };
+    // The deletion.
+    for (let at = 0; at < 8; at++) {
+        const { mac, ann, ben, signsIn, had } = await start();
+        let n = 0;
+        mac.db.refuses = () => n++ >= at;
+        await ann().disown('ann').catch(() => {});
+        mac.db.refuses = null;
+        if (at > 1) await noOne(mac).finishGone(); // with no room even to note it, no one knows of it
+        await signsIn('ben', ben);
+        await ben.run();
+        if (at > 1) assert(String(levels(mac)) === had && !(await listed(mac, 'ben')).length, `deleting, ${at}: ${levels(mac)}, ${await mac.db.keys('meta')}`);
+    }
+    // Its way out: it stays, seen by no one, and goes as soon as there's room.
+    for (const refuses of [(store, key) => key.startsWith('awaySound:'), (store, key) => key.startsWith('away:'), (store) => store === 'projects']) {
+        const { bens, mac, ann, ben, signsIn, had } = await start();
+        await ann().disown('ann');
+        mac.db.refuses = refuses;
+        await signsIn('ben', ben);
+        await ben.run();
+        assert(String(levels(mac)) === had && !(await listed(mac, 'ben')).length && !bens.projects.size, `no room: ${levels(mac)}`);
+        mac.db.refuses = null;
+        await ben.run();
+        assert(String(levels(mac)) === had && !(await mac.db.all('projects')).length, `room again: ${levels(mac)}, ${await mac.db.keys('meta')}`);
+    }
+    // Its way back: someone signs in after so many steps.
+    for (let at = 1; at < 9; at++) {
+        const { mac, ann, ben, signsIn, had } = await start();
+        await ann().disown('ann');
+        await signsIn('ben', ben);
+        let n = 0;
+        await noOne(mac, { lastHere: () => (n++ < at ? null : 'ben') }).showDeleted();
+        assert(String(levels(mac)) === had, `on its way back, ${at}: ${levels(mac)}`);
+        if (at < 5) assert(!(await mac.db.all('projects')).some(({ awayFor }) => !awayFor), `it stopped, ${at}`);
+        await ben.run();
+        assert(String(levels(mac)) === had && !(await mac.db.all('projects')).length, `out again, ${at}: ${levels(mac)}, ${await mac.db.keys('meta')}`);
+        await noOne(mac).showDeleted();
+        assert(String([...mac.stores.audio.values()].map((sound) => sound[0]).sort()) === had && (await listed(mac, null)).length === 1, `back, ${at}: ${levels(mac)}`);
+    }
+});
+
+test('sync: what a deleted account sang in a friend\'s song went with it: saved there, it waits here as a song of its own, and never sent, it goes on', async () => {
+    for (const late of [false, true]) {
+        const { bens, mac, ann, ben, signsIn } = await theSong('ann', inFriends(CAT));
+        const first = ann();
+        if (late) {
+            await mac.db.put('parts', part('g1', 'p1', { takeId: 'sung', syncedTakeId: null, frames: 4800, sungBy: null }));
+            await mac.db.putAudio('g1', tone(0.75));
+        }
+        await first.disown('ann');
+        await signsIn('ben', ben);
+        for (let i = 0; i < 3; i++) await ben.run();
+        assert(String([...bens.uploads.values()].map(({ samples }) => samples?.[0])) === (late ? '0.75' : ''), `late ${late}: sent`);
+        await noOne(mac).showDeleted();
+        const hers = (await mac.db.all('projects')).filter(({ accountId }) => accountId === DELETED);
+        assert(hers.length === 1 && !hers[0].shared, `late ${late}: ${JSON.stringify(hers)}, ${await mac.db.keys('meta')}`);
+        const [one, ...more] = await mac.db.allBy('parts', 'projectId', hers[0].id);
+        assert(!more.length && (await mac.db.getAudio(one.id))?.[0] === 0.0625, `late ${late}: ${JSON.stringify(one)}, ${levels(mac)}`);
+    }
+});
+
+test('sync: an earlier take that was saved in a deleted account isn\'t saved in the next one: it stays on the device for them as someone else signs in', async () => {
+    const { bens, mac, ann, ben, signsIn } = await theSong('ann', project('p1', { version: 1, accountId: 'ann' }));
+    const first = ann();
+    const earlier = (await mac.db.getAudio('o1'))[0];
+    await lateTake(mac, first, 'o1', 'ann', 0.75);
+    await first.disown('ann');
+    await signsIn('ben', ben);
+    for (let i = 0; i < 3; i++) await ben.run();
+    assert([...bens.uploads.values()].some(({ samples }) => samples?.[0] === 0.75) && !(await mac.db.all('outbox')).length, 'the one that plays is his');
+    await signsIn('cat', sync(fakeAccount(), mac, { me: () => 'cat' }));
+    assert(levels(mac).includes(earlier), `gone: ${levels(mac)}`);
+    await signsIn('ben', ben);
+    const o1 = (await mac.db.all('parts')).find(({ keptTakes }) => keptTakes?.length);
+    assert((await mac.db.getAudio(`take:${o1?.keptTakes[0].takeId}`))?.[0] === earlier, `his again: ${JSON.stringify(o1)}`);
+});
+
+test('sync: what a friend sang in a song that\'s gone with its account, or that its owner has no more, stays on the device for them, however often others sign in', async () => {
+    const others = (mac) => sync(fakeAccount(), mac, { me: () => 'cat' });
+    for (const how of ['put away as the account went', 'put away before', 'gone', 'removed']) {
+        const { mac, ann, ben, signsIn } = how.startsWith('put') ? await theSong('ann', project('p1', { version: 1, accountId: 'ann' })) : await theSong('ben', inFriends(CAT, { shared: { role: 'singer', owner: CAT, removed: how } }));
+        const his = (await mac.db.getAudio('b1'))[0];
+        if (how === 'put away as the account went') {
+            const first = ann();
+            await lateTake(mac, first, 'o1', 'ann', 0.75);
+            await first.disown('ann');
+        } else if (how === 'put away before') {
+            const b1 = await mac.db.get('parts', 'b1');
+            for (const store of ['projects', 'parts', 'audio']) mac.stores[store].clear();
+            await mac.db.put('meta', { project: project('p1', { version: 1, shared: { role: 'singer', owner: { id: 'ann', name: 'Ann' } } }), parts: [b1], outbox: [] }, 'away:ben:p1');
+            await mac.db.put('meta', { part: 'b1', kept: null, sound: tone(his) }, 'awaySound:ben:p1:b1-1');
+            await ann().disown('ann');
+        }
+        for (let i = 0; i < 2; i++) {
+            await signsIn('ben', ben);
+            if (i || how.startsWith('put')) assert((await mac.db.get('projects', 'p1'))?.shared.removed === 'gone' && (await mac.db.getAudio('b1'))?.[0] === his, `${how}, ${i}: his: ${levels(mac)}`);
+            await signsIn('cat', others(mac));
+            assert(levels(mac).includes(his) === (how !== 'removed') && !(await listed(mac, 'cat')).includes('p1'), `${how}, ${i}: as he leaves: ${levels(mac)}`); // taken out of it, the owner still has it
+            if (how === 'removed') break;
+        }
+    }
+});
+
+test('sync: a deleted account\'s song on its way back under new ids, broken off there, shows once that\'s gone on with, whatever became of the other one', async () => {
+    const { mac, ann, ben, signsIn } = await theSong('ann', project('p1', { version: 1, accountId: 'ann' }));
+    const had = String(levels(mac));
+    await ann().disown('ann');
+    await signsIn('ben', ben);
+    await mac.db.put('projects', project('p1', { version: 0, accountId: 'ben', title: 'His' }));
+    mac.db.refuses = (store) => store === 'projects';
+    await noOne(mac).showDeleted();
+    assert((await mac.db.get('meta', `away:${DELETED}:p1`)).freed, 'broken off once its new ids were noted');
+    mac.db.refuses = null;
+    await mac.db.remove('projects', 'p1');
+    await noOne(mac).showDeleted();
+    const songs = await mac.db.all('projects');
+    assert(songs.length === 1 && songs[0].accountId === DELETED && String([...mac.stores.audio.values()].map((sound) => sound[0]).sort()) === had, `${JSON.stringify(songs)}, ${await mac.db.keys('meta')}`);
+});
+
+test('sync: a lesson\'s own song stays on the device when the account is deleted, and as someone else signs in', async () => {
+    for (const accountId of [null, 'ann']) {
+        const { mac, ann, ben, signsIn } = await theSong('ann', project('p1', { version: 0, accountId, course: { lessonId: 'l1' } }));
+        const had = String(levels(mac));
+        await ann().disown('ann');
+        await signsIn('ben', ben);
+        await ben.run();
+        assert((await mac.db.get('projects', 'p1')) && String(levels(mac)) === had, `${accountId}: ${levels(mac)}`);
+    }
+});
+
+test('sync: someone\'s own copy of a song under the same id is never mixed up with a deleted account\'s that waits', async () => {
+    const { mac, ann, ben, signsIn } = await theSong('ann', project('p1', { version: 1, accountId: 'ann' }));
+    const had = levels(mac);
+    await ann().disown('ann');
+    await signsIn('ben', ben);
+    await mac.db.put('projects', project('p1', { version: 0, accountId: 'ben', title: 'His' })); // from a backup
+    await mac.db.put('parts', part('o1', 'p1', { takeId: 'his', frames: 4800 }));
+    await mac.db.putAudio('o1', tone(0.875));
+    await noOne(mac).showDeleted();
+    const songs = await mac.db.all('projects');
+    assert(songs.length === 2 && songs.find(({ id }) => id === 'p1').accountId === 'ben' && songs.find(({ id }) => id !== 'p1').accountId === DELETED, JSON.stringify(songs));
+    assert((await mac.db.getAudio('o1'))[0] === 0.875 && String(levels(mac)) === String([...had, 0.875].sort()), `${levels(mac)}`);
+});
+
 test('sync: a friend\'s saved part put away never takes the place of a take of theirs that waits there unsent', async () => {
     for (const away of [false, true]) {
         const { mac, ann, ben, signsIn } = await theSong('ann', project('p1', { version: 1, accountId: 'ann' }));
@@ -2444,6 +2627,62 @@ test('sync: with no room to put a friend\'s part of a restored song away, everyt
         assert(bens.projects.size === 2 && sent() === '0.6875', `here ${here}: then ${[...bens.projects.keys()]}, sent ${sent()}`);
         assert((await mac.db.get('meta', 'awaySound:cat:p1:c1-1'))?.sound[0] === 0.625 && !(await mac.db.get('parts', 'c1')), `here ${here}: hers waits for her`);
     }
+});
+
+test('sync: a restored song the account never had, held back once for lack of room, goes up in the same visit once there\'s room', async () => {
+    const { bens, mac, ben, signsIn } = await theSong('cat', project('p1', { version: 0, restored: 'ann' }));
+    for (const store of ['projects', 'parts', 'audio']) mac.stores[store].clear();
+    await signsIn('ben', ben);
+    await ben.run(); // the visit's look for what was never sent is over
+    await mac.db.put('projects', project('p1', { version: 0, restored: 'ann' }));
+    for (const [id, by, level] of [['x1', null, 0.6875], ['c1', CAT, 0.625]]) {
+        await mac.db.put('parts', { ...friendNamed(saved(id, by, { version: 0 })), syncedTakeId: null });
+        await mac.db.putAudio(id, tone(level));
+    }
+    mac.db.refuses = (store, key) => store === 'meta' && key.startsWith('awaySound:');
+    await ben.run();
+    assert(!bens.projects.size && (await mac.db.get('projects', 'p1')).restored === 'ann', 'held back');
+    mac.db.refuses = null;
+    for (let i = 0; i < 2; i++) await ben.run();
+    assert(bens.projects.has('p1') && String([...bens.uploads.values()].map(({ samples }) => samples?.[0])) === '0.6875', `${[...bens.projects.keys()]}, ${await mac.db.keys('outbox')}`);
+});
+
+test('sync: a restored song held back for lack of room is whose it was put back for, with what they sing in it since: it never goes to the next one', async () => {
+    for (const here of [true, false]) for (const version of [0, 1]) { // `here`: signed in as it was put back (backup.js notes it), or after
+        const { account, bens, mac, ann, ben, signsIn } = await theSong(here ? 'ben' : 'cat', project('p1', { version, restored: 'dan', ...(here ? { accountId: 'ben' } : {}) }));
+        for (const store of ['parts', 'audio']) mac.stores[store].clear();
+        for (const has of [account.projects, account.parts, account.uploads]) has.clear();
+        for (const [id, by, level] of [['x1', null, 0.6875], ['c1', CAT, 0.625]]) {
+            await mac.db.put('parts', { ...friendNamed(saved(id, by)), syncedTakeId: null });
+            await mac.db.putAudio(id, tone(level));
+        }
+        mac.db.refuses = (store, key) => store === 'meta' && key.startsWith('awaySound:');
+        await signsIn('ben', ben);
+        await ben.run();
+        const { id: x1, projectId } = (await mac.db.all('parts')).find(({ createdBy }) => !createdBy); // a song the account doesn't know has new ids by now
+        await lateTake(mac, ben, x1, 'ben', 0.59375, 'since');
+        assert(projectId === 'p1', `here ${here}, version ${version}: it keeps its id while it waits`);
+        mac.db.refuses = null;
+        const hers = ann();
+        await signsIn('ann', hers);
+        for (let i = 0; i < 2; i++) await hers.run();
+        const where = `here ${here}, version ${version}`;
+        const hasOf = (one, levels) => [...one.uploads.values()].map(({ samples }) => samples?.[0]).filter((level) => levels.includes(level));
+        assert(!hasOf(account, [0.6875, 0.625, 0.59375]).length && !(await listed(mac, 'ann')).includes(projectId), `${where}: not the next one's: ${await listed(mac, 'ann')}, ${hasOf(account, [0.6875, 0.625, 0.59375])}`);
+        await signsIn('ben', ben);
+        for (let i = 0; i < 3; i++) await ben.run();
+        assert(String(hasOf(bens, [0.6875, 0.625, 0.59375])) === '0.59375' && levels(mac).includes(0.6875), `${where}: his again: ${hasOf(bens, [0.6875, 0.625, 0.59375])}; ${levels(mac)}`);
+        assert([...mac.stores.meta].some(([key, row]) => String(key).startsWith('awaySound:cat:') && row.sound[0] === 0.625), `${where}: and hers waits for her: ${await mac.db.keys('meta')}`);
+    }
+});
+
+test('sync: a restored song with nothing in it that says it was never sent is put away, not deleted, when someone else signs in before a run has seen to it', async () => {
+    const { mac, ann, ben, signsIn } = await theSong('ben', project('p1', { version: 1, restored: 'dan', accountId: 'ben' }));
+    const had = levels(mac);
+    await signsIn('ann', ann());
+    assert(!(await mac.db.get('projects', 'p1')) && String(levels(mac)) === String(had), `put away whole: ${levels(mac)}`);
+    await signsIn('ben', ben);
+    assert((await mac.db.get('projects', 'p1'))?.accountId === 'ben', 'his again');
 });
 
 test('sync: an earlier take over a friend\'s part that says it\'s the owner\'s goes on with the song from a backup; the friend\'s waits for the friend', async () => {

@@ -9,7 +9,8 @@
 #    store configs, data dumps);
 # 3. gitleaks over the tree as it would be published (what's tracked, nothing ignored);
 # 4. no made-up people on real consumer domains in the fixtures (example.com, .net and .org
-#    instead; the word list's test of a real domain excepted).
+#    instead; the word list's test of a real domain excepted);
+# 5. no symlink that points outside the repo (outside-links.sh).
 set -eu
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
@@ -46,6 +47,9 @@ if [ -n "$people" ]; then
     echo "$people"
     failed=1
 fi
+
+echo "5. Links that point outside the repo"
+sh "$repo/server/tool/outside-links.sh" HEAD || failed=1
 
 if [ "$failed" = 0 ]; then
     echo "Nothing unshareable found."

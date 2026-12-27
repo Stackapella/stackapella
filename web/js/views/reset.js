@@ -37,6 +37,7 @@ export const ResetView = {
             return [
                 { label: t('settings.wipe.songs'), value: s ? s.songs : '' },
                 ...(s?.away ? [{ label: t('settings.wipe.away'), value: s.away }] : []),
+                ...(s?.fromDeleted ? [{ label: t('settings.wipe.fromDeleted'), value: s.fromDeleted }] : []),
                 ...(s?.courseTakes ? [{ label: t('settings.wipe.courseTakes'), value: s.courseTakes }] : []),
                 ...(s?.drafts ? [{ label: t('settings.wipe.drafts'), value: s.drafts }] : []),
                 { label: t('reset.also'), value: t('reset.alsoWhat') },

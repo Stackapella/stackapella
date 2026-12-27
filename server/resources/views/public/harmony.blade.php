@@ -50,7 +50,7 @@
                     @if (count($harmony['parts'] ?? []) > 1)
                         <span class="hidden s-share-parts" data-part-labels aria-hidden="true">
                             @foreach ($harmony['parts'] as $part)
-                                <span class="s-disc" style="--c: var(--color-part-{{ ($part['index'] - 1) % 8 + 1 }}); --ct: var(--color-part-text-{{ ($part['index'] - 1) % 8 + 1 }})">{{ mb_substr($part['name'], 0, 1) }}</span>
+                                <span class="s-disc" style="{{ ($place = \App\Support\Sharing\PartShades::place($part['color'])) !== null ? "--c: var(--color-part-{$place}); --ct: var(--color-part-text-{$place})" : "--c: {$part['color']}; --ct: #17120f" }}">{{ mb_substr($part['name'], 0, 1) }}</span>
                             @endforeach
                         </span>
                     @endif

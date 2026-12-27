@@ -20,9 +20,6 @@ final readonly class LinkCard
         'lake',    // the site's own pages, as home: night opening into sunset
     ];
 
-    /** The characters the title's lettering has (Alegreya-ExtraBold.ttf: Latin, with Western Europe's accents and signs). */
-    private const LETTERS = '/^[\x{20}-\x{7E}\x{A0}-\x{FF}\x{131}\x{152}\x{153}\x{1E9E}\x{2013}\x{2014}\x{2018}-\x{201A}\x{201C}-\x{201E}\x{2022}\x{2026}\x{2039}\x{203A}\x{20AC}\x{2122}\x{2212}]*$/u';
-
     public string $label;
 
     public string $title;
@@ -54,7 +51,7 @@ final readonly class LinkCard
     /** Whether every word on it can be written in its lettering (a title in Hebrew can't: its page keeps home's picture). */
     public function writable(): bool
     {
-        return $this->title !== '' && in_array($this->place, self::PLACES, true) && preg_match(self::LETTERS, $this->label.$this->title.$this->line) === 1;
+        return $this->title !== '' && in_array($this->place, self::PLACES, true) && Lettering::has($this->label.$this->title.$this->line, Lettering::ALEGREYA);
     }
 
     /** Set as type: an apostrophe and closing quotes curl, and spaces are single. */

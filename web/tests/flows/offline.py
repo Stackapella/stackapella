@@ -93,6 +93,9 @@ def main():
         # "works": it opens and does its job from the device. "says": it needs the server, and says
         # so plainly (never a blank screen, never an uncaught error).
         sheet = lambda key: lambda: open_sheet(f, key)  # noqa: E731
+        # The app's shell is there before the song is read, longer on a busy machine: something of the studio's own is waited for, so one that never
+        # shows it still fails ("didn't open").
+        opened = lambda own_part: lambda: f.wait(own_part, timeout=30, what="the studio's own")  # noqa: E731
         screens = [
             ("works", "home", "/?api=mock&scenario=&as=member", None),
             ("works", "learn", "/learn?api=mock&as=member", None),
@@ -100,8 +103,8 @@ def main():
             ("works", "workout", "/workout?api=mock&as=member", None),
             ("works", "voice", "/voice?api=mock&as=member", None),
             ("works", "sing", f"/p/{grace}/sing?api=mock&as=member", None),
-            ("works", "studio", f"/p/{grace}?api=mock&as=member", None),
-            ("works", "own-song", f"/p/{own}?api=mock&as=member", None),
+            ("works", "studio", f"/p/{grace}?api=mock&as=member", opened("document.querySelectorAll('#app canvas').length > 3")),
+            ("works", "own-song", f"/p/{own}?api=mock&as=member", opened("document.querySelector('#app h1, #app h2')")),
             ("works", "export", f"/p/{grace}?api=mock&as=member", sheet("studio.export")),
             ("works", "share", f"/p/{grace}?api=mock&as=member", sheet("share.title")),
             ("says", "share-create", f"/p/{grace}?api=mock&as=member", lambda: (open_sheet(f, "share.title"), f.wait_text(t(f, "share.createLink")), f.click_t("share.createLink"), time.sleep(3))),

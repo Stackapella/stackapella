@@ -322,7 +322,12 @@ export function engrave(template, { glyphs = GLYPHS, widths = WIDTHS, nameOf = (
                     boxes.push({ x: it.x - 8, top: above - 16, n: entries.get(it.note) });
                     entries.delete(it.note);
                 }
-                if (it.breath && st.items[st.items.indexOf(it) + 1]?.kind !== 'rest') g.push(use('breathMarkComma', it.x + 13, st.y - 4));
+                if (it.breath && st.items[st.items.indexOf(it) + 1]?.kind !== 'rest') {
+                    // The comma stands just over the staff, where the dot of a note from the top line to the space over the first
+                    // ledger line stands too: past it there.
+                    const beside = it.dot && it.position >= 8 && it.position <= 11;
+                    g.push(use('breathMarkComma', it.x + (beside ? hw / 2 + 3 + glyphs.augmentationDot.w + 3 : 13), st.y - 4));
+                }
                 if (it.lyric) g.push(`<text class="eg-word" data-part="${esc(st.key)}" data-note="${it.note}"${st.cue ? '' : when(st.key, it.note)} x="${r(it.lyric.x)}" y="${r(st.lyricY)}" font-size="${LYRIC}">${esc(it.lyric.text)}</text>`);
             }
             // A triplet's "3", over its notes and their stems. One beam over exactly its notes says which they are; any other

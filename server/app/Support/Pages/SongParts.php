@@ -294,9 +294,7 @@ final class SongParts
         $data = (array) $template->currentVersion?->data;
 
         foreach ((array) ($data['parts'] ?? []) as $part) {
-            // A part keyed chords would have the song's chord page's address (ChordPages): never a page of its own. A library
-            // song's parts are the official keys, so none is (ChordPagesTest pins it); this keeps the address the chords'.
-            if (! is_array($part) || ! is_string($part['key'] ?? null) || preg_match(self::KEY, $part['key']) !== 1 || $part['key'] === ChordPages::SLUG) {
+            if (! is_array($part) || ! self::hasPage($part)) {
                 continue;
             }
 
@@ -315,6 +313,45 @@ final class SongParts
         }
 
         return $parts;
+    }
+
+    /**
+     * Whether a song file's part has a page: a key an address can hold. One keyed chords would have the song's chord page's
+     * address (ChordPages): never a page of its own. A library song's parts are the official keys, so none is
+     * (ChordPagesTest pins it); this keeps the address the chords'.
+     *
+     * @param  array<array-key, mixed>  $part
+     *
+     * @phpstan-assert-if-true array{key: string, ...} $part
+     */
+    private static function hasPage(array $part): bool
+    {
+        return is_string($part['key'] ?? null) && preg_match(self::KEY, $part['key']) === 1 && $part['key'] !== ChordPages::SLUG;
+    }
+
+    /**
+     * How many open songs have each part, by its key: as many as within() lists over every range, without a name or a title
+     * put into words for each.
+     *
+     * @return array<string, int>
+     */
+    public function songsByPart(): array
+    {
+        $songs = [];
+
+        foreach ($this->songs() as $template) {
+            $keys = [];
+            foreach ((array) (((array) $template->currentVersion?->data)['parts'] ?? []) as $part) {
+                if (is_array($part) && self::hasPage($part) && (int) ($part['range']['low'] ?? 0) > 0 && (int) ($part['range']['high'] ?? 0) <= 127) {
+                    $keys[$part['key']] = true;
+                }
+            }
+            foreach (array_keys($keys) as $key) {
+                $songs[$key] = ($songs[$key] ?? 0) + 1;
+            }
+        }
+
+        return $songs;
     }
 
     /** A switch the site reads that may not be defined yet: off until it is. */

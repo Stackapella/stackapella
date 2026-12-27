@@ -5,7 +5,7 @@
 //
 // What a place or a moment looks like is no part of a book (places.js, wonders/rare-*.js): painting one again changes every flight it's in, never which come.
 //
-// To add or change a chance: write the next book, books/6.js (it may begin with `...fifth` and say what's new), and add it here, to sw.js and to the test
+// To add or change a chance: write the next book, books/8.js (it may begin with `...seventh` and say what's new), and add it here, to sw.js and to the test
 // (tests/flight-books.test.js says how). The dice are drawn in an order, too: code that draws one more has to do it only from the new book on.
 
 import first from './books/1.js';
@@ -14,8 +14,9 @@ import third from './books/3.js';
 import fourth from './books/4.js';
 import fifth from './books/5.js';
 import sixth from './books/6.js';
+import seventh from './books/7.js';
 
-export const BOOKS = [first, second, third, fourth, fifth, sixth];
+export const BOOKS = [first, second, third, fourth, fifth, sixth, seventh];
 const EACH = 2 ** 32;
 /** The most a flight's number may be, on the server too (StartHarmonyRequest): 65,536 books. */
 export const MOST_FLIGHT = 2 ** 48 - 1;

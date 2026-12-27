@@ -95,6 +95,32 @@ final class SongStoriesTest extends TestCase
         $this->assertSame('2026-11-12', SongStories::updated('test-song'));
     }
 
+    public function test_the_front_matter_alone_says_what_the_whole_story_says(): void
+    {
+        $same = function (string $language): void {
+            app()->setLocale($language);
+            $story = SongStories::story('test-song');
+            $front = SongStories::front('test-song', $language);
+            $this->assertSame($story === null ? null : ['hero' => $story['hero'], 'lead' => $story['lead'], 'updated' => $story['updated']], $front, $language);
+            $this->assertSame($story['updated'] ?? null, SongStories::updated('test-song'), $language);
+        };
+        $same('en');
+        $same('es');
+        $this->assertNotSame(SongStories::front('test-song')['lead'] ?? null, SongStories::front('test-song', 'es')['lead'] ?? null, 'the translation has its own');
+
+        // The English changed since: its translation is stale, so both read the English.
+        $this->write('updated: 2026-11-12', "updated: 2026-11-13\nhero: 1");
+        $same('en');
+        $same('es');
+        $this->assertSame(['1', '2026-11-13'], [SongStories::front('test-song', 'es')['hero'] ?? null, SongStories::front('test-song', 'es')['updated'] ?? null]);
+
+        // Not reviewed, or no story: nothing.
+        $this->write('reviewed: true', 'reviewed: false');
+        $same('en');
+        $this->assertNull(SongStories::front('test-song'));
+        $this->assertNull(SongStories::front('no-such-song'));
+    }
+
     public function test_a_translation_shows_only_while_it_was_made_from_todays_english(): void
     {
         // A Spanish lead's accented words count once each: 39 is under the limit.

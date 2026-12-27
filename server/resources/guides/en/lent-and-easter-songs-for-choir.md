@@ -102,6 +102,11 @@ William Henry Monk's tune adapted from Palestrina. Three Alleluias open it and o
 "See, the conqu'ring hero comes". We sing Richard Birch Hoyle's English of 1925, "Thine is the glory", with its refrain
 after every verse.
 
+**[Crown Him with Many Crowns](/songs/crown-him-with-many-crowns)** suits Easter Day for its verse "Crown Him the Lord of
+Life, who triumphed o'er the grave", and Ascension Day, May 6 in 2027, just as well. We sing it in George Elvey's own four
+parts of 1868. All five verses have the same notes, and hymnals print it for any time of year, so your choir can go on
+singing it after Easter.
+
 ### Easter evening
 
 **[Abide with Me](/songs/abide-with-me)** is usually sung at evening services and funerals, but its first line
@@ -150,6 +155,7 @@ Each link opens one part to hear on its own, or with the others, and to sing alo
 - **Thine Be the Glory:** [soprano](/songs/thine-be-the-glory/soprano), [alto](/songs/thine-be-the-glory/alto), [tenor](/songs/thine-be-the-glory/tenor), [bass](/songs/thine-be-the-glory/bass)
 - **The Hallelujah Chorus:** [soprano](/songs/hallelujah-chorus/soprano), [alto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bass](/songs/hallelujah-chorus/bass)
 - **Worthy Is the Lamb:** [soprano](/songs/worthy-is-the-lamb/soprano), [alto](/songs/worthy-is-the-lamb/alto), [tenor](/songs/worthy-is-the-lamb/tenor), [bass](/songs/worthy-is-the-lamb/bass)
+- **Crown Him with Many Crowns:** [soprano](/songs/crown-him-with-many-crowns/soprano), [alto](/songs/crown-him-with-many-crowns/alto), [tenor](/songs/crown-him-with-many-crowns/tenor), [bass](/songs/crown-him-with-many-crowns/bass)
 - **Abide with Me:** [soprano](/songs/abide-with-me/soprano), [alto](/songs/abide-with-me/alto), [tenor](/songs/abide-with-me/tenor), [bass](/songs/abide-with-me/bass)
 - **There Is a Balm in Gilead:** [soprano](/songs/balm-in-gilead/soprano), [alto](/songs/balm-in-gilead/alto), [tenor](/songs/balm-in-gilead/tenor), [bass](/songs/balm-in-gilead/bass)
 - **If Ye Love Me:** [soprano](/songs/if-ye-love-me/soprano), [alto](/songs/if-ye-love-me/alto), [tenor](/songs/if-ye-love-me/tenor), [bass](/songs/if-ye-love-me/bass)

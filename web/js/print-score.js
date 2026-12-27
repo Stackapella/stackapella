@@ -57,7 +57,7 @@ export function signaturePositions(key, clef) {
  * with its `x` and, for a note, its staff `position` (0 the bottom line), `accidental`, `ledgers`,
  * `stem`, `flags`, `hollow`, `dot`, `word` and `breath`.
  */
-export function printLayout(template, { partKeys = null, cue = false, names = true, perSystem = null, page = PAGE, fill = false, most = null, measure = null, namesAfter = null, spacing = 1, fullFirst = false, chordNames = true } = {}) {
+export function printLayout(template, { partKeys = null, cue = false, names = true, perSystem = null, page = PAGE, fill = false, most = null, measure = null, namesAfter = null, spacing = 1, fullFirst = false, chordNames = true, joinLast = true } = {}) {
     const edge = names ? (typeof names === 'number' ? names : NAMES) : 8; // where the staves start: after the part names (a number: a narrower column, for short names), or at once (a reading line)
     // The engraver's options (js/engrave.js; the app's print leaves them off): `fill` ends a last system more than half
     // full at the margin, `most` caps a system's bars without widening them, `measure` is a word's true width,
@@ -149,6 +149,14 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
         }
         groups.push(group);
         b += group.length;
+    }
+    // The song's last bar is never left alone on a line where the line before can spare one (Blessed Assurance was 17 lines
+    // and one bar over): from three bars or more, a pickup not counted, its last comes down to join it. `joinLast` false
+    // leaves it alone, for a printed sheet it would give another page (js/paper-fit.js).
+    const [before, last] = [groups.at(-2), groups.at(-1)];
+    if (joinLast && before && last.length === 1 && before.filter((i) => !bars[i].pickup).length >= 3) {
+        const s = groups.length - 1;
+        if (widthOf(before.at(-1), s) + widthOf(last[0], s) <= right - leftOf(s) + 0.5) last.unshift(before.pop());
     }
     const systems = groups.map((indexes, s) => {
         const left = leftOf(s);

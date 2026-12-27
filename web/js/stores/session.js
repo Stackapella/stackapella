@@ -34,6 +34,7 @@ import { earn, learning, practised } from './learning.js';
 import { onCloudChange, refreshShared, tellSongOpen } from './cloud.js';
 import { account, configKnown } from './account.js';
 import { mayChangePart, staysOnDevice } from '../sync.js';
+import { DELETED } from '../choir-take-state.js';
 import { FADE_SECONDS, joinOn, joinPoints, matchGain, soundsDifferent, splice } from '../patch.js';
 import { heardSpan, lineUp, trimmedSamples, trimsOf } from '../trim.js';
 import { softened, softenedCopy } from '../soften-breaths.js';
@@ -1855,7 +1856,7 @@ const openPart = (partId) => session.parts.find((p) => p.id === partId) ?? null;
 
 /** A take that couldn't be saved kept here, after those of its part that couldn't be before it. `error`: why. */
 function keepUnsaved({ part, project, before, made, me = kept.singer?.me ?? account.me?.id }, take, error) {
-    const waiting = unsaved.get(part.id) ?? shallowReactive({ project: project ? toRaw(project) : null, me: me ?? project?.accountId ?? null, apart: !!me && !!account.me && account.me.id !== me, made, before: before.fields, takes: [], tries: 0 });
+    const waiting = unsaved.get(part.id) ?? shallowReactive({ project: project ? toRaw(project) : null, me: me ?? (project?.accountId === DELETED ? null : project?.accountId) ?? null, apart: !!me && !!account.me && account.me.id !== me, made, before: before.fields, takes: [], tries: 0 });
     waiting.part = part;
     waiting.takes.push({ ...take, samples: compact(take.samples) });
     failedAgain(waiting, error);

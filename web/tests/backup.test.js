@@ -82,6 +82,7 @@ test('backup: another account\'s songs, and one on its way out or back, are in n
             await db.put('parts', { id: `${id}-part`, projectId: id, order: 1, name: 'Alto', frames: 480, sampleRate: 48000 });
         }
         await db.put('meta', { project: {}, parts: [], outbox: [] }, 'away:ann:gone');
+        await db.put('meta', { project: {}, parts: [], outbox: [] }, 'away:deleted-account:theirs');
         account.me = { id: 'ben' };
         await loadProjects();
         assert(String(projects.all.map((song) => song.id).sort()) === 'his,no-ones', `listed: ${projects.all.map((song) => song.id)}`);
@@ -90,6 +91,7 @@ test('backup: another account\'s songs, and one on its way out or back, are in n
         const text = JSON.stringify(saved.records ?? saved.data ?? saved);
         assert(text.includes('no-ones-part') && !/hers|leaving|coming|friends/.test(text), text.slice(0, 400));
         assert((await deviceSummary('ben')).away === 3, `his count: ${(await deviceSummary('ben')).away}`);
+        assert((await deviceSummary('ben')).fromDeleted === 1 && (await deviceSummary(null)).fromDeleted === 1, 'a deleted account\'s, on their own');
         assert((await deviceSummary(null)).away === 4, `signed out: ${(await deviceSummary(null)).away}`);
         assert((await readsStaff('none')) === false, 'their view');
     } finally {
@@ -168,7 +170,7 @@ test('backup: a song of another account\'s says whose it was, and which of it a 
             await restoreBackup(file);
             const song = await db.get('projects', 'own');
             const by = await Promise.all(['hers', 'cats', 'over'].map(async (id) => (await db.get('parts', id)).sungBy));
-            assert(song.restored === restored && !('accountId' in song) && JSON.stringify(by) === JSON.stringify([null, cats, null]), `${me}: ${song.restored}, ${JSON.stringify(by)}`);
+            assert(song.restored === restored && (song.accountId ?? null) === me && JSON.stringify(by) === JSON.stringify([null, cats, null]), `${me}: ${song.restored}, ${JSON.stringify(by)}`);
         }
     } finally {
         account.me = was;

@@ -42,6 +42,8 @@ return [
         // The grid video: on the tile of a part an AI voice sings; or once for the video, when no tile can say it.
         'ai_part' => 'AI voice',
         'ai_parts' => 'Some parts are AI voices',
+        // On the tile of a part whose name is in letters the video can't draw.
+        'part_number' => 'Part :number',
     ],
     // The shared page (/h/<id>), its embed, and their Report form.
     'page' => [

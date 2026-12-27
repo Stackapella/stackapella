@@ -4,7 +4,7 @@ description: Música para coro de Cuaresma, Semana Santa y Pascua de 2027 a cuat
 song: were-you-there
 version: 1
 reviewed: false
-translatedFrom: 6b8840df35e5
+translatedFrom: 3e2ea715f20e
 ---
 
 # Música de Cuaresma y Pascua para coro, a cuatro voces
@@ -108,6 +108,12 @@ VICTORY, la melodía de William Henry Monk adaptada de Palestrina. Tres aleluyas
 melodía de Handel "See, the conqu'ring hero comes". Cantamos la versión inglesa de Richard Birch Hoyle de 1925, "Thine is
 the glory", con su estribillo después de cada estrofa.
 
+**[Crown Him with Many Crowns](/songs/crown-him-with-many-crowns)** va bien para el Domingo de Pascua, por su estrofa
+"Crown Him the Lord of Life, who triumphed o'er the grave" (corónenlo Señor de la vida, que triunfó sobre la tumba), e
+igual de bien para el día de la Ascensión, que en 2027 es el 6 de mayo. Lo cantamos con las cuatro voces del propio George
+Elvey, de 1868. Las cinco estrofas tienen las mismas notas, y los himnarios lo ponen para cualquier época del año, así que
+tu coro puede seguir cantándolo después de Pascua.
+
 ### La tarde de Pascua
 
 **[Abide with Me](/songs/abide-with-me)** suele cantarse en oficios vespertinos y funerales, pero su primer verso
@@ -156,6 +162,7 @@ Cada enlace abre una voz para oírla sola o con las demás, y cantar a la vez mi
 - **Thine Be the Glory:** [soprano](/songs/thine-be-the-glory/soprano), [contralto](/songs/thine-be-the-glory/alto), [tenor](/songs/thine-be-the-glory/tenor), [bajo](/songs/thine-be-the-glory/bass)
 - **El coro del Aleluya:** [soprano](/songs/hallelujah-chorus/soprano), [contralto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bajo](/songs/hallelujah-chorus/bass)
 - **Worthy Is the Lamb:** [soprano](/songs/worthy-is-the-lamb/soprano), [contralto](/songs/worthy-is-the-lamb/alto), [tenor](/songs/worthy-is-the-lamb/tenor), [bajo](/songs/worthy-is-the-lamb/bass)
+- **Crown Him with Many Crowns:** [soprano](/songs/crown-him-with-many-crowns/soprano), [contralto](/songs/crown-him-with-many-crowns/alto), [tenor](/songs/crown-him-with-many-crowns/tenor), [bajo](/songs/crown-him-with-many-crowns/bass)
 - **Abide with Me:** [soprano](/songs/abide-with-me/soprano), [contralto](/songs/abide-with-me/alto), [tenor](/songs/abide-with-me/tenor), [bajo](/songs/abide-with-me/bass)
 - **There Is a Balm in Gilead:** [soprano](/songs/balm-in-gilead/soprano), [contralto](/songs/balm-in-gilead/alto), [tenor](/songs/balm-in-gilead/tenor), [bajo](/songs/balm-in-gilead/bass)
 - **If Ye Love Me:** [soprano](/songs/if-ye-love-me/soprano), [contralto](/songs/if-ye-love-me/alto), [tenor](/songs/if-ye-love-me/tenor), [bajo](/songs/if-ye-love-me/bass)

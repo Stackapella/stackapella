@@ -22,7 +22,7 @@ import { askToKeep, listenForInstall } from './install-prompt.js';
 import { fill, fitSegments, radioArrows } from './components/controls.js';
 import { noteAiArrival, syncDeviceAi } from './ai-choice.js';
 import { account, keepLinkToken, loadAccount, loadAuthConfig, lookWhosHere, rememberRef } from './stores/account.js';
-import { signedInSync, startSync } from './stores/cloud.js';
+import { showDeleted, signedInSync, startSync } from './stores/cloud.js';
 import { adoptAccountAppearance, appearance } from './stores/appearance.js';
 import { paint, paintInk, paintText } from './colors.js';
 import { count, countReach } from './usage.js';
@@ -335,7 +335,9 @@ watch(() => account.me?.name, (name) => name && first('f_name'), { immediate: tr
 // Cloud save: signed in, the device's projects go to the account, and others' changes come back.
 startSync();
 watchPlan(); // back from Checkout (in another window, on a phone), the plan is read again
-watch(() => account.me?.id, (id) => id && signedInSync().catch((error) => console.warn('Cloud save did not start', error)), { immediate: true });
+watch(() => account.me?.id, (id) => (id
+    ? signedInSync().catch((error) => console.warn('Cloud save did not start', error))
+    : showDeleted().catch((error) => console.warn('The songs of a deleted account do not all show', error))), { immediate: true });
 // Before launch (coming soon), someone the server hasn't let in (no beta pass, not signed in) sees
 // only signing in, the admin and the invite pages; anything else goes to sign-in. The server's gate
 // covers full page loads; this covers moving around inside the app. Asked again after a sign-in.

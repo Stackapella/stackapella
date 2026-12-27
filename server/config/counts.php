@@ -347,9 +347,9 @@ return [
         // Weekly use of what section 2 found under-used, once a device a week (read against app_week).
         'use_library', 'use_song_course', 'use_course', 'use_workout', 'use_boss', 'use_studio', 'use_group', 'use_tools', 'remind_on',
         // The app's health where Sentry can't see it (the coordinator, 2026-11-14): the "didn't start" screen shown
-        // (js/boot-watch.js) and its Reset tapped, a cached file the service worker found broken and fetched again
+        // (js/boot-watch.js), a start that came on its second asking (boot_again, 2026-12-27) and its Reset tapped, a cached file the service worker found broken and fetched again
         // (sw.js), and a song's render that wouldn't play so the voices played instead (js/public/mixer.js).
-        'boot_failed', 'boot_reset', 'boot_mixed', 'sw_cache_broken', 'render_fallback',
+        'boot_failed', 'boot_again', 'boot_reset', 'boot_mixed', 'sw_cache_broken', 'render_fallback',
         // Choir seats (docs/choir-seats-plan.md, the choir_seats switch): the director's seats offer shown and tapped, and
         // an unseated member shown "Ask your director to add your seat". A pack bought is the server's (seats_bought_*).
         'seats_offer_shown', 'seats_offer_tap', 'seat_ask_shown',
@@ -720,6 +720,11 @@ return [
             // Deploy 41444757e, live about 17:52 UTC, with Admin > Flights.
             ['kinds' => ['flight_from:*', 'flight_flew:*', 'flight_second'],
                 'note' => 'how Fly the Song was opened, the first flight started by that way in, and a second flight in the same opening begin (deploy 41444757e, about 17:52 UTC); 25 December is the first whole day'],
+        ],
+        // A start whose files don't all come is asked for once more, and may reload once, before the screen (js/boot-watch.js).
+        '2026-12-27' => [
+            ['kinds' => ['boot_failed', 'boot_again'],
+                'note' => 'a failed start is asked for again by itself, and reloads once if it must, before "couldn\'t load" shows, so boot_failed reads lower; boot_again, a start that came on the second asking, begins; one that a reload mended isn\'t counted; 28 December is the first whole day'],
         ],
     ],
 

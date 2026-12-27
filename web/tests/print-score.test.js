@@ -3,6 +3,7 @@
 // notes as the MusicXML export, each tie drawn, the key signature on every staff, and one part's
 // sheet the tune above it only when asked.
 import { barsOf, measuresOf } from '/js/musicxml.js';
+import { pagesTaken, takesMorePages } from '/js/paper-fit.js';
 import { barsPerSystem, PAGE, printLayout, signaturePositions } from '/js/print-score.js';
 import { assert, test } from './harness.js';
 
@@ -139,4 +140,73 @@ test('print: a word\'s own hyphen ("a--" in a song: "a-laying") is written once,
     assert(words.join(' ') === 'six geese a- lay- ing', words.join(' '));
     const sung = measuresOf(song.parts[0], song, barsOf(song)).flatMap((m) => m.items).filter((i) => !i.rest).map((i) => `${i.word.text}:${i.word.syllabic}`);
     assert(sung.slice(2).join(' ') === 'a:begin lay:middle ing:end', sung.join(' '));
+});
+
+test('print: a last bar is never alone on its line where the line before has three or more: one comes down to join it', async () => {
+    const lines = (song, options) => printLayout(song, options).systems.map((sys) => sys.bars.length).join('+');
+    const four = (count) => Array.from({ length: count * 4 }, () => [1]);
+    const pickup = { pickupBeats: 1 };
+    const rows = [
+        [oneLine('4/4', four(8)), {}, '3+3+2', 'four a line, three with the time signature: the last two lines were four and one'],
+        [oneLine('4/4', four(9)), {}, '3+4+2', 'two bars over stay two'],
+        [oneLine('4/4', four(7)), {}, '3+4', 'a full last line'],
+        [oneLine('4/4', four(5)), { fullFirst: true }, '3+2', 'the first line gives one too'],
+        [oneLine('4/4', [[1], ...four(5)], pickup), { fullFirst: true }, '4+2', 'its pickup stays with it'],
+        [oneLine('4/4', [[1], ...four(3)], pickup), { fullFirst: true, perSystem: 2 }, '3+1', 'a pickup is no bar: a line of two keeps both'],
+    ];
+    for (const [song, options, want, what] of rows) assert(lines(song, options) === want, `${what}: ${lines(song, options)}, not ${want}`);
+    // Two bars that can't share a line without crowding stay on two.
+    const wide = oneLine('4/4', four(8));
+    wide.parts[0].guide.notes.slice(28).forEach((n) => (n.lyric = 'counterrevolutionaries'));
+    assert(lines(wide, {}) === '3+4+1', `a last bar too wide to share its line: ${lines(wide, {})}`);
+
+    const ids = await (await fetch('/tests/templates.json')).json();
+    let [sheets, two] = [0, 0];
+    for (const id of ids) {
+        const song = await (await fetch(`/tests/templates/${id}.json`)).json();
+        if (!(song.parts ?? []).some((p) => p.guide?.notes?.length)) continue;
+        for (const options of [{}, { page: 820, perSystem: 4, names: false }, { page: 1150, perSystem: 6 }]) {
+            const { systems } = printLayout(song, options);
+            const [before, last] = [systems.at(-2), systems.at(-1)];
+            sheets++;
+            if (!before) continue;
+            const whole = before.bars.length - (systems.length === 2 && (song.pickupBeats ?? 0) > 0 ? 1 : 0);
+            assert(last.bars.length > 1 || whole < 3, `${id}: ${whole} bars, then one alone`);
+            assert(last.right <= (options.page ?? PAGE) - 1.5, `${id}: the last line ends at ${last.right}`);
+            if (last.bars.length === 2) two++;
+        }
+    }
+    assert(sheets > 100 && two > 20, `${two} of ${sheets} sheets end with two bars`);
+});
+
+test('print: a sheet whose last bar is joined is known to take another page on a paper, whatever stands over its lines', () => {
+    const of = (gap, ...heights) => heights.map((height, i) => ({ gap: i ? gap : 0, height }));
+    assert(pagesTaken(of(10, 100, 100, 80), 300) === 1 && pagesTaken(of(10, 100, 100, 81), 300) === 2, 'the gaps between lines count');
+    assert(pagesTaken(of(10, 200, 100, 200), 300) === 3 && pagesTaken(of(10, 300, 290, 0), 300) === 2, 'a line is never split; nothing is no page');
+
+    // Eight lines, the last one 60 taller where the bar joins it; a heading `over` px tall above them.
+    const line = { width: 1000, height: 340 };
+    const was = Array.from({ length: 8 }, () => line);
+    const next = [...was.slice(0, -1), { width: 1000, height: 400 }];
+    const said = [];
+    for (let over = 0; over < 500; over += 10) {
+        const article = document.createElement('article');
+        article.style.width = '320px'; // a phone's page: the paper's width is what counts
+        article.innerHTML = `<h1 style="height:${over}px;margin:0"></h1>${'<div data-print-system style="height:90px;margin-top:10px"></div>'.repeat(8)}<p style="height:20px;margin:0"></p>`;
+        document.body.append(article);
+        const before = document.body.childElementCount;
+        said.push(takesMorePages(article, was, next, 10));
+        assert(!takesMorePages(article, was, was, 10) && !takesMorePages(article, next, was, 10), `${over}: never for the same lines, or shorter ones`);
+        assert(document.body.childElementCount === before && article.querySelectorAll('[data-print-system]').length === 8, 'the page is left as it was');
+        article.remove();
+        // The same, counted by hand.
+        const mm = 96 / 25.4;
+        const hand = [[210, 297], [215.9, 279.4], [215.9, 355.6]].some(([w, h]) => {
+            const [scale, room] = [((w - 24) * mm) / 1000, (h - 24) * mm];
+            const pages = (lines) => pagesTaken([{ gap: 0, height: over }, ...lines.map((l) => ({ gap: 10, height: l.height * scale })), { gap: 0, height: 20 }], room);
+            return pages(next) > pages(was);
+        });
+        assert(said.at(-1) === hand, `under ${over} px: ${said.at(-1)}, counted ${hand}`);
+    }
+    assert(said.includes(true) && said.includes(false), 'both, as the heading grows');
 });

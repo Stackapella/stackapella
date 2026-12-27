@@ -147,3 +147,20 @@ test('engrave: a round is its tune on one staff, each entry numbered over its no
     const alto = parse(engrave(template, { partKeys: ['alto'], names: 14 }).systems[0].svg);
     assert(alto.querySelector('[data-staff="alto"]') && !alto.querySelector('.eg-entry') && !alto.querySelector('[data-echo]'), "a voice's own sheet");
 });
+
+test('engrave: a breath\'s comma stands clear of the dot of a note on the top line or over it, and where it always did elsewhere', () => {
+    // A dotted half and a quarter, a breath between: the comma's left edge from the note's middle, and the dot's right edge.
+    const comma = (pitch, length = 3) => {
+        const notes = [{ beat: 0, length, pitch, lyric: 'la' }, { beat: length, length: 4 - length, pitch: 71, lyric: 'la', br: true }];
+        const doc = parse(engrave({ key: 'C', timeSignature: '4/4', pickupBeats: 0, tempo: 60, chords: [], parts: [{ key: 'soprano', name: 'Soprano', melody: true, clef: 'treble', range: { low: 60, high: 84 }, guide: { type: 'notes', notes } }] }).systems[0].svg);
+        const x = (sign) => Number(doc.querySelector(`use[href="#eg-${sign}"]`)?.getAttribute('x') ?? NaN);
+        const middle = x('noteheadHalf') + GLYPHS.noteheadHalf.w / 2;
+        return { at: x('breathMarkComma') - middle, dot: x('augmentationDot') + GLYPHS.augmentationDot.w - middle };
+    };
+    for (const [pitch, where] of [[77, 'the top line'], [79, 'the space above it'], [81, 'a ledger line above'], [83, 'the space above that']]) {
+        const { at, dot } = comma(pitch);
+        assert(at - dot > 2.5 && at - dot < 5, `${where}: the comma ${(at - dot).toFixed(1)} after the dot`);
+        assert(Math.abs(comma(pitch, 2).at - 13) < 0.05, `${where}, no dot: the comma ${comma(pitch, 2).at} from the note`);
+    }
+    for (const pitch of [76, 72, 84]) assert(Math.abs(comma(pitch).at - 13) < 0.05, `a dotted note at ${pitch}: the comma ${comma(pitch).at} from it`);
+});

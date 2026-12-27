@@ -7,9 +7,13 @@ namespace Tests\Feature\Site;
 use App\Support\Flags;
 use App\Support\Site\SiteCss;
 use App\Support\Site\SitemapPaths;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
+use ReflectionProperty;
 use Tests\Support\BetaFixtures;
 use Tests\TestCase;
 
@@ -177,6 +181,31 @@ final class SiteCssPagesTest extends TestCase
         $this->get('/site-css/nope.css')->assertNotFound();
         // The arcade look's sheets went with it (docs/one-look-plan.md).
         $this->get('/site-css/songs-game.css')->assertNotFound();
+    }
+
+    public function test_what_every_page_asks_first_is_made_before_the_container_takes_visitors(): void
+    {
+        // A release of this run's own: it's kept in files, which are still there the next time this checkout is tested.
+        $build = 'a-release-'.Str::lower(Str::random(12));
+        config(['app.build' => $build]);
+        (new ReflectionProperty(SiteCss::class, 'known'))->setValue(null, []); // a new container has read nothing
+        $kept = [];
+        Event::listen(KeyWritten::class, static function (KeyWritten $write) use (&$kept): void {
+            $kept[] = $write->key;
+        });
+        $this->artisan('app:site:ready')->assertSuccessful();
+        $made = array_values(preg_grep("/^site-css:known:{$build}:/", $kept) ?: []);
+        $this->assertCount(1, $made);
+        // A page's own process finds it kept.
+        (new ReflectionProperty(SiteCss::class, 'known'))->setValue(null, []);
+        $kept = [];
+        SiteCss::known($this->web);
+        $this->assertSame([], $kept);
+        Cache::store('file')->forget($made[0]);
+
+        // Before php-fpm, with a time limit, and the start goes on whatever comes of it (`set -e` is on).
+        $start = (string) file_get_contents(base_path('../.do/start-web.sh'));
+        $this->assertMatchesRegularExpression('/^timeout \d+ php artisan app:site:ready \|\| .+\nchown -R www-data:www-data storage\/framework\/cache \|\| true\nphp-fpm -D$/m', $start);
     }
 
     public function test_a_family_sheet_keeps_every_rule_its_pages_classes_need(): void

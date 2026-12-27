@@ -6,12 +6,17 @@ namespace Tests\Feature\Sharing;
 
 use App\Actions\Templates\SyncOfficialTemplates;
 use App\Models\Harmony;
+use App\Models\HarmonyConsent;
 use App\Models\ShareVideo;
 use App\Models\TemplateVersion;
 use App\Models\User;
+use App\Services\Sharing\Drawing;
 use App\Support\Flags;
+use App\Support\Sharing\CardPicture;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\HarmonyFiles;
+use App\Support\Sharing\Lettering;
+use App\Support\Sharing\PartShades;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -84,7 +89,7 @@ final class HarmonyPageTest extends TestCase
             && $view['song']['ours'] === true && $view['songLine'] === 'Silent Night, arranged by Stackapella'
             && $view['audioUrl'] === Storage::disk('media')->url((string) $harmony->media_audio_key)
             && $view['cardUrl'] === Storage::disk('media')->url((string) $harmony->media_card_key)
-            && $view['colors'] === ['#e4a94b', '#6fa8dc']
+            && $view['colors'] === ['#f2a06b', '#c9b456']
             && count($view['peaks']) === 600
             // One waveform per part, in order: 120 points each, from its bytes (180 of 255).
             && array_column($view['parts'], 'name') === ['Soprano', 'Alto'] && array_column($view['parts'], 'index') === [1, 2]
@@ -141,6 +146,72 @@ final class HarmonyPageTest extends TestCase
             $own = $share('silent-night', 'Our tune', null, ['credits' => ['arrangement' => 'Stackapella'], 'licence' => ['arrangement' => $licence]]);
             $this->assertSame(['', false, 'Silent Night'], [$facts->song($own)['credits'] ?? null, $facts->song($own)['ours'] ?? null, $facts->songLine($own)]);
         }
+    }
+
+    public function test_a_part_has_its_own_color_on_the_page_whatever_its_place_in_the_mix(): void
+    {
+        $peaks = base64_encode(str_repeat(chr(180), 600));
+        $harmony = $this->live(['tracks' => [['name' => 'Alto', 'color' => '#c9b456', 'peaks' => $peaks], ['name' => 'Bass', 'color' => '#4ccfb0', 'peaks' => $peaks], ['name' => 'Old', 'color' => '#e4a94b', 'peaks' => $peaks]]]);
+
+        // The circle and the waveform beside it (data-parts, painted by js/public/harmony.js) go by the same color.
+        $this->get('/h/'.$harmony->public_id)->assertOk()
+            ->assertSee('style="--c: var(--color-part-2); --ct: var(--color-part-text-2)">A</span>', false)
+            ->assertSee('style="--c: var(--color-part-4); --ct: var(--color-part-text-4)">B</span>', false)
+            ->assertSee('style="--c: #e4a94b; --ct: #17120f">O</span>', false);
+    }
+
+    public function test_the_card_is_the_sites_torn_paper_with_the_parts_in_their_colors_and_plain_where_the_words_dont_fit(): void
+    {
+        $draw = fn (array $with): \GdImage => imagecreatefromstring(app(CardPicture::class)->of(Harmony::factory()->create(['project_id' => null, 'user_id' => User::factory()->create(['name' => 'Ana Ruiz'])->id, ...$with]))) ?: throw new \LogicException('no picture');
+        $at = static fn (\GdImage $image, int $x, int $y): array => array_values(array_slice(imagecolorsforindex($image, (int) imagecolorat($image, $x, $y)), 0, 3));
+        $near = static fn (array $a, string $hex): bool => max(array_map(static fn (int $i): int => abs($a[$i] - (int) hexdec(substr($hex, 1 + 2 * $i, 2))), [0, 1, 2])) < 45;
+        // Any pixel of a bar will do: the bars are a few pixels wide with paper between.
+        $has = static fn (\GdImage $image, int $y, string $hex): bool => array_filter(range(560, 640), static fn (int $x): bool => $near($at($image, $x, $y), $hex)) !== [];
+
+        $paper = $draw(['title' => 'For Grandma']);
+        $this->assertSame([1200, 630], [imagesx($paper), imagesy($paper)]);
+        $this->assertTrue($has($paper, 401, PartShades::LIGHT[0]), 'the first part at the middle');
+        $this->assertTrue($has($paper, 401 - 16, PartShades::LIGHT[1]), 'the second outside it');
+
+        // An emoji is left out, and a title in letters our type hasn't gives way to what the page is: on paper still.
+        foreach (['For Grandma ❤️', 'שיר לסבתא'] as $title) {
+            $this->assertTrue($has($draw(['title' => $title]), 401, PartShades::LIGHT[0]), $title);
+        }
+
+        foreach (['Polish' => 'Kołysanka dla babci', 'long' => trim(str_repeat('Grandmothers everywhere ', 5))] as $which => $title) {
+            $plain = $draw(['title' => $title]);
+            $this->assertTrue($near($at($plain, 5, 5), Drawing::LOOKS['dark']['background']), $which);
+            $this->assertTrue($has($plain, 450, PartShades::DARK[0]), $which);
+        }
+    }
+
+    public function test_words_in_letters_our_type_lacks_give_way_on_the_card_and_the_video_and_stay_on_the_page(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        $facts = app(HarmonyFacts::class);
+        $noa = User::factory()->create(['name' => 'נועה']);
+        $version = TemplateVersion::query()->whereHas('template', fn ($query) => $query->where('slug', 'it-is-well'))->firstOrFail();
+        $song = ['user_id' => $noa->id, 'template_version_id' => $version->id];
+
+        // The song's name for the title, once, and a singer for the name; the page itself says both as they are.
+        $harmony = $this->live([...$song, 'title' => 'שיר לסבתא']);
+        $this->assertSame(['title' => 'It Is Well with My Soul', 'singers' => 'Sung by A Stackapella singer', 'song' => ''], $facts->drawn($harmony));
+        $this->get('/h/'.$harmony->public_id)->assertOk()->assertSee('שיר לסבתא')->assertSee('נועה');
+
+        // With no song, what it is. One part of a song in such letters: the song, once.
+        $this->assertSame(['title' => 'A harmony on Stackapella', 'singers' => 'Sung by A Stackapella singer', 'song' => ''], $facts->drawn($this->live(['user_id' => $noa->id, 'title' => 'שיר לסבתא'])));
+        $this->assertSame(['It Is Well with My Soul', ''], array_values(array_diff_key($facts->drawn($this->live([...$song, 'title' => 'שיר', 'part_name' => 'סופרן'])), ['singers' => true])));
+        $this->assertSame(['For Grandma', 'It Is Well with My Soul'], array_values(array_diff_key($facts->drawn($this->live([...$song, 'title' => 'For Grandma', 'part_name' => 'סופרן'])), ['singers' => true])));
+
+        // Among friends only that name gives way; an emoji beside a name is left out.
+        $ana = User::factory()->create(['name' => 'Ana Ruiz 🎶', 'adult_confirmed_at' => now()]);
+        $together = $this->live([...$song, 'title' => 'For Grandma', 'singer_ids' => [$ana->id]]);
+        HarmonyConsent::factory()->create(['harmony_id' => $together->id, 'user_id' => $ana->id, 'status' => HarmonyConsent::AGREED]);
+        $this->assertSame('Sung by A Stackapella singer and Ana Ruiz', $facts->drawn($together)['singers']);
+
+        // A Polish name is in the video's type and not in the flights'.
+        $pawel = $this->live(['user_id' => User::factory()->create(['name' => 'Paweł'])->id]);
+        $this->assertSame(['Sung by Paweł', 'Sung by A Stackapella singer'], [$facts->drawn($pawel)['singers'], $facts->drawn($pawel, Lettering::ALEGREYA)['singers']]);
     }
 
     public function test_a_card_and_a_video_made_before_the_credits_changed_are_served_as_they_are(): void

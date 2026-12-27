@@ -312,6 +312,9 @@ final class GrowthDataTest extends TestCase
         $human = collect($breaks)->first(static fn (array $b): bool => $b['date'] === '2026-11-14' && str_contains($b['note'], 'touches the page'));
         $this->assertContains('sv_*', $human['kinds'] ?? []);
         $this->assertNotContains('boot_failed', $human['kinds'] ?? []);
+        // A failed start mends itself first since 27 December, so fewer reach the screen.
+        $starts = collect($breaks)->first(static fn (array $b): bool => is_array($b['kinds']) && in_array('boot_failed', $b['kinds'], true));
+        $this->assertStringContainsString('boot_failed reads lower', (string) ($starts['note'] ?? ''));
         // 1 December's two deploys: 55168d21 (returns per local day read higher, back_cal_tap lower beside the
         // calendar's own counts), then a66c692e (installs apart from arrivals, signed-in returns the account's, the
         // week song's counts begin). Each names its kinds, never all of them.

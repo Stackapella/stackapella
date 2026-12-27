@@ -15,6 +15,9 @@ export const keptTake = (project) => isChoirTake(project) && project.choir.whose
 /** Someone else's take: sung by another account. */
 export const otherSingersTake = (project, me) => keptTake(project) && project.choir.whose !== (me ?? null);
 
+/** Whose a deleted account's songs are that were all saved, with that account's id no longer one of anyone's (js/sync.js, waitHere): they show while no one is signed in. */
+export const DELETED = 'deleted-account';
+
 /**
  * Not for `me` to see here, whoever is signed in: another singer's take for a choir, or another account's song, until it's out of the way (js/sync.js,
  * carryAway). One on its way (`awayFor`) shows to no one, its own account neither until it's all back.

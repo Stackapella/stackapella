@@ -72,12 +72,13 @@ final class SongCollections
         // Each sung in Lent, Holy Week or at Easter, as its own story says: Were You There (Holy Week and Good Friday in the
         // hymnals), Bach's five Passion chorales, Stainer's Lent chorus, Ave verum corpus (Holy Thursday in some hymnals), two
         // choruses of Mozart's Requiem for a Lent concert, the Hallelujah chorus (Messiah's Part Two, the Passion to the
-        // Ascension), Worthy Is the Lamb (Messiah's last chorus before the Amen, the Lamb "that was slain") and Brahms's Wie
-        // lieblich (first heard on Good Friday 1868).
+        // Ascension), Worthy Is the Lamb (Messiah's last chorus before the Amen, the Lamb "that was slain"), Brahms's Wie
+        // lieblich (first heard on Good Friday 1868) and Crown Him with Many Crowns (a hymn for any time of year, sung at Easter
+        // for its verse "Crown Him the Lord of Life" and on Ascension Day).
         'easter-songs' => [
             'were-you-there', 'herzliebster-jesu', 'befiehl-du-deine-wege', 'wenn-ich-einmal-soll-scheiden', 'wer-hat-dich-so-geschlagen',
             'ach-herr-lass-dein-lieb-engelein', 'god-so-loved-the-world-stainer', 'ave-verum-corpus', 'lacrimosa-mozart', 'dies-irae-mozart',
-            'hallelujah-chorus', 'worthy-is-the-lamb', 'wie-lieblich-sind-deine-wohnungen',
+            'hallelujah-chorus', 'worthy-is-the-lamb', 'wie-lieblich-sind-deine-wohnungen', 'crown-him-with-many-crowns',
         ],
     ];
 

@@ -12,6 +12,7 @@ use App\Support\Flags;
 use App\Support\Http\Hosts;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\Karaoke;
+use App\Support\Sharing\Lettering;
 use App\Support\Usage\Plans;
 use DateTimeInterface;
 use Illuminate\Bus\Queueable;
@@ -114,6 +115,7 @@ final class RenderShareVideo implements ShouldQueue
             $start = $video->start_ms / 1000;
             $end = $video->end_ms / 1000;
             $lastSaved = 0.0;
+            $words = $facts->drawn($harmony);
             $grid = $video->layout === ShareVideo::GRID ? $facts->tiles($harmony) : null;
 
             $renderer->render([
@@ -124,9 +126,7 @@ final class RenderShareVideo implements ShouldQueue
                 'start' => $start,
                 'end' => $end,
                 'look' => $video->look,
-                'title' => $facts->title($harmony),
-                'singers' => $facts->singersLine($harmony),
-                'song' => $facts->songLine($harmony),
+                ...$words,
                 // The end card's link, short to type from the video: /v/ opens the page counted as the video's.
                 'link' => preg_replace('#^https?://#', '', Hosts::public('v/'.$harmony->public_id)) ?? '',
                 'tracks' => $grid['tracks'] ?? $harmony->tracks,
@@ -193,7 +193,8 @@ final class RenderShareVideo implements ShouldQueue
     }
 
     /**
-     * The words sung in the section, from the template, at the project's tempo.
+     * The words sung in the section, from the template, at the project's tempo. None of them in letters the video's type
+     * lacks (Shchedryk's are Ukrainian): the video is then its waveform or its tiles, as one without words is.
      *
      * @return list<list<array{text: string, start: float, end: float, joins: bool}>>
      */
@@ -205,7 +206,9 @@ final class RenderShareVideo implements ShouldQueue
 
         $lines = Karaoke::lines($harmony->templateVersion->data, $harmony->words_part_key, (float) $harmony->bpm, $harmony->beat_zero_ms / 1000);
 
-        return Karaoke::section($lines, $start, $end);
+        $lines = Karaoke::section($lines, $start, $end);
+
+        return Lettering::has(implode('', array_column(array_merge(...$lines), 'text'))) ? $lines : [];
     }
 
     /**
