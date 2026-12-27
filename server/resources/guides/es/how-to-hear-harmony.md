@@ -4,6 +4,7 @@ description: Cómo oír la armonía en una canción: encuentra la melodía, lueg
 song: amazing-grace
 version: 1
 reviewed: false
+translatedFrom: 507a6eefc66a
 ---
 
 # Cómo oír la armonía en una canción: distingue cada voz de oído
@@ -39,7 +40,7 @@ luego las cuatro voces, y búscala dentro del acorde. Tras unos intentos la oir�
 
 ## 5. Canta con una voz
 
-Oír una voz es más fácil cuando ya la has cantado. Elige una y cántala bajito, con "uu", mientras
+Oír una voz es más fácil cuando ya la has cantado. Elige una y cántala bajito, con "oo" (una u), mientras
 suenan las demás. Tu voz la fija en el oído, y la próxima vez que escuches la distinguirás enseguida.
 La guía para [cantar armonías](/guides/how-to-sing-harmony) va más allá.
 

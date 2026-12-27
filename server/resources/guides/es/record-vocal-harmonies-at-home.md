@@ -4,6 +4,7 @@ description: Cómo grabar armonías vocales en casa: los auriculares, el micróf
 song: amazing-grace
 version: 1
 reviewed: false
+translatedFrom: e7ad3e888315
 ---
 
 # Cómo grabar armonías vocales en casa
@@ -26,7 +27,7 @@ añaden su propio retraso, así que comprueba la latencia con ellos puestos (pas
 
 ## 2. Prepara el micrófono y la sala
 
-- **El micrófono:** el de tu portátil o tu móvil basta para empezar. Un micrófono USB suena más
+- **El micrófono:** el de tu portátil o tu teléfono basta para empezar. Un micrófono USB suena más
   lleno y capta menos la sala.
 - **La distancia:** uno o dos palmos del micrófono, y la misma en cada toma, para que las voces
   encajen. Gira un poco la cara para una respiración fuerte.
@@ -72,7 +73,7 @@ están la de arriba y la de abajo.
 - **Más llena:** hay quien graba la melodía dos veces y separa las dos tomas en el panorama. Las
   pequeñas diferencias entre ellas la hacen sonar más grande.
 
-Escúchala con auriculares y en el altavoz de un móvil antes de compartirla: una mezcla que funciona
+Escúchala con auriculares y en el altavoz de un teléfono antes de compartirla: una mezcla que funciona
 en los dos funciona casi en todas partes.
 
 ## Hazlo en Stackapella

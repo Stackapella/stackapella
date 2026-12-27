@@ -42,8 +42,9 @@ BEGIN, END = "    // preload_list.py: begin", "    // preload_list.py: end"
 LESSON_BEGIN, LESSON_END = "    // preload_list.py: lesson begin", "    // preload_list.py: lesson end"
 HOME_BEGIN, HOME_END = "    // preload_list.py: home begin", "    // preload_list.py: home end"
 HOME_VIEW = WEB / "js" / "views" / "projects.js"
+WELCOME_BACK = WEB / "js" / "components" / "welcome-back.js"  # comes with Home for someone back after a day (js/welcome-back.js): only its words are listed
 SONG_BEGIN, SONG_END = "    // preload_list.py: song begin", "    // preload_list.py: song end"
-SONG_SHEET = WEB / "js" / "components" / "dialogs.js"
+SONG_SHEET = WEB / "js" / "components" / "song-sheet.js"
 FLY_BEGIN, FLY_END = "    // preload_list.py: fly begin", "    // preload_list.py: fly end"
 FLY_VIEWS = (WEB / "js/views/kite.js", WEB / "js/kite-watercolor.js", WEB / "js/flight-world/index.js", WEB / "js/flight-world/life/life.js")
 SIGNIN_BEGIN, SIGNIN_END = "    // preload_list.py: signin begin", "    // preload_list.py: signin end"
@@ -188,7 +189,7 @@ def words(modules, of=ENGLISH, beyond=()):
 
 def bundles(modules):
     """Every first-words file and its text: lesson 1's, Home's, Fly the Song's a song's sheet's, and signing in's with a song's own page's, in English and in each translated language."""
-    sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules), "home1": modules + home_modules(modules), "fly1": modules + fly_modules(modules)}
+    sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules), "home1": modules + home_modules(modules) + view_modules(modules + home_modules(modules), WELCOME_BACK), "fly1": modules + fly_modules(modules)}
     # A song's sheet opens over Home, whose words are in: only what it says beyond them.
     sets["song1"] = song_modules(modules)
     # Signing in and a song's own page share one.

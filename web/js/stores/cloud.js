@@ -5,10 +5,11 @@
 
 import { reactive } from 'vue';
 import * as db from '../db.js';
-import { api } from '../api.js';
+import { api, askedIn } from '../api.js';
 import { mockWanted } from '../api-mode.js';
 import { encodeWav } from '../wav.js';
 import { inTurn } from '../request-line.js';
+import { fetchFile, sendFile } from '../silence.js';
 import { account, lastHere, loadAccount } from './account.js';
 import { syncLearning } from './learning.js';
 import { templatesStore } from '../lazy-stores.js';
@@ -30,8 +31,8 @@ export const cloudChanged = (changes) => listeners.forEach((listener) => listene
 const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** A take's FLAC from the account, decoded at its own rate (so frame counts stay exact). */
-async function loadTake(url, sampleRate) {
-    const response = await fetch(url, { mode: 'cors' });
+async function loadTake(url, sampleRate, how = {}) {
+    const response = await fetchFile(url, { mode: 'cors' }, how);
     if (!response.ok) throw new Error(`The take did not download: ${response.status}`);
     const decoded = await new OfflineAudioContext(1, 1, sampleRate).decodeAudioData(await response.arrayBuffer());
     return decoded.getChannelData(0);
@@ -68,7 +69,8 @@ const syncer = () => (made ??= import('../sync.js').then(({ createSync }) => cre
     lastHere,
     sha256: async (blob) => hex(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())),
     encode: (samples, sampleRate) => encodeWav([samples], sampleRate),
-    upload: (url, init) => fetch(url, init),
+    upload: sendFile,
+    askedIn,
     loadTake,
     openSong: (id) => songOpen(id),
     onState: (state) => Object.assign(cloud, state),

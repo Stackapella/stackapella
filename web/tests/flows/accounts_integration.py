@@ -124,8 +124,9 @@ def download(f, click, folder):
     f.run(click)
     deadline = time.time() + 60
     while time.time() < deadline:
-        got = [one for one in Path(folder).iterdir() if one.suffix != ".crdownload" and not one.name.startswith(".")]
-        if got:
+        there = list(Path(folder).iterdir())
+        got = [one for one in there if one.suffix != ".crdownload" and not one.name.startswith(".")]
+        if got and len(there) == len(got):  # and nothing of the browser's own beside it any more
             return got[0]
         time.sleep(0.2)
     raise AssertionError("nothing was downloaded")
@@ -180,7 +181,7 @@ def the_data(f, email, mail, songs):
     assert email in f.js("document.querySelector('[data-emailed=data]').textContent"), "whose data it is"
     f.shot("export-ready")
     link = f.js("document.querySelector('#data a.btn-primary[href]').href")
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         data = zipfile.ZipFile(download(f, "document.querySelector('#data a.btn-primary[href]').click()", folder))
         assert data.testzip() is None, "the file is whole"
         inside = {name: data.read(name) for name in data.namelist()}

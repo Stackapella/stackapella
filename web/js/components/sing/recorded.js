@@ -11,7 +11,7 @@ import { formatList, formatNumber, t, tk } from '../../i18n.js';
 import { hzToMidi } from '../../dsp.js';
 import { oneThing, phraseReview } from '../../report.js';
 import { formatTime } from '../../theme.js';
-import { boldParts } from '../../mic-help.js';
+import { boldParts } from '../../mic-advice.js';
 import { local } from '../../storage.js';
 import { Icon } from '../icon.js';
 import { NotSaved } from '../not-saved.js';

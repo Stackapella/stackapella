@@ -4,7 +4,7 @@ description: Cómo encontrar tu primera nota antes de cantar: recibe la tónica,
 song: silent-night
 version: 1
 reviewed: false
-translatedFrom: 9fc0c47b0abf
+translatedFrom: 0f5d5dad54fb
 ---
 
 # Cómo encontrar tu primera nota

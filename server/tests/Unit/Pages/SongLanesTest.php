@@ -61,6 +61,18 @@ final class SongLanesTest extends TestCase
     }
 
     #[Test]
+    public function a_card_shows_one_bar_where_a_word_of_two_would_have_no_room(): void
+    {
+        // The script's test has the same song and the same answer (web/tests/lanes.test.js).
+        $notes = [...array_map(static fn (int $i): array => ['beat' => $i / 2, 'length' => 0.5, 'pitch' => 60, 'lyric' => 'word'], range(0, 7)), ['beat' => 4, 'length' => 4, 'pitch' => 60, 'lyric' => 'ah']];
+        $short = ['timeSignature' => '4/4', 'parts' => [['key' => 'a', 'guide' => ['notes' => $notes]]]];
+
+        $this->assertSame(2, SongLanes::first($short)['last'] ?? null);
+        $this->assertSame(1, SongLanes::first($short, words: true)['last'] ?? null);
+        $this->assertEquals(SongLanes::first(self::song()), SongLanes::first(self::song(), words: true), 'two where every word has its room');
+    }
+
+    #[Test]
     public function on_a_phone_a_word_longer_than_its_note_stands_beside_it_or_is_left_off_and_is_never_cut(): void
     {
         // The script's test has the same blocks and the same answers (web/tests/lanes.test.js).

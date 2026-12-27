@@ -17,13 +17,14 @@ import { detour, detourBack, detourDone, detourTarget, inDetour, offerShown, pie
 import { signUpFor } from '../components/account-wall.js';
 import { allWords, formatDate, formatNumber, localized, t, tk } from '../i18n.js';
 import { api, ApiError } from '../api.js';
+import { fetchFile } from '../silence.js';
 import { account } from '../stores/account.js';
 import { backWord } from '../back-word.js';
 import { backTo, goBack, navigate } from '../router.js';
 import { renameScreen } from '../screen-name.js';
 import { addXp, cappedWidening, dayOf, nextLesson, strictnessFor, starsFor, unitOpen, voiceType } from '../course.js';
 import { addCourseTime, COOL_DOWN, findLesson, finishBoss, finishLesson, KEY_REACH, knownRange, learning, loadCooldown, loadFirstSong, loadLearning, loadPlusCourses, loadSongCourse, noteSung, practised, rawLesson, remember, setCoursePersonal, setHome, setLessonKey, SONG_USED_SECONDS } from '../stores/learning.js';
-import { keyName } from '../theory.js';
+import { keyName } from '../song-key.js';
 import { overOwnTakes, partOfLesson } from '../song-part.js';
 import { keepScore } from '../stores/cloud.js';
 import { audio, closeMic, engine, hush, unlock } from '../audio.js';
@@ -1847,7 +1848,7 @@ export const LearnView = {
         async stepSong(step) {
             if (!step.courseSong) return loadTemplate(step.template);
             const file = learning.catalogue.find((c) => c.id === this.entry.course?.id)?.file ?? '';
-            const response = await fetch(`/course/plus/${file.replace(/[^/]*$/, '')}${step.courseSong}`);
+            const response = await fetchFile(`/course/plus/${file.replace(/[^/]*$/, '')}${step.courseSong}`);
             if (!response.ok) throw new Error(`The course's song could not load (${response.status})`);
             return validateTemplate(await response.json());
         },

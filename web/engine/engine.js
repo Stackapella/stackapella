@@ -11,7 +11,7 @@
 
 import { heardTime } from './clock.js';
 import { click } from '../js/dsp.js';
-import { barAt } from '../js/theory.js';
+import { barAt } from '../js/bars.js';
 
 const workletUrl = new URL('./recorder-worklet.js', import.meta.url).href;
 // Failures another way of asking won't fix: the person (or the browser) said no, or the page can't ask.

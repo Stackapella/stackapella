@@ -1,10 +1,10 @@
 ---
 title: Cómo cantar en armonía: 7 ejercicios para principiantes
-description: Cómo cantar en armonía, paso a paso: siete ejercicios para principiantes, de encontrar la tercera y cantar un canon a mantener tu voz frente a la melodía y afinarla para que resuene.
+description: Cómo cantar en armonía, paso a paso: siete ejercicios para principiantes, de encontrar la tercera y cantar un canon a mantener tu voz y afinarla.
 song: michael-row
 version: 2
 reviewed: false
-translatedFrom: df64cc2a53bb
+translatedFrom: eee2f472b71a
 ---
 
 

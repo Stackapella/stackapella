@@ -70,8 +70,8 @@ before you choose. Not sure of your range? The free [vocal range test](/tools/vo
 ## Two weeks to the sing-along
 
 - **Week 1:** And the Glory of the Lord and the Hallelujah chorus, your part alone and then with the others.
-- **Week 2:** For Unto Us a Child Is Born, the runs first, slowly; then all three, start to finish, with the
-  other parts playing.
+- **Week 2:** For Unto Us a Child Is Born, the runs first, slowly; then And the Glory of the Lord, For Unto Us
+  and the Hallelujah, start to finish, with the other parts playing.
 - **If yours goes on to the end of Messiah:** give Worthy Is the Lamb a week of its own, the slow opening first, then
   "Blessing and honour".
 
@@ -84,7 +84,7 @@ Each link opens one part to hear on its own, or with the others, and to sing alo
 - **Hallelujah chorus:** [soprano](/songs/hallelujah-chorus/soprano), [alto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bass](/songs/hallelujah-chorus/bass)
 - **Worthy Is the Lamb:** [soprano](/songs/worthy-is-the-lamb/soprano), [alto](/songs/worthy-is-the-lamb/alto), [tenor](/songs/worthy-is-the-lamb/tenor), [bass](/songs/worthy-is-the-lamb/bass)
 
-Singing carols too this December? The [easy Christmas carols guide](/guides/easy-christmas-carols-for-choir)
+Singing carols too? The [easy Christmas carols guide](/guides/easy-christmas-carols-for-choir)
 has every part of 13 carols.
 
 To give each singer their part in one place, and see who has started and who has recorded it, see the

@@ -10,7 +10,7 @@ import { micNeedsCheck, showMicCheck } from './mic-check.js';
 import { t, tk } from './i18n.js';
 import { local, session as tabStorage } from './storage.js';
 import * as sessionStore from './stores/session.js';
-import { micError } from './components/dialogs.js';
+import { micError } from './components/mic.js';
 import { soundChecked } from './components/beta.js';
 import { toast } from './components/ui.js';
 import { lockReason, partLimitReached } from './stores/plan.js';

@@ -207,8 +207,23 @@ def journey(f):
     found = f.js("document.querySelector('[data-join-found]')?.textContent ?? ''")
     assert "alto" in found and "soprano" in found, f"the yes doesn't say what the singing found: {found}"
     shoot(f, "join-agree-after-singing")
+    # The answer is lost on the way back: the same yes stays, to send again, also after leaving and coming back.
+    f.run("""const { api, ApiError } = await import('/js/api.js');
+        const complete = api.ownChoir.members.complete;
+        globalThis.asked = 0;
+        api.ownChoir.members.complete = async (id) => { if (++globalThis.asked < 3) throw new ApiError({ status: 0, code: 'offline' }); return complete(id); };
+        document.querySelector('[data-join-send]').click()""")
+    f.wait("globalThis.asked === 2 && !document.querySelector('[data-join-send]').disabled", what="not known to have arrived: to send again")
+    assert not f.js("!!document.querySelector('[data-join-again], [data-join-local], [data-join-show-name]')"), "singing it again is offered, though the joining has begun"
+    shoot(f, "join-send-again")
+    f.run("(await import('/js/router.js')).navigate('/')")
+    f.wait("!document.querySelector('[data-join]')", what="left the invite")
+    f.run("(await import('/js/router.js')).navigate('/choir/join/tok-2')")
+    f.wait("document.querySelector('[data-join-agree] [data-join-send]')", what="back: the same yes")
+    assert not f.js("!!document.querySelector('[data-join-again]')"), "back: singing it again is offered"
     f.run("document.querySelector('[data-join-send]').click()")
     f.wait("document.querySelector('[data-join-done]')", what="sent: on its way")
+    assert f.js("globalThis.asked") == 3, "the singing was asked about more than once"
     sent = f.js("globalThis.mockChoirJoin")
     assert sent["useSavedVoice"] is False and sent["partKey"] == tune and sent["octave"] == -12 and sent["parts"] == ["alto"] and len(sent["sha256"]) == 64, sent
     assert not f.js("globalThis.mockChoirClip"), "the join's 30 seconds went to a song of their own"

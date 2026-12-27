@@ -2,6 +2,7 @@
 // every state, so the two agents' screens look like one product (docs/conventions.md). Shown on
 // this machine, or to a signed-in admin.
 
+import './operations.js'; // first: api.admin
 import { PatternsSection } from './styleguide-patterns.js';
 import { api } from '../api.js';
 import { formatNumber, t, tk } from '../i18n.js';

@@ -60,8 +60,12 @@ export const words = { missed: [] };
 /** A key for t() that's chosen at run time: tk() marks it, so the key check can find it. */
 export const tk = (key) => key;
 
+const UNREACHED = tk('common.unreached');
+
 /** The message for `key` in the person's language (English when it's missing), filled in. */
 export function t(key, values = {}) {
+    // "You're offline" only when the device says so: with a connection that reaches nobody, it isn't true (2026-12-27).
+    if (key === 'common.offline' && navigator.onLine !== false) key = UNREACHED;
     const english = lookup(locale.english, key);
     const message = translated(key, english);
     if (typeof message !== 'string' && typeof english !== 'string' && partial) {

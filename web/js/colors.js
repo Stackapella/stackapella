@@ -44,6 +44,9 @@ export function paint(color) {
     return i < 0 ? color : token(`part-${i + 1}`, color);
 }
 
+/** Whether a part's own ink reads on its tint as it is in the light themes that say so (css/painted.css, data-plain-ink): the four voices' does. */
+export const plainInk = (color) => (partIndex(color) >= 0 && partIndex(color) < 4 ? '' : null);
+
 /** The colour for words on a filled part (the theme's pill text). */
 export function paintText(color) {
     const i = partIndex(color);

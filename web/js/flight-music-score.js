@@ -7,7 +7,7 @@
 // home when its tune does; where another part sounds, or may, the piano plays the chords that part was written on.
 
 import { parseKey } from './notes.js';
-import { barAt } from './theory.js';
+import { barAt } from './bars.js';
 
 const TONES = {
     maj: [0, 4, 7], min: [0, 3, 7], dom7: [0, 4, 7, 10], min7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], maj6: [0, 4, 7, 9], min6: [0, 3, 7, 9], sus4: [0, 5, 7],

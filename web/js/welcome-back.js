@@ -52,5 +52,26 @@ export function welcomeBackSlot(now = Date.now()) {
     return slot;
 }
 
+// The row and its player (components/welcome-back.js), for a tab that may have a line: back after a day or more, known as the app
+// starts. Home's own load brings it (main.js), so it's there from Home's first drawing and nothing moves; a first visit, or a
+// second look on the same day, never loads it.
+let row = null;
+let coming = null;
+
+/** The row's component, or null: this tab has no line, or it didn't come (then Home is as it is without one). */
+export const welcomeBackRow = () => row;
+
+/** Loads the row for a tab that may have a line. Never fails. */
+export function loadWelcomeBack({ away = daysAway(), load = () => import('./components/welcome-back.js') } = {}) {
+    if (!welcomeBackOn() || !(away >= 1)) return Promise.resolve();
+    coming ??= load().then(
+        (m) => {
+            row = m.WelcomeBack;
+        },
+        (error) => console.info('The welcome back did not load', error?.message ?? error),
+    );
+    return coming;
+}
+
 /** Played to its end or skipped: gone for the day. */
 export const welcomeBackDone = () => session.set(TAB, '');

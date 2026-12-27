@@ -4,7 +4,7 @@ description: Un bordón es una nota fija que suena bajo tu voz. Así lo usas par
 song: simple-gifts
 version: 1
 reviewed: false
-translatedFrom: 23fd4a6ec9b0
+translatedFrom: 940360385f4c
 ---
 
 

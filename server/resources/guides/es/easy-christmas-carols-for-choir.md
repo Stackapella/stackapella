@@ -1,9 +1,10 @@
 ---
 title: Villancicos fáciles para un coro pequeño, cada voz gratis
-description: Villancicos fáciles para un coro pequeño o principiante: qué hace fácil un villancico, diez para empezar, tres para retarte y cómo unas pocas voces cubren cuatro partes.
+description: Villancicos fáciles para un coro pequeño o principiante: qué los hace fáciles, diez para empezar, tres para retarte y cómo cubrir cuatro voces con poca gente.
 song: away-in-a-manger
 version: 1
 reviewed: false
+translatedFrom: f124ad931a6d
 ---
 
 # Villancicos fáciles para un coro pequeño
@@ -59,7 +60,7 @@ gratis para aprender de oído en su propia página.
 - **¿Falta una voz?** Los hombres pueden cantar tenor o bajo, y una contralto grave puede cubrir el
   tenor una octava más arriba en uno o dos villancicos. Cada villancico sigue sonando completo con
   la melodía, el bajo y una voz en medio.
-- **Aprended las voces primero en casa,** para que los ensayos sean para cantar juntos. La página de
+- **Que cada cual aprenda su voz primero en casa,** para que los ensayos sean para cantar juntos. La página de
   cada villancico tiene sus voces para oír solas o con las demás; la guía de
   [pistas de estudio SATB gratis](/guides/free-satb-learning-tracks) explica cómo usarlas.
 
@@ -84,13 +85,13 @@ Cada enlace abre una voz para oírla sola, o con las demás, y cantar mientras s
 
 ## Un plan de tres semanas
 
-- **Semana 1:** elegid cuatro o cinco villancicos, repartid las voces y que cada persona aprenda su
+- **Semana 1:** elegir cuatro o cinco villancicos, repartir las voces y que cada persona aprenda su
   primera estrofa en casa.
-- **Semana 2:** cantadlos juntos, estrofa a estrofa; arreglad los sitios donde las voces se separan.
-- **Semana 3:** cantad cada villancico de principio a fin y decidid quién da la nota de inicio (un
+- **Semana 2:** cantarlos juntos, estrofa a estrofa, y arreglar los sitios donde las voces se separan.
+- **Semana 3:** cantar cada villancico de principio a fin y decidir quién da la nota de inicio (un
   [diapasón de viento](/tools/pitch-pipe) ayuda).
 
-¿También cantas El Mesías de Handel? La guía del [Mesías participativo](/guides/messiah-sing-along) tiene cada voz de tres de sus coros.
+¿También cantas El Mesías de Handel? La guía del [Mesías participativo](/guides/messiah-sing-along) tiene cada voz de algunos de sus coros más queridos, entre ellos el Aleluya.
 
 Todos los villancicos están en la página de [villancicos](/songs/christmas-carols), con un filtro
 para la voz que cantas.

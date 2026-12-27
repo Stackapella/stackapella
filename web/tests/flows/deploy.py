@@ -1,7 +1,8 @@
 """A deploy, as the browser sees it (the PWA update pass, 2026-11-14: sw.js serves a page its own build's files, and a
 new build's worker waits beside it until the page asks it to take over: js/sw-update.js).
 - A page left open across a deploy: a module it imports after the deploy is still its own build's (it was the new
-  build's, beside the old ones: an open installed app ran two builds at once).
+  build's, beside the old ones: an open installed app ran two builds at once). A file only the new build has still comes
+  (a dialog split off into a file of its own).
 - The app opened after a deploy, before anything is tapped: the new build's worker takes over and the page reloads on
   it, with no prompt; the admin's own code is never kept, so it's always the server's.
 - "A new version is ready" while the page is open: held while a take is recorded or a lesson is under way; Not now hides
@@ -21,6 +22,7 @@ from flow import run  # noqa: E402
 WEB = Path(__file__).resolve().parents[2]
 PROBES = [WEB / "js" / "deploy-probe.js", WEB / "js" / "admin" / "deploy-probe.js"]
 LATE = WEB / "js" / "deploy-probe-late.js"  # a module the open page imports only after the deploy
+NEW = WEB / "js" / "deploy-probe-new.js"  # a file of the new build only, as a module split in two leaves
 BUILD = WEB / "tool" / "mock-build.txt"
 KILL = WEB / "tool" / "sw-kill.txt"
 VERSION = "(await import('/js/version.js'))"
@@ -54,6 +56,10 @@ def journey(f):
         # The open page: what it imports now is its own build's, never the new one's beside its old modules.
         late = f.js("import('/js/deploy-probe-late.js').then((m) => m.VERSION)")
         assert late == 1, f"the open page got the new build's module: {late}"
+        # A name the old build never had: the server's, not a failure.
+        NEW.write_text("// A file for tests/flows/deploy.py only: removed when the flow ends.\nexport const VERSION = 2;\n")
+        new = f.js("import('/js/deploy-probe-new.js').then((m) => m.VERSION, (error) => String(error))")
+        assert new == 2, f"a file only the new build has: {new}"
         # The open page learns of the new build and its worker installs and waits (as it would in the background).
         f.run(f"await {VERSION}.checkVersion({{ now: true }})")
         f.wait(f"navigator.serviceWorker.getRegistration().then((r) => (r?.waiting?.scriptURL ?? '').includes('build={B}'))", timeout=60, what="build B's worker installed and waiting")
@@ -74,7 +80,7 @@ def journey(f):
         mixed_builds(f)
         kill_switch(f)
     finally:
-        for probe in PROBES + [LATE]:
+        for probe in PROBES + [LATE, NEW]:
             probe.unlink(missing_ok=True)
         BUILD.unlink(missing_ok=True)
         KILL.unlink(missing_ok=True)

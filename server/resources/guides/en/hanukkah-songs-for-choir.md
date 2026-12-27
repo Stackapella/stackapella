@@ -9,8 +9,9 @@ reviewed: false
 
 # Hanukkah songs for choir, in four parts
 
-Hanukkah begins at sundown on Friday 4 December 2026 and runs for eight nights, to nightfall on Saturday
-12 December; since the first night is a Friday, the Hanukkah lights are lit before the Shabbat candles. If your choir, your
+Hanukkah begins at sundown and runs for eight nights. In 2026 that's from Friday 4 December to nightfall on
+Saturday 12 December; in 2027, from Friday 24 December to nightfall on Saturday 1 January 2028. In both years the
+first night is a Friday, so the Hanukkah lights are lit before the Shabbat candles. If your choir, your
 community or your family wants to sing in harmony by the first candle, there's time: three weeks is plenty
 for two songs, even for singers who don't read music. This guide gives you the songs, every part to learn
 by ear, and a plan.

@@ -4,7 +4,7 @@ description: Cómo cantar un canon: todos cantan la misma melodía, entrando en 
 song: are-you-sleeping
 version: 2
 reviewed: false
-translatedFrom: eab07274e519
+translatedFrom: f3cf4bb57cfd
 ---
 
 # Cómo cantar en canon: la forma más fácil de empezar a cantar en armonía

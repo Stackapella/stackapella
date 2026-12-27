@@ -35,11 +35,14 @@ final class AppPrefetchTest extends TestCase
         // Learn on a song's page opens Home with the song's sheet: Home's view and the sheet with what it imports, before the
         // tap; never the song's own screen (/t/<id>), which that link doesn't open (the prefetch budget, 2026-12-26).
         $this->assertContains('/js/views/projects.js', $song);
-        $this->assertContains('/js/components/dialogs.js', $song);
+        $this->assertContains('/js/components/song-sheet.js', $song);
+        $this->assertNotContains('/js/components/dialogs.js', $song, "the studio's dialogs, whose export, timing and mic code the sheet doesn't need");
+        $this->assertNotContains('/js/admin/operations.js', $song);
+        $this->assertNotContains('/js/theory.js', $song, "the song builder's");
         $this->assertContains('/js/play-along.js', $song, "what only the sheet's code imports");
         $this->assertNotContains('/js/views/template.js', $song);
         $main = (string) file_get_contents(dirname(base_path()).'/web/js/main.js');
-        $this->assertStringContainsString("has('song')) import('./components/dialogs.js')", $main, 'what main.js loads at start on a link to a song');
+        $this->assertStringContainsString("has('song')) import('./components/song-sheet.js')", $main, 'what main.js loads at start on a link to a song');
         $this->assertNotContains('/course/course.json', $song, "a song's page doesn't need the courses");
         $this->assertGreaterThan(30, count($landing));
         $this->assertSame($landing, array_values(array_unique($landing)));

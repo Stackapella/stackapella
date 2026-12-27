@@ -4,7 +4,7 @@ description: La armonía en música son notas distintas cantadas a la vez que su
 song: happy-birthday
 version: 2
 reviewed: false
-translatedFrom: dca6f6e5b6bb
+translatedFrom: 288844a1111c
 ---
 
 # ¿Qué es la armonía en la música? Guía para cantantes

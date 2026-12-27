@@ -4,6 +4,7 @@ description: Cómo cantar a cappella: empezar en la nota justa, afinar sin instr
 song: amazing-grace
 version: 1
 reviewed: false
+translatedFrom: a41cf7a99a04
 ---
 
 # Cómo cantar a cappella: 7 consejos para cantar sin instrumentos

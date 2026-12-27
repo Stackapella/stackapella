@@ -4,29 +4,22 @@
 // - JSON both ways, with `Accept` and `X-App-Version` on every call;
 // - the session cookie, and Laravel's CSRF token (the `XSRF-TOKEN` cookie, sent back as
 //   `X-XSRF-TOKEN`) on every change; a 419 refreshes it with a GET and retries once;
-// - a refusal becomes an ApiError with the contract's stable `code`, which the screens word.
+// - a refusal becomes an ApiError with the contract's stable `code`, which the screens word;
+// - no answer at all ends too, as an ApiError `offline` (js/silence.js): a question after 15 s without a sign of life, and
+//   what a run of the app's own saves asks after 60. A change someone pressed is never ended here: it may have reached the server.
 //
 // `?api=mock` on this machine answers from the contract's own examples (api-mock.js) instead of a
 // server, so screens are built and tested against the same JSON the backend is checked against.
 
 import { mockWanted } from './api-mode.js';
 import { lastOnTheLine, onTheLine } from './request-line.js';
+import { bodyOf, QUIET, sendFile, silence } from './silence.js';
 
 /** The app's version, sent as X-App-Version; the server answers 426 when it's too old. */
 export const APP_VERSION = '2026.10.26';
 
-/** Each operation's method and path, as in contract/api.md's "Operations" table (a test compares them). */
+/** Each operation's method and path, as in contract/api.md's "Operations" table (a test compares them). The admin's come with its code (js/admin/operations.js). */
 export const OPERATIONS = {
-    'admin.me': ['GET', '/api/admin/me'],
-    'admin.flags.list': ['GET', '/api/admin/flags'],
-    'admin.flags.update': ['PUT', '/api/admin/flags/{name}'],
-    'admin.limits.list': ['GET', '/api/admin/limits'],
-    'admin.limits.update': ['PUT', '/api/admin/limits/{limiter}/{rule}'],
-    'admin.blocklist.list': ['GET', '/api/admin/blocklist'],
-    'admin.blocklist.create': ['POST', '/api/admin/blocklist'],
-    'admin.blocklist.delete': ['DELETE', '/api/admin/blocklist/{id}'],
-    'admin.securityEvents.list': ['GET', '/api/admin/security-events'],
-    'admin.audit.list': ['GET', '/api/admin/audit'],
     // M2: the catalogue and the beta singers.
     'templates.catalogue': ['GET', '/api/templates'],
     'templates.openings': ['GET', '/api/templates/openings'],
@@ -46,9 +39,6 @@ export const OPERATIONS = {
     'singingTests.create': ['POST', '/api/singing-tests'],
     'singingTests.update': ['PATCH', '/api/singing-tests/{id}'],
     'singingTests.boards.show': ['GET', '/api/singing-tests/boards'],
-    'admin.singingTests.flags.list': ['GET', '/api/admin/singing-tests/flags'],
-    'admin.singingTests.review': ['POST', '/api/admin/singing-tests/{id}/review'],
-    'admin.singingTests.hide': ['DELETE', '/api/admin/singing-tests/{id}'],
     'ownChoir.requests.hold': ['POST', '/api/own-choir/requests/{id}/hold'],
     'ownChoir.requests.start': ['POST', '/api/own-choir/requests/{id}/start'],
     'ownChoir.requests.download': ['GET', '/api/own-choir/requests/{id}/download'],
@@ -84,10 +74,6 @@ export const OPERATIONS = {
     'videos.create': ['POST', '/api/harmonies/{id}/videos'],
     'videos.show': ['GET', '/api/videos/{id}'],
     'reports.create': ['POST', '/api/reports'],
-    'admin.reports.list': ['GET', '/api/admin/reports'],
-    'admin.harmonies.hide': ['POST', '/api/admin/harmonies/{id}/hide'],
-    'admin.harmonies.restore': ['POST', '/api/admin/harmonies/{id}/restore'],
-    'admin.harmonies.remove': ['POST', '/api/admin/harmonies/{id}/remove'],
     // M9: Event Schedule together (contract/api.md, "Event Schedule together")
     'eventSchedule.connection.show': ['GET', '/api/event-schedule/connection'],
     'eventSchedule.connect.create': ['POST', '/api/event-schedule/connect'],
@@ -103,7 +89,6 @@ export const OPERATIONS = {
     'groups.eventSchedule.members': ['GET', '/api/groups/{id}/event-schedule/members'],
     'groups.rehearsals.list': ['GET', '/api/groups/{id}/rehearsals'],
     'groups.rehearsals.songs': ['PUT', '/api/groups/{id}/rehearsals/{event}/songs'],
-    'admin.eventSchedule.show': ['GET', '/api/admin/event-schedule'],
     // M8: coaching, without the directory (contract/api.md, "Coaching, without the directory")
     'coach.application.show': ['GET', '/api/coach/application'],
     'coach.application.create': ['POST', '/api/coach/application'],
@@ -141,13 +126,6 @@ export const OPERATIONS = {
     'teacher.links.create': ['POST', '/api/teacher-links'],
     'teacher.links.show': ['GET', '/api/teacher/{token}'],
     'teacher.links.accept': ['POST', '/api/teacher/{token}'],
-    'admin.coaching.applications.list': ['GET', '/api/admin/coaching/applications'],
-    'admin.coaching.applications.decide': ['POST', '/api/admin/coaching/applications/{id}'],
-    'admin.coaching.coaches.update': ['PUT', '/api/admin/coaching/coaches/{id}'],
-    'admin.coaching.packs.list': ['GET', '/api/admin/coaching/packs'],
-    'admin.coaching.packs.decide': ['POST', '/api/admin/coaching/packs/{id}'],
-    'admin.coaching.disputes.list': ['GET', '/api/admin/coaching/disputes'],
-    'admin.coaching.refund': ['POST', '/api/admin/coaching/engagements/{id}/refund'],
     // M7: making your own, together (contract/api.md, "Making your own, together")
     'templates.mine': ['GET', '/api/templates/mine'],
     'templates.check': ['POST', '/api/templates/check'],
@@ -190,53 +168,10 @@ export const OPERATIONS = {
     'beta.submissions.create': ['POST', '/api/beta/submissions'],
     'beta.submissions.complete': ['POST', '/api/beta/submissions/{id}/complete'],
     'beta.feedback.create': ['POST', '/api/beta/feedback'],
-    'admin.overview': ['GET', '/api/admin/overview'],
-    'admin.beta.singers.list': ['GET', '/api/admin/beta/singers'],
-    'admin.beta.singers.aiLicence.offer': ['POST', '/api/admin/beta/singers/{id}/ai-licence'],
-    'admin.beta.singers.create': ['POST', '/api/admin/beta/singers'],
-    'admin.beta.singers.update': ['PATCH', '/api/admin/beta/singers/{id}'],
-    'admin.beta.singers.link': ['POST', '/api/admin/beta/singers/{id}/link'],
-    'admin.beta.singers.revoke': ['POST', '/api/admin/beta/singers/{id}/revoke'],
-    'admin.beta.singers.paid': ['POST', '/api/admin/beta/singers/{id}/paid'],
-    'admin.beta.singers.forget': ['POST', '/api/admin/beta/singers/{id}/forget'],
-    'admin.beta.assignments.create': ['POST', '/api/admin/beta/singers/{id}/assignments'],
-    'admin.beta.assignments.delete': ['DELETE', '/api/admin/beta/assignments/{id}'],
-    'admin.beta.assignments.again': ['POST', '/api/admin/beta/assignments/{id}/again'],
-    'admin.beta.submissions.list': ['GET', '/api/admin/beta/submissions'],
-    'admin.beta.submissions.show': ['GET', '/api/admin/beta/submissions/{id}'],
-    'admin.beta.submissions.open': ['POST', '/api/admin/beta/submissions/{id}/open'],
-    'admin.beta.submissions.adjust': ['PATCH', '/api/admin/beta/submissions/{id}'],
-    'admin.beta.submissions.accept': ['POST', '/api/admin/beta/submissions/{id}/accept'],
-    'admin.beta.submissions.retake': ['POST', '/api/admin/beta/submissions/{id}/retake'],
-    'admin.beta.submissions.reject': ['POST', '/api/admin/beta/submissions/{id}/reject'],
-    'admin.beta.submissions.publish': ['POST', '/api/admin/beta/submissions/{id}/publish'],
-    'admin.beta.submissions.flight.use': ['POST', '/api/admin/beta/submissions/{id}/flight'],
-    'admin.beta.submissions.flight.remove': ['DELETE', '/api/admin/beta/submissions/{id}/flight'],
-    'admin.beta.guides.list': ['GET', '/api/admin/beta/guides'],
-    'admin.beta.needs.show': ['GET', '/api/admin/beta/needs'],
-    'admin.beta.guides.default': ['POST', '/api/admin/beta/guides/{id}/default'],
-    'admin.beta.guides.delete': ['DELETE', '/api/admin/beta/guides/{id}'],
-    'admin.aiVoices.list': ['GET', '/api/admin/ai-voices'],
-    'admin.aiVoices.withdraw': ['POST', '/api/admin/ai-voices/{id}/withdraw'],
-    'admin.aiGuides.list': ['GET', '/api/admin/ai-guides'],
-    'admin.aiGuides.approve': ['POST', '/api/admin/ai-guides/approve'],
-    'admin.aiGuides.reject': ['POST', '/api/admin/ai-guides/reject'],
-    'admin.choirGallery.list': ['GET', '/api/admin/choir-gallery'],
-    'admin.choirGallery.decide': ['POST', '/api/admin/choir-gallery/{id}'],
-    'admin.beta.clips.delete': ['DELETE', '/api/admin/beta/clips/{slot}'],
-    'admin.beta.feedback.list': ['GET', '/api/admin/beta/feedback'],
-    'admin.beta.feedback.read': ['POST', '/api/admin/beta/feedback/{id}/read'],
     // M3: accounts and sign-in, and the admin's People.
-    'admin.people.list': ['GET', '/api/admin/people'],
-    'admin.people.countries': ['GET', '/api/admin/people/countries'],
     'counts.create': ['POST', '/api/counts'],
     'corrections.create': ['POST', '/api/corrections'],
     'live.beat': ['POST', '/api/live/beat'],
-    'admin.counts.show': ['GET', '/api/admin/counts'],
-    'admin.funnel.show': ['GET', '/api/admin/funnel'],
-    'admin.dropoffs.show': ['GET', '/api/admin/dropoffs'],
-    'admin.sharing.show': ['GET', '/api/admin/sharing'],
-    'admin.breadth.show': ['GET', '/api/admin/breadth'],
     'voices.wanted': ['GET', '/api/voices/wanted'],
     'voices.join': ['POST', '/api/voices/join'],
     'voices.share': ['POST', '/api/voices/share'], // Be the voice: a synced take offered as its part's guide
@@ -244,59 +179,7 @@ export const OPERATIONS = {
     'voices.claims.list': ['GET', '/api/voices/claims'],
     'voices.claims.create': ['POST', '/api/voices/claims'],
     'voices.claims.delete': ['DELETE', '/api/voices/claims/{id}'],
-    'admin.growth.show': ['GET', '/api/admin/growth'],
-    'admin.growth.choirs': ['GET', '/api/admin/growth/choirs'],
-    'admin.growth.firstWeek': ['GET', '/api/admin/growth/first-week'],
-    'admin.growth.flights': ['GET', '/api/admin/growth/flights'],
-    'admin.growth.comingBack': ['GET', '/api/admin/growth/coming-back'],
-    'admin.growth.choirPlans': ['GET', '/api/admin/growth/choir-plans'],
-    'admin.growth.export': ['GET', '/api/admin/growth/export'],
-    'admin.growth.ai': ['GET', '/api/admin/growth/ai'],
-    'admin.choir.show': ['GET', '/api/admin/choir'],
-    'admin.choir.live': ['GET', '/api/admin/choir/live'],
-    'admin.outreach.list': ['GET', '/api/admin/outreach'],
-    'admin.outreach.create': ['POST', '/api/admin/outreach'],
-    'admin.outreach.import': ['POST', '/api/admin/outreach/import'],
-    'admin.outreach.results': ['GET', '/api/admin/outreach/results'],
-    'admin.outreach.suppressions.create': ['POST', '/api/admin/outreach/suppressions'],
-    'admin.outreach.drafts.update': ['PATCH', '/api/admin/outreach/messages/{id}'],
-    'admin.outreach.drafts.delete': ['DELETE', '/api/admin/outreach/messages/{id}'],
-    'admin.outreach.drafts.send': ['POST', '/api/admin/outreach/messages/{id}/send'],
-    'admin.outreach.drafts.sent': ['POST', '/api/admin/outreach/messages/{id}/mark-sent'],
-    'admin.outreach.drafts.test': ['POST', '/api/admin/outreach/messages/{id}/test'],
-    'admin.outreach.replies.read': ['POST', '/api/admin/outreach/replies/{id}/read'],
-    'admin.outreach.show': ['GET', '/api/admin/outreach/{id}'],
-    'admin.outreach.update': ['PATCH', '/api/admin/outreach/{id}'],
-    'admin.outreach.drafts.create': ['POST', '/api/admin/outreach/{id}/drafts'],
-    'admin.outreach.replies.create': ['POST', '/api/admin/outreach/{id}/replies'],
-    'admin.experiments.list': ['GET', '/api/admin/experiments'],
-    'admin.experiments.create': ['POST', '/api/admin/experiments'],
-    'admin.experiments.update': ['PATCH', '/api/admin/experiments/{id}'],
-    'admin.sources.show': ['GET', '/api/admin/sources'],
-    'admin.active.show': ['GET', '/api/admin/active'],
-    'admin.groups.list': ['GET', '/api/admin/groups'],
     // Choir plans for staff (docs/plus-sales-plan.md): a group's plan, and a larger or founding plan set by hand in sudo.
-    'admin.groups.plan.show': ['GET', '/api/admin/groups/{id}/plan'],
-    'admin.groups.plan.update': ['POST', '/api/admin/groups/{id}/plan'],
-    'admin.groups.founding.create': ['POST', '/api/admin/groups/{id}/founding'],
-    'admin.reach.show': ['GET', '/api/admin/reach'],
-    'admin.revenue.show': ['GET', '/api/admin/revenue'],
-    'admin.corrections.list': ['GET', '/api/admin/corrections'],
-    'admin.corrections.update': ['PATCH', '/api/admin/corrections/{id}'],
-    'admin.live.show': ['GET', '/api/admin/live'],
-    'admin.pulse.show': ['GET', '/api/admin/pulse'],
-    'admin.cohorts.show': ['GET', '/api/admin/cohorts'],
-    'admin.churn.show': ['GET', '/api/admin/churn'],
-    'admin.activity.show': ['GET', '/api/admin/activity'],
-    'admin.search.show': ['GET', '/api/admin/search'],
-    'admin.codeWatch.list': ['GET', '/api/admin/code-watch'],
-    'admin.codeWatch.update': ['PATCH', '/api/admin/code-watch/{id}'],
-    'admin.school.list': ['GET', '/api/admin/school'],
-    'admin.school.show': ['GET', '/api/admin/school/{id}'],
-    'admin.school.update': ['PATCH', '/api/admin/school/{id}'],
-    'admin.school.redemptions.end': ['POST', '/api/admin/school/redemptions/{id}/end'],
-    'admin.school.teachers.update': ['PATCH', '/api/admin/school/teachers/{id}'],
-    'admin.school.partners.create': ['POST', '/api/admin/school/partners'],
     'school.classes.list': ['GET', '/api/school/classes'],
     'school.classes.create': ['POST', '/api/school/classes'],
     'school.classes.update': ['PATCH', '/api/school/classes/{id}'],
@@ -304,12 +187,6 @@ export const OPERATIONS = {
     'school.licenses.list': ['GET', '/api/school/licenses'],
     'school.licenses.checkout': ['POST', '/api/school/licenses/checkout'],
     'school.licenses.invoice': ['POST', '/api/school/licenses/invoice'],
-    'admin.people.show': ['GET', '/api/admin/people/{id}'],
-    'admin.people.suspend': ['POST', '/api/admin/people/{id}/suspend'],
-    'admin.people.unsuspend': ['POST', '/api/admin/people/{id}/unsuspend'],
-    'admin.people.songs.create': ['POST', '/api/admin/people/{id}/songs'],
-    'admin.people.trust.update': ['PUT', '/api/admin/people/{id}/trust'],
-    'admin.people.recover': ['POST', '/api/admin/people/{id}/recover'],
     'auth.config': ['GET', '/api/auth/config'],
     'auth.register': ['POST', '/api/auth/register'],
     'auth.verify': ['POST', '/api/auth/verify'],
@@ -362,7 +239,6 @@ export const OPERATIONS = {
     'templates.show': ['GET', '/api/templates/{id}'],
     // Geo rights: the visitor's country and the songs withheld there, for the site's song lists.
     'rights.here': ['GET', '/api/rights/here'],
-    'admin.beta.clips.list': ['GET', '/api/admin/beta/clips'],
     'courses.clips.list': ['GET', '/api/courses/{courseId}/clips'],
     'billing.prices': ['GET', '/api/billing/prices'],
     'billing.show': ['GET', '/api/billing'],
@@ -379,7 +255,6 @@ export const OPERATIONS = {
     'reminders.devices.create': ['POST', '/api/reminders/devices'],
     'reminders.devices.update': ['PUT', '/api/reminders/devices/{id}'],
     'reminders.devices.delete': ['DELETE', '/api/reminders/devices/{id}'],
-    'admin.billing.disputes.list': ['GET', '/api/admin/billing/disputes'],
     // M10: books (Invoice Ninja) and our own posts
     'invoiceNinja.connection.show': ['GET', '/api/coach/invoice-ninja'],
     'invoiceNinja.connect': ['POST', '/api/coach/invoice-ninja'],
@@ -387,52 +262,15 @@ export const OPERATIONS = {
     'invoiceNinja.connection.delete': ['DELETE', '/api/coach/invoice-ninja'],
     'invoiceNinja.records.list': ['GET', '/api/coach/invoice-ninja/records'],
     'invoiceNinja.records.retry': ['POST', '/api/coach/invoice-ninja/records/{id}/retry'],
-    'admin.social.list': ['GET', '/api/admin/social'],
-    'admin.social.feature': ['POST', '/api/admin/social/harmonies/{id}'],
-    'admin.social.approve': ['POST', '/api/admin/social/{id}/approve'],
-    'admin.social.cancel': ['POST', '/api/admin/social/{id}/cancel'],
-    'admin.social.retry': ['POST', '/api/admin/social/{id}/retry'],
-    'admin.books.show': ['GET', '/api/admin/books'],
-    'admin.books.connect': ['POST', '/api/admin/books'],
-    'admin.books.delete': ['DELETE', '/api/admin/books'],
-    'admin.books.records.list': ['GET', '/api/admin/books/records'],
-    'admin.books.records.retry': ['POST', '/api/admin/books/records/{id}/retry'],
-    'admin.books.plusInvoices.create': ['POST', '/api/admin/books/plus-invoices'],
     // L: support, notices and refunds
     'support.create': ['POST', '/api/support'],
     'notices.list': ['GET', '/api/notices'],
     'notices.show': ['GET', '/api/notices/{id}'],
     'notices.appeal': ['POST', '/api/notices/{id}/appeal'],
-    'admin.support.list': ['GET', '/api/admin/support'],
-    'admin.support.show': ['GET', '/api/admin/support/{id}'],
-    'admin.support.reply': ['POST', '/api/admin/support/{id}/reply'],
-    'admin.support.update': ['PATCH', '/api/admin/support/{id}'],
-    'admin.appeals.list': ['GET', '/api/admin/appeals'],
-    'admin.appeals.decide': ['POST', '/api/admin/appeals/{id}'],
-    'admin.people.refund': ['POST', '/api/admin/people/{id}/refund'],
-    'admin.people.payment': ['GET', '/api/admin/people/{id}/payment'],
     // L: song finishers and the network features
     'templates.finishers': ['GET', '/api/templates/{id}/finishers'],
     'templates.flightVoices': ['GET', '/api/templates/{id}/flight-voices'],
-    'admin.network.show': ['GET', '/api/admin/network'],
-    'admin.network.update': ['PUT', '/api/admin/network/{feature}'],
     'earlyAccess.show': ['GET', '/api/early/{code}'],
-    'admin.earlyAccess.show': ['GET', '/api/admin/early-access'],
-    'admin.earlyAccess.update': ['PATCH', '/api/admin/early-access'],
-    'admin.earlyAccess.replace': ['POST', '/api/admin/early-access/replace'],
-    'admin.mudeo.show': ['GET', '/api/admin/mudeo'],
-    'admin.mudeo.update': ['PATCH', '/api/admin/mudeo'],
-    'admin.mudeo.import': ['POST', '/api/admin/mudeo/import'],
-    'admin.mudeo.next': ['GET', '/api/admin/mudeo/next'],
-    'admin.mudeo.batches.create': ['POST', '/api/admin/mudeo/batches'],
-    'admin.mudeo.batches.undo': ['DELETE', '/api/admin/mudeo/batches/latest'],
-    'admin.mudeo.mark': ['POST', '/api/admin/mudeo/mark'],
-    'admin.mudeo.contacts': ['GET', '/api/admin/mudeo/contacts'],
-    'admin.mudeo.send': ['POST', '/api/admin/mudeo/send'],
-    'admin.mudeo.test': ['POST', '/api/admin/mudeo/test'],
-    'admin.preview.show': ['GET', '/api/admin/preview'],
-    'admin.preview.update': ['PATCH', '/api/admin/preview'],
-    'admin.preview.replace': ['POST', '/api/admin/preview/replace'],
     'explore.list': ['GET', '/api/explore'],
     'profiles.show': ['GET', '/api/profiles/{handle}'],
     'profiles.harmonies': ['GET', '/api/profiles/{handle}/harmonies'],
@@ -452,10 +290,6 @@ export const OPERATIONS = {
     'consentRequests.decide': ['POST', '/api/consent-requests/{id}'],
     'notifications.list': ['GET', '/api/notifications'],
     'notifications.read': ['POST', '/api/notifications/read'],
-    'admin.gallery.held': ['GET', '/api/admin/gallery/held'],
-    'admin.gallery.decide': ['POST', '/api/admin/gallery/{kind}/{id}'],
-    'admin.harmonies.feature': ['PUT', '/api/admin/harmonies/{id}/feature'],
-    'admin.gallery.guides.create': ['POST', '/api/admin/gallery/harmony/{id}/guides'],
     'leagues.current': ['GET', '/api/leagues/current'],
     'leagues.join': ['POST', '/api/leagues/membership'],
     'leagues.leave': ['DELETE', '/api/leagues/membership'],
@@ -465,9 +299,6 @@ export const OPERATIONS = {
     'templates.unpublish': ['DELETE', '/api/templates/{id}/publication'],
     'templates.rate': ['PUT', '/api/templates/{id}/rating'],
     'templates.unrate': ['DELETE', '/api/templates/{id}/rating'],
-    'admin.library.held': ['GET', '/api/admin/library/held'],
-    'admin.library.decide': ['POST', '/api/admin/library/{id}'],
-    'admin.library.feature': ['PUT', '/api/admin/library/{id}/feature'],
     'ideas.list': ['GET', '/api/ideas'],
     'ideas.mine': ['GET', '/api/ideas/mine'],
     'ideas.show': ['GET', '/api/ideas/{id}'],
@@ -476,10 +307,7 @@ export const OPERATIONS = {
     'ideas.voices.create': ['POST', '/api/ideas/{id}/voices'],
     'ideas.voices.complete': ['POST', '/api/idea-voices/{id}/complete'],
     'ideas.voices.delete': ['DELETE', '/api/idea-voices/{id}'],
-    'admin.ideas.held': ['GET', '/api/admin/ideas/held'],
-    'admin.ideas.decide': ['POST', '/api/admin/ideas/{id}'],
     'coaches.list': ['GET', '/api/coaches'],
-    'admin.coaches.feature': ['PUT', '/api/admin/coaches/{handle}/feature'],
     'harmonies.open': ['PUT', '/api/harmonies/{id}/open'],
     'harmonies.stems': ['GET', '/api/harmonies/{id}/stems'],
     'harmonies.fills.list': ['GET', '/api/harmonies/{id}/fills'],
@@ -488,25 +316,12 @@ export const OPERATIONS = {
     'choirs.voices.list': ['GET', '/api/choirs/{song}/voices'],
     'choirs.join': ['POST', '/api/choirs/{song}/voices'],
     'choirs.leave': ['DELETE', '/api/choirs/{song}/voices/mine'],
-    'admin.choirs.voices.remove': ['POST', '/api/admin/choir-voices/{id}/remove'],
     'inviteLink.show': ['GET', '/api/invite/{code}'],
-    'admin.invite.show': ['GET', '/api/admin/invite'],
-    'admin.invite.update': ['PATCH', '/api/admin/invite'],
-    'admin.invite.replace': ['POST', '/api/admin/invite/replace'],
     'requests.list': ['GET', '/api/requests'],
     'requests.create': ['POST', '/api/requests'],
     'requests.vote': ['PUT', '/api/requests/{id}/vote'],
     'requests.unvote': ['DELETE', '/api/requests/{id}/vote'],
-    'admin.requests.list': ['GET', '/api/admin/requests'],
-    'admin.requests.update': ['PATCH', '/api/admin/requests/{id}'],
-    'admin.requests.email': ['GET', '/api/admin/requests/{id}/email'],
-    'admin.beta.bar.show': ['GET', '/api/admin/beta/bar'],
-    'admin.beta.bar.update': ['PATCH', '/api/admin/beta/bar'],
-    'admin.choirs.voices.held': ['GET', '/api/admin/choir-voices/held'],
-    'admin.choirs.voices.approve': ['POST', '/api/admin/choir-voices/{id}/approve'],
     'billing.store.sync': ['POST', '/api/billing/store'],
-    'admin.people.storeTester.update': ['PUT', '/api/admin/people/{id}/store-tester'],
-    'admin.storeTesters.list': ['GET', '/api/admin/store-testers'],
     'account.learning.reset': ['POST', '/api/account/learning/reset'],
     'account.learning.undoReset': ['POST', '/api/account/learning/reset/undo'],
     'auth.link.send': ['POST', '/api/auth/link'],
@@ -523,29 +338,55 @@ export const OPERATIONS = {
     'boards.daily.show': ['GET', '/api/boards/daily'],
     'boards.ghost.show': ['GET', '/api/boards/{template}/{part}/ghost'],
     'boards.ghost.update': ['PUT', '/api/boards/{template}/{part}/ghost'],
-    'admin.boards.flags.list': ['GET', '/api/admin/boards/flags'],
-    'admin.boards.scores.review': ['POST', '/api/admin/boards/scores/{id}/review'],
-    'admin.boards.scores.delete': ['DELETE', '/api/admin/boards/scores/{id}'],
-    'admin.boards.reset': ['POST', '/api/admin/people/{id}/boards/reset'],
-    'admin.diagnostics.country': ['GET', '/api/admin/diagnostics/country'],
 };
 
 /** A refusal or failure, with the contract's stable code (never a sentence to show). */
 export class ApiError extends Error {
     // current: the server's copy, on a 409 version_conflict (contract/api.md, "Projects and cloud save")
     // body: the refusal as sent, for the extra fields some carry (a daily limit's counts)
-    constructor({ status, code, errors = null, retryAfter = null, operation, current = null, body = null }) {
-        super(`${operation}: ${status} ${code}`);
-        Object.assign(this, { status, code, errors, retryAfter, operation, current, body });
+    // noAnswer: `offline` because it was sent and never answered in its time
+    constructor({ status, code, errors = null, retryAfter = null, operation, current = null, body = null, noAnswer = false }) {
+        super(`${operation}: ${status} ${code}${noAnswer ? ' (no answer)' : ''}`);
+        Object.assign(this, { status, code, errors, retryAfter, operation, current, body, noAnswer });
+    }
+}
+
+/**
+ * The statuses by which the server says it has a recording: the file arrived whole and was checked. A 2xx alone doesn't say so: a `complete` while another
+ * is still checking the file answers 200 `uploading`, and one that never arrived can be `failed` or gone an hour later. A recording leaves this device
+ * only on one of these (docs/decisions.md, 2026-12-27).
+ */
+const SAVED = {
+    take: ['processing', 'ready'],
+    submission: ['held', 'processing', 'submitted', 'in_review', 'retake', 'rejected', 'accepted', 'not_chosen'],
+    choir: ['queued', 'rendering', 'ready'],
+    member: ['waiting_minutes', 'on_its_way', 'ready'],
+};
+export const isSaved = (kind, record) => SAVED[kind].includes(record?.status);
+
+/**
+ * `complete()`'s record once it names the recording as saved: asked again a few times while another `complete` is still checking the file, a moment's
+ * work. Any other answer is an ApiError `upload_pending`, so whoever sent it keeps it.
+ */
+export async function savedBy(kind, complete, { every = 2000, times = 5 } = {}) {
+    for (let i = 0; ; i++) {
+        const record = (await complete())?.data;
+        if (isSaved(kind, record)) return record;
+        if (i >= times || record?.status !== 'uploading') throw new ApiError({ status: 200, code: 'upload_pending', operation: `${kind}.complete`, body: record ?? null });
+        await new Promise((resolve) => setTimeout(resolve, every));
     }
 }
 
 // The mock is imported only when it's wanted, so production never downloads it.
-const transport = { fetch: (...args) => (mockWanted() ? import('./api-mock.js').then((m) => m.mockFetch(...args)) : fetch(...args)) };
+const transport = {
+    fetch: (...args) => (mockWanted() ? import('./api-mock.js').then((m) => m.mockFetch(...args)) : fetch(...args)),
+    file: (url, init, how) => (mockWanted() ? transport.fetch(url, init) : sendFile(url, init, how)),
+};
 
 /** Tests only: answer with another fetch. */
 export function useTransport(fetchLike) {
     transport.fetch = fetchLike;
+    transport.file = fetchLike;
 }
 
 /**
@@ -583,7 +424,7 @@ function withPeaks(response) {
  * stores /api), so a refusal can say "you're offline" when that's the reason.
  */
 export function serverReachable() {
-    return onTheLine((signal) => fetch(OPERATIONS['auth.config'][1], { cache: 'no-store', credentials: 'same-origin', signal })).then(() => true, () => false);
+    return onTheLine((signal) => asked((ends) => fetch(OPERATIONS['auth.config'][1], { cache: 'no-store', credentials: 'same-origin', signal: ends }), signal)).then(() => true, () => false);
 }
 
 /** Who's signed in as this tab knows it, for `X-Account` (stores/account.js tells). */
@@ -598,6 +439,40 @@ const SAYS_WHOSE = /^(sync|projects|parts|takes|account\.learning)\./;
 const NO_ONES = /^(auth\.(?!signout)|(counts|live|admin)\.)|^account\.email\.(confirm|revert)$/;
 /** What changes who is signed in here, or their sign-in cookie: sent once every other request has its answer, whose cookies would come after its own (js/request-line.js). */
 const CHANGES_WHO = /^(auth\.(signin|signout(\.everywhere)?|register|verify|verifyCode|link\.open|password\.reset)|account\.(delete|password\.update|email\.revert))$/;
+/**
+ * What the app sends again by itself, and the server takes twice as once: by its change id (sync.js, stores/learning.js), its own id (a take, a score) or
+ * its state (a delete, a `complete`). A singer's take asked for twice (beta.submissions.create) is a second, empty row that's never completed. Only these end
+ * without an answer, and only in a run that asks again (askedIn): any other change, the same ones pressed by someone too (Restore, Delete), may have been
+ * done, and saying it failed would have it done twice, or not at all.
+ */
+const SAME_TWICE = /^(projects\.(save|delete|restore)|parts\.(save|delete)|takes\.(create|complete|delete)|scores\.create|account\.learning\.update|beta\.submissions\.(create|complete))$/;
+/** The questions our server waits on others for, by its own code: Event Schedule (three tries of 10 s), Stripe (connect, payment). And admin's, whose reads grow with the counts. */
+const OUTSIDE = /^(admin\.|eventSchedule\.(schedules|types)\.list$|groups\.(eventSchedule\.members|rehearsals\.list)$|coaches\.slots$|coach\.connect\.show$)/;
+const patience = (operation, method, run) => (method === 'GET' ? (OUTSIDE.test(operation) ? QUIET.outside : QUIET.question) : run && SAME_TWICE.test(operation) ? QUIET.save : Infinity);
+
+/** `send(signal)`, a question of its own: it ends when it's silent, or with `signal`. */
+async function asked(send, signal) {
+    const quiet = silence(QUIET.question).follow(signal);
+    quiet.begin();
+    try {
+        return await quiet.within(send(quiet.signal));
+    } finally {
+        quiet.over();
+    }
+}
+
+let askedBy = null;
+/** `ask()`, whose requests are `run`'s (js/one-run.js): they end with it, and an answer still coming is a sign of its life. */
+export function askedIn(run, ask) {
+    const before = askedBy;
+    askedBy = run;
+    try {
+        return ask(); // call() reads it before it first waits
+    } finally {
+        askedBy = before;
+    }
+}
+
 const saysWhose = (operation, method) => SAYS_WHOSE.test(operation) || (method !== 'GET' && !NO_ONES.test(operation));
 
 export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null, first = null, leaving = null, still = null } = {}) {
@@ -617,20 +492,35 @@ export async function call(operation, { params = {}, query = {}, body = undefine
     // toString(), not .size: URLSearchParams.size is missing before Safari 17.
     const search = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== '')).toString();
     const url = search ? `${path}?${search}` : path;
-    if (origin) return read(await send(method, new URL(url, origin).href, sent, operation, extra, { crossOrigin: true }), operation);
+    const run = askedBy;
+    const quiet = silence(patience(operation, method, run)).follow(run?.signal);
+    const heard = () => (quiet.heard(), run?.heard());
+    // Sent, and watched from then on (it may have waited for its place in line).
+    const go = (how) => {
+        quiet.follow(how.signal).begin();
+        return quiet.within(send(method, how.crossOrigin ? new URL(url, origin).href : url, sent, operation, extra, how.keepalive === undefined ? { ...how, signal: quiet.signal } : how));
+    };
     const out = operation.startsWith('auth.signout'); // sent though the page is closed
     const inLine = async (how) => {
         if (still && !still()) throw new ApiError({ status: 0, code: 'too_late', operation });
-        const tried = await send(method, url, sent, operation, extra, how);
+        const tried = await go(how);
         if (tried.status !== 419) return tried;
+        heard();
         // A missing or stale CSRF token: auth.config (the one anonymous call that starts a session)
         // sets a fresh cookie, then once more.
-        await transport.fetch(OPERATIONS['auth.config'][1], { headers: headers('GET'), credentials: 'same-origin', operation: 'auth.config', ...how }).catch(() => null);
-        return send(method, url, sent, operation, extra, how);
+        await asked((signal) => transport.fetch(OPERATIONS['auth.config'][1], { headers: headers('GET'), credentials: 'same-origin', operation: 'auth.config', ...how, signal }), how.signal).catch(() => null);
+        return go(how);
     };
-    const response = await (CHANGES_WHO.test(operation) ? lastOnTheLine(() => inLine({ keepalive: out }), { first, leaving: out ? leaving ?? (() => {}) : null }) : onTheLine((signal) => inLine({ signal })));
-    const result = await read(response, operation);
-    return result;
+    try {
+        const response = await (origin ? go({ crossOrigin: true }) : CHANGES_WHO.test(operation) ? lastOnTheLine(() => inLine({ keepalive: out }), { first, leaving: out ? leaving ?? (() => {}) : null }) : onTheLine((signal) => inLine({ signal })));
+        heard();
+        return await quiet.within(read(response, operation, heard));
+    } catch (error) {
+        if (quiet.out) throw new ApiError({ status: 0, code: 'offline', operation, noAnswer: true });
+        throw error;
+    } finally {
+        quiet.over();
+    }
 }
 
 /** What the app does about an answer whatever the screen: an app too old for the API says so once. */
@@ -669,11 +559,13 @@ function cookie(name) {
     return found ? decodeURIComponent(found.slice(name.length + 1)) : null;
 }
 
-async function read(response, operation) {
+async function read(response, operation, heard) {
     if (response.status === 204) {
         return null;
     }
-    const text = await response.text();
+    const text = new TextDecoder().decode(await bodyOf(response, heard).catch(() => {
+        throw new ApiError({ status: 0, code: 'offline', operation }); // the line went, or it was ended, half way through the answer
+    }));
     let json = null;
     try {
         json = text ? JSON.parse(text) : null;
@@ -705,7 +597,7 @@ async function read(response, operation) {
 // ---- One function per operation ------------------------------------------------------------------
 
 /** A function for an operation that takes `call`'s own options ({ params, query, body }) as they are. */
-const op = (operation) => (options = {}) => call(operation, options);
+export const op = (operation) => (options = {}) => call(operation, options);
 
 export const api = {
     // Statements of reasons (views/notices.js): a signed-in person's own by id, or by an email's private token.
@@ -813,269 +705,6 @@ export const api = {
         join: (body) => call('voices.join', { body }),
         summary: () => call('voices.summary'),
         claims: { list: () => call('voices.claims.list'), create: (item) => call('voices.claims.create', { body: { item } }), delete: (id) => call('voices.claims.delete', { params: { id } }) },
-    },
-    admin: {
-        me: () => call('admin.me'),
-        library: { held: op('admin.library.held'), decide: op('admin.library.decide'), feature: op('admin.library.feature') },
-        ideas: { held: op('admin.ideas.held'), decide: op('admin.ideas.decide') },
-        coaches: { feature: op('admin.coaches.feature') },
-        gallery: {
-            held: () => call('admin.gallery.held'),
-            decide: (kind, id, { decision, note = null }) => call('admin.gallery.decide', { params: { kind, id }, body: { decision, note } }),
-            guides: {
-                create: (harmonyId, fields) => call('admin.gallery.guides.create', { params: { id: harmonyId }, body: fields }),
-            },
-        },
-        harmonies: {
-            feature: (id, { featured }) => call('admin.harmonies.feature', { params: { id }, body: { featured } }),
-        },
-        // The one email to mudeo's old users, and its early-access link.
-        mudeo: {
-            show: () => call('admin.mudeo.show'),
-            update: (fields) => call('admin.mudeo.update', { body: fields }),
-            import: (form) => call('admin.mudeo.import', { body: form }),
-            next: () => call('admin.mudeo.next'),
-            send: () => call('admin.mudeo.send'),
-            test: () => call('admin.mudeo.test'),
-            contacts: ({ q } = {}) => call('admin.mudeo.contacts', { query: { q } }),
-            mark: (fields) => call('admin.mudeo.mark', { body: fields }),
-            batches: {
-                create: (fields) => call('admin.mudeo.batches.create', { body: fields }),
-                undo: () => call('admin.mudeo.batches.undo'),
-            },
-        },
-        // The preview link: lets someone look around before launch, with no account.
-        // Hillel's one shared invite link: Copy, Pause, Replace.
-        invite: {
-            show: () => call('admin.invite.show'),
-            update: (fields) => call('admin.invite.update', { body: fields }),
-            replace: () => call('admin.invite.replace'),
-        },
-        preview: {
-            show: () => call('admin.preview.show'),
-            update: (fields) => call('admin.preview.update', { body: fields }),
-            replace: () => call('admin.preview.replace'),
-        },
-        earlyAccess: {
-            show: () => call('admin.earlyAccess.show'),
-            update: (fields) => call('admin.earlyAccess.update', { body: fields }),
-            replace: () => call('admin.earlyAccess.replace'),
-        },
-        reports: {
-            list: ({ status, cursor } = {}) => call('admin.reports.list', { query: { status, cursor } }),
-        },
-        // Song requests (N7): held first, then by votes; approve, hide, a status, Ready with its song, or merge.
-        requests: {
-            list: ({ cursor } = {}) => call('admin.requests.list', { query: { cursor } }),
-            update: (id, fields) => call('admin.requests.update', { params: { id }, body: fields }),
-            email: (id, templateId) => call('admin.requests.email', { params: { id }, query: { templateId } }),
-        },
-        social: {
-            list: ({ status, cursor } = {}) => call('admin.social.list', { query: { status, cursor } }),
-            approve: (id) => call('admin.social.approve', { params: { id } }),
-            cancel: (id) => call('admin.social.cancel', { params: { id } }),
-            retry: (id) => call('admin.social.retry', { params: { id } }),
-            feature: (id) => call('admin.social.feature', { params: { id } }),
-        },
-        harmonies: {
-            hide: (id, fields) => call('admin.harmonies.hide', { params: { id }, body: fields }),
-            restore: (id, fields = {}) => call('admin.harmonies.restore', { params: { id }, body: fields }),
-            remove: (id, fields = {}) => call('admin.harmonies.remove', { params: { id }, body: fields }),
-        },
-        flags: {
-            list: () => call('admin.flags.list'),
-            update: (name, { value, reason }) => call('admin.flags.update', { params: { name }, body: { value, reason } }),
-        },
-        limits: {
-            list: () => call('admin.limits.list'),
-            update: (limiter, rule, { max, reason }) => call('admin.limits.update', { params: { limiter, rule }, body: { max, reason } }),
-        },
-        blocklist: {
-            list: ({ type, cursor } = {}) => call('admin.blocklist.list', { query: { type, cursor } }),
-            create: ({ type, value, reason, expiresAt = null }) => call('admin.blocklist.create', { body: { type, value, reason, expiresAt } }),
-            delete: (id) => call('admin.blocklist.delete', { params: { id } }),
-        },
-        securityEvents: {
-            list: ({ type, user, cursor } = {}) => call('admin.securityEvents.list', { query: { type, user, cursor } }),
-        },
-        audit: {
-            list: ({ action, user, cursor } = {}) => call('admin.audit.list', { query: { action, user, cursor } }),
-        },
-        overview: () => call('admin.overview'),
-        // AI voices (docs/ai-voices-build-plan.md): who each is based on and their consent; withdrawing one retires every
-        // guide it sang and purges them from the CDN, in sudo.
-        aiVoices: {
-            list: () => call('admin.aiVoices.list'),
-            withdraw: (id) => call('admin.aiVoices.withdraw', { params: { id } }),
-        },
-        // The AI review queue (phase 1c): by song; approve or reject parts by `ids`, or a whole song by `templateId`.
-        aiGuides: {
-            list: ({ status = 'pending' } = {}) => call('admin.aiGuides.list', { query: { status } }),
-            approve: ({ ids }) => call('admin.aiGuides.approve', { body: { ids } }),
-            reject: ({ ids, note }) => call('admin.aiGuides.reject', { body: { ids, note } }),
-        },
-        choirGallery: {
-            list: ({ status = 'pending' } = {}) => call('admin.choirGallery.list', { query: { status } }),
-            decide: (id, { decision, reason = null, reasonText = null }) => call('admin.choirGallery.decide', { params: { id }, body: { decision, reason, reasonText } }),
-        },
-        beta: {
-            removeClip: (slot, body) => call('admin.beta.clips.delete', { params: { slot }, body }),
-            // The course clips beta singers record (web/course/plus/clips.json), for the admin.
-            clips: { list: () => call('admin.beta.clips.list') },
-            singers: {
-                list: () => call('admin.beta.singers.list'),
-                create: (singer) => call('admin.beta.singers.create', { body: singer }),
-                update: (id, fields) => call('admin.beta.singers.update', { params: { id }, body: fields }),
-                link: (id, { expiresAt = null } = {}) => call('admin.beta.singers.link', { params: { id }, body: { expiresAt } }),
-                revoke: (id) => call('admin.beta.singers.revoke', { params: { id } }),
-                paid: (id) => call('admin.beta.singers.paid', { params: { id } }),
-                forget: (id) => call('admin.beta.singers.forget', { params: { id } }),
-                // The AI voice licence offered to this singer (docs/ai-voices-build-plan.md, phase 1b).
-                offerAiLicence: (id) => call('admin.beta.singers.aiLicence.offer', { params: { id } }),
-            },
-            assignments: {
-                create: (singerId, { templateId, partKey, transpose = 0, clipId, minutes }) => call('admin.beta.assignments.create', { params: { id: singerId }, body: clipId ? { clipId, minutes } : { templateId, partKey, transpose, minutes } }),
-                delete: (id) => call('admin.beta.assignments.delete', { params: { id } }),
-                again: (id, { note } = {}) => call('admin.beta.assignments.again', { params: { id }, body: note ? { note } : {} }),
-            },
-            submissions: {
-                list: ({ status, template, part, singer, groupBy, cursor } = {}) => call('admin.beta.submissions.list', { query: { status, template, part, singer, groupBy, cursor } }),
-                show: (id) => call('admin.beta.submissions.show', { params: { id } }),
-                open: (id) => call('admin.beta.submissions.open', { params: { id } }),
-                adjust: (id, fields) => call('admin.beta.submissions.adjust', { params: { id }, body: fields }),
-                accept: (id, { makeDefault = true, notChosenNote = null } = {}) => call('admin.beta.submissions.accept', { params: { id }, body: notChosenNote ? { makeDefault, notChosenNote } : { makeDefault } }),
-                retake: (id, { note, beat = null }) => call('admin.beta.submissions.retake', { params: { id }, body: { note, beat } }),
-                // abuse: refused for abuse (the volunteer can't claim again; contract, Lend your voice slice 3).
-                reject: (id, { note = null, abuse = false } = {}) => call('admin.beta.submissions.reject', { params: { id }, body: abuse ? { note, abuse: true } : { note } }),
-                publish: (id) => call('admin.beta.submissions.publish', { params: { id } }),
-                // Fly the Song's voice in the key it was sung in, and out again.
-                useInFlight: (id) => call('admin.beta.submissions.flight.use', { params: { id } }),
-                removeFromFlight: (id) => call('admin.beta.submissions.flight.remove', { params: { id } }),
-            },
-            guides: {
-                list: ({ template } = {}) => call('admin.beta.guides.list', { query: { template } }),
-                needs: () => call('admin.beta.needs.show'),
-                default: (id) => call('admin.beta.guides.default', { params: { id } }),
-                delete: (id, body = {}) => call('admin.beta.guides.delete', { params: { id }, body }),
-            },
-            feedback: {
-                list: ({ unread, cursor } = {}) => call('admin.beta.feedback.list', { query: { unread: unread ? 1 : undefined, cursor } }),
-                read: (id) => call('admin.beta.feedback.read', { params: { id } }),
-            },
-        },
-        billing: {
-            disputes: {
-                list: ({ cursor } = {}) => call('admin.billing.disputes.list', { query: { cursor } }),
-            },
-        },
-        people: {
-            list: ({ q, suspended, adult, plan, role, sort, country, cursor } = {}) => call('admin.people.list', { query: { q, suspended, adult, plan, role, sort, country, cursor } }),
-            countries: () => call('admin.people.countries'),
-            show: (id) => call('admin.people.show', { params: { id } }),
-            suspend: (id, { reason }) => call('admin.people.suspend', { params: { id }, body: { reason } }),
-            unsuspend: (id, { reason }) => call('admin.people.unsuspend', { params: { id }, body: { reason } }),
-            // Give a song to this person (docs/partner-songs.md): the arranger's template, private to them, with the rights confirmed.
-            // trackRequest: a director's learning tracks request (a `tracks` support message) this delivers and closes.
-            giveSong: (id, { song, rights, trackRequest }) => call('admin.people.songs.create', { params: { id }, body: { song, rights, ...(trackRequest ? { trackRequest } : {}) } }),
-            trust: {
-                update: (id, { level, note }) => call('admin.people.trust.update', { params: { id }, body: { level, note } }),
-            },
-            recover: (id, { email, reason }) => call('admin.people.recover', { params: { id }, body: { email, reason } }),
-            refund: (id, { amountCents, note }) => call('admin.people.refund', { params: { id }, body: { amountCents, note } }),
-            // The latest Plus payment through Stripe (null when none): loaded only when the refund panel opens.
-            payment: (id) => call('admin.people.payment', { params: { id } }),
-            storeTester: {
-                update: (id, { tester, note }) => call('admin.people.storeTester.update', { params: { id }, body: { tester, note } }),
-            },
-        },
-        counts: {
-            show: ({ days } = {}) => call('admin.counts.show', { query: { days } }),
-        },
-        funnel: {
-            show: ({ experiment, days } = {}) => call('admin.funnel.show', { query: { experiment, days } }),
-        },
-        dropoffs: () => call('admin.dropoffs.show'),
-        sharing: () => call('admin.sharing.show'),
-        breadth: () => call('admin.breadth.show'),
-        growth: { show: ({ period, days } = {}) => call('admin.growth.show', { query: { period, days } }), choirs: ({ period } = {}) => call('admin.growth.choirs', { query: { period } }), choirPlans: ({ day } = {}) => call('admin.growth.choirPlans', { query: { day } }), export: ({ page, ...params } = {}) => call('admin.growth.export', { query: { page, ...params } }), ai: ({ period } = {}) => call('admin.growth.ai', { query: { period } }), firstWeek: ({ period } = {}) => call('admin.growth.firstWeek', { query: { period } }), comingBack: () => call('admin.growth.comingBack'), flights: ({ period } = {}) => call('admin.growth.flights', { query: { period } }) },
-        // The choir's anonymous numbers (Hear yourself as a choir): 7d or 30d.
-        choir: { show: ({ period } = {}) => call('admin.choir.show', { query: { period } }), live: () => call('admin.choir.live') },
-        // Outreach (docs/outreach-plan.md): one organization, one email, sent by Hillel's own press.
-        outreach: {
-            list: ({ status, group, angle, q } = {}) => call('admin.outreach.list', { query: { status, group, angle, q } }),
-            create: (body) => call('admin.outreach.create', { body }),
-            import: (rows) => call('admin.outreach.import', { body: { rows } }),
-            results: () => call('admin.outreach.results'),
-            show: (id) => call('admin.outreach.show', { params: { id } }),
-            update: (id, body) => call('admin.outreach.update', { params: { id }, body }),
-            suppress: ({ email, reason, note }) => call('admin.outreach.suppressions.create', { body: { email, reason, note } }),
-            drafts: {
-                create: (id, { kind } = {}) => call('admin.outreach.drafts.create', { params: { id }, body: kind ? { kind } : {} }),
-                update: (id, { subject, body } = {}) => call('admin.outreach.drafts.update', { params: { id }, body: { subject, body } }),
-                delete: (id) => call('admin.outreach.drafts.delete', { params: { id } }),
-                // staleOk: send it anyway past its send-by day (outreach_past_send_by); earlyOk: before its
-                // send-not-before day (outreach_too_early). Hillel said so each time.
-                send: (id, { staleOk = false, earlyOk = false } = {}) => call('admin.outreach.drafts.send', { params: { id }, body: { ...(staleOk ? { staleOk: true } : {}), ...(earlyOk ? { earlyOk: true } : {}) } }),
-                sent: (id, { staleOk = false, earlyOk = false } = {}) => call('admin.outreach.drafts.sent', { params: { id }, body: { ...(staleOk ? { staleOk: true } : {}), ...(earlyOk ? { earlyOk: true } : {}) } }),
-                // A test to the signed-in admin only, marked [Test]: never counted, never marked sent.
-                test: (id) => call('admin.outreach.drafts.test', { params: { id } }),
-            },
-            replies: {
-                create: (id, { body, from, subject, receivedAt } = {}) => call('admin.outreach.replies.create', { params: { id }, body: { body, from, subject, receivedAt } }),
-                read: (id, { targetId } = {}) => call('admin.outreach.replies.read', { params: { id }, body: targetId ? { targetId } : {} }),
-            },
-        },
-        experiments: {
-            list: () => call('admin.experiments.list'),
-            create: (body) => call('admin.experiments.create', { body }),
-            update: (id, body) => call('admin.experiments.update', { params: { id }, body }),
-        },
-        sources: { show: ({ days } = {}) => call('admin.sources.show', { query: { days } }) },
-        active: { show: () => call('admin.active.show') },
-        groups: {
-            list: () => call('admin.groups.list'),
-            plan: {
-                show: (id) => call('admin.groups.plan.show', { params: { id } }),
-                // { plan: 'larger' | 'founding' | 'none', limit, until, reason }, in sudo.
-                update: (id, body) => call('admin.groups.plan.update', { params: { id }, body }),
-                founding: (id, body) => call('admin.groups.founding.create', { params: { id }, body }),
-            },
-        },
-        reach: { show: () => call('admin.reach.show') },
-        revenue: { show: () => call('admin.revenue.show') },
-        // Readers' "Suggest a correction" (docs/corrections-plan.md): the inbox, and a decision with its note.
-        // Ask for a review (admin/appeals.js): waiting, oldest first, or decided; kept or reversed, in sudo.
-        appeals: {
-            list: ({ status, cursor } = {}) => call('admin.appeals.list', { query: { status, cursor } }),
-            decide: (id, { decision, note = null }) => call('admin.appeals.decide', { params: { id }, body: { decision, note } }),
-        },
-        corrections: {
-            list: ({ state, kind, cursor } = {}) => call('admin.corrections.list', { query: { state, kind, cursor } }),
-            update: (id, { state, note = null }) => call('admin.corrections.update', { params: { id }, body: { state, note } }),
-        },
-        // The live view (docs/realtime-dashboard-plan.md): anonymous per-minute counts held in cache, never stored.
-        live: { show: ({ admins = false } = {}) => call('admin.live.show', { query: { admins: admins ? 1 : undefined } }) },
-        pulse: { show: ({ admins = false } = {}) => call('admin.pulse.show', { query: { admins: admins ? 1 : undefined } }) },
-        cohorts: { show: () => call('admin.cohorts.show') },
-        churn: { show: () => call('admin.churn.show') },
-        activity: { show: () => call('admin.activity.show') },
-        search: { show: () => call('admin.search.show') },
-        codeWatch: {
-            list: () => call('admin.codeWatch.list'),
-            update: (id, body) => call('admin.codeWatch.update', { params: { id }, body }),
-        },
-        school: {
-            list: () => call('admin.school.list'),
-            show: (id) => call('admin.school.show', { params: { id } }),
-            update: (id, fields) => call('admin.school.update', { params: { id }, body: fields }),
-            endRedemption: (id, fields = {}) => call('admin.school.redemptions.end', { params: { id }, body: fields }),
-            updateTeacher: (id, body) => call('admin.school.teachers.update', { params: { id }, body }),
-            // A partner code for an organization (docs/outreach-plan.md): its seats, how long, and the outreach target it's for.
-            createPartner: ({ name, seats, days, targetId } = {}) => call('admin.school.partners.create', { body: { name, seats, days, targetId } }),
-        },
-        storeTesters: {
-            list: () => call('admin.storeTesters.list'),
-        },
     },
     // Anonymous usage counts: js/usage.js sends them itself (sendBeacon, so a page closing still sends).
     counts: {
@@ -1416,28 +1045,34 @@ export const api = {
     },
 };
 
-// Every operation has its function: one not written above takes `call`'s own options ({ params,
-// query, body }) as they are, at its name's path (api.harmonies.open for harmonies.open).
-for (const operation of Object.keys(OPERATIONS)) {
-    const path = operation.split('.');
-    let node = api;
-    for (const part of path.slice(0, -1)) node = node[part] ??= {};
-    // Marked `plain`: the tests check every call to one passes { params, query, body } (tests/api.test.js).
-    node[path.at(-1)] ??= Object.assign(op(operation), { plain: true });
+/**
+ * Every operation in `list` has its function: one not written by hand takes `call`'s own options ({ params, query, body })
+ * as they are, at its name's path (api.harmonies.open for harmonies.open).
+ */
+export function named(list) {
+    for (const operation of Object.keys(list)) {
+        const path = operation.split('.');
+        let node = api;
+        for (const part of path.slice(0, -1)) node = node[part] ??= {};
+        // Marked `plain`: the tests check every call to one passes { params, query, body } (tests/api.test.js).
+        node[path.at(-1)] ??= Object.assign(op(operation), { plain: true });
+    }
 }
+named(OPERATIONS);
 
 /**
  * Sends a file to a presigned upload (contract/api.md, "Uploads"): exactly the method and headers
  * the API gave, except Content-Length, which the browser sets from the body. Spaces is another
  * origin, so no cookies go there; locally the upload is on this origin (/dev/upload). A failed
- * PUT is an ApiError (`upload_failed`, or `offline`), and the take stays in the outbox.
+ * PUT is an ApiError (`upload_failed`, or `offline`), and the take stays in the outbox. One that stops moving ends as
+ * `offline` (js/silence.js sendFile): nothing is made of a file until its `complete`. `how`: a run's `{ heard, signal }`.
  */
-export async function uploadTo(upload, body) {
+export async function uploadTo(upload, body, how = {}) {
     const headers = Object.fromEntries(Object.entries(upload.headers ?? {}).filter(([name]) => name.toLowerCase() !== 'content-length'));
     const sameOrigin = new URL(upload.url, location.origin).origin === location.origin;
     let response;
     try {
-        response = await transport.fetch(upload.url, { method: upload.method ?? 'PUT', headers, body, credentials: sameOrigin ? 'same-origin' : 'omit', operation: 'upload' });
+        response = await transport.file(upload.url, { method: upload.method ?? 'PUT', headers, body, credentials: sameOrigin ? 'same-origin' : 'omit', operation: 'upload' }, how);
     } catch {
         throw new ApiError({ status: 0, code: 'offline', operation: 'upload' });
     }
@@ -1459,16 +1094,7 @@ export async function adminSignOut({ leaving = () => {} } = {}) {
     }
 }
 
-/** The function for `operation` ('admin.flags.update'), or undefined. For the contract test. */
-// An operation with no hand-written function yet (its screen isn't built) gets a plain one, so the
-// whole contract is callable: call(operation, { params, query, body }).
-for (const operation of Object.keys(OPERATIONS)) {
-    const parts = operation.split('.');
-    let node = api;
-    for (const part of parts.slice(0, -1)) node = node[part] ??= {};
-    node[parts.at(-1)] ??= (request = {}) => call(operation, request);
-}
-
+/** The function for `operation` ('takes.create'), or undefined. For the contract test. */
 export function functionFor(operation) {
     return operation.split('.').reduce((node, part) => node?.[part], api);
 }

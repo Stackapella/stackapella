@@ -1,0 +1,10 @@
+{
+    "about": "How long a song is, in words (js/bars.js and App\\Support\\Pages\\SongLength): beats, tempo, and what every page says.",
+    "lengths": [
+        { "song": "Guide Me, O Thou Great Redeemer", "beats": 168, "tempo": 88, "says": "1:54" },
+        { "song": "America the Beautiful", "beats": 256, "tempo": 88, "says": "2:54" },
+        { "song": "Battle Hymn of the Republic, a whole number of seconds", "beats": 320, "tempo": 96, "says": "3:20" },
+        { "song": "a last note a hair short of its second", "beats": 63.99999999, "tempo": 64, "says": "1:00" },
+        { "song": "a song with no notes", "beats": 0, "tempo": 80, "says": "0:00" }
+    ]
+}

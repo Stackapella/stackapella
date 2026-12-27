@@ -43,9 +43,10 @@ LAST_HOME = "/?ref=mudeo"  # the last page of PAGES that is the home
 # What a page fetches ahead for the app's first screen, once it's idle (AppPrefetch): its own budget, never the page's weight, and it says
 # which files are heaviest. On 2026-12-26 a song's page fetched the most, 323 KB in 180 files (Home and the song's sheet), and the home 298
 # KB in 134 (lesson 1, its words and the courses). Before, it counted the files unpacked, comments and all (1,410 KB), and failed for days
-# on bytes nobody downloads. Over it: take out what the app's first screen doesn't draw (docs/performance.md, "What a page fetches ahead"),
-# and only then move it.
-PREFETCH_SENT_KB = 333
+# on bytes nobody downloads. 300 since 2026-12-27, down from 333: the admin's calls, the song builder's theory and the studio's dialogs came
+# with the song's sheet and don't now (288 KB), and a limit left at 333 would let all of that back in unseen. Over it: take out what the
+# app's first screen doesn't draw (docs/performance.md, "What a page fetches ahead"), and only then move it.
+PREFETCH_SENT_KB = 300
 HUB_SENT_KB = 298  # a song hub, its stylesheets aside: 229 to 288, the carols' the heaviest (2026-12-26; 328 before, with our comments)
 SPEED = """(async () => {
   const bad = [];

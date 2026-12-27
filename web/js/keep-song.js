@@ -10,7 +10,7 @@ import { layout } from './components/exercise.js';
 import { peaks } from './dsp.js';
 import { localized } from './i18n.js';
 import { renderBacking, renderPart } from './synth.js';
-import { keyName } from './theory.js';
+import { keyName } from './song-key.js';
 import { layersSeconds, underEntries, underLayers, underMix } from './under-mix.js';
 import { PART_COLORS } from './theme.js';
 import { createProject, savePart } from './stores/projects.js';

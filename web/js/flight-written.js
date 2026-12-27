@@ -15,7 +15,7 @@
 // Pure, but for the pen it's given (flight-notes.js).
 
 import { DIVISIONS, metreOf, piecesFor, quartersAt, tripletsIn } from './musicxml.js';
-import { barAt } from './theory.js';
+import { barAt } from './bars.js';
 
 const GLYPH = { whole: 'whole', half: 'half' }; // every other value's head is the black one
 const FLAG = { eighth: ['flag8thUp', 'flag8thDown'], '16th': ['flag16thUp', 'flag16thDown'], '32nd': ['flag32ndUp', 'flag32ndDown'] }; // its stem up, and down

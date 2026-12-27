@@ -4,7 +4,7 @@ description: El vibrato es una onda pequeña y regular en una nota larga: qué e
 song: shenandoah
 version: 2
 reviewed: false
-translatedFrom: b91faff4b4d5
+translatedFrom: d552f2d0e7ee
 ---
 
 
@@ -104,7 +104,7 @@ Saber cantar liso es tan útil como saber cantar con vibrato.
 Prueba una frase de las dos maneras: lisa como un coro, y luego libre como en el folk, dejando que las
 notas largas se muevan.
 
-## Cantarlo sin riesgo
+## Cantarlo con cuidado
 
 - Sesiones cortas: de cinco a diez minutos es suficiente.
 - Volumen medio, en el centro de tu voz.

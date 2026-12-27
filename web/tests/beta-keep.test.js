@@ -1,7 +1,7 @@
 // A singer's takes are never lost or mixed up (js/beta-drafts.js, js/beta-outbox.js, js/beta-clip.js; the singers' UX report,
 // 2026-12-08): one recorded and not sent stays on the device, for its account alone, until one is sent or they delete it;
 // takes waiting for a signal go in the order sung, the newest chosen last; one take at a time, with no song under it.
-import { api, useTransport } from '/js/api.js';
+import { api, ApiError, useTransport } from '/js/api.js';
 import { mockFetch } from '/js/api-mock.js';
 import { engine, unlock } from '/js/audio.js';
 import { checkClip, recordClip, takeSeconds } from '/js/beta-clip.js';
@@ -51,7 +51,7 @@ function server(fails = () => false) {
             if (fails(assignmentId, n)) throw new TypeError('Failed to fetch');
             return { data: { id }, upload: { url: `${location.origin}/upload`, method: 'PUT', headers: {}, expiresAt: new Date(Date.now() + 3.6e6).toISOString() } };
         },
-        complete: async (id) => (got.push(of[id]), {}),
+        complete: async (id) => (got.push(of[id]), { data: { id, status: 'processing' } }),
     };
     return got;
 }
@@ -190,3 +190,50 @@ test('singers: a clip runs until they stop it, with time to spare', () => {
     assert(takeSeconds(17) >= 34 && takeSeconds(2) >= 15, `${takeSeconds(17)}, ${takeSeconds(2)}`);
     assert(takeSeconds(10, 'level') >= 25, `${takeSeconds(10, 'level')}`);
 });
+
+/** What's still on the device of a take: its row and its sound. */
+const still = async (id) => ({ row: await db.get('betaTakes', id), sound: !!(await db.get('audio', `betaTake:${id}`)) });
+
+test('singers: a take stays on the device while the server is still checking its file, is asked about again, not sent again, and goes once it is named as saved', () => asSinger(async () => {
+    server();
+    let ups = 0;
+    useTransport(async () => (ups++, new Response('', { status: 200 })));
+    const answers = [{ data: { status: 'uploading' } }, { data: { status: 'uploading' } }, undefined, {}, { data: { status: 'some-new-one' } }, { data: { status: 'processing' } }];
+    let asked = 0;
+    api.beta.submissions.complete = async () => answers[asked++];
+    await keepDraft({ assignmentId: 'c1', take: take(0.5), check: { ready: true } });
+    const id = await enqueue(queued('c1'));
+    for (let i = 1; i < answers.length; i++) {
+        await sendAll();
+        const { row, sound } = await still(id);
+        assert(asked === i && ups === 1, `asked ${asked}, sent ${ups} times`);
+        assert(row?.state === 'waiting' && row.uploaded && sound, `answer ${i} (${JSON.stringify(answers[i - 1])}): ${JSON.stringify(row)}, its sound ${sound}`);
+        assert(of('c1').length === 1, 'and so does the one kept before it was sent');
+    }
+    await sendAll();
+    const { row, sound } = await still(id);
+    assert(!row && !sound && ups === 1 && !of('c1').length, 'saved: it leaves the device, sent once in all');
+}));
+
+test('singers: a take whose row is gone from the server is sent again from the start; one it cannot read stays until it is removed', () => asSinger(async () => {
+    const got = server();
+    const { create, complete } = api.beta.submissions;
+    let created = 0;
+    api.beta.submissions.create = (body) => (created++, create(body));
+    api.beta.submissions.complete = async () => ({ data: { status: 'uploading' } });
+    const id = await enqueue(queued('c1'));
+    await sendAll();
+    api.beta.submissions.complete = async (which) => {
+        if (which === 's1') throw new ApiError({ status: 404, code: 'not_found', operation: 'beta.submissions.complete' }); // never confirmed: gone after an hour
+        return complete(which);
+    };
+    await sendAll();
+    assert(created === 2 && got.length === 1 && !(await still(id)).row, `made ${created} times, in: ${got.length}`);
+
+    api.beta.submissions.complete = async () => ({ data: { status: 'failed' } });
+    const other = await enqueue(queued('c2'));
+    await sendAll();
+    await sendAll();
+    const { row, sound } = await still(other);
+    assert(row?.state === 'refused' && sound && created === 3, `${JSON.stringify(row)}, made ${created} times`);
+}));

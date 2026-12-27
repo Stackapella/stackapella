@@ -203,21 +203,68 @@ final class OwnChoir
      */
     public static function releaseFree(OwnChoirRequest $request): void
     {
-        if ($request->tries === 0 || ($request->status === OwnChoirStatus::Failed && self::givenBack($request))) {
+        if (self::givenBack($request)) {
             OwnChoirFreeSong::query()->where('own_choir_request_id', $request->id)->delete();
         }
     }
 
     /**
-     * A failed song given back to its singer's allowances (the free song, Plus not paid for's songs, paid Plus's
-     * minutes): it never reached the renderer, failed before any GPU work (an unusable clip, a voice gone; Hillel,
-     * 2026-11-23), or failed through ours (a gates failure on the singer's own song stays theirs). The daily cap
-     * counts it all the same (attempted).
+     * The one rule for what a song that's over gives back, for a song and for the query of all of them: givenBack is what its singer's allowances give
+     * back (the free song, Plus not paid for's songs, paid Plus's minutes), and unspent the part of it that the daily cap gives back too. A song deleted
+     * keeps its `failure`, so it counts exactly as it did the moment before, and deleting never earns one back (GivenBackTest).
+     *
+     * Unspent: it never reached the renderer, or failed before any GPU work (an unusable clip, a voice gone; Hillel, 2026-11-23). Given back besides: a
+     * failure of ours (a gates failure on the singer's own song stays theirs).
      */
     public static function givenBack(OwnChoirRequest $request): bool
     {
-        return $request->tries === 0 || $request->gpu_seconds <= 0
-            || (in_array($request->failure, self::OURS, true) && ! ($request->own && $request->failure === 'gates_failed'));
+        return self::unspent($request) || (self::failed($request) && in_array($request->failure, self::OURS, true) && ! ($request->own && $request->failure === 'gates_failed'));
+    }
+
+    private static function unspent(OwnChoirRequest $request): bool
+    {
+        return in_array($request->status, self::OVER, true) && ($request->tries === 0 || (self::failed($request) && $request->gpu_seconds <= 0));
+    }
+
+    /** It failed, and may have been deleted since. */
+    private static function failed(OwnChoirRequest $request): bool
+    {
+        return in_array($request->status, self::OVER, true) && $request->failure !== null;
+    }
+
+    /**
+     * As givenBack, for a query.
+     *
+     * @param  Builder<OwnChoirRequest>  $query
+     * @return Builder<OwnChoirRequest>
+     */
+    private static function whereGivenBack(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $back) => self::whereUnspent($back)->orWhere(fn (Builder $ours) => self::whereFailed($ours)->whereIn('failure', self::OURS)
+            ->whereNot(fn (Builder $theirs) => $theirs->where('own', true)->where('failure', 'gates_failed'))));
+    }
+
+    /**
+     * As unspent, for a query.
+     *
+     * @param  Builder<OwnChoirRequest>  $query
+     * @return Builder<OwnChoirRequest>
+     */
+    private static function whereUnspent(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $unspent) => $unspent->whereIn('status', self::OVER)
+            ->where(fn (Builder $why) => $why->where('tries', 0)->orWhere(fn (Builder $failed) => self::whereFailed($failed)->where('gpu_seconds', '<=', 0))));
+    }
+
+    /**
+     * As failed, for a query.
+     *
+     * @param  Builder<OwnChoirRequest>  $query
+     * @return Builder<OwnChoirRequest>
+     */
+    private static function whereFailed(Builder $query): Builder
+    {
+        return $query->whereIn('status', self::OVER)->whereNotNull('failure');
     }
 
     /**
@@ -359,7 +406,8 @@ final class OwnChoir
      * singer could cause (an unusable clip, their voice deleted mid-render); and every song queued for it. A song gives
      * its place back only when it never reached the renderer (never sent, a clip that failed its check, deleted before its
      * turn), failed through ours (the renderer's own failure, its gates), or failed before any GPU work was spent on it
-     * (`gpu_seconds` 0: an unusable clip, a voice gone; Hillel, 2026-11-23: "it shouldn't count as my free song"). The
+     * (`gpu_seconds` 0: an unusable clip, a voice gone; Hillel, 2026-11-23: "it shouldn't count as my free song"), and
+     * deleting it afterwards changes nothing of that (givenBack). The
      * daily cap (attempted) gives back the same failures that spent nothing; paid Plus's minutes (charged) give back these and ours.
      *
      * @return Builder<OwnChoirRequest>
@@ -368,12 +416,8 @@ final class OwnChoir
     {
         $key = $byEmail ? self::emailKey($user) : null;
 
-        return OwnChoirRequest::query()->whereNull('parent_request_id')->where(fn (Builder $whose) => $whose->where('user_id', $user->id)->when($key !== null, fn (Builder $q) => $q->orWhere('email_key', $key)))->where(fn (Builder $query) => $query
-            ->whereIn('status', [OwnChoirStatus::Queued->value, OwnChoirStatus::Rendering->value, OwnChoirStatus::Ready->value])
-            ->orWhere(fn (Builder $tried) => $tried->where('tries', '>', 0)->where(fn (Builder $why) => $why
-                ->where('status', OwnChoirStatus::Deleted->value)
-                // A gates failure on the singer's own song is theirs (the GPU review): never given back.
-                ->orWhere(fn (Builder $failed) => $failed->where('status', OwnChoirStatus::Failed->value)->where('gpu_seconds', '>', 0)->where(fn (Builder $why) => $why->whereNotIn('failure', self::OURS)->orWhere(fn (Builder $own) => $own->where('own', true)->where('failure', 'gates_failed')))))));
+        return OwnChoirRequest::query()->whereNull('parent_request_id')->where(fn (Builder $whose) => $whose->where('user_id', $user->id)->when($key !== null, fn (Builder $q) => $q->orWhere('email_key', $key)))
+            ->where('status', '!=', OwnChoirStatus::Uploading->value)->whereNot(fn (Builder $back) => self::whereGivenBack($back));
     }
 
     /**
@@ -387,9 +431,8 @@ final class OwnChoir
     {
         // Their own songs, and friends' parts on their songs (charged to them: choir together).
         // (A friend's parts waiting for the minutes aren't spent yet: they count once released.)
-        return OwnChoirRequest::query()->where('held_for_minutes', false)->where(fn (Builder $whose) => $whose->where(fn (Builder $own) => $own->where('user_id', $user->id)->whereNull('parent_request_id'))->orWhere('bill_to_user_id', $user->id))->where(fn (Builder $query) => $query
-            ->whereIn('status', [OwnChoirStatus::Queued->value, OwnChoirStatus::Rendering->value, OwnChoirStatus::Ready->value])
-            ->orWhere(fn (Builder $tried) => $tried->where('tries', '>', 0)->where(fn (Builder $spent) => $spent->where('status', '!=', OwnChoirStatus::Failed->value)->orWhere('gpu_seconds', '>', 0))));
+        return OwnChoirRequest::query()->where('held_for_minutes', false)->where(fn (Builder $whose) => $whose->where(fn (Builder $own) => $own->where('user_id', $user->id)->whereNull('parent_request_id'))->orWhere('bill_to_user_id', $user->id))
+            ->where('status', '!=', OwnChoirStatus::Uploading->value)->whereNot(fn (Builder $unspent) => self::whereUnspent($unspent));
     }
 
     /**
@@ -403,8 +446,7 @@ final class OwnChoir
      */
     public static function charged(User $user): Builder
     {
-        return self::attempted($user)->whereNot(fn (Builder $ours) => $ours->where('status', OwnChoirStatus::Failed->value)->whereIn('failure', self::OURS)
-            ->where(fn (Builder $theirs) => $theirs->where('own', false)->orWhere('failure', '!=', 'gates_failed')));
+        return self::attempted($user)->whereNot(fn (Builder $back) => self::whereGivenBack($back));
     }
 
     /** What a song shown reads (OwnChoir::request), loaded afresh for it, or for all of a page's songs at once. */
@@ -415,6 +457,9 @@ final class OwnChoir
 
     /** Failures that are ours, not the singer's: their song is given back to the free and monthly allowances and the minutes. */
     public const OURS = ['render_failed', 'gates_failed'];
+
+    /** A song that's over without being there: it failed, or was deleted. */
+    private const OVER = [OwnChoirStatus::Failed, OwnChoirStatus::Deleted];
 
     /**
      * The limit a new song would pass, or null.

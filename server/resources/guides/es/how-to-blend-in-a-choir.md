@@ -4,7 +4,7 @@ description: Empastar es sonar como una sola voz con quienes cantan a tu lado: e
 song: amazing-grace
 version: 1
 reviewed: false
-translatedFrom: deabfc3ab6ec
+translatedFrom: 95c53d424ceb
 ---
 
 # Cómo empastar en un coro: iguala el sonido de tu cuerda

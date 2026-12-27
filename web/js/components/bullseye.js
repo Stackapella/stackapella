@@ -16,7 +16,7 @@ import { renderBacking, renderPart } from '../synth.js';
 import { Icon } from './icon.js';
 import { showMicHelp } from '../mic-help.js';
 import { LISTEN_CLARITY } from '../listen.js';
-import { HeadphonesDialog } from './dialogs.js';
+import { HeadphonesDialog } from './headphones.js';
 import { KeyControl } from './key-control.js';
 import { local, session as tabStorage } from '../storage.js';
 import { landing, landingPercent, NAMED_MISS, skillPercent } from '../pitch-skills.js';

@@ -20,7 +20,7 @@ def asked(f):
 def journey(f):
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('h1')")
     # The examples' admin, said to be a viewer; what the admin asks the server for, from here.
-    f.run("""const { api } = await import('/js/api.js'); const me = api.admin.me;
+    f.run("""const { api } = await import('/js/api.js'); await import('/js/admin/operations.js'); const me = api.admin.me;
         api.admin.me = async () => { const r = await me(); return { ...r, data: { ...r.data, role: 'viewer' } }; };
         globalThis.mockCalls = [];""")
     f.run("(await import('/js/router.js')).navigate('/admin')")

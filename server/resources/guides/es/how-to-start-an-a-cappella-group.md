@@ -4,7 +4,7 @@ description: Cómo crear un grupo a cappella: reúne a unos cantantes, elige un 
 song: down-by-the-old-mill-stream
 version: 1
 reviewed: false
-translatedFrom: bc906d24d779
+translatedFrom: fbe872dcb5e5
 ---
 
 # Cómo crear un grupo a cappella: de cuatro amigos a la primera actuación

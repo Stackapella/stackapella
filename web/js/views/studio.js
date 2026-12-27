@@ -21,10 +21,11 @@ import * as sessionStore from '../stores/session.js';
 import { FRAMES_PER_PEAK, GUIDE_PEAKS_RATE, session } from '../stores/session.js';
 import { lengthBeats, lyricLines, partsFor, slotName, templatePartName } from '../templates.js';
 import { beatsPerBar, defaultPartName, formatTime, keyLabel, PART_COLORS, transposeKey } from '../theme.js';
-import { barAt, barLines } from '../theory.js';
+import { barAt, barLines } from '../bars.js';
 import { writtenNotes } from '../spelling.js';
 import { encodeWav } from '../wav.js';
-import { ExportDialog, HeadphonesDialog, MicDialog, PartDialog, ProjectDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
+import { HeadphonesDialog } from '../components/headphones.js';
+import { ExportDialog, MicDialog, PartDialog, ProjectDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
 import { Icon } from '../components/icon.js';
 import { NotSaved } from '../components/not-saved.js';
 import { NotesView } from '../components/notes.js';
@@ -364,9 +365,10 @@ export const StudioView = {
                 <!-- Transport -->
                 <footer class="border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 md:px-6 md:py-4" :class="recording ? 'bg-record/5' : ''">
                     <div class="flex items-center gap-2 md:gap-3">
-                        <div class="w-16 shrink-0 md:w-auto md:min-w-48 lg:min-w-[22.5rem]">
+                        <div class="md:w-auto md:min-w-48 md:flex-none lg:min-w-[22.5rem]" :class="recording ? 'min-w-0 flex-1' : 'w-16 shrink-0'">
                             <p class="t-clock max-md:text-xl" :class="recording ? 'text-record' : 'text-cream'">{{ formatTime(position) }}<span class="t-clock-of hidden md:inline"> / {{ formatTime(contentLength) }}</span></p>
-                            <p data-bar-beat class="truncate text-[11px] text-muted md:text-xs">{{ recording ? t('studio.othersPlayOn', { where: barBeat || '' }) : barBeat }}</p>
+                            <p v-if="recording" data-bar-beat="recording" class="text-muted"><span v-if="barBeat">{{ barBeat }}</span><span data-others-play>{{ t('studio.othersPlay') }}</span></p>
+                            <p v-else data-bar-beat class="truncate text-[11px] text-muted md:text-xs">{{ barBeat }}</p>
                         </div>
                         <template v-if="recording">
                             <button type="button" class="ms-auto flex items-center gap-3 rounded-full border-2 border-record py-2 pe-6 ps-2 font-bold text-cream" @click="recordOrStop">

@@ -78,13 +78,13 @@ export function partFly(lane, el, fly) {
         for (const other of box.children) other.inert = false;
     }
 
-    lane.on('time', ({ seconds, duration }) => {
+    lane.on('time', ({ seconds, duration, ends = duration }) => {
         if (last !== null && seconds > last && seconds - last < 1) {
             heard += seconds - last;
-            if (lane.mode() !== 'sing' && duration - seconds < AHEAD) fetchPicture();
+            if (lane.mode() !== 'sing' && ends - seconds < AHEAD) fetchPicture();
         }
         last = seconds;
-        through = duration > 0 && heard >= duration * HEARD;
+        through = ends > 0 && heard >= ends * HEARD;
     });
     lane.on('state', ({ playing, starting }) => {
         busy = Boolean(playing || starting);

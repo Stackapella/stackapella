@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 
-STUB = """const { api } = await import('/js/api.js'); const list = api.admin.beta.submissions.list; const accept = api.admin.beta.submissions.accept;
+STUB = """const { api } = await import('/js/api.js'); await import('/js/admin/operations.js'); const list = api.admin.beta.submissions.list; const accept = api.admin.beta.submissions.accept;
 window.listQueries = []; window.accepted = [];
 api.admin.beta.submissions.list = async (q = {}) => {
     window.listQueries.push(q);

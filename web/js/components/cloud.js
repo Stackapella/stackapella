@@ -139,7 +139,7 @@ export const SyncStatus = {
     template: `<p class="text-sm" :class="tone" role="status">{{ text }}</p>`,
     computed: {
         text() {
-            if (cloud.offline) return t('cloud.status.offline');
+            if (cloud.offline) return navigator.onLine === false ? t('cloud.status.offline') : t('cloud.status.unreached');
             if (cloud.waiting === 'email_unverified') return t('cloud.status.unverified');
             if (cloud.waiting === 'storage_limit') return t('cloud.status.full');
             if (cloud.waiting === 'project_read_only') return t('cloud.status.readOnly');

@@ -11,7 +11,7 @@ import { t, tk } from './i18n.js';
 import { account } from './stores/account.js';
 import { createProject, savePart, saveProject } from './stores/projects.js';
 import { PART_COLORS } from './theme.js';
-import { keyName } from './theory.js';
+import { keyName } from './song-key.js';
 import { LINE, LINE_SECONDS, PARTS } from './your-song-parts.js';
 
 export { YOUR_SONG, yourSongOn } from './your-song-on.js';

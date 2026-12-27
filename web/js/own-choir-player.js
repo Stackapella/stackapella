@@ -6,6 +6,7 @@ import { engine, unlock } from './audio.js';
 import { guideKey, loadRecordedGuide, trimDecoded } from './recorded-guides.js';
 import { encodeWav } from './wav.js';
 import { aiMark } from './ai-mark.js';
+import { fetchFile } from './silence.js';
 
 const RATE = 48000; // every part decoded at one rate, so the download mixes them sample for sample
 const PREFIX = 'choir:';
@@ -26,7 +27,7 @@ export async function loadChoirFull(request) {
     const decoder = new OfflineAudioContext(1, 1, RATE);
     const voices = [];
     for (const part of request.parts) {
-        const response = await fetch(part.url, { mode: 'cors', credentials: 'omit' });
+        const response = await fetchFile(part.url, { mode: 'cors', credentials: 'omit' });
         if (!response.ok) throw new Error(`The choir part answered ${response.status}`);
         const buffer = await decoder.decodeAudioData(await response.arrayBuffer());
         voices.push({ partKey: part.partKey, seed: request.id, ...trimDecoded(buffer.getChannelData(0), part, RATE) });

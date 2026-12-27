@@ -1,10 +1,10 @@
 ---
-title: ¿Qué es SATB? Soprano, contralto, tenor y bajo
+title: ¿Qué significa SATB? Soprano, contralto, tenor y bajo
 description: SATB son soprano, contralto, tenor y bajo, las cuatro voces de la música coral, de aguda a grave. Escucha su extensión, qué canta cada una y halla la tuya.
 song: amazing-grace
 version: 4
 reviewed: false
-translatedFrom: 4a654f590cc9
+translatedFrom: 0f1b3080001f
 ---
 
 # ¿Qué es SATB? Soprano, contralto, tenor y bajo
@@ -45,7 +45,7 @@ Muchas voces no caben exactamente en cuatro casillas, y es normal.
 - El **barítono** está entre el tenor y el bajo. En un coro a cuatro voces, los barítonos suelen cantar de bajo, o de tenor en canciones que no suben demasiado.
 - La **mezzosoprano** está entre la soprano y la contralto. En un coro a cuatro voces, las mezzos suelen cantar de contralto, o de soprano en canciones que no suben demasiado.
 
-Algunos arreglos dividen una voz en dos, escritas como "Soprano 1" y "Soprano 2", o añaden una línea aparte para barítono. La idea es la misma: las voces más agudas en la línea de arriba, las más graves en la de abajo. [Las combinaciones de voces del coro](/guides/choir-voicings) explica SSA, SSAA, TTBB, SAB y las demás.
+Algunos arreglos dividen una voz en dos, escritas como "Soprano 1" y "Soprano 2", o añaden una línea aparte para barítono. La idea es la misma: las voces más agudas en la línea de arriba, las más graves en la de abajo. [La distribución de voces del coro](/guides/choir-voicings) explica SSA, SSAA, TTBB, SAB y las demás.
 
 ## Escucha las cuatro voces con cualquier acorde
 

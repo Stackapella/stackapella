@@ -4,7 +4,7 @@ description: Cantar bien empieza por una respiración tranquila. Lo básico: res
 song: shenandoah
 version: 1
 reviewed: false
-translatedFrom: 432ab6d3878c
+translatedFrom: b8d1cbefa971
 ---
 
 # Respiración para cantar: lo básico

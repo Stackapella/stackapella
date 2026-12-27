@@ -1,10 +1,10 @@
 ---
 title: Cómo hacer percusión vocal en un grupo a cappella
-description: En un grupo a cappella, la VP es la batería: el bombo, la caja y el hi-hat, un primer ritmo, respirar al tocar, el micrófono y cómo encajar con el bajo.
+description: Sé la batería de tu grupo a cappella, paso a paso: bombo, caja y hi-hat con la boca, un primer ritmo para copiar, la respiración, el micrófono y el bajo.
 song: wade-in-the-water
 version: 1
 reviewed: false
-translatedFrom: aad161790954
+translatedFrom: c4710a427962
 ---
 
 # Cómo hacer percusión vocal en un grupo a cappella

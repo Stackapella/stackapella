@@ -23,7 +23,7 @@ SEEN = """(() => { window.seen = []; window.whole = null; window.ended = null; c
     if (root.dataset.kite === 'done') { window.ended ??= performance.now(); const card = root.querySelector('.fly-end'), wrap = card?.parentElement, end = !!root.querySelector('[data-kite-end]');
         if (card) { const r = card.getBoundingClientRect(), clip = card.style.clipPath.match(/[-\\d.]+px/g)?.map(parseFloat) ?? null;
             seen.push({ at: (performance.now() - window.ended) / 1000, n: Number(card.querySelector('[data-tally]')?.textContent), cards: root.querySelectorAll('[data-tally]').length, end, inert: wrap.inert, hidden: wrap.getAttribute('aria-hidden'), alpha: Number(getComputedStyle(wrap).opacity),
-                box: [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10), clip: clip?.[2] ?? null, scale: r.width / card.offsetWidth, sums: (({ top, bottom, left, right }) => [top, bottom, left, right])(card.querySelector('[data-tally]').getBoundingClientRect()), full: [...root.querySelectorAll('[data-paint]')].filter((p) => !p.style.clipPath || p.style.clipPath === 'none').length, told: document.activeElement?.hasAttribute('data-kite-told') }); }
+                box: [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10), clip: clip?.[2] ?? null, tall: card.offsetHeight, bar: card.offsetWidth - card.clientWidth, scale: r.width / card.offsetWidth, sums: (({ top, bottom, left, right }) => [top, bottom, left, right])(card.querySelector('[data-tally]').getBoundingClientRect()), full: [...root.querySelectorAll('[data-paint]')].filter((p) => !p.style.clipPath || p.style.clipPath === 'none').length, told: document.activeElement?.hasAttribute('data-kite-told') }); }
         if (end) { window.whole ??= performance.now(); if (performance.now() - window.whole > 700) return; } }
     next(); }; const next = () => requestAnimationFrame(() => painted.port2.postMessage(0)); painted.port1.onmessage = look; look(); })()"""
 
@@ -60,6 +60,10 @@ def counted(f, what, focus="data-kite-end"):
     counting = [place for place in there if abs(place[3] - there[0][3]) <= 0.3]
     moved = max(max(side) - min(side) for side in zip(*counting))
     assert moved <= 0.6 and len(counting) > 10, f"{what}: the small sheet moved {moved:.1f} px: {sorted(set(counting))[:4]}"
+    # Its rows are laid out from the first as when it's whole: a scrollbar that only the small sheet had made them narrower, and the card jumped as it opened.
+    bars, heights = {one["bar"] for one in small + whole}, [one["tall"] for one in small + whole]
+    assert len(bars) == 1, f"{what}: a scrollbar comes or goes: {sorted(bars)}"
+    assert all(b >= a for a, b in zip(heights, heights[1:])), f"{what}: the card gets shorter: {sorted(set(heights))}"
     # The number that counts is on the small sheet, and the three numbers lie on nothing once the card is whole.
     waits = [one for one in small if one["alpha"] == 1 and abs(one["box"][3] - one["clip"] * one["scale"] - there[0][3]) <= 0.3]
     off = [one for one in waits if one["sums"][0] < one["box"][1] or one["sums"][1] > one["box"][1] + there[0][3] or one["sums"][2] < one["box"][0] or one["sums"][3] > one["box"][0] + one["box"][2]]

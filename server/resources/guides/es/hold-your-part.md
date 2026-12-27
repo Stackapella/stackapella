@@ -4,7 +4,7 @@ description: ¿Se te va la voz a la melodía cuando cantas armonía? Por qué la
 song: silent-night
 version: 1
 reviewed: false
-translatedFrom: 80df90e4ee27
+translatedFrom: 261436e802db
 ---
 
 # Cómo hacer la segunda sin irte a la melodía

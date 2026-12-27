@@ -126,6 +126,108 @@ test("creator: a template the account refuses (422) says why once, and waits for
     }
 });
 
+/** `body(server)` signed in on a device of its own, against an account that keeps songs as the server does (OwnTemplates.php, SaveTemplateRequest.php). */
+async function withAccount(name, body) {
+    await new Promise((resolve) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = request.onerror = resolve;
+    });
+    db.useDatabase(name);
+    const was = account.me;
+    account.me = { id: 'ac1', name: 'Ada' };
+    const server = { songs: new Map(), gone: new Set(), asked: [], holdDelete: null };
+    const json = (status, answer) => new Response(status === 204 ? null : JSON.stringify(answer), { status, headers: { 'Content-Type': 'application/json' } });
+    useTransport(async (url, { method = 'GET', body: sent } = {}) => {
+        const id = decodeURIComponent(url.split('/api/templates/')[1]?.split('?')[0] ?? '');
+        server.asked.push(`${method} ${id}`);
+        if (id === 'mine') return json(200, { data: [...server.songs.values()].map(({ template, ...item }) => item), meta: { nextCursor: null } });
+        if (method === 'DELETE') {
+            await server.holdDelete;
+            if (server.songs.delete(id)) server.gone.add(id);
+            return json(204);
+        }
+        if (method === 'PUT') {
+            const change = JSON.parse(sent);
+            if (!/^[0-9a-f-]{36}$/.test(change.changeId ?? '') || change.template?.id !== id || !['private', 'unlisted'].includes(change.visibility ?? 'private')) return json(422, { code: 'validation_failed', errors: { template: ['required'] } });
+            if (server.gone.has(id)) return json(404, { code: 'not_found' });
+            const imported = change.source === 'sheet-music' && change.rightsConfirmed === true;
+            server.songs.set(id, { id, version: change.template.version, visibility: change.visibility, libraryOptIn: false, template: change.template, ...(imported ? { imported } : {}) });
+            return json(200, { data: server.songs.get(id) });
+        }
+        const song = server.songs.get(id);
+        return song ? json(200, { data: song }) : json(404, { code: 'not_found' });
+    });
+    try {
+        await body(server);
+    } finally {
+        account.me = was;
+        useTransport((...args) => (mockWanted() ? mockFetch(...args) : fetch(...args))); // as api.js has it
+        db.useDatabase('stackapella');
+    }
+}
+/** The Undo's time is over, for what's marked deleted here (as another tab, or an app from before `undoUntil`, would have it). */
+const undoOver = async (id) => db.put('templates', { ...(await db.get('templates', id)), undoUntil: 0 });
+
+test('creator: a sync while Undo shows never tells the account, and undone, the song is still here and there', () => withAccount('stackapella-test-undo', async (server) => {
+    const copy = copyOf(await (await fetch('/templates/amazing-grace.json')).json(), 'Mine');
+    await saveTemplate(copy);
+    assert(server.songs.has(copy.id), 'on the account');
+    const undo = await deleteTemplate(copy.id);
+    await loadMine();
+    assert(server.songs.has(copy.id) && !mine.list.length, `gone here, not there yet: ${server.asked}`);
+    assert((await undo()) === copy.id, 'under its own id');
+    await loadMine();
+    assert(mine.list.length === 1 && mine.list[0].id === copy.id && mine.list[0].state === 'saved' && server.songs.size === 1 && !server.gone.size, 'here and there');
+    // Not undone: the next sync after its time tells the account.
+    await deleteTemplate(copy.id);
+    await undoOver(copy.id);
+    await loadMine();
+    assert(!server.songs.size && !(await db.get('templates', copy.id)), 'gone here and there');
+}));
+
+test('creator: undone after the account deleted it, the song comes back as a new one, here and there', () => withAccount('stackapella-test-undo-late', async (server) => {
+    const song = await (await fetch('/templates/amazing-grace.json')).json();
+    const copy = copyOf(song, 'Mine');
+    await saveTemplate(copy, { copiedFrom: song.id });
+    const undo = await deleteTemplate(copy.id);
+    await undoOver(copy.id);
+    await loadMine(); // another tab's sync, say
+    assert(server.gone.has(copy.id) && !(await db.get('templates', copy.id)), 'the account has deleted it');
+    const id = await undo();
+    await loadMine();
+    await loadMine();
+    assert(id !== copy.id && mine.list.length === 1 && mine.list[0].id === id && mine.list[0].state === 'saved', JSON.stringify(mine.list.map((r) => [r.id, r.state])));
+    assert(server.songs.size === 1 && server.songs.get(id)?.template.title === 'Mine' && (await ownTemplate(id)).id === id, 'and on the account');
+}));
+
+test('creator: undone while the deletion is on its way, the song comes back too; an import only with its confirmed rights', () => withAccount('stackapella-test-undo-meanwhile', async (server) => {
+    const song = await (await fetch('/templates/amazing-grace.json')).json();
+    const mineToo = copyOf(song, 'From paper');
+    await saveTemplate(mineToo, { source: 'sheet-music', rights: 'own-arrangement' });
+    const undo = await deleteTemplate(mineToo.id);
+    await undoOver(mineToo.id);
+    let answer;
+    server.holdDelete = new Promise((resolve) => (answer = resolve));
+    const syncing = loadMine();
+    while (!server.asked.some((one) => one.startsWith('DELETE'))) await new Promise((resolve) => setTimeout(resolve, 5));
+    await undo();
+    answer();
+    await syncing;
+    await loadMine();
+    const [back] = mine.list;
+    assert(mine.list.length === 1 && back.state === 'saved' && server.songs.get(back.id)?.imported === true, JSON.stringify([back?.state, [...server.songs.values()].map((s) => s.imported)]));
+    // An import whose confirmation is on another device: kept here, never sent as a song of the ordinary kind.
+    const record = await db.get('templates', back.id);
+    const { source, rights, ...without } = record;
+    await db.put('templates', { ...without, imported: true });
+    const again = await deleteTemplate(back.id);
+    await undoOver(back.id);
+    await loadMine();
+    await again();
+    await loadMine();
+    assert(mine.list.length === 1 && mine.list[0].template.title === 'From paper' && !server.songs.size, 'here, and not there');
+}));
+
 test('creator: the first note drawn into a part that isn\'t there yet adds the part (Write it; 31\'s port)', async () => {
     const { withNotes } = await import('/js/creator.js');
     const empty = { id: 'draft', key: 'C', timeSignature: '4/4', pickupBeats: 0, tempo: 90, sections: [], parts: [] };

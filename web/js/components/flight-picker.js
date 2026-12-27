@@ -6,7 +6,7 @@ import { FlightSheet } from './flight-look.js';
 import { Icon } from './icon.js';
 import { flownTitle, searchSongs } from '../flight-songs.js';
 import { locale } from '../i18n.js';
-import { boldParts } from '../mic-help.js';
+import { boldParts } from '../mic-advice.js';
 
 /** The list of songs, with a search: a tap picks one (`busy` while its notes come), Escape, Close or a tap outside goes back. `facts`: by song id, `{ said, best }`. */
 export const FlightPicker = {

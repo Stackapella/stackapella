@@ -8,7 +8,7 @@
 // the song's page, which opens it from the address's #song-full-score). The engraver (js/engrave.js) comes only for that,
 // once the page is quiet (on a phone, at the first scroll or touch), so it's there to print too. No timers: nothing here keeps time.
 
-import { laneHtml, lanePages } from './lanes.js';
+import { PHONE, laneHtml, lanePages } from './lanes.js';
 import { onSwipe } from '../score-pages.js';
 
 const FULL_PAGE = 1150;
@@ -29,7 +29,7 @@ function setUp(card) {
     const fullView = document.querySelector('[data-score-full-view]');
     const fullHolder = fullView?.querySelector('[data-score-full-systems]');
     const whole = (key) => song.parts.find((p) => p.key === key)?.name ?? key;
-    const pages = template ? lanePages(template) : [];
+    const pages = template ? lanePages(template, { words: PHONE }) : [];
     let shown = 0;
     let following = -1; // the page the music was last on: the card turns only when that changes
     let alone = null;

@@ -8,6 +8,7 @@
 // ignores it decodes the priming too, which is spotted by the length and skipped.
 
 import * as db from './db.js';
+import { fetchFile } from './silence.js';
 import { softenBreaths } from './soften-breaths.js';
 
 const PRIMING_FRAMES = 1024; // ffmpeg's AAC encoder delay, at the file's rate
@@ -32,7 +33,7 @@ export { recordingApplies } from './recording-applies.js';
  * Hillel, 2026-11-16: a library voice always plays so): once, on this decode's own samples, before whoever asked
  * keeps them, so nothing is done when it plays. Every player of a library voice passes them.
  */
-export async function loadRecordedGuide(recording, { key, sampleRate, decode, fetchImpl = fetch, notes = null, secondsPerBeat = 0 }) {
+export async function loadRecordedGuide(recording, { key, sampleRate, decode, fetchImpl = fetchFile, notes = null, secondsPerBeat = 0 }) {
     // The bytes are this call's own (fetched, or read from the device), so decoding may take them.
     const bytes = await fileFor(recording, key, fetchImpl);
     const buffer = await decode(bytes);
@@ -76,7 +77,7 @@ async function fileFor(recording, key, fetchImpl) {
  * A recorded guide's file fetched and kept ahead of time (the song's sheet, while it's read), so the session that opens
  * next reads it from the device instead of waiting on the network for its first note (2026-11-12, the speed pass).
  */
-export async function keepAhead(recording, key, fetchImpl = fetch) {
+export async function keepAhead(recording, key, fetchImpl = fetchFile) {
     await fileFor(recording, key, fetchImpl);
 }
 

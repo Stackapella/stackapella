@@ -38,9 +38,8 @@ final class SongScore
             },
             'bars' => self::bars($data, $time),
             'time' => $time,
-            // Its length as the player counts it (whole seconds passed, as js/public/mixer.js's clock), so the facts and the
-            // player never differ by a second.
-            'length' => sprintf('%d:%02d', intdiv((int) floor($seconds), 60), (int) floor($seconds) % 60),
+            // As the player and every other page say it.
+            'length' => SongLength::clock($seconds),
             'song' => self::notes($data),
             'downloads' => array_combine(self::FILES, array_map(
                 static fn (string $file): string => Hosts::app('/t/'.rawurlencode((string) $template->slug).'/sheet?'.http_build_query(['get' => $file, 'ref' => 'song-page'])),

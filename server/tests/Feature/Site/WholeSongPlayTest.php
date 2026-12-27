@@ -6,6 +6,7 @@ namespace Tests\Feature\Site;
 
 use App\Models\Template;
 use App\Support\Pages\Landing;
+use App\Support\Pages\SongLength;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Tests\Support\BetaFixtures;
@@ -42,8 +43,7 @@ final class WholeSongPlayTest extends TestCase
             }
         }
         // Its length is the whole song's.
-        $seconds = (int) round($line['songBeats'] * 60 / $line['tempo']);
-        $this->assertSame(sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60), $line['length']);
+        $this->assertSame(SongLength::clock($line['songBeats'] * 60 / $line['tempo']), $line['length']);
 
         $hero = Landing::hero();
         $this->assertNotNull($hero);

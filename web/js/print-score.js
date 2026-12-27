@@ -5,7 +5,7 @@
 // (musicxml.js's measuresOf), so the two never disagree; views/print.js draws it as SVG. Tested in
 // tests/print-score.test.js. Vocal music's style: a flag on each note (a syllable each), no beams.
 
-import { wholeBarNumbers } from './theory.js';
+import { wholeBarNumbers } from './bars.js';
 import { barsOf, clefNameOf, DIVISIONS, measuresOf, metreOf, spelledPart } from './musicxml.js';
 import { chordName } from './notes.js';
 import { keySignature, staffLayout } from './staff-layout.js';

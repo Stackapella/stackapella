@@ -4,7 +4,7 @@ description: Un tag es el gran final de una canción de barbershop, cantado por 
 song: down-by-the-old-mill-stream
 version: 1
 reviewed: false
-translatedFrom: 3bc41891987e
+translatedFrom: a32a2d96d62b
 ---
 
 # ¿Qué es un tag de barbershop? Cómo cantar tu primer tag

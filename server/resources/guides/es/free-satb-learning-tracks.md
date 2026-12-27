@@ -4,6 +4,7 @@ description: Pistas de estudio SATB gratis para coristas: qué son las pistas co
 song: silent-night
 version: 1
 reviewed: false
+translatedFrom: f176fb913db7
 ---
 
 # Pistas de estudio SATB gratis: practica tu voz del coro en casa
@@ -37,8 +38,8 @@ dónde te desvías.
 Cada canción de la [biblioteca de Stackapella](/songs) sirve como un juego gratis de pistas de
 estudio, en el navegador, sin cuenta para escuchar. Cada canción tiene una página para cada voz (la
 página de contralto de [Silent Night](/songs/silent-night/alto), por ejemplo) donde puedes escuchar
-tu voz sola o con las demás y cantar mientras se ilumina cada nota. Los coros usan sobre todo los
-[villancicos](/songs/christmas-carols) y los [himnos](/songs/hymns) en esta época del año.
+tu voz sola o con las demás y cantar mientras se ilumina cada nota. En las semanas antes de
+Navidad, los coros usan sobre todo los [villancicos](/songs/christmas-carols) y los [himnos](/songs/hymns).
 
 En la app también puedes llevarte una pista de estudio: cualquier canción con una voz más fuerte,
 o sin ella. Las de tu primera canción son gratis con una cuenta, y las de todas vienen con Plus.

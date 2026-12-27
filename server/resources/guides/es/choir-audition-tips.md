@@ -4,6 +4,7 @@ description: Consejos para una audición de coro: qué suele pedir (tu extensió
 song: amazing-grace
 version: 1
 reviewed: false
+translatedFrom: a43909797376
 ---
 
 # Consejos para una audición de coro: cómo prepararla
@@ -28,8 +29,7 @@ algunas publican la música con antelación.
 
 ## 1. Conoce tu extensión y tu voz
 
-Busca tus notas cómodas más graves y más agudas antes del día con la
-[test de extensión vocal](/tools/vocal-range-test) gratis. También muestra qué voz te va: soprano,
+Busca tus notas cómodas más graves y más agudas antes del día con el [test de extensión vocal](/tools/vocal-range-test) gratuito. También muestra qué voz te va: soprano,
 contralto, tenor o bajo. La guía para [encontrar tu tipo de voz](/guides/find-your-voice-type)
 explica qué significa cada una. No tienes que elegir tu voz en la audición, pero conocerla te ayuda
 a elegir la canción.

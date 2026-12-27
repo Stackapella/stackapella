@@ -496,6 +496,7 @@
         "updatedElsewhere": "Stackapella se actualizó en otra pestaña. Recarga para seguir guardando.",
         "reload": "Recargar",
         "offline": "No tienes conexión. Compruébala y vuelve a intentarlo.",
+        "unreached": "No pudimos conectar con Stackapella. Comprueba tu conexión y vuelve a intentarlo.",
         "send": "Enviar",
         "notNow": "Ahora no",
         "ago": {
@@ -560,7 +561,7 @@
         "recordNamed": "Grabar {name}",
         "recordNew": "Grabar voz nueva",
         "pickup": "Anacrusa",
-        "barBeat": "Compás {bar} · Tiempo {beat}",
+        "barBeat": "Compás {bar} · Tiempo {beat}",
         "exportName": "{title} (arr. {arranger})",
         "nowForSingers": "Ahora para {count} cantantes.",
         "keyChangedTakesStay": "Tus voces grabadas siguen en la tonalidad en que las cantaste. Regrábalas para que coincidan con la nueva tonalidad.",
@@ -614,7 +615,7 @@
             "ghostLater": "Añádela cuando quieras"
         },
         "checkTiming": "comprobar sincronía",
-        "othersPlayOn": "{where} · las demás siguen sonando",
+        "othersPlay": "las demás siguen sonando",
         "recordingNamed": "Grabando {name}",
         "row": {
             "earlier": "10 ms antes",
@@ -3472,6 +3473,7 @@
         },
         "status": {
             "offline": "No tienes conexión. Tu trabajo está guardado en este dispositivo y pasará a tu cuenta cuando vuelvas.",
+            "unreached": "Ahora no podemos conectar con Stackapella. Tu trabajo está guardado en este dispositivo y pasará a tu cuenta en cuanto se pueda.",
             "unverified": "Confirma tu correo y tus grabaciones pasarán a tu cuenta. Mientras tanto, solo están en este dispositivo.",
             "full": "Almacenamiento lleno: por ahora, las grabaciones nuevas se quedan en este dispositivo.",
             "readOnly": "Algunas canciones superan el límite del plan gratis, así que sus cambios se quedan en este dispositivo.",

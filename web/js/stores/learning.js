@@ -6,7 +6,9 @@ import { addSpent } from '../daily-cap.js';
 import { placedProgress, START_UNIT } from '../already-sing.js';
 import { reactive, watch } from 'vue';
 import * as db from '../db.js';
-import { api } from '../api.js';
+import { api, askedIn } from '../api.js';
+import { oneRun } from '../one-run.js';
+import { fetchFile } from '../silence.js';
 import { mockWanted } from '../api-mode.js';
 import { addPractice, addXp, countDay, dayOf, emptyProgress, levelFor, mergeProgress, paysLessonXp, recordLesson, restartedCourse, starsFor, weekRing, xpFor } from '../course.js';
 import { account } from './account.js';
@@ -90,7 +92,7 @@ export function loadLearning() {
     // Not the Plus courses (a first lesson needs none of them, and on a slow line they'd hold up its
     // mic): the pages that show them call loadPlusCourses() themselves.
     loading ??= (async () => {
-        const [course] = await Promise.all([fetch('/course/course.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), readProgress()]);
+        const [course] = await Promise.all([fetchFile('/course/course.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), readProgress()]);
         raw.course = course;
         learning.course = withholdCourse(course, appliedWithheld());
         learning.failed = !course;
@@ -151,7 +153,7 @@ watch(
     },
 );
 
-const getJson = (path) => fetch(path).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const getJson = (path) => fetchFile(path).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 let coursesLoading = null;
 let coolLoading = null;
@@ -292,7 +294,6 @@ async function save(progress) {
 
 // ---- With the account (account.learning) ----------------------------------------------------------
 
-let sending = null;
 let sendTimer = null;
 const signedIn = () => !!account.me && !mockWanted();
 /** Signed in, and the account's progress hasn't been asked for yet this visit (or is on its way): what's here may be short of it. */
@@ -314,12 +315,18 @@ function sendSoon() {
  */
 export async function syncLearning() {
     if (!signedIn()) return;
-    if (sending) return sending;
+    return sendOnce();
+}
+
+// One that stands still is ended, and the next begins once it's over (js/one-run.js): it never keeps the progress from the account for good.
+const sendOnce = oneRun(async (run) => {
     const who = account.me.id;
-    sending = (async () => {
-        await loadLearning();
+    const { show, update } = api.account.learning;
+    const ask = (send) => run.outside(() => askedIn(run, send));
+    try {
+        await run.outside(loadLearning);
         if (!readOk) return;
-        let theirs = (await api.account.learning.show()).data;
+        let theirs = (await ask(show)).data;
         // The course was started over on the account (on another device) since this device last heard: the account's
         // progress replaces this one, never merged (a merge would bring it all back).
         const step = epochStep(theirs.epoch ?? 0, learning.epoch);
@@ -334,7 +341,7 @@ export async function syncLearning() {
             }
             if (same(merged, theirs.progress)) return;
             try {
-                await api.account.learning.update({ changeId: crypto.randomUUID(), version: theirs.version, epoch: learning.epoch, progress: JSON.parse(JSON.stringify(merged)) });
+                await ask(() => update({ changeId: crypto.randomUUID(), version: theirs.version, epoch: learning.epoch, progress: JSON.parse(JSON.stringify(merged)) }));
                 return;
             } catch (error) {
                 if (error?.code === 'learning_reset' && error.current) {
@@ -345,12 +352,10 @@ export async function syncLearning() {
                 theirs = error.current;
             }
         }
-    })().finally(() => {
-        sending = null;
+    } finally {
         learning.syncedFor = who;
-    });
-    return sending;
-}
+    }
+});
 
 /**
  * What a sync does with the two epochs (start-over counts): 'take' the account's progress when it started over since this

@@ -4,7 +4,7 @@
 
 import { keySignature } from './staff-layout.js';
 import { metreOf, quartersAt, rightsOf } from './musicxml.js';
-import { meterChanges } from './theory.js';
+import { meterChanges } from './bars.js';
 
 export const TICKS = 480; // per quarter note
 

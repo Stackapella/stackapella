@@ -15,7 +15,7 @@ enum OwnChoirStatus: string
     case Rendering = 'rendering';
     case Ready = 'ready';
     case Failed = 'failed';
-    // Deleted by the singer: nothing of it is kept but the fact it was asked for, which still counts toward the quota.
+    // Deleted by the singer: nothing of it is kept but the fact it was asked for, which counts toward the quota as it did before.
     case Deleted = 'deleted';
 
     public function label(): string

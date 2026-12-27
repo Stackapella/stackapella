@@ -7,6 +7,7 @@ namespace App\Http\Resources\Templates;
 use App\Actions\Templates\Library;
 use App\Models\Template;
 use App\Models\User;
+use App\Support\Pages\SongLength;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,11 +36,6 @@ final class LibraryItemResource extends JsonResource
         /** @var array<string, mixed> $data */
         $data = $template->currentVersion->data ?? [];
         $tempo = is_numeric($data['tempo'] ?? null) ? (int) $data['tempo'] : 0;
-        $beats = 0.0;
-
-        foreach ((array) ($data['sections'] ?? []) as $section) {
-            $beats = max($beats, is_array($section) && is_numeric($section['endBeat'] ?? null) ? (float) $section['endBeat'] : 0.0);
-        }
 
         return [
             'id' => $template->slug,
@@ -51,7 +47,7 @@ final class LibraryItemResource extends JsonResource
             'key' => (string) ($data['key'] ?? ''),
             'tempo' => $tempo,
             'timeSignature' => (string) ($data['timeSignature'] ?? '4/4'),
-            'durationSeconds' => $tempo > 0 ? (int) round($beats * 60 / $tempo) : 0,
+            'durationSeconds' => SongLength::whole(SongLength::seconds(SongLength::beats($data), $tempo)),
             'parts' => array_values(array_map(static fn (array $part): array => [
                 'key' => (string) $part['key'],
                 'name' => (string) ($part['name'] ?? $part['key']),

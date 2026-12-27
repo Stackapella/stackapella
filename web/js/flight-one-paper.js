@@ -108,8 +108,11 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
     function measure() {
         const was = [wrap, told].map((el) => el.style.transform);
         [wrap, told].forEach((el) => (el.style.transform = 'none'));
+        card.style.overflowY = '';
         const sees = wrap.parentElement.getBoundingClientRect();
         const at = wrap.getBoundingClientRect();
+        // The count made large counts as more to scroll: with a scrollbar that takes room (a computer's), the rows were laid out narrower until the card opened, and it jumped.
+        const scrolls = card.scrollHeight > card.clientHeight + 1;
         const own = card.getBoundingClientRect(); // to the part of a pixel, so the torn foot lies exactly on the card
         paints = [...wrap.querySelectorAll('[data-paint]')];
         const cups = paints.map((paint) => paint.getBoundingClientRect()).map((r) => ({ x: r.left + r.width / 2 - sees.left, y: r.top + r.height * 0.42 - sees.top }));
@@ -117,6 +120,7 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
         words.selectNodeContents(tally.closest('dd, p'));
         const wide = words.getBoundingClientRect().width;
         [wrap, told].forEach((el, i) => (el.style.transform = was[i]));
+        set(card, { overflowY: scrolls ? 'scroll' : 'hidden' });
 
         const [w, h] = [own.width, own.height];
         const line = { x: told.offsetLeft, y: told.offsetTop, w: told.offsetWidth, h: told.offsetHeight - (best ? best.offsetHeight + 5 : 0) };
@@ -217,7 +221,7 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
         const gone = () => [rig, under].forEach((el) => el.remove());
         if (ended) requestAnimationFrame(() => requestAnimationFrame(gone)); // the card is whole under them before they go, so nothing is seen to be drawn
         else gone();
-        for (const el of touched) for (const key of ['transform', 'transformOrigin', 'clipPath', 'opacity', 'color']) el.style[key] = '';
+        for (const el of touched) for (const key of ['transform', 'transformOrigin', 'clipPath', 'opacity', 'color', 'overflowY']) el.style[key] = '';
         tally.textContent = caught;
         if (ended) done?.();
     }

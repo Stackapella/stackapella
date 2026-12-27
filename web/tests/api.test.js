@@ -2,6 +2,7 @@
 // sides"): api.js has every operation, the examples pass their schemas, the templates pass
 // template.json, and the rules (headers, CSRF, errors) hold, against the mock and a fake server.
 import { api, ApiError, APP_VERSION, call, decodePeaks8, functionFor, OPERATIONS, tellAccount, useTransport } from '/js/api.js';
+import { ADMIN_OPERATIONS } from '/js/admin/operations.js'; // adds the admin's to OPERATIONS and api
 import { account } from '/js/stores/account.js';
 import { loadContract, mockFetch, parseContract, productionKeys, useScenario } from '/js/api-mock.js';
 import { check } from '/js/schema.js';
@@ -29,6 +30,13 @@ test('contract: every operation in api.md has its function in api.js, with the s
     for (const operation of Object.keys(OPERATIONS)) {
         assert(routes[operation], `${operation} is in api.js but not in api.md`);
     }
+});
+
+test("api: the admin's operations are with the admin's code, and the app's own list has none of them", async () => {
+    const names = Object.keys(ADMIN_OPERATIONS);
+    assert(names.length > 100 && names.every((name) => name.startsWith('admin.')), `${names.length} admin operations`);
+    const source = await (await fetch('/js/api.js')).text(); // on every first visit's list (js/preload.js)
+    assert(!/'admin\.[\w.]+': \[/.test(source), "an admin operation is in api.js: it belongs in js/admin/operations.js");
 });
 
 test("contract: operations only the native apps call are not the web client's", () => {

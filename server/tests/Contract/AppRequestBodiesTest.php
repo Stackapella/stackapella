@@ -14,15 +14,16 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * Every request body the app builds as a plain object in web/js/api.js (`call('op', { body: { a, b: c } })`) carries
- * every field that operation's FormRequest requires, so a field the app drops (Checkout's `trial`, 2026-11-21) fails
- * here, not in production. Bodies the app builds elsewhere (`body: fields`) are the flows' and the contract's.
+ * Every request body the app builds as a plain object in web/js/api.js, and the admin's js/admin/operations.js
+ * (`call('op', { body: { a, b: c } })`), carries every field that operation's FormRequest requires, so a field the app
+ * drops (Checkout's `trial`, 2026-11-21) fails here, not in production. Bodies the app builds elsewhere (`body: fields`)
+ * are the flows' and the contract's.
  */
 final class AppRequestBodiesTest extends TestCase
 {
     public function test_every_body_the_app_builds_carries_what_the_server_requires(): void
     {
-        $source = (string) file_get_contents(base_path('../web/js/api.js'));
+        $source = (string) file_get_contents(base_path('../web/js/api.js')).file_get_contents(base_path('../web/js/admin/operations.js'));
         preg_match_all("/call\\('([a-zA-Z.]+)',\\s*\\{[^\\n;]*?body:\\s*\\{([^{}\\n]*)\\}/", $source, $calls, PREG_SET_ORDER);
         $this->assertNotEmpty($calls, 'No bodies found in api.js: the pattern needs updating.');
 

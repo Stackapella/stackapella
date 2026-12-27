@@ -4,7 +4,7 @@
 
 import { DIVISIONS, piecesFor, tripletsIn } from './note-values.js';
 import { letterNameOf, spellNotes } from './spelling.js';
-import { barAt, bars as barsOf, compound, meterAt, meterChanges } from './theory.js';
+import { barAt, bars as barsOf, compound, meterAt, meterChanges } from './bars.js';
 
 export { transposeKey } from './song-key.js';
 export { spell, spellLine, spellNotes, tonicOf } from './spelling.js';

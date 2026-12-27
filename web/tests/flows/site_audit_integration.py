@@ -170,6 +170,8 @@ def main():
                 chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
                 for path in paths:
                     chrome.send("Network.clearBrowserCookies")
+                    # As a first visitor: pictures kept from the page before (a song's page in the other language, read to its end) come at once, lazy or not, and would be weighed.
+                    chrome.send("Network.clearBrowserCache")
                     paced()
                     chrome.goto(base + path, "document.readyState === 'complete'")
                     where = f"{path} {theme} {width}px"

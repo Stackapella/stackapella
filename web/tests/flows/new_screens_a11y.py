@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from first_week_a11y import check  # noqa: E402
 
-FIX = "const get = async (dir, name) => (await fetch('/tests/fixtures/' + dir + '/' + name + '.json')).json(); const { api } = await import('/js/api.js');"
+FIX = "const get = async (dir, name) => (await fetch('/tests/fixtures/' + dir + '/' + name + '.json')).json(); const { api } = await import('/js/api.js'); await import('/js/admin/operations.js');"
 TEAMS_ON = "await (await import('/js/stores/account.js')).loadAuthConfig(); (await import('/js/teams.js')).teams.on = true;"
 
 
@@ -61,7 +61,7 @@ api.admin.live.show = async () => structuredClone(l); api.admin.pulse.show = asy
     visit("admin-corrections-sheet", admin("/admin/corrections", corrections), "document.querySelector('[data-correction] [data-act]')",
           lambda: (f.run("document.querySelector('[data-correction] [data-act=rejected]').click()"), f.wait("document.querySelector('[data-corrections-sheet]')")))
 
-    visits = """const { api } = await import('/js/api.js'); const fx = await (await fetch('/tests/fixtures/growth-today-chart.json')).json();
+    visits = """const { api } = await import('/js/api.js'); await import('/js/admin/operations.js'); const fx = await (await fetch('/tests/fixtures/growth-today-chart.json')).json();
 const m = fx.data.chart.metrics; m.appStarts = { now: m.signUps.now, previous: m.signUps.previous };
 m.visits.projection = { ...JSON.parse(JSON.stringify(m.arrivals.projection)), basis: 'borrowedShape', shapeFrom: 'arrivals' };
 api.admin.growth.show = async () => JSON.parse(JSON.stringify(fx)); localStorage.removeItem('stackapella.admin.growth.period');"""

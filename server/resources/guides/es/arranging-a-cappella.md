@@ -4,7 +4,7 @@ description: Escribe tu primer arreglo a cappella con pocas ideas: parte de la m
 song: simple-gifts
 version: 2
 reviewed: false
-translatedFrom: 7c262f8ed9d0
+translatedFrom: 7a00b3c47ba1
 ---
 
 # Cómo hacer un arreglo a cappella: guía para principiantes
@@ -36,8 +36,7 @@ arriba y el bajo en la fundamental, la contralto y el tenor se reparten lo que q
 
 - **Conserva la tercera.** Es la nota que hace que un acorde suene mayor o menor, así que tiene que
   estar al menos en una voz.
-- **Mantén juntas las voces de arriba.** La contralto y el tenor suelen quedar a menos de una octava
-  de la voz que tienen encima.
+- **Mantén juntas las voces de arriba.** La contralto y el tenor suelen quedar a no más de una octava de la voz que tienen encima.
 - **Que las voces no se crucen.** La contralto bajo la melodía, el tenor bajo la contralto y el bajo
   abajo del todo, para que cada línea sea fácil de seguir.
 

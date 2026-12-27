@@ -25,6 +25,7 @@ import { mountPartLanes } from './part-lanes.js';
 import { playState } from './play-state.js';
 import { segmented } from './tool-layout.js';
 import { whenHuman } from '../automated.js';
+import { clock } from '../bars.js';
 
 // The view picked by hand ('lane' or 'sheet'): this device's choice, a convenience (nothing breaks without it). The key's ending is
 // from when there were two looks, so a view picked before 2026-12-24 still counts, in the other look too when that's the only one.
@@ -71,7 +72,6 @@ function countFit(kind) {
 }
 
 const fill = (text, values) => String(text ?? '').replace(/:(\w+)/g, (match, k) => (k in values ? String(values[k]) : match));
-const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 /**
  * Mounts the player in `el` for `part` of the song `slug` (the template from /api/templates/<slug>, or

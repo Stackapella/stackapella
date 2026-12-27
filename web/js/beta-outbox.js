@@ -1,15 +1,17 @@
 // Beta takes waiting to be sent (docs/beta-singers-plan.md, "Send"). A take is kept on the device,
 // in the betaTakes store, until the server has it: ask for an upload (beta.submissions.create),
-// PUT the WAV, then confirm (beta.submissions.complete). A presigned PUT is all or nothing, so a
+// PUT the WAV, then confirm (beta.submissions.complete); it goes from the device only when the answer names it as saved. A presigned PUT is all or nothing, so a
 // failure starts the take's send again from the start when the connection is back. A take that
 // was already uploaded is confirmed first (confirming twice is safe), so a lost answer never
 // sends it twice. The WAV is kept apart from the take's details (in the `audio` store, under
 // `betaTake:<id>`), so listing the outbox never reads every take into memory.
 
 import { reactive } from 'vue';
-import { api, ApiError, uploadTo } from './api.js';
+import { api, ApiError, askedIn, isSaved, uploadTo } from './api.js';
 import * as db from './db.js';
 import { encodeWav } from './wav.js';
+import { oneRun } from './one-run.js';
+import { uploadTime } from './silence.js';
 import { account, loadAccount } from './stores/account.js';
 
 /** What My parts shows: every take still on the device, with its state. */
@@ -87,32 +89,32 @@ export async function enqueue(take) {
 }
 
 let again = false;
-let sending = null;
 
 /**
  * Sends every waiting take, one after another. Safe to call at any time: a call while sending
- * makes the run go round once more, for a take kept meanwhile.
+ * makes the run go round once more, for a take kept meanwhile. One that stands still is ended,
+ * and the next begins once it's over (js/one-run.js); its takes are still here, waiting.
  */
-export function sendAll() {
-    if (sending) again = true;
-    else sending = sendEach().finally(() => (sending = null));
-    return sending;
-}
+export const sendAll = () => sendRun();
 
-async function sendEach() {
+const sendRun = oneRun(sendEach, { joined: () => (again = true) });
+
+async function sendEach(run) {
     // Only a singer's account sends (another account signed in on this device leaves them waiting).
-    if (!account.loaded) await loadAccount();
+    if (!account.loaded) await run.outside(loadAccount);
     if (!account.me?.betaSinger) return;
     outbox.sending = true;
     try {
         do {
             again = false;
             for (const take of await waiting()) {
+                run.check();
                 if (take.state === 'refused') continue;
                 if (!(await db.get('betaTakes', take.id))) continue; // a newer one of the same clip has arrived meanwhile
                 try {
-                    await send(take);
+                    await send(take, run);
                 } catch (error) {
+                    if (error?.code === 'run_ended') throw error;
                     console.error('A take could not be sent', error); // the next take still goes
                 }
             }
@@ -124,7 +126,12 @@ async function sendEach() {
 }
 
 /** One take: create (if needed), upload, confirm. Leaves it waiting on anything temporary. */
-async function send(take) {
+async function send(take, run) {
+    const ask = (request) => run.outside(() => askedIn(run, request));
+    const upload = (wav) => {
+        run.heard(uploadTime(wav.size ?? wav.byteLength));
+        return run.outside(() => uploadTo(take.upload, wav, run));
+    };
     await save(take, { state: 'sending' });
     try {
         const wav = await wavOf(take);
@@ -135,17 +142,17 @@ async function send(take) {
         if (take.submissionId && take.uploaded) {
             // Uploaded, but the confirmation's answer was lost: confirm again, upload only if asked.
             try {
-                await api.beta.submissions.complete(take.submissionId);
-                await sent(take);
+                await confirmSent(take, ask);
                 return;
             } catch (error) {
-                if (!(error instanceof ApiError && ['upload_incomplete', 'upload_mismatch'].includes(error.code))) throw error;
-                await save(take, { uploaded: false });
+                if (!(error instanceof ApiError && ['upload_incomplete', 'upload_mismatch', 'not_found'].includes(error.code))) throw error;
+                // One never confirmed is gone from the server after an hour, its file too: sent again from the start.
+                await save(take, { uploaded: false, ...(error.code === 'not_found' ? { submissionId: null, upload: null } : {}) });
             }
         }
         const fresh = take.upload && Date.parse(take.upload.expiresAt) > Date.now() + 60000;
         if (!take.submissionId || !fresh) {
-            const created = await api.beta.submissions.create({
+            const created = await ask(() => api.beta.submissions.create({
                 assignmentId: take.assignmentId,
                 // A song's part names its version and key; a course clip has neither, so they're left out.
                 ...(take.templateVersion != null ? { templateVersion: take.templateVersion, key: take.key } : {}),
@@ -158,21 +165,24 @@ async function send(take) {
                 mic: take.mic,
                 scores: take.scores,
                 note: take.note,
-            });
+            }));
             await save(take, { submissionId: created.data.id, upload: created.upload, uploaded: false });
         }
-        await uploadTo(take.upload, wav);
+        await upload(wav);
         await save(take, { uploaded: true });
         try {
-            await api.beta.submissions.complete(take.submissionId);
+            await confirmSent(take, ask);
         } catch (error) {
             // The server didn't get the whole file: send it once more, then confirm again.
             if (!(error instanceof ApiError && ['upload_incomplete', 'upload_mismatch'].includes(error.code))) throw error;
-            await uploadTo(take.upload, wav);
-            await api.beta.submissions.complete(take.submissionId);
+            await upload(wav);
+            await confirmSent(take, ask);
         }
-        await sent(take);
     } catch (error) {
+        if (error?.code === 'run_ended') {
+            await save(take, { state: 'waiting', refusal: 'offline' }); // not known to have arrived: it stays, and goes again
+            throw error;
+        }
         const code = error instanceof ApiError ? error.code : 'server_error';
         if (FINAL.has(code)) {
             await save(take, { state: 'refused', refusal: code });
@@ -183,7 +193,20 @@ async function send(take) {
     }
 }
 
-/** The server has it: the take leaves the device, with any older one of the same part (sent after it, that would count instead). */
+/** Asks whether the take is in, and takes it off the device only when the answer names it as saved (api.js isSaved). */
+async function confirmSent(take, ask) {
+    const { status } = (await ask(() => api.beta.submissions.complete(take.submissionId)))?.data ?? {};
+    if (isSaved('submission', { status })) return sent(take);
+    // It came whole, and isn't sound the server can read: it stays until the singer removes it.
+    if (status === 'failed') return save(take, { state: 'refused', refusal: 'failed' });
+    // Another confirm is still checking the file: asked again on a later run, not sent again.
+    throw new ApiError({ status: 200, code: 'upload_pending', operation: 'beta.submissions.complete' });
+}
+
+/**
+ * The server has it: the take leaves the device, with any older one of the same part. That's the one exception to "only what's saved leaves the device": the
+ * singer chose to sing the part again, and the older one, sent later, would count as the newest.
+ */
 async function sent(take) {
     const older = (await waiting()).filter((x) => x.assignmentId === take.assignmentId && x.createdAt < take.createdAt);
     for (const { id } of [take, ...older]) {

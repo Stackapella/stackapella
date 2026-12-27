@@ -200,12 +200,7 @@ final class Landing
         $tempo = (float) ($data['tempo'] ?? 80);
         $whole = $end === null;
         $end ??= self::lineEnd($data, $tempo);
-        $songBeats = 0.0;
-        foreach ($parts as $part) {
-            foreach (array_filter((array) ($part['guide']['notes'] ?? []), 'is_array') as $note) {
-                $songBeats = max($songBeats, (float) ($note['beat'] ?? 0) + (float) ($note['length'] ?? 1));
-            }
-        }
+        $songBeats = SongLength::beats($data);
         // A song no longer than its line is whole already.
         $whole = $whole && $songBeats > $end;
         $line = static fn (array $part): array => array_values(array_filter(
@@ -229,7 +224,7 @@ final class Landing
             'beats' => $end,
             'songBeats' => max($songBeats, $end),
             'whole' => $whole,
-            'length' => self::clock(($whole ? $songBeats : $end) * 60 / $tempo),
+            'length' => SongLength::clock(SongLength::seconds($whole ? $songBeats : $end, $tempo)),
             'you' => $you,
             // Coloured as the studio colours a song's parts: in their order.
             'parts' => array_map(static fn (array $part, int $i): array => [
@@ -404,14 +399,6 @@ final class Landing
             'stack' => array_filter(['soprano' => $wave('soprano', 2, 300, 22), 'alto' => $wave('alto', 3, 300, 22), 'tenor' => $wave('tenor', 4, 300, 22)]),
             'whole' => array_filter(['soprano' => $wave('soprano', 1, 300, 14), 'alto' => $wave('alto', 2, 300, 14), 'tenor' => $wave('tenor', 3, 300, 14), 'bass' => $wave('bass', 4, 300, 14)]),
         ];
-    }
-
-    /** "0:18". */
-    private static function clock(float $seconds): string
-    {
-        $whole = (int) round($seconds);
-
-        return sprintf('%d:%02d', intdiv($whole, 60), $whole % 60);
     }
 
     /**

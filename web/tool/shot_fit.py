@@ -15,15 +15,29 @@ import json
 import os
 import sys
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 QUALITY = (82, 78, 74, 70, 66, 62, 58, 54, 50, 46)
 COLORS = (256, 192, 128, 96)
 GRAIN = 9  # how far, in any channel, a pixel may be from its paper and still be the paper
+PLAIN = 0.004  # the part of a picture a flat color covers to be a paper of its own
+
+
+def plain(image):
+    """The colors laid flat, with no grain, over a good part of `image` (a voice's strip in the studio): each is a paper of its own, however near another's."""
+    least, most = image.filter(ImageFilter.MinFilter(5)), image.filter(ImageFilter.MaxFilter(5))
+    red, green, blue = ImageChops.difference(least, most).split()
+    still = ImageChops.lighter(ImageChops.lighter(red, green), blue).point(lambda v: 0 if v else 255)
+    colors = Image.composite(image, Image.new("RGB", image.size, (255, 0, 255)), still).getcolors(1 << 24)
+    own = []
+    for n, color in sorted(colors, reverse=True):
+        if n > image.width * image.height * PLAIN and color != (255, 0, 255) and all(max(abs(a - b) for a, b in zip(color, o)) > GRAIN // 2 for o in own):
+            own.append(color)
+    return own[:12]
 
 
 def flat(image, count=4):
-    """`image` with the grain round its `count` commonest colors taken as those colors."""
+    """`image` with the grain round its `count` commonest colors taken as those colors, each pixel as the paper nearest to it."""
     sums = {}
     for n, color in image.resize((image.width // 4, image.height // 4), Image.Resampling.NEAREST).getcolors(1 << 24):
         total = sums.setdefault(tuple(v // 6 for v in color), [0, 0, 0, 0])
@@ -36,12 +50,16 @@ def flat(image, count=4):
             papers.append(color)
         if len(papers) == count:
             break
+    own = plain(image)
+    papers = own + [p for p in papers if all(max(abs(a - b) for a, b in zip(p, o)) > GRAIN for o in own)]
+    made, nearest = image, Image.new("L", image.size, GRAIN + 1)
     for paper in papers:
         sheet = Image.new("RGB", image.size, paper)
         red, green, blue = ImageChops.difference(image, sheet).split()
-        near = ImageChops.lighter(ImageChops.lighter(red, green), blue).point(lambda v: 255 if v <= GRAIN else 0)
-        image = Image.composite(sheet, image, near)
-    return image
+        away = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        made = Image.composite(sheet, made, ImageChops.subtract(nearest, away).point(lambda v: 255 if v else 0))
+        nearest = ImageChops.darker(nearest, away)
+    return made
 
 
 def data(image, **options):
@@ -50,12 +68,24 @@ def data(image, **options):
     return out.getvalue()
 
 
+def few(image, count, own):
+    """`image` in `count` colors, the flat ones it's laid in (`own`) among them just as they are."""
+    way = {"dither": Image.Dither.NONE}
+    made = image.quantize(colors=count - len(own), method=Image.Quantize.MAXCOVERAGE, kmeans=2, **way)
+    if not own:
+        return made
+    colors = Image.new("P", (1, 1))
+    colors.putpalette([v for color in own for v in color] + made.getpalette()[:3 * (count - len(own))])
+    return image.quantize(palette=colors, **way)
+
+
 def fit(raw, base, kinds=(".webp", ".png")):
     """Writes base.webp and base.png (or only one of the `kinds`) from the picture `raw`; each within the size of the file already there."""
     image = flat(raw.convert("RGB"))
+    own = plain(image)
     ways = {
         ".webp": (data(image, format="WEBP", quality=q, method=6) for q in QUALITY),
-        ".png": (data(image.quantize(colors=c, method=Image.Quantize.MAXCOVERAGE, kmeans=2, dither=Image.Dither.NONE), format="PNG", optimize=True) for c in COLORS),
+        ".png": (data(few(image, c, own), format="PNG", optimize=True) for c in COLORS),
     }
     for ext in kinds:
         most = os.path.getsize(base + ext) if os.path.exists(base + ext) else 1 << 30

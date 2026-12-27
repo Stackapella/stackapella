@@ -9,7 +9,7 @@ import { PIECES, synthGroove } from './instrument-parts.js';
 import { renderNotes } from './instruments.js';
 import { QUALITY, renderBacking, voicing } from './synth.js';
 import { styleOf } from './band-style.js';
-import { bars, beatsPerBar, compound } from './theory.js';
+import { bars, beatsPerBar, compound } from './bars.js';
 
 export { STYLES, styleOf } from './band-style.js';
 // Which sample set plays each track in each style.

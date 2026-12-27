@@ -4,14 +4,15 @@ description: Dos canciones de Janucá para coro a cuatro voces, Maoz Tzur y Oy C
 song: maoz-tzur
 version: 1
 reviewed: false
-translatedFrom: fd841f928b5b
+translatedFrom: 15ba2649a45c
 ---
 
 
 # Canciones de Janucá para coro, a cuatro voces
 
-Janucá empieza al ponerse el sol el viernes 4 de diciembre de 2026 y dura ocho noches, hasta el anochecer del sábado
-12 de diciembre; como la primera noche cae en viernes, las luces de Janucá se encienden antes que las velas del sabbat.
+Janucá empieza al ponerse el sol y dura ocho noches. En 2026 va del viernes 4 de diciembre al anochecer del sábado
+12 de diciembre; en 2027, del viernes 24 de diciembre al anochecer del sábado 1 de enero de 2028. En los dos años la
+primera noche cae en viernes, así que las luces de Janucá se encienden antes que las velas del sabbat.
 Si tu coro, tu comunidad o tu familia quiere cantar a voces para la primera vela, hay tiempo: tres semanas bastan
 para dos canciones, incluso para cantantes que no leen música. Esta guía te da las canciones, cada voz para aprender de oído
 y un plan.
@@ -51,7 +52,7 @@ escríbenos.
 
 ## 1. Aprende la melodía, cantes lo que cantes
 
-La melodía es la línea de la soprano en las dos canciones. Cántala hasta que puedas tararearla dormido. Todas las
+La melodía es la línea de la soprano en las dos canciones. Cántala hasta que puedas tararearla en sueños. Todas las
 demás voces cobran sentido frente a ella, y cuando te pierdes, la melodía es la forma de volver a encontrarte.
 
 ## 2. Escucha tu voz sola
@@ -61,7 +62,7 @@ vez en voz baja, frase a frase, y añade la siguiente solo cuando la anterior es
 
 ## 3. Cántala con las demás de fondo
 
-Reproduce todas las voces con la tuya más fuerte, y luego cada vez más suave, hasta que la lleves tú solo. Si las
+Reproduce todas las voces con la tuya más fuerte, y luego cada vez más suave, hasta que la lleves sin ayuda. Si las
 demás voces te arrastran a la melodía, hay una guía justo sobre eso:
 [cómo mantener tu voz](/guides/hold-your-part).
 

@@ -22,3 +22,10 @@ export function transposeKey(key, semitones) {
     if (index < 0) return key;
     return NOTES[(((index + semitones) % 12) + 12) % 12] + (minor ? 'm' : '');
 }
+
+/** A key as `{ tonic, mode }` (js/theory.js's) by its name: "Bb", "F#", "Ebm". */
+export function keyName(key) {
+    const majorNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const minorNames = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm']; // i18n-ignore: note and key names
+    return (key.mode === 'minor' ? minorNames : majorNames)[((key.tonic % 12) + 12) % 12];
+}

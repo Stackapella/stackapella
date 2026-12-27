@@ -417,7 +417,7 @@ return [
         'faqs' => [
             // The Hanukkah guide (the courses lead's answers, 2026-11-12).
             'hanukkah-songs-for-choir' => [
-                ['When is Hanukkah 2026?', 'It begins at sundown on Friday 4 December 2026 and ends at nightfall on Saturday 12 December: eight nights, with one more light each night. The first night is a Friday, so the Hanukkah lights are lit before the Shabbat candles.'],
+                ['When is Hanukkah in 2026 and 2027?', 'In 2026 it begins at sundown on Friday 4 December and ends at nightfall on Saturday 12 December. In 2027 it begins at sundown on Friday 24 December and ends at nightfall on Saturday 1 January 2028. It\'s eight nights, with one more light each night. In both years the first night is a Friday, so the Hanukkah lights are lit before the Shabbat candles.'],
                 ['What is Maoz Tzur about?', 'It\'s the Hebrew hymn sung after the Hanukkah lights are lit. Its first verse praises Hashem as the rock of salvation and asks for the Temple to be rebuilt; its fifth tells the Hanukkah story: the Greeks made the oil unclean, one jar was found, and eight days of praise were set.'],
                 ['Can a choir sing these Hanukkah songs in parts?', 'Yes. Both are set in 2 to 4 parts, with the tune in the soprano. Start with the tune and the alto, then add the bass, and the tenor fills the middle. Each part has its own page to learn it by ear.'],
             ],

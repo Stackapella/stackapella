@@ -25,7 +25,7 @@ import { loadMine, mine } from '../stores/templates.js';
 import { listTemplates, loadTemplate, templatePartName } from '../templates.js';
 import { EmptyState, Field } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
-import { paint, paintInk } from '../colors.js';
+import { paint, paintInk, plainInk } from '../colors.js';
 import { initials } from '../initials.js';
 import { PART_COLORS } from '../theme.js';
 import { markRaw } from 'vue';
@@ -400,7 +400,7 @@ export const GroupView = {
                     <ul class="divide-y divide-line" data-group-list>
                         <li v-for="m in members" :key="m.id" class="flex items-center gap-3 px-4 py-3">
                             <img v-if="m.avatarUrl" :src="m.avatarUrl" alt="" class="size-10 shrink-0 rounded-full object-cover" data-avatar />
-                            <span v-else class="bubble grid size-10 shrink-0 place-items-center font-bold" :style="discOf(m)" data-avatar aria-hidden="true">{{ initials(m.name) }}</span>
+                            <span v-else class="pa-own-voice bubble grid size-10 shrink-0 place-items-center font-bold" v-bind="discOf(m)" data-avatar aria-hidden="true">{{ initials(m.name) }}</span>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-semibold text-cream"><span translate="no">{{ m.name }}</span><span v-if="m.id === account.me?.id" class="ms-1 font-normal text-muted">{{ t('together.you') }}</span></span>
                                 <span class="block text-sm text-subtle">{{ aboutMember(m) }}</span>
@@ -768,9 +768,9 @@ export const GroupView = {
             const song = a && this.group.songs.find((s) => s.templateId === a.templateId);
             const parts = song ? this.partsOf(song) : [];
             const i = parts.findIndex((p) => p.key === a?.partKey);
-            if (i < 0) return { '--bubble': 'var(--color-raised)', '--bubble-ink': 'var(--color-cream)' };
+            if (i < 0) return { style: { '--bubble': 'var(--color-raised)', '--bubble-ink': 'var(--color-cream)' } };
             const color = parts[i].color ?? PART_COLORS[i % PART_COLORS.length];
-            return { '--bubble': `color-mix(in srgb, ${paint(color)} 16%, var(--color-panel))`, '--bubble-ink': paintInk(color) };
+            return { 'data-plain-ink': plainInk(color), style: { '--v': paint(color), '--v-ink': paintInk(color), '--v-ground': 'var(--color-panel)', '--bubble': 'var(--v-tint)', '--bubble-ink': 'var(--v-word)' } };
         },
         /** Under a singer's name: their parts and when they last worked on one, or when they joined. */
         aboutMember(m) {

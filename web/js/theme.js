@@ -30,13 +30,11 @@ export const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb',
 // too: 3 and 4 dotted-quarter beats a bar.
 export const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '9/8', '12/8'];
 
-// Beats per bar lives in js/theory.js (no imports), so arrange.js reaches it without Vue.
-export { beatsPerBar } from './theory.js';
+// Beats per bar lives in js/bars.js (no imports), so arrange.js reaches it without Vue.
+export { beatsPerBar } from './bars.js';
 
 // A key moved by semitones lives in js/song-key.js (no Vue), so the sheet music writers reach it from a public page.
 export { transposeKey } from './song-key.js';
 
-export function formatTime(seconds) {
-    const s = Math.max(0, Math.floor(seconds));
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
+// A time or a song's length ("2:54") lives in js/bars.js (no imports), as the public pages' players say it.
+export { clock as formatTime } from './bars.js';

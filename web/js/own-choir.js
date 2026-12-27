@@ -9,7 +9,7 @@ import { reactive } from 'vue';
 import { aiUse } from './ai-choice.js';
 import { keptTake } from './choir-take-state.js';
 import { local, session as tabStorage } from './storage.js';
-import { api, uploadTo } from './api.js';
+import { api, savedBy, uploadTo } from './api.js';
 import * as db from './db.js';
 import { account, loadAuthConfig } from './stores/account.js';
 import { forgetChoirFiles, forgetOtherChoirFiles, guideKey } from './recorded-guides.js';
@@ -512,18 +512,52 @@ export async function dropJoinClip(token) {
     await deleteProject(clip.projectId).catch((error) => console.warn('The joining take was not removed', error));
 }
 
-/** A friend joining by an invite: the clip sent as `sendClip` sends it, to `invites.accept`; answers the member. */
+// Joinings the server has, whose singing isn't known to have arrived, by token: { member, upload, unsure, who }.
+const joinsBegun = new Map();
+
+/** The joining this account began with this invite and hasn't finished, or null (a reload loses it, as it does the take). */
+export function joinBegun(token) {
+    const joined = joinsBegun.get(token);
+    return joined && joined.who === (account.me?.id ?? null) ? joined : null;
+}
+
+/** "No thanks" after a joining that didn't finish: they leave the choir, so nothing of theirs is made and their place is free. */
+export async function leaveBegun(token) {
+    const joined = joinBegun(token);
+    if (!joined) return;
+    try {
+        await api.ownChoir.members.delete(joined.member.id);
+    } catch (error) {
+        if (error?.code !== 'not_found') throw error;
+    }
+    joinsBegun.delete(token);
+}
+
+/** A friend joining by an invite: the clip sent as `sendClip` sends it, to `invites.accept`; answers the member, once the clip is known to be there. */
 export async function joinWithClip(token, { partKey, clipTemplateId = null, clipTranspose = 0, guide = true, parts = null, octave = 0, samples, sampleRate, startSeconds, showName = false, wordsSha = null }) {
     const clip = clipFrom(samples, sampleRate, startSeconds);
     const bytes = await clip.wav.arrayBuffer();
     const sha256 = hex(await crypto.subtle.digest('SHA-256', bytes));
-    const { data: member, upload } = await api.ownChoir.invites.accept(token, { showName, wordsSha, useSavedVoice: false, parts, octave, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(guide ? {} : { guide: false }), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256 });
-    if (upload) {
-        await uploadTo(upload, clip.wav);
-        await api.ownChoir.members.complete(member.id);
+    // Joined already, and the singing isn't known to have arrived: the invite is used by now, so it goes on with that joining.
+    let joined = joinBegun(token);
+    if (!joined) {
+        const { data: member, upload } = await api.ownChoir.invites.accept(token, { showName, wordsSha, useSavedVoice: false, parts, octave, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(guide ? {} : { guide: false }), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256 });
+        joined = { member, upload, unsure: false, who: account.me?.id ?? null };
+        if (upload) joinsBegun.set(token, joined);
+    }
+    let done = joined.member;
+    if (joined.upload) {
+        try {
+            done = await arrives('member', joined, [[joined.upload, clip.wav]], () => api.ownChoir.members.complete(joined.member.id));
+        } catch (error) {
+            // Their place is gone, or the server gave up waiting for the singing: nothing to go on with.
+            if (error?.code === 'not_found' || error?.body?.status === 'failed') joinsBegun.delete(token);
+            throw error;
+        }
+        joinsBegun.delete(token);
     }
     await loadOwnChoir({ force: true });
-    return member;
+    return done;
 }
 
 
@@ -645,6 +679,72 @@ export function clipFrom(samples, sampleRate, startSeconds, maxSeconds = MAX_SEC
 
 const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
+// Sends begun and not known to have arrived, by what was sent and by whom: Send pressed again goes on with the same request, asking about it first.
+const unfinished = new Map();
+/** The server's answers that say a file didn't arrive whole: it's sent again. */
+const NOT_ARRIVED = ['upload_incomplete', 'upload_mismatch', 'upload_missing'];
+
+/**
+ * The files of a send up, then its `complete`, once more if that fails. `sent.unsure`: a `complete` went, and nothing says yet that the files aren't there.
+ * Then it's asked about before anything is sent again: the song may be being made, though the answer was lost.
+ */
+async function arrives(kind, sent, files, complete) {
+    const ask = async () => {
+        sent.unsure = true;
+        try {
+            return await savedBy(kind, complete);
+        } catch (error) {
+            if ([...NOT_ARRIVED, 'not_found'].includes(error?.code) || ['failed', 'deleted'].includes(error?.body?.status)) sent.unsure = false;
+            throw error;
+        }
+    };
+    const put = async () => {
+        for (const [upload, wav] of files) if (upload && wav) await uploadTo(upload, wav);
+        return ask();
+    };
+    if (!sent.unsure) {
+        try {
+            return await put();
+        } catch (error) {
+            console.info('A clip is not known to have arrived; once more', error?.message ?? error);
+        }
+    }
+    if (sent.unsure) {
+        try {
+            return await ask();
+        } catch (error) {
+            if (!NOT_ARRIVED.includes(error?.code)) throw error;
+        }
+    }
+    return put();
+}
+
+/**
+ * A choir's request made and its files sent: resolves to the request, once the server names it as saved. If it can't be, the request goes, so it never sits
+ * "on its way" and a new try isn't refused as one song at a time; but never one that may already be being made (a free song, or Plus's minutes, would go for
+ * nothing): that one is asked about when Send is pressed again.
+ */
+async function sendRequest(body, turnstileToken, filesOf) {
+    const key = JSON.stringify([account.me?.id ?? null, body]);
+    let sent = unfinished.get(key);
+    if (!sent) {
+        const { data, upload, leadUpload } = await api.ownChoir.requests.create({ ...body, ...(turnstileToken ? { turnstileToken } : {}) });
+        aiUse('choir_start'); // AI optional's measure: a choir song asked for, once a day (ai-choice.js)
+        unfinished.set(key, (sent = { id: data.id, upload, leadUpload, unsure: false }));
+    }
+    try {
+        const queued = await arrives('choir', sent, filesOf(sent), () => api.ownChoir.requests.complete(sent.id));
+        unfinished.delete(key);
+        return queued;
+    } catch (error) {
+        if (!sent.unsure) {
+            unfinished.delete(key);
+            await api.ownChoir.requests.delete(sent.id).catch((cleanup) => console.warn('The unsent choir request was not removed', cleanup));
+        }
+        throw error;
+    }
+}
+
 /**
  * Sends a take as a song's clip: the request, the upload, then complete. Resolves the request (queued); refusals are the
  * contract's ApiErrors (consent_required, quota_reached with `which`, request_open, account_required).
@@ -660,22 +760,8 @@ export async function sendClip({ templateId, clipTemplateId = null, clipTranspos
     if (hum) clip.offsetFrames = null; // a hum sets its own tempo: where the song's beat 0 falls in it isn't known
     const bytes = await clip.wav.arrayBuffer();
     const sha256 = hex(await crypto.subtle.digest('SHA-256', bytes));
-    const { data: request, upload, leadUpload } = await api.ownChoir.requests.create({ templateId, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(transpose ? { transpose } : {}), ...(guide ? {} : { guide: false }), ...leadBody, ...(octave != null ? { octave } : {}), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256, ...(turnstileToken ? { turnstileToken } : {}) });
-    aiUse('choir_start'); // AI optional's measure: a choir song asked for, once a day (ai-choice.js)
-    // The upload and complete, once more if the first try fails (the contract: send it again after a mismatch); if it still
-    // fails, the request goes, so it never sits "on its way" and a new try isn't refused as one song at a time.
-    const finish = async () => {
-        await uploadTo(upload, clip.wav);
-        if (leadWav && leadUpload) await uploadTo(leadUpload, leadWav);
-        return (await api.ownChoir.requests.complete(request.id)).data;
-    };
-    let queued;
-    try {
-        queued = await finish().catch(finish);
-    } catch (error) {
-        await api.ownChoir.requests.delete(request.id).catch((cleanup) => console.warn('The unsent choir request was not removed', cleanup));
-        throw error;
-    }
+    const body = { templateId, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(transpose ? { transpose } : {}), ...(guide ? {} : { guide: false }), ...leadBody, ...(octave != null ? { octave } : {}), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256 };
+    const queued = await sendRequest(body, turnstileToken, ({ upload, leadUpload }) => [[upload, clip.wav], [leadUpload, leadWav]]);
     await loadOwnChoir();
     return queued;
 }
@@ -690,19 +776,8 @@ export async function sendGuidedClip({ templateId, partKey, notes, samples, samp
     const wav = encodeWav([samples], sampleRate);
     const bytes = await wav.arrayBuffer();
     const sha256 = hex(await crypto.subtle.digest('SHA-256', bytes));
-    const { data: request, upload } = await api.ownChoir.requests.create({ templateId, clipTemplateId: 'voice-capture-guided', guided: guidedBody(notes), partKey, offsetFrames: 0, sampleRate, frames: samples.length, bytes: bytes.byteLength, sha256, ...(turnstileToken ? { turnstileToken } : {}) });
-    aiUse('choir_start');
-    const finish = async () => {
-        await uploadTo(upload, wav);
-        return (await api.ownChoir.requests.complete(request.id)).data;
-    };
-    let queued;
-    try {
-        queued = await finish().catch(finish);
-    } catch (error) {
-        await api.ownChoir.requests.delete(request.id).catch((cleanup) => console.warn('The unsent choir request was not removed', cleanup));
-        throw error;
-    }
+    const body = { templateId, clipTemplateId: 'voice-capture-guided', guided: guidedBody(notes), partKey, offsetFrames: 0, sampleRate, frames: samples.length, bytes: bytes.byteLength, sha256 };
+    const queued = await sendRequest(body, turnstileToken, ({ upload }) => [[upload, wav]]);
     count('cap_sent');
     await loadOwnChoir();
     return queued;

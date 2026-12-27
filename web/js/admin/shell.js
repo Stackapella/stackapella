@@ -3,6 +3,7 @@
 // anyone it refuses to them. Every admin route is also checked on the server: hiding a screen is
 // never the protection. This code loads only when /admin is opened, and is never precached.
 
+import './operations.js'; // first: api.admin
 import { nextTick } from 'vue';
 import { api, adminSignOut } from '../api.js';
 import { formatDate, formatNumber, t, tk } from '../i18n.js';

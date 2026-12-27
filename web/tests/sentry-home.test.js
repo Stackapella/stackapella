@@ -1,6 +1,6 @@
 // Home's two iOS Safari errors (Sentry, 2026-12-13): a song's dialog read its versions' words from a list its template
 // didn't have (JAVASCRIPT-V, X), and a sheet closed before its first tick focused a panel that was gone (JAVASCRIPT-T).
-import { versionLabel } from '/js/components/dialogs.js';
+import { versionLabel } from '/js/components/song-sheet.js';
 import { Modal } from '/js/components/ui.js';
 import { t } from '/js/i18n.js';
 import { assert, test } from './harness.js';

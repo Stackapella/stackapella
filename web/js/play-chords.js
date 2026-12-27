@@ -10,7 +10,7 @@
 // Pure, with no state: the same chords in, the same Easy chords out. Same schema as `chords` ({ beat, root, quality, bass }).
 
 import { parseKey } from './song-key.js';
-import { bars } from './theory.js';
+import { bars } from './bars.js';
 
 const TRIAD = {
     maj: 'maj', maj7: 'maj', maj6: 'maj', add9: 'maj', sus2: 'maj', sus4: 'maj', aug: 'maj',

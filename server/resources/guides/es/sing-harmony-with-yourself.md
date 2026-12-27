@@ -4,13 +4,14 @@ description: Cómo cantar armonías por tu cuenta: aprende de oído cada voz de 
 song: amazing-grace
 version: 1
 reviewed: false
+translatedFrom: dff75e911a71
 ---
 
 # Cómo cantar armonías por tu cuenta
 
 La armonía suele necesitar a otras personas. Pero puedes cantar tú cada voz de una canción: aprende
 una voz, grábala y luego canta la siguiente mientras oyes las que ya grabaste. Superponlas y tu
-propia voz se convierte en un acorde entero. Así se hacen los vídeos a cappella de una sola
+propia voz se convierte en un acorde entero. Así se hacen los videos a cappella de una sola
 persona, y no necesitas un estudio ni programas de música.
 
 ## 1. Elige una canción con voces que te vayan
@@ -20,7 +21,7 @@ y tu atención vaya a la armonía. Los himnos, los cánones y los villancicos va
 [Amazing Grace](/songs/amazing-grace) es una buena primera.
 
 Mira dónde está cada voz. Una voz muy por encima o por debajo de tu extensión cómoda te forzará, así
-que mide primero tu extensión con la [test de extensión vocal](/tools/vocal-range-test) gratis. La
+que mide primero tu extensión con el [test de extensión vocal](/tools/vocal-range-test) gratuito. La
 mayoría puede cantar con comodidad dos o tres de las cuatro voces; las demás, cántalas una octava
 más arriba o más abajo, siempre que sigan sonando bien con las otras.
 

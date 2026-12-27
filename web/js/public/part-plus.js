@@ -45,11 +45,11 @@ export function watchPartPlus(lane, line, { before = cameBefore(), settled = () 
     let heard = 0;
     let last = null;
     let shown = false;
-    lane.on('time', ({ seconds, duration }) => {
+    lane.on('time', ({ seconds, duration, ends = duration }) => {
         // Only time heard moving forward counts (a seek or a restart adds nothing).
         if (last !== null && seconds > last && seconds - last < 1) heard += seconds - last;
         last = seconds;
-        line.dataset.duration = String(duration ?? 0);
+        line.dataset.duration = String(ends ?? 0);
     });
     lane.on('state', ({ playing }) => {
         if (!playing) last = null;

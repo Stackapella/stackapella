@@ -1,9 +1,9 @@
 // Our host's welcome back on Home (js/welcome-back.js): a slim row over the lead card, the lessons' own player (Play, her words
 // as captions, Skip), never a card of its own. Drawn only when the clip is already listed here as Home opens, so nothing
-// appears late; the lists are asked for again for the next visit.
+// appears late; Home asks for the lists again for the next visit (views/projects.js).
 
-import { loadVoices, offeredVoices } from '../voice-clips.js';
-import { BACK, welcomeBackDone, welcomeBackSlot } from '../welcome-back.js';
+import { offeredVoices } from '../voice-clips.js';
+import { welcomeBackDone, welcomeBackSlot } from '../welcome-back.js';
 import { VoiceClips } from './voice-clips.js';
 
 export const WelcomeBack = {
@@ -16,7 +16,6 @@ export const WelcomeBack = {
     created() {
         const slot = welcomeBackSlot();
         this.slot = slot && offeredVoices([slot]).length ? slot : null;
-        loadVoices(BACK);
     },
     methods: {
         finish() {

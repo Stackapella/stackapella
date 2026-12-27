@@ -251,7 +251,7 @@
 :root.pp .ln-tile { display: block; overflow: hidden; border-radius: 12px; } :root.pp .ln-tile .ln-lane { height: 60px; } :root.pp .ln-tile .ln-notes { margin: 0 6px; }
 :root.pp .ln-slim { position: relative; display: block; height: 14px; background: var(--lane); } :root.pp .ln-slim:last-child { height: 17px; } :root.pp .ln-slim i { position: absolute; left: calc(6px + var(--x) * .98); top: 4px; width: calc(var(--w) * .98 - 3px); height: 6px; border-radius: 3px; background: var(--c); }
 /* A word longer than its short note stands under it, or over it where the note is low. */
-:root.pp .ln-page i:has(> b) { overflow: visible; } :root.pp .ln-page i > b { position: absolute; left: 50%; top: 31px; transform: translateX(-50%); font-size: 13px; line-height: 14px; color: var(--c); } :root.pp .ln-page i > b.ln-over { top: -15px; }
+:root.pp .ln-page i:has(> b) { overflow: visible; } :root.pp .ln-page i > b { position: absolute; left: 50%; top: 31px; transform: translateX(-50%); font-size: 13px; line-height: 14px; color: var(--c); } :root.pp .ln-page i > b.ln-over { top: -15px; } :root.pp .ln-page i > b.ln-back { left: calc(50% - 6px); } :root.pp .ln-page i > b.ln-on { left: calc(50% + 6px); }
 /* Drawn wide, a short note has room for its word after all: `ln-r1` from a line of 330 px, `ln-r2` from 440, `ln-r3` from 560 (lanes.blade.php). */
 :root.pp .ln-still .ln-page { container-type: inline-size; }
 @container (min-width: 330px) { :root.pp .ln-page i > b.ln-r1 { position: static; transform: none; font: inherit; color: inherit; } }
@@ -268,7 +268,6 @@
 
 /* ---------- the four voices as lanes: Play, the line's name, a row for each (components/site/mixer) ---------- */
 :root.pp .s-ch.s-v1 { --tint: var(--l1, var(--t1)); } :root.pp .s-ch.s-v2 { --tint: var(--l2, var(--t2)); } :root.pp .s-ch.s-v3 { --tint: var(--l3, var(--t3)); } :root.pp .s-ch.s-v4 { --tint: var(--l4, var(--t4)); }
-:root.pp:not([data-theme$='-light']) { --l1: #4a3a55; --l2: #45405a; --l3: #234e63; --l4: var(--night-violet); }
 :root.pp .s-mixer:not(.s-mixer-studio, .pp-sheet) .s-ch .s-disc { width: 40px; height: 40px; font-size: 17px; } /* a mixer not on paper: its disc keeps to its column */
 :root.pp body.s-arcade .s-mixer.pp-sheet { margin-top: 0; padding: 22px 24px 20px; border-radius: 0; }
 :root.pp .s-mixer.pp-sheet .s-mix-head { gap: 10px 14px; margin: 0; padding: 0; }

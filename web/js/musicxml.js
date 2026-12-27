@@ -8,7 +8,7 @@ import { harmonyCredit, isLibrarySong } from './song-credit.js';
 import { DIVISIONS, piecesFor, tripletsIn, valuesFor } from './note-values.js';
 import { spellChord, spellNotes } from './spelling.js';
 import { keySignature, transposeKey } from './staff-layout.js';
-import { bars as barsIn, meterChanges, wholeBarNumbers } from './theory.js';
+import { bars as barsIn, meterChanges, wholeBarNumbers } from './bars.js';
 
 export { DIVISIONS, piecesFor, tripletsIn, valuesFor };
 const STEPS = 'CDEFGAB';

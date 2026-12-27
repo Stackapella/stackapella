@@ -1,6 +1,7 @@
 // "Let's get your mic working" (js/mic-help.js): each browser and device gets its own steps, and
 // each of getUserMedia's failures its own plain cause.
-import { adviceFor, appBrowser, CAUSES, chromeIntent, deviceOf, diagnose, micFailKind, PLATFORMS } from '/js/mic-help.js';
+import { adviceFor, CAUSES, PLATFORMS } from '/js/mic-advice.js';
+import { appBrowser, chromeIntent, deviceOf, diagnose, micFailKind } from '/js/mic-help.js';
 import { KINDS } from '/js/usage.js';
 import { GAP, hearFirstClip, MIDDLE, VOICES } from '/js/components/hear-first.js';
 import { chordAround } from '/js/components/chord-moment.js';

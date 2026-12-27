@@ -15,8 +15,11 @@
 //
 // createSync() takes its dependencies, so tests/sync.test.js runs it against a fake account.
 
+import { isSaved } from './api.js';
 import { DELETED, isChoirTake, keptTake } from './choir-take-state.js';
 import { keptFrom, keptKey } from './kept-takes.js';
+import { oneRun } from './one-run.js';
+import { uploadTime } from './silence.js';
 
 export const ORDER = { restoreProject: -1, score: 0, project: 0, part: 1, deleteTake: 2, deletePart: 2, deleteProject: 3 };
 const PROJECT_FIELDS = ['id', 'title', 'bpm', 'key', 'timeSignature', 'createdAt', 'updatedAt', 'version', 'ownVersion', 'binnedAt', 'readOnly', 'notSaved', 'bytes', 'shared', 'accountId', 'restored', 'awayFor'];
@@ -156,8 +159,9 @@ export function partFromServer(server, take, local = null) {
  * The sync, over its dependencies:
  * - `api`: the contract's functions (api.js's `api`);
  * - `db`: db.js's get, put, remove, all, allBy, keys, getAudio, putAudio, together, toInt16, toFloat32;
- * - `upload(url, { method, headers, body })`: the presigned PUT (fetch);
- * - `loadTake(url, sampleRate)`: a take's FLAC, decoded at its own rate, as a Float32Array;
+ * - `upload(url, { method, headers, body }, { heard, signal })`: the presigned PUT (js/silence.js sendFile);
+ * - `askedIn(run, ask)`: `ask()`, its requests the run's (api.js askedIn);
+ * - `loadTake(url, sampleRate, { heard, signal })`: a take's FLAC, decoded at its own rate, as a Float32Array;
  * - `signedIn()`: whether to send at all; `name()`: what the one signed in is called; `uuid()`; `sha256(blob)`; `encode(samples, rate)`: a WAV Blob.
  * - `openSong(id)`: whether that song is open, or has a take that isn't saved yet: it's never given another id meanwhile.
  * - `onRefused(part)`: a recording that will stay on this device, told once for each.
@@ -165,7 +169,6 @@ export function partFromServer(server, take, local = null) {
  */
 export function createSync(deps) {
     const { db } = deps;
-    let running = null; // { me, over }: whose run it is, and when it's over
     let mendedFor; // whose takes let go of were looked for already (mend)
 
     const state = { pending: 0, conflicts: [], waiting: null, offline: false, lastSynced: null };
@@ -863,22 +866,18 @@ export function createSync(deps) {
     function run() {
         if (!deps.signedIn()) return Promise.resolve();
         if (Date.now() < shared.restUntil) return Promise.resolve(); // the server asked us to wait (429)
-        const me = whose();
-        if (running?.me === me) {
-            shared.again = true;
-            return running.over;
-        }
-        // Another account's run still under way writes and asks nothing more (workFor), so this one doesn't wait for it.
-        const mine = (running = { me, over: null });
-        return (mine.over = runFor(me).finally(() => {
-            if (running === mine) running = null;
-        }));
+        return goRun(whose());
     }
 
-    async function runFor(me) {
-        const work = workFor(deps, shared, me);
+    // One that stands still is ended, and the next begins once it's over (js/one-run.js). Another account's run still under way writes and asks nothing more
+    // (workFor), so this one doesn't wait for it.
+    const goRun = oneRun(runFor, { still: deps.still, joined: () => (shared.again = true) });
+
+    async function runFor(run, me) {
+        const work = workFor(deps, shared, me, run);
         try {
             do {
+                run.check();
                 // Another tab signed in as someone else, or this one did a moment ago and the last one's songs haven't left yet (forget): nothing goes up or
                 // comes down until who's signed in here is who the songs are.
                 if (((await db.get('meta', 'owner')) ?? me) !== me) return;
@@ -889,11 +888,13 @@ export function createSync(deps) {
                 if (mendedFor !== me) await mend();
                 mendedFor = me;
                 if (await work.push()) await work.pull();
+                run.check();
                 state.pending = (await db.all('outbox')).length;
                 state.conflicts = await conflicts();
                 report();
             } while (shared.again && whose() === me);
         } catch (error) {
+            if (error?.code === 'run_ended') throw error;
             if (error?.code === 'another_account') return;
             if (error?.code !== 'offline') console.warn('The sync stopped', error);
             state.offline = error?.code === 'offline';
@@ -1139,6 +1140,29 @@ const checked = (target, check) => new Proxy(target, {
     },
 });
 
+/** What ends a run where it is, whatever it was at. */
+const STOPS = ['offline', 'another_account', 'run_ended'];
+
+/** `target`, whose functions are asked through `ask`. */
+const askedThrough = (target, ask) => new Proxy(target, {
+    get(of, key) {
+        const value = of[key];
+        if (typeof value === 'function') return (...args) => ask(() => value.apply(of, args));
+        return value && typeof value === 'object' ? askedThrough(value, ask) : value;
+    },
+});
+
+/** `deps` for one run (js/one-run.js): what it waits for outside the device ends with it, and is then not heard, so nothing of it is written. */
+const forRun = (deps, run) => ({
+    ...deps,
+    api: askedThrough(deps.api, (ask) => run.outside(() => (deps.askedIn ? deps.askedIn(run, ask) : ask()))),
+    upload: (url, init) => {
+        run.heard(uploadTime(init.body?.size ?? init.body?.byteLength));
+        return run.outside(() => deps.upload(url, init, run));
+    },
+    loadTake: (url, sampleRate) => run.outside(() => deps.loadTake(url, sampleRate, run)),
+});
+
 /** `value` with every id in it that `ids` has another for, as a value or as a key. A waveform stays as it is. */
 function renamed(value, ids) {
     if (typeof value === 'string') return ids.get(value) ?? value;
@@ -1149,14 +1173,15 @@ function renamed(value, ids) {
 
 /**
  * What goes up and comes down, for account `me` alone. Another one can sign in on this device while a run waits for an answer (forget takes the last one's
- * songs away then): from that moment this asks nothing more, and writes nothing.
+ * songs away then): from that moment this asks nothing more, and writes nothing. The same for a `run` that was ended.
  */
-function workFor(given, shared, me) {
+function workFor(given, shared, me, run = null) {
     const another = () => Object.assign(new Error('Another account is signed in now'), { code: 'another_account' });
     const check = () => {
         if ((given.me?.() ?? null) !== me) throw another();
+        run?.check();
     };
-    const deps = checked(given, check);
+    const deps = checked(run ? forRun(given, run) : given, check);
     const { api, db } = deps;
     const { state } = shared;
     const { conflicts, enqueue } = checked({ conflicts: shared.conflicts, enqueue: shared.enqueue }, check);
@@ -1356,7 +1381,7 @@ function workFor(given, shared, me) {
         try {
             shown = (await api.projects.show(part.projectId)).data;
         } catch (error) {
-            if (error?.code === 'another_account') throw error;
+            if (error?.code === 'another_account' || error?.code === 'run_ended') throw error;
             if (error?.code === 'removed_from_project') return removedFrom(part.projectId);
             if (error?.code !== 'not_found') return 'keep';
         }
@@ -1452,7 +1477,7 @@ function workFor(given, shared, me) {
             if (['not_found', 'validation_failed'].includes(error?.code)) return null;
             throw error;
         });
-        return there?.partId === id && there.frames === frames && ['processing', 'ready'].includes(there.status) ? there.status : 'failed';
+        return there?.partId === id && there.frames === frames && isSaved('take', there) ? there.status : 'failed';
     }
 
     const takeStays = () => Object.assign(new Error('The account can\'t make anything of the take'), { code: 'take_refused' });
@@ -1541,6 +1566,8 @@ function workFor(given, shared, me) {
                 if (now && stays(now)) throw takeStays();
                 throw Object.assign(new Error('The take failed on the server'), { code: 'take_failed', retry: true });
             }
+            // Null: no sound of it here to send. Anything else the server says of it isn't that it has it.
+            if (status !== null && !isSaved('take', { status })) throw Object.assign(new Error('The account does not say it has the take'), { code: 'upload_pending', retry: true });
             const fresh = await db.get('parts', part.id);
             if (!fresh) return;
             if (fresh.takeId !== takeId) throw sungAgain();
@@ -1592,7 +1619,7 @@ function workFor(given, shared, me) {
             if (error?.status === 429) shared.restUntil = Date.now() + Math.max(30, error.retryAfter ?? 60) * 1000;
             return 'stop';
         }
-        if (code === 'unauthenticated' || code === 'another_account') return 'stop';
+        if (code === 'unauthenticated' || code === 'another_account' || code === 'run_ended') return 'stop';
         // Undone, or changed again, while it was on its way: what the account says of it is about something that's no longer wanted.
         const now = await db.get('outbox', entry.key);
         if (now?.changeId !== entry.changeId) {
@@ -1756,7 +1783,7 @@ function workFor(given, shared, me) {
             } catch (error) {
                 if (error?.code === 'not_found') gone.push(id);
                 else if (error?.status !== 410) {
-                    if (error?.code === 'offline' || error?.code === 'another_account') throw error;
+                    if (STOPS.includes(error?.code)) throw error;
                     if (error?.status !== 429) continue;
                     shared.restUntil = Date.now() + Math.max(30, error.retryAfter ?? 60) * 1000;
                     break;
@@ -1806,7 +1833,7 @@ function workFor(given, shared, me) {
                     parts = [...parts.filter((p) => p.projectId !== server.id), ...shown.parts];
                     for (const take of shown.takes) takesById.set(take.id, take);
                 } catch (error) {
-                    if (error?.code === 'offline' || error?.code === 'another_account') throw error;
+                    if (STOPS.includes(error?.code)) throw error;
                     recheck.add(server.id);
                 }
             }
@@ -1834,7 +1861,7 @@ function workFor(given, shared, me) {
                 }
                 changed.push({ kind: 'part', id: server.id, projectId: server.projectId });
             } catch (error) {
-                if (error?.code === 'offline' || error?.code === 'another_account') throw error;
+                if (STOPS.includes(error?.code)) throw error;
                 // A friend's take on a shared private arrangement, while this account has no Plus (plus_private): what
                 // plays here stays, and it comes down once Plus is on (the project's next change brings it).
                 if (error?.code === 'plus_required') continue;
@@ -1982,7 +2009,7 @@ function workFor(given, shared, me) {
                 const samples = newTake ? await deps.loadTake(take.url ?? (await api.takes.show(take.id)).data.url, take.sampleRate) : null;
                 if (await bring(server, server.currentTakeId ? take : null, had, samples)) changed.push({ kind: 'part', id: server.id, projectId: id });
             } catch (error) {
-                if (error?.code === 'offline' || error?.code === 'another_account') throw error;
+                if (STOPS.includes(error?.code)) throw error;
                 console.warn('A part of a shared project did not come down; trying again next time', server.id, error);
             }
         }

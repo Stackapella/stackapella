@@ -20,13 +20,13 @@ import { loadTemplate, templatePartName } from '../templates.js';
 import { Agreement } from './beta.js';
 import { FirstNoteStep, HeadphonesPick, rememberedHeadphones } from '../components/first-note.js';
 import { ClipChoice, clipLine, clipPick, clipTemplate, dropJoinClip, joinClipFor, joinWithClip, pickedClip, tunePart } from '../own-choir.js';
-import { choirRefusal, keepJoin, loadOwnChoir, ownChoir, partList, savedVoice, termsNeeded, togetherOn } from '../own-choir.js';
+import { choirRefusal, joinBegun, keepJoin, leaveBegun, loadOwnChoir, ownChoir, partList, savedVoice, termsNeeded, togetherOn } from '../own-choir.js';
 import { loadChoir, playChoir, stopChoir } from '../own-choir-player.js';
 
 export const ChoirTogetherJoinView = {
     components: { AiOffNotice, AccountWall, Agreement, AppScreen, ClipChoice, FirstNoteStep, HeadphonesPick, Switch },
     props: { token: { type: String, required: true } },
-    data: () => ({ shift: null, firstNote: null, withClip: false, singInstead: false, clipLost: false, sent: false, partsChanged: false, wordsChanged: false, state: 'loading', invite: null, terms: null, showName: false, busy: false, playing: false, loadingTrack: false, template: null }),
+    data: () => ({ shift: null, firstNote: null, withClip: false, singInstead: false, clipLost: false, sent: false, agreed: false, begun: false, partsChanged: false, wordsChanged: false, state: 'loading', invite: null, terms: null, showName: false, busy: false, playing: false, loadingTrack: false, template: null }),
     setup: () => ({ account, savedVoice, navigate, clipLine, rememberedHeadphones }),
     computed: {
         here() {
@@ -70,11 +70,21 @@ export const ChoirTogetherJoinView = {
     unmounted() {
         this.stop();
         // Leaving without agreeing: the take kept on this device goes at once (never sent; the coordinator's condition).
-        if (!this.sent) dropJoinClip(this.token);
+        // Once they agreed and it didn't arrive, it stays: it goes only when it's known to be there.
+        if (!this.sent && !this.agreed) dropJoinClip(this.token);
     },
     methods: {
         async load() {
             this.state = 'loading';
+            // Back after "Agree and send" didn't finish: the invite is used by now and names nothing, so the one they agreed to stands.
+            const begun = joinClipFor(this.token) && joinBegun(this.token);
+            if (begun?.invite) {
+                this.invite = begun.invite;
+                this.withClip = this.agreed = this.begun = true;
+                loadTemplate(this.invite.templateId).then((template) => (this.template = template), () => {});
+                this.state = 'agree';
+                return;
+            }
             try {
                 this.invite = (await api.ownChoir.invites.show(this.token)).data;
             } catch (error) {
@@ -242,13 +252,16 @@ export const ChoirTogetherJoinView = {
         async send() {
             const clip = joinClipFor(this.token);
             if (this.busy || !clip) return;
-            this.busy = true;
+            this.busy = this.agreed = true;
             try {
                 await joinWithClip(this.token, { ...clip, parts: this.yourParts, showName: this.showName, wordsSha: this.invite.wordsSha ?? null });
                 this.sent = true;
                 await dropJoinClip(this.token);
                 this.state = 'joined';
             } catch (error) {
+                const begun = joinBegun(this.token);
+                if (begun) begun.invite = this.invite;
+                this.begun = !!begun;
                 this.refused(error);
             } finally {
                 this.busy = false;
@@ -261,6 +274,16 @@ export const ChoirTogetherJoinView = {
         },
         /** "No thanks": the take kept here goes at once, and so do they. */
         async decline() {
+            if (this.busy) return;
+            this.busy = true;
+            try {
+                await leaveBegun(this.token);
+            } catch (error) {
+                toast(choirRefusal(error), { tone: 'error' });
+                return;
+            } finally {
+                this.busy = false;
+            }
             await dropJoinClip(this.token);
             navigate('/');
         },
@@ -339,16 +362,16 @@ export const ChoirTogetherJoinView = {
                         <p class="whitespace-pre-line text-cream" translate="no">{{ invite.words }}</p>
                     </div>
                     <p class="t-hint" data-join-free>{{ t('ownChoir.together.agree.free') }}</p>
-                    <Switch :on="showName" :label="t('ownChoir.together.agree.showName', { owner: invite.owner })" :hint="showName ? '' : t('ownChoir.together.agree.showNameOff')" class="py-1" data-join-show-name @change="showName = $event" />
-                    <p v-if="withClip" class="text-sm text-cream" data-join-local>{{ t('ownChoir.together.agree.local') }}</p>
+                    <Switch v-if="!begun" :on="showName" :label="t('ownChoir.together.agree.showName', { owner: invite.owner })" :hint="showName ? '' : t('ownChoir.together.agree.showNameOff')" class="py-1" data-join-show-name @change="showName = $event" />
+                    <p v-if="withClip && !begun" class="text-sm text-cream" data-join-local>{{ t('ownChoir.together.agree.local') }}</p>
                     <!-- On a phone: full width and stacked, the yes first; then the quiet ways out. -->
                     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         <button v-if="withClip" type="button" class="btn-primary w-full sm:w-auto" :disabled="busy" :aria-busy="busy ? 'true' : null" data-join-send @click="send">{{ t('ownChoir.together.agree.send') }}</button>
                         <button v-else type="button" class="btn-primary w-full sm:w-auto" :disabled="busy" data-join-saved @click="useSaved">{{ t('ownChoir.together.agree.saved') }}</button>
                     </div>
                     <div class="flex flex-wrap gap-x-5">
-                        <button v-if="withClip" type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-join-again @click="sing">{{ t('ownChoir.together.agree.again') }}</button>
-                        <button v-else type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-join-sing-instead @click="singFresh">{{ t('ownChoir.together.agree.singInstead') }}</button>
+                        <button v-if="withClip && !begun" type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-join-again @click="sing">{{ t('ownChoir.together.agree.again') }}</button>
+                        <button v-else-if="!withClip" type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-join-sing-instead @click="singFresh">{{ t('ownChoir.together.agree.singInstead') }}</button>
                         <button type="button" class="link-quiet inline-flex min-h-11 items-center text-sm" data-join-no @click="decline">{{ t('ownChoir.together.agree.no') }}</button>
                     </div>
                 </section>

@@ -19,6 +19,22 @@ test('lanes: two whole bars a page, the first with its upbeat', () => {
     assert(lanePages({ parts: [] }).length === 0, 'no notes, no pages');
 });
 
+test('lanes: where a word of the first two bars has no room, a card shows a bar at a time', () => {
+    // The server's test has the same song and the same answer (SongLanesTest).
+    const short = { timeSignature: '4/4', parts: [{ key: 'a', guide: { notes: [...'abcdefgh'].map((_, i) => ({ beat: i / 2, length: 0.5, pitch: 60, lyric: 'word' })).concat({ beat: 4, length: 4, pitch: 60, lyric: 'ah' }) } }] };
+    assert(lanePages(short).length === 1 && lanePages(short, { words: 290 }).length === 2, JSON.stringify(lanePages(short, { words: 290 })));
+    assert(near(lanePages(song, { words: 290 }), lanePages(song)), 'two where every word has its room');
+    assert(lanePages(short, { per: 2, words: 600 }).length === 1, 'and two in a computer\'s wide lane');
+});
+
+test('lanes: in the dark a part has one tint in the app, on a canvas and on the site', async () => {
+    const [app, site, canvas] = await Promise.all(['/css/painted.css', '/css/paper.css', '/js/lane-painter.js'].map(async (url) => (await fetch(url)).text()));
+    const dark = app.match(/\[data-theme\$='-dark'\] :is\(.+?\) \{ --v-tint: oklch\(from var\(--v\) (.+?) h\); \}/)?.[1];
+    assert(dark, "the app's rule");
+    for (const n of [1, 2, 3, 4]) assert(site.includes(`--l${n}: oklch(from var(--c${n}) ${dark} h)`), `the site's lane ${n}`);
+    assert(canvas.includes(`oklch(from \${color} ${dark} h)`), "the Sing lane's");
+});
+
 test('lanes: a song full of notes shows a bar at a time', () => {
     const busy = { timeSignature: '4/4', parts: [{ key: 'a', guide: { notes: Array.from({ length: 32 }, (_, i) => ({ beat: i / 2, length: 0.5, pitch: 60 })) } }] };
     assert(near(lanePages(busy).map((p) => [p.first, p.last]), [[1, 1], [2, 2], [3, 3], [4, 4]]), JSON.stringify(lanePages(busy)));

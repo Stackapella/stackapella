@@ -7,7 +7,7 @@
 // costs nothing. Everything here returns codes; the screens word them.
 
 import { hzToCents } from './pitchtrack.js';
-import { sungEnd } from './sung-end.js';
+import { sungEnd } from './bars.js';
 
 export { sungEnd };
 

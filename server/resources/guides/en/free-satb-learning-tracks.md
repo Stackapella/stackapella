@@ -38,8 +38,8 @@ hear where you drift.
 Every song in [Stackapella's library](/songs) works as a free set of learning tracks, in the browser,
 with no account needed to listen. Each song has a page for each part (the alto page of
 [Silent Night](/songs/silent-night/alto), for example) where you can play your part alone or with
-the others, and sing along as each note lights up. Choirs use the
-[Christmas carols](/songs/christmas-carols) and [hymns](/songs/hymns) most this time of year.
+the others, and sing along as each note lights up. In the weeks before
+Christmas, choirs use the [Christmas carols](/songs/christmas-carols) and [hymns](/songs/hymns) most.
 
 In the app, you can also take a practice track with you: any song with one part louder, or left
 out. Your first song's tracks are free with an account, and every song's come with Plus.

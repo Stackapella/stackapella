@@ -41,7 +41,7 @@ SERVER = LOG.parents[2]
 QUIET = int(os.environ.get("QUIET", "180"))
 ACCOUNT = "(await import('/js/stores/account.js'))"
 
-# The page's own fetch, with a hand on it: no connection, uploads that don't get through, an answer held back.
+# The page's own requests, with a hand on them: no connection, uploads that don't get through, an answer held back.
 HAND = """
 if (!window.__net) {
     const net = (window.__net = { off: false, noUpload: false, holdTake: false, holdDelete: false, holdSave: false, held: 0, sent: [], no: [], wrong: 0 });
@@ -51,7 +51,6 @@ if (!window.__net) {
         const url = String(what?.url ?? what);
         const method = (init.method ?? what?.method ?? 'GET').toUpperCase();
         if (net.off) throw new TypeError('Failed to fetch');
-        if (net.noUpload && method === 'PUT' && url.includes('/upload/')) throw new TypeError('Failed to fetch');
         if (method !== 'GET') net.sent.push(`${method} ${new URL(url, location.href).pathname}`);
         if (net.holdSave && method === 'PUT' && url.includes('/api/projects/')) await until('holdSave'); // made, not sent
         const answer = await real(what, init);
@@ -60,6 +59,18 @@ if (!window.__net) {
         if (net.holdTake && method === 'GET' && url.includes('private-media')) await until('holdTake');
         if (net.holdDelete && method === 'DELETE' && url.includes('/projects/')) await until('holdDelete');
         return answer;
+    };
+    // A take's file goes up by XMLHttpRequest (js/silence.js, sendFile): the same hand on it.
+    const { open, send } = XMLHttpRequest.prototype;
+    XMLHttpRequest.prototype.open = function (method, url, ...more) {
+        this.goes = [method.toUpperCase(), new URL(url, location.href).pathname];
+        return open.call(this, method, url, ...more);
+    };
+    XMLHttpRequest.prototype.send = function (body) {
+        const [method, path] = this.goes;
+        if (net.off || (net.noUpload && method === 'PUT' && path.includes('/upload/'))) return void setTimeout(() => this.onerror?.(new ProgressEvent('error')));
+        if (method !== 'GET') net.sent.push(`${method} ${path}`);
+        return send.call(this, body);
     };
 }
 """

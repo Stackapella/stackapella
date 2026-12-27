@@ -98,7 +98,7 @@ final class JewishSongsPageTest extends TestCase
             }
         }
         // Its questions, with FAQPage data.
-        $this->assertStringContainsString('When is Hanukkah 2026?', $html);
+        $this->assertStringContainsString('When is Hanukkah in 2026 and 2027?', $html);
         $this->assertStringContainsString('"@type":"FAQPage"', $html);
     }
 

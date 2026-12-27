@@ -129,7 +129,7 @@ def journey(f):
 
     # Admin > Choir groups: the paused one tagged, and counted.
     f.go("/admin/sources?api=mock&as=admin", "document.querySelector('h1')")
-    f.run(FIX + "const ag = await get('admin.groups.list'); api.admin.groups.list = async () => structuredClone(ag);")
+    f.run(FIX + "const ag = await get('admin.groups.list'); await import('/js/admin/operations.js'); api.admin.groups.list = async () => structuredClone(ag);")
     go(f, "/admin/groups")
     f.wait("document.querySelector('[data-choir-groups] [data-paused]')", what="the paused tag in admin")
     assert t(f, "admin.choirGroups.pausedCount", {"count": 1}) in f.js("document.querySelector('[data-choir-groups]').textContent")

@@ -78,7 +78,8 @@ import { listener, hear } from '../listen.js';
 import { nameNote } from '../note-names.js';
 import { CARD, flightFaces, flightFacesSoon, HEAD, HEADING, HEAD_WEIGHT, INK, PAPER, paperOn, RED, SECOND, titleOn, UI } from '../flight-paper.js';
 import { meterLevel, micDb, VOICE_LINE } from '../mic-check.js';
-import { adviceFor, boldParts, CAUSES, micPermission, placeHere } from '../mic-help.js';
+import { adviceFor, boldParts, CAUSES } from '../mic-advice.js';
+import { micPermission, placeHere } from '../mic-help.js';
 import { savedRange } from '../public/saved-range.js';
 import { goBack, navigate, route as page } from '../router.js';
 import { local } from '../storage.js';
@@ -1417,7 +1418,7 @@ export const KiteView = {
         function factsOf(flying, best) {
             const rings = flying.free ? 0 : flying.notes.length;
             return {
-                said: rings ? t('kite.fact.both', { rings: t('kite.fact.rings', { count: rings }), length: formatTime(Math.round(flying.beats * flying.secondsPerBeat)) }) : null,
+                said: rings ? t('kite.fact.both', { rings: t('kite.fact.rings', { count: rings }), length: formatTime(flying.beats * flying.secondsPerBeat) }) : null,
                 best: best?.stars > 0 && best.stars <= rings ? { stars: best.stars, rings } : null, // one from when the song had more rings isn't said
             };
         }

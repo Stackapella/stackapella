@@ -6,8 +6,9 @@ import { api } from './api.js';
 export { firstPhrase } from './first-phrase.js';
 import { locale, t, tk } from './i18n.js';
 import { local } from './storage.js';
+import { fetchFile } from './silence.js';
 import { beatsPerBar, TIME_SIGNATURES } from './theme.js';
-import { barAt, lengthBeats } from './theory.js';
+import { barAt, lengthBeats } from './bars.js';
 
 export { lengthBeats };
 
@@ -166,7 +167,7 @@ function loadBundled(id) {
 }
 
 async function fetchJson(url) {
-    const response = await fetch(url);
+    const response = await fetchFile(url);
     if (!response.ok) {
         throw new TemplateError(`Couldn't load ${url} (${response.status})`);
     }

@@ -87,7 +87,7 @@ Each link opens one part to hear on its own, or with the others, and to sing alo
 - **Week 3:** sing each carol through, start to finish, and decide who gives the starting note
   (a [pitch pipe](/tools/pitch-pipe) helps).
 
-Singing Handel's Messiah too? The [Messiah sing-along guide](/guides/messiah-sing-along) has every part of three of its choruses.
+Singing Handel's Messiah too? The [Messiah sing-along guide](/guides/messiah-sing-along) has every part of some of its best-loved choruses, the Hallelujah among them.
 
 All the carols are on the [Christmas carols](/songs/christmas-carols) page, with a filter for the
 part you sing.

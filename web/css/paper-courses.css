@@ -94,7 +94,7 @@
 /* A full-width board in the painting is the painting's own shade, not a strip of night across a golden hour. */
 :root.pp .pc.pc > .pp-top :is(.cp-acb-floor, .cp-gr-band, .cp-pop-spine) { background: rgb(var(--halo) / .74); box-shadow: none; } :root.pp[data-theme$='-light'] .pc.pc > .pp-top :is(.cp-acb-floor, .cp-gr-band, .cp-pop-spine) { --halo: 40 22 10; }
 /* Tops with words at the right too, and on a phone down to its foot: the painting is shaded all across, the golden afternoon and the night. */
-:root.pp .pc:has(> .pp-top :is(.cp-acb-floor, .cp-bv-lead, .cp-br-lead, .cp-di-kick, .cp-dn-chip, .cp-fo-star, .cp-gr-band, .cp-imp-lead, .cp-rg-lead, .cp-pt2-kick, .cp-sc-caption)) > .pp-top.pp-on-night > .pp-sky-golden::after { background: rgb(var(--shade, 14 18 48) / .72); }
+:root.pp .pc:has(> .pp-top :is(.cp-acb-floor, .cp-bv-lead, .cp-br-lead, .cp-di-kick, .cp-dn-map, .cp-fo-star, .cp-gr-band, .cp-imp-lead, .cp-rg-lead, .cp-pt2-kick, .cp-sc-caption)) > .pp-top.pp-on-night > .pp-sky-golden::after { background: rgb(var(--shade, 14 18 48) / .72); }
 /* A source's number on a night is the night's gold, as in a page's top, and a board there is shade, never a lighter film. */
 :root.pp .pc.pc :is(.pc-night, .pp-scene) .s-cite:not(.pp-sheet *, .cp-mt-board *) a { color: #ffd98a; } :root.pp .pc.pc .cp-hum-satb { background: rgb(14 18 48 / .3); }
 /* A caption that stands on the painting itself, toward the sun or the lights, has a mist of its own. */

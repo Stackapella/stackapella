@@ -4,7 +4,7 @@
 // a phrase a line, copies, and the file people export and import. Pure, unit-tested; the screens
 // are js/views/create.js and js/components/create/.
 
-import { compound } from './theory.js';
+import { compound } from './bars.js';
 import { lengthBeats, songCopy, validateTemplate, TemplateError } from './templates.js';
 import { beatsPerBar } from './theme.js';
 

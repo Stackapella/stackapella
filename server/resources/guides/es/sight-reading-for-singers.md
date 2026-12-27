@@ -4,7 +4,7 @@ description: Leer a primera vista es cantar una melodía que nunca has oído, de
 song: ode-to-joy
 version: 2
 reviewed: false
-translatedFrom: b71f6969c8cc
+translatedFrom: 60b7b0aba146
 ---
 
 

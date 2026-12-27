@@ -15,6 +15,7 @@ use App\Support\Pages\Carols;
 use App\Support\Pages\ChordPages;
 use App\Support\Pages\Landing;
 use App\Support\Pages\SongCollections;
+use App\Support\Pages\SongLength;
 use App\Support\Pages\SongMeanings;
 use App\Support\Pages\SongPage;
 use App\Support\Pages\SongParts;
@@ -135,7 +136,7 @@ final class SongPagesController extends Controller
                 continue;
             }
             $song = SongPage::of($template);
-            $score = SongScore::of($template, $song, (float) $line['songBeats'] * 60 / max(1.0, (float) $line['tempo']));
+            $score = SongScore::of($template, $song, SongLength::seconds((float) $line['songBeats'], (float) $line['tempo']));
 
             return [
                 'line' => $line,
@@ -265,7 +266,7 @@ final class SongPagesController extends Controller
             // Every open song plays, not only the bundled ones (Hillel, 2026-11-13); none where it's withheld here.
             'line' => $line,
             // Its score's facts and downloads (SongScore), with the player: never where it's withheld here.
-            'score' => $line !== null ? SongScore::of($sung, $song, (float) $line['songBeats'] * 60 / max(1.0, (float) $line['tempo'])) : null,
+            'score' => $line !== null ? SongScore::of($sung, $song, SongLength::seconds((float) $line['songBeats'], (float) $line['tempo'])) : null,
             // Null where it's free; else the year it's free here (null when that can't be known) and whether the words
             // are withheld too. The view's words are marketing's.
             'rights' => $withheld === null ? null : ['freeFrom' => $withheld['freeFrom'], 'words' => $wordsWithheld],

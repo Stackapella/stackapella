@@ -18,7 +18,7 @@ import { gridFor, joinNotes, splitNote, tidy, withNotes, wordsFrom } from '../..
 import { clefFor, staffLayout, staffPitch } from '../../sing.js';
 import { writtenNotes } from '../../spelling.js';
 import { beatsPerBar, PART_COLORS } from '../../theme.js';
-import { compound } from '../../theory.js';
+import { compound } from '../../bars.js';
 import { templatePartName } from '../../templates.js';
 import { parseKey } from '../../notes.js';
 import { Icon } from '../icon.js';

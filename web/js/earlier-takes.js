@@ -11,6 +11,7 @@ import { api } from './api.js';
 import { alignedTake } from './beta-outbox.js';
 import * as db from './db.js';
 import { guideGain, peakDbfs, rmsDbfs } from './levels.js';
+import { fetchFile } from './silence.js';
 
 const SENT_RATE = 48000; // a sent take is decoded at this, whatever it was recorded at
 
@@ -67,7 +68,7 @@ async function fetched(url, fetchImpl) {
  * By part key: of `earlier`, those sent from another device (or cleared from this one); then, for the parts with no take
  * of their own (`here`: the ones on this device), another singer's accepted one. One that doesn't come is left out.
  */
-export async function takesSent(project, earlier, { here = new Map(), fetchImpl = fetch } = {}) {
+export async function takesSent(project, earlier, { here = new Map(), fetchImpl = fetchFile } = {}) {
     const found = new Map();
     const parts = (await api.beta.parts.list()).data; // read again: a link lasts 15 minutes, and one may be accepted since
     const load = async (partKey, id, url, kind) => {

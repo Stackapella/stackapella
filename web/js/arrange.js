@@ -20,7 +20,7 @@
 // unit-tested; the melody is the soprano (a tune written low is moved up an octave, as a low voice
 // sings it an octave down).
 
-import { beatsPerBar } from './theory.js';
+import { beatsPerBar } from './bars.js';
 
 // A chord's tones by quality: every quality a template's chords may have (js/notes.js, the schema), so
 // a song's own chords (Michael Row's sus2, Happy Birthday's 6) voice as written. The third, or what

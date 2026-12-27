@@ -28,7 +28,7 @@ import { nowNext } from './flight-next.js';
 import { after, CLOSEST, outside, reachOf, worthOf } from './flight-reach.js';
 import { flightWave } from './flight-wave.js';
 import { transposeKey } from './staff-layout.js';
-import { beatsPerBar, lengthBeats } from './theory.js';
+import { beatsPerBar, lengthBeats } from './bars.js';
 
 export const WINDS = { breezy: CLOSEST, steady: 0.8, still: 0.5 }; // a ring's reach either side of its note, in semitones
 export const STEADY = 0.35; // semitones either side of the note that count as held steady

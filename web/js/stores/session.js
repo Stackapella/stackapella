@@ -28,7 +28,7 @@ import { renderPart } from '../synth.js';
 import { droneNotes } from '../drone.js';
 import { lengthBeats, lyricLines, partsFor, phrases as templatePhrases } from '../templates.js';
 import { beatsPerBar, defaultPartName, PART_COLORS, transposeKey } from '../theme.js';
-import { barAt } from '../theory.js';
+import { barAt } from '../bars.js';
 import { dismissSaidBy, toast } from '../components/ui.js';
 import { earn, learning, practised } from './learning.js';
 import { onCloudChange, refreshShared, tellSongOpen } from './cloud.js';

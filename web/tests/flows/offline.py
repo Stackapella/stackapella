@@ -116,6 +116,14 @@ def main():
             ("says", "contact", "/contact?api=mock&scenario=&as=member", lambda: contact_send(f)),
             ("works", "sign-in", "/signin?api=mock&scenario=&as=signedOut", lambda: (f.wait("document.querySelector('input[type=email]')", what="the email field"), f.type("input[type=email]", "ada@example.com"), f.click_t("auth.continue"), time.sleep(2))),
         ]
+        # Each dialog with a file of its own (js/components/song-sheet.js, headphones.js, js/mic-advice.js, dialogs.js): kept by the
+        # worker with the rest, so it opens with the line cut, whole.
+        screens += [
+            ("works", "song-sheet", "/?api=mock&scenario=&as=member", lambda: song_sheet(f)),
+            ("works", "headphones", f"/p/{grace}?api=mock&as=member", lambda: headphones(f)),
+            ("works", "mic-help", "/learn?api=mock&as=member", lambda: mic_help(f)),
+            ("works", "range-check", "/settings?api=mock&scenario=&as=member", lambda: range_check(f)),
+        ]
         for kind, name, path, then in screens:
             seen = look(f, path, then=then)
             report.append((name, seen))
@@ -207,6 +215,36 @@ def contact_send(f):
     f.run("const box = document.querySelector('#app input[type=email]:not([readonly])'); if (box) { box.value = 'ada@example.com'; box.dispatchEvent(new Event('input', { bubbles: true })); }")
     f.click_t("contact.send")
     time.sleep(2)
+
+
+def song_sheet(f):
+    """A library song tapped on Home: its whole sheet, not the one that says it's loading."""
+    f.run("document.querySelector('[data-browse-all]')?.click()")
+    card = "[...document.querySelectorAll('#home-songs [data-song-card]')].find((c) => c.textContent.includes('Amazing Grace'))"
+    f.wait(card, what="the song's card")
+    f.run(f"{card}.querySelector('button').click()")
+    f.wait("document.querySelector('[role=dialog] [data-song-start]')", what="the song's sheet")
+
+
+def headphones(f):
+    """Record in the studio: the question, before the mic opens."""
+    f.wait("document.querySelectorAll('[data-tracks] [data-pick]').length > 1", timeout=30, what="the studio's parts")
+    record = f"[...document.querySelectorAll('button')].find((b) => b.getClientRects().length && !b.disabled && b.innerText.trim().startsWith({json.dumps(t(f, 'studio.recordNamed', {'name': ''}).strip())}))"
+    f.wait(record, what="Record")
+    f.run(f"{record}.click()")
+    f.wait("document.querySelector('[data-headphones]')", what="the headphones question")
+
+
+def mic_help(f):
+    """The mic refused: the dialog with this browser's own steps."""
+    f.run("(await import('/js/mic-help.js')).showMicHelp(new DOMException('Permission denied', 'NotAllowedError'))")
+    f.wait("document.querySelector('[data-mic-help] ol li')", what="the mic's steps")
+
+
+def range_check(f):
+    f.wait("document.querySelector('[data-settings-range-check]')", what="Settings' range check")
+    f.run("document.querySelector('[data-settings-range-check]').click()")
+    f.wait("document.querySelector('[role=dialog]')", what="the range check")
 
 
 def open_sheet(f, key):

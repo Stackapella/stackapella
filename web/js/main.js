@@ -7,7 +7,7 @@ import { storageEvents } from './db.js';
 import { allWords, chooseLanguage, firstWordsFor, wordsFor, formatDate, formatNumber, isLive, loadLanguage, locale, localized, setLiveLanguages, t, timeAgo, tk } from './i18n.js';
 import { local, session } from './storage.js';
 import './unit1-voices.js'; // its preview address (?hello=1), read as the app starts
-import './welcome-back.js'; // its preview address (?welcomeback=1), read as the app starts
+import { loadWelcomeBack } from './welcome-back.js'; // and its preview address (?welcomeback=1), read as the app starts
 import './words-mic.js'; // its preview address (?wordsmic=1), read as the app starts
 import './note-names.js'; // every note name by the person's naming (C4, Do4, H3): dsp.js midiName asks it
 import { navigate, route } from './router.js';
@@ -73,7 +73,8 @@ const StyleguideView = defineAsyncComponent(lazyView(() => import('./admin/style
 // The views a first visit's lesson never needs load when they're opened (a phone on a slow line gets to
 // its first note sooner).
 // The home and sign-in too (the coordinator's first-load step): lesson 1, the landing's Start, needs neither.
-const ProjectsView = screen(() => import('./views/projects.js').then((m) => m.ProjectsView), { home: true }, wordsFor('home'));
+// Home comes with our host's welcome back when this tab may have one (js/welcome-back.js), so the row never arrives late.
+const ProjectsView = screen(() => Promise.all([import('./views/projects.js'), loadWelcomeBack()]).then(([m]) => m.ProjectsView), { home: true }, wordsFor('home'));
 // A lesson too (2026-11-12, main.js's split): a first visit at "/" draws Home before the lesson's code arrives, and one
 // opening a lesson has it preloaded (js/preload.js's learn list), with lesson 1's own words.
 const LearnView = screen(() => import('./views/learn.js').then((m) => m.LearnView), {}, wordsFor('lesson'));
@@ -359,7 +360,7 @@ readGate();
 // A link to a song (a song page's Learn, ?song= on Home): its sheet's code comes now, with the app's, so the sheet opens as
 // Home does; asked for once Home was up, a slow phone showed Home's own Start 1.2 to 3.3 s before the song you came for
 // (the first-session walk, 2026-11-14).
-if (location.pathname === '/' && new URLSearchParams(location.search).has('song')) import('./components/dialogs.js').catch((error) => console.warn("The song's sheet was not fetched ahead", error));
+if (location.pathname === '/' && new URLSearchParams(location.search).has('song')) import('./components/song-sheet.js').catch((error) => console.warn("The song's sheet was not fetched ahead", error));
 watch(() => account.me?.id, (id) => id && readGate({ fresh: true }));
 watch(() => account.me?.staff, (staff) => setDraftsFor({ admin: staff === 'admin' }), { immediate: true });
 watch([() => gate.comingSoon, () => route.name, () => route.params.token], ([closed, name, token]) => {

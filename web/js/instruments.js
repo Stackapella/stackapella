@@ -8,6 +8,7 @@
 
 import { engine } from './audio.js';
 import { account, loadAuthConfig } from './stores/account.js';
+import { fetchFile } from './silence.js';
 
 const FORMAT = 1;
 const INDEX_MAX_AGE = 5 * 60 * 1000; // the index is cached this long (the CDN's own five minutes)
@@ -29,7 +30,7 @@ async function readIndex() {
         }))?.instrumentsIndexUrl;
     }
     if (!url) return [];
-    const response = await fetch(url);
+    const response = await fetchFile(url);
     if (!response.ok) throw new Error(`The instruments index answered ${response.status}`);
     const instruments = (await response.json()).instruments ?? [];
     index = { at: Date.now(), instruments };
@@ -83,7 +84,7 @@ async function decodeAll(base, manifest) {
     const buffers = new Map();
     for (let i = 0; i < files.length; i += LOADS_AT_ONCE) {
         await Promise.all(files.slice(i, i + LOADS_AT_ONCE).map(async (file) => {
-            const response = await fetch(new URL(file, base));
+            const response = await fetchFile(new URL(file, base));
             if (!response.ok) throw new Error(`${file} answered ${response.status}`);
             buffers.set(file, await decoder.decodeAudioData(await response.arrayBuffer()));
         }));
@@ -97,7 +98,7 @@ function manifestOf(name) {
         const asked = (async () => {
             const entry = (await readIndex()).find((i) => i.name === name);
             if (!entry) return null;
-            const response = await fetch(entry.manifest);
+            const response = await fetchFile(entry.manifest);
             if (!response.ok) throw new Error(`The ${name} manifest answered ${response.status}`);
             const manifest = await response.json();
             return manifest.format === FORMAT ? { manifest, base: new URL(entry.manifest, location.href) } : null;
@@ -121,7 +122,7 @@ export async function keysOf(name, { touch = DEFAULT_VELOCITY, skip = [] } = {})
     return zones.map((zone, i) => ({
         lo: i ? between(zones[i - 1], zone) : 0, hi: i < zones.length - 1 ? between(zone, zones[i + 1]) - 1 : 127, root: zone.root, tune: zone.tune ?? 0, onset: zone.onset ?? 0,
         async load() {
-            const response = await fetch(new URL(zone.file, base));
+            const response = await fetchFile(new URL(zone.file, base));
             if (!response.ok) throw new Error(`${zone.file} answered ${response.status}`);
             const rate = manifest.sampleRate;
             const sound = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await response.arrayBuffer());

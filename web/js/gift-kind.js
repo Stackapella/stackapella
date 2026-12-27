@@ -1,5 +1,5 @@
 // Which songs Send it to someone offers (components/gift-card.js has the card and the sheet): small, so the song sheet
-// (components/dialogs.js) can ask without carrying the card drawing on Home's first screen.
+// (components/song-sheet.js) can ask without carrying the card drawing on Home's first screen.
 
 import { account } from './stores/account.js';
 

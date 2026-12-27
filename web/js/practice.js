@@ -4,7 +4,7 @@
 // tests/practice.test.js.
 
 import { tk } from './i18n.js';
-import { barAt } from './theory.js';
+import { barAt } from './bars.js';
 
 /** The practice modes, as translation keys. */
 export const MODES = {

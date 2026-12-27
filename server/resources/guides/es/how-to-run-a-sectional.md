@@ -4,7 +4,7 @@ description: Cómo dirigir un ensayo por cuerdas: fija un objetivo con quien dir
 song: silent-night
 version: 1
 reviewed: false
-translatedFrom: 0b4b6d7c9b6a
+translatedFrom: 6f8fc4ebf4c7
 ---
 
 # Cómo dirigir un ensayo por cuerdas: un plan para responsables de cuerda

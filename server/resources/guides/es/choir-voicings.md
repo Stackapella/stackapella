@@ -1,10 +1,10 @@
 ---
-title: SSA, SSAA, TTBB y SAB: la distribución de voces del coro, explicada
-description: Qué significan SSA, SSAA, TTBB, SAB y SATB en una partitura de coro: las voces de cada una, quién suele cantarlas y cómo elegir una que tu coro pueda cantar.
+title: Qué significa SSA en un coro: SSA, SSAA, TTBB y SAB, explicadas
+description: Qué significa SSA en un coro, y también SSAA, TTBB, SAB y SATB: qué voces tiene cada una, quién suele cantarlas y cuál le va bien a tu coro.
 song: the-water-is-wide
 version: 1
 reviewed: false
-translatedFrom: a08cf7f2fe64
+translatedFrom: 19dc47aa8cae
 ---
 
 # SSA, SSAA, TTBB y SAB: la distribución de voces del coro, explicada

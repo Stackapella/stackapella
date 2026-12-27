@@ -9,6 +9,7 @@
 
 
 import { t, tk } from '../../i18n.js';
+import { plainInk } from '../../colors.js';
 import { joinSyllables } from '../practice.js';
 import { StaffLine } from './staff.js';
 import { Icon } from '../icon.js';
@@ -17,7 +18,7 @@ import { Icon } from '../icon.js';
 export const GetReady = {
     props: { beatsLeft: { type: Number, required: true }, beatsPerBar: { type: Number, required: true }, color: String },
     template: `
-        <div class="flex items-center gap-4 rounded-3xl border-2 p-5" :style="{ borderColor: color, background: 'color-mix(in srgb, ' + color + ' 14%, var(--color-panel))' }" role="status">
+        <div class="pa-tint flex items-center gap-4 rounded-3xl border-2 p-5" :style="{ '--v': color, '--v-share': '14%', '--v-ground': 'var(--color-panel)', borderColor: color }" role="status">
             <div class="min-w-0 flex-1">
                 <p class="text-2xl font-bold text-cream">{{ t('sing.getReady.card') }}</p>
                 <p class="text-cream">{{ t('sing.getReady.inBeats', { count }) }}</p>
@@ -138,7 +139,7 @@ export const Stage = {
         chips: { type: Array, default: () => [] }, // the Staff view's: [{ key: now|next|then, name, dir: up|down|same|null }]
         lineChords: { type: Array, default: null }, // Play along's for this line, placed (placeChords; Words view only)
     },
-    setup: () => ({ joinSyllables, CHIPS, DIRS }),
+    setup: () => ({ joinSyllables, plainInk, CHIPS, DIRS }),
     template: `
         <div class="relative flex min-h-0 flex-1 flex-col justify-center gap-5 px-5 py-6 md:px-12" data-ui="sing-stage">
             <GetReady v-if="getReady" v-bind="getReady" :color="color" class="absolute inset-x-4 top-3 md:inset-x-12" />
@@ -161,9 +162,9 @@ export const Stage = {
                 <StaffLine :layout="staff" :current="current" :color="color" wrap big class="mx-auto w-full max-w-[1500px] text-cream" />
                 <div class="flex flex-wrap items-center justify-between gap-x-10 gap-y-4">
                     <ul v-if="chips.length" class="flex flex-wrap gap-2.5" aria-live="off" data-now-chips>
-                        <li v-for="c in chips" :key="c.key" class="flex items-baseline gap-2.5 whitespace-nowrap rounded-xl px-4 py-2.5" :class="c.key === 'now' ? '' : 'bg-raised'" :style="c.key === 'now' ? { background: 'color-mix(in srgb, ' + paint(color) + ' 16%, var(--color-panel))' } : null" :data-chip="c.key">
-                            <span class="text-xs font-bold uppercase tracking-[0.1em]" :class="c.key === 'now' ? '' : 'text-subtle'" :style="c.key === 'now' ? { color: paintInk(color) } : null">{{ t(CHIPS[c.key]) }}</span>
-                            <span class="text-xl font-semibold tabular-nums" :class="c.key === 'now' ? '' : 'text-cream'" :style="c.key === 'now' ? { color: paintInk(color) } : null" translate="no">{{ c.name }}</span>
+                        <li v-for="c in chips" :key="c.key" class="flex items-baseline gap-2.5 whitespace-nowrap rounded-xl px-4 py-2.5" :class="c.key === 'now' ? 'pa-tint' : 'bg-raised'" :style="c.key === 'now' ? { '--v': paint(color), '--v-ink': paintInk(color), '--v-ground': 'var(--color-panel)' } : null" :data-chip="c.key" :data-plain-ink="c.key === 'now' ? plainInk(color) : null">
+                            <span class="text-xs font-bold uppercase tracking-[0.1em]" :class="c.key === 'now' ? '' : 'text-subtle'" :style="c.key === 'now' ? { color: 'var(--v-word)' } : null">{{ t(CHIPS[c.key]) }}</span>
+                            <span class="text-xl font-semibold tabular-nums" :class="c.key === 'now' ? '' : 'text-cream'" :style="c.key === 'now' ? { color: 'var(--v-word)' } : null" translate="no">{{ c.name }}</span>
                             <span v-if="c.dir" class="text-sm text-subtle">{{ t(DIRS[c.dir]) }}</span>
                         </li>
                     </ul>

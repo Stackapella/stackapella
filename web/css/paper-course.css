@@ -7,7 +7,7 @@
     --vi-orange: var(--trail); --vi-orange-text: var(--red); --vi-free: #f6d488; --vi-free-ink: #3a2b28; --vi-rule: var(--ink); --vi-row: var(--dash);
     --vi-lilac: var(--c4); --vi-gold: var(--ink); --vi-ok: var(--c3); --vi-warn: var(--red); --vi-mono: Figtree, system-ui, sans-serif;
     --vi-night: transparent; --vi-night-card: var(--card); --vi-night-deep: var(--box-4); --vi-night-ink: var(--ink); --vi-night-body: var(--ink); --vi-night-muted: var(--color-muted); --vi-night-line: var(--dash); --vi-night-grid: var(--dash); --vi-night-dash: var(--dash);
-    --trail: #e0452b; --box: var(--night-tan); --box-1: #4a3a55; --box-3: #234e63; --box-4: var(--night-violet);
+    --trail: #e0452b; --box: var(--night-tan); --box-1: var(--l1); --box-3: var(--l3); --box-4: var(--night-violet);
     padding: 0; background: none; color: var(--ink);
 }
 :root.pp[data-theme$='-light'] main.cp-vibrato.cp { --box: #f3ead8; --box-1: #f3e3d0; --box-3: #dde8d8; --box-4: #e6e0f6; --trail: #d93e24; }

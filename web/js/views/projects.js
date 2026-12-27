@@ -24,7 +24,7 @@ import { aiPartsOf, creditsFor, loadCatalogue, recordingFor } from '../stores/ca
 import { AiVoiceLabel } from '../ai-voices.js';
 import { choirOf, loadOwnChoir, madeChoirFor, ownChoirOn } from '../own-choir-state.js';
 import { ChoirPanel, choirPanelShown } from '../components/choir-panel.js';
-import { defineAsyncComponent, markRaw, toRaw } from 'vue';
+import { defineAsyncComponent, markRaw, reactive, toRaw } from 'vue';
 import { createProject, deleteProject, loadProjects, projects, saveProject, shownTitle, startFromTemplate } from '../stores/projects.js';
 import { ideas, ideasOpen } from '../stores/ideas.js';
 import { learning, loadLearning } from '../stores/learning.js';
@@ -33,8 +33,7 @@ import { canStart, lengthBeats, linkedTemplate, listTemplates, loadTemplate, onD
 import { asVersion, entryFor, keepVersion, startingVersion, versionsOf } from '../song-versions.js';
 import { formatTime, keyLabel, PART_COLORS } from '../theme.js';
 import { HomeSong } from '../components/home-song.js';
-import { WelcomeBack } from '../components/welcome-back.js';
-import { welcomeBackOn } from '../welcome-back.js';
+import { BACK, welcomeBackOn, welcomeBackRow } from '../welcome-back.js';
 import { songLeads, songThread } from '../song-thread.js';
 import { yourSongOn } from '../your-song-on.js';
 import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip, welcomeBefore } from '../components/home.js';
@@ -52,6 +51,7 @@ import { signUpFor } from '../components/account-wall.js';
 import { betaStatus } from '../beta-status.js';
 import { Notice, StatusChip } from '../components/form.js';
 import { Modal } from '../components/ui.js';
+import { LOADING_DELAY_MS, LoadingBlock } from '../components/screen-loading.js';
 import { ThemeSwitch } from '../components/theme-switch.js';
 import { local, session as tabStorage } from '../storage.js';
 import { workoutPicked } from '../home-today.js';
@@ -121,10 +121,10 @@ const SEASON_WORDS = { carols: tk('home.songs.news.carols') };
 /** Sing's code, asked for before it opens. */
 const singAhead = () => import('./sing.js').catch((error) => console.warn('Sing could not be fetched ahead', error));
 
-// A song's sheet (components/dialogs.js, with Sing's voice capture): loaded when a song is first opened, not with Home.
+// A song's sheet (components/song-sheet.js): loaded once Home is up or a song is first opened, not with Home.
 // On a first visit it waits for its own few words (locales/song1/), not for all of en.json.
 const sheetWords = wordsFor('song');
-const dialogLoader = lazyView(() => import('../components/dialogs.js').then((m) => m.TemplateDialog), { words: sheetWords });
+const dialogLoader = lazyView(() => import('../components/song-sheet.js').then((m) => m.TemplateDialog), { words: sheetWords });
 // Home's parts that only some singers see (the first week's card, the reminders' ask, the choirs joined): each loaded when
 // first drawn, so they aren't on the first screen's list nor in what a song page prefetches (site_integration's budget).
 // Their words are all of the app's: asked for once the first screen can be used, on a link to a song its sheet.
@@ -133,7 +133,23 @@ const wrapPart = (name, key) => lateHomeCard(key, lazyView(() => import('../comp
 const FirstWeek = wrapPart('FirstWeek', 'first_week');
 const RemindAsk = wrapPart('RemindAsk', 'remind');
 const JoinedChoirs = defineAsyncComponent(lazyView(() => import('../components/joined-choirs.js').then((m) => m.JoinedChoirs), later));
-const TemplateDialog = defineAsyncComponent(dialogLoader);
+// Tapped before its code is in (a slow line, the first moments): the sheet itself at once, with the song's name and that it's
+// loading, then whole in its place; if it doesn't come, that too, with Try again. A quick open never flashes it.
+const sheet = reactive({ coming: false, failed: false, tries: 0 });
+const TemplateDialog = defineAsyncComponent(async () => {
+    sheet.failed = false;
+    const late = setTimeout(() => (sheet.coming = true), LOADING_DELAY_MS); // for the words only, never audio
+    try {
+        const dialog = await dialogLoader();
+        sheet.coming = false;
+        return dialog;
+    } catch (error) {
+        sheet.failed = sheet.coming = true;
+        throw error;
+    } finally {
+        clearTimeout(late);
+    }
+});
 // "I already sing" on Home's first sheet, at /learn/already: fetched while the page is idle, once it's offered.
 const CheckComing = {
     components: { VoiceLanes },
@@ -147,8 +163,8 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { AlreadySingCard, ArcadeRetired, FlyCard, FlyNews, NewsAsk, PaintedBand, WelcomeBack, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, RehearsalPlans },
-    setup: () => ({ saysKey, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale }),
+    components: { AlreadySingCard, ArcadeRetired, FlyCard, FlyNews, NewsAsk, PaintedBand, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, LoadingBlock, RehearsalPlans },
+    setup: () => ({ sheet, welcomeBackRow: welcomeBackRow(), saysKey, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale }),
     data: () => ({ retired: retiredDue(), otherNews: !retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, welcomed: welcomeBefore(), storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
     template: `
         <div class="relative min-h-dvh" data-pa-home :data-pa-first="welcomeLeads ? '' : null">
@@ -206,16 +222,16 @@ export const ProjectsView = {
                 <section v-if="groups === null && directedBefore && !nobody" class="space-y-3" data-your-choir-skel data-loading aria-busy="true"><span data-skel="eyebrow" aria-hidden="true"></span><span class="block" data-your-choir-skel-card><span data-skel="title" aria-hidden="true"></span><span data-skel="line" aria-hidden="true"></span><span data-skel="button" aria-hidden="true"></span></span></section>
                 <!-- Our host's welcome back, a slim row over whichever card leads (js/welcome-back.js): once a day, after a day away. -->
                 <!-- Over the lead when there's no plan; with the plan it's the chip in the plan's header row (option B, 2026-12-20). -->
-                <WelcomeBack v-if="learning.loaded && welcomeBackOn() && !homeToday.planShown && !onPath && !checking" />
+                <component :is="welcomeBackRow" v-if="welcomeBackRow && learning.loaded && welcomeBackOn() && !homeToday.planShown && !onPath && !checking" />
                 <!-- Your first song under way leads, over the plan (docs/first-song-plan.md). -->
                 <HomeSong v-if="!checking" :quiet="!!cameFor" />
                 <!-- One path past week one (js/one-path.js, behind its switch): the six weeks are Home's one lead card, in the plan's
                      place, with This week and Your voice in its grid as the plan has them. -->
                 <!-- "I already sing": its minute is on the welcome's own sheet, whatever leads otherwise. -->
                 <AlreadySingCard v-if="checking" />
-                <OnePathHome v-else-if="onPath"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template><template #word><WelcomeBack v-if="learning.loaded && welcomeBackOn()" chip /></template></OnePathHome>
+                <OnePathHome v-else-if="onPath"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template><template #word><component :is="welcomeBackRow" v-if="welcomeBackRow && learning.loaded && welcomeBackOn()" chip /></template></OnePathHome>
                 <HomeLead v-else :compact="order.compactCourse" :slim="!!cameFor" :quiet="songLeads()" :song-first="songLeads()">
-                    <template #word><WelcomeBack v-if="learning.loaded && welcomeBackOn() && homeToday.planShown" chip /></template>
+                    <template #word><component :is="welcomeBackRow" v-if="welcomeBackRow && learning.loaded && welcomeBackOn() && homeToday.planShown" chip /></template>
                     <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
                     <template #week><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></template>
                     <template v-if="choirInLead" #side><ChoirPanel side /></template>
@@ -450,7 +466,8 @@ export const ProjectsView = {
                 </aside>
             </div>
 
-            <TemplateDialog v-if="openTemplate && showInfo" :template="openTemplate" :credits="creditsFor(openTemplate.id)" :singers="singers" @singers="(n) => { singers = n; if (previewing && !locked) previewLevels(); }"
+            <Modal v-if="openTemplate && showInfo && sheet.coming" :title="songTitle(openTemplate)" title-is-content wider sheet @close="closeTemplate"><LoadingBlock :failed="sheet.failed" @retry="retrySheet" /></Modal>
+            <TemplateDialog v-if="openTemplate && showInfo" :key="'sheet-' + sheet.tries" :template="openTemplate" :credits="creditsFor(openTemplate.id)" :singers="singers" @singers="(n) => { singers = n; if (previewing && !locked) previewLevels(); }"
                 :mine="myVoice" @mine="chooseMine" @make="navigate('/t/' + encodeURIComponent(openTemplate.id) + '/choir')" :previewing="previewing" :preparing="preparingPreview" :load="songLoad" :fresh="!sungYet()" :not-here="songNotHere" :starting="starting" @retry="pickTemplate(openTemplate)" @version="switchVersion" @copy="navigate('/create?copy=' + openTemplate.id)" @close="closeTemplate" @preview="preview" @start="start()" @voice="beTheVoice" @take="takeAway" :locked="locked" :taste="taste" @signup="navigate(signUpForSong)" />
             <Modal v-if="renaming" :title="t('home.yours.renameTitle')" @close="renaming = null">
                 <form class="space-y-4" @submit.prevent="saveName">
@@ -901,6 +918,8 @@ export const ProjectsView = {
             sheetWords();
         }
         else idle(() => dialogLoader.prefetch(), { timeout: 5000 });
+        // Our host's welcome back as it's listed now, kept for their next day here (js/welcome-back.js).
+        if (welcomeBackOn()) idle(() => import('../voice-clips.js').then((m) => m.loadVoices(BACK)).catch((error) => console.info('The welcome back was not looked for', error?.message ?? error)), { timeout: 5000 });
         idle(() => learning.loaded && !learning.progress.startedAt && offered(learning.progress) && checkLoader.prefetch(), { timeout: 5000 });
         // A first look at Home's picks starts the library's clock: nothing is "new" the first time (song-news.js).
         if (!this.lookedAt) lookedNow();
@@ -1500,6 +1519,11 @@ export const ProjectsView = {
             this.stopPreview();
             this.openTemplate = null;
             this.showInfo = false;
+        },
+        /** The sheet's own code didn't come: asked for again. */
+        retrySheet() {
+            sheet.failed = false;
+            sheet.tries += 1;
         },
         /** Whether this card's Play is playing ('p-' a recording, 'w-' a written song, a library song's id). */
         songOn(key) {

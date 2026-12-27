@@ -22,9 +22,10 @@ final class SongLanes
      * the script draws that one.
      *
      * @param  array<string, mixed>  $song  SongScore::notes()
+     * @param  bool  $words  one bar, not two, where a word of the two would have no room (beside()), as a song's card shows it
      * @return array{last: int, parts: array<string, list<array{beat: float, length: float, x: float, w: float, y: float, word: string}>>}|null
      */
-    public static function first(array $song): ?array
+    public static function first(array $song, bool $words = false): ?array
     {
         $parts = [];
         foreach (array_filter((array) ($song['parts'] ?? []), 'is_array') as $part) {
@@ -39,17 +40,24 @@ final class SongLanes
         $bar = self::beatsPerBar(is_string($song['timeSignature'] ?? null) ? $song['timeSignature'] : '4/4');
         $count = max(1, (int) ceil(($end - $pickup) / $bar - self::EPS));
         $per = min($count, self::full($parts, $pickup, $bar) ? 1 : 2);
-        $to = $pickup + $per * $bar;
+        $shown = static fn (int $bars): array => array_map(static fn (array $notes): array => $notes === [] ? [] : self::blocks($notes, $pickup + $bars * $bar), $parts);
+        $first = $shown($per);
+        if ($words && $per === 2 && str_contains(implode(' ', array_merge(...array_values(array_map(self::beside(...), $first)))), 'ln-off')) {
+            [$per, $first] = [1, $shown(1)];
+        }
 
-        return ['last' => $per, 'parts' => array_map(static fn (array $notes): array => $notes === [] ? [] : self::blocks($notes, $to), $parts)];
+        return ['last' => $per, 'parts' => $first];
     }
 
     /** A phone's lane, in pixels: where each word stands is worked out for it (js/public/lanes.js has the same number). */
     private const float PHONE = 290.0;
 
+    /** How far to either side of its note a word may stand to clear the next one, in pixels (js/public/lanes.js has the same number). */
+    private const float ASIDE = 6.0;
+
     /**
      * Where each word of a page's blocks stands, a class for each: '' on its note; else beside it where the lane is narrow, under it or
-     * (`ln-over`) over it, or `ln-off`, left off, where it would run into the notes or words next to it. `ln-r1` to `ln-r5` say how wide a
+     * (`ln-over`) over it, a little back or on where that clears the next (`ln-back`, `ln-on`), or `ln-off`, left off, where it would run into the notes or words next to it. `ln-r1` to `ln-r5` say how wide a
      * lane gives it its room on the note after all (css/paper-kit.css). A word is never cut. The script says the same (js/public/lanes.js,
      * besideNotes).
      *
@@ -78,9 +86,10 @@ final class SongLanes
                 default => 'ln-r0',
             };
             $middle = ($boxes[$i]['from'] + $boxes[$i]['to']) / 2;
-            [$from, $to] = [$middle - $letters * 3.5, $middle + $letters * 3.5];
             $class = "ln-off {$room}";
-            foreach ($b['y'] >= 0.5 ? [true, false] : [false, true] as $over) {
+            $sides = $b['y'] >= 0.5 ? [true, false] : [false, true];
+            foreach ([[$sides[0], 0.0], [$sides[0], -self::ASIDE], [$sides[0], self::ASIDE], [$sides[1], 0.0], [$sides[1], -self::ASIDE], [$sides[1], self::ASIDE]] as [$over, $aside]) {
+                [$from, $to] = [$middle + $aside - $letters * 3.5, $middle + $aside + $letters * 3.5];
                 $at = $boxes[$i]['top'] + ($over ? -15 : 31);
                 if ($at < 0 || $at + 14 > 60 || $from < -6 || $to > self::PHONE + 6) {
                     continue;
@@ -96,7 +105,7 @@ final class SongLanes
                     }
                 }
                 $placed[] = ['from' => $from, 'to' => $to, 'at' => $at];
-                $class = $over ? "ln-over {$room}" : $room;
+                $class = ($over ? 'ln-over ' : '').($aside < 0 ? 'ln-back ' : ($aside > 0 ? 'ln-on ' : '')).$room;
                 break;
             }
             $classes[] = $class;

@@ -155,5 +155,6 @@ f.wait("location.pathname === '/admin/second-factor'", what="the sudo check")
   status.
 - **State:** the mock keeps the admin's switches, limits and blocklist as they're changed, for the
   length of the page. Reload to start again.
-- **A new operation** needs its row in `api.md`, its function in `js/api.js`, and its examples; the
+- **A new operation** needs its row in `api.md`, its function in `js/api.js` (an admin's in `js/admin/operations.js`, off every
+  first visit's list), and its examples; the
   contract test (`tests/api.test.js`) fails until all three agree.

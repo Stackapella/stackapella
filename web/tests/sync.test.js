@@ -2955,3 +2955,82 @@ test('sync: a deleted account\'s read-only or unsaved song is as any other in th
     for (let i = 0; i < 2; i++) await ben.run();
     assert(bens.projects.has('p1') && bens.projects.has('over') && !(await mac.db.get('projects', 'p1')).readOnly, `${[...bens.projects.keys()]}`);
 });
+
+test('sync: a take is the account\'s only when the answer names it as saved', async () => {
+    const account = fakeAccount();
+    const device = fakeDevice();
+    const { complete } = account.api.takes;
+    const s = sync(account, device);
+    await device.db.put('projects', project('p1'));
+    await device.db.put('parts', part('a1', 'p1', { takeId: 't1' }));
+    await device.db.putAudio('a1', new Float32Array(4800).fill(0.1));
+    await s.enqueue('project', 'p1');
+    await s.enqueue('part', 'a1', { projectId: 'p1' });
+    for (const status of ['uploading', undefined, 'some-new-one']) {
+        account.api.takes.complete = async (id) => ({ data: { ...account.takes.get(id), status } });
+        await s.run();
+        const kept = await device.db.get('parts', 'a1');
+        assert(kept.syncedTakeId !== 't1' && (await device.db.getAudio('a1')) && device.stores.outbox.size, `${status}: ${JSON.stringify(kept)}`);
+    }
+    account.api.takes.complete = complete;
+    await s.run();
+    assert((await device.db.get('parts', 'a1')).syncedTakeId === 't1' && !device.stores.outbox.size && account.takes.size === 1, 'saved, once');
+});
+
+/** Until `holds()`, asked again and again. */
+const until = async (holds) => {
+    for (const end = performance.now() + 5000; !(await holds()); await new Promise((resolve) => setTimeout(resolve, 10))) if (performance.now() > end) throw new Error('never came to be');
+};
+
+test('sync: a request that is never answered does not stop saving: the next run ends it, and asks again', async () => {
+    const account = fakeAccount();
+    const device = fakeDevice();
+    const { save } = account.api.projects;
+    let asked = 0;
+    let late;
+    account.api.projects.save = (id, body) => (++asked === 1 ? new Promise((resolve) => (late = async () => resolve(await save(id, body)))) : save(id, body));
+    const s = sync(account, device, { still: 60 });
+    await device.db.put('projects', project('p1'));
+    await device.db.put('parts', part('a1', 'p1', { takeId: 't1' }));
+    await device.db.putAudio('a1', new Float32Array(4800));
+    await s.adopt();
+    const stuck = s.run();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    s.run(); // so soon, it's one run: nothing is asked twice
+    assert(asked === 1, `asked ${asked} times`);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    await s.run();
+    await stuck; // over, and quietly
+    assert(asked >= 2 && account.projects.has('p1') && account.takes.get('t1')?.status === 'ready' && account.takes.size === 1, `asked ${asked}: ${[...account.projects.keys()]}`);
+    const version = (await device.db.get('projects', 'p1')).version;
+    await late();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert((await device.db.get('projects', 'p1')).version === version && !device.stores.outbox.size, 'the late answer writes nothing');
+    assert((await device.db.getAudio('a1'))?.length === 4800, 'the recording is still on the device');
+});
+
+test('sync: an upload that hangs is not known to have arrived: the take stays, and goes up again as the same one', async () => {
+    const account = fakeAccount();
+    const device = fakeDevice();
+    let sent = 0;
+    const s = sync(account, device, {
+        still: 60 - 60_004, // on top of it an upload has its 60 s and its size's time
+        upload: async (url, { body }) => {
+            if (++sent === 1) return new Promise(() => {});
+            account.uploads.set(url.replace('upload://', ''), body);
+            return { ok: true, status: 200 };
+        },
+    });
+    await device.db.put('projects', project('p1'));
+    await device.db.put('parts', part('a1', 'p1', { takeId: 't1' }));
+    await device.db.putAudio('a1', new Float32Array(48));
+    await s.adopt();
+    const stuck = s.run();
+    await until(() => sent === 1);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await s.run();
+    await stuck;
+    assert(sent === 2 && account.takes.get('t1')?.status === 'ready', `sent ${sent} times`);
+    assert(account.takes.size === 1 && account.parts.get('a1').currentTakeId === 't1', `${account.takes.size} takes`);
+    assert((await device.db.getAudio('a1'))?.length === 48 && !device.stores.outbox.size, 'on the device still, and nothing waits');
+});

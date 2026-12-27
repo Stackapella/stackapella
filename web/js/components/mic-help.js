@@ -6,7 +6,8 @@
 
 import { audio, engine, openMic } from '../audio.js';
 import { t } from '../i18n.js';
-import { adviceFor, boldParts, BROWSER_WORDS, CAUSES, chromeIntent, closeMicHelp, DEVICE_WORDS, DRAWINGS, micHelp, placeHere, PLATFORMS, reloadForMic, SYSTEMS } from '../mic-help.js';
+import { adviceFor, boldParts, BROWSER_WORDS, CAUSES, DEVICE_WORDS, DRAWINGS, PLATFORMS, SYSTEMS } from '../mic-advice.js';
+import { chromeIntent, closeMicHelp, micHelp, placeHere, reloadForMic } from '../mic-help.js';
 import { micDb } from '../mic-check.js';
 import { Icon } from './icon.js';
 import { LevelMeter } from './level-meter.js';

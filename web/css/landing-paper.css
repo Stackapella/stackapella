@@ -565,7 +565,7 @@
 :root:root:not([data-theme$='-light']) .lnf-tail #lnf-s5 .lnf-h2 { color: #3a2b28; }
 :root:root:not([data-theme$='-light']) .lnf-tail #lnf-s5 .lnf-h2 em { color: #8e2414; }
 :root:root:not([data-theme$='-light']) .lnf .lnf-ls-lane { --well: var(--night-well); }
-:root:root:not([data-theme$='-light']) .lnf-board-parts { --ring-off: var(--night-mute); --l1: #4a3a55; --l2: #45405a; --l3: #234e63; }
+:root:root:not([data-theme$='-light']) .lnf-board-parts { --ring-off: var(--night-mute); }
 /* What plays a song is gold by night, off the player's own cream sheet. */
 :root:root:not([data-theme$='-light']) .lnf-chord-go .lnf-orb { --bubble: #f6c65b; --bubble-ink: #3a2b28; }
 /* Plus's "Coming soon", dark on the night's gold (it was white: 1.6 to 1). */

@@ -7,6 +7,7 @@ import { inAll } from './flight-round.js';
 import { sungBy } from './flight-together.js';
 import { singsAs } from './group-songs.js';
 import { trimDecoded } from './recorded-guides.js';
+import { fetchFile } from './silence.js';
 
 /** The shared flight `id`, or a refusal (api.js's ApiError): gone, or `shared_paused`, only to watch while its singer hasn't Plus, with whose and which song it is (`body.flight`). */
 export async function meetFlight(id) {
@@ -17,7 +18,7 @@ export async function meetFlight(id) {
     let bytes = null;
     let voice = null;
     const load = () => {
-        bytes ??= fetch(data.audio.url, { mode: 'cors', credentials: 'omit' }).then((response) => {
+        bytes ??= fetchFile(data.audio.url, { mode: 'cors', credentials: 'omit' }).then((response) => {
             if (!response.ok) throw new Error(`The voice answered ${response.status}`);
             return response.arrayBuffer();
         });

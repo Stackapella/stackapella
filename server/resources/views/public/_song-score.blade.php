@@ -11,7 +11,7 @@
 {{-- On a song's page "Preview" is the small line over what's heard. --}}
 @php($kick = ($tryUrl ?? null) === null && str_contains($all, ' · ') ? \Illuminate\Support\Str::before($all, ' · ') : null)
 @php($heard = static fn (string $said): string => $kick === null ? $said : \Illuminate\Support\Str::after($said, ' · '))
-@php($lanes = \App\Support\Pages\SongLanes::first($score['song']))
+@php($lanes = \App\Support\Pages\SongLanes::first($score['song'], words: true))
 <div class="ln-card pp-sheet pp-sheet-white" data-score data-slug="{{ $line['song'] }}">
     <script type="application/json" data-song>@json($line)</script>
     {{-- Every note, for the lanes and the printed score: in the page, so neither reads anything more (SongScore::notes). --}}

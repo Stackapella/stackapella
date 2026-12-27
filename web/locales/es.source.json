@@ -496,6 +496,7 @@
         "updatedElsewhere": "Stackapella was updated in another tab. Reload to keep saving.",
         "reload": "Reload",
         "offline": "You're offline. Check your connection, then try again.",
+        "unreached": "We couldn't reach Stackapella. Check your connection, then try again.",
         "send": "Send",
         "notNow": "Not now",
         "ago": {
@@ -560,7 +561,7 @@
         "recordNamed": "Record {name}",
         "recordNew": "Record new part",
         "pickup": "Before bar 1",
-        "barBeat": "Bar {bar} · Beat {beat}",
+        "barBeat": "Bar {bar} · Beat {beat}",
         "exportName": "{title} (arr. {arranger})",
         "nowForSingers": "Now for {count} singers.",
         "keyChangedTakesStay": "Your recorded parts stay in the key you sang them in. Re-record them to match the new key.",
@@ -614,7 +615,7 @@
             "ghostLater": "Add when you're ready"
         },
         "checkTiming": "check timing",
-        "othersPlayOn": "{where} · the others play on",
+        "othersPlay": "the others play on",
         "recordingNamed": "Recording {name}",
         "row": {
             "earlier": "10 ms earlier",
@@ -3472,6 +3473,7 @@
         },
         "status": {
             "offline": "You're offline. Your work is saved on this device and goes to your account when you're back.",
+            "unreached": "We can't reach Stackapella right now. Your work is saved on this device and goes to your account when we can.",
             "unverified": "Confirm your email and your recordings go to your account. Until then they're only on this device.",
             "full": "Your storage is full, so new recordings stay on this device for now.",
             "readOnly": "Some songs are past the free plan's limit, so their changes stay on this device.",

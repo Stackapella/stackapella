@@ -40,6 +40,7 @@ import { token } from '../colors.js';
 import { trackInWorker, VOICED_CLARITY } from '../pitchtrack.js';
 import { catalogueGuides, realVoice, songTemplate } from '../public/app-voices.js';
 import { expressiveTrack, renderTrack } from './take.js';
+import { clock } from '../bars.js';
 
 // Play's own code, fetched when the voices are first made (prepare(), on a hover, a focus or the press) and never with
 // the page: the follower that hears a voice as Sing does (livevoice.js) and the breaths' softening for a library voice
@@ -53,6 +54,8 @@ const laneNoteName = (written) => (midi, note = null) => {
     return `${name}${octave}`;
 };
 
+const RING = 0.6; // seconds a last note rings on after its end: heard, never counted in the song's length
+const endOf = (notes) => notes.reduce((end, n) => Math.max(end, n.beat + n.length), 0); // in beats
 const ZOOMS = [10, 6, 3.5]; // seconds across: zoomed out, the app's own, zoomed in
 const UNDER = 0.22; // the other parts, quietly under the take
 const OTHERS_UNDER_YOU = 0.4; // singing along: the other parts (your own part is silent: you sing it)
@@ -144,7 +147,10 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
                 made,
                 track: [],
                 results,
-                duration: Math.max(...notes.map((n) => n.beat + n.length)) * (60 / template.tempo) + 0.6,
+                // The song's length, to its last note in any part, as every page says it; and where this part's own notes end
+                // (a round's first voice is done before the others).
+                length: (endOf(template.parts.flatMap((p) => p.guide.notes.filter(within))) * 60) / template.tempo,
+                own: (endOf(notes) * 60) / template.tempo,
                 // The parts either side of yours, faint, with their names at the edge (▲ Soprano, ▼ Tenor).
                 others: others
                     .filter((p) => Math.abs(voices.indexOf(p.key) - mine) === 1)
@@ -170,6 +176,9 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         painter.set({ color: colorOf(song.take.part), others: song.others.map((o) => ({ ...o, color: colorOf(o.key) })) });
     }
 
+    /** Where this play ends, in seconds: the part alone, with its own last note; with the others, with the song. */
+    const ends = () => (state.mode === 'part' ? song.own : song.length);
+
     /** The voice heard so far, the notes passed (hit or missed), and the lane drawn at the take's time. */
     function draw() {
         if (!song) return;
@@ -192,12 +201,12 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         });
         painter.set({ position: seconds, voice, lit, hits, listening: state.playing && state.mode === 'sing' && !!state.listening }).draw();
         const now = song.notes.findIndex((n) => seconds >= n.beat * (60 / song.template.tempo) && seconds < (n.beat + n.length) * (60 / song.template.tempo));
-        emit('time', { seconds, duration: song.duration, note: now });
+        emit('time', { seconds: Math.min(seconds, song.length), duration: song.length, ends: ends(), note: now });
     }
 
     function tick() {
         draw();
-        if (position() >= song.duration) {
+        if (position() >= ends() + RING) {
             pause();
             state.offset = 0;
             state.said.clear();
@@ -461,7 +470,6 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
                 <button type="button" data-lane-zoom-in aria-label="${words.zoomIn ?? ''}" style="${round}width:36px;height:36px;border:0;background:transparent;color:var(--color-cream)">${svg('plus')}</button>
             </div>`;
         el.append(row);
-        const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
         const play = row.querySelector('[data-lane-play]');
         const time = row.querySelector('[data-lane-time]');
         const progress = row.querySelector('[data-lane-progress]');
@@ -482,7 +490,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         listeners.set('state', [...(listeners.get('state') ?? []), ({ playing }) => {
             play.innerHTML = svg(playing ? 'pause' : 'play');
             play.setAttribute('aria-label', (playing ? words.pause : words.play) ?? '');
-            if (song) show({ seconds: position(), duration: song.duration });
+            if (song) show({ seconds: Math.min(position(), song.length), duration: song.length });
         }]);
         return row;
     }
@@ -520,7 +528,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
         template: () => load().then(() => song.template),
         /** The take's time now, in seconds (read off the audio clock while playing). */
         time: () => position(),
-        duration: () => song?.duration ?? 0,
+        duration: () => song?.length ?? 0,
         playing: () => state.playing,
         /** Sound on (call it from a click or tap), or off; muted() says which. */
         unmute,

@@ -213,30 +213,67 @@ export async function setVisibility(id, visibility) {
     return db.get('templates', id);
 }
 
-/** Deletes a template here and on the account (it goes from groups it was shared with; projects keep their copy). */
 /**
- * Deletes a template of your own; returns an Undo (null when there was nothing to delete). On the
- * account, it's marked deleted here at once and the account hears after the Undo's time (or at the
- * next sync, signed out or offline: else that sync would bring it back). Undone after the account
- * heard, it's saved there again.
+ * Deletes a template of your own, here and on the account (it goes from groups it was shared with; projects keep their
+ * copy); returns an Undo (null when there was nothing to delete). It's marked deleted here at once, and the account
+ * hears only once the Undo's time is over (`undoUntil`: a sync before then leaves it alone): a deletion there takes the
+ * song from its groups for good. Undone after the account heard all the same, it comes back as a new song (`backAgain`).
+ * The Undo resolves to the id the song is under.
  */
 export async function deleteTemplate(id) {
     const record = await db.get('templates', id);
     if (!record) return null;
-    if (record.savedVersion > 0) await db.put('templates', { ...record, deleted: true, updatedAt: Date.now() });
+    if (record.savedVersion > 0) await db.put('templates', { ...record, deleted: true, undoUntil: Date.now() + DELETE_AFTER_MS, updatedAt: Date.now() });
     else await db.remove('templates', id);
     await readDevice();
     const later = record.savedVersion > 0 ? setTimeout(() => sendDelete(id), DELETE_AFTER_MS) : null;
     return async () => {
         clearTimeout(later);
         const now = await db.get('templates', id);
-        if (now && !now.deleted) return;
+        if (now && !now.deleted) return id;
+        if (!now && record.savedVersion > 0) return backAgain(record);
         await db.put('templates', record);
         await readDevice();
-        if (!now && record.savedVersion > 0 && signedIn()) {
-            await api.templates.save(id, record.template).catch((error) => console.warn('The template will be saved again at the next sync', error));
-        }
+        return id;
     };
+}
+
+/** Whether a deletion's Undo may still show, here or in another tab. (Never longer than it lasts, if the clock was set back.) */
+const undoOpen = (record) => record.undoUntil > Date.now() && record.undoUntil - Date.now() <= DELETE_AFTER_MS;
+
+/**
+ * A song put back after its account deleted it. The account never takes a deleted id again (404), so it's a new song
+ * there, under a new id, saved now or at the next sync. An import goes with its confirmed rights; one whose confirmation
+ * isn't on this device (made on another) is never sent as an ordinary song, and stays here only.
+ */
+async function backAgain(record) {
+    const { copiedFrom, ...rest } = record;
+    const alone = record.imported && !record.source && !copiedFrom;
+    const id = alone ? record.id : crypto.randomUUID();
+    const back = {
+        ...rest,
+        ...(record.imported && copiedFrom ? { copiedFrom } : {}),
+        id,
+        template: { ...record.template, id },
+        visibility: record.visibility === 'unlisted' ? 'unlisted' : 'private',
+        savedVersion: 0,
+        state: 'device',
+        pending: !alone,
+        deleted: false,
+        updatedAt: Date.now(),
+    };
+    await db.put('templates', back);
+    if (id !== record.id) await db.remove('templates', record.id);
+    await readDevice();
+    if (signedIn() && back.pending) await send(back);
+    return id;
+}
+
+/** The account has deleted `id`: it leaves the device too, unless it was put back meanwhile. */
+async function deletedThere(id) {
+    const now = await db.get('templates', id);
+    if (now && !now.deleted) await backAgain(now);
+    else await db.remove('templates', id);
 }
 
 /** A template marked deleted here: the account told (it stays marked if that fails, for the next sync). */
@@ -245,7 +282,7 @@ async function sendDelete(id) {
     if (!record?.deleted || !signedIn()) return;
     try {
         await api.templates.delete(id);
-        await db.remove('templates', id);
+        await deletedThere(id);
     } catch (error) {
         console.warn('The template will be deleted from the account later', error);
     }
@@ -259,9 +296,9 @@ async function syncMine() {
     mine.syncing = true;
     try {
         const local = await db.all('templates');
-        for (const record of local.filter((r) => r.deleted)) {
+        for (const record of local.filter((r) => r.deleted && !undoOpen(r))) {
             await api.templates.delete(record.id);
-            await db.remove('templates', record.id);
+            await deletedThere(record.id);
         }
         const server = [];
         let cursor;
@@ -272,6 +309,9 @@ async function syncMine() {
         } while (cursor);
         const here = new Map(local.filter((r) => !r.deleted).map((r) => [r.id, r]));
         for (const item of server) {
+            // Deleted here with its Undo still showing, or put back by it since this sync began: as this device has it.
+            const now = await db.get('templates', item.id);
+            if (now && (now.deleted || !here.has(item.id))) continue;
             const record = here.get(item.id);
             const unsent = record?.pending;
             // Shared while this account has no Plus (plus_private), and a song we gave them: as the account says.

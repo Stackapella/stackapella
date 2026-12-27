@@ -4,6 +4,7 @@ description: A cappella (o acapella) significa cantar sin instrumentos, solo con
 song: amazing-grace
 version: 1
 reviewed: false
+translatedFrom: 99ae69f3b2f1
 ---
 
 # ¿Qué es a cappella? Significado, estilos y cómo cantarlo

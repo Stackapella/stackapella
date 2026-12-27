@@ -15,7 +15,7 @@ import { localized, t } from '../i18n.js';
 import { renderBacking, renderPart } from '../synth.js';
 import { Icon } from './icon.js';
 import { showMicHelp } from '../mic-help.js';
-import { HeadphonesDialog } from './dialogs.js';
+import { HeadphonesDialog } from './headphones.js';
 import { local, session as tabStorage } from '../storage.js';
 import { renderClip } from '../ear-rounds.js';
 import { clipCredit, publishedFor } from '../course-clips.js';

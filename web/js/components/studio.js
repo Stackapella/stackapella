@@ -105,7 +105,7 @@ export const VoiceRow = {
                     <button type="button" class="tap-44 grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1.5 text-xs font-bold transition @[19rem]:px-2.5" :class="muted ? 'bg-cream text-ink' : !audible ? 'border border-cream/60 bg-cream/25 text-cream' : 'bg-raised text-cream hover:bg-line'" :aria-pressed="muted" :aria-label="t('studio.muteNamed', { name })" :aria-describedby="!muted && !audible ? nameId + '-solo' : null" :data-implied-mute="!muted && !audible ? '' : null" data-mute @click="$emit('mute')"><span class="@[19rem]:hidden" aria-hidden="true">{{ t('studio.row.muteShort') }}</span><span class="hidden @[19rem]:inline" aria-hidden="true">{{ t('studio.row.mute') }}</span></button>
                     <span v-if="!muted && !audible" :id="nameId + '-solo'" class="sr-only">{{ t('studio.silentBySolo') }}</span>
                 </div>
-                <p v-if="status" class="-mt-1.5 truncate text-xs" :class="[pickable ? 'pa-status-in' : 'pa-status-out', status.tone === 'take' ? 'text-good' : status.tone === 'warn' ? 'text-warn' : status.tone === 'rec' ? 'text-record' : 'text-muted']" translate="no" data-status><span v-if="status.tone === 'take'" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span><template v-if="status.ai"><AiVoiceLabel tag class="align-middle" /> · </template>{{ status.text }}</p>
+                <p v-if="status" class="-mt-1.5 text-xs" :class="[pickable ? 'pa-status-in' : 'pa-status-out', status.tone === 'take' ? 'text-good' : status.tone === 'warn' ? 'text-warn' : status.tone === 'rec' ? 'text-record' : 'text-muted']" translate="no" data-status><span v-if="status.tone === 'take'" class="pa-coin" aria-hidden="true"><Icon name="check" :size="9" /></span><template v-if="status.ai"><AiVoiceLabel tag class="align-middle" /> · </template><span class="line-clamp-2 min-w-0">{{ status.text }}</span></p>
             </div>
             <div class="flex min-w-0 flex-1 flex-col">
                 <!-- Time runs left to right in every language, as on a staff. -->
@@ -172,11 +172,11 @@ export const AddVoice = {
         <!-- The voice up next (53.png): its card in the track column, tinted, and its lane as a big
              tinted panel saying what to do; recording starts from the transport's Record. -->
         <section class="grid gap-3 md:grid-cols-[13rem_minmax(0,1fr)]" :aria-label="first ? t('studio.add.firstTitle') : t('studio.add.title', { number: formatNumber(number) })" data-add-voice>
-            <button type="button" class="flex items-center gap-3 rounded-2xl border p-4 text-start md:flex-col md:items-start md:justify-center md:gap-1" :style="{ borderColor: 'color-mix(in srgb, ' + color + ' 45%, transparent)', background: 'color-mix(in srgb, ' + color + ' 9%, var(--color-panel))' }" @click="$emit('record')">
+            <button type="button" class="pa-tint flex items-center gap-3 rounded-2xl border p-4 text-start md:flex-col md:items-start md:justify-center md:gap-1" :style="{ '--v': color, '--v-share': '9%', '--v-ground': 'var(--color-panel)', borderColor: 'color-mix(in srgb, ' + color + ' 45%, transparent)' }" @click="$emit('record')">
                 <span class="flex items-center gap-2 font-bold text-cream" translate="no"><span class="gem size-3 rounded-full" :style="{ '--gem': color }" aria-hidden="true"></span>{{ name }}</span>
                 <span class="text-sm text-muted">{{ t('studio.add.upNext') }}</span>
             </button>
-            <div class="rounded-2xl border p-5 md:p-6" :class="first ? 'md:py-8' : ''" :style="{ borderColor: 'color-mix(in srgb, ' + color + ' 40%, transparent)', background: 'color-mix(in srgb, ' + color + ' 7%, transparent)' }">
+            <div class="pa-tint rounded-2xl border p-5 md:p-6" :class="first ? 'md:py-8' : ''" :style="{ '--v': color, '--v-share': '7%', '--v-ground': 'transparent', borderColor: 'color-mix(in srgb, ' + color + ' 40%, transparent)' }">
                 <h2 class="text-cream" :class="first ? 't-title' : 'text-lg font-semibold'">{{ first ? t('studio.add.firstTitle') : t('studio.add.nextTitle', { name }) }}</h2>
                 <p class="mt-2 max-w-lg text-muted">{{ first ? t('studio.add.firstHint') : after ? t('studio.add.hint', { name: after }) : t('studio.add.hintPlain') }}</p>
                 <!-- A phone has no room for these in the transport: the mic and the choices here. -->

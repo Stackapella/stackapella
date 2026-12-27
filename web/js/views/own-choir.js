@@ -50,7 +50,7 @@ import { isPlus } from '../stores/plan.js';
 import { inviteLine, inviteText, nameList, partList, togetherOn, whoSings, whoseList } from '../own-choir.js';
 import { Icon } from '../components/icon.js';
 import { PaintedBand, PartBadge, RedEnd, voiceOf } from '../components/painted.js';
-import { beatsPerBar } from '../theory.js';
+import { beatsPerBar } from '../bars.js';
 import { ChoirGalleryRow } from '../components/choir-gallery-row.js';
 import { galleryConfig } from '../choir-gallery.js';
 import { openSession } from '../stores/session.js';

@@ -4,7 +4,7 @@ description: Aprende r√°pido tu voz del coro antes del ensayo, aunque no leas m√
 song: silent-night
 version: 2
 reviewed: false
-translatedFrom: cad59cc56366
+translatedFrom: 084a7674e007
 ---
 
 

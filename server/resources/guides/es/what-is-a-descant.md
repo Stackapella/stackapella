@@ -4,7 +4,7 @@ description: Un contracanto agudo es una melodía sobre la de una canción, a me
 song: o-come-all-ye-faithful
 version: 1
 reviewed: false
-translatedFrom: b853dacd6b21
+translatedFrom: 3f558a0b4da6
 ---
 
 # ¿Qué es un contracanto agudo? La línea aguda sobre la melodía

@@ -66,6 +66,7 @@ import { catalogueGuides, placed, realVoice, songTemplate } from './app-voices.j
 import { playState } from './play-state.js';
 import { note } from './report.js';
 import { countAnon } from './count.js';
+import { clock } from '../bars.js';
 
 let renderFallbackCounted = false; // render_fallback, once a page whatever players it has
 const START_AHEAD = 0.1; // seconds: room to start every voice on the same frame
@@ -459,8 +460,6 @@ function setUp(root) {
     }
     let pending = null; // the press whose voices are still rendering; Stop or another player cancels it
     let frame = 0;
-
-    const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
     function label(playing) {
         button.setAttribute('aria-label', playing ? button.dataset.labelStop : button.dataset.labelPlay);

@@ -495,7 +495,7 @@ export const TemplateView = {
             // An Undo while it's on screen, once the store hands one back (deleteSong's pattern).
             const undo = await deleteTemplate(this.id);
             const title = this.template.title;
-            toast(t('template.deleted', { title }), undo ? { seconds: UNDO_SECONDS, actions: [{ label: t('common.undo'), run: async () => { await undo(); navigate('/t/' + this.id); } }] } : {});
+            toast(t('template.deleted', { title }), undo ? { seconds: UNDO_SECONDS, actions: [{ label: t('common.undo'), run: async () => navigate('/t/' + (await undo())) }] } : {});
             navigate('/', { replace: true });
         },
     },
