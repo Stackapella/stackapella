@@ -38,6 +38,15 @@ const STILL = [0, 0];
 const [EDGE, RIBBON] = [10, 0.12]; // px a streamer keeps from the picture's edge, and half its width
 const EASY = 0.4; // of the way from the plane to the staff, the ribbon's as it's towed; past it, it gives way
 const BANK = 4; // how much it banks into the way's bends: there to be felt, up and down is what's to be read
+/**
+ * The streamer's own slow wave, there with a voice or none, so it's never a straight stick: how far to a side it is `back` units from the plane at
+ * `time`, in units, a tenth of the plane's width at the most, and it runs down to the end in about two waves. `own`: a plane's place in it.
+ */
+export const IDLE = { most: 0.15, every: 2.1, long: 2.3 };
+export const idleAt = (back, time, own = 0) => IDLE.most * Math.min(1, back / 0.6) ** 1.3 * Math.sin(2 * Math.PI * (time / IDLE.every - back / IDLE.long) + own + 0.5 * Math.sin(time * 0.6));
+/** How wide it is, `k` 0 where it's tied to 1 at its end: narrow for the first third, or it's the stem of a mushroom. */
+export const widthAt = (k) => 0.6 + 0.4 * Math.min(1, k * 3) ** 2 * (3 - 2 * Math.min(1, k * 3));
+
 /** How much the sheet gives, its nose first and its tail after, for how far `nose` is up: more in the biggest falls, so it's still a shape there, never a line. */
 const arched = (nose) => clamp(-nose * 0.3 + Math.max(0, -nose - 0.2) * 0.5, -0.05, 0.18);
 
@@ -96,6 +105,7 @@ void main() {
 function planeMaterial(U, own) {
     return new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
+        transparent: true, blending: THREE.NoBlending, // not that it's seen through: what is, is drawn after all that isn't, and an image in the water, which has no depth, lay on its wings
         uniforms: { ...U, ...own },
         vertexShader: WORLD_VERTEX_INSTANCED,
         fragmentShader: /* glsl */ `
@@ -225,7 +235,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
         const colors = { uPaper: { value: hex(PAPER) }, uAccent: { value: hex(ACCENT) }, uFlex: { value: new THREE.Vector3() } };
         const mesh = new THREE.Mesh(geometry, keep(planeMaterial(U, colors)));
         mesh.scale.setScalar(PLANE * size);
-        mesh.renderOrder = 7;
+        mesh.renderOrder = 6.95; // over the land, its water, the sky and the rings, and under its own streamer
 
         // Its streamer: a strip of painted paper flecks from the tail, a little longer with each catch, shorter with a miss.
         const count = light ? LINKS / 2 : LINKS;
@@ -297,6 +307,12 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
             }
         }
 
+        /** The side of `at` with more of the picture between the clef and the staff, -1 or 1. */
+        const roomier = ({ seen: m, from = -1, x: to }, { x, y, z }) => {
+            const here = (m[0] * x + m[4] * y + m[8] * z + m[12]) / (m[3] * x + m[7] * y + m[11] * z + m[15]);
+            return to - here > here - from ? 1 : -1;
+        };
+
         const plane = {
             mesh,
             ribbon,
@@ -359,16 +375,16 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
              * `within`, `{ seen, from, x }`: it stays between `from` and `x` on the screen (-1 to 1; `seen` the camera's own matrix), the clef's end and where the notes' staff begins. It's towed as ever and only
              * drawn so: what would go past is laid closer and closer to there, as cloth against a pane, never a cut or a stop.
              */
-            trail({ beat, dt, count: caught, glow = false, pull = 0, full = 0, weave = null, wave = null, needs = 0, clear: away = 0, within = null, camera, view = null }) {
+            trail({ beat, dt, count: caught, glow = false, pull = 0, stream = 0, full = 0, weave = null, wave = null, needs = 0, clear: away = 0, within = null, camera, view = null }) {
                 const clear = Math.sign(away);
                 plane.tied(foot);
                 nose.set(0, 0, -0.95).multiplyScalar(PLANE * size).applyEuler(mesh.rotation).add(mesh.position);
                 const eye = camera.position;
                 const shown = (eye.z - foot.z) / Math.max(1, eye.z - nose.z); // the nose, drawn at the tail's own distance
                 const wings = { turn: mesh.rotation.z, high: (nose.y - eye.y) * shown - (foot.y - eye.y) };
-                const side = clear || (pathX(beat + 1.5) > pathX(beat) ? -1 : 1); // the outside of the way's next turn
+                const side = clear || (stream > 0.01 && within ? roomier(within, foot) : pathX(beat + 1.5) > pathX(beat) ? -1 : 1); // the outside of the way's next turn; streaming out, where there's most room
                 if (still) towed.rest({ foot, wings, eye, side, weight: needs * 1.4, bend: (back) => pathX(beat - back / BEAT) - pathX(beat) });
-                else towed.step({ foot, wings, eye, side, firm: clear !== 0, room: view ? roomTo(side, view, camera) : Infinity, pull, life: wave?.full ?? 1, whip: drawn.roll.v, weight: needs * 1.4, time: U.uTime.value, dt });
+                else towed.step({ foot, wings, eye, side, firm: clear !== 0, room: view ? roomTo(side, view, camera) : Infinity, pull, stream, life: wave?.full ?? 1, whip: drawn.roll.v, weight: needs * 1.4, time: U.uTime.value, dt });
                 const at = (i) => links[i].p;
                 // The way from `a` to `b` as it's seen, near `a`'s distance: what comes toward the eye also goes out from the middle of the picture.
                 const seenWay = (ax, ay, az, bx, by, bz) => {
@@ -384,7 +400,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                 }
                 moved.fill(STILL);
                 let waves = 0; // 0 to 1: how much of a wave there is anywhere along it
-                if (wave && !still) {
+                if (!still) {
                     // To its side as it's seen, the same side from one moment to the next, or the wave would jump over.
                     const step = SEGMENT * every * (1 + 0.35 * pull); // at a size of 1, as all that's worked out along it
                     let [ax, ay] = across[0];
@@ -402,16 +418,16 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                     });
                     for (let i = 1; i < dots; i++) {
                         const back = (i / finer) * step;
-                        const swing = wave.at(back / FLOW);
-                        const flow = wave.flow(back / FLOW);
-                        if (!swing && !flow) continue;
-                        waves = Math.max(waves, Math.min(1, Math.abs(swing) / 0.15));
+                        const swing = wave ? wave.at(back / FLOW) : 0;
+                        const flow = wave ? wave.flow(back / FLOW) : 0;
+                        waves = Math.max(waves, 0.35, Math.min(1, Math.abs(swing) / 0.15));
                         const one = Math.min(count - 2, Math.floor(i / finer));
                         const t = i / finer - one;
                         const [here, there] = [across[one], across[one + 1]];
                         const tied = Math.min(1, back / 0.45);
                         const loose = Math.min(1, back / 2.2);
-                        const far = (SWAY * Math.tanh(swing / FULL) * tied * tied * (3 - 2 * tied) + WIDE * flow * loose * (2 - loose)) * size * (here[2] * (1 - t) + there[2] * t);
+                        let far = (SWAY * Math.tanh(swing / FULL) * tied * tied * (3 - 2 * tied) + WIDE * flow * loose * (2 - loose) + idleAt(back, U.uTime.value, plane.side * 1.3) * (1 - 0.5 * (wave?.full ?? 0))) * size * (here[2] * (1 - t) + there[2] * t);
+                        far *= 1 - 0.75 * clamp((stream - 0.75) / 0.4, 0, 1); // snapped out straight, it hardly waves
                         moved[i] = [(here[0] * (1 - t) + there[0] * t) * far, (here[1] * (1 - t) + there[1] * t) * far];
                         drawnAt[i][0] += moved[i][0];
                         drawnAt[i][1] += moved[i][1];
@@ -459,7 +475,7 @@ export function flightPlanes(U, { scene, keep, still = false, BEAT, pace = 1, ro
                     [ax, ay] = [ax + ((y * way) / (long || 1) - ax) * much * soon, ay + ((-x * way) / (long || 1) - ay) * much * soon];
                     const one = Math.hypot(ax, ay) || 1;
                     [ax, ay] = [ax / one, ay / one];
-                    const width = size * (0.085 + 0.02 * full) * (1 - ((i / finer) * every * 0.55) / LINKS);
+                    const width = size * (0.085 + 0.02 * full) * widthAt(i / (dots - 1)) * (1 - ((i / finer) * every * 0.55) / LINKS);
                     positions.set([p[0] - ax * width, p[1] - ay * width, p[2], p[0] + ax * width, p[1] + ay * width, p[2]], i * 6);
                 }
                 ribbonGeometry.attributes.position.needsUpdate = true;

@@ -16,7 +16,8 @@ export const FlightNote = {
         const starts = computed(() => (props.found?.starts === 'lower' ? t('kite.tone.lower') : props.found?.starts === 'higher' ? t('kite.tone.higher') : null));
         const wait = computed(() => t('kite.tone.wait', { count: Array.from({ length: props.count }, (_, i) => formatNumber(i + 1)).join(', ') }));
         const got = computed(() => !!props.found?.note && !props.found.on);
-        const said = computed(() => (props.found ? [got.value && t('kite.tone.found'), starts.value, wait.value] : [ask.value, hint.value]).filter(Boolean).join(' '));
+        // Said once: it doesn't change as they stop singing, which only the card shows. A change is read out again, over the count.
+        const said = computed(() => (props.found ? [props.found.note && t('kite.tone.found'), starts.value, t('kite.tone.after', { count: props.count })] : [ask.value, hint.value]).filter(Boolean).join(' '));
         const letters = ref([]);
         let breath = [];
         const still = () => { breath.forEach((a) => a.cancel()); breath = []; };

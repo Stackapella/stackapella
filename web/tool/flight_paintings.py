@@ -34,19 +34,19 @@ MOMENTS_OUT = WEB / "icons" / "og" / "fly" / "moments"
 LANDS = ["valley", "winter", "river"]  # and the sea, for one that is only seen there
 PICKED = {  # the first flight to try, where the first that has it isn't the picture for it: turned the other way round, the title would lie on it, something stands or flies before it, or it's too pale to notice
     "comet-river": 3582, "comet-valley": 7536, "comet-winter": 3582, "dawnballoons-valley": 4294977443, "eclipse-river": 4294975611, "greatsun-valley": 97,
-    "greatsun-winter": 819, "kite-valley": 77, "mistwhale-river": 8595, "mistwhale-valley": 8595, "mistwhale-winter": 10747, "northern-river": 8589934676, "northern-valley": 8589934622, "paperboats-valley": 4294979247,
+    "greatsun-winter": 819, "kite-valley": 77, "mistwhale-river": 8595, "mistwhale-valley": 8595, "mistwhale-winter": 30064786890, "northern-river": 8589934676, "northern-valley": 8589934622, "paperboats-valley": 4294979247,
     "skyful-winter": 4294969877, "stag-valley": 3812, "stag-winter": 4294970085, "starwhale-river": 4294973016, "starwhale-valley": 803,
-    "swanlake-river": 4294974014, "swanlake-valley": 4294969821, "swans-valley": 4294968010,
+    "swanlake-river": 4294974014, "swanlake-valley": 4294969821, "swans-valley": 30064771628,
 }
 CUTS = {  # `[left, top]`, where the picture is cut from the larger sheet, chosen by eye: the moment whole, and the plane with its ribbon where they fit together
     "balloon-valley": [60, 0], "companion-valley": [60, 20], "companion-winter": [60, 20], "dawnballoons-valley": [200, 210], "fox-river": [200, 225],
     "fox-winter": [150, 225], "greatsun-river": [0, 60], "greatsun-winter": [0, 60], "icelights-winter": [0, 50], "kite-valley": [0, 0], "mistwhale-river": [340, 0],
-    "mistwhale-valley": [340, 0], "mistwhale-winter": [180, 0], "moonbow-river": [0, 60], "moonbow-valley": [0, 60], "northern-river": [200, 180], "northern-valley": [170, 175], "owl-river": [60, 236], "owl-valley": [60, 236],
+    "mistwhale-valley": [340, 0], "mistwhale-winter": [110, 0], "moonbow-river": [0, 60], "moonbow-valley": [0, 60], "northern-river": [200, 180], "northern-valley": [170, 175], "owl-river": [60, 236], "owl-valley": [60, 236],
     "owl-winter": [60, 236], "paperboats-valley": [60, 330], "rainbow-river": [0, 50], "rainbow-valley": [0, 50], "silk-river": [0, 60], "silk-valley": [0, 60],
     "skyful-valley": [0, 0], "skyful-winter": [0, 0], "stag-valley": [40, 245], "stag-winter": [100, 110], "starlings-river": [0, 60], "starlings-valley": [0, 60],
     "starshower-river": [0, 60], "starshower-valley": [0, 60], "starshower-winter": [0, 60], "starsnow-winter": [0, 50], "starstorm-river": [0, 60],
     "starstorm-valley": [0, 60], "starstorm-winter": [0, 60], "starwhale-winter": [0, 60], "swanlake-river": [30, 230], "swanlake-valley": [0, 110],
-    "swans-valley": [60, 200], "watermoon-river": [0, 260],
+    "swans-valley": [60, 268], "watermoon-river": [0, 260],
 }
 LEFT_OUT = ["meteors-valley", "stormtower-valley", "stormtower-river", "swans-winter"]  # they say little standing still: the link shows the world's own painting
 MOMENTS = "import('/js/flight-world/wonders/moments.js').then((m) => Object.entries(m.MOMENTS).filter(([, { tier }]) => tier !== 'often').map(([name]) => name))"

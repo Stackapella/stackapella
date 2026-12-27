@@ -37,6 +37,7 @@ WORDS_ALLOWED = {
     "components/flight-stars.js: kite.praise.of": "a flight's end, the game's own (as views/kite.js)",
     "components/flight-stars.js: kite.praise.said": "a flight's end, the game's own (as views/kite.js)",
     "views/kite.js: kite.fact.best": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
+    "views/kite.js: kite.fact.bestBare": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
     "views/kite.js: kite.fact.bestShort": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
     "components/flight-picker.js: kite.fact.bestRings": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",
     "views/kite.js: kite.end.stars": "Fly the Song's own stars, whatever the switch says (docs/design-rules.md; Hillel, 2026-12-21)",

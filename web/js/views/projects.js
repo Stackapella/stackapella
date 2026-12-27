@@ -90,7 +90,7 @@ import { cardTurn, lateHomeCard } from '../home-card-slot.js';
 const DIFFICULTY = { beginner: tk('templates.difficulty.beginner'), intermediate: tk('templates.difficulty.intermediate'), advanced: tk('templates.difficulty.advanced') };
 // The bands' marks are the accent: nothing on the home that isn't a part wears a part's colour (Hillel's call).
 const BAND_COLORS = { beta: 'var(--color-accent)', projects: 'var(--color-accent)', songs: 'var(--color-accent)', workout: 'var(--color-accent)' };
-const PHONE_SONGS = 7; // cards in a phone's sideways band before See all: the six the app carries (FREE_SONGS), then one of the library's
+const PHONE_SONGS = 8; // cards in a phone's sideways band before See all: the seven the app carries (FREE_SONGS), then one of the library's
 // The library's filters while it's open (components/library-filters.js), kept for this tab like the open library itself.
 const FILTERS_KEY = 'stackapella.libraryFilters';
 function keptFilters() {

@@ -28,8 +28,8 @@ test('choir gallery page: Report sends the item and not_own for "It isn\'t the s
         open.click();
         await new Promise((resolve) => setTimeout(resolve, 50));
         root.querySelector('[data-report-form]').requestSubmit();
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        const report = sent.find((call) => call.url.includes('/api/reports'));
+        let report;
+        for (const since = Date.now(); !(report = sent.find((call) => call.url.includes('/api/reports'))) && Date.now() - since < 5000;) await new Promise((resolve) => setTimeout(resolve, 20)); // however busy the computer
         assert(report, `reports.create was posted: ${JSON.stringify(sent)}`);
         assert(report.body.choirGalleryId === 'g7' && !('harmonyId' in report.body), `the item, not a share: ${JSON.stringify(report.body)}`);
         assert(report.body.reason === 'not_own' && report.body.note === 'Someone else sings it', `not_own, its note as typed: ${JSON.stringify(report.body)}`);

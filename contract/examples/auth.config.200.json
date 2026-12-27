@@ -90,6 +90,7 @@
         "nextPart": false,
         "flightShares": false,
         "flySong": false,
+        "flyWaits": false,
         "playAlong": false,
         "songPieces": false,
         "choirGallery": {

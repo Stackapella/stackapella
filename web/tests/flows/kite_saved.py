@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, SING, lift_off, listen_on  # noqa: E402
 
 RECORDED = "document.querySelector('[data-kite-recorded]')?.textContent.trim() ?? null"
 SAVED = "document.querySelector('[data-kite-saved] .fly-foot-words')?.textContent.trim() ?? null"
@@ -39,11 +39,32 @@ def fly(f):
     f.run("await new Promise((r) => setTimeout(r, 900))")
 
 
+def told_first(f):
+    """Nothing answered yet: that the singing is recorded is said at the foot of the question that comes before the mic, whole on the screen, and once."""
+    f.run("sessionStorage.removeItem('stackapella.headphones'); localStorage.removeItem('stackapella.flight.sound')")
+    f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
+    assert f.js(RECORDED) is None, "the first start says only what it takes to begin"
+    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.wait(f"{PHASE} === 'route'", what="how are you listening?")
+    f.run("await new Promise((r) => setTimeout(r, 600))")
+    assert f.js(RECORDED) == t(f, "kite.recorded.account"), f"said there, in the same words: {f.js(RECORDED)}"
+    seen = f.js("(() => { const line = document.querySelector('[data-kite-recorded]'); const r = line.getBoundingClientRect(); return [r.top >= 0 && r.bottom <= innerHeight && line.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), document.querySelector('[data-fly-sheet]').getAttribute('aria-describedby') === line.id]; })()")
+    assert seen == [True, True], f"in sight without a scroll, and read with the question: {seen}"
+    assert not f.js("(await import('/js/audio.js')).engine.mic"), "the mic was opened before it was said"
+    f.shot("told")
+    listen_on(f, "wired")
+    f.wait(f"{PHASE} === 'tone'", timeout=60, what="answered, the first note")
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait(f"{PHASE} === 'ready'", what="the start again")
+    assert f.js(RECORDED) is None, "said once"
+
+
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
-    f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
+    told_first(f)
     f.run(HEADPHONES)
+    f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
     f.run("await new Promise((r) => setTimeout(r, 900))")
     assert f.js(RECORDED) == t(f, "kite.recorded.account")
     f.no_sideways("the start")

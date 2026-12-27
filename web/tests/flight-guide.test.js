@@ -1,9 +1,10 @@
 // The tune under the singer (js/flight-guide.js) and a line flown again (js/flight-again.js); docs/fly-easy-plan.md.
-import { lineCourse, lineWords, roughLine } from '/js/flight-again.js';
+import { astrayLine, firstGo, lineCourse, lineWords, nextGo, roughLine, wordsFor } from '/js/flight-again.js';
 import { guideFor, HEARD, nearestKey, NEIGHBOR } from '/js/flight-guide.js';
+import { astray } from '/js/flight-praise.js';
 import { harmonyFor, harmonyKeys } from '/js/flight-harmony.js';
 import { nowNext } from '/js/flight-next.js';
-import { countNow, courseFrom, flight, keyFromNote, marksAt, reachFrom, step } from '/js/kite-game.js';
+import { countNow, courseFrom, flight, keyFromNote, marksAt, reachFrom, result, step } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const WORDS = ['Twin-', 'kle,', 'twin-', 'kle,', 'lit-', 'tle', 'star,', 'How', 'I', 'won-', 'der', 'what', 'you', 'are!'];
@@ -20,9 +21,12 @@ function flown(course, sing, from = -4) {
 }
 
 test('flight guide: the tune is heard while the rings are open, fades as they close, and is gone for a good singer', () => {
-    assert(guideFor(2.5) === HEARD && guideFor(2) === HEARD, 'a new singer: all of it');
+    assert(guideFor(2) === HEARD && guideFor(2.2) === HEARD, 'rings well open: all of it');
+    assert(guideFor(2.5) > HEARD * 1.35 && guideFor(2.5) < HEARD * 1.45 && guideFor(2.35) < guideFor(2.5) && guideFor(2.35) > HEARD, 'a new singer: 3 dB more, less with each ring caught');
     assert(guideFor(1.6) > 0 && guideFor(1.6) < HEARD, 'then less');
     assert(guideFor(1.3) === 0 && guideFor(1.1) === 0 && guideFor(null) === 0, 'then none');
+    for (const open of [2.5, 1.8, 1.5]) assert(guideFor(open, true) > guideFor(open) && guideFor(open, true) < 0.5, `a harmony over a voice they hear, ${open}: a little more, and still under it`);
+    assert(guideFor(1.3, true) === 0 && guideFor(null, true) === 0, 'and gone when the tune would be');
 });
 
 test('flight guide: a key a real voice sang in, when it is near the one asked for and in reach', () => {
@@ -74,8 +78,10 @@ test('flight again: the line that went worst, only when it went badly and was su
     const course = courseFrom(star, {});
     assert(roughLine(flown(course, (note) => note.midi), course) === null, 'sung true: none');
     const second = roughLine(flown(course, (note, i) => note.midi + (i > 3 ? 4 : 0)), course);
-    assert(second.from === 4 && second.to === 8 && second.words === 'How I wonder what', JSON.stringify(second));
-    assert(roughLine(flown(course, (note) => note.midi + 4), course).words === 'Twinkle, twinkle, little'.slice(0, 16), 'both: the first, as many words as fit');
+    assert(second.from === 4 && second.to === 8 && second.words === 'How I wonder what you are', JSON.stringify(second));
+    assert(roughLine(flown(course, (note) => note.midi + 4), course).words === 'Twinkle, twinkle, little star', 'both: the first, by all its words');
+    const long = { ...course, notes: course.notes.map((note) => ({ ...note })) };
+    assert(wordsFor(long, 0, long.notes.length) === 'Twinkle, twinkle…', `too long to name whole: ${wordsFor(long, 0, long.notes.length)}`);
     assert(roughLine(flown(course, () => null), course) === null, 'silence is no line gone wrong');
 });
 
@@ -95,4 +101,42 @@ test('flight again: that line alone, from a bar before it: its rings, its count,
     assert(sheet.notes.length === 4 && sheet.phrases.length === 1 && sheet.phrases[0][0] === 8, 'its words alone');
     const first = lineCourse(whole, { from: 0, to: 4 });
     assert(nowNext(first).at(7.5).map(({ index }) => index).join() === '3' && lineWords(first).phrases.length === 1, 'the first line stops at its own end');
+});
+
+test('flight again: short of three stars the hardest line is offered, though most of it was caught', () => {
+    const course = courseFrom(star, {});
+    const near = flown(course, (note, i) => note.midi + (i === 5 ? 6 : 0));
+    assert(roughLine(near, course) === null, 'all its stars: none');
+    const line = roughLine(near, course, { stars: 2 });
+    assert(line.from === 4 && line.to === 8 && line.caught === 3, JSON.stringify(line));
+    assert(roughLine(flown(course, (note) => note.midi), course, { stars: 2 }) === null, 'every ring caught: none');
+    assert(roughLine(flown(course, () => null), course, { stars: 0 }) === null, 'silence: none');
+});
+
+test('flight again: with little in tune the line furthest off comes next, though the rings were caught; never from a voice nothing is known of', () => {
+    const course = { ...courseFrom(star, {}), open: 2.5 };
+    const wide = flown(course, (note, i) => note.midi - (i > 3 ? 1.6 : 1.4));
+    const { stars, rings, tune } = result(wide);
+    assert(stars >= rings - 1 && astray(tune), `${stars} of ${rings}, ${tune}`);
+    assert(roughLine(wide, course) === null, 'by its rings, no line went badly');
+    const line = astrayLine(wide, course);
+    assert(line.from === 4 && line.to === 8 && line.words === 'How I wonder what you are', JSON.stringify(line));
+    assert(!astray(result(flown(course, (note) => note.midi)).tune) && !astray(0.25) && !astray(null), 'in tune, a quarter, and not known');
+    assert(astrayLine(flown(course, () => null), course) === null, 'silence: none');
+});
+
+test('flight again: three goes at the most, the tune softer and then gone, and only a better one is told', () => {
+    const how = (caught, more = {}) => ({ caught, rings: 7, sung: true, alone: false, ...more });
+    const first = firstGo({ caught: 2 });
+    assert(first.at === 1 && first.of === 3 && first.loud === 1, JSON.stringify(first));
+    const second = nextGo(first, how(5));
+    assert(second.at === 2 && second.loud === 0.5 && second.more === 3, JSON.stringify(second));
+    const third = nextGo(second, how(4));
+    assert(third.at === 3 && third.loud === 0 && third.more === 0 && third.best === 5, JSON.stringify(third));
+    const end = nextGo(third, how(6, { alone: true }));
+    assert(end.over && end.best === 6 && end.flight === 2, JSON.stringify(end));
+    const all = nextGo(first, how(7));
+    assert(!all.over && all.at === 2 && all.of === 2 && all.loud === 0, 'every ring with the tune: once more without it');
+    assert(nextGo(all, how(7, { alone: true })).over && nextGo(first, how(7, { alone: true })).over, 'every ring by themselves: done');
+    assert(nextGo(first, how(0, { sung: false })).over, 'nobody singing: it doesn\'t go round for nobody');
 });

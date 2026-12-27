@@ -2,7 +2,7 @@
 // kinder and never moved, and the two are at their levels, the singer in front.
 import { flightLine, RUN_UP } from '/js/flight-line.js';
 import { STEP } from '/js/flight-ears.js';
-import { musicFor, voicesOf, voicesToJoin } from '/js/flight-music.js';
+import { HOLLOW, musicFor, voicesOf, voicesToJoin } from '/js/flight-music.js';
 import { follow, heardAt, tuningOf } from '/js/flight-music-follow.js';
 import { player } from '/js/flight-music-play.js';
 import { arrange, lineOf } from '/js/flight-music-score.js';
@@ -10,6 +10,7 @@ import { filter, kinder } from '/js/flight-music-voice.js';
 import { courseFrom } from '/js/kite-game.js';
 import { loudness } from '/js/polish.js';
 import { account } from '/js/stores/account.js';
+import { FREE_SONGS } from '/js/templates.js';
 import { assert, close, test } from './harness.js';
 
 const RATE = 16000;
@@ -133,6 +134,62 @@ test('flight music: two keys side by side are as loud, though one was recorded d
         return 10 * Math.log10(sum);
     });
     close(dry, rings, 1.5, 'dB, the first second of each');
+});
+
+// Measured by a music judge on 2026-12-27: half a second after it's struck F5 was 13 dB under the F sharp beside it, and a pianist hears some notes sing and others go "tock".
+test('flight music: half a second after it is struck, no key of the piano is more than 6 dB from the one beside it', async () => {
+    const { every, keys } = await (await fetch('/tests/fixtures/piano-rings.json')).json();
+    /** The largest step between neighbors, without the recorded keys in `skip`, played as the game plays them; each stands in for its recording, a tone that rings on as it did. */
+    const largest = (skip) => {
+        const roots = Object.keys(keys).map(Number).filter((root) => !skip.includes(root)).sort((a, b) => a - b);
+        const between = (a, b) => Math.ceil((a + b) / 2);
+        const band = player();
+        band.keys({ inst: 'piano', keys: roots.map((root, i) => {
+            const level = (t) => {
+                const at = Math.max(0, Math.min(keys[root].length - 1.001, t / every - 0.5)); // each is the middle of its own
+                return keys[root][Math.floor(at)] * (1 - (at % 1)) + keys[root][Math.floor(at) + 1] * (at % 1);
+            };
+            const samples = Float32Array.from({ length: RATE * 1.2 }, (_, n) => 0.2 * 10 ** (level(n / RATE) / 20) * Math.sin((2 * Math.PI * 440 * 2 ** ((root - 69) / 12) * n) / RATE));
+            return { lo: i ? between(roots[i - 1], root) : 0, hi: i < roots.length - 1 ? between(root, roots[i + 1]) - 1 : 127, root, tune: 0, onset: 0, rate: RATE, samples };
+        }) });
+        const pitches = Array.from({ length: 31 }, (_, i) => 54 + i); // where the right hand plays
+        const { samples: [left, right], at } = band.make({ notes: pitches.map((pitch, i) => ({ inst: 'piano', beat: 2 * i, length: 1.5, pitch, velocity: 50, role: 'cue' })), secondsPerBeat: 0.6, from: 0, to: 64, rate: RATE, own: false, sung: [{ beat: 0, length: 62, midi: 60 }], perBar: 4, pickup: 0 }).music;
+        const body = pitches.map((_, i) => {
+            let sum = 0;
+            for (let n = Math.round((1.2 * i + 0.3 - at) * RATE); n < Math.round((1.2 * i + 0.6 - at) * RATE); n++) sum += left[n] ** 2 + right[n] ** 2;
+            return 10 * Math.log10(sum);
+        });
+        return Math.max(...body.slice(1).map((level, i) => Math.abs(level - body[i])));
+    };
+    assert(largest([]) > 9, 'with every key played, what the judge heard');
+    assert(largest(HOLLOW.piano) <= 6, `${largest(HOLLOW.piano).toFixed(1)} dB`);
+});
+
+// The music judge, 2026-12-27: it fell 7 to 9 dB as they came in, and the first line was the thinnest of the song, where somebody new most needs something to hold on to.
+test('flight music: the first line of every song is no more than 5 dB under its opening', async () => {
+    const paths = [...(await (await fetch('/tests/templates.json')).json()).map((id) => `/tests/templates/${id}.json`), ...FREE_SONGS.map((id) => `/templates/${id}.json`)];
+    const band = player();
+    const wrong = [];
+    let most = 0;
+    for (const path of paths) {
+        const template = await (await fetch(path)).json();
+        const course = courseFrom(template);
+        const { notes: written, count, meter } = arrange(template, { part: course.line, count: course.countIn });
+        if (!written.length) continue;
+        const { secondsPerBeat } = course;
+        const line = lineOf(template, course.line).guide.notes.filter((note) => Number.isFinite(note.pitch)).map((note) => ({ beat: note.beat, length: note.length, midi: note.pitch, br: !!note.br }));
+        const goes = Math.min(line.find((note, i) => i && note.br)?.beat ?? Infinity, line[0].beat + 6 / secondsPerBeat);
+        const { samples, at, sampleRate } = band.make({
+            notes: written.filter((note) => note.beat < goes), secondsPerBeat, from: -count, to: goes, rate: 8000, own: true, sung: line, perBar: meter.perBar, pickup: meter.pickup,
+        }).music;
+        const loud = (from, to) => loudness(samples.map((side) => side.subarray(Math.max(0, Math.round((from - at) * sampleRate)), Math.round((to - at) * sampleRate))), sampleRate);
+        const comes = line[0].beat * secondsPerBeat;
+        const drops = loud(at, comes) - loud(comes, goes * secondsPerBeat - 0.5); // the last of it goes with what was played here
+        most = Math.max(most, drops);
+        if (drops > 5) wrong.push(`${template.id} ${drops.toFixed(1)} dB`);
+    }
+    assert(!wrong.length, wrong.join(', '));
+    assert(most > 3, `${most}: it does come down for them`);
 });
 
 test('flight music: a string held while the singer sinks goes with them', () => {

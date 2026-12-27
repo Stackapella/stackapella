@@ -2,8 +2,9 @@
 // and by night the moon's own, all but white. They stand in the rain itself, a little way off, so the hills are seen through them.
 
 import * as THREE from 'three';
+import { sunBehind } from '../light.js';
 import { OVER, PAINT, pigment } from '../paint.js';
-import { answer, between, ease, lent, sheet } from './rare-sky-paint.js';
+import { answer, between, ease, lent, moonless, sheet, wholly } from './rare-sky-paint.js';
 
 const FAR = 118; // units off: nearer land stands in front of it
 
@@ -98,22 +99,21 @@ export function rainbows(kit) {
     const { mesh, u, show } = bowOf(kit);
     u.uSide.value = -sunSide; // away from the sun
     const lit = { light: pigment(0xfff0c0), fill: pigment(0xb0a8f0) };
+    let own = null;
     return lent(U, {
         things: [mesh],
         run(t, now, camera, plane, dt, on) {
             u.uGrown.value = ease((t + 3) / 3.6);
             // One great arch over the way ahead, higher and wider as you come, till you're under it.
             const near = 0.05 * between(-3, 4, t) + 0.16 * between(3.5, 8, t) ** 2;
-            if (camera.aspect < 1) u.uArc.value.set(0.15, -0.075, 0.315 + near, 0.056);
+            own ??= wholly(kit, camera, now, t, { from: -2, to: 6, half: 0.25, share: 0.56 }) ?? {};
+            if (own.size) u.uArc.value.set(own.x * u.uSide.value, -0.02, 0.196 * own.size + 0.35 * near, 0.040); // both its feet in an upright picture
+            else if (camera.aspect < 1) u.uArc.value.set(0.15, -0.075, 0.315 + near, 0.056);
             else u.uArc.value.set(0.03, -0.12, 0.40 + 0.8 * near, 0.056);
             answer(U, 0.6 * on * between(-2.6, 0.4, t) * (1 - between(4.6, 8, t)), lit);
             U.uRain.value = Math.max(U.uRain.value, on * between(-4, -1.6, t) * (1 - between(3.6, 7.6, t)) * 0.72);
             U.uRainAt.value = -sunSide * (0.2 + 0.006 * t);
-            // The sun is never in the same picture as its bow: it's high over us, and the shower's own cloud has it.
-            const over = on * between(-4, -1.8, t) * (1 - between(5.5, 8, t));
-            U.uSun.value.y += 0.3 * over;
-            U.uSun.value.normalize();
-            U.uSunUp.value *= 1 - over;
+            sunBehind(U, on * between(-4, -1.8, t) * (1 - between(5.5, 8, t)));
             show(on * between(-3.4, -0.6, t) * (1 - between(4.6, 8, t)));
         },
     });
@@ -121,16 +121,20 @@ export function rainbows(kit) {
 
 /** The moon is high behind us, and where the spray stands over the water there's a bow made of nothing but her light. */
 export function moonbow(kit) {
-    const { U, sunSide } = kit;
+    const { U, sunSide, whole } = kit;
     const { mesh, u, show } = bowOf(kit, { uPale: { value: 1 }, uSecond: { value: 0.55 } });
     u.uSide.value = -sunSide;
     u.uArc.value.set(0.30, -0.13, 0.345, 0.045);
     U.uMoonDisc.value = 0.02; // never in the same picture as her own bow
+    if (whole) moonless(U);
     U.uMoon.value.set(0.4 * sunSide, 0.62, 0.68).normalize();
+    let own = null;
     return lent(U, {
         things: [mesh],
         run(t, now, camera, plane, dt, on) {
             const much = on * between(-2, 0.3, t) * (1 - between(3.6, 6, t)) * U.uNight.value;
+            own ??= wholly(kit, camera, now, t, { from: -2, to: 6, half: 0.25, share: 0.56 }) ?? {};
+            if (own.size) u.uArc.value.set(own.x * u.uSide.value, -0.02, 0.196 * own.size, 0.036);
             u.uGrown.value = ease((t + 2) / 3.2);
             show(1.2 * much);
             U.uMist.value = Math.min(1, U.uMist.value + 0.34 * much); // the hour sets it again every frame

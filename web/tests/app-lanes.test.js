@@ -7,7 +7,7 @@ import { openingOf } from '/js/openings.js';
 import { assert, test } from './harness.js';
 
 const bundled = (id) => fetch(`/templates/${id}.json`).then((r) => r.json());
-const FREE = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star', 'row-row-row'];
+const FREE = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star', 'row-row-row', 'los-pollitos-dicen'];
 
 test('openings: the tune\'s first notes with their words, every part cut to the same beats', async () => {
     for (const id of FREE) {

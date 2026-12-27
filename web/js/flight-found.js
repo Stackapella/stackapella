@@ -18,7 +18,8 @@ export const isHum = ({ held, note }, { needs, span }) => held >= needs && note 
 /** Whether to start with no note: `gap`, the seconds since any was heard. */
 export const startAnyway = ({ voicedFor, gap }, waited) => (voicedFor > 0 ? gap : waited) > NOTHING || waited > AT_LAST;
 
-export const foundNote = ({ first = false } = {}) => ({ first, quiet: 0, waited: 0, on: false });
+/** `read`: how long what's said then is there at the least, when it isn't a first flight's card. */
+export const foundNote = ({ first = false, read = READ } = {}) => ({ first, read, quiet: 0, waited: 0, on: false });
 
 /** `dt` seconds later, `voiced` when a note was heard in them: a noise with no pitch is as good as quiet. */
 export function waitOn(state, { voiced, dt }) {
@@ -27,7 +28,7 @@ export function waitOn(state, { voiced, dt }) {
     state.on ||= state.waited >= STILL && state.quiet < QUIET; // and stays so: what's said never flickers back as the count comes
     return state;
 }
-export const mayCount = ({ first, quiet, waited }) => waited >= LIMIT || (quiet >= QUIET && (!first || waited >= READ));
+export const mayCount = ({ first, read = READ, quiet, waited }) => waited >= LIMIT || (quiet >= QUIET && (!first || waited >= read));
 /** They sing on: only what to do now is said. */
 export const singsOn = ({ on }) => on;
 

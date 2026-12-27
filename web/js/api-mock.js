@@ -510,6 +510,8 @@ async function stateful(operation, params, body, cases, query = {}) {
         const practiceSet = tabStorage.get('stackapella.mockPracticeSet') === '1' || !!data.practiceSet || (!!production && staff);
         // Fly the Song open to everyone (fly_song), on for a flow (stackapella.mockFlySong, this tab).
         const flySong = tabStorage.get('stackapella.mockFlySong') === '1' || !!data.flySong;
+        // Its song waiting for a new singer on a speaker (fly_waits), on for a flow (stackapella.mockFlyWaits, this tab).
+        const flyWaits = tabStorage.get('stackapella.mockFlyWaits') === '1' || !!data.flyWaits;
         // Shared flights (flight_shares), on for a flow (stackapella.mockFlightShares, this tab).
         const flightShares = tabStorage.get('stackapella.mockFlightShares') === '1' || !!data.flightShares;
         // The next part of your song (next_part), on for a flow (stackapella.mockNextPart, this tab).
@@ -544,7 +546,7 @@ async function stateful(operation, params, body, cases, query = {}) {
         const giftSongs = gifts ? (data.giftSongs?.length ? data.giftSongs : [{ id: 'happy-birthday', kind: 'birthday' }, { id: 'silent-night', kind: 'carol' }, { id: 'maoz-tzur', kind: 'hanukkah' }]) : [];
         // Play along's switch (play_along), on for a flow (stackapella.mockPlayAlong '1', this tab).
         const playAlong = tabStorage.get('stackapella.mockPlayAlong') === '1' || !!data.playAlong;
-        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, flightVideo, partLimit, earlyAccess, ideas: (production ? data.ideas : true) && !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, flightShares, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
+        return respond(200, { data: { ...data, playAlong, choirGallery, songPieces, songOffer, feedback2, gifts, giftSongs, tracksPlus, tracks, mixes, flightVideo, partLimit, earlyAccess, ideas: (production ? data.ideas : true) && !scenarios().includes('ideas.list:not_found'), practiceSet, nextPart, flySong, flyWaits, flightShares, choirSeats, experiments, aiOptional, lendVoice, choirEmail, singingTest, singingTestBoards, selfHosted, withheldSongs, aiVoices, ownChoir, ownChoirSongs, turnstileSiteKey, ownChoirTogether, guidedCapture } });
     }
     // A share's body as sent (Update that link's `replaces` among it), for the flows; the example answers as before.
     if (operation === 'harmonies.create') globalThis.mockShareBody = body;

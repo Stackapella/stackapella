@@ -2,6 +2,7 @@
 // alone, so it's the same every time it's watched, and leaving every uniform it borrowed as it found it.
 import * as THREE from 'three';
 import { heightsOf, unitOf } from '/js/flight-frame.js';
+import { bookOf, numbered } from '/js/flight-world/books.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { lightUniforms } from '/js/flight-world/light.js';
 import { morningFor } from '/js/flight-world/mornings.js';
@@ -9,6 +10,10 @@ import { LANDS, NATURE } from '/js/flight-world/places.js';
 import { FARTHER, wanderFor } from '/js/flight-world/wander.js';
 import { northernUniforms } from '/js/flight-world/northern.js';
 import { wonders, wonderUniforms } from '/js/flight-world/wonders/index.js';
+import { eyeAt } from '/js/flight-world/wonders/rare-guests-kit.js';
+import { sky } from '/js/flight-world/wonders/rare-sky-deep.js';
+import { starlings } from '/js/flight-world/wonders/flocks.js';
+import { balloons } from '/js/flight-world/wonders/made.js';
 import { flightWith, MOMENTS, stageFor } from '/js/flight-world/wonders/moments.js';
 import { dice, journeyFor, WORLDS } from '/js/flight-world/worlds.js';
 import { courseFrom } from '/js/kite-game.js';
@@ -38,7 +43,7 @@ function studio(course, world, seed, name) {
         moment,
         U,
         kit: {
-            scene: new THREE.Scene(), U, keep: (thing) => thing, phone: true, still: false, pixels: { value: 1000 }, roll: dice(seed ^ 0x5e1), lay, course, beat: moment?.beat, BEAT, UNIT, spb, pace: BEAT / spb, high: (course.high - course.low) * UNIT,
+            scene: new THREE.Scene(), U, keep: (thing) => thing, phone: true, still: false, pixels: { value: 1000 }, roll: dice(seed ^ 0x5e1), lay, course, beat: moment?.beat, BEAT, UNIT, spb, whole: !!bookOf(seed).whole, pace: BEAT / spb, high: (course.high - course.low) * UNIT,
             sunSide: morning.dusk < 0 ? -1 : 1, sunset: morning.dusk, sunrise: morning.az, moon: U.uMoon.value, world, pigments: { ...LANDS[WORLDS[world].land], ...NATURE[world].pigments },
             taken() {}, clear: () => false, air: { throw() {} }, range: { moon: () => new THREE.Vector3(0, 0.3, -1), brink: () => 0.08 }, lead, lasts,
             bake: { sheet: (width, height) => new THREE.WebGLRenderTarget(width, height), wash() {}, draw() {}, read: (sheet) => new Uint8Array(sheet.width * sheet.height * 4) },
@@ -194,4 +199,138 @@ test('flight wonders, drawn: the ship and the bison have another place at the su
         }
         assert(gone && came, `${name} goes, and comes with the light: ${gone}, ${came}`);
     }
+});
+
+test('a storm of stars has the whole of a phone\'s sky: its sheet goes on past both sides of the picture, where the way stands left of the middle', () => {
+    // A phone's picture is about 0.65 across, in a sheet's own measure, the way at 36% of it.
+    const { half: [half] } = sky(true);
+    assert(half > 0.64 * 0.65 + 0.02, `it ends ${half} to the right`);
+    assert(half < 0.5, 'as wide as a computer\'s, it would be painted as one');
+});
+
+test('flight moments, drawn: from the eighth book on a moon that\'s hidden leaves no dark place in the northern lights, and everything borrowed is given back', async () => {
+    const song = await template;
+    const songs = [courseFrom(song), courseFrom({ ...song, tempo: (song.tempo ?? 80) / 3 })];
+    const hid = [];
+    for (const [name, { house, draw: fetched, worlds, not = [], built, lead, lasts }] of Object.entries(MOMENTS)) {
+        if (house) continue;
+        const draw = await fetched();
+        const world = (worlds ?? Object.keys(WORLDS)).find((one) => !not.includes(one) && !(built && WORLDS[one].wild));
+        const [course, seed] = songs.map((one) => [one, flightWith(name, one, { world, from: numbered(0), most: 20000 })]).find(([, flight]) => flight !== null);
+        const { kit, U, moment } = studio(course, world, seed, name);
+        assert(kit.whole, 'a flight of the eighth book');
+        U.uMoonDisc.value = U.uMoonlit.value = 1;
+        const made = draw(kit);
+        const kept = JSON.stringify([U.uSun.value, U.uMoon.value, U.uSunUp.value]);
+        const alone = U.uMoonDisc.value < 0.5; // hidden all through the flight
+        const camera = new THREE.PerspectiveCamera(75, 0.46, 0.1, 900);
+        camera.updateProjectionMatrix();
+        const plane = new THREE.Vector3();
+        for (let t = -lead; t < Math.min(lasts, 30); t += 0.25) {
+            const now = moment.beat + t / kit.spb;
+            plane.set(kit.lay.path(now), 3, -now * BEAT);
+            camera.position.set(plane.x, 5, plane.z + 12);
+            made.run(t, now, camera, plane, 0.25, 1);
+            if (U.uMoonDisc.value < 0.5) assert(U.uMoonlit.value < 0.01, `${name} at ${t.toFixed(1)} s hides the moon and leaves her place`);
+            assert(made.things.every((thing) => thing.position.toArray().every(Number.isFinite)), `${name} at ${t.toFixed(1)} s is nowhere`);
+        }
+        made.rest?.();
+        assert(JSON.stringify([U.uSun.value, U.uMoon.value, U.uSunUp.value]) === kept, `${name} gives back the sun and the moon`);
+        if (alone) hid.push(name);
+    }
+    for (const name of ['moonbow', 'youngmoon', 'silk', 'harvestmoon']) assert(hid.includes(name), `${name} has no moon: ${hid}`);
+});
+
+test('flight moments, drawn: from the eighth book on there is never a second sun nor a moon with the great sun, nor a moon through the far storm', async () => {
+    const song = await template;
+    const songs = [courseFrom(song), courseFrom({ ...song, tempo: (song.tempo ?? 80) / 3 })];
+    for (const name of ['greatsun', 'stormtower']) {
+        const { draw: fetched, worlds, not = [], lead, lasts } = MOMENTS[name];
+        const draw = await fetched();
+        const world = (worlds ?? Object.keys(WORLDS)).find((one) => !not.includes(one));
+        for (const from of [1, numbered(0)]) {
+            const [course, seed] = songs.map((one) => [one, flightWith(name, one, { world, from, most: 20000 })]).find(([, flight]) => flight !== null);
+            const { kit, U, moment } = studio(course, world, seed, name);
+            const made = draw(kit);
+            const camera = new THREE.PerspectiveCamera(75, 0.46, 0.1, 900);
+            const plane = new THREE.Vector3();
+            const lights = [];
+            for (let t = -lead; t < lasts; t += 0.1) {
+                U.uSunUp.value = U.uMoonlit.value = 1;
+                const now = moment.beat + t / kit.spb;
+                plane.set(kit.lay.path(now), 3, -now * BEAT);
+                camera.position.set(plane.x, 5, plane.z + 12);
+                made.run(t, now, camera, plane, 0.1, 1);
+                lights.push([U.uSunUp.value, U.uMoonlit.value]);
+            }
+            made.rest?.();
+            const gone = lights.filter(([sun, moon]) => moon < 0.001 && (name === 'stormtower' || sun < 0.001)).length;
+            assert(kit.whole ? gone > 40 : gone === 0, `${name} ${seed}: alone in the sky for ${gone / 10} s`);
+            for (const which of [0, 1]) for (let i = 1; i < lights.length; i++) assert(Math.abs(lights[i][which] - lights[i - 1][which]) < 0.35, `${name} ${seed}: the ${which ? 'moon' : 'sun'} jumps`);
+            assert(lights.at(-1)[1] > 0.99, `${name} ${seed}: the moon is back`);
+        }
+    }
+});
+
+test('flight wonders, drawn: from the eighth book on a balloon on its way past the words goes out like a wash, and the flights before it have theirs as they were', async () => {
+    const course = courseFrom(await template);
+    for (const seed of [1, numbered(0)]) {
+        const { kit } = studio(course, 'valley', seed, null);
+        balloons(kit.scene, kit.U, { ...kit, beat: 12 });
+        const { material } = kit.scene.children.find((one) => one.material?.uniforms?.uAside);
+        const fades = /vThere = 1\.0 - uBand\.w/.test(material.vertexShader) && /, vThere\);/.test(material.fragmentShader);
+        assert(fades === kit.whole && material.transparent === kit.whole, `${seed}: ${fades ? 'fades' : 'stays'}`);
+        assert(material.depthWrite, `${seed}: one in front hides one behind`);
+    }
+});
+
+test('flight moments, drawn: from the eighth book on a phone finds the fox right of the plane and its rings all the while it runs, on dry ground or leaping a stream', async () => {
+    const course = courseFrom(await template);
+    for (let i = 0, from = numbered(0); i < 5; i++) {
+        const seed = flightWith('fox', course, { from, world: 'valley', most: 20000 });
+        from = seed + 1;
+        const { kit, moment } = studio(course, 'valley', seed, 'fox');
+        const made = (await MOMENTS.fox.draw())(kit);
+        const [camera, plane] = [new THREE.PerspectiveCamera(75, 0.46, 0.1, 900), new THREE.Vector3()];
+        for (let t = 0; t < 6; t += 0.1) {
+            const now = moment.beat + t / kit.spb;
+            plane.set(kit.lay.path(now), 3, -now * BEAT);
+            camera.position.set(plane.x, 5, plane.z + 12);
+            made.run(t, now, camera, plane, 0.1, 1);
+            const spots = made.things.find((thing) => thing.geometry?.attributes.aSpot)?.geometry.attributes.aSpot;
+            const [x, z] = [spots.getX(0), spots.getZ(0)];
+            const eye = eyeAt({ lay: kit.lay, high: kit.high, BEAT }, now);
+            const slope = (x - eye.x) / (eye.z - z) - eye.turn; // of the way it looks
+            assert(slope > 0.1 && slope < 0.36, `flight ${seed} at ${t.toFixed(1)} s: ${slope.toFixed(3)} across`);
+            assert(kit.lay.shore(x, -z / BEAT) > 0 || spots.getY(0) > kit.lay.water(-z / BEAT) + 0.2, `flight ${seed} at ${t.toFixed(1)} s: on dry ground, or over the stream in a leap`);
+        }
+    }
+});
+
+test('flight moments, drawn: from the eighth book on the other paper plane is a third larger, and flies against the sky however low you are', async () => {
+    const course = courseFrom(await template);
+    for (const from of [numbered(0), numbered(400)]) {
+        const { kit, moment } = studio(course, 'valley', flightWith('companion', course, { from, world: 'valley', most: 20000 }), 'companion');
+        const own = (whole) => { const made = kit.scene.children.length; return MOMENTS.companion.draw().then((draw) => ({ made: draw({ ...kit, whole, roll: dice(4) }), from: made })); };
+        const [{ made }, { made: was }] = [await own(true), await own(false)];
+        const [camera, plane] = [new THREE.PerspectiveCamera(75, 0.46, 0.1, 900), new THREE.Vector3()];
+        for (let t = 0.5; t < kit.lasts - 3.5; t += 0.1) for (const one of [made, was]) {
+            const now = moment.beat + t / kit.spb;
+            plane.set(kit.lay.path(now), 0.5, -now * BEAT);
+            camera.position.set(plane.x, 5, plane.z + 12);
+            camera.updateMatrixWorld();
+            one.run(t, now, camera, plane, 0.1);
+        }
+        const [{ position, scale }] = made.things;
+        assert(Math.abs(scale.x / was.things[0].scale.x - 4 / 3) < 0.01, 'a third larger');
+        assert((position.y - camera.position.y) / (camera.position.z - position.z) > 0.1, `over the hills: ${position.y.toFixed(1)}`);
+        assert(position.x > plane.x + 2, 'on the right, where a phone has room');
+    }
+});
+
+test('flight moments, drawn: from the eighth book on the starlings go over the words as one cloud, and are not parted by them', () => {
+    const drawn = (whole) => { const scene = new THREE.Scene(); starlings(scene, {}, { phone: true, pixels: { value: 800 }, roll: dice(3), keep: (thing) => thing, whole }); return scene.children[0].material.vertexShader; };
+    const [parted, over] = [/on \*= step\(0\.5, outOfWords\(gl_Position, aOwn\.w\)\)/, /gl_Position\.y \+= pastWords\(heart,/];
+    assert(over.test(drawn(true)) && !parted.test(drawn(true)), 'all of it is moved by where its heart is');
+    assert(parted.test(drawn(false)) && !over.test(drawn(false)), 'a flight kept from before is as it was');
 });

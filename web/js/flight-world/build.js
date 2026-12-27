@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { LAND } from './life/landmap.js';
 import { LISTEN } from './life/listen.js';
 import { alongside } from './close.js';
-import { HAND, LIGHT, OVER, PAINT, pigment, ROOM, SURFACE } from './paint.js';
+import { HAND, LIGHT, OUT_OF_WORDS, OVER, PAINT, pigment, ROOM, SURFACE } from './paint.js';
 import { AFLOAT, PASSAGES, RIB, ROCK, STONE, STRIPED } from './passages.js';
 import { homeOf } from './home.js';
 import { beside, washedIn } from './passes.js';
@@ -25,6 +25,8 @@ const PLAIN = 0;
 const WINDOWS = 1; // a wall with windows, lit at night
 export const ALOFT = 3; // a balloon, drifting, aglow in the dark
 const LAMP = 4; // a light
+const SWAYS = 'vec2 swaysAt(float t, float s) { return vec2(sin(t * 0.13 + s) * 1.6, sin(t * 0.28 + s) * 1.1); }'; // a balloon in the air: across, and up and down
+const [HANGS, FILLS] = [3.6, 3.3]; // a balloon's middle over its basket's foot, and half its height, for one of size 1
 
 /** Triangles gathered: `at(x, y, z, turn)` sets where the next shapes stand. */
 export class Shapes {
@@ -46,6 +48,16 @@ export class Shapes {
         this.normal.push(n[0] * this.c + n[2] * this.s, n[1], -n[0] * this.s + n[2] * this.c);
         this.color.push(this.paint.r, this.paint.g, this.paint.b);
         this.extra.push(u, v, this.kind, this.seed);
+    }
+
+    /** What was put down since `from` (`extra.length` then) hangs in the air, `size` big, and moves whole (the shader's `aExtra`): each point's own place in it, across and along in one number, and up. `side`: over the words, 1, or under them, -1. */
+    aloft(from, size, side) {
+        for (let i = from; i < this.extra.length; i += 4) {
+            const [x, y, z] = this.position.slice((i / 4) * 3, (i / 4) * 3 + 3);
+            this.extra[i] = side * (Math.round((x - this.x + 4) * 100) + Math.min(0.999, Math.max(0, (z - this.z + 4) / 8)) + 1000 * Math.round(size * 100));
+            this.extra[i + 1] = y - this.y;
+        }
+        return this;
     }
 
     /** A flat piece with its corners in turn (three or four), anticlockwise from outside; `w` and `h` its size for windows. */
@@ -197,6 +209,9 @@ function builtMaterial(U, snow, arrive, mirror = null, broken = false, ribs = fa
         vertexShader: /* glsl */ `
 ${PAINT}
 ${LISTEN}
+${OUT_OF_WORDS}${SWAYS}
+#define HANGS ${HANGS.toFixed(2)}
+#define FILLS ${FILLS.toFixed(2)}
 uniform float uHearth; attribute vec3 aColor; attribute vec4 aExtra; varying vec3 vColor; varying vec4 vExtra; varying float vWoke;
 ${SURFACE}
 void main() {
@@ -205,7 +220,13 @@ void main() {
     vWoke = max(uHearth, wokeAt(w.xyz + vec3(0.0, 0.0, 62.0))); // windows light further ahead than flowers open
     float t = uStill > 0.5 ? 0.0 : uTime; float s = aExtra.w * 6.283;
     if (aExtra.z > ${(AFLOAT - 0.5).toFixed(1)} && aExtra.z < ${(AFLOAT + 0.5).toFixed(1)}) { w.y += sin(t * 0.9 + s) * 0.09; w.x += sin(t * 0.7 + s) * 0.06 * aExtra.y; }
-    if (aExtra.z > ${(ALOFT - 0.5).toFixed(1)} && aExtra.z < ${(ALOFT + 0.5).toFixed(1)}) { w.y += sin(t * 0.28 + s) * 1.1; w.x += sin(t * 0.13 + s) * 1.6; }
+    if (aExtra.z > ${(ALOFT - 0.5).toFixed(1)} && aExtra.z < ${(ALOFT + 0.5).toFixed(1)}) {
+        // In the air, and never behind the words: it goes round them whole.
+        w.xy += swaysAt(t, s);
+        float side = sign(aExtra.x), size = floor(abs(aExtra.x) / 1000.0), at = abs(aExtra.x) - size * 1000.0; size *= 0.01;
+        vec4 middle = projectionMatrix * viewMatrix * vec4(w.xyz - vec3(floor(at) * 0.01 - 4.0, aExtra.y - HANGS * size, fract(at) * 8.0 - 4.0), 1.0);
+        w.y += besideWords(middle, FILLS * size, side) * middle.w / projectionMatrix[1][1];
+    }
     #ifdef MIRROR
     w.y = 2.0 * MIRROR - w.y; w.x += sin(w.y * 2.1 + t) * 0.16;
     #endif
@@ -253,7 +274,7 @@ void main() {
         lit = mix(lit, vec3(0.99, 0.98, 0.965), lies);
         shade = mix(shade, vec3(0.74, 0.8, 0.92), lies);
     }
-    float wet = 0.0;
+    float wet = 0.0, slab = 0.0;
     if (kind > ${(ROCK - 0.5).toFixed(1)}) {
         // What you fly through isn't in the first picture. It's painted in as you come to it, from its feet up, so no piece of it ever hangs in the sky:
         // thin as the air to begin with, the wash filling out. And a bridge past a canyon's bend comes only as that straightens, so you're never seen flying at its pier.
@@ -277,6 +298,9 @@ void main() {
         float cut = max(smoothstep(0.4, 0.49, joint.x), smoothstep(0.36, 0.48, joint.y)) * near * smoothstep(0.35, 0.65, m.g);
         lit *= 1.0 - 0.2 * cut;
         shade = lit * vec3(0.84, 0.84, 0.92); // pale stone, gray-blue in its shade
+        // By night a pier near by was one dark slab: the moon's side of it is a paler wash, let run, and its courses are still found.
+        float broad = nz(vec2((vWorld.x + vWorld.z) * 0.055, vWorld.y * 0.019)).r + 0.22 * dot(n, vec3(uLight.x < 0.0 ? -0.8 : 0.8, 0.5, 0.0));
+        slab = uNight * near * ((smoothstep(0.45, 0.53, broad) - 0.42) * 0.62 + (hash1(floor(block) + 7.0) - 0.5) * 0.2 - 0.26 * cut);
     } else if (kind > ${(ROCK - 0.5).toFixed(1)}) {
         // Rock in its beds, cracked down, as the land's own cliffs are.
         float side = vWorld.x * 0.8 + vWorld.z;
@@ -321,6 +345,7 @@ void main() {
     c *= 0.94 + 0.12 * smoothstep(0.3, 0.7, nz(vec2(vWorld.x + vWorld.z, vWorld.y * 2.2) * 0.07).r);
     c += uRim * pow(1.0 - abs(dot(n, normalize(cameraPosition - vWorld))), 3.0) * (kind > 4.5 ? 0.12 : 0.4);
     c += (kind > 4.5 && vExtra.w > 0.98 ? vec3(0.7, 0.45, 0.35) : vColor) * vec3(0.1, 0.12, 0.2) * uNight; // the sky's own light: no wall is ever black
+    c = c * (1.0 + slab) + max(slab, 0.0) * vec3(0.05, 0.08, 0.10);
     float dark = clamp(uNight * 1.15 + uDusk * 0.3, 0.0, 1.0);
     vec3 warmth = vec3(1.0, 0.8, 0.46);
     vec3 glow = vec3(0.0);
@@ -397,6 +422,25 @@ export function washOf(x, z, stood, roll) {
     return { wall: pick(WALLS, near.slice(0, 1).map(({ wall }) => wall)), tile: pick(ROOFS, near.map(({ tile }) => tile)) };
 }
 
+/** What makes a box a barn: pale boards at its corners, a wide door with its cross at each end, a hatch for the hay over it and small windows down its sides, lit in the evening. */
+function barn(s, wide, h, d, pitch, wall, seed) {
+    const [BOARDS, DARK] = [0xefe0c8, 0x5b4640];
+    const board = (w, tall, deep, at) => s.dress(BOARDS, PLAIN, seed).box(w, tall, deep, at);
+    for (const x of [-wide / 2, wide / 2]) for (const z of [-d / 2, d / 2]) board(0.2, h, 0.2, { x, z, y: 1 });
+    for (const end of [-1, 1]) {
+        const [z, w, tall] = [(end * d) / 2, wide * 0.44, h * 0.7];
+        s.dress(DARK, PLAIN, seed).box(w, tall, 0.1, { z, y: 1 });
+        for (const x of [-w / 2, 0, w / 2]) board(0.16, tall, 0.18, { x, z, y: 1 });
+        for (const y of [1 + tall * 0.46, 1 + tall]) board(w + 0.16, 0.16, 0.18, { z, y });
+        const [hatch, up] = [Math.min(0.9, wide * 0.19), h + 1 + pitch * 0.16];
+        board(hatch + 0.26, hatch + 0.26, 0.12, { z, y: up - 0.13 });
+        s.dress(DARK, LAMP, seed).box(hatch, hatch, 0.18, { z, y: up });
+    }
+    for (const side of [-1, 1]) for (const z of [-0.27, 0.05, 0.33]) {
+        board(0.12, 0.86, 0.86, { x: (side * wide) / 2, z: z * d, y: 1 + h * 0.5 });
+        s.dress(DARK, LAMP, seed).box(0.18, 0.6, 0.6, { x: (side * wide) / 2, z: z * d, y: 1.13 + h * 0.5 });
+    }
+}
 /** Hay, stood up to dry here and there in the fields. */
 function haystacks(w, many) {
     const { leg, lay, roll } = w;
@@ -509,10 +553,13 @@ const LANDMARKS = {
         const { course, lay, roll, morning } = w;
         const at = course.beats + 23;
         const far = 24 * w.BEAT + 14;
-        const x = lay.path(course.beats + 1) + (morning.az + (morning.az < 0 ? 0.105 : -0.105)) * far;
+        // From the eighth book always on the left of the light, for the little house is on the right; and never past an upright picture's side.
+        const left = Math.max(morning.az - 0.14, -0.165);
+        const x = lay.path(course.beats + 1) + (w.whole ? left : morning.az + (morning.az < 0 ? 0.105 : -0.105)) * far;
         lay.knoll({ x, beat: at, r: 15, h: 3.6, cliff: true });
         const level = lay.water(at);
         w.lot.mirror = level;
+        w.stands = { x, beat: at, z: -at * w.BEAT, half: 8.5, low: level + 1.5, high: level + 13 };
         w.later(() => {
             const y = level + 2.4;
             const z = -at * w.BEAT;
@@ -542,7 +589,7 @@ const LANDMARKS = {
             tower(6.7, 3.7, 1.3, 5.4, 0);
             tower(-7.2, -2.2, 1.15, 8.2, 2.9);
             // The causeway to the shore, on its low arches.
-            const side = morning.az < 0 ? 1 : -1;
+            const side = morning.az < 0 && !w.whole ? 1 : -1;
             s.at(x, level, z).dress(stone, PLAIN, 0.3).box(26, 0.7, 2, { x: side * 21, y: 1.9, z: 1 });
             for (let i = 0; i < 6; i++) s.box(1.3, 2.4, 2.2, { x: side * (10 + i * 4.6), y: -0.4, z: 1 });
             for (const [lx, ly, when] of [[1.2, 7, 0.25], [-3.4, 3, 0.35], [4.1, 11, 0.5], [-6.6, 4, 0.6]]) w.lamp(x + lx, y + ly, z + 2.6, 5, when);
@@ -658,10 +705,12 @@ const LANDMARKS = {
             const seed = roll();
             const turn = roll() * 3;
             if (adrift) continue;
+            const from = w.shapes.extra.length;
+            const side = y > 0.4 * top ? 1 : -1;
             const s = w.shapes.at(x, y, -beat * w.BEAT, turn).dress(silk[0], ALOFT, seed);
             s.turned([[0.5, 1.2], [1.25, 2.1], [2.05, 3.3], [2.35, 4.5], [2.05, 5.7], [1.2, 6.6], [0, 6.95]].map(([r, h]) => [r * size, h * size]), 12, (k) => silk[k % 2]);
-            s.dress(0xa8764f, ALOFT, seed).box(0.62 * size, 0.5 * size, 0.62 * size);
-            w.lamp(x, y + 2 * size, -beat * w.BEAT, 5 * size, 0.35 + seed * 0.3);
+            s.dress(0xa8764f, ALOFT, seed).box(0.62 * size, 0.5 * size, 0.62 * size).aloft(from, size, side);
+            w.lamp(x, y + 2 * size, -beat * w.BEAT, -5 * size - (side < 0 ? 100 : 0), 0.35 + seed * 0.3); // under 0: it hangs in one, and goes where that goes
         }
     },
 };
@@ -670,7 +719,7 @@ const LANDMARKS = {
  * Everything built: `raise(leg)` puts up a place's landmark (before the land is cut, so islands rise with it), `finish()` makes the
  * meshes. Returned pieces: `{ mesh, from, to }`; `move(time)` turns the sails and the lighthouse's beam.
  */
-export function building(scene, U, { pond = false, wild = false, castle = false, prosper = true, aspect = 0.56, morning, today = SAME, lay, course, BEAT, UNIT, pigments, phone = false, afar = false, keep, taken: marked, clear: open, grow }) {
+export function building(scene, U, { pond = false, wild = false, castle = false, prosper = true, whole = false, aspect = 0.56, morning, today = SAME, lay, course, BEAT, UNIT, pigments, phone = false, afar = false, keep, taken: marked, clear: open, grow }) {
     const clear = (x, beat, r) => open(x, beat, r) || lay.rises(x, beat, r); // `true` where there's no room for it
     const lots = []; // each leg's shapes
     const lamps = [];
@@ -689,13 +738,21 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
     let farmed = false; // the farm's been passed
     const chimneys = []; // where smoke may rise: x, y, z, beat, and a number of its own
     let shapes = null;
-    const within = (x, beat, r) => beside(lay.passes, x, beat, lay.path(beat), r); // nothing else stands where the land comes round the way
+    // Nothing else stands where the land comes round the way; nor, from the eighth book, before the last picture: a roof's edge or a mill's arms came up out of its foot.
+    const [first, last, slope, side] = aspect < 1 ? [-3, 16, 0.62, 0.55] : [-3, 15, 0.5, 0.44];
+    const before = (x, beat, r) => {
+        if (!whole || beat < course.beats + first || beat > course.beats + 32) return false;
+        const [far, across] = [(beat - course.beats - 1) * BEAT + 14, Math.abs(x - lay.path(course.beats + 1))];
+        if (beat < course.beats + last) return across - r < slope * aspect * far + 2;
+        return Math.abs(across - side * aspect * far) < r + (aspect < 1 ? 0.09 : 0.03) * aspect * far; // further off the picture's edge would cut it in two
+    };
+    const within = (x, beat, r) => before(x, beat, r) || beside(lay.passes, x, beat, lay.path(beat), r);
 
     const w = {
         tree: (x, beat, tall, roll) => grow.add(pigments.snow > 0.5 ? 'pine' : 'poplar', x, beat, tall, () => 0.5, null, false, roll, pigments.snow <= 0.5),
         spread: pigments.snow > 0.5 ? 0.3 : 0.2, // how far such a tree's crown reaches, of its height
         rockColor: pigment(pigments.rock).toArray(), grassColor: pigment(pigments.lit).toArray(),
-        lay, course, BEAT, UNIT, taken, clear, grow, pond, wild, castle, morning, today, winter: pigments.snow > 0.5, sea: lay.sea,
+        lay, course, BEAT, UNIT, taken, clear, grow, pond, wild, castle, whole, morning, today, winter: pigments.snow > 0.5, sea: lay.sea,
         /** Where a landmark stands: so many beats ahead of the plane as the place's phrase begins, in full view. */
         stage: (leg, ahead) => leg.start + Math.min(ahead, (leg.stop - leg.start) * 0.75 + 3),
         later: (work) => waiting.push([shapes, work]), // once every place has its hills and the railway its cutting: whatever stands on the ground is put down then
@@ -737,6 +794,7 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
                     s.dress(0xb98e78, PLAIN, seed).box(0.5, 1.3, 0.5, { x: wide * 0.22, y: h + 1 + pitch * 0.55, z: d * 0.24 });
                     chimneys.push([x + wide * 0.22 * s.c + d * 0.24 * s.s, y + h + pitch * 0.55 + 1.35, -beat * BEAT - wide * 0.22 * s.s + d * 0.24 * s.c, beat, seed]);
                 }
+                if (!windows) barn(s, wide, h, d, pitch, wall, seed);
                 if (windows) {
                     lamps.push(x, y + h * 0.55, -beat * BEAT + d * 0.5 + 0.3, 4.2, 0.2 + seed * 0.6);
                     spills.push(x, y, -beat * BEAT + d * 0.5, lay.water(beat), 0.2 + seed * 0.6);
@@ -990,7 +1048,7 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
         LANDMARKS[build === 'farm' && farmed ? 'hay' : build]?.(w);
         farmed ||= build === 'farm';
         if (leg.phrase && leg.place !== 'dawn' && !wild) outlying(leg);
-        if (leg.phrase) w.later(() => alongside(Object.assign(w, { leg }), { sparse: phone, pigments }));
+        if (leg.phrase) w.later(() => alongside(Object.assign(w, { leg }), { sparse: phone, whole, pigments }));
         for (const pass of lay.passes) {
             if (pass.beat < leg.start || pass.beat >= leg.stop) continue;
             if (pass.kind === 'gorge') for (let b = pass.from - 1; b < pass.to + 2; b += 1.5) for (const dx of [-17, -10, 10, 17]) taken(lay.path(b) + dx, b, 4); // no one grazes on its walls
@@ -1162,10 +1220,16 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
             uniforms: { ...U, uPixels: pixels },
             vertexShader: /* glsl */ `${PAINT}
 ${LISTEN}
+${OUT_OF_WORDS}${SWAYS}
 attribute vec2 aGlow; uniform float uPixels; varying float vOn;
-void main() { vec4 mv = viewMatrix * vec4(position, 1.0); float dark = clamp(uNight * 1.15 + uDusk * 0.3, 0.0, 1.0);
+void main() { vec4 mv = viewMatrix * vec4(position, 1.0); float big = abs(aGlow.x), side = big > 100.0 ? -1.0 : 1.0; if (big > 100.0) big -= 100.0;
+if (aGlow.x < 0.0) { // a balloon's, which hangs over its foot by 2 of its 5
+    vec2 sways = swaysAt(uStill > 0.5 ? 0.0 : uTime, (aGlow.y - 0.35) / 0.3 * 6.283); mv.xyz += mat3(viewMatrix) * vec3(sways, 0.0);
+    vec4 middle = projectionMatrix * viewMatrix * vec4(position + vec3(sways, 0.0) + vec3(0.0, (${HANGS.toFixed(2)} - 2.0) * big / 5.0, 0.0), 1.0);
+    mv.xyz += mat3(viewMatrix) * vec3(0.0, besideWords(middle, ${FILLS.toFixed(2)} * big / 5.0, side) * middle.w / projectionMatrix[1][1], 0.0);
+} float dark = clamp(uNight * 1.15 + uDusk * 0.3, 0.0, 1.0);
 vOn = smoothstep(aGlow.y * 0.75, aGlow.y * 0.75 + 0.2, dark) * smoothstep(3.0, 14.0, -mv.z) * (1.0 - smoothstep(120.0, 240.0, -mv.z)) * (0.16 + 0.84 * smoothstep(aGlow.y * 0.5, aGlow.y * 0.5 + 0.4, wokeAt(position + vec3(0.0, 0.0, 62.0))));
-gl_Position = projectionMatrix * mv; gl_PointSize = vOn > 0.0 ? min(aGlow.x * uPixels / max(-mv.z, 1.0), 260.0) : 0.0; }`,
+gl_Position = projectionMatrix * mv; gl_PointSize = vOn > 0.0 ? min(big * uPixels / max(-mv.z, 1.0), 260.0) : 0.0; }`,
             fragmentShader: /* glsl */ `varying float vOn; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(1.0 - d, 0.0), 2.2) * vOn * 0.5; if (a < 0.004) discard; gl_FragColor = vec4(vec3(1.0, 0.66, 0.3) * a, 1.0); }`,
         })));
         mesh.frustumCulled = false;
@@ -1247,7 +1311,7 @@ void main() {
     }
 
     /** The one little house by the water (home.js), once every place has its landmark; gives where the plane comes home to, or null. */
-    const settle = () => (wild || lay.sea || !prosper ? null : homeOf(Object.assign(w, { aspect, roll: dice(course.beats * 7 + 3) })));
+    const settle = () => (wild || lay.sea || !prosper ? null : homeOf(Object.assign(w, { aspect, whole, roll: dice(course.beats * 7 + 3) })));
 
     return { raise, settle, finish };
 }

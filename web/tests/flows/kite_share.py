@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off, touched  # noqa: E402
 from kite_watch import FIND  # noqa: E402
 from kite_paper import no_seams  # noqa: E402
 from share_looks import paper_sheet  # noqa: E402
@@ -49,6 +49,7 @@ def buys(f):
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": PICTURES})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": "window.handed = []; navigator.share = async (what) => void window.handed.push(what);"})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.run("localStorage.setItem('stackapella.flight', JSON.stringify({ best: { 'amazing-grace': { stars: 1, points: 1 } } }))")  # an earlier, poorer flight
     f.go("/fly-the-song?song=amazing-grace&land=77", f"{PHASE} === 'ready'")
@@ -83,6 +84,7 @@ def journey(f):
     paper_sheet(f, "the share window")
     no_seams(f, "the share window", "body > .fixed > [role=dialog]")
     f.shot("sheet")
+    touched(f, "the share window")
     # A server older than the app doesn't know the stars its end card gave: shared all the same, without them.
     f.run("const { api } = await import('/js/api.js'); const real = api.harmonies.create; globalThis.refusedShares = []; api.harmonies.create = (body) => 'won' in body.flight ? (refusedShares.push(body.flight.won), Promise.reject(Object.assign(new Error('Unprocessable'), { status: 422, code: 'validation_failed', errors: { flight: ['Unknown field.'] } }))) : real(body);")
     f.run("document.querySelector('[data-share-create]').click()")
@@ -95,6 +97,16 @@ def journey(f):
     assert len(refused) == 1 and 0 <= refused[0] <= 3 and "won" not in body["flight"], f"an older server: {refused}, then {body['flight'].keys()}"
     assert body["sungBy"] == "Captain Kite" and f.js(f"(async () => {{ {ACCOUNT} return account.me.name; }})()") == own, "the name on this link, and the account's as it was"
     assert len(body["tracks"]) == 1 and body["beatZeroSeconds"] > 0, "one part's sound, and where its first beat is"
+
+    # On a phone its own share sheet is the way to send it, in one button before Copy; at a computer the ways by name.
+    if f.js("matchMedia('(pointer: coarse)').matches"):
+        assert not f.js("!!document.querySelector('[data-share-send]')"), "no list of ways beside the phone's own"
+        f.wait("document.activeElement?.hasAttribute('data-share-sheet')", what="sending it is next")
+        f.run("window.handed = []; document.querySelector('[data-share-sheet]').click()")
+        given = f.js("window.handed[0]")
+        assert given and given["url"].endswith(f.js("document.querySelector('[data-share-address]').value")), f"the link itself: {given}"
+    else:
+        assert f.js("document.querySelectorAll('[data-share-send] .fly-send').length") == 5 and not f.js("!!document.querySelector('[data-share-sheet]')"), "the ways by name"
 
     # Friends singing along is Plus's too: asked for on its own button once there's a link, free for them, and after Not now it stays away.
     f.run("document.querySelector('[data-sing-along=plus]').click()")

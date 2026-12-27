@@ -63,6 +63,11 @@ test('flight share: the link has its Copy, and the video its picture, its line a
             host.querySelector(copied ? '[data-share-stop]' : '[data-share-copy]').click();
         });
     }
+    await shown(FlightLink, { url: 'https://stackapella.com/h/abc', sheet: true, onSend: () => asked.push('send') }, (host) => {
+        const [first, second] = host.querySelectorAll('button');
+        assert(first.matches('[data-share-sheet]') && second.matches('[data-share-copy].is-line'), 'on a phone its own share sheet comes first, then Copy');
+        first.click();
+    });
     for (const canShare of [false, true]) {
         await shown(FlightSend, { sms: 'sms:?&body=x', mail: 'mailto:?x', x: 'https://x.test/', bluesky: 'https://b.test/', canShare }, (host) => {
             assert(host.querySelectorAll('a').length === 4 && !!host.querySelector('[data-share-more]') === canShare, host.innerHTML);
@@ -78,7 +83,7 @@ test('flight share: the link has its Copy, and the video its picture, its line a
             assert(host.querySelector('[data-save-video]').textContent.includes('Plus') === plus && !!host.querySelector('[data-film-free]') === free, `${access}: ${host.innerText}`);
         });
     }
-    assert(asked.join() === 'copy,stop,make', asked.join());
+    assert(asked.join() === 'copy,stop,send,make', asked.join());
 });
 
 test('flight ways: a flight\'s still has the plane under the play sign and to the left of the words, on a phone, a computer and a phone on its side', () => {
@@ -98,16 +103,17 @@ test('flight ways: a flight\'s still has the plane under the play sign and to th
     assert([0.4, 0.5, 0.65].every(large) && ![0.25, 0.3, 0.75].some(large), 'room round the ring');
 });
 
-test('flight share: a guest sees their flight, what a link of it is and one button; the video is named only where it can be made', async () => {
+test('flight share: a guest sees their flight, what a link of it is and the account it takes; the video, which takes none, only where it can be made', async () => {
     const asked = [];
     for (const film of [false, true]) {
-        await shown(FlightGuest, { seen: '/icons/fly/lands/sea.webp', film, onMake: () => asked.push('account') }, (host) => {
-            assert(host.querySelector('[data-share-seen] img') && host.querySelectorAll('button, a').length === 1, host.innerHTML);
-            assert(!!host.querySelector('[data-share-guest-film]') === film, `film ${film}: ${host.innerText}`);
+        await shown(FlightGuest, { seen: '/icons/fly/lands/sea.webp', film, onMake: () => asked.push('account'), onFilm: () => asked.push('film') }, (host) => {
+            assert(host.querySelector('[data-share-seen] img') && host.querySelectorAll('button, a').length === (film ? 2 : 1), host.innerHTML);
+            assert(!!host.querySelector('[data-share-just-video]') === film, `film ${film}: ${host.innerText}`);
             host.querySelector('[data-share-signup]').click();
+            host.querySelector('[data-share-just-video]')?.click();
         });
     }
-    assert(asked.join() === 'account,account', asked.join());
+    assert(asked.join() === 'account,account,film', asked.join());
 });
 
 test('flight share: what friends will see has the title, who sang it, the badge only for whom it is, and how it went', async () => {

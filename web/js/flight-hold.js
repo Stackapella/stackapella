@@ -9,6 +9,7 @@
 //   const hold = flightHold(course)
 //   hold.hear(state, beat, dt)    once a frame, after the rules
 //   hold.note                     the note being held, or null; `hold.midi` its height now (a slide's goes with it)
+//   hold.right                     whether it has been sung right on for long enough (kite-game.js, rightOn)
 //   hold.on                       0 to 1: how well it's in tune this moment, eased: down gently, back quickly
 //   hold.good                      the same, not eased, for a picture that eases its own ways
 //   hold.held                     seconds of it sung in tune so far
@@ -19,7 +20,7 @@
 //   hold.ended                    { note, grown, midi } in the one frame it's over
 //   hold.through                  the note let go a moment early, for a breath: near enough its end to be shown as sung to it, till its time is up
 
-import { midiAt } from './kite-game.js';
+import { HOLDS, midiAt } from './kite-game.js';
 
 export const TRUE = [0.3, 1.4]; // semitones from the note: right on it to here, and nothing from there; a slope between, never a gate
 const [SITS, MOST] = [6, 0.35]; // a voice sits a little over or under the notes, and that's its own: learned over this many seconds of holding, and this much of it forgiven
@@ -28,7 +29,7 @@ const LATE = 0.7; // seconds: a singer behind the song is still on this note whe
 const [COMES, GOES] = [0.12, 0.32]; // seconds to come alive, and to ease off
 const NEARLY = 0.6; // of a note's time: let go after this, it was sung through. Nobody who breathes at the end of a line is shown to have failed
 const LETS_GO = 0.22; // seconds of silence that are the end of it: longer than any consonant or lost reading
-export const QUICK = 0.6; // seconds: a note shorter than this is only a ring caught, so nothing begins in a quick run
+export const QUICK = HOLDS; // seconds: a note shorter than this is only a ring caught, so nothing begins in a quick run
 const [SOON, LATER] = [1, 4]; // it grows at two speeds, 7 parts to 3: the first second shows the most, and a long note never arrives
 
 const smooth = (a, b, x) => {
@@ -41,7 +42,7 @@ export function flightHold(course, { written = false } = {}) { // `written`: ove
     const seen = new Set(); // the rings already begun or passed over
     let quiet = 0;
     let left = false; // the flight went back to before it
-    const hold = { note: null, midi: 0, sits: 0, good: 0, on: 0, held: 0, grown: 0, off: 0, astray: 0, left: 0, ended: null, through: null };
+    const hold = { note: null, ring: null, right: false, midi: 0, sits: 0, good: 0, on: 0, held: 0, grown: 0, off: 0, astray: 0, left: 0, ended: null, through: null };
 
     /** When a note's time is over: as the next one is due, or for a line's last, a rest after it, as long as it's sung. */
     const due = (note) => {
@@ -66,10 +67,11 @@ export function flightHold(course, { written = false } = {}) { // `written`: ove
                 const note = line[i];
                 if (note.length * pace < QUICK || state.heard === null) return;
                 if (hold.note) end();
-                Object.assign(hold, { note, through: null, on: 0, held: 0, grown: 0, astray: 0 });
+                Object.assign(hold, { note, ring, through: null, on: 0, held: 0, grown: 0, astray: 0 });
                 quiet = 0;
             });
         }
+        hold.right = !!hold.note && hold.ring.right === true;
         if (!hold.note) {
             hold.on = 0;
             return hold;

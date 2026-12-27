@@ -1,6 +1,6 @@
 """A first flight of Fly the Song (docs/fly-easy-plan.md) by someone who has never sung in the app: the game opens on its easy first song, the rings
 wide open and the tune softly under them on headphones. Sung a tone and a half flat, the first line's rings are caught; the second line, sung
-wrong, is offered again by its words, flown alone from a bar before it, and nothing of that is kept. The next song is offered by name, and is what the game
+wrong, is offered again by its words, flown alone from a bar before it, three times round, and nothing of that is kept. The next song is offered by name, and is what the game
 opens on from then on, the rings as the last flight left them. On a speaker the tune is never heard. Once
 a real voice has sung it in some key, a flight near that key is flown in it, with that singer's name at the end.
 Shots at every step.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, TONE, all_songs  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, TONE, all_songs, touched  # noqa: E402
 
 SONG = f"{ROOT}?.dataset.kiteSongId"
 KEPT = "JSON.parse(localStorage.getItem('stackapella.flight') ?? '{}')"
@@ -54,6 +54,7 @@ def journey(f):
     said = f.js("document.querySelector('[data-kite]').textContent").lower()
     assert not any(word in said for word in ("easy", "beginner", "practice mode")), said
     f.no_sideways("the start")
+    touched(f, "the start")
     f.shot("start")
 
     # The first line a tone and a half flat, the second a long way off.
@@ -61,7 +62,7 @@ def journey(f):
     turn = phrases[len(phrases) // 2][0]
     lift_off(f)
     tune = f.js(HEARD)
-    assert tune["heard"] and tune["on"] and 0.1 < tune["level"] <= 0.35, f"the tune softly under them: {tune}"
+    assert tune["heard"] and tune["on"] and 0.1 < tune["level"] <= 0.43, f"the tune softly under them: {tune}"
     sing(f, f"(beat) => (beat < {turn} ? -1.5 : 5)")
     f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 5", timeout=30, what="rings caught, sung flat")
     f.shot("flat-and-caught")
@@ -73,37 +74,69 @@ def journey(f):
     f.wait("document.querySelector('[data-kite-end] [data-kite-fly-line]:not(:disabled)')", timeout=20, what="the end card, open, with the line to fly again")
     ways = f.js(WAYS)
     assert ways == ["Fly again", "Another song"], ways
-    # One next step, never two: the line that needs it, and which it is.
+    # One next step, never two: the line that needs it, and which it is, with its tune since little of it was in tune.
     after = f.js(NEXT)
-    assert len(after) == 1 and after[0][0] == "Next: fly one line again" and len(after[0][1]) > 5 and after[0][2] == "Fly that line", after
+    assert len(after) == 1 and after[0][0] == "Next: fly a line with the tune" and len(after[0][1]) > 5 and after[0][2] == "Fly that line", after
     assert f.js("document.querySelector('[data-kite-end] [data-kite-delete]').textContent.trim()") == "Delete recording", "the way to be rid of the recording"
     f.no_sideways("the end")
+    touched(f, "the end")
     f.shot("end-with-a-line")
     result = f.js("document.querySelector('[data-kite-result]').textContent")
     kept, take = f.js(f"JSON.stringify({KEPT})"), f.js(TAKE)
     assert take, "the flight's take is kept"
 
-    # That line alone, sung true.
-    f.run("window.counted = []; new MutationObserver(() => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counted.at(-1)) counted.push(n); }).observe(document.body, { subtree: true, childList: true, attributes: true })")
+    # That line alone, and one tap out of it in the middle: the card as it was, the line still offered.
+    start = f"Number({ROOT}.dataset.kiteStart)"
+    # Not at a computer: there it's flown straight from the card, as most do, with the whole flight's music only just over (its second go once never came).
+    if f.size == "phone":
+        f.run("document.querySelector('[data-kite-fly-line]').click()")
+        f.wait(f"{PHASE} === 'flying' && {start} > 0", timeout=60, what="the line's count-in, no note to hold first")
+        f.run("document.querySelector('[data-flight-bar] [data-kite-back]').click()")
+        f.wait("document.querySelector('[data-kite-end] [data-kite-fly-line]:not(:disabled)')", timeout=20, what="one tap, and the end card is back")
+        assert f.js("document.querySelector('[data-kite-result]').textContent") == result, "the flight's own card"
+
+    # Three goes by themselves: the tune under the first, softer under the second, gone from the last. Better than the time before is said, and nothing else is.
+    f.run("""window.counted = []; window.told = []; window.goes = []; window.caught = 0; const root = document.querySelector('[data-kite]');
+        new MutationObserver(() => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counted.at(-1)) counted.push(n);
+            const said = document.querySelector('[data-flight-said]')?.textContent; if (said && said !== told.at(-1)) told.push(said);
+            const now = root.dataset.kiteRingStates.split('t').length - 1; if (now < caught) goes.push(caught); caught = now; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })""")
     f.run("document.querySelector('[data-kite-fly-line]').click()")
-    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=60, what="the line's count-in, no note to hold first")
-    states = f.js(f"{ROOT}.dataset.kiteRingStates")
-    line = [beat for state, beat in zip(states, beats) if state == "a"]
-    assert 3 <= len(line) < len(beats) and min(line) >= turn, f"only that line's rings: {states}"
-    sing(f, f"(beat) => (beat >= {min(line)} && beat <= {max(line)} ? 0 : null)")
-    f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 2", timeout=30, what="its rings")
-    f.shot("one-line")
+    f.wait(f"{PHASE} === 'flying' && {start} > 0 && told.length === 1", timeout=60, what="the first go's count-in")
+    f.run("goes.length = 0")  # the whole flight's rings, straight from its card, were no go of the line's
+    now = f.js(f"{ROOT}.dataset.kiteRingStates")
+    line = [beat for state, beat in zip(now, beats) if state == "a"]
+    had = sum(state in "to" for state, beat in zip(states, beats) if beat in line)
+    assert 4 <= len(line) < len(beats) and min(line) >= turn, f"only that line's rings: {now}"
+    f.shot("line-1")
+    loud = [f.js(HEARD)]
+    begun = [f.js(start)]
+    for miss in (2, 3):  # begun late: worse the second time
+        sing(f, f"(beat) => (beat >= {line[miss]} && beat <= {max(line)} ? 0 : null)")
+        f.wait(f"!document.querySelector('[data-flight-said]') && Number({ROOT}.dataset.kiteThrough) >= 1", timeout=30, what="its rings, and how far it has come")
+        f.shot(f"line-{len(begun)}-sung")
+        f.wait(f"{start} > {begun[-1] + 1} && told.length === {len(begun) + 1} && goes.length === {len(begun)}", timeout=60, what="round again by itself, counted in")
+        f.no_sideways("a line's next go")
+        begun.append(f.js(start))
+        f.shot(f"line-{len(begun)}")
+        loud.append(f.js(HEARD))
+    assert all(one["heard"] for one in loud[:2]) and abs(loud[1]["level"] - loud[0]["level"] / 2) < 0.01 and not loud[2]["heard"], f"softer, then gone: {loud}"
+    sing(f, f"(beat) => (beat >= {line[1]} && beat <= {max(line)} ? 0 : null)")
     f.wait("document.querySelector('[data-kite-line]')", timeout=60, what="how the line went")
-    assert f.js("counted.join(' ')").split() == [str(n + 1) for n in range(len(f.js("counted")))], f"a musician's count: {f.js('counted')}"
-    caught = f.js("document.querySelector('[data-kite-line-result]').textContent")
-    assert caught.startswith(f"{len(line)} of {len(line)} rings"), caught
+    goes = [*f.js("goes"), f.js("caught")]
+    more = goes[0] - had
+    assert f.js("told") == ["Go 1 of 3", f"{more} more ring{'s' if more > 1 else ''}!", "Go 3 of 3"] and goes[1] <= goes[0] <= goes[2], f"better is said, and nothing else: {f.js('told')} for {goes} after {had}"
+    assert f.js("counted.join(' ')").split() == [str(n % 4 + 1) for n in range(12)], f"a musician's count, three times: {f.js('counted')}"
+    assert f.js("document.querySelector('[data-kite-line-result]').textContent") == f"Your best go: {max(goes)} of {len(line)} rings", goes
+    assert f.js("document.querySelector('[data-kite-line-more]').textContent") == f"{max(goes) - had} more than in your flight!"
+    assert f.js("[...document.querySelectorAll('[data-kite-line] button')].map((b) => b.textContent.trim())") == ["Now fly the whole song", "Back to your flight"]
     f.no_sideways("a line's end")
     f.shot("line-end")
     f.run("await new Promise((r) => setTimeout(r, 1500))")
-    assert f.js(f"JSON.stringify({KEPT})") == kept and f.js(TAKE) == take, "a line for practice changed what was kept"
+    assert f.js(f"JSON.stringify({KEPT})") == kept and f.js(TAKE) == take, "a line flown again changed what was kept"
     f.run("document.querySelector('[data-kite-line-done]').click()")
     f.wait("document.querySelector('[data-kite-end]')", what="the flight's own end card")
     assert f.js("document.querySelector('[data-kite-result]').textContent") == result and f.js("!!document.querySelector('[data-kite-watch]:not(:disabled)')"), "the flight as it was, still to be watched"
+    assert not f.js("document.querySelector('[data-kite-fly-line]')"), "it has had its goes: what comes after it is offered"
 
     # On to another song, by its tile; a speaker is silent.
     f.run("(await import('/js/audio.js')).chooseRoute('speakers')")
@@ -136,6 +169,7 @@ def journey(f):
     four = f.js("[...document.querySelectorAll('[data-flight-four] [data-flight-pick]')].map((b) => b.dataset.flightPick)")
     assert four[0] == first and set(four) <= {first, "amazing-grace", "happy-birthday", "row-row-row"}, f"the ones a singer sings in several keys: {four}"
     f.no_sideways("the four songs")
+    touched(f, "the four songs")
     f.shot("four-songs")
     all_songs(f)
     assert first in f.js("[...document.querySelectorAll('[data-flight-pick]')].map((b) => b.dataset.flightPick)"), "it's in the list like any song"

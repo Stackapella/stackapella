@@ -12,6 +12,7 @@
 
 export const CLOSEST = 1.1; // semitones either side: the game's own ring, a good singer's
 export const WIDEST = 2.5; // and a new singer's
+const TRUE = 1.5; // where the rings of somebody who sings true begin
 const SHORT = 0.9; // of the way to a note beside it, at the most
 const CLOSES = 0.04; // for one caught,
 const OPENS = 0.2; // and for one missed: they hold still for whoever catches five of six
@@ -47,14 +48,16 @@ export const openOf = (state, course) => (state.rings.some(({ reach }) => Math.m
 /** How far outside a ring a voice is, `off` semitones from its note (up is more): 0 in it. */
 export const outside = ({ up, down }, off) => Math.max(0, off - up, -off - down);
 
+/** Still open wide: a new singer's, or one it goes hard for. The song waits for them on a speaker (flight-waits.js). */
+export const stillWide = (open) => (open ?? 0) > TRUE;
+
 /** What a ring caught counts, against the closest one's: a wide one is easier, so scores compare however open the rings were. */
 export const worthOf = ({ up, down }, tolerance = CLOSEST) => (2 * tolerance) / (up + down);
 
 const between = (open) => Math.round(Math.min(WIDEST, Math.max(CLOSEST, open)) * 100) / 100; // exact in a share, too
 export const after = (open, caught) => between(open + (caught ? -CLOSES : OPENS));
 
-const [LOW, HIGH] = [60, 90]; // lesson scores: at LOW and under a new singer's rings, at HIGH and over
-const TRUE = 1.5; // these
+const [LOW, HIGH] = [60, 90]; // lesson scores: at LOW and under a new singer's rings, at HIGH and over TRUE
 
 /**
  * How open a flight's rings start. `kept`: what the last flight left. Before there is one, `lessons`: the lessons' scores of 100, oldest first. They're

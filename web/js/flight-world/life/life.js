@@ -9,32 +9,37 @@ import { pigment } from '../paint.js';
 import { SAME } from '../wander.js';
 import { dice } from '../worlds.js';
 import { clipsOf, GRAZE, LOOK, RUN, strideOf } from './beasts.js';
-import { canStand } from './footing.js';
+import { canStand, isDry } from './footing.js';
 import { birdClips, FLAP, GLIDE, SWIM } from './birds.js';
+import { bookOf } from '../books.js';
 import { castFor, WILD } from './cast.js';
-import { bake, clamp, ease, mix } from './rig.js';
+import { bake, clamp, ease, keeper, mix } from './rig.js';
 import { DROP, RIPPLE, SMOKE, spray } from './spray.js';
 import { train } from './train.js';
 import { whaleClips } from './whale.js';
 
 const COATS = [[0xeee7da, 0xb9b2ae], [0x9c5a34, 0x33241f], [0xb87a45, 0xe8d6b4], [0x6b4432, 0x251b1b], [0x8d8b92, 0x4b4a55], [0xc99a63, 0xf1e4c8]];
 
-export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, afar = false, pixels, seed, BEAT, UNIT, keep, taken, clear: open, listen, snow, cross = 'geese', homely = false, today = SAME, busy = [] }) {
+export function life(scene, U, { lay, journey, opening: picture = null, course, world, phone, still, afar = false, pixels, seed, BEAT, UNIT, keep, taken, clear: open, listen, snow, cross = 'geese', homely = false, faces = 0, today = SAME, busy = [], way = null }) {
     const roll = dice(seed ^ 0x3b7a);
     const clear = (x, beat, r) => open(x, beat, r) || lay.rises(x, beat, r);
     const air = spray(scene, U, { phone, pixels, keep });
     const baked = {};
-    const animal = (kind) => (baked[kind] ??= bake(U, kind === 'whale' ? whaleClips() : (birdClipsOf(kind) ?? clipsOf(kind)), { keep, pale: kind === 'sheep' ? 1 : 0 }));
+    const whole = !!bookOf(seed).whole;
+    const upright = phone && whole; // from the eighth book, nothing with legs is cut off by the foot of a phone's picture
+    const dry = whole ? 1.5 : 0; // and they run up on the bank and not in the water's edge
+    const animal = (kind) => (baked[kind] ??= bake(U, kind === 'whale' ? whaleClips() : (birdClipsOf(kind) ?? clipsOf(kind)), { keep, way, pale: kind === 'sheep' ? 1 : 0, stands: upright && kind !== 'whale' && !birdClipsOf(kind) }));
     const birdClipsOf = (kind) => (kind === 'goose' || kind === 'gull' || kind === 'heron' ? birdClips(kind) : null);
     const high = heightsOf(course)(course.high);
     const seconds = course.secondsPerBeat;
     // A stride to a beat, or to two thirds or half of one, whichever is nearest a horse's own time.
     const strides = [0.5, 1, 1.5, 2, 3].reduce((a, b) => (Math.abs(seconds / b - 0.62) < Math.abs(seconds / a - 0.62) ? b : a));
     const acts = [];
+    let eye = null; // the camera, for what flies to keep out of the words' way
     const early = afar ? 60 : 0; // beats sooner: for a film what stands grazing or swims is there from the first, not come to be there
     const stood = []; // every place something stands still, for the tests
-    /** Whether something can stand at each of these places, `[x, beat]` (footing.js). */
-    const level = (spots) => spots.every(([x, beat]) => canStand(lay, x, beat, BEAT));
+    /** Whether something can stand at each of these places, `[x, beat]` (footing.js); from the eighth book, on dry ground too. */
+    const level = (spots) => spots.every(([x, beat]) => canStand(lay, x, beat, BEAT) && (!whole || isDry(lay, x, beat, BEAT)));
     /** The first level ground up from there on `side`, or null: then it isn't there at all. */
     const upFrom = (x, beat, side) => {
         for (let k = 0; k < 16; k++) if (level([[x + side * k * 0.5, beat]])) return x + side * k * 0.5;
@@ -82,7 +87,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const until = leg.stop - 1;
         const wet = leg.numbers.river > 0.5 && leg.numbers.river < 60;
         const stride = (strideOf('horse') * size * strides) / BEAT; // beats of land they cover in a beat of song
-        const lead = (beat) => (opening ? 4.1 : 0.7 + 1.9 * ease((beat - from) / 3.5)) + (Math.max(1.16, stride) - 1) * (beat - from) * (opening ? 0.52 : 0.72);
+        const lead = (beat) => (opening ? 4.1 : 0.7 + (upright ? 3.7 : 1.9) * ease((beat - from) / 3.5)) + (Math.max(1.16, stride) - 1) * (beat - from) * (opening ? 0.52 : 0.72);
         const reach = until + lead(until) + 14;
         const side = (() => {
             const off = [-1, 1].map((s) => {
@@ -104,7 +109,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
             return [Math.min(b, edge.beat - 5) + R * Math.sin(a) + past * Math.cos(1.45), side * BEAT * (R * (1 - Math.cos(a)) + past * Math.sin(1.45))];
         };
         const band = Array.from({ length: n }, (_, i) => ({ back: [0, 0.75, 0.95, 1.75, 2.05, 2.9][i] * 0.92, across: [0.9, 2.7, -0.5, 1.4, 3.6, 0.4][i], phase: [0, 0.37, 0.71, 0.16, 0.55, 0.88][i], size: size * [1.05, 0.98, 1, 0.96, 1.02, 0.78][i], own: roll() * 6 }));
-        for (let b = from + 3; b < reach; b += 0.7) { const [on, off] = wheel(b); taken(bank(on) + side * 1.6 + off, on, 3.1); }
+        for (let b = from + 3; b < reach; b += 0.7) { const [on, off] = wheel(b); taken(bank(on) + side * (1.6 + (wet ? dry : 0)) + off, on, 3.1); }
         const herd = animal('horse').herd(scene, n);
         band.forEach((_, i) => herd.dress(i, ...COATS[(i + Math.floor(seed % 3)) % COATS.length].map(pigment)));
         const seen = band.map(() => [0, 0, 0, 0]);
@@ -129,7 +134,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
                         return;
                     }
                     const sway = Math.sin(beat * 0.31 + horse.own) * 0.22;
-                    const at = (e) => { const b = beat + e + lead(beat + e) - horse.back + sway; const [on, off] = wheel(b); const run = [lay.through(bank(on) + off + side * (horse.across + Math.sin(b * 0.4 + horse.own) * 0.35), 0, on, 0.9)[0], on]; const k = gather(beat + e, i); return k < 1 ? [mix(spots[i].x, run[0], k), mix(spots[i].beat, run[1], k)] : run; };
+                    const at = (e) => { const b = beat + e + lead(beat + e) - horse.back + sway; const [on, off] = wheel(b); const run = [lay.through(bank(on) + off + side * ((wet ? dry : 0) + horse.across + Math.sin(b * 0.4 + horse.own) * 0.35), 0, on, 0.9)[0], on]; const k = gather(beat + e, i); return k < 1 ? [mix(spots[i].x, run[0], k), mix(spots[i].beat, run[1], k)] : run; };
                     const [x, b] = at(0);
                     const [x1, b1] = at(0.18);
                     const shore = lay.shore(x, b);
@@ -190,12 +195,12 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         if (best.room < 1.2) return;
         const { side, b: middle, x: across } = best;
         for (let k = 0; k < 6; k++) taken(across + side * k * 1.6, middle + k * 0.55, 4.6 - k * 0.3);
-        const whole = Array.from({ length: n }, (_, i) => {
+        const all = Array.from({ length: n }, (_, i) => {
             const a = i * 2.4;
             const d = Math.sqrt((i + 0.5) / n) * 4.6;
             return { x: Math.cos(a) * d * 1.15 + (roll() - 0.5), z: Math.sin(a) * d * 0.95 + (roll() - 0.5), heading: roll() * 6.3, late: d * 0.05 + roll() * 0.25, phase: roll(), size: (i % 5 === 4 ? 0.72 : 1) * (0.98 + roll() * 0.14), own: roll() };
         });
-        const flock = whole.filter((s) => level([[across + s.x, middle - s.z / BEAT]]));
+        const flock = all.filter((s) => level([[across + s.x, middle - s.z / BEAT]]));
         if (flock.length < 5) return;
         resting('sheep', flock.map((s) => [across + s.x, middle - s.z / BEAT]));
         const herd = animal('sheep').herd(scene, flock.length);
@@ -308,6 +313,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         raft.forEach((_, i) => herd.dress(i, pigment(0xf8f1e4), pigment(0x55505c)));
         let since = null; // seconds since they went
         const steps = raft.map(() => 0);
+        for (const g of raft) g.clearOf = keeper(U);
         const pace = (1.55 * BEAT) / seconds;
         const wide = phone ? 6.5 : 10; // out to the side as they climb past the rings' height
         acts.push({
@@ -341,6 +347,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
                     const over = U.uPlane.value.x + ahead * (moon + side * (0.2 - 0.05 * away)) + g.slot[0] * form;
                     x = mix(x, over, ease(away / 5));
                     y += 0.02 * ahead * ease(away / 7);
+                    y = mix(y, g.clearOf(eye, x, y, z, g.size * 0.7, dt), ease((s - 0.9) / 1.2));
                     [x, y] = lay.through(x, y, -z / BEAT, 1.4);
                     const climb = (y - (g.y ?? y)) / Math.max(dt, 1 / 120);
                     const slide = (x - (g.at ?? x)) / Math.max(dt, 1 / 120);
@@ -350,7 +357,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
                     const rate = g.rate * (1 + 0.45 * (1 - ease(s / 3)));
                     g.phase += dt * rate;
                     const rest = s > 7 ? ease((Math.sin(s * 0.7 + g.own) - 0.72) / 0.2) : 0; // now and then one glides
-                    herd.put(i, { x, y, z, heading: Math.atan2(-g.slide, pace), size: g.size * (1 - ease((s - GONE + 2.2) / 2)), pitch: clamp(g.climb * 0.09, -0.2, 0.5) + 0.05, roll: clamp(-g.slide * 0.09, -0.5, 0.5), clip: FLAP, phase: g.phase, other: s < 0.3 ? SWIM : GLIDE, over: s < 0.3 ? 1 - ease(s / 0.3) : rest, ground: level, shade: 0 });
+                    herd.put(i, { x, y, z, heading: Math.atan2(-g.slide, pace), size: g.size * (1 - ease((s - GONE + 2.2) / 2)), pitch: clamp(g.climb * 0.09, -0.2, 0.5) + 0.05, roll: clamp(-g.slide * 0.09, -0.5, 0.5), clip: FLAP, phase: g.phase, other: s < 0.3 ? SWIM : GLIDE, over: s < 0.3 ? 1 - ease(s / 0.3) : rest, ground: level, shade: 0, dodges: true });
                     if (up < 0.8) {
                         const step = Math.floor(s * 5);
                         if (step !== steps[i]) {
@@ -372,6 +379,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const herd = animal('gull').herd(scene, n, { shadow: false });
         const flock = Array.from({ length: n }, (_, i) => ({ side: i % 2 ? 1 : -1, off: 6 + roll() * 9, up: roll() * 5, lead: 5 + roll() * 9, own: roll() * 6, phase: roll(), size: 0.85 + roll() * 0.2 }));
         flock.forEach((_, i) => herd.dress(i, pigment(0xf7f5ef), pigment(0x6f7a88)));
+        for (const g of flock) g.clearOf = keeper(U);
         acts.push({
             from: leg.start - 4, to: leg.stop + 2,
             update(beat, dt) {
@@ -382,10 +390,10 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
                     const slip = Math.sin(t * 0.33 + g.own * 2);
                     const abroad = pathX(b) + g.side * (g.off + (1 - come) * 26) + slip * 2.4;
                     const dive = Math.sin(t * 0.47 + g.own) * 0.9;
-                    const [x, y] = lay.through(abroad, high * 0.45 + g.up + dive, b, 1.3);
+                    const [x, y] = lay.through(abroad, g.clearOf(eye, abroad, high * 0.45 + g.up + dive, -b * BEAT, g.size * 0.7, dt), b, 1.3);
                     const work = ease((Math.sin(t * 0.8 + g.own * 3) - 0.35) / 0.4);
                     g.phase += dt * 2.3;
-                    herd.put(i, { x, y, z: -b * BEAT, heading: -Math.cos(t * 0.33 + g.own * 2) * 0.35, roll: Math.sin(t * 0.33 + g.own * 2) * 0.42, pitch: Math.cos(t * 0.47 + g.own) * 0.16, size: g.size, clip: FLAP, phase: g.phase, other: GLIDE, over: 1 - work, shade: 0 });
+                    herd.put(i, { x, y, z: -b * BEAT, heading: -Math.cos(t * 0.33 + g.own * 2) * 0.35, roll: Math.sin(t * 0.33 + g.own * 2) * 0.42, pitch: Math.cos(t * 0.47 + g.own) * 0.16, size: g.size, clip: FLAP, phase: g.phase, other: GLIDE, over: 1 - work, shade: 0, dodges: true });
                 });
                 herd.commit(n);
             },
@@ -397,17 +405,23 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
     function whale(leg) {
         const starts = course.phrases.map(([a]) => a).filter((a) => a > leg.start + 4 && a < leg.stop + 2);
         const peak = course.peak.beat;
-        const beat0 = peak > leg.start + 4 && peak < leg.stop ? peak : starts[Math.floor(starts.length / 2)] ?? leg.start + Math.max(5, (leg.stop - leg.start) * 0.6);
-        const b = beat0 + 8.6;
+        const first = peak > leg.start + 4 && peak < leg.stop ? peak : starts[Math.floor(starts.length / 2)] ?? leg.start + Math.max(5, (leg.stop - leg.start) * 0.6);
+        // It comes up where the picture's its own: at the song's height or as another line begins, whichever has no words over it.
+        const lines = way ? [first, ...starts.filter((a) => a !== first)].slice(0, 7) : [first];
         let best = null;
-        for (let k = 0; k < 30; k++) {
+        for (let k = 0; k < 30 * lines.length; k++) {
+            const at = lines[Math.floor(k / 30)];
+            const b = at + 8.6;
             const side = k % 2 ? 1 : -1;
             const x = lay.path(b) + side * (phone ? 6.6 + roll() : 8 + roll() * 5);
             const room = -Math.max(...[[0, 0], [5, 0], [-5, 0], [0, 2], [0, -2]].map(([dx, db]) => (clear(x + dx, b + db, 3) ? 5 : lay.shore(x + dx, b + db)))); // and clear of the boats
-            if (!best || room > best.room) best = { side, x, room };
+            const words = way && room >= 1 ? way.waits(() => ({ x, y: lay.water(b) + 1.9, z: -b * BEAT, tall: 6.4, wide: 8 }), at - 0.5 / seconds, at + 2.2 / seconds) + 0.4 * way.waits(() => ({ x: x - side * 4, y: lay.water(b), z: -b * BEAT, tall: 2, wide: 6 }), at - 6.5, at - 1.5) : 0;
+            const good = Math.min(room, way ? 2 : Infinity) - 5 * words - (way ? 0.1 * Math.floor(k / 30) : 0);
+            if (!best || good > best.good) best = { side, x, room, good, beat0: at };
         }
         if (best.room < 1) return gulls(leg);
-        const { side, x } = best;
+        const { side, x, beat0 } = best;
+        const b = beat0 + 8.6;
         const herd = animal('whale').herd(scene, 1, { shadow: false });
         herd.dress(0, pigment(0x3c5268), pigment(0x7f97a6));
         const long = 8.6;
@@ -439,7 +453,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
                 const u = since / T;
                 if (u < 1.02) {
                     const y = level + long * (-0.62 + 1.32 * 4 * u * (1 - u) * 0.82);
-                    herd.put(0, { x: x + side * (u - 0.5) * 5.5, y, z: z - (u - 0.4) * 1.5, heading: -side * Math.PI / 2 + side * 0.28, size: long, pitch: 1.32 - 1.75 * ease(u * 1.05), roll: side * (0.35 + 1.5 * ease((u - 0.2) / 0.7)), clip: 0, phase: Math.min(0.955, u), ground: level, shade: 0 });
+                    herd.put(0, { x: x + side * (u - 0.5) * 5.5, y, z: z - (u - 0.4) * 1.5, heading: -side * Math.PI / 2 + side * 0.28, size: long, pitch: 1.32 - 1.75 * ease(u * 1.05), roll: side * (0.35 + 1.5 * ease((u - 0.2) / 0.7)), clip: 0, phase: Math.min(0.955, u), ground: level, shade: 0, free: true });
                     herd.commit(1);
                 } else herd.commit(0);
                 const wash = (n, wide, up, life2) => { for (let q = 0; q < n; q++) { const a = roll() * 6.3; const k = 0.4 + roll() * 0.6; air.throw(DROP, [x + side * (u - 0.5) * 5.5 + Math.cos(a) * wide * 0.7 * roll(), level + 0.1, z + Math.sin(a) * wide * 0.45 * roll()], [Math.cos(a) * wide * k, up * (0.35 + roll() * 0.75), Math.sin(a) * wide * k * 0.8], life2 * (0.7 + roll() * 0.5), 0.16 + roll() * roll() * 0.75, 0.14, 6.4); } };
@@ -541,6 +555,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const herd = animal('heron').herd(scene, 1);
         herd.dress(0, pigment(0xb4bfca), pigment(0x414a5c));
         let phase = 0;
+        const clearOf = keeper(U);
         acts.push({
             from: middle - 34, to: middle + 22,
             update(beat, dt) {
@@ -552,7 +567,8 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
                 const slope = (at(b + 0.3) - x) / (0.3 * BEAT);
                 const level = Math.max(lay.water(b), lay.height(x, b)) + 0.55;
                 phase += dt * (1.5 - 0.35 * ease(u / 5));
-                herd.put(0, { x, y: level + 4.6 * ease(u / 9) + 0.05 * Math.sin(phase * Math.PI * 2), z: -b * BEAT, heading: Math.atan2(-slope, 1), roll: clamp(slope * -0.6, -0.4, 0.4), pitch: 0.16 * ease(u) * (1 - ease((u - 3) / 6)), size: 1.7, clip: u > 0 ? FLAP : SWIM, phase: u > 0 ? phase : 0.1, other: SWIM, over: u > 0 ? 1 - ease(u / 0.5) : 0, ground: level - 0.55 });
+                const flown = level + 4.6 * ease(u / 9) + 0.05 * Math.sin(phase * Math.PI * 2);
+                herd.put(0, { x, y: mix(flown, clearOf(eye, x, flown, -b * BEAT, 1.2, dt), ease(u / 3)), z: -b * BEAT, heading: Math.atan2(-slope, 1), roll: clamp(slope * -0.6, -0.4, 0.4), pitch: 0.16 * ease(u) * (1 - ease((u - 3) / 6)), size: 1.7, clip: u > 0 ? FLAP : SWIM, phase: u > 0 ? phase : 0.1, other: SWIM, over: u > 0 ? 1 - ease(u / 0.5) : 0, ground: level - 0.55, dodges: u > 0 });
                 herd.commit(1);
             },
             hide: () => herd.commit(0),
@@ -566,11 +582,13 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
         const kind = WILD.includes(world) || world === 'mountains' || world === 'highlands' ? 'deer' : 'horse';
         const b = course.beats + 11.5;
         const side = (homely ? [-1, 1] : [1, -1]).find((s) => Math.abs(lay.riverAt(b) + s * last.numbers.river - lay.path(b)) < 26) ?? 1;
-        const bank = bankOf(side, b - 5, b + 6);
-        const three = [[0, 1.1, 1.2], [1.1, 2.1, 0.75], [-1, 2.9, 2.3]].map(([db, off, turn], i) => ({ b: b + db, x: bank(b + db) + side * off, heading: side * turn, size: (kind === 'deer' ? 1.55 : 1.85) * [1, 0.95, 0.72][i], phase: roll() })).filter((a) => {
-            a.x = upFrom(a.x, a.b, side);
-            return a.x !== null;
-        });
+        const bank = bankOf(side, b - 5, b + (whole ? 14 : 6));
+        const own = [0, 0, 0].map(() => roll());
+        const standing = (on) => [[0, 1.1, 1.2], [1.1, 2.1, 0.75], [-1, 2.9, 2.3]].map(([db, off, turn], i) => ({ b: b + on + db, x: upFrom(bank(b + on + db) + side * off, b + on + db, side), heading: side * turn, size: (kind === 'deer' ? 1.55 : 1.85) * [1, 0.95, 0.72][i], phase: own[i] })).filter(({ x }) => x !== null);
+        // From the eighth book, as far along the bank as they're whole in the last picture on a phone: where it lies wide of the way they'd be half out at its edge.
+        const from = course.beats - 3.4;
+        const aside = (some) => (some.length < 3 ? 9 : Math.max(...some.map((a) => Math.abs((a.x - lay.path(from)) / ((a.b - from) * BEAT) - Math.tan(faces)))));
+        const three = (whole ? [0, 1.5, 3, 4.5, 6, 7.5] : [0]).map(standing).reduce((best, some) => (aside(best) > 0.23 && aside(some) < aside(best) ? some : best));
         if (!three.length) return;
         resting(kind, three.map((a) => [a.x, a.b]));
         for (const a of three) taken(a.x, a.b, 3.4);
@@ -601,17 +619,35 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
     watchers();
 
     // The sunrise: birds in their V behind the paper plane as it goes home: geese, white egrets, or storks with their black-tipped wings
-    // (mornings.js, `cross`).
+    // (mornings.js, `cross`). From the eighth book they cross the sky ahead instead, far off and side on: from behind, and near, a bird is only a lump between two wires.
     const home = still || !cross ? null : (() => {
         const wader = cross !== 'geese';
         const n = phone ? 8 : 10;
         const herd = animal(wader ? 'heron' : 'goose').herd(scene, n, { shadow: false, order: 6 });
         const flock = Array.from({ length: n }, (_, i) => ({ row: Math.floor(i / 2) + 1, wing: i % 2 ? -1 : 1, own: roll() * 6, phase: roll(), up: (roll() - 0.5) * 0.25, wide: 0.95 + roll() * 0.15, rate: (wader ? 1.5 : 2.4) + roll() * 0.3 }));
         flock.forEach((_, i) => herd.dress(i, pigment(wader ? 0xfffaf0 : 0xfbf1e2), pigment({ egrets: 0xf3e6d2, storks: 0x2c2733 }[cross] ?? 0x5a5260)));
+        const [OFF, HIGH, FULL, TAKES] = [80, 0.17, 1.7, 15]; // how far, how high over the eye as a slope, how big, and the seconds from one side to the other
+        const toward = whole && roll() < 0.5 ? -1 : 1;
+        let gone = 0;
         let [last, went, on] = [null, null, null]; // where the plane was, the way it was going, and where they are once they've left it
         return {
             herd,
             update(plane, grown, lands, dt) {
+                if (whole) {
+                    if (!grown || !eye || gone > TAKES) return herd.commit(0);
+                    gone += dt;
+                    const reach = OFF * (phone ? 0.32 : 0.75) + 3; // from just outside the picture
+                    const x = eye.position.x - Math.sin(eye.rotation.y) * OFF + toward * reach * ((2 * gone) / TAKES - 1);
+                    flock.forEach((g, i) => {
+                        g.phase += dt * g.rate;
+                        const t = U.uTime.value;
+                        herd.put(i, {
+                            x: x - toward * (g.row * 1.75 + (g.wing > 0 ? 0.7 : 0)) * g.wide * FULL, y: eye.position.y + HIGH * OFF + (g.up + g.wing * g.row * 0.24) * FULL + Math.sin(t * 0.9 + g.own) * 0.2, z: eye.position.z - OFF + g.wing * g.row * 1.2,
+                            heading: -toward * Math.PI / 2, size: FULL, clip: FLAP, phase: g.phase, other: GLIDE, over: ease((Math.sin(t * 0.6 + g.own) - 0.75) / 0.15), shade: 0, free: true,
+                        });
+                    });
+                    return herd.commit(n);
+                }
                 if (!grown || !last) {
                     // They come a frame after it: which way it's going isn't known till then, and they'd swing round it.
                     if (grown) last = [plane.x, plane.y, plane.z];
@@ -635,7 +671,7 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
                     g.phase += dt * g.rate;
                     const back = (g.row * 1.55 + 0.4) * big;
                     const out = g.wing * g.row * 1.5 * g.wide * big + Math.sin(t * 0.7 + g.own) * 0.14;
-                    herd.put(i, { x: ax - fx * back - fz * out, y: ay + (g.up + g.row * 0.3) * big - (way[1] / l) * back * 0.6 + Math.sin(t * 1.1 + g.own) * 0.12, z: az - fz * back + fx * out, heading: Math.atan2(-way[0], -way[2]), pitch: clamp(way[1] / l, -0.3, 0.4), size: 0.92 * big, clip: FLAP, phase: g.phase, other: GLIDE, over: ease((Math.sin(t * 0.6 + g.own) - (cross === 'storks' ? 0.1 : 0.8)) / 0.15), shade: 0 });
+                    herd.put(i, { x: ax - fx * back - fz * out, y: ay + (g.up + g.row * 0.3) * big - (way[1] / l) * back * 0.6 + Math.sin(t * 1.1 + g.own) * 0.12, z: az - fz * back + fx * out, heading: Math.atan2(-way[0], -way[2]), pitch: clamp(way[1] / l, -0.3, 0.4), size: 0.92 * big, clip: FLAP, phase: g.phase, other: GLIDE, over: ease((Math.sin(t * 0.6 + g.own) - (cross === 'storks' ? 0.1 : 0.8)) / 0.15), shade: 0, free: true });
                 });
                 herd.commit(n);
             },
@@ -656,7 +692,8 @@ export function life(scene, U, { lay, journey, opening: picture = null, course, 
             }
         },
         /** Each frame, after the land's; `full` false on a slow phone, when only what's near is kept. */
-        update({ beat, dt, plane, full, grown = 0, lands = false }) {
+        update({ beat, dt, camera = null, plane, full, grown = 0, lands = false }) {
+            eye = camera;
             for (const act of acts) {
                 const on = beat >= act.from && beat <= act.to;
                 if (on) act.update(beat, still ? 0 : dt);

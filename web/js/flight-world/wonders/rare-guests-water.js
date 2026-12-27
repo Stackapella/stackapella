@@ -1,118 +1,9 @@
-// Those you may meet on the water (rare-guests.js). `swans` run on it, wings beating, and take off at the top of the phrase; a
-// fish leaps once (`leap`), and its rings spread; at sea `dolphins` keep you company.
+// Those you may meet on the water (rare-guests.js). A fish leaps once (`leap`), and its rings
+// spread; at sea `dolphins` keep you company. The swans are painted (rare-guests-swans.js).
 
-import { BIRDS, bird, FLAP, GLIDE, SWIM } from '../life/birds.js';
 import { bake, clamp, ease, mix, Shape, TAU } from '../life/rig.js';
 import { DROP, RIPPLE, SMOKE } from '../life/spray.js';
-import { besideRings, halfWide, imageOf, pigment, placeFor, softly, waterRound, wholeIn } from './rare-guests-kit.js';
-
-/** The line beside the way with the most water under it from `from` to `to` beats: its distance from the way, and how much there is. */
-function openLine(lay, { from, to, offs, room }) {
-    let best = null;
-    for (const [rank, off] of offs.entries()) {
-        let least = 9;
-        for (let b = from; b <= to; b += 0.7) least = Math.min(least, -lay.shore(lay.path(b) + off, b) - room);
-        const score = Math.min(least, 0) * 4 - rank * 0.3;
-        if (!best || score > best.score) best = { off, score, least };
-    }
-    return best;
-}
-
-// A swan: a long neck held in its curve on the water and straight out in the air, broad wings, all of it white but for its bill.
-const SWAN = {
-    ...BIRDS.goose, body: [[-0.66, 0.1, 0.012, 0.1], [-0.5, 0.06, 0.08, 0.13], [-0.24, 0.02, 0.165, 0.175], [0.06, 0, 0.195, 0.19], [0.28, 0.02, 0.15, 0.145], [0.42, 0.06, 0.065, 0.065]],
-    neck: 0.82, thick: 0.044, head: 0.062, bill: 0.12, span: 1.36, chord: 0.42, tip: 0, up: 0.86, sweep: 0.3,
-    curl: (k) => (k < 0.34 ? mix(2.5, 1.7, k / 0.34) : mix(1.7, 0.35, ((k - 0.34) / 0.66) ** 2)),
-};
-const RUN = 3;
-export const SWAN_GRAY = 0xa9a6bb;
-/** White, with a soft gray along the backs of its wings and under it (`softly`'s `bill` keeps its bill orange). */
-function swanAt(ph, pose) {
-    const shape = bird(SWAN, ph, pose);
-    const wings = shape.paint.length - 42;
-    for (let i = 0; i < 48; i++) if (Math.sin(((i % 8) / 8) * TAU) < -0.3) shape.paint[i] = 0.45;
-    for (let i = wings; i < shape.paint.length; i++) shape.paint[i] = [0, 0.16, 0.62][(i - wings) % 3];
-    return shape;
-}
-export const swanClips = () => [
-    (ph) => swanAt(ph, { swim: 0.27 + 0.05 * Math.sin(ph * TAU) }), (ph) => swanAt(ph, { beat: 0.08, swim: 0.2 }), (ph) => swanAt(ph, { beat: 0, fold: 1, swim: 0.96 + 0.04 * Math.sin(ph * TAU) }),
-    (ph) => swanAt(ph, { swim: 0.4 + 0.06 * Math.sin(ph * TAU) }),
-];
-
-export function swans({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, high, taken, air, lead, lasts, world }) {
-    const n = 5;
-    const size = phone ? 1.45 : 1.8;
-    const first = roll() < 0.5 ? -1.6 : 1.6;
-    const each = Array.from({ length: n }, (_, i) => ({ late: i * 0.42 + roll() * 0.1, x: (i % 2 ? 1 : -1) * (phone ? 0.7 : 0.95) * Math.ceil(i / 2) + (roll() - 0.5) * 0.3, z: (phone ? -2.4 : -1.7) * i + (roll() - 0.5) * 0.5, own: roll(), size: size * (0.92 + 0.14 * roll()), step: -1 }));
-    /** How much further on than you one is, `s` seconds after its own note. Behind at first, then as fast as you, then faster: they draw away up the lake. */
-    const gone = (swan, s, far) => far + 2.2 * ease((s + lead) / 3) + 0.5 * Math.max(0, s) ** 1.7 + swan.z;
-    let far = phone ? 14.5 : 12.5;
-    let line = null;
-    let from = -lead; // when they come
-    if (phone) {
-        // Always by the right, clear of the notes, the rings and the plane, and a little further up the lake where there's no level water nearer.
-        const wet = (off, on, start) => each.every((swan) => [0, 0.2, 0.4, 0.6, 0.8, 1].every((k) => {
-            const s = mix(start + 0.5 - swan.late, 0.4, k);
-            const now = beat + (s + swan.late) / spb;
-            const b = now + gone(swan, s, on) / BEAT;
-            const deep = 13 + gone(swan, s, on); // from the camera, which looks the way the land bends
-            const eye = lay.path(now) * 0.85 + lay.path(now + 3) * 0.15;
-            const middle = eye + (deep * (lay.path(now + 4) - eye)) / 54;
-            const x = clamp(lay.path(b) + off + swan.x, middle + 0.125 * deep + 1.1, middle + 0.35 * deep - 1.1);
-            return lay.shore(x, b) < -0.3 && Math.abs(lay.water(b) - lay.water(beat + on / BEAT)) < 0.25;
-        }));
-        for (const start of [-lead, -2.2, -1.5]) for (const on of [14.5, 13, 16, 17.5, 19]) for (const off of [4.6, 3.8, 5.4, 6.2, 7]) if (!line && wet(off, on, start)) [far, line, from] = [on, { off, least: 0 }, start];
-        line ??= { off: 4.6, least: -1 };
-    } else line = openLine(lay, { from: beat - (lead + 1) / spb + far / BEAT, to: beat + 1.5 / spb + far / BEAT, offs: [first, -first, 2 * first, -2 * first, 0, 4.6 * Math.sign(first), -4.6 * Math.sign(first)], room: 1.3 });
-    const ahead = far / BEAT;
-    const aloft = line.least < 0 ? 3.4 : 0; // no room to run: they come over already in the air
-    const side = line.off < 0 ? -1 : 1;
-    const herd = bake(U, swanClips(), { keep, pale: 1, glow: 0.12 }).herd(scene, n, { shadow: false });
-    const { wash, glow } = softly(herd, { keep, bill: true });
-    const water = lay.water(beat + ahead);
-    const image = imageOf(herd, water, { scene, U, keep });
-    each.forEach((_, i) => herd.dress(i, pigment(0xfffdf8), pigment(SWAN_GRAY)));
-    for (let b = beat - lead / spb; b < beat + 4 / spb; b++) taken(lay.path(b + ahead) + line.off, b + ahead, 3);
-    // Your own middle: they come up past it, and over.
-    return {
-        things: [herd.mesh, image],
-        rest: () => herd.commit(0),
-        run(t, now, camera, plane, dt) {
-            const time = U.uTime.value;
-            wash.value = still ? 1 : ease((t - from) / 1.2) * (1 - ease((t - lasts + 0.8) / 0.8));
-            glow.value = 0.1 + 0.3 * Math.max(U.uNight.value, 0.8 * U.uDusk.value);
-            const b0 = still ? now : beat + t / spb;
-            each.forEach((swan, i) => {
-                const s = t - swan.late;
-                const up = ease((s + 0.15 + aloft) / 2.4) * Math.max(0, s + 0.15 + aloft); // seconds in the air, slow at first: they're heavy
-                const running = aloft ? 1 : ease((s + lead - 0.1) / 1.1); // from swimming to running
-                const b = b0 + gone(swan, s, far) / BEAT;
-                const over = side * 0.5 * Math.max(0, up - aloft * 0.7) ** 1.55 * (phone ? 0.6 : 1.1);
-                const lift = 0.62 * up + 0.13 * up * up;
-                const flown = lay.path(b) + line.off + swan.x * (1 + 0.14 * up) + over;
-                // Once it's up it needn't keep over the water, but in your picture.
-                const x = !camera ? flown : phone ? besideRings(camera, plane, flown, water + lift, -b * BEAT, 0.8 + 0.4 * running) : mix(flown, wholeIn(camera, flown, water + lift, -b * BEAT, 1.5), ease(up / 1.2));
-                const flap = (still ? 0.1 : time * 1.75) + swan.own;
-                const y = water + 0.2 + 0.16 * running + lift + (lift > 0.3 && !still ? 0.05 * Math.cos(flap * TAU) : 0);
-                const airborne = clamp(up * 1.4);
-                herd.put(i, {
-                    x, y, z: -b * BEAT, size: swan.size, heading: -side * (0.42 + 0.16 * swan.own) * ease(up / 1.1) - (lay.path(b + 0.4) - lay.path(b)) * 0.4, pitch: 0.3 * running * (1 - 0.35 * airborne), roll: -side * 0.22 * clamp(up / 3),
-                    clip: running < 1 ? SWIM : RUN, phase: running < 1 ? flap : flap, other: running < 1 ? RUN : s > lasts - 2.4 - swan.late ? GLIDE : FLAP, over: running < 1 ? running : s > lasts - 2.4 - swan.late ? 0 : airborne, ground: water,
-                });
-                if (still) return;
-                // Each foot slaps the water behind the last.
-                const step = Math.floor((s + lead) * 5.5 + swan.own * 3);
-                if (running > 0.5 && up < 0.45 && step !== swan.step) {
-                    swan.step = step;
-                    const p = [x + (step % 2 ? 0.16 : -0.16), water + 0.06, -b * BEAT + 0.35];
-                    for (let q = 0; q < 5; q++) air.throw(DROP, p, [(roll() - 0.5) * 2, 1.2 + roll() * 1.9, -pace * 0.55 - roll() * 2], 0.6 + roll() * 0.2, 0.17, 0.05, 6.5);
-                    air.throw(RIPPLE, p, [0, 0, 0], 2.4, 0.4, 3, 0);
-                }
-            });
-            herd.commit(n);
-        },
-    };
-}
+import { halfWide, imageOf, pigment, placeFor, softly, waterRound } from './rare-guests-kit.js';
 
 /** A fish or a dolphin, nose to tail about 1: laid along an arc, its fins as sheets. */
 function swimmer(spec, { bend = 0, sway = 0 }) {
@@ -200,7 +91,7 @@ export function leap({ scene, U, keep, phone, still, roll, lay, beat, BEAT, pace
     };
 }
 
-export function dolphins({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, air, taken, lead, lasts }) {
+export function dolphins({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, air, taken, lead, lasts, way = null }) {
     const n = 4;
     const size = 2.9;
     const herd = bake(U, dolphinClips(), { keep, pale: 0.35, glow: 0.08 }).herd(scene, n, { shadow: false });
@@ -213,6 +104,8 @@ export function dolphins({ scene, U, keep, phone, still, roll, lay, beat, BEAT, 
     const water = lay.water(beat);
     const image = imageOf(herd, water, { scene, U, keep });
     for (let b = beat - lead / spb; b < beat + lasts / spb + 4; b++) taken(lay.path(b) + side * 2.7, b, 2.4);
+    // With words in the picture each goes up where none is over it, at its own side or the other, near or further on; and when there's no such place it stays under.
+    const places = [1, -1].flatMap((over) => [0, 6, 12, 20].map((more) => ({ over, more })));
     return {
         things: [herd.mesh, image],
         rest: () => herd.commit(0),
@@ -225,8 +118,14 @@ export function dolphins({ scene, U, keep, phone, still, roll, lay, beat, BEAT, 
                 const turn = Math.floor(s / (long + rest));
                 const u = (s - turn * (long + rest)) / long;
                 const near = Math.min(1.35, 1 + 0.05 * Math.max(0, t));
-                const b = now + (one.ahead * near) / BEAT;
-                const x = lay.path(b) + one.x + 0.35 * Math.sin(t * 0.7 + i * 2);
+                if (way && turn !== one.turn && u >= 0) {
+                    const at = ({ over, more }, beat) => { const by = beat + (one.ahead * near + more) / BEAT; const k = Math.max(0, Math.min(1, ((beat - now) * spb) / long + u)); return { x: lay.path(by) + one.x * over, y: water - 0.75 + 4 * k * (1 - k) * (one.high + 0.75), z: -by * BEAT, tall: one.size * 0.8, wide: one.size * 0.9 }; };
+                    [one.turn, one.at] = [turn, way.clearest(places, at, now, now + long / spb)];
+                }
+                if (one.at === null) return;
+                const { over, more } = one.at ?? { over: 1, more: 0 };
+                const b = now + (one.ahead * near + more) / BEAT;
+                const x = lay.path(b) + one.x * over + 0.35 * Math.sin(t * 0.7 + i * 2);
                 const z = -b * BEAT;
                 const last = t - (u * long) + long > lasts; // none is caught in the air at the end
                 if (!still && turn >= 0 && !last) {
@@ -235,7 +134,7 @@ export function dolphins({ scene, U, keep, phone, still, roll, lay, beat, BEAT, 
                 }
                 if (turn < 0 || u > 1 || last) return;
                 const arc = 4 * u * (1 - u);
-                herd.put(shown, { x, y: water - 0.75 + arc * (one.high + 0.75), z, heading: side * 0.5, size: one.size, pitch: Math.atan((4 * (1 - 2 * u) * (one.high + 0.75)) / (pace * long)) * 0.95, roll: -side * 0.3, clip: 0, phase: 0.95 * u, ground: water });
+                herd.put(shown, { x, y: water - 0.75 + arc * (one.high + 0.75), z, heading: side * over * 0.5, size: one.size, pitch: Math.atan((4 * (1 - 2 * u) * (one.high + 0.75)) / (pace * long)) * 0.95, roll: -side * over * 0.3, clip: 0, phase: 0.95 * u, ground: water });
                 shown += 1;
             });
             herd.commit(shown);

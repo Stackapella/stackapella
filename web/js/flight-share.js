@@ -3,7 +3,7 @@
 // also kept with its take on this device (never synced), so it can be opened again after signing in.
 
 import { FINE, packLine, RUN_UP, unpackLine } from './flight-line.js';
-import { SOON, soundtrack } from './flight-replay.js';
+import { GOES, SOON, soundtrack } from './flight-replay.js';
 import { bestOf } from './flight-world/wonders/moments.js';
 import { worldFor } from './flight-world/worlds.js';
 import { trackContour, trackPart, trackPeaks } from './share.js';
@@ -34,12 +34,12 @@ export const lineTrack = (line) => ({ rate: 60, hz: line.heard.map((reading) => 
  * take's own ({ id, name, color }), `line` its flight's, `choirParts` the ids of the AI parts among the voices (stores/sharing.js: the page
  * credits them, and the file is marked), `guides` those of a real singer's recordings among them (credited by name). Answers what stores/session.js's shareMix does.
  */
-export async function flightMix({ voices, part, line, sampleRate, choirParts = [], guides = [] }) {
+export async function flightMix({ voices, part, line, sampleRate, choirParts = [], guides = [], fades = null }) {
     const rate = Math.min(48000, sampleRate);
     const lead = SOON + RUN_UP;
-    const end = Math.max(...voices.map((voice) => (voice.at ?? 0) + voice.samples.length / voice.sampleRate));
+    const end = Math.max(...voices.map((voice) => Math.min((voice.at ?? 0) + voice.samples.length / voice.sampleRate, fades === null || voice.closes ? Infinity : fades + GOES)));
     const ctx = new OfflineAudioContext(1, Math.ceil(Math.min(MOST_SECONDS, lead + end + TAIL) * rate), rate);
-    const { levels } = soundtrack(ctx, voices).play(-RUN_UP);
+    const { levels } = soundtrack(ctx, voices, { fades }).play(-RUN_UP);
     const samples = (await ctx.startRendering()).getChannelData(0);
     // A file can't go over full scale, as the browser's own output may for a moment.
     const loudest = samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);

@@ -167,7 +167,7 @@ void main() {
     vWay = vec3(sin(a), aAt.y - aSize.y * 0.16 + position.y * aSize.y, -cos(a)); vRight = vec3(cos(a), 0.0, sin(a));
     gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + normalize(vWay) * 880.0, 1.0);
 }`,
-        fragmentShader: /* glsl */ `varying vec2 vUv, vCell; varying vec3 vWay, vRight; varying float vFlip; uniform float uClear;
+        fragmentShader: /* glsl */ `varying vec2 vUv, vCell; varying vec3 vWay, vRight; varying float vFlip; uniform float uClear; uniform vec4 uPaintAt; uniform vec2 uPaintHow; uniform float uPart; // how far round what's painted there they part
 ${PAINT}
 ${LIT}
 void main() {
@@ -176,6 +176,7 @@ void main() {
     // The sun is never put out: they part before it.
     float s = max(dot(look, uSun), 0.0);
     c.a *= (1.0 - pow(s, 500.0) * uSunUp) * (1.0 - 0.72 * uNight) * (1.0 - uClear * uNight);
+    if (uPart > 0.0) c.a *= 1.0 - uPaintHow.x * (1.0 - smoothstep(0.75 * uPart, 1.35 * uPart, length(vec2(atan(look.x, -look.z), look.y) - uPaintAt.xy)));
     c.a *= smoothstep(0.0, 0.05, vWay.y);
     if (c.a < 0.01) discard;
     gl_FragColor = vec4(mix(c.rgb, airAt(look.xz), 0.12 + 0.5 * exp(-max(vWay.y, 0.0) * 14.0)), c.a * 0.95);

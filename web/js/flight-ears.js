@@ -3,12 +3,22 @@
 // with too few to catch its ring. The mic's last second and a third is kept on the audio graph itself (an AnalyserNode holds
 // its latest samples whether the page is drawing or not), so a late frame reads what was sung in the time it missed, at the
 // moments it was sung. Everything is on the audio clock, never a timer.
+//
+// A voice is sometimes read an octave or a twelfth out for a few readings, as a word begins or a breath comes into it, and that threw the plane up and back:
+// `octaveHold()` keeps to the octave they were in until the new one has lasted. It's asked before the line is kept (flight-line.js), so a flight
+// watched again is what was flown, and the rules are as they were.
 
 import { hzToMidi } from './dsp.js';
 import { trackFrame, VOICED_CLARITY } from './pitchtrack.js';
 
 export const STEP = 1 / 60; // the rules' own pace, in seconds
 const EARLY = 0.002; // a step due within this is taken now: the clocks of the screen and the sound never quite agree
+export const HOLD = 6; // steps an octave's leap is held for, a tenth of a second: a slip of the reading is over by then, and one they sang goes on
+const SLIPS = [12, -12, 19, -19, 24, -24]; // semitones a reading can be out by: twice, three times or four times the pitch, or that much of it
+export const NEAR_SLIP = 1.5; // semitones from one of those that it's taken for one,
+const SUDDEN = 5; // when it's this far from the reading before it: a voice that slides there is singing
+const SETTLES = { steps: 5, within: 1.5 }; // readings in a row, each near the last, that make a steady one
+const FORGETS = 0.5 / STEP; // steps of silence after which there's no octave to keep to
 const LOST = 5; // a clock that jumps further than this (another song, a page asleep) starts again from where it is
 
 /**
@@ -28,6 +38,41 @@ export function pacer(at = null) {
                 times.push(at);
             }
             return times;
+        },
+    };
+}
+
+/**
+ * `hear(midi)` for each step's reading (MIDI, or null) gives the one to fly by: the same, but for a sudden octave or twelfth from the last steady note, which is
+ * folded back until it has lasted HOLD steps. A voice that starts an octave away, or slides to one, is never held; nor is one that leaps where the song does
+ * (`leaps(at, slip)` says so: `at` the step's time in it, `slip` how far).
+ */
+export function octaveHold(leaps = () => false) {
+    let steady = null;
+    let before = null; // the reading before this one, as it came
+    let alike = 0; // readings in a row near each other
+    let held = 0;
+    let silent = 0;
+    return {
+        hear(midi, at) {
+            if (midi === null) {
+                silent += 1;
+                if (silent > FORGETS) [steady, held] = [null, 0];
+                before = null;
+                return null;
+            }
+            silent = 0;
+            const slip = steady === null ? undefined : SLIPS.find((by) => Math.abs(midi - steady - by) < NEAR_SLIP);
+            const sudden = before === null || Math.abs(midi - before) > SUDDEN;
+            alike = before !== null && Math.abs(midi - before) < SETTLES.within ? alike + 1 : 1;
+            before = midi;
+            if (slip !== undefined && (held || sudden) && held < HOLD && !leaps(at, slip)) {
+                held += 1;
+                return midi - slip;
+            }
+            held = 0;
+            if (alike >= SETTLES.steps) steady = midi;
+            return midi;
         },
     };
 }

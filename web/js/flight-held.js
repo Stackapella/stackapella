@@ -10,6 +10,12 @@
 //   breath    it swells on the song's beat, the bar's first most, and a soft ring of paint leaves it there once it's been held a while
 //   voice     a fuller voice carries it further; `edge`, and a vibrato runs down it
 //
+//   rich      sung right on the note for long enough (kite-game.js, rightOn), the same ring in a deeper gold with a brighter light on its stroke, from then on. No more of it,
+//             and nothing beside it: the gold of every other ring is whole as it is
+//
+// The last note of a line, held, is a line's finale (flight-world/line-lights.js, `finale`): its gold grows to half as much again, all the way to the end, and in the last moment draws in tight and turns its brightest, a breath in. As
+// it lets go it's gone from here in that very frame: it's what flies out (flight-world/lets-go.js).
+//
 // `moves` names how much of each (MOVES). Off the note it's forgiven a slip, then it slows, draws in and dries; back on it, the color comes first. With reduced
 // motion (`still`) it only grows.
 
@@ -26,14 +32,17 @@ export const MOVES = {
     voice: { ...NONE, voice: 1, edge: 1, flow: 0.25 },
     pick: { ...NONE, flow: 1, tongues: 1, voice: 1 },
 };
+const RICH = { deep: 1, shine: 0.6, leaf: 0.38 }; // sung right on: how far its wash goes to the deeper gold, how much more light is on its stroke, and how much gold leaf lies in the wet
 const BEYOND = 1.1; // world units from the plane to its ring
 export const APART = 0.5; // seconds: the least between two pulses, however quick the song
 const ROOM = 3; // how far out it may go, in rings
+const [GRANDEST, BREATH, TIGHT, DENSE] = [1.9, 0.3, 0.88, 0.5]; // a finale's: how far its paint has run as it ends, before the breath; seconds that one takes; how small the ring draws in, of itself; and how far its paint still runs then, thick and at its brightest
+const GREATEST = 1.35; // and the song's last, against a line's
 const [WAKES, FLOODS] = [0.12, 0.33]; // seconds the caught ring is itself, and the gold takes to run round it
 const MOVED = [0.2, 0.5]; // seconds from the catch: when it begins to move, and moves fully
 const LONG = 1; // seconds: a note shorter than this lights and goes, and nothing else
 const SLIP = 0.15; // seconds off the note before anything shows
-const EASE = { color: [0.5, 0.1], move: [0.25, 0.25], reach: [0.6, 0.4] }; // seconds: to go, and to come back
+const EASE = { color: [0.5, 0.1], move: [0.25, 0.25], reach: [0.6, 0.4], rich: [0.3, 0.12] }; // seconds: to go, and to come back
 const ENDS = [0.45, 0.45]; // seconds its last paint takes to leave: a short one, and how much more the best of them
 const CLOSED = 0.3; // seconds a ring painted round takes to go: closed is over, so nothing of it stays to be held on to
 const CLOSES = 0.28; // and one let go a moment early is closed first, softly, in this many
@@ -72,28 +81,37 @@ export function flightHeld(U, { scene, keep, still = false, moves = 'pick', bar 
             transparent: true, depthWrite: false, // behind the plane, whose own paint is never washed over
             blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
             uniforms: {
-                ...U, uColor: { value: 1 }, uReach: { value: 0 }, uGone: { value: 0 }, uWake: { value: 0 }, uFrom: { value: -1 }, uSeed: { value: i * 0.37 + 0.2 }, uLine: { value: 1 }, uRound: { value: round ? 1 : 0 }, uSpent: { value: 0 }, uBegin: { value: 0 }, uOver: { value: 0 }, // of its time, how much is over; where the stroke starts; and how far it's gone, over
+                ...U, uColor: { value: 1 }, uRich: { value: 0 }, uReach: { value: 0 }, uGone: { value: 0 }, uWake: { value: 0 }, uFrom: { value: -1 }, uSeed: { value: i * 0.37 + 0.2 }, uLine: { value: 1 }, uRound: { value: round ? 1 : 0 }, uSpent: { value: 0 }, uBegin: { value: 0 }, uOver: { value: 0 }, uRoom: { value: ROOM }, uHot: { value: 0 }, uFinale: { value: 0 }, // of its time, how much is over; where the stroke starts; and how far it's gone, over
                 uRun: { value: 0 }, uFlow: { value: much.flow }, uEdge: { value: 0 }, uHear: { value: new Float32Array(HEARS) },
                 uBeat: { value: new THREE.Vector4(0, 0, 0, 1) }, // how far through a pulse, how strong it is, how strong the one before, and its seconds
                 uRipple: { value: new THREE.Vector2(1, 0) }, // how far it has gone, and how much of it there is
                 uNext: { value: new THREE.Vector4(0, 9, 1, 0) }, // the next ring in this one's own measure: where, how large, and how much way it's given
                 uTongue: { value: Array.from({ length: TONGUES }, () => new THREE.Vector4(0, 1, 0, 1)) }, // where it's born, down from the top; its life; its length; its side
             },
-            vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy * ${ROOM.toFixed(1)}; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+            vertexShader: /* glsl */ `uniform float uRoom; varying vec2 vAt; void main() { vAt = position.xy * uRoom; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
             fragmentShader: /* glsl */ `
-uniform float uRound, uSpent, uBegin, uOver, uColor, uReach, uGone, uWake, uFrom, uSeed, uLine, uRun, uFlow, uEdge, uNight, uDusk, uHear[${HEARS}]; uniform vec4 uBeat, uNext, uTongue[${TONGUES}]; uniform vec2 uRipple; varying vec2 vAt;
+uniform float uRoom, uHot, uFinale, uRound, uSpent, uBegin, uOver, uColor, uRich, uReach, uGone, uWake, uFrom, uSeed, uLine, uRun, uFlow, uEdge, uNight, uDusk, uHear[${HEARS}]; uniform vec4 uBeat, uNext, uTongue[${TONGUES}]; uniform vec2 uRipple; varying vec2 vAt;
 ${NOISE}
 ${VIOLET}
 float breath(float f) { return f < 0.4 ? 0.5 - 0.5 * cos(3.14159 * f / 0.4) : pow(0.5 + 0.5 * cos(3.14159 * (f - 0.4) / 0.6), 1.4); }
 void main() {
     vec2 p = vAt + vec2(0.0, 0.9 * uGone * uGone + 0.25 * uGone) * step(0.001, uGone); // its last paint is left behind and below
     float r = length(p);
-    if (length(vAt) > ${ROOM.toFixed(1)}) discard;
+    if (length(vAt) > uRoom) discard;
     vec2 way = p / max(r, 0.001);
     float down = acos(clamp(way.y, -1.0, 1.0)); // from the nose, either side, to the foot
     float side = smoothstep(-0.3, 0.3, way.x);
     float dark = clamp(uNight + 0.35 * uDusk, 0.0, 1.0), gilt = uDusk * (1.0 - uNight); // over a gold sky its edge is what's seen
     vec3 gold = mix(vec3(0.98, 0.66, 0.08), vec3(1.0, 0.78, 0.36), dark), cream = vec3(1.0, 0.95, 0.74), amber = mix(mix(vec3(0.94, 0.42, 0.1), vec3(0.88, 0.36, 0.2), gilt), vec3(1.0, 0.6, 0.34), uNight), deep = mix(vec3(0.66, 0.28, 0.12), vec3(0.8, 0.44, 0.2), uNight);
+    // Sung right on the note: the same gold with more of itself in it. Its wash is deeper, its pale heart too, and its stroke is brighter against that. Never browner: its red stays.
+    float rich = uRich * ${RICH.deep.toFixed(2)};
+    vec3 outer = mix(gold, mix(vec3(0.99, 0.54, 0.01), vec3(1.0, 0.66, 0.13), dark), rich);
+    amber = mix(amber, mix(vec3(0.97, 0.40, 0.0), vec3(1.0, 0.50, 0.10), dark), rich);
+    vec3 heart = mix(cream, mix(vec3(1.0, 0.78, 0.20), vec3(1.0, 0.82, 0.40), dark), rich);
+    gold = mix(gold, mix(vec3(1.0, 0.70, 0.04), vec3(1.0, 0.72, 0.20), dark), rich);
+    cream = mix(cream, vec3(1.0, 0.98, 0.84), uRich);
+    amber = mix(amber, mix(vec3(0.96, 0.62, 0.10), vec3(1.0, 0.72, 0.30), dark), uFinale); // a finale's is gold to its edge
+    deep = mix(deep, mix(vec3(0.74, 0.46, 0.10), vec3(0.86, 0.56, 0.22), uNight), uFinale);
     // The gold floods in from where the plane came, round both ways.
     float met = uFrom > 0.0 ? down : 3.14159 - down;
     float woken = mix(smoothstep(met - 0.35, met + 0.1, uWake * 3.6), smoothstep(0.0, 1.0, uWake), uRound);
@@ -143,12 +161,14 @@ void main() {
         }
         // Off the note the stroke is still there, as plain, only not gold.
         vec3 dry = mix(vec3(0.93, 0.86, 0.76), vec3(0.80, 0.76, 0.80), uNight);
-        vec3 fresh = mix(gold, cream, clamp(lit * 1.1 + wetness * 0.55, 0.0, 0.9));
+        vec3 fresh = mix(gold, cream, clamp(lit * (1.1 + ${RICH.shine.toFixed(2)} * uRich) + wetness * 0.55, 0.0, 0.95));
         fresh = mix(fresh, deep, max(front * 0.75, smoothstep(0.35, 0.05, laid_) * 0.6));
         vec3 old = mix(dry, deep, max(front * 0.6, smoothstep(0.75, 0.25, laid_) * 0.55));
         c = mix(c, mix(old, fresh, smoothstep(0.1, 0.7, uColor)), uRound);
         line = mix(line, laid_ * 0.96 * uLine * (1.0 - smoothstep(0.0, 0.5, uGone)), uRound);
-        float ran = smoothstep(0.02, 0.17, uSpent * 1.05 - turn + 0.03 * (tooth - 0.5)) * mix(smoothstep(-0.01, 0.09, turn + 0.05 * (tooth - 0.5)), 1.0, smoothstep(0.88, 1.0, uSpent)); // the wash comes out behind the brush, not with it
+        // The wash comes out behind the brush, not with it. Where it began it's soft, till what has come all the way round runs into it there: the two sides of the top are always one paint.
+        float comes = uSpent * 1.05 + 0.16 * smoothstep(0.8, 1.0, uSpent) + 0.03 * (tooth - 0.5);
+        float ran = smoothstep(0.02, 0.17, comes - turn) * mix(smoothstep(0.0, 0.1, turn + 0.05 * (tooth - 0.5) * smoothstep(0.0, 0.03, turn)), 1.0, smoothstep(0.02, 0.17, comes - 1.0));
         on = mix(1.0, max(ran, smoothstep(0.97, 1.0, uSpent)), uRound);
     }
 
@@ -165,9 +185,12 @@ void main() {
     float rim = smoothstep(0.0, 0.05, o) * exp(-pow((o - front * 0.86) / (0.035 + 0.05 * front), 2.0));
     float streak = (grain - 0.5) * uFlow;
     float laid = clamp(run * (0.74 - 0.25 * smoothstep(0.0, front, o) + 0.12 * swell + 0.5 * streak) + rim * (0.3 + 0.3 * gilt), 0.0, 0.92);
-    vec3 wash = mix(cream, gold, smoothstep(0.0, 0.32 * front, o - 0.06 * swell));
+    vec3 wash = mix(heart, outer, smoothstep(0.0, 0.32 * front, o - 0.06 * swell));
     wash = mix(wash, amber, clamp(smoothstep(0.3 * front, 0.95 * front, o) * 0.85 - 0.45 * streak, 0.0, 1.0));
     wash = mix(wash, deep, rim * (0.25 + 0.35 * gilt));
+    // And gold leaf in it: flakes that lie where they fell, and take the light.
+    float leaf = smoothstep(0.60, 0.70, noise(p * 7.0 + uSeed * 19.0) * 0.55 + noise(p * 17.0 + uSeed * 23.0) * 0.45) * run;
+    wash = mix(wash, mix(vec3(1.0, 0.95, 0.66), vec3(1.0, 0.90, 0.46), dark), leaf * uRich * ${RICH.leaf.toFixed(2)});
 
     // Tongues of it, curling off below: broad where they leave it, and gone to nothing.
     for (int i = 0; i < ${TONGUES}; i++) {
@@ -203,10 +226,16 @@ void main() {
         alpha += bare * (1.0 - alpha);
         c = mix(c, cream, step(0.001, uGone) * 0.6 * (1.0 - uGone) * uRound);
     }
+    // The breath in: all of its gold in a small place, so it's thick there and at its brightest: full gold on a pale sky, where a paler one would only go out; a core of light in it, and its edge wet.
+    float dense = uHot * smoothstep(0.05, 0.5, alpha);
+    c = mix(c, mix(vec3(1.0, 0.74, 0.05), vec3(1.0, 0.84, 0.36), dark), dense * 0.9);
+    c = mix(c, vec3(1.0, 0.97, 0.76), dense * 0.95 * exp(-pow((o - 0.07) / 0.075, 2.0)));
+    c = mix(c, mix(vec3(0.90, 0.56, 0.06), vec3(1.0, 0.72, 0.26), dark), dense * 0.7 * smoothstep(0.55, 0.9, o / front));
+    alpha = mix(alpha, min(0.97, alpha * 2.4), uHot);
     // The next ring is the one to look at as its time comes: the paint gives way all along it.
     float by = abs(length(vAt - uNext.xy) - uNext.z) / uNext.z;
     alpha *= 1.0 - uNext.w * 0.8 * (1.0 - smoothstep(0.16, 0.42, by));
-    alpha *= (1.0 - uOver) * woken * pow(1.0 - uGone, 1.5) * (1.0 - smoothstep(${(ROOM - 0.5).toFixed(1)}, ${ROOM.toFixed(1)}, length(vAt)));
+    alpha *= (1.0 - uOver) * woken * pow(1.0 - uGone, 1.5) * (1.0 - smoothstep(uRoom - 0.5, uRoom, length(vAt)));
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(c, alpha);
 }`,
@@ -225,10 +254,13 @@ void main() {
 
     function begin(held, hold, yOf, at, pace) {
         const y = yOf(hold.midi);
-        Object.assign(held, { long: hold.note.length * pace, note: hold.note, y, age: 0, gone: null, dries: false, slip: 0, color: 1, move: 1, reach: 1, speed: 0, best: 0, beat: null, last: 0, born: 9, side: 1, fuller: 0.5, to: null, closes: null });
+        Object.assign(held, { long: hold.note.length * pace, note: hold.note, y, age: 0, gone: null, dries: false, slip: 0, color: 1, rich: 0, move: 1, reach: 1, speed: 0, best: 0, beat: null, last: 0, born: 9, side: 1, fuller: 0.5, to: null, closes: null });
         const { u } = held;
+        u.uRoom.value = ROOM;
+        u.uHot.value = u.uFinale.value = 0;
+        held.drawn = 1;
         u.uFrom.value = at.y >= y ? 1 : -1;
-        u.uSpent.value = u.uOver.value = 0;
+        u.uSpent.value = u.uOver.value = u.uRich.value = 0;
         u.uBegin.value = 0.09 * (dice() - 0.5); // never from quite the same place
         [u.uGone.value, u.uWake.value, u.uLine.value, u.uRun.value, u.uEdge.value] = [0, 0, 1, 0, 0];
         u.uNext.value.w = 0;
@@ -237,7 +269,7 @@ void main() {
         for (const tongue of u.uTongue.value) tongue.set(0, 1, 0, 1);
     }
 
-    function sung(held, hold, { yOf, beat, pace, wave, time, dt }) {
+    function sung(held, hold, { yOf, beat, pace, wave, time, finale, dt }) {
         const { u } = held;
         const left = time ? time.left : hold.left;
         const long = hold.note.length * pace >= LONG ? ease((held.age - MOVED[0]) / (MOVED[1] - MOVED[0])) : 0;
@@ -254,12 +286,25 @@ void main() {
         held.fuller = toward(held.fuller, louder, [0.35, 0.12], dt);
         const voice = much.voice * (held.fuller - 0.5);
         held.speed = (0.8 + 0.3 * voice) * held.move * long;
+        held.rich = toward(held.rich, hold.right ? 1 : 0, EASE.rich, dt);
         u.uColor.value = held.color;
+        u.uRich.value = held.rich;
         u.uReach.value = (0.2 + 0.85 * hold.grown) * held.reach * (1 + 0.4 * voice);
         u.uWake.value = still ? 1 : 1 - (1 - clamp((held.age - WAKES) / FLOODS)) ** 3;
         // The next note due, its ring is the one to look at: this one's line goes, and only its light stays with a voice still on it.
         u.uLine.value = clamp(1 + left / 0.3);
-        if (round) { // the end is seen coming at the plane too, and a voice that sings on past it isn't lit
+        if (finale) {
+            const breath = ease(1 - finale.left / BREATH);
+            const grand = 0.45 + (GRANDEST * (finale.grand ? GREATEST : 1) - 0.45) * finale.gathers ** 0.85;
+            const reach = (grand * finale.much + (0.2 + 0.85 * hold.grown) * (1 - finale.much)) * held.reach * (1 + 0.15 * voice);
+            u.uReach.value = reach + (DENSE - reach) * breath;
+            u.uRoom.value = ROOM + (finale.grand ? 2.6 : 1.4) * finale.much;
+            u.uFinale.value = ease(finale.gathers * 4);
+            u.uHot.value = breath;
+            u.uLine.value = 1;
+            held.drawn = 1 - (1 - TIGHT) * breath;
+            u.uSpent.value = paintedAt(time ?? { held: held.long - left, left });
+        } else if (round) { // the end is seen coming at the plane too, and a voice that sings on past it isn't lit
             u.uReach.value *= 0.35 + 0.65 * ease(left / 0.5);
             u.uOver.value = 1 - ease(1 + left / 0.2);
             // Where the song is, at once, however late it was caught: the brush never runs to catch up.
@@ -315,6 +360,7 @@ void main() {
         held.u.uRun.value += dt * held.speed;
         for (const tongue of held.u.uTongue.value) tongue.y = Math.min(1, tongue.y + (dt * (0.35 + 0.65 * held.move)) / 1.5);
     }
+    let over = null; // a finale's note that has let go already, though it may still be sounding
     let from = null; // the camera's place
     /** A little beyond the plane, and just behind it as it's seen: a voice in tune is in the middle of its ring at every height, not only at the camera's own. */
     function place({ mesh, y }, at, facing) {
@@ -336,15 +382,21 @@ void main() {
             }
         },
         at: () => (pair[one].note && pair[one].gone === null ? pair[one].mesh.position : null), // where it's drawn round the plane, while a note is held
+        radius: 1, // a ring's, where it is
         shown: 0, // 0 to 1: how much of its light there is, for the plane's own to give way to
         /** `at` the plane's place, `yOf` heights, `radius` a ring's, `eye` and `facing` the camera's, `next` the ring to come, `pace` seconds a beat, `wave` the ribbon's. */
-        update(hold, { at, yOf, radius, eye, facing, next, beat, pace, wave, time = null, dt }) {
+        update(hold, { at, yOf, radius, eye, facing, next, beat, pace, wave, time = null, finale = null, dt }) {
             from = eye;
-            if (hold.ended && pair[one].note) {
-                if (round && hold.through === hold.ended.note) pair[one].closes = { from: pair[one].u.uSpent.value, since: 0 };
+            if (finale && finale.since !== null) {
+                // It has let go: from this frame on it's what flies out.
+                if (pair[one].note) Object.assign(pair[one], { note: null, closes: null, gone: null }).mesh.visible = false;
+                over = hold.note;
+            }
+            if (pair[one].note && !finale && (hold.ended || (!hold.note && pair[one].gone === null && !pair[one].closes))) {
+                if (round && hold.ended && hold.through === hold.ended.note) pair[one].closes = { from: pair[one].u.uSpent.value, since: 0 };
                 else Object.assign(pair[one], { gone: 0, dries: hold.good < 0.4 });
             }
-            if (hold.note && pair[one].note !== hold.note) {
+            if (hold.note && pair[one].note !== hold.note && over !== hold.note) {
                 if (pair[one].note && pair[one].gone === null) pair[one].gone = 0;
                 one = 1 - one;
                 begin(pair[one], hold, yOf, at, pace);
@@ -364,12 +416,13 @@ void main() {
                 } else if (held.gone !== null) {
                     if (!going(held, dt)) return;
                 } else if (i === one) {
-                    sung(held, hold, { yOf, beat, pace, wave, time, dt });
-                    out.shown = 1;
+                    if (hold.note) sung(held, hold, { yOf, beat, pace, wave, time, finale, dt });
+                    out.shown = 1; // the voice is just gone from a finale's: it stands as it is, for the moment till that lets go
                 }
                 run(held, dt);
                 place(held, at, facing);
-                mesh.scale.setScalar(radius * ROOM);
+                mesh.scale.setScalar(radius * u.uRoom.value * held.drawn);
+                out.radius = radius;
                 // Where the next ring is seen through this one's sheet. It keeps to that ring till it's gone itself: caught, that ring is still there, and an
                 // opening that shut or moved on in one frame would be seen to.
                 const due = i === one && held.gone === null ? next : null;

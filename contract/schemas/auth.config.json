@@ -62,6 +62,7 @@
                 "nextPart",
                 "flightShares",
                 "flySong",
+                "flyWaits",
                 "playAlong",
                 "classLicense"
             ],
@@ -552,6 +553,10 @@
                 "flySong": {
                     "type": "boolean",
                     "description": "Fly the Song open to this visitor (the fly_song switch, read for this account): the game at /fly-the-song and the app's ways into it. Staff open the game either way."
+                },
+                "flyWaits": {
+                    "type": "boolean",
+                    "description": "Fly the Song's song waits for a new singer where a line begins, on a speaker (the fly_waits switch, on from the start); false, it never does."
                 },
                 "nextPart": {
                     "type": "boolean",

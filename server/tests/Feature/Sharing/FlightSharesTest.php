@@ -26,6 +26,7 @@ use App\Models\User;
 use App\Services\Sharing\FlightCard;
 use App\Services\Sharing\SongCard;
 use App\Support\Flags;
+use App\Support\Http\Hosts;
 use App\Support\Sharing\Flight;
 use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\HarmonyFiles;
@@ -174,6 +175,36 @@ final class FlightSharesTest extends TestCase
 
         $user->forceFill(['show_plus_badge' => false])->save();
         $this->get('/h/'.$harmony->public_id)->assertOk()->assertSee('Sung by Ana Ruiz')->assertDontSee('data-plus-badge', false);
+    }
+
+    public function test_its_page_is_in_the_language_of_whoever_opens_the_link(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        $path = '/h/'.$this->shareHarmony($project, with: ['flight' => self::flight()])->public_id;
+        $spanish = ['Ver y escuchar', '1 de 2 aros', 'Cada nota que canta hace volar el avión.', 'Vuela la canción'];
+        $see = fn (string $accepts) => $this->withHeaders(['Accept-Language' => $accepts])->get($path)->assertOk();
+
+        // Not before Spanish is open to everyone; then by the browser, and never kept by a shared cache.
+        app(Flags::class)->set('lang_es', 'off', null, 'Spanish not open');
+        $see('es-MX,es;q=0.9')->assertSee('<html lang="en"', false)->assertSee('Watch and listen');
+        app(Flags::class)->set('lang_es', 'on', null, 'Spanish checked');
+        $page = $see('es-MX,es;q=0.9,en;q=0.8')->assertSee('<html lang="es"', false)->assertDontSee('Watch and listen')->assertDontSee('Every note they sing');
+        foreach ($spanish as $words) {
+            $page->assertSee($words);
+        }
+        $this->assertStringContainsString('private', (string) $page->headers->get('Cache-Control'));
+        $this->assertEqualsCanonicalizing(['Accept-Language', 'Cookie'], $page->baseResponse->getVary());
+        $this->assertSame('en', app()->getLocale(), 'for this page only');
+
+        // The language picked in the site's menu comes first, and the menu's links stay on this page.
+        $page->assertSee('href="'.Hosts::publicUrl().$path.'" hreflang="en"', false);
+        $this->withUnencryptedCookie('sa_lang', 'en');
+        $see('es')->assertSee('<html lang="en"', false)->assertSee('1 of 2 rings');
+        // A link preview's crawler names no language.
+        $this->flushHeaders()->withUnencryptedCookies(['sa_lang' => '']);
+        $this->get($path, ['Accept-Language' => ''])->assertOk()->assertSee('<html lang="en"', false);
+        $this->get('/h/nosuchharmony', ['Accept-Language' => 'es'])->assertNotFound()->assertSee('Esta armonía no está disponible');
     }
 
     public function test_a_flight_by_the_rules_of_today_or_of_before_is_flown_by_its_own(): void
@@ -515,7 +546,7 @@ final class FlightSharesTest extends TestCase
         $share = fn (array $with, ?string $partId = null): TestResponse => $this->startHarmony($project, Wav::stereo(2.0), ['partId' => $partId ?? $alto, 'flight' => self::flight(['with' => $with])]);
 
         foreach ([
-            'flight.with.0.v' => ['v' => 3],
+            'flight.with.0.v' => ['v' => 4],
             'flight.with.0.octave' => ['octave' => 6],
             'flight.with.0.open' => ['open' => 2.6],
             'flight.with.0.from' => ['from' => 31],
@@ -664,7 +695,7 @@ final class FlightSharesTest extends TestCase
     public static function malformed(): array
     {
         return [
-            'a version no page plays' => [['v' => 3], 'flight.v'],
+            'a version no page plays' => [['v' => 4], 'flight.v'],
             'a land past the last book of chances' => [['land' => 281_474_976_710_656], 'flight.land'],
             'half an octave' => [['octave' => 6], 'flight.octave'],
             'rings wider than the game has' => [['open' => 2.6], 'flight.open'],

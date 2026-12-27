@@ -47,7 +47,7 @@ final class HarmonyPageTest extends TestCase
     {
         $this->assertSame([], $response->headers->getCookies());
         $response->assertHeader('X-Robots-Tag', 'noindex');
-        $this->assertStringContainsString('public', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=300', (string) $response->headers->get('Cache-Control'));
     }
 

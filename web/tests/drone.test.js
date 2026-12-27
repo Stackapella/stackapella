@@ -65,3 +65,23 @@ test('drone: each note sounds at its pure pitch, steady, within a cent, by our o
         assert(Math.abs(cents) < 1 && spread < 2, `${note.pitch}: ${cents.toFixed(2)} cents off, ${spread.toFixed(2)} spread`);
     }
 });
+
+test('drone: with no connection its worker never starts, and it is rendered here instead of waited for', async () => {
+    const real = globalThis.Worker;
+    globalThis.Worker = class extends EventTarget { // one whose file didn't come
+        constructor() { super(); setTimeout(() => this.onerror?.(new Event('error', { cancelable: true })), 20); }
+        postMessage() {}
+        terminate() {}
+    };
+    try {
+        const { renderDroneNotes } = await import('/js/guides.js?no-worker'); // its own copy, with no worker yet
+        const notes = [{ beat: 0, length: 2, pitch: 50, vibrato: false }];
+        const late = new Promise((resolve) => setTimeout(() => resolve('still waited for'), 4000));
+        const first = await Promise.race([renderDroneNotes(notes, { bpm: 90, sampleRate: 8000 }), late]);
+        assert(first instanceof Float32Array && first.some((x) => x !== 0), `asked before it failed: ${first}`);
+        const next = await Promise.race([renderDroneNotes(notes, { bpm: 80, sampleRate: 8000 }), late]);
+        assert(next instanceof Float32Array, `and after: ${next}`);
+    } finally {
+        globalThis.Worker = real;
+    }
+});

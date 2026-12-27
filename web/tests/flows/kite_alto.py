@@ -38,6 +38,11 @@ FIRST = r"""await (async () => { const [{ engine }, { outputDelay }, db] = await
     return { off: Math.round((best[1] / rate) * 10000) / 10, alike: Math.round(best[0] * 100) / 100, loud: Math.max(...tail.map(Math.abs)) }; });
     return { ...all.reduce((a, b) => (Math.abs(b.off) < Math.abs(a.off) ? b : a)), every: all.map(({ off }) => off) }; })()"""
 
+# The alto's own guide under them as they sing it, in what the engine plays: how loud, and what else is let through.
+GUIDE = r"""await (async () => { const [{ session }, { engine }, { guideId }] = await Promise.all([import('/js/stores/session.js'), import('/js/audio.js'), import('/js/practice.js')]);
+    const alto = guideId(session.parts.find((p) => p.templatePartKey === 'alto').id); const on = [...engine.parts].filter(([, part]) => part.mix?.audible);
+    return { level: on.find(([id]) => id === alto)?.[1].mix.volume ?? 0, others: on.filter(([id]) => id !== alto).map(([id]) => id) }; })()"""
+
 
 def changing(after):
     """A new pitch of the first voice in what was just heard: a held note lines up anywhere. Twinkle's tune moves on beats 2, 4, 6, 8."""
@@ -68,6 +73,7 @@ def journey(f):
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
     f.run("await (await import('/js/db.js')).keys('projects')")
     f.run("sessionStorage.setItem('stackapella.mockFlySong', '1'); sessionStorage.setItem('stackapella.mockFlightShares', '1')")
+    f.run("localStorage.setItem('stackapella.flight', JSON.stringify({ best: { 'row-row-row': { stars: 1, points: 1 } } }))")  # they've had the round, which comes first (js/flight-songs.js, firstRound)
     f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)
     f.js(FIND)
@@ -91,6 +97,9 @@ def journey(f):
     sing_alto(f, first, "with headphones")
     f.wait(changing(1), timeout=20, what="a new note of their first voice")
     heard = [f.js(FIRST.replace("PART", first["id"]))]
+    guide = f.js(GUIDE)
+    print(f"  {f.size}: the alto's guide {guide}")
+    assert 0 < guide["level"] < 0.5 and not guide["others"], f"the alto's own help, under their voice: {guide}"
     f.shot("two-planes")
     f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 9", timeout=60, what="well into it")
     f.shot("two-planes-later")
@@ -135,6 +144,7 @@ def journey(f):
     sing_alto(f, first, "on a speaker")
     f.wait("game.measure().song > 3", timeout=20, what="into the song")
     assert f.js(FIRST.replace("PART", first["id"]))["loud"] < 0.01, "their first voice is in the mic"
+    assert f.js(GUIDE)["level"] == 0, "the alto's help is in the mic"
     f.shot("speaker")
     assert f.js(KEPT)[0] == before[0], "the first is untouched"
 

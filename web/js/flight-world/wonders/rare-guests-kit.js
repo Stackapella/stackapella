@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { canStand } from '../life/footing.js';
 import { LAND } from '../life/landmap.js';
-import { clamp, ease, mix } from '../life/rig.js';
+import { clamp, ease, keeper, mix, outOfWords } from '../life/rig.js';
 import { BENT, HAND, OVER, PAINT, pigment, WASHED } from '../paint.js';
 
 /** The land's own map is made after the guests are (index.js): a material that reads it takes it as it's compiled. */
@@ -16,7 +16,7 @@ export function readsLand(material, U) {
 }
 
 /** A thing upside down in the water at `uLevel`: how much of it is seen there, broken into the river's own strokes, and only where the eye meets water. After PAINT and LAND. */
-const IMAGE = /* glsl */ `
+export const IMAGE = /* glsl */ `
 uniform float uLevel;
 float imageAt(vec3 w) {
     float down = (cameraPosition.y - uLevel) / max(cameraPosition.y - w.y, 0.01);
@@ -26,7 +26,7 @@ float imageAt(vec3 w) {
     return wet * strokes * exp(-max(uLevel - w.y, 0.0) * 0.055);
 }
 `;
-const RIPPLED = 'w.y = 2.0 * uLevel - w.y; w.x += sin(w.y * 2.1 + uTime) * 0.07 * min(uLevel - w.y + 0.4, 3.0);';
+export const RIPPLED = 'w.y = 2.0 * uLevel - w.y; w.x += sin(w.y * 2.1 + uTime) * 0.07 * min(uLevel - w.y + 0.4, 3.0);';
 
 /** A baked herd's own paint, that can be washed in (`wash`, 0 to 1) and hold a light of its own (`glow`, 0 to 1): `{ wash, glow }`, uniforms. `bill`: whatever's past its dark points is a swan's orange. */
 export function softly(herd, { keep, bill = false }) {
@@ -146,11 +146,34 @@ export function inTheClear(camera, x, y, z, k) {
     return x + mix(RINGS, 1 / camera.projectionMatrix.elements[0], k) * Math.max(17, -looked.z) - looked.x; // what's as near as you are is further out, and goes by your shoulder
 }
 
+/**
+ * How far something `off` to the right of the way, its own half `half`, is out of a phone's picture, `far` in front of the eye. The picture's moved left for the staff
+ * (flight-frame.js), so there's little room at that side of the way, and more at the other.
+ */
+export const outside = (far, off, half) => Math.max(0, -0.15 * far + half - off, off + half - 0.38 * far);
+
+/** Where the eye is at beat `b`, and how far round it's turned (kite-watercolor.js, cameraFollow), before there's a camera to ask. */
+export function eyeAt({ lay, high, BEAT }, b) {
+    const x = lay.path(b) * 0.85 + lay.path(b + 3) * 0.15;
+    return { x, y: high * 0.5 + 3, z: -b * BEAT + 12, turn: (lay.path(b + 4) - x) / 54 };
+}
+
 /** The place at `x` and `y` of the picture, each -1 to 1, `deep` in front of the eye. */
 export function inPicture(camera, x, y, deep, out) {
     out.set(x, y, 0.5).applyMatrix4(camera.projectionMatrixInverse);
     return out.multiplyScalar(deep / -out.z).applyMatrix4(camera.matrixWorld);
 }
+
+/**
+ * How much of something with legs there is at `at`, in an upright picture: all of it till its feet come near the picture's foot, then none, before the edge could cut it or the plane's tail
+ * lie over it. What's nearer is only grass, flowers and water.
+ */
+export function standing(camera, { x, y, z }) {
+    FEET.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    if (FEET.z > -1) return 0;
+    return ease((FEET.applyMatrix4(camera.projectionMatrix).y + 0.68) / 0.22);
+}
+const FEET = new THREE.Vector3();
 
 /** A mesh that's never culled, added to the scene. */
 export function put(scene, geometry, material, order = -3.5) {
@@ -195,4 +218,4 @@ export function planeIn(scene) {
     return (plane) => (mesh ??= scene.children.find((thing) => thing.isMesh && thing.position === plane) ?? null);
 }
 
-export { clamp, ease, mix, pigment };
+export { clamp, ease, keeper, mix, outOfWords, pigment };

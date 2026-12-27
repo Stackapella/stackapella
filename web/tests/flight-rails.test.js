@@ -14,7 +14,8 @@ import { courseFrom, pathX, ringBeat } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const BEAT = 3.5;
-const songs = Promise.all(['amazing-grace', 'michael-row', 'are-you-sleeping'].map((id) => fetch(`/templates/${id}.json`).then((r) => r.json()))).then((list) => list.map((t) => courseFrom(t)));
+const IDS = ['amazing-grace', 'michael-row', 'are-you-sleeping'];
+const songs = Promise.all(IDS.map((id) => fetch(`/templates/${id}.json`).then((r) => r.json()))).then((list) => list.map((t) => courseFrom(t)));
 /** How much open water there is across the valley, at each beat the line and its hills go by. */
 const wetness = (lay, line) => Array.from({ length: Math.ceil((line.to - line.from + 24) / 2) }, (_, i) => {
     const beat = line.from - 12 + 2 * i;
@@ -22,12 +23,12 @@ const wetness = (lay, line) => Array.from({ length: Math.ceil((line.to - line.fr
     for (let dx = -48; dx <= 48; dx += 1) if (lay.shore(lay.path(beat) + dx, beat) < 0) wide += 1;
     return wide;
 });
+/** And lands looked at by number, whatever the newest book is: here a mound stands in the river's bed, and a hill lay over the sliver of water beside it (2026-12-27). */
+const NAMED = [['spring', 'are-you-sleeping', 33628347432]];
 /** Lands with a railway laid in them, its hills raised and its cuttings made; `none`, how many had no room for one. */
 const laid = songs.then((courses) => {
     const [all, count] = [[], { none: 0 }];
-    for (const [k, course] of courses.entries()) for (const world of Object.keys(WORLDS).filter((name) => !WORLDS[name].wild && name !== 'sea')) for (let i = 0; i < 6; i++) {
-        const chance = Math.imul(i * 131 + k * 17 + 3, 2654435761) >>> 0;
-        const seed = i % 2 ? numbered(chance) : chance;
+    for (const [k, course] of courses.entries()) for (const world of Object.keys(WORLDS).filter((name) => !WORLDS[name].wild && name !== 'sea')) for (const seed of [...Array.from({ length: 6 }, (_, i) => (i % 2 ? numbered : (chance) => chance)(Math.imul(i * 131 + k * 17 + 3, 2654435761) >>> 0)), ...NAMED.filter(([land, id]) => land === world && id === IDS[k]).map(([, , number]) => number)]) {
         const today = wanderFor(world, seed);
         const avoid = wondersFor(world, course, today.rare).map(({ beat }) => beat);
         const lay = layOfTheLand({ course, journey: journeyFor(world, course, seed, FARTHER[world]), seed, nature: NATURE[world], morning: morningFor(world, seed, true), today, avoid, BEAT, UNIT: unitOf(course) });

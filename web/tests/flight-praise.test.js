@@ -2,7 +2,7 @@
 // rings, to which singing in tune and holding a note only ever add; a warm line, never the last one said; and only what's good to hear told.
 import { paintedAt } from '/js/components/flight-stars.js';
 import { starPaint, starRow } from '/js/flight-star.js';
-import { heardMusic, PRAISE, praiseFor, starsFor, toldOf } from '/js/flight-praise.js';
+import { heardMusic, mayHarmonize, PRAISE, praiseFor, starsFor, tellsRight, toldOf, unheard } from '/js/flight-praise.js';
 import { courseFrom, everyNote, flight, result, step } from '/js/kite-game.js';
 import { victoryOf } from '/js/flight-victory.js';
 import { assert, test } from './harness.js';
@@ -78,13 +78,39 @@ test('praise: the line fits the flight, and is never the one said last time', ()
     assert(all({ ...hard, stars: 28, better: true }).every((line) => PRAISE.every.includes(line)), 'but every ring more so');
 });
 
+test('praise: nothing heard is said as that, and a harmony comes from two stars up', async () => {
+    const course = courseFrom(await song('twinkle-twinkle-little-star'));
+    const silent = flown(course, () => null);
+    assert(unheard(silent) && praiseFor(silent) === PRAISE.quiet[0] && !mayHarmonize(silent), 'silence');
+    const breath = flown(course, (note, at) => (note.beat > 20 && note.beat < 23 && at < 0.1 ? 90 : null));
+    assert(unheard(breath), 'a click or two of a noisy room is no voice');
+    const off = flown(course, (note) => note.midi + 4.6);
+    assert(!off.stars && !unheard(off) && PRAISE.one.includes(praiseFor(off)) && !mayHarmonize(off), 'a voice far off the notes was heard, and is praised as ever');
+    assert(!unheard(heardMusic({ stars: 0, rings: 24, tune: 0.4, longest: 1 })), 'nor is one with the music in its mic called silent');
+    const [one, two, three] = [6, 14, 24].map((stars) => ({ stars, rings: 24, tune: null, longest: 0 }));
+    assert(!mayHarmonize(one) && mayHarmonize(two) && mayHarmonize(three), 'one star, two, three');
+});
+
 test('praise: only what is known and good to hear is told', () => {
     const done = { stars: 20, rings: 28, tune: 0.876, longest: 3.24 };
-    assert(JSON.stringify(toldOf(done)) === JSON.stringify({ stars: 20, rings: 28, tune: 88, longest: 3.2 }), JSON.stringify(toldOf(done)));
+    assert(JSON.stringify(toldOf(done)) === JSON.stringify({ stars: 20, rings: 28, right: 0, tune: 88, before: null, yet: false, longest: 3.2 }), JSON.stringify(toldOf(done)));
     const little = toldOf({ ...done, tune: 0.3, longest: 0.6 });
     assert(little.tune === null && little.longest === null, 'never a bad mark');
+    assert(toldOf({ ...done, right: 9 }).right === 9 && toldOf(heardMusic({ ...done, right: 9 })).right === 0, 'the rings right on their notes, never of a voice that may not be theirs');
     const music = toldOf(heardMusic(done));
     assert(music.stars === 20 && music.tune === null && music.longest === null, 'the music in the mic: the rings, and nothing of the voice');
+});
+
+test('praise: how many rings were right on the note is told when they are many, never as a small number', () => {
+    assert(tellsRight({ rings: 24, right: 17 }) && tellsRight({ rings: 24, right: 8 }), 'a third and up');
+    assert(!tellsRight({ rings: 24, right: 7 }) && !tellsRight({ rings: 24, right: 0 }) && !tellsRight({ rings: 0, right: 0 }), 'few, or none');
+});
+
+test('praise: with little of it in tune it is that they flew, whatever the stars', () => {
+    const flew = { stars: 24, rings: 24, tune: 0.05, longest: 6, better: true };
+    for (const random of [0, 0.3, 0.6, 0.99]) for (const last of [null, PRAISE.one[0]]) assert(PRAISE.one.includes(praiseFor(flew, { last, random })), praiseFor(flew, { last, random }));
+    assert(starsFor(flew) === 3, 'the stars stay');
+    assert(PRAISE.every.includes(praiseFor({ ...flew, longest: 0, tune: 0.3 }, { random: 0 })) && PRAISE.every.includes(praiseFor({ ...flew, longest: 0, tune: null }, { random: 0 })), 'from a quarter up, or not known, as before');
 });
 
 test('praise: each star is painted with a bell of the win\'s own, one after another', async () => {

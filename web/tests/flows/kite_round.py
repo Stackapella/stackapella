@@ -12,6 +12,7 @@ from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, TONE, lift_off  # noqa
 from kite_birds import SPEAKER  # noqa: E402
 from kite_hers import BEHIND, PICKED, closed, landed  # noqa: E402
 from kite_saved import END  # noqa: E402
+from kite_today import SIZES  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
 
 MIDDLE_C = TONE.replace("293.66", "261.63")
@@ -29,6 +30,44 @@ SECOND = r"""await (async () => { const { kiteSpb, kiteNotes } = document.queryS
     return Math.round(1e5 * Math.max(...[0.994, 0.997, 1, 1.003, 1.006].map((x) => power(hz * x)))) / 100; })()"""
 
 
+TASTE = "document.querySelector('[data-kite-taste]')"
+NOW = f"({TASTE}?.dataset.kiteTaste ?? null)"
+# The end card as tall with that button as without it, and the button on one line.
+ROOM = f"""(() => {{ const b = {TASTE}, card = {END}; const [tall, lines] = [card.scrollHeight, b.getClientRects().length]; const high = b.getBoundingClientRect().height; b.style.display = 'none'; const without = card.scrollHeight;
+    b.style.display = ''; return {{ more: tall - without, scrolls: card.scrollHeight - card.clientHeight, lines, high, words: b.textContent.trim() }}; }})()"""
+
+
+def hear_both(f):
+    """Before they sing it: a few seconds of their voice as a round, by a tap and never by itself; it ends by itself, or with a second tap; the card has nothing more to scroll for it (at 320 px the button may take a row of its own)."""
+    f.wait(f"{NOW} === ''", timeout=30, what="both voices to hear")
+    f.run("await new Promise((r) => setTimeout(r, 1200))")
+    assert f.js(LOUDEST) < 1e-3, "something plays by itself"
+    for language in ("es", "en"):
+        f.run(f"await (await import('/js/i18n.js')).loadLanguage(['{language}'])")
+        for size, (width, height, mobile) in SIZES.items():
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 2 if mobile else 1, "mobile": mobile})
+            f.run("await new Promise((r) => setTimeout(r, 900))")
+            room = f.js(ROOM)
+            for _ in range(8):  # a busy computer is still laying the card out: what counts is where it comes to rest, the same three times running
+                seen = [f.js(f"(async () => {{ await new Promise((r) => setTimeout(r, 300)); return {ROOM}; }})()") for _ in range(2)]
+                if seen == [room, room]:
+                    break
+                print(f"  {f.size}: {language} at {size}, not at rest yet: {room}")
+                room = seen[-1]
+            print(f"  {f.size}: hear both, {language} at {size}: {room}")
+            f.shot(f"hear-both-{language}-{size}")
+            assert (room["more"] <= 0 or size == "320") and (room["scrolls"] <= 1 or size == "small-side") and room["high"] <= 52, f"{language} at {size}: {room}"
+    width, height, mobile = SIZES["390" if f.size == "phone" else "1440"]
+    f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 2 if mobile else 1, "mobile": mobile})
+    took = f.js(f"(async () => {{ const asked = performance.now(); {TASTE}.click(); const until = async (now) => {{ while ({NOW} !== now) await new Promise((r) => setTimeout(r, 20)); return performance.now(); }}; const from = await until('playing'); await new Promise((r) => setTimeout(r, 1500)); const loud = {LOUDEST}; return {{ wait: from - asked, loud, long: (await until('')) - from }}; }})()")
+    print(f"  {f.size}: hear both: {took}")
+    assert took["loud"] > 0.01 and 2500 < took["long"] < 6500 and f.js(PHASE) == "done", took
+    f.run(f"{TASTE}.click()")
+    f.wait(f"{NOW} === 'playing'", timeout=20, what="again")
+    f.run(f"await new Promise((r) => setTimeout(r, 600)); {TASTE}.click(); await new Promise((r) => setTimeout(r, 900))")
+    assert f.js(NOW) == "" and f.js(LOUDEST) < 1e-3, "a second tap ends it"
+
+
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
@@ -39,12 +78,14 @@ def journey(f):
     f.run("const { account } = await import('/js/stores/account.js'); account.config = { ...account.config, flightShares: true, flySong: true };")
     f.js(FIND)
     lift_off(f, tone=MIDDLE_C)
-    assert f.js(SING) > 40
+    rings = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes).length")
+    assert rings == 18, f"a first flight goes once through it: {rings} rings"
+    assert f.js(SING) > 12
     spb = f.js(f"Number({ROOT}.dataset.kiteSpb)")
 
     # On a speaker the mic would hear whatever plays: from the first note to the last, nothing does.
     loudest = 0
-    for beat in (1.5, 5, 12, 25, 40):
+    for beat in (1.5, 5, 9, 13.5):
         f.wait(f"game.measure().song > {beat * spb}", timeout=60, what=f"beat {beat}")
         loudest = max(loudest, f.js(LOUDEST))
     print(f"  {f.size}: the loudest of the speaker while they sing: {loudest:.6f}")
@@ -99,6 +140,7 @@ def journey(f):
 
     closed(f)
     assert t(f, "kite.next.round") in f.js(f"{END}.innerText"), "the end card offers it"
+    hear_both(f)
 
     # Sung over their own: Row's harmony is the part that comes in next, whatever suits their range, and it says so. With headphones, their first voice starts alone.
     f.go("/fly-the-song?song=row-row-row&land=77", f"{PHASE} === 'ready' && document.querySelector('[data-kite-over]')")

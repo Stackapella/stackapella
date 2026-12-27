@@ -4,7 +4,7 @@
 // startRecording and finishRecording, so the take is kept, scored by report.js, synced and counted as any Sing take is.
 // Nothing here forks that path: it opens the project, sets what's heard for a flight, and reads the live pitch Sing reads.
 
-import { audio, chooseRoute, closeMic, engine, isAppleMobile, openMic, unlock, useEstimate, wirelessListening } from './audio.js';
+import { audio, chooseRoute, closeMic, engine, isAppleMobile, looksWireless, openMic, unlock, useEstimate, wirelessListening } from './audio.js';
 import { isAi } from './ai-voices.js';
 import { api } from './api.js';
 import { recordingApplies } from './recorded-guides.js';
@@ -23,17 +23,34 @@ import { scoreTake } from './scoring.js';
 import { local, session as tab } from './storage.js';
 import { takeDeleted } from './stores/cloud.js';
 import { deleteProject, loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
-import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, holdRecording, offerVoices, openSession, session, setDrone, setScreen, startRecording, stillUnsaved, takeIdOf, takeOf, templatePart, updatePart, waitingPart } from './stores/session.js';
+import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, holdRecording, offerVoices, openSession, savePractice, session, setDrone, setScreen, startRecording, stillUnsaved, takeIdOf, takeOf, templatePart, updatePart, waitingPart } from './stores/session.js';
 import { loadTemplate } from './templates.js';
 
 let micError = null;
 /** What the browser said when the mic last didn't open for a flight, for the app's own help (mic-help.js); null once it opened. */
 export const micRefusal = () => micError;
 
+const SOUND_BACK = 5000; // ms a stopped sound is given to come back: during a call an iPhone's never answers
+/** The sound on again; one that was running before and doesn't come back is an error, never a wait for good. The very first may take as long as it needs. */
+async function soundOn() {
+    if (!engine.ctx || engine.ctx.state === 'running') return unlock();
+    let late;
+    const never = new Promise((_, refuse) => (late = setTimeout(() => refuse(new DOMException('The sound did not come back', 'InvalidStateError')), SOUND_BACK)));
+    try {
+        await Promise.race([unlock(), never]);
+    } finally {
+        clearTimeout(late);
+    }
+}
+/** Whether the mic or the sound was only taken for now, by a call or another app: asking again later is the way, and nothing's wrong with what's allowed. */
+export const micTaken = () => ['NotReadableError', 'AbortError', 'InvalidStateError'].includes(micError?.name);
+/** The open mic gives nothing at all just now: a call has it, or its own switch is off. */
+export const micMuted = () => !!engine.mic?.stream.getAudioTracks()[0]?.muted;
+
 /** The app's mic, opened (a tap's work): resolves to whether it opened. */
 export async function openFlightMic() {
-    await unlock();
     try {
+        await soundOn();
         await openMic();
         micError = null;
         await recallListening();
@@ -51,12 +68,14 @@ export async function openFlightMic() {
  * when they haven't said, or it can't be told that it's still so: then ask. The app's route alone doesn't tell: it's "wired" until someone chooses.
  */
 export function onSpeaker() {
+    if (kindOf) return kindOf === 'untold' ? null : false;
     if (tab.get(ASKED) || local.get('stackapella.headphones.never')) return audio.route === 'speakers';
     const kept = keptListening();
     return kept?.route === 'speakers' ? true : !kept?.output || doubted ? null : false;
 }
 const ASKED = 'stackapella.headphones'; // answered this visit, on any screen
 const SOUND = 'stackapella.flight.sound'; // the last answer in the game, `{ route, output }`: this device's alone, never sent
+let kindOf = null; // they said headphones, and which kind isn't known: 'later' till the mic is open, 'untold' once its names didn't say
 let doubted = false; // headphones the last time, and the sound comes out of something else now, or something without a name
 
 /** The last visit's answer, `{ route, output }`, or null when there's none. */
@@ -79,6 +98,27 @@ async function outputName() {
         return null;
     }
 }
+// What says a wire for sure. A way out: a PC's or a Mac's own socket, a USB plug (Chrome ends its name with the plug's numbers). A mic: only one that's on a wired headset, by
+// Android's and an iPhone's own names; any other wired mic may stand before somebody with Bluetooth in their ears.
+const WIRED_OUT = /\bwired\b|\brealtek\b|\busb\b|\([\da-f]{4}:[\da-f]{4}\)$|\bexternal headphones\b/i;
+const WIRED_MIC = /^(wired headset|headset microphone)$/i;
+/**
+ * Which headphones, for one who said headphones: 'bluetooth' or 'wired' where a name says so for certain, what the sound comes out of before the mic; else
+ * null, and they're asked. Never a guess: Bluetooth reaches the ear late, and a flight that doesn't reckon with it misses rings that were sung.
+ */
+export function headphonesNamed({ output = null, mic = null, android = [] } = {}) {
+    const wireless = (name) => looksWireless(name, { appleMobile: true }); // an iPhone lent to a Mac as its mic says nothing of the ears
+    if (output) {
+        if (wireless(output)) return 'bluetooth';
+        if (/speaker|altavo|bocina/i.test(output)) return null; // it comes out of a speaker still: they may be about to put them on
+        if (WIRED_OUT.test(output)) return 'wired';
+    }
+    const mics = [mic, ...android].filter(Boolean);
+    return mics.some(wireless) ? 'bluetooth' : mics.some((name) => WIRED_MIC.test(name.trim())) ? 'wired' : null;
+}
+/** Every name an Android phone gives its ways in: those of what's connected now, "Wired headset" or "Bluetooth headset" among them. */
+const androidNames = () => (/Android/.test(navigator.userAgent) ? audio.mics.map((mic) => mic.label) : []);
+
 /**
  * Once the mic is open, so the outputs have their names: an answer given this visit is kept with the output it was for; one from another visit is used
  * again. "A speaker" always is. "Headphones" only while the sound still comes out of the same thing, by name: else they're asked, never switched without a
@@ -88,6 +128,12 @@ async function recallListening() {
     if (local.get('stackapella.headphones.never')) return;
     const kept = keptListening();
     const output = await outputName();
+    if (kindOf) {
+        const kind = headphonesNamed({ output, mic: audio.mic?.label, android: androidNames() });
+        if (!kind) return void (kindOf = 'untold');
+        sayListening(kind);
+        return local.set(SOUND, JSON.stringify({ route: kind, output }));
+    }
     if (tab.get(ASKED)) {
         if (kept?.route === audio.route && kept.output !== output) local.set(SOUND, JSON.stringify({ route: audio.route, output }));
         return;
@@ -99,10 +145,15 @@ async function recallListening() {
     chooseRoute(kept.route);
 }
 /** What they last said they listen on, 'wired', 'bluetooth' or 'speakers'; null before they've ever said. */
-export const heardOn = () => (tab.get(ASKED) || local.get('stackapella.headphones.never') ? audio.route : keptListening()?.route ?? null);
+export const heardOn = () => (kindOf ? 'wired' : tab.get(ASKED) || local.get('stackapella.headphones.never') ? audio.route : keptListening()?.route ?? null);
 
-/** What they said: kept for every screen, and for this visit. */
+/** They said headphones, and the mic's name didn't tell which kind: that's asked now. */
+export const kindUntold = () => kindOf === 'untold';
+
+/** What they said: kept for every screen, and for this visit. 'headphones' alone is kept once it's known which kind: from the names an open mic gives, or by asking. */
 export function sayListening(route) {
+    kindOf = route === 'headphones' ? 'later' : null;
+    if (kindOf) return chooseRoute('wired');
     tab.set(ASKED, '1');
     doubted = false;
     local.set(SOUND, JSON.stringify({ route, output: null })); // the output's name comes with the mic
@@ -221,9 +272,11 @@ let before = null; // what's heard on this song, put back after the flight
  */
 export async function startFlight(slot, { speaker, chords = true, firstNote = false, octave = 0, guide = 0, line = null, goesOn = null, cuts = null }) {
     if (audio.latencyFrames === null) useEstimate(); // no timing check yet: the browser's own round trip, as Sing takes it (record-setup.js)
-    before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, guideLevel: session.hearing.guideLevel, drone: session.practice?.drone ?? 'off' };
+    if (session.screen !== 'sing') setScreen('sing'); // sung over their own, from the studio: only then is a guide heard, and the others not
+    before = { off: [...session.hearing.off], recordGuide: session.hearing.recordGuide, guideLevel: session.hearing.guideLevel, drone: session.practice?.drone ?? 'off', focus: session.practice?.focus ?? null };
     const tune = !speaker && guide > 0; // heard: their own part's guide, and nobody else's
     session.hearing.off = session.parts.map((part) => part.id).filter((id) => !tune || id !== slot?.id);
+    if (tune && session.practice) session.practice.focus = slot?.id ?? null; // its real voice is waited for, whichever part the song was opened for
     followGuide(tune ? guide : 0);
     if (!speaker) await setDrone(chords ? 'chord' : 'off');
     session.rerecordId = slot?.id ?? null;
@@ -292,10 +345,10 @@ export const flightPosition = () => engine.positionSeconds();
 /** The moment on the audio clock the song starts, or null when it isn't playing. */
 export const songStart = () => (engine.playing ? engine.playing.startTime - engine.playing.fromSeconds : null);
 
-/** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. `held`: it may yet go on, and this is what there is of it. */
+/** Ends the flight and keeps its take, as Sing does: finishRecording's result. Then what's heard is put back. `held`: it may yet go on, and this is what there is of it; `unheard`: nobody was heard in it. */
 export const endFlight = (how) => waitedFor(endIt(how));
-async function endIt({ interrupted = false, held = false } = {}) {
-    const done = await finishRecording({ interrupted, held });
+async function endIt({ interrupted = false, held = false, unheard = false } = {}) {
+    const done = await finishRecording({ interrupted, held, unheard });
     session.patching = null; // a line too short to hand back
     await restore();
     return done;
@@ -304,6 +357,10 @@ async function endIt({ interrupted = false, held = false } = {}) {
 async function restore() {
     if (!before || !session.project) return;
     Object.assign(session.hearing, { off: before.off, recordGuide: before.recordGuide, guideLevel: before.guideLevel, noAi: false });
+    if (session.practice && session.practice.focus !== before.focus) {
+        session.practice.focus = before.focus;
+        savePractice(); // the take was saved with it
+    }
     if ((session.practice?.drone ?? 'off') !== before.drone) await setDrone(before.drone);
     before = null;
 }

@@ -28,7 +28,8 @@ const ENOUGH = 45000; // ms for all of it: three times a long song on a slow pho
 const READY = 2500; // ms a singer waits for it at most, their note just found; after that the chords play
 const LONG = 200; // seconds: a song longer than this is more than a phone can make in that time
 const FLAT = { piano: { 36: 12 } }; // cents: the lowest C was sampled that much under its neighbors (measured, 2026-12-23), and a song's last chord stands on it
-const HOLLOW = { strings: [48, 52] }; // two of the section's keys are violas with almost no low sound of their own: beside the cellos a chord goes thin on them
+/** Recorded keys that aren't played: their neighbors have their notes. Two of the piano's die away at once, so eight of its notes went "tock" among others that sing; two of the strings' are violas with almost no low sound of their own, and beside the cellos a chord goes thin on them. */
+export const HOLLOW = { piano: [68, 76], strings: [48, 52] };
 
 const thrifty = () => navigator.connection?.saveData === true || /(^|-)2g$/.test(String(navigator.connection?.effectiveType ?? ''));
 
@@ -130,9 +131,9 @@ function scoreOf(template, { course, octave }, { count = null, joined = false } 
 /** What's the same in every job: `flown`'s `score`, and its line, to be played by `real` instruments or the game's own. */
 const jobOf = (template, flown, score, real) => ({
     notes: score.notes.map((note) => ({ ...note })), secondsPerBeat: flown.course.secondsPerBeat, from: -score.count, to: score.close + RINGS / flown.course.secondsPerBeat, rate: RATE, own: !real,
-    sung: sungLine(template, flown), perBar: score.meter.perBar, pickup: score.meter.pickup,
+    chords: score.chords.map(({ beat, tones }) => ({ beat, tones })), sung: sungLine(template, flown), perBar: score.meter.perBar, pickup: score.meter.pickup,
 });
-const played = (music) => music && { samples: music.samples[0], right: music.samples[1], sampleRate: music.sampleRate, at: music.at, under: true, ready: true };
+const played = (music, closes = false) => music && { samples: music.samples[0], right: music.samples[1], sampleRate: music.sampleRate, at: music.at, sounds: music.sounds, under: true, ready: true, closes }; // `closes`: arranged to end with the line sung
 const late = (ms) => new Promise((resolve) => setTimeout(() => resolve(false), ms)); // a timer for giving up on waiting, never audio
 
 /** Asked for as they look for their note and as a flight sets off, so its music is ready soon after it lands. Nothing on a line that's paid for, or slow. */
@@ -166,7 +167,7 @@ export async function musicFor(template, flown, { joined = false } = {}) {
     const { music, voice, cents, sits } = await handsOf().make({ ...jobOf(template, flown, score, real), recording, line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS });
     return {
         singer: voice ? { samples: voice, sampleRate: take.sampleRate, at: take.at ?? 0, ready: true } : take,
-        music: played(music),
+        music: played(music, true),
         cents,
         sits, // whether a real singer's harmony could go with it
     };
@@ -192,7 +193,7 @@ export function harmonyBehind(template, flown) {
         const about = jobOf(template, flown, scoreOf(template, flown), false);
         const { her, why } = await handsOf().make({
             ...about, notes: [], recording: { samples: take.samples, sampleRate: take.sampleRate, at: take.at ?? 0 }, line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS,
-            her: { samples, sampleRate, at: offsetSeconds },
+            her: { samples, sampleRate, at: offsetSeconds, notes: (template.parts.find(({ key }) => key === partKey)?.guide?.notes ?? []).map(({ beat, length, pitch }) => ({ beat, length, pitch: pitch + flown.course.shift })) },
         });
         if (!her) console.info('Their harmony does not go with this flight', why);
         // The piano goes over to the chords her part was written on: on one voice's plain ones it would grind with her.
@@ -224,7 +225,8 @@ export function roundBehind(template, flown) {
             line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS, again: { samples: singer.samples, sampleRate: singer.sampleRate, at: singer.at ?? 0 }, round: { after: round.after, ends: round.ends },
         });
         if (!her) console.info('This flight does not go as a round', why);
-        return her && played(her);
+        // The piano goes over to the one chord a round is written on: its second voice is on another line where the first comes home.
+        return her && (await joinedMusic(template, flown)) ? played(her) : null;
     })();
     round.voice.catch(() => (round.voice = null)); // asked for again another time
     return round.voice;
@@ -241,7 +243,7 @@ export async function musicUnder(template, flown) {
     const score = scoreOf(template, flown, { count: course.countIn });
     const making = (async () => {
         const real = !thrifty() && (await Promise.race([late(READY / 2), keysFor(score.notes).catch(() => false)]));
-        return played((await handsOf().make(jobOf(template, flown, score, real))).music);
+        return played((await handsOf().make(jobOf(template, flown, score, real))).music, true);
     })();
     making.catch((error) => console.warn('The music under the flight could not be made', error));
     const music = await Promise.race([late(READY), making]).catch(() => null);
@@ -276,7 +278,7 @@ export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx
     if (flown.friend) return flown.friend.voices(ctx);
     if (which === 'choir' && flown.choir) return flown.choir.voices;
     const hers = await (flown.inRound ? flown.round?.voice : flown.harmony ? flown.hers?.voice : null);
-    const music = ((hers && !flown.inRound && (await flown.joined)) || (await soundOf(flown)))?.music;
+    const music = ((hers && (await flown.joined)) || (await soundOf(flown)))?.music;
     return [music, hers].filter(Boolean);
 }
 

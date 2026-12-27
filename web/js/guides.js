@@ -11,15 +11,30 @@ import { sungEnd } from './bars.js';
 const cache = new Map();
 let worker = null;
 let nextId = 1;
-const pending = new Map();
+const pending = new Map(); // each ask, by its number: { resolve, reject, here }
 
 function getWorker() {
     if (worker === null) {
         try {
             worker = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' });
             worker.onmessage = (event) => {
-                pending.get(event.data.id)?.(event.data.samples);
+                pending.get(event.data.id)?.resolve(event.data.samples);
                 pending.delete(event.data.id);
+            };
+            // One that can't start (the connection gone before its file came, an old browser): what was asked of it is rendered here, or a song would wait for good.
+            worker.onerror = (event) => {
+                event.preventDefault?.();
+                console.warn('Rendering on the main thread', event.message);
+                worker = false;
+                const asked = [...pending.values()];
+                pending.clear();
+                for (const { resolve, reject, here } of asked) setTimeout(() => { // each by itself, so the page can draw in between
+                    try {
+                        resolve(here());
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
             };
         } catch {
             worker = false; // no module workers: render on the main thread
@@ -34,13 +49,13 @@ function rendered(key, message, here) {
         const w = getWorker();
         cache.set(
             key,
-            new Promise((resolve) => {
+            new Promise((resolve, reject) => {
                 if (!w) {
                     resolve(here());
                     return;
                 }
                 const id = nextId++;
-                pending.set(id, resolve);
+                pending.set(id, { resolve, reject, here });
                 try {
                     w.postMessage({ id, ...message });
                 } catch (error) {

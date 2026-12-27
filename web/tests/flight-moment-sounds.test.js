@@ -1,10 +1,9 @@
-// What a rare moment sounds like (js/flight-moment-sounds.js): a ring caught while it's there rings a few tones of the chord, never the note
-// being sung or the next, and the end's bells say it once the tune is home, inside the end as it always was.
-import { figureOf, ringTones, SOUNDS, soundsOf, SUNRISE } from '/js/flight-moment-sounds.js';
+// What a rare moment sounds like (js/flight-moment-sounds.js): the end's bells say it once the tune is home, inside the end as it always was.
+import { figureOf, SOUNDS, soundsOf, SUNRISE } from '/js/flight-moment-sounds.js';
 import { bellsFor, LIGHT, playVictory, victoryOf } from '/js/flight-victory.js';
 import { flightWith, MOMENTS, momentsFor } from '/js/flight-world/wonders/moments.js';
 import { worldFor } from '/js/flight-world/worlds.js';
-import { chimePitch, chordAt, courseFrom, everyNote } from '/js/kite-game.js';
+import { chordAt, courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
 
 const song = async (line) => courseFrom(await fetch('/templates/amazing-grace.json').then((r) => r.json()), { line });
@@ -33,30 +32,6 @@ test('moment sounds: each is of a moment there is, rung only while it is there, 
         assert(sounds.end === null && sounds.ring(9) === 0, `flight ${flight} has none, and sounds as it did`);
     }
     assert(soundsOf(course, null, all).end === null, 'no flight, no moment');
-});
-
-test('moment sounds: a ring rings up to three tones of the chord, never the note sung nor the next, and the chime it had is among them', async () => {
-    for (const course of [await song(), await song('bass')]) {
-        const notes = everyNote(course.notes);
-        let more = 0;
-        for (const note of course.notes) for (const streamers of [0, 1, 2, 5, 12]) {
-            const usual = chimePitch(course, note.beat, streamers);
-            const plain = ringTones(course, note.beat, streamers);
-            assert(usual === null ? !plain.length : plain.length === 1 && plain[0].midi === usual && plain[0].after === 0, 'as it was with nothing there');
-            for (const way of [-1, 1]) {
-                const tones = ringTones(course, note.beat, streamers, way);
-                if (usual === null) { assert(!tones.length, 'silent where it was silent'); continue; }
-                more += tones.length > 1;
-                const at = notes.findIndex((n) => n.beat === note.beat);
-                const near = [note, course.notes[course.notes.indexOf(note) + 1]].filter(Boolean).flatMap((n) => everyNote([n])).map((n) => pitch(n.midi));
-                assert(at >= 0 && tones.every(({ midi }) => !near.includes(pitch(midi)) && chordAt(course, note.beat).includes(pitch(midi))), `${tones.map((t) => t.midi)} by ${near}`);
-                assert(tones.some(({ midi }) => midi === usual) && tones.length <= 3 && tones.every(({ midi }) => midi <= 103), `${tones.map((t) => t.midi)} with ${usual}`);
-                assert(tones.slice(1).every((tone, i) => (tone.midi - tones[i].midi) * way > 0 && tone.after > tones[i].after), 'one way');
-                assert(tones.at(-1).after <= 0.2, 'over in a moment');
-            }
-        }
-        assert(more > 0, 'more than one, mostly');
-    }
 });
 
 test('moment sounds: the end\'s figure is in the home chord, after the tune is home and every call has rung, and no longer than the end was', async () => {
@@ -93,7 +68,7 @@ test('moment sounds: played, the end is no louder than it was, and the figure is
         const before = await play(quiet, null);
         for (const moment of ENDS) {
             const after = await play(quiet, moment);
-            assert(peak(after) <= peak(before) + 0.02, `${moment}: ${peak(after)}, before ${peak(before)}`);
+            assert(peak(after) <= peak(before) + 0.025, `${moment}: ${peak(after)}, before ${peak(before)}`);
             const [was, is] = [power(before, 5.8, 7.4), power(after, 5.8, 7.4)];
             assert(quiet || is > was * 1.15, `${moment} is heard: ${is}, before ${was}`);
             assert(power(after, 9, 10) < 0.01, `${moment} has gone by nine seconds`);

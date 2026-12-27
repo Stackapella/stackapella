@@ -2,8 +2,10 @@
 // melody as its rings, the tune sung on its beats catching every one, silence sinking the plane inside a phrase but never
 // in a breath between phrases, streamers that a miss thins and a near miss keeps, the kind "a little high", harmony forks
 // after a first flight, and a catch chime that never sounds the note being sung.
-import { chimePitch, countInBeats, countNow, courseFlown, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, octaveFrom, tuneOf, MAX_STREAMERS, reachFrom, result, ringBeat, startsAway, step, STEADY, WAY_SECONDS, wayTo, WINDS } from '/js/kite-game.js';
+import { countInBeats, countNow, courseFlown, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, octaveFrom, tuneOf, MAX_STREAMERS, reachFrom, result, ringBeat, startsAway, step, STEADY, WAY_SECONDS, wayTo, WINDS } from '/js/kite-game.js';
+import { FREE_SONGS } from '/js/templates.js';
 import { assert, test } from './harness.js';
+import { flown, SINGERS } from './made-singers.js';
 
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
 const FPS = 60;
@@ -102,7 +104,9 @@ test("flight: how long a note is held is the singer's own choice: let go early, 
     };
     const [whole, short] = [sing(1), sing(0.5)];
     assert(short.stars === whole.stars && short.stars === course.notes.length, `every ring: ${short.stars}, ${whole.stars}`);
-    assert(short.score === whole.score, `and the same score: ${short.score}, ${whole.score}`);
+    assert(short.plain === whole.plain, `and the same for them: ${short.plain}, ${whole.plain}`);
+    const most = sing(0.75); // right on the note asks for half its length (rightOn), and no more is gained by holding on
+    assert(most.right >= 0.8 * whole.right, `right on: ${most.right}, ${whole.right}`);
     assert(short.dip === 0, `and it never dips: ${short.dip}`);
 });
 
@@ -207,20 +211,59 @@ test('flight: harmony forks when asked for; flying the alto catches its rings as
     assert(done.score > plain.score, 'harmony rings count more');
 });
 
-test('flight: the chime is a chord tone, never the note sung or the next', async () => {
-    const course = courseFrom(await grace());
-    for (const beat of [1.2, 4.5, 13.5, 25.2]) {
-        for (let s = 0; s < 8; s++) {
-            const pitch = chimePitch(course, beat, s);
-            if (pitch === null) continue;
-            const at = course.notes.findIndex((n) => beat < n.beat + n.length);
-            const avoid = everyNote([course.notes[at], course.notes[at + 1]].filter(Boolean)).map((n) => n.midi % 12);
-            assert(!avoid.includes(pitch % 12) && pitch > course.high, `beat ${beat}, ${s}: ${pitch}`);
+test('flight: a ring sung right on its note for long enough adds to the score, once, and nothing else is changed by it', async () => {
+    const song = await grace();
+    const course = courseFrom(song);
+    const spb = course.secondsPerBeat;
+    /** Every ring sung `off` semitones from its note: what came of it, and by the rules before (2) too. */
+    const sung = (off, voice = (midi) => midi) => [courseFrom(song, { rules: 2 }), course].map((one) => {
+        const state = flight(one);
+        const said = [];
+        const sing = tune(one.notes, { shift: off });
+        for (let at = -one.countIn * spb; !state.done; at += 1 / FPS) {
+            const midi = sing(at / spb);
+            step(state, one, { beat: at / spb, midi: midi === null ? null : voice(midi, at), dt: 1 / FPS });
+            said.push(...state.events.splice(0));
+        }
+        return { ...result(state), said, state, path: state.trail.map(({ y }) => y).join() };
+    });
+    for (const [off, least, most] of [[0, 1, 1], [0.2, 1, 1], [-0.2, 1, 1], [0.45, 0, 0.15], [-0.8, 0, 0.15]]) {
+        const [before, now] = sung(off);
+        const told = now.said.filter(({ type }) => type === 'right');
+        assert(now.right >= least * now.rings && now.right <= most * now.rings && told.length === now.right, `${off} off: ${now.right} of ${now.rings}`);
+        assert(new Set(told.map(({ index }) => index)).size === told.length && told.every(({ index }) => now.state.rings[index].state === 'through'), 'once each, on a ring caught');
+        assert(now.stars === before.stars && now.plain === before.score && now.best === before.best && now.path === before.path && now.state.open === before.state.open, `${off} off: the rings, the streamers and the plane's way are what they were`);
+        assert(before.right === 0 && before.score === before.plain && now.score - now.plain === 50 * now.right, `${off} off: ${now.score}, ${now.plain}`);
+    }
+    assert(sung(0, (midi, at) => midi + 0.5 * Math.sin(2 * Math.PI * 5.5 * at))[1].right >= 0.9 * course.notes.length, 'a vibrato round the note is right on it');
+    // Right on for less of it is a ring as good as it always was.
+    const one = course.notes.find((note) => note.length * spb >= 1 && !note.slide);
+    const index = course.notes.indexOf(one);
+    for (const [share, is] of [[0.3, false], [0.7, true]]) {
+        const state = flight(course);
+        state.y = one.midi;
+        for (let at = 0; at < one.length * spb; at += 1 / FPS) step(state, course, { beat: one.beat + at / spb, midi: at < share * one.length * spb ? one.midi : one.midi - 0.9, dt: 1 / FPS });
+        assert(state.rings[index].state === 'through' && state.rings[index].right === is, `${share} of it: ${state.rings[index].right}`);
+    }
+});
+
+test('flight: every ring can be sung right on, quick or sliding, in the free songs and every short one, and somebody who is off hardly ever has one by luck', async () => {
+    const paths = [...(await (await fetch('/tests/templates.json')).json()).map((id) => `/tests/templates/${id}.json`), ...FREE_SONGS.map((id) => `/templates/${id}.json`)];
+    const perfect = { late: 0, slide: 0.02, jitter: 0.03 };
+    let [lucky, all] = [0, 0];
+    for (const path of paths) {
+        const song = await (await fetch(path)).json();
+        const course = courseFrom(song);
+        if (!FREE_SONGS.includes(song.id) && course.beats * course.secondsPerBeat > 45) continue; // the long ones have the same notes in them
+        const done = flown(course, perfect, 2);
+        assert(done.right === done.rings, `${song.id}: ${done.right} of ${done.rings}, not ${done.state.rings.flatMap((ring, i) => (ring.right ? [] : [i])).join()}`);
+        if (!FREE_SONGS.includes(song.id)) continue;
+        for (const singer of [SINGERS.flat, SINGERS.beginner]) {
+            const off = flown(course, singer, 3);
+            [lucky, all] = [lucky + off.right, all + off.rings];
         }
     }
-    for (let beat = 0.2; beat < course.beats; beat += 0.5) {
-        for (let s = 0; s <= MAX_STREAMERS; s++) assert((chimePitch(course, beat, s) ?? 0) <= course.high + 28, `beat ${beat}, ${s} streamers: too high to hear`);
-    }
+    assert(all > 300 && lucky / all < 0.1, `by luck: ${lucky} of ${all}`);
 });
 
 test('flight: a real vibrato is steady (its centre is judged); the boost comes on long held notes, found from the song', async () => {
@@ -324,4 +367,23 @@ test('flight: off the note a voice is told which way; never in silence, a rest o
     const [from] = course.gaps[0];
     assert(sung(midi - 5, 0.5, from + 0.05).way === null, 'nor a rest');
     assert(wayTo(flight(course), course, 99) === null, 'after the last note');
+});
+
+test('kite game: a held last note\'s gold is seen by itself before the flight is over, however short it was, and nobody waits for one that was missed', () => {
+    const quick = (last) => courseFrom({ id: 'x', key: 'C', tempo: 180, timeSignature: '4/4', sections: [{ phrases: [[0, 2 + last]] }], parts: [{ key: 'soprano', melody: true, range: { low: 60, high: 72 }, guide: { notes: [[0, 1, 60], [1, 1, 62], [2, last, 64]].map(([beat, length, pitch]) => ({ beat, length, pitch, lyric: 'la' })) } }] });
+    const over = (course, until = Infinity, midi = 0) => {
+        const state = flight(course);
+        let beat = -course.countIn;
+        for (; !state.done && beat < 100; beat += 1 / 60 / course.secondsPerBeat) step(state, course, { beat, midi: beat < 0 || beat > until ? null : midiAt(course, beat) + midi, dt: 1 / 60 });
+        return { waits: (beat - course.beats) * course.secondsPerBeat, last: state.rings.at(-1).state };
+    };
+    const held = quick(6);
+    const sung = over(held);
+    assert(sung.last === 'through' && sung.waits > 0.7 && sung.waits < 0.85, `held: ${JSON.stringify(sung)}`);
+    const beat = held.secondsPerBeat;
+    assert(over(held, 4).waits < beat + 0.05, 'let go early, it has been seen by then');
+    const missed = over(held, 1.9);
+    assert(missed.last !== 'through' && missed.waits < beat + 0.05, `missed: ${JSON.stringify(missed)}`);
+    const short = over(quick(2)).waits;
+    assert(short > 0.7 && short < 0.85, `a short one has as long: ${short}`);
 });

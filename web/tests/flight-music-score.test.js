@@ -1,6 +1,6 @@
 // A flight's music as written (js/flight-music-score.js): every song of the library gets an opening that leads to its first note, each phrase's
 // first note before it, nothing struck against what's being sung, and an ending; a song with no chords gets silence.
-import { arrange, chordsOf, lineOf, mannerOf, meterOf, openingOf } from '/js/flight-music-score.js';
+import { arrange, chordsOf, lineOf, mannerOf, meterOf, openingOf, plainly, writtenOf } from '/js/flight-music-score.js';
 import { FREE_SONGS } from '/js/templates.js';
 import { assert, test } from './harness.js';
 
@@ -67,6 +67,22 @@ test('flight music: Twinkle has the chords everyone knows, and comes home when i
     assert(JSON.stringify(beside.chords) === JSON.stringify(chordsOf(twinkle)) && JSON.stringify(arrange(twinkle, { part: 'alto' }).chords) === JSON.stringify(chordsOf(twinkle)), 'the parts\' own chords');
 });
 
+test('flight music: Happy Birthday has its own chord under the name', async () => {
+    const birthday = await free('happy-birthday');
+    for (const shift of [-5, 0, 4]) {
+        const { notes, chords } = arrange(birthday, { shift });
+        const at = (beat) => chords.findLast((chord) => chord.beat <= beat);
+        assert([0, 4, 10, 16, 18, 19, 21, 22].map((beat) => (((at(beat).root - shift - 7) % 12) + 12) % 12).join() === '0,7,0,5,5,0,7,0', 'G D7 G, C from "friend", G D7 G');
+        const under = notes.filter((note) => note.inst === 'piano' && !note.role && note.beat >= 16 && note.beat < 18);
+        assert(under.length > 1 && under.every((note) => [0, 4, 7].includes((((note.pitch - shift) % 12) + 12) % 12)), `only C, E and G are struck there: ${under.map((note) => note.pitch - shift)}`);
+    }
+    // The same G7 on its F where it goes home, or under a tune that stays in it, is what it was.
+    const line = (pitch) => [{ beat: 0, end: 4, pitch: 60 }, { beat: 4, end: 6, pitch }, { beat: 6, end: 8, pitch: 60 }];
+    const over = (root, bass) => [{ beat: 0, root: 0, bass: 0, tones: [0, 4, 7] }, { beat: 4, root: 7, bass: 5, tones: [7, 11, 2, 5] }, { beat: 6, root, bass, tones: root ? [5, 9, 0] : [0, 4, 7] }];
+    const second = (pitch, ...to) => plainly(over(...to), line(pitch), 0, 8)[1].root;
+    assert(second(69, 5, 5) === 5 && second(69, 0, 4) === 7 && second(71, 5, 5) === 7, `${[second(69, 5, 5), second(69, 0, 4), second(71, 5, 5)]}`);
+});
+
 test('flight music: a note given is clear of what still rings, nothing is struck outside its chord or rings on into one it isn\'t in, and with every part sounding the hands stay off them all', async () => {
     const wrong = [];
     for (const template of (await library()).filter((one) => one.chords?.length)) {
@@ -74,6 +90,7 @@ test('flight music: a note given is clear of what still rings, nothing is struck
         for (const alone of [true, false]) {
             const say = (what) => wrong.push(`${template.id}${alone ? '' : ' with its parts'}: ${what}`);
             const { notes, chords, end } = arrange(template, { alone });
+            const own = alone && ["children's", 'celebration'].some((genre) => template.genre?.includes(genre)) ? chords : writtenOf(template); // the song's harmony itself, every chord of it, but for a nursery song's plain chords
             const inside = notes.filter((note) => note.beat >= 0 && note.role !== 'end');
             const starts = lineOf(template).guide.notes.filter((note) => note.br);
             for (const cue of inside.filter((note) => note.role === 'cue' && starts.some((start) => start.beat > note.beat && start.beat - note.beat <= 1.01 && same(start.pitch, note.pitch)))) {
@@ -81,9 +98,9 @@ test('flight music: a note given is clear of what still rings, nothing is struck
                 if (ringing) say(`${ringing.pitch} rings against the ${cue.pitch} given at ${cue.beat}`);
             }
             for (const note of inside.filter((one) => one.role !== 'cue')) {
-                const now = chords.findLast((chord) => chord.beat <= note.beat + 0.01) ?? chords[0];
-                if (note.inst === 'piano' && !note.role && ![...now.tones, now.bass].includes(note.pitch % 12)) say(`${note.pitch} struck at ${note.beat} isn't in its chord`);
-                const next = chords.find((chord) => chord.beat > note.beat + 0.01 && !chord.tones.includes(note.pitch % 12));
+                const now = own.findLast((chord) => chord.beat <= note.beat + 0.01) ?? own[0];
+                if (![...now.tones, now.bass].includes(note.pitch % 12)) say(`${note.inst}'s ${note.pitch} at ${note.beat} isn't in its chord`);
+                const next = own.find((chord) => chord.beat > note.beat + 0.01 && ![...chord.tones, chord.bass].includes(note.pitch % 12));
                 if (next && next.beat < end - 6 && note.beat + note.length > next.beat + 0.01) say(`${note.pitch} from ${note.beat} rings into the chord at ${next.beat}`);
             }
             if (alone) continue;
@@ -106,17 +123,24 @@ test('flight music: a waltz has its bass on one and its chords on two and three,
     }
 });
 
-test('flight music: a long note of the tune is never held against a chord the song itself changes for it', async () => {
-    for (const id of ['see-amid-the-winters-snow', 'now-thank-we-all-our-god', 'jesu-joy-of-mans-desiring', 'o-come-o-come-emmanuel']) {
-        const template = await (await fetch(`/tests/templates/${id}.json`)).json();
-        const { chords } = arrange(template);
-        const wrong = lineOf(template).guide.notes.filter(({ beat, length, pitch }) => {
-            const at = Math.max(0, chords.findLastIndex((chord) => chord.beat <= beat + 0.01));
-            const { tones } = chords[at];
-            return (Math.min(beat + length, chords[at + 1]?.beat ?? Infinity) - beat) * (60 / template.tempo) > 0.7 && !tones.includes(pitch % 12) && tones.some((tone) => [1, 11].includes((((tone - pitch) % 12) + 12) % 12));
-        });
-        assert(!wrong.length, `${id}: ${wrong.length} long notes a half step off their chord, the first at beat ${wrong[0]?.beat}`);
+test('flight music: a song sung alone keeps the harmony of its own arrangement, and nothing is played a half step from a note they hold', async () => {
+    const wrong = [];
+    let both = 0;
+    for (const template of (await library()).filter((one) => one.chords?.length)) {
+        const seconds = 60 / template.tempo;
+        const { notes, chords, end } = arrange(template);
+        if (template.playChords?.length) {
+            both += 1;
+            if (JSON.stringify(chords) !== JSON.stringify(arrange({ ...template, playChords: null }).chords)) wrong.push(`${template.id} has a strumming hand's chords`);
+        }
+        const sung = lineOf(template).guide.notes;
+        for (const one of notes.filter((note) => note.beat >= 0 && note.beat < end - 6 && !['end', 'cue'].includes(note.role))) {
+            const against = sung.find((note) => half(note.pitch, one.pitch) && (Math.min(note.beat + note.length, one.beat + one.length) - Math.max(one.beat, note.beat)) * seconds >= 0.451);
+            if (against) wrong.push(`${template.id}: ${one.inst}'s ${one.pitch} at ${one.beat} against the ${against.pitch} they hold`);
+        }
     }
+    assert(both > 40, `${both} songs with a strumming hand's chords too`);
+    assert(!wrong.length, `${wrong.length}: ${wrong.slice(0, 12).join('\n')}`);
 });
 
 test('flight music: the bass is a bass line: a seventh in it goes down a step or gives way to the root, and a round\'s voices don\'t steer it', async () => {
@@ -156,4 +180,16 @@ test('flight music: how a song is counted and played', () => {
     assert(openingOf(song()) === 4 && openingOf(song({ timeSignature: '3/4' })) === 3 && openingOf(song({ timeSignature: '6/8', tempo: 36 })) === 2, 'the count, and two beats of a very slow one');
     assert(arrange(song({ timeSignature: '6/8', tempo: 36 }), { count: 4 }).notes[0].beat === -4, 'or as many as the game counts');
     assert(mannerOf({ genre: ['hymn'], tempo: 80 }) === 'chorale' && mannerOf({ genre: ['sea shanty'], tempo: 90 }) === 'lilting' && mannerOf({ genre: ['sea shanty'], tempo: 60 }) === 'flowing' && mannerOf({ tempo: 80 }) === 'flowing', 'its manner');
+});
+
+test('flight music: Row alone leans away to the G7 on "life is but a" and comes home on "dream"; as a round it is one chord, as it was written', async () => {
+    const row = await free('row-row-row');
+    const roots = (options) => arrange(row, options).chords.map(({ beat, root, tones }) => [beat, root, tones.length].join());
+    assert(roots().join(' ') === '0,0,3 12,7,4 14,0,3 28,7,4 30,0,3 44,7,4 46,0,3', roots().join(' '));
+    assert(roots({ shift: 2 })[1] === '12,9,4', 'in any key');
+    assert(roots({ alone: false }).join() === '0,0,3' && roots({ part: 'alto' }).join() === '0,0,3', 'with another voice, or one to come: one chord');
+    const sung = row.parts[0].guide.notes;
+    const { notes } = arrange(row);
+    const rubs = notes.filter((note) => note.beat >= 12 && note.beat < 14 && sung.some((one) => one.beat <= note.beat + 0.01 && one.beat + one.length > note.beat + 0.1 && [1, 11].includes((((note.pitch - one.pitch) % 12) + 12) % 12)));
+    assert(!rubs.length, `nothing struck there is a half step from what is sung: ${JSON.stringify(rubs)}`);
 });

@@ -5,7 +5,7 @@
 //
 // What it goes by stays on this device: the last few flights' numbers, their worlds' and their moments' (`record.last`), how many have
 // been flown, how many since a rare one, and which rare ones it has met (`record.seen`), so the same one doesn't come again till most of the
-// others have. Nothing of it is ever sent.
+// others have; and for each song the small surprise last seen in it (`record.small`), so its next flight has another. Nothing of it is ever sent.
 
 import { after as next, MOST_FLIGHT, numbered, picked as land } from './flight-world/books.js';
 import { journeyFor, pictureSeed, seedOf, worldFor, WORLDS, worldsOf } from './flight-world/worlds.js';
@@ -22,7 +22,9 @@ const MOST = Math.floor(0.75 * Object.values(MOMENTS).filter(({ tier }) => tier 
 /** A song's very first flight on a device, where one has been picked by eye. Twinkle's is to be looked at again when its rings change: the land is shaped round them. */
 export const FIRST_LANDS = { 'amazing-grace': land(26), 'twinkle-twinkle-little-star': land(2), 'michael-row': land(2) };
 
-export const NEW = { last: [], flown: 0, dry: 0, met: 0, seen: [] };
+const SONGS = 60; // songs whose last small surprise is remembered
+
+export const NEW = { last: [], flown: 0, dry: 0, met: 0, seen: [], small: [] };
 
 /** What of a land a singer would notice, by name. */
 export function lookOf(world, course, flight) {
@@ -62,6 +64,10 @@ const metBefore = (moments, seen) => moments.reduce((sum, { name, tier }) => {
     return sum + (ago < 0 ? 0 : 60 + 60 * (1 - ago / seen.length));
 }, 0);
 
+/** The small surprises of the last flight of this song that had any, as they're kept. */
+const lastSmall = (record, course) => record.small?.find(([song]) => song === seedOf(course.song?.id ?? ''))?.slice(1) ?? [];
+const AGAIN = 60; // how much that same one counts against a flight: enough to choose any other, never enough to choose the last flight's own skyline
+
 const EARLY = 3; // flights: a new singer's first are of the loveliest, and no legend is spent on them
 /** The chance the next flight has a rare moment or a legend: always the same, but for a singer who has met none yet, for whom it rises a little with each flight past the third. */
 export function chanceOf({ dry = 0, met = 0 } = NEW) {
@@ -79,6 +85,7 @@ export function chooseLand(course, record = NEW, { first = false, roll = () => c
     const picked = FIRST_LANDS[course.song?.id];
     if (first && picked !== undefined && !record.last.some(([flight]) => flight === picked)) return picked;
     const before = record.last.map(([flight, at, ...moments]) => ({ look: lookOf(NAMES[at] ?? world, course, flight), moments, own: happens(NAMES[at] ?? world, course, flight).own.map(({ name }) => name) }));
+    const small = lastSmall(record, course);
     // Which kind of flight comes first, by the odds alone. A likelier first rare moment is a rare one, never more legends.
     const early = record.flown < EARLY;
     const luck = roll() / 2 ** 32;
@@ -91,7 +98,7 @@ export function chooseLand(course, record = NEW, { first = false, roll = () => c
         if (early && look.through === 'red canyon') continue; // a surprise, for a singer who knows the rings by now
         found += 1;
         const what = happens(world, course, flight);
-        const like = likeness(look, what, before) + metBefore(what.moments, record.seen) + (early ? plainness(look, what) : 0);
+        const like = likeness(look, what, before) + metBefore(what.moments, record.seen) + (what.moments.some(({ name, tier }) => tier === 'often' && small.includes(seedOf(name))) ? AGAIN : 0) + (early ? plainness(look, what) : 0);
         if (!best || like < best.like) best = { flight, like };
     }
     return best?.flight ?? numbered(roll());
@@ -102,20 +109,27 @@ export function flownNow(record, course, flight) {
     const world = worldFor(course.song, flight);
     const moments = momentsFor(world, course, flight);
     const rare = moments.filter(({ tier }) => tier !== 'often').map(({ name }) => seedOf(name));
+    const small = moments.filter(({ tier }) => tier === 'often').map(({ name }) => seedOf(name));
+    const song = seedOf(course.song?.id ?? '');
     const met = rare.length > 0;
     return {
         last: [[flight, NAMES.indexOf(world), ...moments.map(({ name }) => seedOf(name))], ...record.last].slice(0, KEEP),
         flown: record.flown + 1, dry: met ? 0 : record.dry + 1, met: record.met || met ? 1 : 0,
         seen: [...rare, ...record.seen.filter((one) => !rare.includes(one))].slice(0, MOST),
+        small: small.length ? [[song, ...small], ...(record.small ?? []).filter(([one]) => one !== song)].slice(0, SONGS) : record.small ?? [],
     };
 }
+
+/** The worlds of the last flights kept in it. */
+export const landsSeen = (record) => record.last.map(([, at]) => NAMES[at]).filter(Boolean);
 
 /** A record read back, whatever was kept. */
 export function recordFrom(kept) {
     const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : 0);
     const last = Array.isArray(kept?.last) ? kept.last.filter((one) => Array.isArray(one) && one.length >= 2 && one.every((n) => Number.isInteger(n) && n >= 0)).slice(0, KEEP) : [];
     const seen = Array.isArray(kept?.seen) ? kept.seen.filter((one) => Number.isInteger(one) && one >= 0).slice(0, MOST) : [];
-    return { last, flown: whole(kept?.flown), dry: whole(kept?.dry), met: kept?.met ? 1 : 0, seen };
+    const small = Array.isArray(kept?.small) ? kept.small.filter((one) => Array.isArray(one) && one.length >= 2 && one.every((n) => Number.isInteger(n) && n >= 0)).slice(0, SONGS) : [];
+    return { last, flown: whole(kept?.flown), dry: whole(kept?.dry), met: kept?.met ? 1 : 0, seen, small };
 }
 
 /**

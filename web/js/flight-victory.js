@@ -7,8 +7,9 @@
 // what it's made from are pure (tests/flight-victory.test.js). The bells, the bang, the crackle and the room are worked out here a piece a
 // frame while the song is flown (`bellsFor`), so the end only plays them. Everything's on the audio clock.
 
-import { bar, hertz, noise, room } from './flight-bells.js';
+import { bar, chimeBar, hertz, noise, room } from './flight-bells.js';
 import { programme, TOGETHER } from './flight-world/wonders/farewell.js';
+import { everyChime } from './flight-chimes.js';
 import { figureOf, SUNRISE } from './flight-moment-sounds.js';
 import { waitsFor } from './flight-world/wonders/moments.js';
 import { worldFor } from './flight-world/worlds.js';
@@ -30,6 +31,7 @@ const QUICKEST = 0.07; // the least share of the line between two of its notes, 
 const AFTER_CALLS = [1.4, 1.75]; // seconds after home that a rare moment has its say; later when every ring was caught, with their calls to ring first
 const SETTLED = 0.5; // seconds an end card takes to come, before its first star
 const RAYS = [-0.7, -0.25, 0.42, 0.81, 1.3]; // when the northern lights glint, in seconds from their grandest
+const HOME = 56; // midi: the lowest a home bell is. Counted from D4, C's and its neighbors' were nearly an octave over D's, and shrill
 const QUIET_HOME = 5.1; // when a quiet song gets home, with no firework to meet
 
 const mod = (a, b) => ((a % b) + b) % b;
@@ -118,7 +120,7 @@ function curtains(root, { minor, quiet, light, fullest: whole }) {
     ];
     const held = voices.map(([step, pan, to, bright, ...level]) => ({ kind: 'glow', at: level[0][0], midi: high + step, pan, to, bright, level: level.map(([at, v]) => [at, v * soft]) }));
     // The glints: tones the end has already rung, so nothing more is made for them. A few with the rays, then four with the plane as it comes back small and crosses under them, from right to left.
-    const low = above(root, 62);
+    const low = above(root, HOME);
     const tones = (quiet ? [low + 12, low + 12 + third, low + 19] : [low + 24, low + 31, low + 24 + third]).map((midi) => (midi > 103 ? midi - 12 : midi));
     const rays = RAYS.map((after, i) => [whole + after, tones[(i * 2) % 3], 0.38 + 0.04 * (i % 3), 0.7 * Math.sin(2.4 * i + 1)]).filter(([at]) => at < light - 2.4);
     const plane = [[-2.1, 0, 0.5, 0.75], [-1.93, 1, 0.46, 0.6], [-1.2, 2, 0.4, 0.3], [-0.55, 1, 0.36, 0]].map(([before, tone, level, pan]) => [light + before, tones[tone], level, pan]);
@@ -145,9 +147,9 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
     const chimes = climb(caught, scale, { most: quiet ? FEW : MOST, end: top, from: quiet ? 76 : 75, lift: quiet ? 5 : top - 77 });
     const crowd = Math.max(1, chimes.length / 12) ** -0.35; // many together are no louder than a few
     const lit = chimes.at(-1).at;
-    for (const { at, midi, up, pan } of chimes) score.push({ kind: 'chime', at, midi, pan, level: (quiet ? 0.52 + 0.1 * up : 0.5 + 0.4 * up) * crowd, long: quiet ? 0.9 : Math.max(0.12, Math.min(0.45, lit + 0.12 - at)) }); // damped as the line begins
+    for (const { at, midi, up, pan } of chimes) score.push({ kind: 'chime', rises: true, at, midi, pan, level: (quiet ? 0.52 + 0.1 * up : 0.5 + 0.4 * up) * crowd, long: quiet ? 0.9 : Math.max(0.12, Math.min(0.45, lit + 0.12 - at)) }); // damped as the line begins
     // The last one has a body, an octave under it: the count of the rings comes to its number there.
-    score.push({ kind: 'chime', at: lit + 0.012, midi: chimes.at(-1).midi - 12, pan: chimes.at(-1).pan * 0.5, level: quiet ? 0.36 : 1.2, long: quiet ? 0.9 : 0.4 });
+    score.push({ kind: 'chime', rises: true, at: lit + 0.012, midi: chimes.at(-1).midi - 12, pan: chimes.at(-1).pan * 0.5, level: quiet ? 0.36 : 1.2, long: quiet ? 0.9 : 0.4 });
 
     // Home meets the first of the great fireworks, which come together at the end of the farewell.
     const shots = programme(share, RISE + READ - FIRST_LIGHT).map((shot) => ({ ...shot, at: FIRST_LIGHT + shot.at }));
@@ -189,7 +191,7 @@ export function victory({ caught, rings, line, home, share = caught.length / rin
         fade: 0.42,
     });
 
-    const low = above(root, 62); // the home bells: two octaves up is where the chimes got to
+    const low = above(root, HOME); // the home bells
     const third = low + (minor ? 3 : 4);
     // With the light: what goes up with the sun, and in a video, which ends there, the home chord again, soft and low, till it fades with the picture.
     const sunrise = moment === SUNRISE ? figureOf(moment, { at: light + 0.6, low, minor }) : [];
@@ -266,10 +268,10 @@ function crackle(rate, random) {
 }
 
 /**
- * What the end is played on, for `course` on `ctx`. `more()` makes the next piece, a millisecond or two's work, and says whether there's
+ * What the end is played on, for `course` on `ctx`, and with `rings` each ring's own chime while it's flown (`ring(midi)`, a buffer; chimeBar). `more()` makes the next piece, a millisecond or two's work, and says whether there's
  * more to make: call it once a frame while the song is flown. Whatever isn't made by the end is made then.
  */
-export function bellsFor(ctx, course, { quiet = false, moment = null, until = null } = {}) {
+export function bellsFor(ctx, course, { quiet = false, moment = null, until = null, rings = false } = {}) {
     const rate = ctx.sampleRate;
     const random = noise(); // the same every time
     const made = new Map();
@@ -290,16 +292,23 @@ export function bellsFor(ctx, course, { quiet = false, moment = null, until = nu
         if (!made.has(what)) made.set(what, make[what]?.() ?? buffer(bar(rate, what, random)));
         return made.get(what);
     }
+    const rung = new Map();
+    const strike = noise(); // its own, so the end is what it is with it or without
+    function ring(midi) {
+        if (!rung.has(midi)) rung.set(midi, buffer(chimeBar(rate, midi, strike)));
+        return rung.get(midi);
+    }
     // Every ring caught, and half of them, ring nearly every bell another flight would.
     const all = { rings: course.notes.map(() => ({ state: 'through' })), forks: course.forks.map(() => ({ state: 'ahead' })) };
     const half = { ...all, rings: all.rings.map((ring, i) => (i % 3 ? { state: 'missed' } : ring)) };
     const midis = [all, half].flatMap((state) => victoryOf(course, state, { quiet, moment, until })).filter((note) => ['chime', 'bell'].includes(note.kind)).map((note) => note.midi);
-    const wanted = [...Object.keys(make), ...new Set(midis)];
+    const wanted = [...Object.keys(make), ...new Set(midis)].map((what) => () => get(what));
+    if (rings) wanted.unshift(...everyChime(course).map((midi) => () => ring(midi))); // first: the first ring is seconds away
     return {
         get,
+        ring,
         more() {
-            const what = wanted.shift();
-            if (what !== undefined) get(what);
+            wanted.shift()?.();
             return wanted.length > 0;
         },
     };
@@ -307,6 +316,12 @@ export function bellsFor(ctx, course, { quiet = false, moment = null, until = nu
 
 const LOUD = 0.93; // the whole of it: home a little over the singing
 const LEVELS = { chime: 0.075, bell: 0.085, strings: 0.06, drum: 0.14, bang: 0.42, crackle: 0.06, air: 0.05, glow: 0.058 };
+/**
+ * Where it plays, against that: on headphones as they land there's no recorded voice for it to sit with, only the piano they sang over, and after that it jumped at them. In a video, heard
+ * with the voice just before it, home is as it's written, and only the rings going up are louder (`rising`), or they're a hole between the two.
+ */
+export const LANDING = 10 ** (-3.5 / 20);
+export const FILMED = 10 ** (2.5 / 20);
 const KNEE = 0.6;
 const GUARD = Float32Array.from({ length: 2001 }, (_, i) => {
     const v = i / 1000 - 1;
@@ -318,13 +333,14 @@ const DRUM = [[1, 1, 0.42], [1.5, 0.45, 0.28], [1.98, 0.35, 0.2], [2.44, 0.18, 0
 const [SOON, SLICE] = [1, 3]; // seconds ahead a note is always made by, and ms of a frame for more of them
 
 /**
- * Plays `score` on `ctx` from `start` (its clock) with `bells`, `into` a node in place of the speakers. Returns `stop()`, for leaving early or flying again.
+ * Plays `score` on `ctx` from `start` (its clock) with `bells`, `into` a node in place of the speakers, `loud` times as loud as it's written, the rings going up `rising` times more. Returns `stop()`, for leaving early or flying again.
  * `slowly`: the notes of the next moment are made now and the rest as `stop.more(ms)` is called, a few with each of the picture's frames, so the frame of the last note
  * isn't a long one. Every note keeps its own time on the audio clock, however it was made.
  */
-export function playVictory(ctx, score, start, bells, { into = ctx.destination, cents = 0, slowly = false } = {}) {
+export function playVictory(ctx, score, start, bells, { into = ctx.destination, cents = 0, slowly = false, loud = 1, rising = 1 } = {}) {
     const out = ctx.createGain();
-    out.gain.value = LOUD;
+    const all = LOUD * loud;
+    out.gain.value = all;
     // As it is up to KNEE; above that, where a song's bells, strings and drum happen to peak together, bent to stay under 0.85.
     const guard = ctx.createWaveShaper();
     guard.curve = GUARD;
@@ -465,11 +481,11 @@ export function playVictory(ctx, score, start, bells, { into = ctx.destination, 
         return gain;
     }
     /** A bar struck: the softer, the darker. */
-    function struck({ kind, midi, level, pan, long }, at, bright) {
+    function struck({ kind, midi, level, pan, long, rises }, at, bright) {
         const source = sample(midi);
         source.playbackRate.value = 2 ** (cents / 1200);
         const gain = ctx.createGain();
-        gain.gain.value = LEVELS[kind] * level;
+        gain.gain.value = LEVELS[kind] * level * (rises ? rising : 1);
         if (long) gain.gain.setTargetAtTime(0, at + long, 0.2);
         source.connect(filter('lowpass', hertz(midi) * bright)).connect(gain).connect(seat(pan));
         run(source, at, long && at + long + 1.4);
@@ -488,7 +504,7 @@ export function playVictory(ctx, score, start, bells, { into = ctx.destination, 
     const stop = () => {
         due.length = 0;
         const now = ctx.currentTime;
-        out.gain.setValueAtTime(LOUD, now);
+        out.gain.setValueAtTime(all, now);
         out.gain.linearRampToValueAtTime(0, now + 0.15);
         sources.forEach((source) => source.stop(now + 0.2));
     };

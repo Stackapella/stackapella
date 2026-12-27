@@ -1,7 +1,7 @@
 // How long a note is, told round the plane by the one time (js/flight-hang.js, js/flight-held.js); and written notes, which stay at the staff's start while they're sung.
 import * as THREE from 'three';
 import { flightHeld } from '/js/flight-held.js';
-import { hangsAt, paintedAt, timeOf } from '/js/flight-hang.js';
+import { dabbed, hangsAt, noDab, paintedAt, timeOf } from '/js/flight-hang.js';
 import { flightNotes } from '/js/flight-notes.js';
 import { staffOf } from '/js/flight-staff.js';
 import { flightWriting } from '/js/flight-written.js';
@@ -123,4 +123,25 @@ test('flight held: the ring is painted round as its note goes by, closes in the 
     const early = drawn(2, 1.5);
     assert(early.at(-1).spent === 1 && early.slice(1).every(({ spent }, i) => spent - early[i].spent < 0.05), 'it closes, and not in one frame');
     assert(drawn(2, 0.8).at(-1).spent < 0.5, 'and one let go half way does not');
+});
+
+test('flight hang: the gold begins as soon as a voice is inside the ring, whole before the catch, and dries in 0.15 seconds if it leaves first', () => {
+    for (const fps of [30, 60, 120]) {
+        const [dab, dt] = [noDab(), 1 / fps];
+        assert(dabbed(dab, 0, dt).much === 0, 'nothing till it is inside');
+        let near = 0;
+        for (let i = 0; i < fps * 0.1; i++) dabbed(dab, (near += dt), dt);
+        assert(dab.long === 1 && dab.much === 1, `${fps} a second: ${dab.long}, ${dab.much} a tenth of a second on`);
+        // The voice off: it holds its length and only pales.
+        let gone = 0;
+        while (dab.much > 0 && gone < 1) [gone] = [gone + dt, dabbed(dab, near, dt)];
+        assert(gone > 0.12 && gone < 0.27 && dab.long === 1, `${fps} a second: dry after ${gone.toFixed(2)}`);
+        // And back: from its beginning again.
+        dabbed(dab, (near += dt), dt);
+        assert(dab.long < 0.5, 'the old one wetted again');
+    }
+    // A screen quicker than the rules: a frame with no step of them is no voice that left.
+    const dab = noDab();
+    for (let i = 1; i <= 40; i++) dabbed(dab, Math.floor(i / 2) / 60, 1 / 120);
+    assert(dab.much === 1, `${dab.much} on a quick screen`);
 });

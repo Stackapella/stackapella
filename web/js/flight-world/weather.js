@@ -1,5 +1,5 @@
 // What's in the air (docs/fly-worlds-plan.md): snow falling softly, petals, autumn leaves, or motes of gold in a low sun; and the
-// mist that lies on the water at evening and lifts at dawn. Never with reduced motion (but the mist, which stands still).
+// mist that lies on the water at evening and lifts at dawn, and in the valley once by day, on the tune's highest note. Never with reduced motion (but the mist, which stands still).
 // Drawn under the rings, small and pale, and thinned round the middle of the picture, so nothing here is ever taken for one.
 
 import * as THREE from 'three';
@@ -70,14 +70,20 @@ void main() {
 }
 
 /** Mist on the water: long soft cards, thicker as the dawn comes, rising and thinning as the sun does. */
-export function mist(scene, U, { lay, course, BEAT, after, keep }) {
+export function mist(scene, U, { lay, course, BEAT, after, lifting = null, keep }) {
     const spots = [];
     for (let beat = 2; beat < course.beats + after - 12; beat += 5.5) {
         const n = lay.now(beat);
         if (n.river < 2) continue;
         const i = spots.length;
         const wide = Math.min(34, 12 + n.river * 0.9);
-        spots.push([lay.riverAt(beat) + Math.sin(i * 2.4) * Math.min(n.river, 22), lay.water(beat) + 0.35 + (i % 3) * 0.35, -beat * BEAT, wide, 2.6 + (i % 4) * 0.7, (i * 0.37) % 1]);
+        spots.push([lay.riverAt(beat) + Math.sin(i * 2.4) * Math.min(n.river, 22), lay.water(beat) + 0.35 + (i % 3) * 0.35, -beat * BEAT, wide, 2.6 + (i % 4) * 0.7, (i * 0.37) % 1, 0]);
+    }
+    // And the banks that gather for the valley's wonder, close together along the water it's seen over; at any other time they aren't there.
+    if (lifting !== null) for (let beat = lifting - 2, i = 0; beat < lifting + 34; beat += 1.1, i++) {
+        const n = lay.now(beat);
+        if (n.river < 1.5) continue;
+        spots.push([lay.riverAt(beat) + Math.sin(i * 2.4) * Math.min(0.45 * n.river, 14), lay.water(beat) + 0.1, -beat * BEAT, Math.min(26, 3 + 1.5 * n.river), 2.4 + (i % 4) * 0.8, (i * 0.37) % 1, 1]);
     }
     if (!spots.length) return null;
     const card = keep(new THREE.PlaneGeometry(1, 1).translate(0, 0.35, 0));
@@ -86,34 +92,47 @@ export function mist(scene, U, { lay, course, BEAT, after, keep }) {
     geometry.setAttribute('uv', card.attributes.uv);
     geometry.setIndex(card.index);
     geometry.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((s) => s.slice(0, 3))), 3));
-    geometry.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((s) => s.slice(3))), 3));
+    geometry.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap((s) => s.slice(3))), 4));
     geometry.instanceCount = spots.length;
     const mesh = new THREE.Mesh(geometry, keep(new THREE.ShaderMaterial({
         ...OVER,
         side: THREE.DoubleSide,
         uniforms: U,
         vertexShader: /* glsl */ `
-attribute vec3 aAt, aSize; uniform float uDawn; varying vec2 vUv; varying float vSeed, vDist, vOver; varying vec3 vWorld;
+attribute vec3 aAt; attribute vec4 aSize; uniform float uDawn, uTime; uniform vec2 uLift; varying vec2 vUv; varying float vSeed, vDist, vOver, vUp, vOwn; varying vec3 vWorld;
 void main() {
-    vUv = uv; vSeed = aSize.z;
+    vUv = uv; vSeed = aSize.z; vOwn = aSize.w;
     vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
     float lift = smoothstep(0.45, 1.0, uDawn);
-    vec3 w = aAt + right * position.x * aSize.x + vec3(0.0, position.y * aSize.y * (1.0 + lift * 1.6) + lift * 1.4 * aSize.z, 0.0);
+    // By day, from the near water to the far, each a little after the one before.
+    vUp = uLift.y > 0.0 ? smoothstep(0.0, 7.5, uLift.x - 0.022 * max(0.0, cameraPosition.z - aAt.z) - 1.2 * aSize.z) : 0.0;
+    vec3 w = aAt + right * position.x * aSize.x * (1.0 - 0.35 * vUp) + vec3(0.0, position.y * aSize.y * (1.0 + lift * 1.6 + uLift.y * 0.6 + vUp * 3.6) + lift * 1.4 * aSize.z + vUp * (6.0 + 9.0 * aSize.z), 0.0);
     vOver = w.y - aAt.y + 0.35;
-    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+    vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = vOwn > 0.5 && uLift.y < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
 }`,
         fragmentShader: /* glsl */ `
-varying vec2 vUv; varying float vSeed, vDist, vOver; varying vec3 vWorld;
+varying vec2 vUv; varying float vSeed, vDist, vOver, vUp, vOwn; varying vec3 vWorld; uniform vec2 uLift;
 ${PAINT}
 void main() {
     vec2 p = (vUv - vec2(0.5, 0.35)) * vec2(2.0, 2.2);
     float t = uStill > 0.5 ? 0.0 : uTime * 0.006;
     float n = nz(vec2(vUv.x * 0.45 + vSeed + t, vUv.y * 0.16 + vSeed * 3.0)).r;
     float a = smoothstep(0.1, 0.9, (1.0 - length(p)) * 0.9 + (n - 0.5) * 0.75);
-    a *= clamp(uMist * 0.95, 0.0, 0.85) * smoothstep(0.0, 1.3, vOver) * smoothstep(9.0, 26.0, vDist) * (1.0 - smoothstep(150.0, 230.0, vDist));
+    float side = vUv.x + (nz(vec2(vSeed * 3.0 + vUv.x * 0.1, vUv.y * 0.42 - t * 2.0)).r - 0.5) * (0.25 + 0.75 * vUp); // no bank has a straight side
+    if (uLift.y > 0.0) a *= mix(1.0, smoothstep(0.34, 0.66, nz(vec2(vUv.x * 0.4 + vSeed * 5.0, vUv.y * 0.34 - t * 4.0 + vSeed)).r + 0.35 * (1.0 - vUp)), vUp) * (1.0 - smoothstep(0.55, 1.0, vUp)); // it comes apart as it goes
+    a *= mix(clamp(max(uMist * 0.95, uLift.y * 0.8), 0.0, 0.85), 1.35 * uLift.y * smoothstep(0.0, 0.4, side) * smoothstep(1.0, 0.6, side) * smoothstep(1.0, 0.72, vUv.y), vOwn) * mix(1.0, smoothstep(16.0, 44.0, vDist), vUp) * smoothstep(0.0, 1.3, vOver) * smoothstep(9.0, 26.0, vDist) * (1.0 - smoothstep(150.0, 230.0, vDist));
     if (a < 0.01) discard;
     vec3 c = mix(airAt(vWorld.xz - cameraPosition.xz), mix(uFill, uLightColor, 0.8), 0.35);
-    gl_FragColor = vec4(c, a);
+    // White on the water; then the sun gets in under it, and it's gold from its foot up, its thin places brightest.
+    vec3 lit = mix(uLightColor, uGlow, 0.3 + 0.5 * smoothstep(0.7, 0.2, vUv.y + (n - 0.5) * 0.6));
+    // Two washes, as the clouds have: a bright shoulder on each head of it, and blue-gray in the folds and along the water.
+    float w = nz(vec2(vUv.x * 0.22 + vSeed * 7.0 + t * 0.5, vUv.y * 0.13 + vSeed * 2.0)).r * 0.75 + nz(vec2(vUv.x * 0.5 + vSeed, vUv.y * 0.3 - t)).r * 0.25;
+    float tone = w + 0.5 * (vUv.y - 0.4);
+    float k = 0.5 * smoothstep(0.34, 0.46, tone) + 0.5 * smoothstep(0.50, 0.66, tone);
+    vec3 fold = mix(uCloudShade, uFill, 0.35);
+    vec3 white = mix(mix(fold, uCloudLit, 0.4), mix(uCloudLit, vec3(1.0), 0.25), k);
+    c = mix(c, mix(white, mix(mix(fold, lit, 0.55), lit, k), smoothstep(0.01, 0.28, vUp)), uLift.y * 0.9);
+    gl_FragColor = vec4(c, min(a, 0.86));
 }`,
     })));
     mesh.frustumCulled = false;

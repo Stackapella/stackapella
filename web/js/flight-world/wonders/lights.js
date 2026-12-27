@@ -57,7 +57,13 @@ void main() {
     mesh.visible = false;
     scene.add(mesh);
     if (still) material.uniforms.uT.value = -1;
-    return { mesh, u: material.uniforms };
+    /** The last great one falls as far as `k` of its whole way, from the middle of it: a quiet song's own last light (farewell.js, `greatest`). */
+    const last = (k) => {
+        const i = 7 * Math.floor((n - 1) / 7) * 4;
+        geometry.attributes.aAt.setXYZW(i / 4, at[i] + (at[i + 2] * (1 - k)) / 2, at[i + 1] + (at[i + 3] * (1 - k)) / 2, at[i + 2] * k, at[i + 3] * k);
+        geometry.attributes.aAt.needsUpdate = true;
+    };
+    return { mesh, last, u: material.uniforms };
 }
 
 const SPARKS = [[0xffc04a, 0xff7a34], [0xff5470, 0xffb870], [0x6cc4ff, 0xe6f4ff], [0xffd862, 0xff9a2e], [0x7cf0a4, 0xfff08a], [0xd08cff, 0xff8ac8]];

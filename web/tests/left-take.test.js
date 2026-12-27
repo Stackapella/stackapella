@@ -13,8 +13,9 @@ import { mockFetch } from '/js/api-mock.js';
 import { useTransport } from '/js/api.js';
 import { accountDeleted, cloudChanged, finishDeletions, signedInSync, syncNow } from '/js/stores/cloud.js';
 import { inTurn } from '/js/request-line.js';
-import { allSaved, closeSession, dropPart, dropRecording, finishRecording, holdRecording, keepTake, openSession, saveAgain, session, startRecording, storeTake, takeOf, togglePlay, tryTake, updatePart } from '/js/stores/session.js';
+import { allSaved, closeSession, countTake, dropPart, dropRecording, finishRecording, holdRecording, keepTake, openSession, saveAgain, session, startRecording, storeTake, takeOf, togglePlay, tryTake, updatePart } from '/js/stores/session.js';
 import { mayReload, notSaved } from '/js/stores/session-live.js';
+import { learning, loadLearning } from '/js/stores/learning.js';
 import { deleteFlight, keepFlight, openKeptFlight } from '/js/flight-take.js';
 import { IdeaVoice } from '/js/components/idea-voice.js';
 import { ConfirmHost } from '/js/components/confirm.js';
@@ -1181,7 +1182,7 @@ test('left take: a take that isn\'t saved goes through another account\'s visit,
             }
             await signsIn(ann);
             await until(async () => (await get('parts', ids.alto))?.takeId === takeId, `${way}: her take on the device`);
-            await wait(150);
+            await until(() => saved() && !notSaved.any(), `${way}: told that it's saved`);
             const there = await get('projects', project.id);
             assert(there?.accountId === 'ann' && (await get('parts', ids.alto))?.takeId === takeId && !notSaved.any() && saved(), `${way}: ${there?.accountId}, asked ${notSaved.any()}, said ${saved()}`);
             await same(ids.alto, sent(id), way);
@@ -1472,3 +1473,20 @@ test('left take: a voice added to an idea is the take they heard, though it isn\
     mended();
     await saveAgain(part.id);
 })));
+
+test('a part is counted once somebody is heard in it: a take nobody was heard in waits for that, however many later', async () => {
+    await loadLearning();
+    const parts = () => learning.progress.counts?.parts ?? 0;
+    const [had, id] = [parts(), crypto.randomUUID()];
+    const counts = async (what, take, by) => {
+        countTake({ id }, take);
+        for (let i = 0; i < 40 && parts() !== had + by; i++) await wait(25);
+        await wait(60);
+        assert(parts() === had + by, `${what}: ${parts() - had}`);
+    };
+    await counts('a fan and no voice', { first: true, unheard: true }, 0);
+    await counts('the same again', { first: false, unheard: true }, 0);
+    await counts('heard, the third time', { first: false }, 1);
+    await counts('and once only', { first: false }, 1);
+    assert(!(local.get('stackapella.flight.unheard') ?? '').includes(id), 'nothing waits any more');
+});

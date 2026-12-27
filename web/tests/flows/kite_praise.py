@@ -49,6 +49,13 @@ def journey(f):
         spoken = f.js(f"{CARD}.getAttribute('aria-label')")
         assert spoken.startswith(f"{line} {won} star") and all(much in spoken for much in told.values()), f"{way}: said to a screen reader: {spoken}"
         said.append(line)
+        # Many rings right on the note take the longest note's place, on one line; few leave it (js/flight-praise.js, tellsRight).
+        if way == "great":
+            lines = f.js("(() => { const e = document.querySelector('[data-told=right] dt'); return e && Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)); })()")
+            assert lines == 1 and "longest" not in told, f"how many were right on the note: {lines} lines, {told}"
+        # A harmony comes from two stars up, the first of all a round in another song; after a hard flight, the line that was hard.
+        offered = f.js("!!document.querySelector('[data-kite-fly-part], [data-kite-first-round]')")
+        assert way == "middling" or offered is (way == "great"), f"{way}: the harmony offered: {offered}"
         # A badge it earned is on the card with the rest, never a message over the picture; the next flight's card has its own only.
         badge = f.js("[document.querySelector('[data-kite-badge]')?.innerText ?? '', !!document.querySelector('[data-toast-tone=badge]')]")
         assert badge[0].startswith("New badge") is (way == "great") and not badge[1], f"{way}: a new badge: {badge}"
@@ -56,6 +63,8 @@ def journey(f):
             come_back(f, line)
             on_its_side(f)
 
+    # Three flights' shares lower than the ones after them, so the next one is really better (js/flight-better.js, risen).
+    f.run("const key = 'stackapella.flight.tunes'; const all = JSON.parse(localStorage.getItem(key)); Object.values(all.songs)[0].headphones = [38, 41, 40, 52, 53]; localStorage.setItem(key, JSON.stringify(all))")
     # Better than the last flight of it, and a tap that hurries the card: the stars are painted, whatever the bells are doing.
     again(f)
     f.js(SUNG.replace("OFF", WAYS["middling"][0]))
@@ -67,6 +76,10 @@ def journey(f):
     f.wait(f"!!{CARD} && getComputedStyle(document.querySelector('[data-kite-praise]')).opacity === '1'", timeout=1, what="hurried: the line of praise")
     line = f.js("document.querySelector('[data-kite-praise]').textContent")
     assert "etter" in line, f"hurried: {line}"
+    # More in tune than before as well: from what, in the longest note's place (js/flight-better.js).
+    shares = f.js("Object.values(JSON.parse(localStorage.getItem('stackapella.flight.tunes')).songs)[0].headphones")
+    tune = f.js("[document.querySelector('[data-told=tune] dt')?.textContent, !!document.querySelector('[data-told=longest]')]")
+    assert shares[:-1] == [38, 41, 40, 52, 53] and shares[-1] >= 50 and tune == ["in tune, up from 40%", False], f"hurried: {shares}: {tune}"
     f.shot("hurried-better")
 
     # Not a sound sung: nothing to watch, nothing to share, and to fly again is the one dark button.
@@ -78,6 +91,11 @@ def journey(f):
     f.shot("nothing-sung")
     ways = f.js("[!!document.querySelector('[data-kite-share]'), document.querySelector('[data-kite-again]').classList.contains('is-soft'), document.querySelectorAll('[data-kite-end] .fly-btn:not(.is-soft, .is-line, .is-next)').length]")
     assert ways == [False, False, 1], f"nothing sung: no Share, and Fly again the one dark button: {ways}"
+    # Said kindly, with what helps, and nothing else asked of them: no number, no harmony.
+    said_so = f.js("[document.querySelector('[data-kite-praise]').textContent, document.querySelector('[data-kite-unheard]')?.textContent, !!document.querySelector('[data-kite-end] [data-told], [data-kite-end] .fly-next')]")
+    assert said_so == ["We couldn't hear you", "Sing a little closer, or try a quieter room.", False], f"nothing sung: {said_so}"
+    assert f.js("document.querySelector('[data-kite-unheard-mic] [translate=no]')?.textContent.trim()"), "and by which mic"
+    assert f.js(f"{CARD}.getAttribute('aria-label')") == ". ".join(said_so[:2]), "nothing sung: said to a screen reader"
 
     f.run("document.querySelector('[data-kite-again]').click()")  # nothing was kept to sing over, so it's the first moment at once
     lift(f)

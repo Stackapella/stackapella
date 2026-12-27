@@ -5,7 +5,7 @@ import { heightsOf, unitOf } from '/js/flight-frame.js';
 import { footOf, rimOf } from '/js/flight-world/canyon.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
 import { morningFor } from '/js/flight-world/mornings.js';
-import { PASSAGES } from '/js/flight-world/passages.js';
+import { evened, PASSAGES } from '/js/flight-world/passages.js';
 import { KINDS, needs, sides, under, washedIn } from '/js/flight-world/passes.js';
 import { NATURE } from '/js/flight-world/places.js';
 import { CANYON, FARTHER, THROUGH, wanderFor } from '/js/flight-world/wander.js';
@@ -61,10 +61,10 @@ const flights = async (many) => {
 const all = flights(5);
 
 /** What a pass builds, as triangles' corners and the trees it plants, with no graphics. */
-function solid({ lay, course, world }, pass) {
+function solid({ lay, course, world }, pass, whole = false) {
     const shapes = { position: [], normal: [], color: [], extra: [] };
     const trees = [];
-    PASSAGES[pass.kind]?.({ lay, course, BEAT, shapes, winter: world === 'winter', sea: lay.sea, grow: { add: (kind, x, beat, size) => trees.push({ x, beat, tall: size * 1.26 }) }, rockColor: [1, 1, 1], grassColor: [1, 1, 1], spread: 0.2, taken() {}, tree: (x, beat, tall) => trees.push({ x, beat, tall }) }, pass);
+    PASSAGES[pass.kind]?.({ lay, course, BEAT, shapes, whole, winter: world === 'winter', sea: lay.sea, grow: { add: (kind, x, beat, size) => trees.push({ x, beat, tall: size * 1.26 }) }, rockColor: [1, 1, 1], grassColor: [1, 1, 1], spread: 0.2, taken() {}, tree: (x, beat, tall) => trees.push({ x, beat, tall }) }, pass);
     return { position: shapes.position, trees };
 }
 
@@ -226,4 +226,32 @@ test('flight passes: in the game a bridge comes out of the haze from far away, a
         assert(`${washedIn({ passes: [{ kind: 'canyon', beat: 12 }, bridge(30)], secondsPerBeat, BEAT, afar: true })}` === `${past}`, 'it is seen through a canyon wall');
     }
     assert(washedIn({ passes: [], secondsPerBeat: 0.75, BEAT }).every(Number.isFinite), 'a flight with none');
+});
+
+test("flight passes: an arch's edge has no lone lump on it: a bump of one step is spread over its neighbors, and a slow swell stays", () => {
+    const lump = evened(Array.from({ length: 41 }, (_, i) => (i === 20 ? 1.42 : 1)));
+    assert(Math.max(...lump) < 1.16 && lump[18] > 1.02, `the lump is ${Math.max(...lump).toFixed(2)}`);
+    const swell = Array.from({ length: 41 }, (_, i) => 1 + 0.4 * Math.sin(i / 6));
+    assert(evened(swell).every((x, i) => i < 3 || i > 37 || Math.abs(x - swell[i]) < 0.03), 'a slow swell is flattened');
+    assert(evened([2, 2, 2]).every((x) => x === 2), 'an even row is changed');
+});
+
+test('flight passes: from the eighth book on what has worn off an arch lies banked all round its feet, on land and in water, and out of the way', async () => {
+    let arches = 0;
+    for (const flight of await all) for (const pass of flight.lay.passes) {
+        if (pass.kind !== 'arch') continue;
+        arches += 1;
+        const { lay, world, seed } = flight;
+        const [bare, banked] = [false, true].map((whole) => solid(flight, pass, whole).position);
+        const kept = new Set(Array.from({ length: bare.length / 3 }, (_, i) => bare.slice(i * 3, i * 3 + 3).join()));
+        const bank = Array.from({ length: banked.length / 3 }, (_, i) => banked.slice(i * 3, i * 3 + 3)).filter((at) => !kept.has(at.join()));
+        for (const e of [-1, 1]) {
+            const own = bank.filter(([x]) => e * (x - pass.x) > 0);
+            const [mx, mz] = [0, 2].map((i) => own.reduce((sum, at) => sum + at[i], 0) / own.length);
+            const eighths = new Set(own.filter(([x, y, z]) => y < lay.height(x, -z / BEAT)).map(([x, , z]) => Math.floor((Math.atan2(z - mz, x - mx) / Math.PI) * 4)));
+            assert(eighths.size >= 8, `${world} ${seed}: it goes into the ground on ${eighths.size} sides of 8`);
+            for (const [x, y, z] of own) assert(e * (x - pass.x) > pass.half - 1.5 && y < Math.max(lay.height(x, -z / BEAT), lay.water(-z / BEAT)) + 3.5, `${world} ${seed}: out of the way and low, ${(e * (x - pass.x) - pass.half).toFixed(1)} from it`);
+        }
+    }
+    assert(arches > 3, `${arches} arches`);
 });

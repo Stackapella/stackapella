@@ -19,11 +19,15 @@ OVER = """(() => { const card = document.querySelector('[data-kite-end]'), sums 
 # Every other note off by a fourth: about half the rings.
 HALF = SING.replace("hz(midi)", "hz(midi + (i % 2 ? 5 : 0))")
 # Looked at once each frame is painted: what comes on the card (a badge) is laid out and the sheet put back to its place between a frame's own calls and its paint.
-SEEN = """(() => { window.seen = []; window.whole = null; window.ended = null; const painted = new MessageChannel(); const look = () => { const root = document.querySelector('[data-kite]'); if (!root) return;
+# `middle`: how far what's seen of the counting words is from the sheet's own middle, px (on a phone's side their word stands beside them).
+# The card of a flight nobody was heard in has no numbers: null there, and `cards` 0, which `counted` never lets by.
+SEEN = """(() => { const middle = (card, r) => { const n = card.querySelector('[data-tally]'), dd = n.closest('dd'), range = document.createRange(); range.setStart(dd, 0); range.setEndAfter(dd.lastChild); const a = range.getBoundingClientRect(), b = dd.parentElement.querySelector('dt').getBoundingClientRect(), beside = b.top < a.bottom - 4 && b.bottom > a.top + 4;
+    return (n.getBoundingClientRect().left + (beside ? b.right : a.right)) / 2 - r.left - r.width / 2; };
+    window.seen = []; window.whole = null; window.ended = null; const painted = new MessageChannel(); const look = () => { const root = document.querySelector('[data-kite]'); if (!root) return;
     if (root.dataset.kite === 'done') { window.ended ??= performance.now(); const card = root.querySelector('.fly-end'), wrap = card?.parentElement, end = !!root.querySelector('[data-kite-end]');
-        if (card) { const r = card.getBoundingClientRect(), clip = card.style.clipPath.match(/[-\\d.]+px/g)?.map(parseFloat) ?? null;
-            seen.push({ at: (performance.now() - window.ended) / 1000, n: Number(card.querySelector('[data-tally]')?.textContent), cards: root.querySelectorAll('[data-tally]').length, end, inert: wrap.inert, hidden: wrap.getAttribute('aria-hidden'), alpha: Number(getComputedStyle(wrap).opacity),
-                box: [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10), clip: clip?.[2] ?? null, tall: card.offsetHeight, bar: card.offsetWidth - card.clientWidth, scale: r.width / card.offsetWidth, sums: (({ top, bottom, left, right }) => [top, bottom, left, right])(card.querySelector('[data-tally]').getBoundingClientRect()), full: [...root.querySelectorAll('[data-paint]')].filter((p) => !p.style.clipPath || p.style.clipPath === 'none').length, told: document.activeElement?.hasAttribute('data-kite-told') }); }
+        if (card) { const r = card.getBoundingClientRect(), tally = card.querySelector('[data-tally]'), clip = card.style.clipPath.match(/[-\\d.]+px/g)?.map(parseFloat) ?? null;
+            seen.push({ at: (performance.now() - window.ended) / 1000, n: tally && Number(tally.textContent), cards: root.querySelectorAll('[data-tally]').length, end, inert: wrap.inert, hidden: wrap.getAttribute('aria-hidden'), alpha: Number(getComputedStyle(wrap).opacity),
+                box: [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10), clip: clip?.[2] ?? null, tall: card.offsetHeight, bar: card.offsetWidth - card.clientWidth, scale: r.width / card.offsetWidth, sums: tally && (({ top, bottom, left, right }) => [top, bottom, left, right])(tally.getBoundingClientRect()), mid: tally && middle(card, r), full: [...root.querySelectorAll('[data-paint]')].filter((p) => !p.style.clipPath || p.style.clipPath === 'none').length, told: document.activeElement?.hasAttribute('data-kite-told') }); }
         if (end) { window.whole ??= performance.now(); if (performance.now() - window.whole > 700) return; } }
     next(); }; const next = () => requestAnimationFrame(() => painted.port2.postMessage(0)); painted.port1.onmessage = look; look(); })()"""
 
@@ -68,13 +72,17 @@ def counted(f, what, focus="data-kite-end"):
     waits = [one for one in small if one["alpha"] == 1 and abs(one["box"][3] - one["clip"] * one["scale"] - there[0][3]) <= 0.3]
     off = [one for one in waits if one["sums"][0] < one["box"][1] or one["sums"][1] > one["box"][1] + there[0][3] or one["sums"][2] < one["box"][0] or one["sums"][3] > one["box"][0] + one["box"][2]]
     assert waits and not off, f"{what}: the number isn't on the small sheet in {len(off)} of {len(waits)} frames: {off[0]['sums']}, the sheet {off[0]['box']}, {there[0][3]:.1f} px of it seen"
+    # What's seen of it is in the middle, one digit or two, but for the moment it slides over; and nothing jumps as a digit comes.
+    aside = [one for one in waits if abs(one["mid"]) > 2.5]
+    assert len(aside) <= 14, f"{what}: the count isn't in the middle in {len(aside)} of {len(waits)} frames: {[(one['n'], round(one['mid'], 1)) for one in aside][:6]}"
+    print(f"  {f.name}: {what}: from the middle: {sorted({(one['n'], round(one['mid'], 1)) for one in waits})[:14]}")
     laid = f.js(OVER)
     assert not laid, f"{what}: the numbers lie over {laid}"
     # Drawn down without a step back, and nothing jumps where it's whole.
     tall = [one["box"][3] for one in small if one["alpha"] == 1]
     assert all(b >= a - 0.2 for a, b in zip(tall, tall[1:])), f"{what}: it shrank as it opened"
     jump = max(abs(a - b) for a, b in zip(small[-1]["box"], whole[0]["box"]))
-    assert jump <= 1.5 and len({tuple(one["box"]) for one in whole}) == 1, f"{what}: {jump} px where it's whole: {small[-1]['box']}, {whole[0]['box']}, {whole[-1]['box']}"
+    assert jump <= 1.5 and len({tuple(one["box"]) for one in whole}) == 1, f"{what}: {jump} px where it's whole: {small[-1]['box']}, {whole[0]['box']}, {whole[-1]['box']}; the last frames, s: {[round(one['at'], 2) for one in small[-5:] + whole[:1]]}"
     assert small[-1]["full"] == f.js("Number(document.querySelector('[data-flight-stars]').dataset.flightStars)"), f"{what}: a star not full as it opens"
     assert f.js("document.querySelectorAll('[data-kite] [style*=radial-gradient]').length") == 0 and f.js(f"{CARD}.parentElement.childElementCount") == 2, f"{what}: something of the count is left"
     print(f"  {f.name}: {what}: {rings} rings, whole after {whole[0]['at']:.2f} s, {len(small)} frames")
@@ -166,6 +174,8 @@ def journey(f):
     f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": ""}]})
     flown(f, "(() => { const { c, gain } = window.fakeSinger; gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); return true; })()")
     quickly(f, "nothing sung", 700)
+    f.wait("window.whole && performance.now() - window.whole > 750", timeout=4, what="nothing sung: looked at to its end")
+    assert f.js(f"!!{CARD}.querySelector('[data-kite-unheard]')") and f.js("window.seen.every((one) => one.cards === 0)"), "nothing sung: said so, and no number counted at any time"
     f.shot("nothing-sung")
 
 

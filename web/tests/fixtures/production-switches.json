@@ -15,6 +15,7 @@
         "feedback2": true,
         "flightShares": true,
         "flySong": true,
+        "flyWaits": true,
         "gifts": true,
         "guidedCapture": true,
         "humTune": true,

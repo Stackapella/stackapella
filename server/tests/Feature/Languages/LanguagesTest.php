@@ -506,6 +506,21 @@ final class LanguagesTest extends TestCase
             ->assertJsonPath('errors.password.0', 'The password field is required.');
     }
 
+    public function test_a_signed_in_persons_own_language_wins_over_the_menu_and_the_browser(): void
+    {
+        app(Flags::class)->set('lang_es', 'on', null, 'Spanish checked');
+        $long = str_repeat('a', 5000);
+        $says = function (string $own, string $elsewhere) use ($long): string {
+            $this->actingAs(User::factory()->create(['locale' => $own]));
+
+            return (string) $this->withCredentials()->withUnencryptedCookie('sa_lang', $elsewhere)->withHeaders(['Accept-Language' => $elsewhere])
+                ->patchJson('/api/account', ['name' => $long])->assertStatus(422)->json('errors.name.0');
+        };
+
+        $this->assertStringStartsWith('El campo', $says('es', 'en'));
+        $this->assertStringStartsWith('The name', $says('en', 'es'));
+    }
+
     public function test_the_spanish_landing_is_one_address_in_its_canonical_hreflang_links_and_the_sitemap(): void
     {
         // The switch-on rehearsal (2026-11-12): hreflang and the sitemap named /es, the page's canonical /es/.

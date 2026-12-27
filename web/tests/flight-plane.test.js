@@ -1,7 +1,7 @@
 // Fly the Song's paper airplane (js/flight-plane.js): up to four at once, each with all its own state, and a streamer that never stands up
 // over the wings in a drop.
 import * as THREE from 'three';
-import { flightPlanes } from '/js/flight-plane.js';
+import { flightPlanes, IDLE, idleAt, widthAt } from '/js/flight-plane.js';
 import { assert, close, test } from './harness.js';
 
 const BEAT = 3.5;
@@ -141,4 +141,28 @@ test('flight plane: its streamer keeps to its side of the staff whichever way it
     }
     assert(loose > x + 0.02, `left alone it would cross: ${loose}`);
     assert(most <= x + 0.004, `it does not: ${most}`);
+});
+
+test('flight plane: its tail is never a straight stick: a slow wave of its own, a tenth of the plane wide at most, that starts at nothing and runs down', () => {
+    const line = (time) => Array.from({ length: 27 }, (_, i) => idleAt(i * 0.115, time));
+    for (let time = 0; time < 30; time += 0.1) {
+        const at = line(time);
+        assert(at[0] === 0, 'it is tied');
+        assert(Math.max(...at) - Math.min(...at) > IDLE.most, `straight at ${time.toFixed(1)}`);
+        assert(at.every((x) => Math.abs(x) <= IDLE.most + 1e-9), 'too wide');
+        const next = line(time + 1 / 60);
+        assert(at.every((x, i) => Math.abs(x - next[i]) < 0.012), 'it jumps');
+    }
+    assert(widthAt(0) < 0.65 && widthAt(0.34) === 1 && widthAt(1) === 1, 'narrow where it is tied, whole after a third');
+});
+
+test('flight plane: with reduced motion its tail has no wave of its own', () => {
+    const drawn = [0, 0.7, 1.4].map((time) => {
+        const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
+        const planes = flightPlanes({ uTime: { value: time } }, { scene: new THREE.Scene(), keep: (thing) => thing, still: true, BEAT });
+        const plane = planes.make();
+        fly({ camera }, plane, () => 3);
+        return [...plane.ribbon.geometry.attributes.position.array].map((x) => x.toFixed(4)).join();
+    });
+    assert(drawn[0] === drawn[1] && drawn[1] === drawn[2], 'it moved');
 });

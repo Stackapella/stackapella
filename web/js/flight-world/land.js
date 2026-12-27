@@ -249,7 +249,8 @@ void main() {
     vec4 n = nz(p * 0.0083);
     vec4 m = nz(p * vec2(0.047, 0.039) + 0.3);
     float fine = nz(p * vec2(0.21, 0.13)).b;
-    float shore = brookAt(p, vShore.x, vShore.w) + (m.r - 0.5) * 2.4 * mix(smoothstep(0.0, 1.5, abs(vShore.y)), 0.22, uBrookAt.w * step(-uBrookAt.y, p.y));
+    // The water's edge: a slow wander and small bites in it. With the wander alone, one bay between two points was a brow, a nose and a chin.
+    float shore = brookAt(p, vShore.x, vShore.w) + ((m.r - 0.5) * 1.2 + (nz(p * vec2(0.15, 0.12) + 0.6).r - 0.5) * 1.5) * mix(smoothstep(0.0, 1.5, abs(vShore.y)), 0.22, uBrookAt.w * step(-uBrookAt.y, p.y));
     // Water slopes only where it falls (vPour). Far out the sheet's cells are wide, and one with a corner in a lake and the next up its bank would be water, or sand, to the top.
     vec3 facet = cross(dFdx(vWorld), dFdy(vWorld));
     shore = mix(shore, max(shore, 4.5), step(24.0, abs(p.x)) * step(vPour, 0.001) * step(0.16 * abs(facet.y), length(facet.xz)));
@@ -463,6 +464,9 @@ void main() {
         c += uFlash * 0.4 * (0.25 + 0.9 * max(nn.y, 0.0)) * (0.4 + lit); // a firework's color, on the hills for a moment
         c = livingGround(c, vWorld, vDist, tone, uSnow);
     }
+    // By night the land's darkest washes near you are a deep blue-violet, as its trees are (trees.js), never black slabs at the picture's foot.
+    float unlit = uNight * (1.0 - uSnow) * step(0.0, shore) * (1.0 - smoothstep(40.0, 150.0, vDist)) * (1.0 - smoothstep(0.05, 0.30, dot(c, vec3(0.3, 0.5, 0.2))));
+    if (unlit > 0.01) c = mix(c, mix(vec3(0.115, 0.12, 0.30), airAt(p - cameraPosition.xz) * 0.5, 0.4) * (0.72 + 0.5 * m.g) + c * 0.45, 0.8 * unlit);
     c = inAir(ripe(c), vWorld, vDist);
     c = mix(c, airAt(p - cameraPosition.xz), 2.6 * vWalls.x * vWalls.y * (1.0 - vWalls.y)); // coming up, they're only haze to begin with
     // Where the sheet ends it's already air.

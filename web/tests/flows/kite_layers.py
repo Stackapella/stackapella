@@ -2,6 +2,7 @@
 last flight, in harmony by its rings or along with it; the end keeps both or goes back to one, which takes off only the newest; the third voice takes Plus,
 asked before a note is sung; on Plus it's sung, and two planes and then three are watched. Any of them opens again after a reload, one sung along too. What's kept is read from the device's own store.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -57,8 +58,14 @@ def went_back(f, left):
     assert f.js(KEPT) == left, f"only the newest: {f.js(KEPT)}"
 
 
+NARROW = """(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(); const mic = document.querySelector('[data-kite-mic-change]'), listen = document.querySelector('[data-kite-listen-change]'), say = box('[data-kite-say]'), foot = box('[data-kite-foot]');
+    const rolls = [...document.querySelectorAll('[data-kite] *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollHeight - e.clientHeight);
+    const words = [...listen.querySelectorAll('.truncate')].every((e) => e.scrollWidth <= e.clientWidth);
+    return { scrolls: Math.max(0, ...rolls), low: Math.round(innerHeight - foot.bottom), apart: Math.round(foot.top - say.bottom), row: words && Math.abs(mic.getBoundingClientRect().top - listen.getBoundingClientRect().top) < 2 ? 1 : 2, mic: mic.textContent.includes('Fake Default Audio Input') && mic.offsetWidth < 90 && mic.offsetWidth >= 44 }; })()"""
+
+
 def on_the_smallest(f):
-    """320 by 568: the question and both ways whole in their card, nothing to scroll, in the longer language too."""
+    """320 by 568: the question and every way whole in their card, nothing to scroll, in the longer language too."""
     if f.size != "phone":
         return
     phone = {"deviceScaleFactor": 2, "mobile": True}
@@ -68,7 +75,15 @@ def on_the_smallest(f):
         card = f.js("(() => { const c = document.querySelector('[data-kite-say]'); return { over: c.scrollHeight - c.clientHeight, ways: [...c.querySelectorAll('[data-kite-start-button]')].map((b) => b.offsetHeight) }; })()")
         print(f"  {f.name}: 320 px, {lang}: {card}")
         f.shot(f"start-320-{lang}")
-        assert card["over"] <= 1 and card["ways"][0] == card["ways"][1] >= 52, f"the two ways at 320 px, {lang}: {card}"
+        # Every song's name fits there with its three ways: the first song's, and the longest there is; the mic a picture with its whole name for who's read to, beside the headphones.
+        for name in ("Twinkle, Twinkle, Little Star", "O Haupt voll Blut und Wunden (St Matthew Passion No. 54)", "Amazing Grace"):
+            f.run(f"game.ui.title = {json.dumps(name)}; await new Promise((r) => setTimeout(r, 500))")
+            small = f.js(NARROW)
+            print(f"  {f.name}: 320 px, {lang}, {name[:14]}: {small}")
+            f.shot(f"start-320-{lang}-{name[:7].strip().lower()}")
+            assert small["scrolls"] <= 0 and small["low"] >= 0 and small["apart"] >= 0 and small["row"] == 1 and small["mic"], f"{name} at 320 px, {lang}: {small}"
+        assert t(f, "kite.layers.takesPlace") not in f.js(f"{OVER}.closest('[data-kite-say]').innerText"), "a third way in one line there"
+        assert card["over"] <= 1 and len(set(card["ways"])) == 1 and card["ways"][0] >= 52, f"the ways at 320 px, {lang}: {card}"
     f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, **phone})
     f.run("await new Promise((r) => setTimeout(r, 700))")
 
@@ -107,7 +122,7 @@ def journey(f):
     # In harmony with it, or along.
     over(f, "[data-kite-again]", "again")
     ways = f.js("[...document.querySelectorAll('[data-kite-start-button]')].map((b) => b.dataset.kiteStartButton)")
-    assert ways == ["rings", "free"], ways
+    assert ways == ["rings", "free", "alone"], ways
     settled(f, "start", "sing with your last flight")
     on_the_smallest(f)
     # On a speaker it says both are heard at the end; the start is the same.

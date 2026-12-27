@@ -2013,6 +2013,24 @@ select:disabled {
 @media (max-width: 480px) { :is(#fly, .fly-choice) { gap: 12px; min-height: 72px; padding: 10px 14px; } :is(#fly, .fly-disc) { width: 42px; height: 42px; } }
 @media (max-height: 500px) { :is(#fly, .fly-choice) { min-height: 56px; padding-block: 6px; } :is(#fly, .fly-disc) { width: 40px; height: 40px; } }
 
+/* Two to choose from at a glance, each with a small thing painted on it, and under the one just chosen which kind it is (components/flight-listen.js). */
+:is(#fly, .fly-two) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+:is(#fly, .fly-thing) { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 14px 12px 16px; border: 0; border-radius: 16px; background: var(--fly-page); color: var(--fly-ink); box-shadow: 0 0 0 1px var(--fly-edge); font-family: var(--fly-ui); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:is(#fly, .fly-thing):is([aria-checked='true'], .is-open) { background: var(--fly-chosen); box-shadow: inset 0 0 0 2px var(--fly-violet); }
+:is(#fly, .fly-thing) picture { display: contents; } /* so the picture stands in the middle */
+:is(#fly, .fly-thing) img { display: block; width: min(100%, 164px); height: auto; }
+:is(#fly, .fly-thing-words) { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
+:is(#fly, .fly-thing) .fly-choice-name { font-size: 1.1875rem; font-weight: 700; line-height: 1.25; }
+:is(#fly, .fly-thing) .fly-choice-what { font-size: 0.9375rem; line-height: 1.35; color: var(--fly-soft); text-wrap: balance; }
+:is(#fly, .fly-thing) .fly-tip { vertical-align: 2px; }
+:is(#fly, .fly-kinds) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; margin-top: 14px; font-size: 0.9375rem; }
+:is(#fly, .fly-kinds) > .fly-btn { flex: 1 1 0; max-width: 220px; min-height: 48px; }
+@media (min-height: 501px) { :is(#fly, .fly-kinds) > #kite-route-which { flex: 0 0 100%; text-align: center; } }
+:is(#fly, .fly-kinds) > [aria-checked='true'] { border-color: var(--fly-violet); background: var(--fly-chosen); }
+@media (max-width: 480px) { :is(#fly, .fly-two) { gap: 10px; } :is(#fly, .fly-thing) { padding: 10px 8px 12px; gap: 6px; } :is(#fly, .fly-thing) .fly-choice-name { font-size: 1.0625rem; } :is(#fly, .fly-thing) .fly-choice-what { font-size: 0.875rem; } :is(#fly, .fly-kinds) { margin-top: 10px; } }
+@media (max-height: 500px) { :is(#fly, .fly-thing) { flex-direction: row; gap: 12px; padding: 8px 12px; text-align: start; } :is(#fly, .fly-thing) img { width: 104px; flex: none; } :is(#fly, .fly-kinds) { margin-top: 8px; } :is(#fly, .fly-kinds) > .fly-btn { min-height: 44px; } }
+@media (max-height: 500px) and (max-width: 640px) { :is(#fly, .fly-thing) { gap: 8px; padding-inline: 10px; } :is(#fly, .fly-thing) img { width: 80px; } } /* the smallest on its side: its name whole beside it */
+
 /* The songs to choose from: four with their pictures, or all of them in a list. */
 :is(#fly, .fly-head) { display: flex; flex-direction: column; gap: 6px; }
 :is(#fly, .fly-sheet) > * + * { margin-top: 20px; }
@@ -2022,6 +2040,8 @@ select:disabled {
 :is(#fly, .fly-songs) .fly-sheet > * + * { margin-top: 18px; }
 :is(#fly, .fly-songs-head) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 :is(#fly, .fly-four) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* A fifth (js/flight-songs.js FIFTH_SONGS) lies along the foot of the four, its picture at its side. */
+:is(#fly, .fly-four) > li:nth-child(5) { grid-column: 1 / -1; }
 :is(#fly, .fly-pic) { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--fly-page); color: var(--fly-ink); box-shadow: 0 0 0 1px var(--fly-rule); text-align: start; cursor: pointer; transition: transform 0.15s ease; -webkit-tap-highlight-color: transparent; }
 :is(#fly, .fly-pic.is-on) { background: var(--fly-chosen); box-shadow: 0 0 0 2.5px var(--fly-violet); }
 :is(#fly, .fly-pic.is-away, .fly-row.is-away) { opacity: 0.55; }
@@ -2036,8 +2056,23 @@ select:disabled {
 :is(#fly, .fly-pic-best) { display: flex; align-items: center; gap: 5px; font-weight: 600; color: var(--fly-red); }
 :is(#fly, .fly-find) { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; border: 1.5px solid #7a675e; border-radius: 14px; background: var(--fly-page); color: var(--fly-ink); font: 500 1rem/1.2 var(--fly-ui); }
 :is(#fly, .fly-find)::placeholder { color: var(--fly-soft); opacity: 1; }
-:is(#fly, .fly-songs) .fly-sheet > .fly-list { flex: 0 1 auto; min-height: 96px; max-height: 456px; margin-inline: -8px; overflow-y: auto; overscroll-behavior: contain; }
+:is(#fly, .fly-songs) .fly-sheet > .fly-rest { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 220px; & > :not(.fly-list) { flex: none; } & > * + * { margin-top: 18px; } }
+:is(#fly, .fly-songs) .fly-list { flex: 0 1 auto; min-height: 96px; max-height: 456px; margin-inline: -8px; overflow-y: auto; overscroll-behavior: contain; }
 :is(#fly, .fly-row) { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; color: var(--fly-ink); font-size: 1rem; font-weight: 500; line-height: 1.3; text-align: start; cursor: pointer; }
+:is(#fly, .fly-thumb) { flex: none; display: grid; place-items: center; width: 64px; height: 48px; overflow: hidden; border-radius: 9px; background: var(--fly-panel); color: var(--fly-soft); }
+:is(#fly, .fly-thumb) > img { width: 100%; max-width: none; height: 100%; object-fit: cover; }
+/* Hear its first line: on the small picture, a finger's room round a small disc. */
+:is(#fly, .fly-four, .fly-list) > li { position: relative; }
+:is(#fly, .fly-first) { position: absolute; display: grid; place-items: center; width: 64px; height: 48px; padding: 0; border: 0; background: none; color: var(--fly-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:is(#fly, .fly-list) > li > .fly-first { inset-inline-start: 12px; top: 50%; translate: 0 -50%; }
+:is(#fly, .fly-four) > li > .fly-first { inset-inline-end: 2px; top: 2px; width: 48px; }
+:is(#fly, .fly-first-disc) { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgb(255 253 246 / 0.92); box-shadow: 0 1px 4px rgb(58 43 40 / 0.3); }
+:is(#fly, .fly-first.is-on) > .fly-first-disc { background: var(--fly-violet); color: #fff; }
+:is(#fly, .fly-first):disabled { opacity: 0.55; }
+@media (max-height: 500px) { :is(#fly, .fly-four) > li > .fly-first { inset-inline: calc(34% - 48px) auto; top: auto; bottom: 2px; } }
+:is(#fly, .fly-credits) { font-size: 0.8125rem; line-height: 1.4; color: var(--fly-soft); & > summary { display: flex; align-items: center; width: fit-content; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; list-style: none; &::-webkit-details-marker { display: none; } } & ul { max-height: 24vh; overflow-y: auto; } & li { padding-block: 3px; overflow-wrap: anywhere; } }
+:is(#fly, .fly-row-name) { display: block; font-weight: 600; overflow-wrap: anywhere; }
+:is(#fly, .fly-row-what) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; font-size: 0.875rem; }
 :is(#fly, .fly-row.is-on) { background: var(--fly-chosen); box-shadow: inset 0 0 0 2px var(--fly-violet); font-weight: 700; }
 @media (hover: hover) { :is(#fly, .fly-row:not(.is-on)):hover:not(:disabled) { background: var(--fly-cream); } }
 :is(#fly, .fly-meter) { height: 12px; border-radius: 6px; background: var(--fly-panel); overflow: hidden; }
@@ -2045,6 +2080,13 @@ select:disabled {
 :is(#fly, .fly-meter) > .is-heard { background: var(--fly-violet); }
 @media (max-width: 480px) { :is(#fly, .fly-songs) .fly-sheet { padding: 20px 16px 18px; } :is(#fly, .fly-four) { gap: 12px; } :is(#fly, .fly-pic-land) { height: clamp(56px, 13vh, 104px); } :is(#fly, .fly-pic-words) { padding: 9px 10px 11px; } :is(#fly, .fly-pic-name) { font-size: 1rem; } :is(#fly, .fly-tag) { inset-inline-start: 7px; top: 7px; } :is(#fly, .fly-choices) { gap: 10px; } :is(#fly, .fly-sheet) > * + *, :is(#fly, .fly-songs) .fly-sheet > * + * { margin-top: 14px; } }
 @media (max-height: 500px) { :is(#fly, .fly-songs) .fly-sheet { padding: 12px 18px 14px; } :is(#fly, .fly-pic) { flex-direction: row; } :is(#fly, .fly-pic-land) { width: 34%; height: auto; min-height: 64px; } :is(#fly, .fly-pic-words) { flex: 1; min-width: 0; padding: 6px 10px; } :is(#fly, .fly-pic-name) { font-size: 0.9375rem; } :is(#fly, .fly-tag) { inset-inline-start: 5px; top: 5px; padding: 3px 7px 3px 5px; font-size: 0.6875rem; } :is(#fly, .fly-four) { gap: 10px; } :is(#fly, .fly-choices) { gap: 8px; } :is(#fly, .fly-sheet) > * + *, :is(#fly, .fly-songs) .fly-sheet > * + * { margin-top: 10px; } }
+
+@media (max-width: 480px) { :is(#fly, .fly-rest.fly-rest) > * + * { margin-top: 14px; } }
+/* Where there's little height the list has it all: what's under it is at its end, and scrolls with it. */
+@media (max-height: 600px) {
+    :is(#fly, .fly-songs) .fly-sheet > .fly-rest { display: block; min-height: 96px; margin-inline: -8px; overflow-y: auto; overscroll-behavior: contain; & > :not(.fly-list) { margin: 8px 8px 0; } }
+    :is(#fly, .fly-rest) > .fly-list { max-height: none; margin-inline: 0; overflow: visible; }
+}
 
 /* Smaller sheets: the note to hum, the count, a part found, what the start has to say. */
 :is(#fly, .fly-text.is-said) { font-weight: 600; color: var(--fly-ink); }
@@ -2066,7 +2108,10 @@ select:disabled {
 :is(#fly, .fly-way-how) { font-size: 0.875rem; font-weight: 500; line-height: 1.3; text-wrap: balance; }
 @media (max-width: 480px) { :is(#fly, .fly-hum) { padding: 14px 20px; } :is(#fly, .fly-hum) > .fly-title { font-size: min(1.625rem, 7.4vw); } :is(#fly, .fly-say.has-ways) { padding: 14px 16px 16px; } :is(#fly, .fly-ways) { gap: 8px; margin-top: 10px; } :is(#fly, .fly-ways) > .fly-btn { min-height: 66px; padding: 6px 14px; } }
 @media (max-width: 340px), (max-height: 500px) { :is(#fly, .fly-ways) > .fly-btn { min-height: 56px; padding: 4px 12px; border-radius: 18px; } :is(#fly, .fly-way-name) { font-size: 1rem; } :is(#fly, .fly-way-how) { font-size: 0.8125rem; line-height: 1.2; } :is(#fly, .fly-say.has-ways) { padding: 10px 12px 12px; } :is(#fly, .fly-ways) { gap: 6px; margin-top: 6px; } }
-@media (max-height: 500px), (min-width: 700px) and (max-height: 760px) { :is(#fly, .fly-ways) { grid-template-columns: 1fr 1fr; } :is(#fly, .fly-say.has-ways) { max-width: min(100%, 36rem); } } /* two ways side by side where there's more width than height */
+@media (max-width: 340px) and (min-height: 501px) { :is(#fly, .fly-say.has-ways):has(> .fly-btn[data-kite-alone]) { padding-block: 8px; & > .fly-ways > .fly-btn { gap: 1px; min-height: 50px; padding-block: 2px; } & > .fly-btn { margin-top: 6px; } } }
+@media (max-width: 340px) { :is(#fly, .fly-ways.is-three) > .fly-btn { gap: 1px; padding-block: 2px; } } /* three ways and their question, whole on the smallest phone */
+@media (max-height: 500px), (min-width: 700px) and (max-height: 760px) { :is(#fly, .fly-ways) { grid-template-columns: 1fr 1fr; } :is(#fly, .fly-ways.is-three) { grid-template-columns: repeat(3, 1fr); } :is(#fly, .fly-say.has-ways) { max-width: min(100%, 36rem); } :is(#fly, .fly-say.has-three) { max-width: min(100%, 46rem); } } /* the ways side by side where there's more width than height */
+@media (max-height: 500px) { :is(#fly, .fly-say.has-ways):has(> .fly-btn[data-kite-alone]) { display: grid; grid-template-columns: 1fr 1fr 0.75fr; gap: 8px; max-width: min(100%, 44rem); & > * { margin: 0; } & > p { grid-column: 1 / -1; } & > .fly-ways { display: contents; } & > .fly-btn { width: auto; border-radius: 18px; } } } /* with a friend, the third way beside the two: a row under them is more than a phone's side has */
 @media (max-height: 500px) { :is(#fly, .fly-ask) { padding: 12px 22px; } :is(#fly, .fly-hum) { padding: 8px 22px 10px; } :is(#fly, .fly-hum) > .fly-title { font-size: 1.375rem; } }
 
 /* Over a flight in the air: the way out, how far the song has come, and pause. Their sizes are said again in views/kite.js, barOf. */
@@ -2080,6 +2125,7 @@ select:disabled {
 :is(#fly, .fly-far) .fly-of { flex: none; font-variant-numeric: tabular-nums; }
 :is(#fly, .fly-far) > .fly-done { height: 6px; margin: 0; border-radius: 3px; background: var(--fly-rule); overflow: hidden; }
 :is(#fly, .fly-far) > .fly-done > div { height: 100%; border-radius: 4px; background: var(--fly-violet); }
+:is(#fly, .fly-far) > .fly-far-said { justify-content: center; font-weight: 700; }
 :is(#fly, .fly-bar-gap) { flex: 1; }
 :is(#fly, .fly-bar) > .fly-hold { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
 :is(#fly, .fly-hold:not(.fly-chip)) > .fly-round { background: var(--fly-page); color: var(--fly-ink); box-shadow: 0 2px 6px rgb(58 43 40 / 0.22); }
@@ -2122,11 +2168,16 @@ select:disabled {
     :is(#fly, .fly-paused) :is(.fly-head, .fly-small, .fly-lines) { grid-column: 1 / -1; }
     :is(#fly, .fly-paused) .fly-lines { flex-direction: row; gap: 12px; }
     :is(#fly, .fly-lines) > .fly-line { flex: 1; min-width: 0; }
+    /* Nobody heard: the mic is what it's about, so its name has the room, and what the marks say already is only read out. */
+    :is(#fly, .fly-lines.has-mic) > .fly-line { flex: none; &:first-child { flex: 1; } & > .fly-of { margin-inline-start: 0; } & > .fly-line-what { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
     :is(#fly, .fly-paused) .fly-head { margin-bottom: 0; }
     :is(#fly, .fly-paused) .fly-title { font-size: 1.5rem; }
     :is(#fly, .fly-paused) .is-main { min-height: 48px; font-size: 1rem; }
     :is(#fly, .fly-paused) .is-line { min-height: 48px; font-size: 1rem; }
 }
+:is(#fly, .fly-four) > li:nth-child(5) .fly-pic { flex-direction: row; }
+:is(#fly, .fly-four) > li:nth-child(5) .fly-pic-land { flex: none; width: calc(50% - 8px); height: auto; min-height: 64px; }
+:is(#fly, .fly-four) > li:nth-child(5) .fly-pic-words { flex: 1; min-width: 0; justify-content: center; }
 /* The smallest phones, upright and on their side: every choice in sight. */
 @media (max-width: 340px) and (min-height: 501px) {
     .fly-behind.fly-behind { padding: 8px; }
@@ -2198,9 +2249,30 @@ select:disabled {
 :is(#fly, .fly-facts) > :first-child { padding-inline-start: 20px; }
 :is(#fly, .fly-best) { color: var(--fly-red); }
 :is(#fly, .fly-facts) > button { padding-inline-end: 18px; border: 0; border-radius: 24px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-:is(#fly, .fly-chip.fly-how) { font-size: 1.0625rem; background: rgb(248 241 227 / 0.86); text-align: center; text-wrap: balance; }
+/* Under the button: how it's flown, and that headphones are best; one under the other, or side by side where it's wide. */
+:is(#fly, .fly-hints) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; width: 100%; }
+/* On a phone's side everything under the button shares its rows, so the picture and a friend's card have the height. */
+@media (max-height: 500px) {
+    :is(#fly, [data-kite='loading'], [data-kite='ready'], [data-kite='starting']) [data-kite-foot] {
+        flex-flow: row wrap;
+        justify-content: center;
+        & > .fly-big { margin-inline: max(0px, (100% - 400px) / 2); }
+        & > .fly-hints, & [data-kite-sound] > div { width: auto; }
+        & > [data-kite-sound] { display: contents; }
+        & [data-kite-sound] > div:empty { display: none; }
+    }
+    /* Down the right, beside the picture: one line under the button wherever it fits. */
+    :is(#fly, [data-aside]) .fly-hints { gap: 6px; }
+    :is(#fly, [data-aside]) .fly-hints > .fly-chip.fly-chip { padding: 6px 11px; font-size: 0.875rem; }
+/* A small phone on its side has one line under the button: how it's flown is read to those who can't see the picture, and shows on a wider one. */
+@media (max-height: 500px) { :is(#fly, .fly-sheet.fly-ask)[data-flight-in-app] { display: flex; align-items: center; gap: 14px; max-width: min(100%, 34rem); padding: 8px 20px; text-align: start; & > * { margin: 0; } & > p { flex: 1; min-width: 0; } & > .fly-btn { flex: none; width: auto; } } } /* the way out of an app's browser: words and button on one row where there's little height, clear of the song above and the start below */
+@media (max-height: 500px) { :is(#fly, [data-kite]:has([data-flight-in-app])) :is(.fly-how, .fly-facts) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); } } /* there, the song's name, the way out and the start: the rest is only said */
+@media (max-width: 760px) { [data-aside] .fly-how { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); } }
+}
+:is(#fly, .fly-chip.fly-how) { font-size: 1.0625rem; background: rgb(248 241 227 / 0.96); text-align: center; text-wrap: balance; }
 :is(#fly, .fly-chip.fly-mic) { flex: 0 1 auto; }
-button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start; font-family: var(--fly-ui); }
+:is(#fly, .fly-recorded, .fly-foot.is-told .fly-foot-words, .fly-say) a:not(.inline-flex) { position: relative; padding-block: 13px; margin-block: 0; } /* 44 px to the touch, in a line of words, and over the next line's */
+button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; box-shadow: 0 2px 6px rgb(58 43 40 / 0.22); text-align: start; font-family: var(--fly-ui); }
 :is(#fly, .fly-chip.fly-headphones) { gap: 10px; padding: 9px 20px 9px 16px; font-size: 1.0625rem; font-weight: 600; background: rgb(248 241 227 / 0.96); text-wrap: balance; }
 :is(#fly, .fly-chip.fly-recorded) { padding: 9px 18px 9px 14px; font-size: 0.875rem; font-weight: 500; background: rgb(235 229 245 / 0.95); color: #4b3c52; text-wrap: pretty; } /* lilac: what's private and safe, and nothing else */
 @media (max-width: 699px), (max-height: 499px) {
@@ -2212,15 +2284,12 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
     :is(#fly, .fly-facts) > :first-child { padding-inline-start: 16px; }
     :is(#fly, .fly-facts) > button { padding-inline-end: 12px; }
     :is(#fly, .fly-facts) > .is-spare { display: none; }
-    :is(#fly, .fly-chip.fly-how) { max-width: 19rem; padding: 7px 14px; font-size: 0.9375rem; }
+    :is(#fly, .fly-chip.fly-how) { padding: 7px 16px; }
+    @media (max-width: 480px) { :is(#fly, .fly-hints) { flex-direction: column; } }
     :is(#fly, .fly-chip.fly-mic) { flex: 1 1 9rem; max-width: max-content; }
     :is(#fly, .fly-chip) > .fly-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     :is(#fly, .fly-chip.fly-headphones) { padding: 7px 16px 7px 14px; font-size: 0.9375rem; line-height: 1.3; }
     :is(#fly, p.fly-chip.fly-headphones) { padding: 6px 12px; font-size: 0.875rem; } /* one line, so the painting keeps its room */
-    button:is(#fly, .fly-chip.fly-headphones) { gap: 6px; padding-inline: 12px; font-size: 0.84375rem; }
-    :is(#fly, p.fly-headphones) > svg { display: none; }
-    @media (min-width: 380px) { button:is(#fly, .fly-chip.fly-headphones) > svg:first-child { display: none; } } /* its words on one line */
-    :is(#fly, p.fly-headphones) { text-align: center; }
     :is(#fly, .fly-chip.fly-recorded) { padding: 7px 14px 7px 12px; font-size: 0.8125rem; line-height: 1.35; }
 }
 
@@ -2233,12 +2302,13 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 :is(#fly, .fly-told) > div + div { border-inline-start: var(--fly-tear); }
 :is(#fly, .fly-told) dd { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* The rings' number, counted up in the room its last one takes, so nothing beside it moves. */
-:is(#fly, .fly-tally) { display: inline-grid; justify-items: end; }
+:is(#fly, .fly-tally) { display: inline-grid; justify-items: end; font-variant-numeric: tabular-nums; }
 :is(#fly, .fly-tally)::before { content: attr(data-most); visibility: hidden; }
 :is(#fly, .fly-tally)::before, :is(#fly, .fly-tally) > span { grid-area: 1 / 1; }
 :is(#fly, .fly-told) dt { font-size: 0.84375rem; line-height: 1.3; color: var(--fly-soft); }
 :is(#fly, .fly-told.is-wide) dd { font-size: 1.875rem; }
 :is(#fly, .fly-told.is-wide) dt { font-size: 0.9375rem; }
+@media (min-width: 1000px) and (min-height: 700px) { :is(#fly, .fly-end:not(.is-tight)) { & .fly-told dd { font-size: 1.5rem; } & .fly-told dt, & .fly-foot { font-size: 0.9375rem; } & .fly-next-what { font-size: 0.96875rem; } } } /* a screen at arm's length */
 :is(#fly, .fly-told.is-low) dd { font-size: 1.125rem; }
 /* On its side a new best stands beside its number, in the room of the longest note, which only a screen reader hears then. */
 :is(#fly, .fly-told.is-low) .fly-new-best { display: inline-flex; margin: 0 0 0 6px; padding: 2px 8px 2px 6px; white-space: nowrap; }
@@ -2251,17 +2321,32 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 :is(#fly, .fly-pair.is-main) { flex-wrap: nowrap; }
 :is(#fly, .fly-pair.is-main) > .fly-btn { flex: 1 1 0; padding-inline: 16px; white-space: nowrap; }
 :is(#fly, .fly-pair.is-main) > .fly-btn:first-child:not(:only-child) { flex-grow: 1.6; }
+/* A flight's video as it's made, and made: over what's said of it, or beside it where there's little height. */
+.fly-made { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.fly-made-seen { flex: none; width: 160px; aspect-ratio: 9 / 16; overflow: hidden; border: 1px solid var(--color-line); border-radius: 16px; object-fit: cover; }
+@media (max-width: 340px) and (min-height: 501px) and (max-height: 620px) { .fly-made { gap: 10px; & > div { gap: 10px; } } .fly-made-seen { width: 88px; border-radius: 12px; } } /* the smallest upright: what sends it is in sight under it */
+@media (max-height: 500px) { .fly-made { flex-direction: row; } .fly-made-seen { width: 96px; border-radius: 12px; } }
+:is(#fly, .fly-pair.is-with) { flex-wrap: wrap; } :is(#fly, .fly-pair.is-with) > .fly-btn.fly-btn { flex: 1 1 auto; min-width: 0; white-space: normal; text-wrap: balance; } /* longer names, of one weight; a friend's own on two lines where it's long */
 :is(#fly, .fly-foot) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 2px; font-size: 0.875rem; line-height: 1.35; color: var(--fly-soft); text-align: start; }
 @media (min-width: 561px) and (min-height: 640px) { :is(#fly, .fly-end) > .fly-foot { margin-top: 6px; } } /* one line in 44 px has air of its own */
 :is(#fly, .fly-foot-words) { flex: 1; min-width: 0; text-wrap: pretty; }
+:is(#fly, .fly-foot.is-told) { justify-content: center; padding-top: 12px; border-top: var(--fly-tear); } :is(#fly, .fly-foot.is-told) > .fly-foot-words { flex: 0 1 auto; }
+@media (max-height: 500px) { :is(#fly, .fly-foot.is-told) { min-height: 0; padding-top: 6px; font-size: 0.8125rem; } }
 :is(#fly, .fly-foot) .fly-link { flex: none; font-size: inherit; }
-:is(#fly, .fly-foot-words) .fly-link { min-height: 0; padding-block: 11px; margin-block: -11px; padding-inline: 0; color: var(--fly-ink); }
+:is(#fly, .fly-foot-words) .fly-link { position: relative; min-height: 0; padding-block: 19px 9px; margin-block: -19px -9px; padding-inline: 0; color: var(--fly-ink); } /* more of its 44 px above it than under: past the card's own edge the card would scroll */
 :is(#fly, .fly-foot-ways) { flex: none; display: flex; gap: 8px; }
 :is(#fly, .fly-foot-ask) { font-weight: 700; color: var(--fly-ink); }
 @media (max-width: 560px) { :is(#fly, .fly-end) { gap: 12px; padding: 22px 18px 8px; } :is(#fly, .fly-pair) { gap: 8px; } :is(#fly, .fly-foot.is-asked) { flex-wrap: wrap; padding-bottom: 8px; } :is(#fly, .fly-foot.is-asked) > .fly-foot-words { flex-basis: 100%; } :is(#fly, .fly-foot.is-asked) > .fly-foot-ways, :is(#fly, .fly-foot.is-asked) > .fly-foot-ways > .fly-btn { flex: 1; } }
-@media (max-height: 499px) { :is(#fly, .fly-chip.fly-how) { max-width: none; } :is(#fly, .fly-chip) { min-height: 44px; } :is(#fly, p.fly-chip.fly-headphones) { min-height: 0; padding-block: 5px; } }
+@media (max-height: 499px) { :is(#fly, .fly-chip) { min-height: 44px; } :is(#fly, p.fly-chip.fly-headphones) { min-height: 0; padding-block: 5px; } }
 @media (max-height: 349px) { :is(#fly, .fly-chip.fly-recorded) { padding-block: 3px; line-height: 1.25; } }
-@media (max-width: 340px) { :is(#fly, .fly-chip.fly-mic) { flex-basis: 7rem; } }
+/* The narrowest phones: half a mic's name says nothing, so it's a picture with its arrow, its name one tap away and read out; one mic with nothing to choose has no chip. Named again where no voice was heard. */
+@media (max-width: 340px) {
+    :is(#fly, .fly-chip.fly-mic) { flex-basis: 7rem; }
+    :is(#fly, button.fly-mic:not(.is-told)) { flex: none; min-width: 60px; justify-content: center; }
+    :is(#fly, button.fly-mic:not(.is-told)) > .truncate, :is(#fly, p.fly-mic:not(.is-told)) { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 340px), (max-height: 340px) { :is(#fly, .fly-facts) { font-size: 0.875rem; } :is(#fly, .fly-facts) > * { padding-inline: 9px; } :is(#fly, .fly-facts) > * + *::before { margin-inline: -9px 3px; } :is(#fly, .fly-facts) > :first-child { padding-inline-start: 13px; } :is(#fly, .fly-facts) > button { padding-inline-end: 9px; } } /* whole in Spanish too */
+@media (max-width: 340px) and (max-height: 600px) { [data-kite]:has([data-flight-in-app]) .fly-chip.fly-mic:is(#fly, *) { flex-basis: 6rem; } [data-kite]:has([data-flight-in-app]) :is(.fly-how, .fly-facts):is(#fly, *) { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); } } /* the smallest upright, in an app's own browser: the notice, the song's name and the start, as on its side */
 /* Beside the picture on a computer it's narrower: where a row's buttons leave its words too little, they go under them. */
 @media (min-width: 1000px) { @container (max-width: 420px) { :is(#fly, .fly-end) .fly-next { flex-wrap: wrap; gap: 10px 14px; } :is(#fly, .fly-end) .fly-next-words { flex: 1000 1 9.5rem; } :is(#fly, .fly-end) .fly-next-ways { flex: 1 0 auto; } :is(#fly, .fly-end) .fly-next-ways > .fly-btn { flex: 1; } } }
 /* A small phone, or one on its side: the same card, closer, its next step on one row. */
@@ -2272,7 +2357,6 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 :is(#fly, .fly-end.is-tight) .fly-next-words { flex: 1000 1 7rem; }
 :is(#fly, .fly-end.is-tight) .fly-next-ways { flex: 1 1 auto; }
 :is(#fly, .fly-end.is-tight) .fly-next-ways > .fly-btn { flex: 1 1 auto; }
-:is(#fly, .fly-end.is-tight) .fly-foot-words .fly-link { padding-block: 5px; margin-block: -5px; }
 :is(#fly, .fly-end.is-tight) .fly-foot { font-size: 0.8125rem; }
 /* On a phone on its side the whole card is in sight: each number with its word beside it, and the song they just sang isn't named again (a screen reader still hears it). */
 @media (max-height: 500px) {
@@ -2289,11 +2373,12 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 
 /* The keyboard's place, on all of it: violet, and on the painting with paper between, so it's seen by night too. */
 :root[data-paper] :focus-visible { outline: 3px solid var(--fly-violet); outline-offset: 3px; }
+:is(#fly, .fly-title)[tabindex='-1']:focus-visible { outline: none; } /* a title the focus is brought to is only read: a ring there cut the line under it */
 :is(#fly, .fly-chip, .fly-chip .fly-btn, .fly-big):is(button, a):focus-visible { box-shadow: 0 0 0 3px var(--fly-paper); }
-:is(#fly, .fly-choice)[aria-checked='true']:focus-visible { outline-offset: 5px; }
+:is(#fly, .fly-choice, .fly-thing)[aria-checked='true']:focus-visible { outline-offset: 5px; }
 @media (hover: hover) {
     :is(#fly, .fly-btn:not(:disabled), .fly-round, button.fly-chip, a.fly-chip):hover { filter: brightness(1.06); }
-    :is(#fly, .fly-choice:not(:disabled)):not([aria-checked='true']):hover { box-shadow: 0 0 0 1.5px #a8977f, 0 3px 10px rgb(58 43 40 / 0.14); }
+    :is(#fly, .fly-choice:not(:disabled), .fly-thing:not(.is-open)):not([aria-checked='true']):hover { box-shadow: 0 0 0 1.5px #a8977f, 0 3px 10px rgb(58 43 40 / 0.14); }
 }
 
 /* Fly the Song's paper look for what opens from the game (Hillel, 2026-12-22: "go with font A, the paper cards, and the matching
@@ -2421,7 +2506,7 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 @media (width < 48rem) { :is(#fly, .fly-points.if-room) { display: none !important; } }
 :is(#fly, .fly-points) { display: flex; flex-direction: column; border-bottom: var(--fly-tear); font-size: 0.96875rem; line-height: 1.35; & > li { display: flex; align-items: center; gap: 12px; min-height: 46px; padding-block: 6px; border-top: var(--fly-tear); & > svg { color: var(--fly-violet-ink); } } }
 :is(#fly, .fly-problem) { font-weight: 600; color: var(--fly-red); }
-:is(#fly, .fly-link.is-inline) { min-height: 0; padding: 12px 0; margin: -12px 0; }
+:is(#fly, .fly-link.is-inline) { min-height: 0; padding: 14px 0; margin: -14px 0; }
 :is(#fly, .fly-send) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--fly-page); box-shadow: inset 0 0 0 1.5px var(--fly-edge); color: var(--fly-ink); font: 600 0.9375rem/1.2 var(--fly-ui); text-decoration: none; white-space: nowrap; cursor: pointer; }
 /* A sheet with two sides: a dashed line down between them where they're beside each other, across where one is under the other. */
 :is(#fly, .fly-side) { min-width: 0; border-top: var(--fly-tear); padding-top: 16px; &.is-first { @media (width < 48rem) { border-top: 0; padding-top: 0; } } @media (width >= 48rem) { border-top: 0; padding-top: 0; border-inline-start: var(--fly-tear); padding-inline-start: 24px; } @media (width >= 64rem) { padding-inline-start: 30px; } }

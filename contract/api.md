@@ -1993,7 +1993,8 @@ it's on, staff before. `playAlong` (since 2026-12-01, the `play_along` switch, d
 guitar or ukulele, for everyone once it's on, staff before. `flySong` (since 2026-12-22, the `fly_song` switch,
 docs/kite-game-plan.md): Fly the Song is open to this visitor, for everyone (guests too) once it's on or for this account
 first: the game at `/fly-the-song` and the app's ways into it. Staff open the game either way, but see no way in from being
-staff alone. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
+staff alone. `flyWaits` (since 2026-12-27, the `fly_waits` switch, on from the start; docs/fly-easy-plan.md, section 6): on a
+speaker, the game's song waits where a line begins until a new singer comes in; false, it never does. `choirGallery` (since 2026-11-24, the `choir_gallery` switch): `{ on, consentVersion }`, the gallery sheet's current
 version. `singingTest` and `singingTestBoards` (since 2026-11-24, the `singing_test` switch, staff first, and
 `singing_test_boards`): the singing test on Your voice and `singingTests.*`, and its boards. `choirEmail` (since 2026-11-24,
 the `choir_email` switch): while on, the choir ready email is sent, and the app shows the take review's "We'll email
@@ -3746,7 +3747,7 @@ way).
 **A flight of Fly the Song** (docs/fly-replay-plan.md, step 2): optional `flight`, what the page needs to fly the plane as it was
 sung, beside the mix it's heard with. `{ "v": 2, "land": 3141592653, "octave": -12, "shift": 3, "open": 2.5, "part": "soprano", "fork": null,
 "from": -1.6, "line": "<base64>", "rings": "ccmc", "forks": null, "moment": "comet", "won": 2 }`, and no other field (`422`):
-- `v`, the version of the game's rules it was flown by, 1 or 2 (2 since 2026-12-23), so it's flown again by the same: one kept from before that says none is 1, and a page
+- `v`, the version of the game's rules it was flown by, 1, 2 (since 2026-12-23) or 3 (since 2026-12-27), so it's flown again by the same: one kept from before that says none is 1, and a page
   that doesn't know the version yet flies it by the newest it has, never an error; `land`, the country's number, 0 to 281474976710655 (since 2026-12-23; before, to 4294967295): it says too which of the game's books of chances it's read by, so a shared flight is the
   same land for ever; a page that doesn't know the book yet shows the newest it has, never an error; `octave`, how far the tune is from the voice (-24 to 24,
   by 12); `shift`, the key, in semitones from the song's own (-24 to 24);
@@ -8553,7 +8554,9 @@ page's language where it's ours ("Untitled song").
 #### `/h/<id>`: `public.harmony`
 
 An unlisted, ready harmony that isn't moderated. Headers: `X-Robots-Tag: noindex`, and
-`<meta name="robots" content="noindex">` in the page.
+`<meta name="robots" content="noindex">` in the page. One address in every language: it answers in the one
+picked in the site's menu (`sa_lang`), else the browser's (`Accept-Language`) among those open, else English
+(VisitorLanguage), so `Cache-Control: private, max-age=300` and `Vary: Accept-Language, Cookie`.
 
 ```php
 $harmony = [

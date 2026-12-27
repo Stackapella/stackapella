@@ -2,7 +2,7 @@
 // slow fireball right across the valley, and the Milky Way brightening until the river is full of it.
 
 import { pigment } from '../paint.js';
-import { answer, between, clearest, lane, lent, moonless, sheet, upOf } from './rare-sky-paint.js';
+import { answer, between, clearest, lane, lent, moonless, sheet, upOf, wholly } from './rare-sky-paint.js';
 
 /** Its tail stands away from where the sun went down, as every comet's does: a broad one of dust, bent and laid in by a dry brush, and a thin blue one of gas, dead straight. */
 export function comet(kit) {
@@ -53,6 +53,7 @@ vec4 paint(vec2 p) {
     const lit = { light: pigment(0xc4ecff), fill: pigment(0x4c7cc0) };
     let was = -1;
     let place = null;
+    let own = null;
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
@@ -63,12 +64,14 @@ vec4 paint(vec2 p) {
             page.u.uLong.value = long;
             if (Math.abs(long - was) > 0.002) page.wash();
             was = long;
-            const turn = (tall ? 0.56 : 0.24) - 0.006 * t;
-            const size = tall ? 1.5 : 2.1;
+            own ??= wholly(kit, camera, now, t, { from: -1, to: 6, half: 0.17 }) ?? {};
+            const turn = (own.size ? 0.86 : tall ? 0.56 : 0.24) - 0.006 * t;
+            const size = own.size ? 0.9 * own.size : tall ? 1.5 : 2.1;
             const flip = -sunSide;
             // Placed by its head: just clear of the mountains on the sunset's side, the tail across all the sky there is.
             const at = (x, up) => [x, Math.max(0.1, upOf(range.brink(x)) + 0.035) + up];
             const x = sunset * (tall ? 1.05 : 2.4);
+            if (own.size) place ??= at(own.x - 0.11 * flip, 0.03);
             place ??= clearest(kit, camera, now, t, { from: 0, to: 3 }, [at(x, 0), at(x, 0.04), at(x * 1.25, 0.02), at(x * 0.6, 0.05), at(x, 0.08), at(x * 1.25, 0.09)]);
             const head = [place[0], place[1] - 0.0012 * t];
             const from = [-0.26 * flip * size, -0.10 * size];
@@ -114,6 +117,7 @@ vec4 paint(vec2 p) {
     });
     const az = -side * 0.02;
     const ink = pigment(0xffe9b8);
+    let own = null;
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
@@ -121,9 +125,10 @@ vec4 paint(vec2 p) {
             page.wash();
             const wide = camera.aspect < 1 ? 1 : 1.35;
             const much = on * (1 - between(2.4, 4, t));
-            page.lay(az, camera.aspect < 1 ? 0.27 : 0.23, much, { flip: side, turn: -side * (camera.aspect < 1 ? 0.6 : 0.4), size: wide });
+            own ??= wholly(kit, camera, now, t, { from: -1, to: 3, half: 0.17 })?.x ?? az;
+            page.lay(own, camera.aspect < 1 ? 0.27 : 0.23, much, { flip: side, turn: -side * (camera.aspect < 1 ? 0.6 : 0.4), size: wide });
             const fall = between(-0.6, 0.1, t);
-            lane(U, camera, az + side * (fall - 0.5) * 0.3, on * 1.1 * fall * (1 - between(0.2, 1.8, t)), ink);
+            lane(U, camera, own + side * (fall - 0.5) * 0.3, on * 1.1 * fall * (1 - between(0.2, 1.8, t)), ink);
         },
     });
 }
@@ -194,7 +199,7 @@ vec4 paint(vec2 p) {
 
 /** The Milky Way, painted: it stands up out of the end of the river, its dark lanes running through it, and lies down again in the water. */
 export function milkyway(kit) {
-    const { U, phone, sunSide } = kit;
+    const { U, phone, sunSide, whole } = kit;
     const page = sheet(kit, {
         wide: phone ? 1152 : 1536, high: phone ? 896 : 1024, half: [0.5, 0.3],
         glsl: /* glsl */ `
@@ -214,7 +219,7 @@ vec4 paint(vec2 p) {
     float lanes = gauss(vein / (0.012 + 0.016 * nz(vec2(x * 2.6, 0.6)).g)) * smoothstep(0.28, 0.6, nz(vec2(x * 1.9 + 0.4, y * 2.2)).r + 0.22 * foot);
     float vein2 = y - 0.034 - 0.11 * (x + 0.05) + (nz(vec2(x * 1.6, 0.83)).g - 0.5) * 0.05;
     lanes = max(lanes, 0.8 * gauss(vein2 / 0.009) * smoothstep(0.35, 0.65, nz(vec2(x * 3.1, y * 3.0 + 0.2)).g));
-    lanes = max(lanes, 0.55 * smoothstep(0.7, 0.92, nz(vec2(x, y) * vec2(3.4, 5.2) + 0.37).a) * band * smoothstep(-0.22, -0.05, x));
+    lanes = 0.62 * max(lanes, 0.55 * smoothstep(0.7, 0.92, nz(vec2(x, y) * vec2(3.4, 5.2) + 0.37).a) * band * smoothstep(-0.22, -0.05, x));
     vec3 cool = vec3(0.36, 0.48, 0.92), warm = vec3(1.0, 0.82, 0.62), rose = vec3(0.80, 0.44, 0.76);
     vec3 ink = mix(cool, warm, smoothstep(0.3, 1.0, foot * band * 1.15) * 0.85);
     ink = mix(ink, rose, smoothstep(0.62, 0.8, nz(vec2(x, y) * 3.7 + 0.61).g) * band * 0.6);
@@ -228,17 +233,22 @@ vec4 paint(vec2 p) {
         c += mix(vec3(1.0, 0.94, 0.82), vec3(0.8, 0.89, 1.0), hash1(id + 4.0)) * step(r, many) * smoothstep(i == 0 ? 0.32 : 0.42, 0.08, length(off)) * (i == 0 ? 1.0 : 0.62);
     }
     float up = smoothstep(-0.30, -0.23, p.y);
-    return vec4(c * up, clamp(band * 0.42 * up + 0.3 * lanes * band * up, 0.0, 0.7));
+    return vec4(c * up${whole ? ' * 0.74' : ''}, clamp(band * 0.42 * up + 0.3 * lanes * band * up, 0.0, 0.7));
 }`,
     });
     moonless(U);
     const lit = { light: pigment(0xb9b8ff), fill: pigment(0x5563c4) };
+    let middle = null;
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
             const much = on * between(-3, 0.4, t) * (1 - 0.35 * between(5, 12, t)) * (1 - between(0.05, 0.3, U.uDawn.value));
             const tall = camera.aspect < 1;
-            page.lay(0.01 * sunSide, tall ? 0.335 : 0.24, much, { flip: sunSide, turn: tall ? 0 : 0.55 * sunSide, size: tall ? 1.3 : 1.5 });
+            const own = wholly(kit, camera, now, t, { from: -1, to: 8, half: 0.16, share: 0.66 });
+            middle ??= own ? own.x + 0.05 : 0.01 * sunSide; // its heart is a little left of the painting's middle
+            // In an upright picture it's a road up the sky, right of the clef and the way, and all of it between the picture's sides.
+            if (whole && tall) page.lay(middle, 0.265, much, { flip: sunSide, turn: -0.5 * sunSide, size: 0.95 });
+            else page.lay(middle, tall ? 0.335 : 0.24, much, { flip: sunSide, turn: tall ? 0 : 0.55 * sunSide, size: tall ? 1.3 : 1.5 });
             answer(U, 0.5 * much, lit);
             U.uStarry.value = much;
         },

@@ -9,8 +9,8 @@
 import { fly, LEAD, unpackLine } from '../flight-line.js';
 import { overNote, wordsInPicture } from '../flight-words.js';
 import { ensemble, planesFor } from '../flight-beside.js';
-import { inAll } from '../flight-round.js';
-import { courseFlown, flight, result } from '../kite-game.js';
+import { asFlown, inAll } from '../flight-round.js';
+import { courseFlown, flight, lastBeat, result } from '../kite-game.js';
 import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
 import { starRow, starsFor } from '../flight-star.js';
 import { lifted, washed } from '../flight-wash.js';
@@ -34,9 +34,10 @@ function setUp(root) {
     const data = JSON.parse(find('flown').textContent);
     const line = unpackLine(data);
     // Their own voices over one another (`with`): the plane whose rings count, and the others beside it.
-    const all = inAll(data.song, data.shift, [data, ...(data.with ?? [])], data.round); // one heard as a round has its own second plane
-    const sungWith = all.length > 1 ? ensemble(data.song, data.shift, all) : null;
-    const course = sungWith ? { ...sungWith.course, free: false } : courseFlown(data.song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, rules: data.v ?? null, open: data.open ?? null }, data.rings);
+    const song = asFlown(data.song, [data, ...(data.with ?? [])]); // a round as long as they sang it
+    const all = inAll(song, data.shift, [data, ...(data.with ?? [])], data.round); // one heard as a round has its own second plane
+    const sungWith = all.length > 1 ? ensemble(song, data.shift, all) : null;
+    const course = sungWith ? { ...sungWith.course, free: false } : courseFlown(song, { shift: data.shift, harmony: data.fork ?? false, line: data.part, octave: data.octave, rules: data.v ?? null, open: data.open ?? null }, data.rings);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const show = (el, on) => (el.style.display = on ? el.dataset.shown : 'none');
     /** A card comes and goes as in the game (flight-cards.js); one asked back while it leaves stays. */
@@ -176,10 +177,11 @@ function setUp(root) {
             if (['playing', 'paused'].includes(phase)) {
                 flyTo(position());
                 scene.join(state);
-                scene.update(state, Math.min(position() / course.secondsPerBeat, course.beats + 1), 0, beside?.seen());
+                scene.update(state, Math.min(position() / course.secondsPerBeat, lastBeat(course, state)), 0, beside?.seen());
             } else if (phase === 'done') {
                 // The voice had flown it alone: straight to its fireworks.
                 scene.join(state);
+                scene.update(state, lastBeat(course, state), 0, beside?.seen()); // over the song's last place: a new picture stands at the first, and there's no land there by the end
                 scene.finish(state);
                 if (lit) await catchUp(made, stop.signal); // lost under them: they aren't flown twice
                 else endedAt = performance.now();
@@ -243,7 +245,7 @@ function setUp(root) {
             say(beat);
             far.style.transform = `scaleX(${Math.max(0, Math.min(1, beat / course.beats)).toFixed(3)})`;
             if (gap > 1) scene?.join(state); // back from another tab: the plane is where the song is
-            scene?.update(state, Math.min(beat, course.beats + 1), dt, beside?.seen());
+            scene?.update(state, Math.min(beat, lastBeat(course, state)), dt, beside?.seen());
             if (state.done) finish(time);
         } else if (phase === 'done') {
             scene?.update(state, course.beats + 1, dt, beside?.seen());
@@ -467,7 +469,7 @@ function setUp(root) {
         if (phase === 'paused') { // no frame is coming to put the words and the plane at their new places
             const beat = (audio.currentTime - data.beatZeroSeconds) / course.secondsPerBeat;
             say(beat);
-            scene?.update(state, Math.min(beat, course.beats + 1), 0, beside?.seen());
+            scene?.update(state, Math.min(beat, lastBeat(course, state)), 0, beside?.seen());
         }
         scene?.render(); // at once, while it plays too: a canvas made another size is black until it's drawn on
     }).observe(canvas);

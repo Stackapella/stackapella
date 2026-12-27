@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { flightPlanes } from '../../flight-plane.js';
 import { BENT, PAINT } from '../paint.js';
-import { clamp, ease, mix, pigment } from './rare-guests-kit.js';
+import { clamp, ease, keeper, mix, pigment } from './rare-guests-kit.js';
 
 /** What they're folded from: a map with no words on it, a printed wave, a squared page, a spotted wrapper, a leaf print, gold. Two colors each. */
 const PAPERS = [[0xf3e9cf, 0x6fa8b8], [0x2f5f9e, 0xf4ecd9], [0xf8f5ec, 0x6f9bd0], [0xf6b43c, 0xfff6e2], [0x5f9f86, 0xf4efd8], [0xe88aa0, 0xfff0ea]];
@@ -62,9 +62,20 @@ vec3 foldedOf(vec3 paper, vec3 q, vec3 n, vec3 v, float dist) {
 }
 `;
 
-export function companion({ scene, U, keep, phone, still, roll, lay, beat, BEAT, sunSide, lead, lasts }) {
+/** `y`, or as high over the words and the hills as leaves `r` to each side of it whole in the picture. */
+const looked = new THREE.Vector3();
+function inTheSky(U, camera, x, y, z, r) {
+    if (!camera.projectionMatrix) return y;
+    const tall = camera.projectionMatrix.elements[5] / Math.max(1, camera.position.z - z);
+    const at = looked.set(x, y, z).project(camera).y;
+    const { z: top, w: on } = U.uBand?.value ?? {};
+    return y + (Math.min(1 - r * tall, Math.max(at, 0.42, on ? top + r * tall : -1)) - at) / tall;
+}
+
+export function companion({ scene, U, keep, phone, still, roll, lay, beat, BEAT, sunSide, lead, lasts, whole = false }) {
     const kind = Math.floor(roll() * PAPERS.length);
-    const side = roll() < 0.5 ? -1 : 1;
+    const either = roll() < 0.5 ? -1 : 1;
+    const side = whole ? 1 : either; // the picture's room is on the right, and the sky over the words has nothing in it
     const turns = roll() < 0.5 ? -1 : 1;
     const made = flightPlanes(U, { scene, keep, still, BEAT, roll }).make({ tint: RIBBONS[kind], light: true });
     const { mesh, ribbon } = made;
@@ -83,11 +94,12 @@ void main() {
     gl_FragColor = vec4(foldedOf(printOf(uKind, vLocal.xz, uA, uB), vLocal, n, normalize(cameraPosition - vWorld), vDist), 1.0);
 }`,
     }));
-    const size = mesh.scale.x * (phone ? 1.5 : 1.4);
+    const size = mesh.scale.x * (phone ? 1.5 : 1.4) * (whole ? 4 / 3 : 1);
     mesh.scale.setScalar(size);
     mesh.renderOrder = 6.5; // under the singer's own, and its rings
     ribbon.renderOrder = 6.4;
-    const [out, ahead] = phone ? [3, 6.4] : [3.9, 4.8]; // clear of the next ring, and in a phone's picture
+    const [out, ahead] = phone ? [whole ? 4 : 3, 6.4] : [whole ? 7.2 : 3.9, 4.8]; // clear of the next ring, and in a phone's picture
+    const clearOf = keeper(U, true);
     const at = { y: null, v: 0, x: 0, vx: 0 };
     const was = { x: 0, y: 0 };
     return {
@@ -100,7 +112,10 @@ void main() {
             const away = go * go;
             const lift = go > 0 ? -0.35 * Math.sin(Math.min(1, go / 0.7) * Math.PI) + 0.62 * Math.max(0, go - 0.45) ** 2 : 0; // it sinks a little before it goes
             const sway = still ? 0 : Math.sin(t * 0.9 + 1) * 0.22 + Math.sin(t * 1.7) * 0.08;
-            const want = plane.y + 0.55 + (1 - come) * -3.4 + (still ? 0 : Math.sin(t * 1.25) * 0.2);
+            const x = lay.path(now + ahead / BEAT) + side * (out + (1 - come) * 4.2 + away * 0.42) + sway;
+            const z = plane.z - ahead + (1 - come) * 8 - 1.15 * away - 0.16 * go ** 3;
+            // Never behind the words; and from the eighth book on over them, against the sky: over the land it's lost among the trees.
+            const want = (whole ? inTheSky(U, camera, x, plane.y + 0.55, z, size * 0.6) + 1.2 * (1 - come) : plane.y + 0.55 - 3.4 * (1 - come)) + (still ? 0 : Math.sin(t * 1.25) * 0.2);
             // Half a breath behind whatever you sing, as a friend is.
             if (at.y === null || still) at.y = want;
             const e = Math.exp(-3.6 * dt);
@@ -108,9 +123,7 @@ void main() {
             const y0 = at.y - want;
             at.y = want + (y0 + c * dt) * e;
             at.v = (at.v - 3.6 * c * dt) * e;
-            const x = lay.path(now + ahead / BEAT) + side * (out + (1 - come) * 4.2 + away * 0.42) + sway;
-            const y = at.y + lift;
-            const z = plane.z - ahead + (1 - come) * 8 - 1.15 * away - 0.16 * go ** 3;
+            const y = whole ? at.y + lift : clearOf(camera, x, at.y + lift, z, size * 0.8, still ? 0 : dt);
             const vx = dt > 0 ? (x - was.x) / dt : 0;
             const vy = dt > 0 ? (y - was.y) / dt : 0;
             const first = was.x === 0;
@@ -118,8 +131,8 @@ void main() {
             at.vx = first ? 0 : mix(at.vx, clamp(vx, -4, 4), 1 - Math.exp(-dt * 6));
             // Right over once, slowly: it dips the other wing first, and settles after.
             const over = still ? 0 : clamp((t - 2.6) / 1.35);
-            const whole = over <= 0 || over >= 1 ? 0 : over;
-            const spin = turns * (Math.PI * 2 * ease(ease(whole)) - 0.5 * Math.sin(clamp((t - 2.05) / 0.75) * Math.PI) + 0.32 * Math.sin(clamp((t - 3.9) / 0.9) * Math.PI));
+            const round = over <= 0 || over >= 1 ? 0 : over;
+            const spin = turns * (Math.PI * 2 * ease(ease(round)) - 0.5 * Math.sin(clamp((t - 2.05) / 0.75) * Math.PI) + 0.32 * Math.sin(clamp((t - 3.9) / 0.9) * Math.PI));
             const seen = Math.atan2(y - camera.position.y, camera.position.z - z);
             const banked = -side * (0.95 * ease(go / 0.8) * (1 - 0.4 * ease((go - 1.6) / 1.5)) + 0.5 * (1 - come) * -1);
             mesh.position.set(x, y, z);

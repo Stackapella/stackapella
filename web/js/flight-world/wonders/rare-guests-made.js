@@ -7,7 +7,7 @@ import { Shapes } from '../build.js';
 import { heightOfStep, heightsOf, staffIn } from '../../flight-frame.js';
 import { nowNext } from '../../flight-next.js';
 import { LAND } from '../life/landmap.js';
-import { besideRings, clamp, ease, inPicture, inTheClear, mix, painted, pigment, put } from './rare-guests-kit.js';
+import { besideRings, clamp, ease, inPicture, inTheClear, keeper, mix, outOfWords, painted, pigment, put } from './rare-guests-kit.js';
 
 const SILKS = [[0xd8432f, 0xfbeccb], [0x2f7f9e, 0xf8e3b0], [0xeaa22c, 0xb93a34], [0x5a4f9e, 0xf6b98a], [0xf6efdc, 0xd8566a]];
 
@@ -47,10 +47,11 @@ export function balloon({ scene, U, keep, phone, still, roll, lay, beat, BEAT, s
     for (let t = -lead; t < 4; t += 0.6) taken(lay.path(at(t)) + side * out, at(t), 2.6);
     const ground = Math.max(lay.height(lay.path(at(-lead)) + side * (out + 2.2), at(-lead)), lay.water(at(-lead)) + 0.3);
     let own = null;
+    const clearOf = keeper(U);
     return {
         things: [mesh],
         rest: () => { own = null; },
-        run(t, now, camera, plane) {
+        run(t, now, camera, plane, dt = 0) {
             const time = still ? 0 : U.uTime.value;
             const k = still ? 0 : t;
             const b = still ? now + near / BEAT : at(k);
@@ -62,6 +63,8 @@ export function balloon({ scene, U, keep, phone, still, roll, lay, beat, BEAT, s
             material.uniforms.uIn.value = still ? 1 : ease((k + lead) / 0.9) * (1 - ease((k - lasts + 0.6) / 0.6));
             const swing = Math.sin(time * 0.9) * 0.035 + Math.sin(time * 0.53 + 1) * 0.03;
             mesh.position.set(lay.path(b) + side * (out + 2.2 * (1 - up)) + 0.3 * Math.sin(time * 0.4), mix(ground, goal, up) + 0.55 * Math.max(0, k), -b * BEAT);
+            const { x, y, z } = mesh.position;
+            mesh.position.y = mix(y, clearOf(camera, x, y + 3.6 * size, z, 3.4 * size, still ? 0 : dt) - 3.6 * size, up); // up in the air, never behind the words
             mesh.rotation.set(swing * 0.7, time * 0.07, swing);
             mesh.scale.setScalar(size);
             // A long burn to climb, a breath, and another as you're beside it.
@@ -198,7 +201,8 @@ export function kite({ scene, U, keep, phone, still, lay, course, beat, BEAT, sp
         out.x = besideRings(eye, you, out.x, out.y, out.z, 0.85 * size, false);
         return out;
     };
-    const way = phone ? beside : over;
+    const flies = phone ? beside : over;
+    const way = (a, out) => { flies(a, out); out.y = outOfWords(U, eye, out.x, out.y, out.z, 1.3 * bigAt(a)); return out; }; // over the words, never behind them
     return {
         things: [kites, string],
         rest: () => { kites.visible = string.visible = false; },

@@ -16,8 +16,9 @@ const PLAYED = {
 };
 const HEARD = -15; // LUFS, the flight heard again: where the bells of its end, and an AI choir where one sings, expect the voice to be
 const BEHIND = 9; // dB, the music under the voice while they sing
-const BETWEEN = 3.5; // and how far it comes up in their breaths, and before and after the song
-const ALONE = 4.5;
+const BETWEEN = 3.5; // and how far it comes up in their breaths
+const ALONE = 2.5; // before the song and after it: they come in to nearly what they heard
+const DROPS = 4; // dB, the most their first line may be under its opening: where a song's is more, it opens softer (the first line is where somebody new needs something to hold on to)
 const HERS = 7; // dB, a real singer's harmony under the voice (flight-harmony.js): heard as a second singer, never as the one flying
 const ASIDE = 0.3; // and how far to the right she stands
 const AGAIN = 3; // dB, their own voice coming in again in a round (flight-round.js) under the first: near its equal, and the first still leads
@@ -85,7 +86,7 @@ function ownKey(inst, pitch) {
  * Something that can play: `keys({ inst, keys })` gives it an instrument's keys (kept for the visit: a few dozen, 16 bits each), `make(job)` plays a flight's music. A job:
  * `notes` (arrange's), `secondsPerBeat`, `from` and `to` in beats, `rate` to play at, `own` for the game's own bells and strings, `sung` (`[{ beat, length, midi, br }]`, the line as
  * the singer sings it), `perBar`, `pickup`; and for a flight heard again `recording` (`{ samples, sampleRate, at }`), `line` (flight-line.js) and `follows`. Answers
- * `{ music: { samples: [left, right], sampleRate, at }, voice, cents }`: `at` where in the song it starts, in seconds, `voice` the recording treated, or null, both at the levels
+ * `{ music: { samples: [left, right], sampleRate, at, sounds }, voice, cents }`: `at` where in the song it starts, in seconds, `sounds` what's played (soundsOf; `chords` in the job are arrange's), `voice` the recording treated, or null, both at the levels
  * they're heard at, and `cents` how far it's tuned to the singer at the end, for the bells to go with.
  */
 export function player() {
@@ -165,15 +166,24 @@ export function player() {
         return [left, right];
     }
 
-    /** The music's level through the song: down as they come in (it's known when they will), up again while they breathe. `singing(n)` by hundredths. */
-    function ride(samples, rate, gain, singing) {
+    /** How far it's up before the song, in dB: ALONE, or less where it would drop more than DROPS as they come in. `powers` its own, `start` where they begin, by hundredths. */
+    function opensAt(powers, start, { sung, time }) {
+        const at = (note) => note && Math.round(time(note.beat) * 100) - start;
+        const [comes, goes] = [at(sung[0]), at(sung.find((note, i) => i && note.br)) ?? Infinity];
+        const under = [300, goes - comes].map((long) => loudnessOf(powers, (n) => n >= comes && n < comes + Math.min(long, 1000))); // its first moments, and all of it
+        const drops = loudnessOf(powers, (n) => n < comes) - Math.min(...under);
+        return Number.isFinite(drops) ? Math.min(ALONE, DROPS - drops) : ALONE;
+    }
+
+    /** The music's level through the song: down as they come in (it's known when they will), up again while they breathe. `singing(n)` by hundredths, `opens` how far up it begins, in dB. */
+    function ride(samples, rate, gain, singing, opens) {
         const hop = Math.round(rate / 100);
         const count = Math.ceil(samples[0].length / hop);
         const on = Array.from({ length: count }, (_, n) => singing(n) || singing(n + 15));
         const [first, last] = [on.indexOf(true), on.lastIndexOf(true)];
-        let now = linear(ALONE);
+        let now = linear(opens);
         for (let n = 0; n < count; n++) {
-            const want = on[n] ? 1 : n < first || n > last ? linear(ALONE) : linear(BETWEEN);
+            const want = on[n] ? 1 : linear(n < first ? opens : n > last ? ALONE : BETWEEN);
             const next = now + (want - now) * (want < now ? 0.056 : 0.0143);
             for (const side of samples) {
                 const end = Math.min(side.length, (n + 1) * hop);
@@ -208,7 +218,7 @@ export function player() {
         for (const run of [filter('highpass', 90, { rate: placed.sampleRate }), filter('peak', 3200, { gain: -2, q: 0.7, rate: placed.sampleRate })]) run(placed.samples); // a step back: less edge on her words than on theirs
         const sides = [Math.cos(((ASIDE + 1) * Math.PI) / 4), Math.sin(((ASIDE + 1) * Math.PI) / 4)].map((side) => placed.samples.map((v) => v * gain * side));
         limit(sides, placed.sampleRate, PEAK);
-        return { her: { samples: sides, sampleRate: placed.sampleRate, at: placed.at }, why: null };
+        return { her: { samples: sides, sampleRate: placed.sampleRate, at: placed.at, sounds: soundsOf(her.notes ?? [], [], time) }, why: null };
     }
 
     /**
@@ -229,8 +239,14 @@ export function player() {
         }
         const sides = [Math.cos(((ASIDE + 1) * Math.PI) / 4), Math.sin(((ASIDE + 1) * Math.PI) / 4)].map((side) => samples.map((v) => v * linear(-AGAIN) * Math.SQRT2 * side));
         limit(sides, sampleRate, PEAK);
-        return { her: { samples: sides, sampleRate, at }, why: null };
+        const second = sung.filter(({ beat }) => beat + after < ends).map(({ beat, length, midi }) => ({ pitch: midi, beat: beat + after, length }));
+        return { her: { samples: sides, sampleRate, at, sounds: soundsOf(second, [], time) }, why: null };
     }
+
+    /** What's played, note by note, in the song's own seconds as `time` has them: `{ notes: [{ pitch, from, to }], chords: [{ from, tones }] }`. */
+    const soundsOf = (notes, chords, time) => ({
+        notes: notes.map(({ pitch, beat, length }) => ({ pitch, from: time(beat), to: time(beat + length) })), chords: chords.map(({ beat, tones }) => ({ from: time(beat), tones })),
+    });
 
     function make(job) {
         if (job.her) return sing(job);
@@ -245,13 +261,14 @@ export function player() {
         const cents = Math.round(100 * tuning(sung.at(-1)?.beat ?? 0));
         const powers = samples && powersOf(samples, rate);
         const start = Math.round(from * 100);
+        const sounds = soundsOf(notes, job.chords ?? [], time);
 
         if (!voice) {
             // As it's sung: by the notes, for there's no voice yet.
             const on = new Set();
             for (const note of sung) for (let n = Math.round(note.beat * secondsPerBeat * 100); n < (note.beat + note.length) * secondsPerBeat * 100; n++) on.add(n - start);
-            ride(samples, rate, linear(LIVE - loudnessOf(powers, (n) => on.has(n))), (n) => on.has(n));
-            return { music: { samples, sampleRate: rate, at: from }, voice: null, cents };
+            ride(samples, rate, linear(LIVE - loudnessOf(powers, (n) => on.has(n))), (n) => on.has(n), opensAt(powers, start, { sung, time }));
+            return { music: { samples, sampleRate: rate, at: from, sounds }, voice: null, cents };
         }
 
         const said = powersOf([voice], recording.sampleRate);
@@ -262,10 +279,10 @@ export function player() {
         const loud = loudnessOf(said, (n) => lufs(soft[n]) > gate) + 3; // one voice, from both sides
         const sang = Number.isFinite(loud);
         const whole = HEARD - (samples ? 0.6 : 0) - (sang ? loud : -23); // the music adds a little to the voice
-        if (samples) ride(samples, rate, linear(sang ? loud + whole - BEHIND - loudnessOf(powers, singing) : HEARD - BEHIND - loudnessOf(powers)), singing);
+        if (samples) ride(samples, rate, linear(sang ? loud + whole - BEHIND - loudnessOf(powers, singing) : HEARD - BEHIND - loudnessOf(powers)), singing, opensAt(powers, start, { sung, time }));
         for (let i = 0, gain = linear(whole); i < voice.length; i++) voice[i] *= gain;
         if (voice.some((v) => Math.abs(v) > linear(PEAK))) limit([voice], recording.sampleRate, PEAK);
-        return { music: samples && { samples, sampleRate: rate, at: from }, voice, cents, sits };
+        return { music: samples && { samples, sampleRate: rate, at: from, sounds }, voice, cents, sits };
     }
 
     return {

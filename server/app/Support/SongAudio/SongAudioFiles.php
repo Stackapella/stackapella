@@ -32,7 +32,11 @@ final class SongAudioFiles
         return is_array($data) && is_array($data['songs'] ?? null) ? $data['songs'] : [];
     }
 
-    /** A render's immutable key on the media disk: song-audio/<slug>/<version>-<sha8>.<ext>. */
+    /**
+     * A render's immutable key on the media disk: song-audio/<slug>/<version>-<sha8>.<ext>, the version it went up for.
+     * When a later version sounds the same (only its words were mended), the manifest's entry takes the new `version` and
+     * keeps the old one as `keyVersion`: the same files play where they are, and nothing goes up again.
+     */
     public static function key(string $slug, int $version, string $name, string $sha256): string
     {
         return 'song-audio/'.$slug.'/'.$version.'-'.substr($sha256, 0, 8).'.'.pathinfo($name, PATHINFO_EXTENSION);
@@ -53,7 +57,7 @@ final class SongAudioFiles
         foreach ((array) ($entry['files'] ?? []) as $file) {
             $format = pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION);
             if (array_key_exists($format, $urls)) {
-                $urls[$format] = Storage::disk('media')->url(self::key((string) $template->slug, (int) $entry['version'], (string) $file['name'], (string) $file['sha256']));
+                $urls[$format] = Storage::disk('media')->url(self::key((string) $template->slug, (int) ($entry['keyVersion'] ?? $entry['version']), (string) $file['name'], (string) $file['sha256']));
             }
         }
 

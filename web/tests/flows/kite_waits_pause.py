@@ -1,5 +1,5 @@
-"""A flight whose song waits for its singer (js/flight-waits.js), stopped by a tap and gone on with (js/flight-pause.js): it goes back to the start of the line and
-waits there again, whether it was stopped in a line sung late or while it was waiting. What's kept is one take as long as the song, every line in its place, what was
+"""A flight whose song waits for its singer (js/flight-waits.js), stopped by a tap and gone on with (js/flight-pause.js): it goes back to the word after the
+last ring caught, no ring lost, and waits there again, whether it was stopped in a line sung late or while it was waiting. What's kept is one take as long as the song, every line in its place, what was
 kept at a call too, and watched it catches the same rings.
 """
 import sys
@@ -10,20 +10,22 @@ from flow import run  # noqa: E402
 from kite import FAKE_MIC, PHASE, ROOT, lift_off  # noqa: E402
 from kite_birds import SPEAKER  # noqa: E402
 from kite_layers import CARD  # noqa: E402
-from kite_pause import HELD, SIGN, holds, settle  # noqa: E402
+from kite_pause import CAUGHT as RINGS, HELD, PLACE, SIGN, holds, settle  # noqa: E402
 from kite_waits import CAUGHT, LINES, SINGS, TAKES, near  # noqa: E402
 from kite_watch import FIND, TAP, WATCH, tap, tap_on  # noqa: E402
 
 
 def goes_on(f, what, line, late):
-    """Gone on with by a tap: back to `line`'s count, that line's rings there again, and sung from there `late` each time."""
+    """Gone on with by a tap, in `line`: from its next word to sing, every ring caught still caught, and sung from there `late` each time."""
+    place, had = f.js(PLACE % f"game.course().phrases[{line}][0]"), f.js(RINGS)
     tap_on(f, SIGN)
     f.wait(f"{HELD} === null && {PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=20, what=f"{what}: gone on with")
     assert f.js("game.waiting().cuts.length") == 0, f"{what}: what was waited before is this recording's too"
-    f.js(SINGS % f"{late}, {line}")
+    assert f.js(RINGS) == had, f"{what}: rings {had} were caught, and now {f.js(RINGS)}"
+    f.js((SINGS % f"{late}, {line}").replace("const at = zero", f"if (beat < {place} - 0.01) continue; const at = zero"))
     f.wait("game.waiting().now", timeout=20, what=f"{what}: the line waited for again")
     words = f.js("[...document.querySelectorAll('[data-kite-words] [data-word]')].map((el) => el.dataset.word)")
-    assert words and "sung" not in words, f"{what}: the words aren't the line to come: {words}"
+    assert "now" in words or "ahead" in words, f"{what}: no words to come: {words}"
 
 
 def journey(f):
@@ -42,7 +44,7 @@ def journey(f):
     goes_on(f, "in a line", 1, "[1.5, 3]")
 
     # While the third is waited for: nothing moves, and it's that line it goes back to. The page away meanwhile: kept so far, with its lines in their places.
-    f.wait("game.waiting().cuts.length === 1 && game.waiting().now", timeout=40, what="the third line waited for")
+    f.wait(f"game.waiting().cuts.length === 1 && game.waiting().now && Number({ROOT}.dataset.kiteThrough) >= 14", timeout=40, what="the third line waited for")  # not the moment it listens after a long note inside the second
     settle(f, 600)
     holds(f, "in a wait", lambda: tap(f, 0.3, 0.62))
     f.shot("paused-in-a-wait")

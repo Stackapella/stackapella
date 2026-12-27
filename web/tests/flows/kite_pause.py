@@ -1,6 +1,6 @@
 """A flight stopped while it's sung, and gone on with (docs/design-rules.md, "What plays is stopped and started by touching it"; js/flight-pause.js,
 js/views/kite.js): a tap anywhere on the picture, or the space bar, and everything stands still behind a sheet that says so, the mic's light out. Another, and
-it goes back to the start of the line that was being sung (in the first, the song's own start), counts, and that line's rings are there again. Stopped twice more (once in the count itself),
+it goes back to the word after the last ring caught in that line, or to the line's start with none of it caught, counts, and every ring caught so far is still caught. Stopped twice more (once in the count itself),
 what comes out is one take as long as the song, every note where the song says and no click, one line of what was sung, and the same flight watched. Then a
 call: it stands still too, what was sung is on the device already, and it goes on; the sheet's other ways, what they listen on and the song from its start; and with a friend's
 flight, their voice and plane go back with it.
@@ -30,8 +30,14 @@ TAKE = r"""await (async () => { const { session, takeOf } = await import('/js/st
     const part = session.parts.find((p) => takeOf(p)); const samples = takeOf(part); const spb = Number(document.querySelector('[data-kite]').dataset.kiteSpb); const track = await trackInWorker(samples, part.sampleRate);
     const notes = JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes);
     const off = notes.map(([beat, length, midi]) => { const hz = track.hz[Math.round((beat + length / 2) * spb * track.rate)]; return hz > 0 ? Math.round((69 + 12 * Math.log2(hz / 440) - midi) * 10) / 10 : null; });
-    let jump = 0; for (let i = 1; i < samples.length; i++) jump = Math.max(jump, Math.abs(samples[i] - samples[i - 1]));
-    return { at: part.offsetSeconds, seconds: samples.length / part.sampleRate, off, jump, most: samples.reduce((m, x) => Math.max(m, Math.abs(x)), 0), rate: part.sampleRate }; })()"""
+    let jump = 0, jumps = 0; for (let i = 1; i < samples.length; i++) { const by = Math.abs(samples[i] - samples[i - 1]); if (by > jump) [jump, jumps] = [by, i]; }
+    return { at: part.offsetSeconds, seconds: samples.length / part.sampleRate, off, jump, around: Array.from(samples.slice(jumps - 4, jumps + 4), (x) => Math.round(x * 1000) / 1000), beat: jumps / part.sampleRate / spb, most: samples.reduce((m, x) => Math.max(m, Math.abs(x)), 0), rate: part.sampleRate }; })()"""
+
+
+# Where it goes on from: the line's start, or with rings of it caught a word further on, never past the next one to catch.
+PLACE = r"""((line) => { const { notes } = game.course(); const next = notes[1 + [...document.querySelector('[data-kite]').dataset.kiteRingStates].lastIndexOf('t')]; const from = game.goesFrom();
+    if (from < line - 0.01 || (next && next.beat > line && from > next.beat + 0.01)) throw new Error(`on from ${from}, in the line at ${line}, with the ring at ${next?.beat} to catch`); return from; })(%s)"""
+CAUGHT = f"[...{ROOT}.dataset.kiteRingStates].flatMap((s, i) => (s === 't' ? [i] : []))"
 
 
 def settle(f, ms):
@@ -52,8 +58,10 @@ def holds(f, what, stop):
 
 
 def goes_on(f, what, go, line):
-    """Gone on with by `go()`: from the beat `line`, counted to, sung from there."""
+    """Gone on with by `go()`, in the line that begins on the beat `line`: from its next word to sing, counted to, sung from there, and no caught ring lost."""
     before = f.js("window.fakeSinger.c.currentTime")
+    line = f.js(PLACE % line)
+    had = f.js(CAUGHT)
     f.run("window.oldSinger = window.fakeSinger; window.counts = []; const look = () => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counts.at(-1)) counts.push(n); if (!window.counted) requestAnimationFrame(look); }; window.counted = false; look();")
     go()
     f.wait(f"{HELD} === 'back' && !{SIGN}", what=f"{what}: on its way back")
@@ -62,6 +70,7 @@ def goes_on(f, what, go, line):
     print("   ", what, round(at, 2), f.js("window.counts"), round(f.js("window.fakeSinger.c.currentTime") - before, 2), "s")
     assert line - 6 < at < line, f"{what}: at beat {at}, for the line at {line}"
     assert f.js("window.fakeSinger !== window.oldSinger && window.fakeSinger.out.stream.getTracks()[0].readyState === 'live'"), f"{what}: the mic is back"
+    assert f.js(CAUGHT) == had, f"{what}: rings {had} were caught, and now {f.js(CAUGHT)}"
     f.js(FROM.replace("AFTER", str(line)))
     return f.js("window.fakeSinger.c.currentTime") - before
 
@@ -85,10 +94,10 @@ def journey(f):
     lines = f.js(f"""(() => {{ const notes = JSON.parse({ROOT}.dataset.kiteNotes); return game.course().phrases.map(([a]) => notes.find(([beat]) => beat >= a - 0.01)[0]); }})()""")
     assert len(lines) >= 4, lines
 
-    # In the first line there's no line before it to be counted from: back to the song's own start.
+    # In the first line, a few words into it.
     f.wait(f"{BEAT} > {lines[0]} + 3", timeout=40, what="into the first line")
     holds(f, "in the first line", lambda: tap(f, 0.3, 0.62))
-    goes_on(f, "from the song's start, by a tap outside the sheet", lambda: tap(f, 0.5, clear_of_sheet(f)), lines[0])
+    goes_on(f, "in the first line, by a tap outside the sheet", lambda: tap(f, 0.5, clear_of_sheet(f)), lines[0])
 
     # A tap low in the sky in the middle of the second line, on none of its buttons.
     f.wait(f"{BEAT} > {lines[1]} + 5", timeout=40, what="well into the second line")
@@ -100,17 +109,18 @@ def journey(f):
     turned(f, "stopped")
     goes_on(f, "a tap on the sign", lambda: tap_on(f, SIGN), lines[1])
     states = f.js(f"{ROOT}.dataset.kiteRingStates")
-    first = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes).find(([beat]) => beat === {lines[1]})[3]")
-    assert states[:first] == caught[:first] and set(states[first:]) == {"a"} and "t" in caught[first:], f"{caught} then {states}, from ring {first}"
+    first = caught.rindex("t") + 1
+    assert states[:first] == caught[:first] and set(states[first:]) == {"a"}, f"{caught} then {states}, from ring {first}"
     shown = f.js("[...document.querySelectorAll('[data-kite-words] [data-word]')].map((el) => [el.textContent, el.dataset.word])")
-    assert shown and shown[0][0].lower().startswith("that") and all(how != "sung" for _, how in shown), f"the words of the line to come: {shown}"
+    now = [word for word, how in shown if how != "sung"]
+    assert now and shown[-1][1] != "sung" and now[0].lower() == f.js("game.course().notes.find(({ beat }) => beat >= game.goesFrom() - 0.01).lyric").lower(), f"the words to come: {shown}, from ring {first}"
     f.shot("counted-again")
 
     # Again in that count, by the space bar: the same place.
     settle(f, 500)
     holds(f, "the space bar, in the count", lambda: f.press(" "))
     goes_on(f, "the space bar", lambda: f.press(" "), lines[1])
-    f.wait(f"{BEAT} > {lines[1]} + 0.2", timeout=10, what="the whole count")
+    f.wait(f"{BEAT} > {f.js(PLACE % lines[1])} + 0.2", timeout=10, what="the whole count")
     assert f.js("window.counts.slice(-3).join('')") == "123", f.js("window.counts")
 
     # And in the last line; the tap that begins something, and a second one at once, stop nothing.
@@ -129,7 +139,7 @@ def journey(f):
     print(f"  {f.size}: the take is {took['seconds']:.2f} s from {took['at']} for a song of {beats:.2f}; off by {max(abs(x) for x in took['off'] if x is not None)} at most, {took['off'].count(None)} unheard; the greatest step {took['jump']:.3f}")
     assert took["at"] == 0 and beats - 0.5 < took["seconds"] < beats + 4, took
     assert took["off"].count(None) <= 1 and all(abs(x) <= 0.5 for x in took["off"] if x is not None), took["off"]
-    assert took["jump"] < 0.35, f"a click: {took['jump']}"  # the fake singer's own notes start as sharply as 0.3
+    assert took["jump"] < 0.35, f"a click: {took['jump']} at beat {took['beat']}: {took['around']}"  # the fake singer's own notes start as sharply as 0.3
     sung = f.js(f"{ROOT}.dataset.kiteRingStates")
     f.run("document.querySelector('[data-kite-watch]').click()")
     f.wait(f"{WATCH} === 'playing'", timeout=40, what="watched")

@@ -18,7 +18,8 @@
 // - A flight kept or shared is flown again by the rules it was flown by (`course.rules`, RULES), so its rings and its path are what they were.
 // - Each ring caught adds a streamer (eight at most); a miss loses one, never all. A near miss keeps them.
 // - Held steady on the note (its centre over the last 0.3 s, so a real vibrato counts), the streamers glow, a gift and
-//   never points; held 0.6 s on a long note, the boost (the speed is faked: the rings keep the song's time). Held steady but
+//   never points; held 0.6 s on a long note, the boost (the speed is faked: the rings keep the song's time). A caught ring sung right
+//   on its note for about half its length (RIGHT_ON) adds a little to the score on top of its catch. Held steady but
 //   off, the plane says which way.
 // - Asked for (`?paths`, never by itself), harmony forks: where the alto (or tenor) is three or more semitones from the tune, a
 //   second ring offers it, and the plane follows whichever line you hold. Caught rings become stars at the end.
@@ -31,7 +32,9 @@ import { transposeKey } from './staff-layout.js';
 import { beatsPerBar, lengthBeats } from './bars.js';
 
 export const WINDS = { breezy: CLOSEST, steady: 0.8, still: 0.5 }; // a ring's reach either side of its note, in semitones
-export const STEADY = 0.35; // semitones either side of the note that count as held steady
+export const STEADY = 0.35; // semitones either side of the note that count as held steady, and as right on it: where the plane is drawn in the middle of its ring (flight-middle.js)
+export const HOLDS = 0.6; // seconds: a note shorter than this is only a ring caught (flight-hold.js), with nothing in it to hold
+const RIGHT_ON = { arrives: 0.2, share: 0.5, quick: 0.8, some: 0.33, points: 50 }; // that near the note for half of what's left of it once the plane has had these seconds to come, or, under `quick` seconds and on a slide, for a third of it; and what its ring adds to the score then
 const [ON_NOTE, NEARLY] = [0.5, 1.5]; // semitones from the note: in tune, and too far to count toward it; between them it counts by how near (as js/scoring.js does)
 const TOLD = 2; // seconds sung, at the least, for that to be said
 const ARRIVES = 0.2; // seconds into a note before the way to it stops being forgiven
@@ -41,10 +44,12 @@ export const GLIDE_SECONDS = 0.08; // the plane's easing toward the sung pitch
 export const GRACE_BEATS = 0.25; // a note can still be caught this long after it ends
 /**
  * The rules' version, a flight's `v` (flight-share.js). 1, to 2026-12-23: only the plane caught a ring, and it sank from the first beat. 2: a quick note sung is
- * caught, and the plane waits a breath before the first. A change to what `step` does with the same voice is a new version, and the old ones
- * stay as they were for ever (tests/flight-rules.test.js).
+ * caught, and the plane waits a breath before the first. 3: a ring sung right on its note adds to the score; the rings and the plane's way are 2's, and a flight is over
+ * no sooner than RESTS after its last note was let go; and it ends with the line that's flown, where a round's other voices sing on. A change to what `step` does with the
+ * same voice is a new version, and the old ones stay as they were for ever (tests/flight-rules.test.js).
  */
-export const RULES = 2;
+export const RULES = 3;
+const SAME = 0.05; // beats: two parts that end this near one another end together
 export const QUICK = 0.45; // seconds: a note shorter than this can be over before the plane is there
 const HEARING = 0.04; // a voice is heard this long after it sang: half of what a reading is taken over (flight-ears.js), and the middle of three
 export const BREATH = { waits: 0.35, comes: 0.25 }; // seconds the plane waits for the first note, and its sinking takes to come
@@ -223,7 +228,8 @@ function callsOf(tune, secondsPerBeat) {
  * they led to when it was flown before). Only the
  * tune forks: a flight of a harmony part is that part all the way, so it always counts on the part's board. `beside`: another singer's notes,
  * `[{ beat, length, midi }]`, which only take their room in the picture. `octave`: what's added to what's sung (`flight`), for the staff it's
- * read on. `rules`: the version it's flown by (RULES). `each`: a ring to every note, as flights were before syllables on one pitch shared one. `open`: how open its rings start (flight-reach.js), else every one reaches `tolerance`.
+ * read on. `beats` is where the flight ends, and the one place that's worked out: with the last note flown, of this line and those `beside` it. Where the song sings on without them (a
+ * round's later voices), `whole` is the song's own length; else there's none. `rules`: the version it's flown by (RULES). `each`: a ring to every note, as flights were before syllables on one pitch shared one. `open`: how open its rings start (flight-reach.js), else every one reaches `tolerance`.
  */
 export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harmony = false, range = null, line = null, beside = [], octave = 0, open = null, each = false, rules = RULES } = {}) {
     const flown = lineOf(template, line);
@@ -235,8 +241,12 @@ export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harm
     const listed = (template.sections ?? []).flatMap((section) => section.phrases ?? []);
     const notes = ringsOf(sung, secondsPerBeat, { each, starts: listed.map(([from]) => from) });
     const pitches = [...sung, ...beside].map((note) => note.midi);
-    const beats = lengthBeats(template);
-    const phrases = listed.length ? listed : [[0, beats]];
+    const whole = lengthBeats(template);
+    const flownTo = Math.max(...[...sung, ...beside].map((note) => note.beat + note.length));
+    const short = rules >= 3 && flownTo < whole - SAME;
+    const beats = short ? flownTo : whole;
+    const before = ([from]) => !short || from < beats - SAME; // what's after the flight isn't in it
+    const phrases = listed.length ? listed.filter(before).map(([from, to]) => [from, short ? Math.min(to, beats) : to]) : [[0, beats]];
     // The rests, where the wind holds the plane: before the line's first note (a round's later voice, a bass that waits),
     // and wherever a note ends before the next begins (a breath between phrases, a rest inside one).
     const gaps = notes[0]?.beat > 0 ? [[0, notes[0].beat]] : [];
@@ -287,11 +297,12 @@ export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harm
         low: Math.min(...pitches, ...everyNote(forks).map((f) => f.midi)) - MARGIN,
         high: Math.max(...pitches, ...everyNote(forks).map((f) => f.midi)) + MARGIN,
         beats,
+        whole: short ? whole : null,
         secondsPerBeat,
         countIn: countInBeats(template.timeSignature),
         phrases,
         gaps,
-        chords: template.chords ?? [],
+        chords: (template.chords ?? []).filter(({ beat }) => before([beat])),
     };
 }
 
@@ -357,6 +368,8 @@ export function flight(course, { octave = 0 } = {}) {
     return {
         y: course.notes[course.only?.[0] ?? 0]?.midi ?? (course.low + course.high) / 2,
         heard: null,
+        voiced: null, // the beat a voice was last heard at
+        ends: null, // and the one the flight is over at, once it's known (lastBeat)
         begun: false, // whether a note has been sung since the first was due
         octave,
         farFor: 0,
@@ -377,13 +390,14 @@ export function flight(course, { octave = 0 } = {}) {
         offSide: 0, // over the note (1) or under it (-1)
         hint: null,
         lane: 0, // 0 on the tune, 1 on the harmony
-        rings: course.notes.map((_, i) => ({ state: isIn(course, i) ? 'ahead' : 'other', near: 0, sang: 0, closest: Infinity, reach: reachOf(course, i, course.open ?? null) })),
-        forks: course.forks.map(() => ({ state: 'ahead', near: 0, sang: 0, closest: Infinity, reach: reachOf(course, 0, null) })),
+        rings: course.notes.map((_, i) => ({ state: isIn(course, i) ? 'ahead' : 'other', near: 0, sang: 0, closest: Infinity, centered: 0, right: false, sung: 0, onNote: 0, reach: reachOf(course, i, course.open ?? null) })),
+        forks: course.forks.map(() => ({ state: 'ahead', near: 0, sang: 0, closest: Infinity, centered: 0, right: false, sung: 0, onNote: 0, reach: reachOf(course, 0, null) })),
         open: course.open ?? null, // how open the next ring to come into the picture is
         shown: 0, // how many have
         streamers: 0,
         best: 0,
         score: 0,
+        extra: 0, // and over it, for the rings sung right on their notes: apart, so it changes nothing else
         events: [],
         trail: [],
         done: false,
@@ -399,6 +413,20 @@ const median3 = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.
 
 /** In a rest: a breath between phrases, or before the line begins (the wind holds the plane there). */
 export const inBreath = (course, beat) => course.gaps.some(([a, b]) => beat >= a && beat < b);
+
+/** Seconds a last note is held to be a finale of its own, the least and wholly so: by its length alone, in every song (flight-world/line-lights.js). */
+export const HOLD = [1.2, 3];
+const RESTS = 0.75; // seconds from the voice's end, after the last note, to the flight's: its gold is seen by itself before the first ring goes up
+
+/** The beat the flight is over at: a beat after the song, and where its last note was caught, however short, never sooner than RESTS after the voice let it go. Nobody waits for one that was missed, nor in a flight by the rules before this (version 3). */
+function endsAt(course, state) {
+    const [note, ring] = [course.notes.at(-1), state.rings.at(-1)];
+    const held = course.rules >= 3 && !course.free && ring?.state === 'through';
+    const left = held ? Math.min(note.beat + note.length, Math.max(note.beat, state.voiced ?? 0)) : 0;
+    return held ? Math.max(course.beats + 1, left + RESTS / course.secondsPerBeat) : course.beats + 1;
+}
+/** How far on in the song the picture may be: to the beat its flight is over at. */
+export const lastBeat = (course, state) => course.ends ?? state.ends ?? course.beats + 1;
 
 /** Whether a note is over before the plane may be there, and so heard for itself (`sangQuick`). */
 const isQuick = (course, note) => course.rules !== 1 && note.length * course.secondsPerBeat < QUICK;
@@ -433,6 +461,7 @@ function judge(state, course, ring, note, beat, dt, { fork = false, index }) {
     if (there) ring.near += dt;
     if ((there && ring.near >= enough(note, course)) || sangQuick(state, course, ring, note, beat, dt)) {
         ring.state = 'through';
+        ring.at = beat;
         state.streamers = Math.min(MAX_STREAMERS, state.streamers + 1);
         state.best = Math.max(state.best, state.streamers);
         state.score += Math.round(((fork ? 100 * HARMONY_WORTH : 100) + 25 * state.streamers) * worthOf(ring.reach, course.tolerance));
@@ -450,6 +479,27 @@ function judge(state, course, ring, note, beat, dt, { fork = false, index }) {
         }
     }
     return false;
+}
+
+/**
+ * How long a ring's note has been sung right on it: by the plane that near its height, which is where it's drawn in the ring's middle, so the eye and the score
+ * agree. A quick note is over before the plane has settled, and on a slide it's always on its way, so on those the voice by itself counts too, as it does for catching
+ * a quick one (sangQuick). So every ring of every song can be sung right on (tests/kite-game.test.js).
+ */
+const passing = (course, note) => !!note.slide || note.length * course.secondsPerBeat < RIGHT_ON.quick;
+function centering(state, course, ring, note, beat, dt) {
+    if (course.rules < 3 || state.heard === null) return;
+    const near = (height, at) => Math.abs(height - midiAt(note, at)) <= STEADY;
+    if (near(state.y, beat) || (passing(course, note) && near(state.heard, beat - HEARING / course.secondsPerBeat))) ring.centered += dt;
+}
+/** Whether a caught ring has now been sung right on for long enough. Said once, as soon as it's so, and nothing is taken for one that isn't. */
+function rightOn(state, course, ring, note, { fork = false, index }) {
+    if (course.rules < 3 || ring.right || ring.state !== 'through') return;
+    const seconds = note.length * course.secondsPerBeat;
+    if (ring.centered < (passing(course, note) ? RIGHT_ON.some * seconds : RIGHT_ON.share * (seconds - RIGHT_ON.arrives))) return;
+    ring.right = true;
+    state.extra += RIGHT_ON.points;
+    state.events.push({ type: 'right', index, fork });
 }
 
 /**
@@ -526,6 +576,12 @@ export function step(state, course, { beat, midi, dt }) {
     const now = at === -1 ? null : course.notes[index];
     const target = now ? (state.lane > 0.5 && forkIndex >= 0 ? midiAt(course.forks[forkIndex], beat) : midiAt(now, beat)) : null;
     const sounding = now && beat >= now.beat;
+    if (sounding) {
+        centering(state, course, state.rings[index], now, beat, dt);
+        if (forkIndex >= 0) centering(state, course, state.forks[forkIndex], course.forks[forkIndex], beat, dt);
+    }
+    course.notes.forEach((note, i) => rightOn(state, course, state.rings[i], note, { index: i })); // each of them: a quick one is caught a moment after it's over
+    course.forks.forEach((note, i) => rightOn(state, course, state.forks[i], note, { index: i, fork: true }));
     // Steady is the note's centre: the mean of the last 0.3 s, so a singer's real vibrato is steady too.
     const centre = state.recent.length ? state.recent.reduce((t, r) => t + r.midi, 0) / state.recent.length : null;
     const steadyVoice = state.heard !== null && centre !== null;
@@ -540,7 +596,10 @@ export function step(state, course, { beat, midi, dt }) {
     const away = sounding && steadyVoice ? Math.abs(centre - target) : null;
     if (away !== null && (beat - now.beat) * course.secondsPerBeat >= Math.min(ARRIVES, 0.35 * now.length * course.secondsPerBeat)) {
         state.sung += dt;
-        state.onNote += dt * Math.min(1, Math.max(0, 1 - (away - ON_NOTE) / (NEARLY - ON_NOTE)));
+        const on = dt * Math.min(1, Math.max(0, 1 - (away - ON_NOTE) / (NEARLY - ON_NOTE)));
+        state.onNote += on;
+        state.rings[index].sung += dt; // and note by note, for the line that was furthest off (flight-again.js, astrayLine)
+        state.rings[index].onNote += on;
     }
     state.heldFor = away !== null && away <= ON_NOTE ? state.heldFor + dt : 0;
     state.longest = Math.max(state.longest, state.heldFor);
@@ -558,18 +617,21 @@ export function step(state, course, { beat, midi, dt }) {
     state.hint = steadyVoice && state.offFor >= OFF_SECONDS ? (off > 0 ? 'high' : 'low') : null;
 
     if (!state.trail.length || beat - state.trail[state.trail.length - 1].beat >= 0.05) state.trail.push({ beat, y: state.y });
-    if (beat >= (course.ends ?? course.beats + 1)) state.done = true;
+    if (state.heard !== null) state.voiced = beat;
+    if (beat >= course.beats) state.ends ??= endsAt(course, state);
+    if (beat >= lastBeat(course, state)) state.done = true;
     return state;
 }
 
 /**
- * The flight's result: stars (rings caught, the harmony's among them), the score, the most streamers, seconds held steady, how much of what was sung was in
+ * The flight's result: stars (rings caught, the harmony's among them), the score (`plain` without what the `right` rings, sung right on their notes, added), the most streamers, seconds held steady, how much of what was sung was in
  * tune (0 to 1, null when too little was heard to say) and the longest a note was held on its pitch, in seconds.
  */
 export function result(state) {
     const tune = state.rings.filter((ring) => ring.state === 'through').length;
     const harmony = state.forks.filter((ring) => ring.state === 'through').length;
-    return { stars: tune + harmony, harmony, rings: state.rings.length, score: Math.round(state.score), best: state.best, steadySeconds: Math.round(state.steadySeconds), tune: state.sung >= TOLD ? state.onNote / state.sung : null, longest: state.longest };
+    const right = [...state.rings, ...state.forks].filter((ring) => ring.right).length;
+    return { stars: tune + harmony, harmony, rings: state.rings.length, score: Math.round(state.score + state.extra), plain: Math.round(state.score), right, best: state.best, steadySeconds: Math.round(state.steadySeconds), tune: state.sung >= TOLD ? state.onNote / state.sung : null, longest: state.longest };
 }
 
 /** The note to fly to at `beat`: the one sounding, else the next to come (the harmony's on its path); null after the last. */
@@ -622,30 +684,15 @@ export function freshMidi(reading, now) {
     return now - reading.at <= STALE_SECONDS ? reading.midi : null;
 }
 
+// Each kind of chord's tones, in half steps over its root: every kind the songs have.
+const STEPS = {
+    min: [0, 3, 7], dim: [0, 3, 6], aug: [0, 4, 8], sus2: [0, 2, 7], sus4: [0, 5, 7], dom7: [0, 4, 7, 10], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], min7: [0, 3, 7, 10],
+    maj6: [0, 4, 7, 9], min6: [0, 3, 7, 9], add9: [0, 4, 7, 2], dim7: [0, 3, 6, 9], hdim7: [0, 3, 6, 10],
+};
 /** The chord sounding at `beat` as pitch classes, in the course's key. */
 export function chordAt(course, beat) {
     const chord = [...course.chords].reverse().find((c) => c.beat <= beat) ?? course.chords[0];
     if (!chord) return null;
-    const steps = { min: [0, 3, 7], dim: [0, 3, 6], dom7: [0, 4, 7, 10], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], min7: [0, 3, 7, 10] }[chord.quality] ?? [0, 4, 7];
+    const steps = STEPS[chord.quality] ?? [0, 4, 7];
     return steps.map((s) => (((chord.root + s + course.shift) % 12) + 12) % 12);
-}
-
-/** The pitch classes a catch may chime in: the chord's now, but for the note being sung and the next. */
-export function chimeTones(course, beat) {
-    const at = noteAt(course, beat);
-    const avoid = new Set(everyNote([at, at + 1].filter((i) => i >= 0 && i < course.notes.length).map((i) => course.notes[i])).map((note) => ((note.midi % 12) + 12) % 12));
-    return (chordAt(course, beat) ?? []).filter((pc) => !avoid.has(pc));
-}
-
-/**
- * The catch chime's pitch: a tone of the chord now, stepping up with the streamers, high over the tune, never the pitch
- * class of the note being sung or the next (so the mic can't take it for the singer). Null when the chord has none left.
- */
-export function chimePitch(course, beat, streamers) {
-    const allowed = chimeTones(course, beat);
-    if (!allowed.length) return null;
-    const pc = allowed[streamers % allowed.length];
-    const base = course.high + 4;
-    const octaves = Math.min(1, Math.floor(streamers / allowed.length / 2)); // one octave up at most: with one tone free, a streak climbed out of hearing
-    return base + ((pc - (base % 12) + 12) % 12) + 12 * octaves;
 }

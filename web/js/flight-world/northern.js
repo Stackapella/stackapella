@@ -35,13 +35,14 @@ export function northernUniforms(U) {
     U.uNorthMelt ??= { value: 1 }; // and how far the one has melted into the other
     U.uVeil ??= { value: new THREE.Vector3(0, 0, 0) }; // a line's own light (line-lights.js): 1 when it's that, how far it has opened, and how light the sky is
     U.uVeilAt ??= { value: new THREE.Vector3(0, 0, 0) }; // where it opens from, across and up, as slopes; and its own seconds
+    U.uVeilRise ??= { value: 0 }; // how much of a held note's own ribbon there is in it, on a narrow picture by day
     U.uVeilVoice ??= { value: new Array(12).fill(0) }; // the voice's wave as it was sung, now first, a twelfth of a second apart
     U.uNorthHow ??= { value: new THREE.Vector3(1, 1, 0) }; // the shape of them (on a wide screen they lie longer and lower; under 0 across, the other way round), and their own clock
 }
 
 /** Put after uMoonlit in the sky (sky.js), and `northern(c, d, much)` lays them over `c`, the way `d` looks: off the sheet they're painted on, with the paper's own grain and edges. */
 export const NORTHERN = /* glsl */ `
-uniform vec4 uNorth, uNorthBy; uniform vec3 uNorthHow; uniform sampler2D uNorthSheet, uNorthWas; uniform float uNorthMelt; uniform vec3 uVeil, uVeilAt; uniform float uVeilVoice[12];
+uniform vec4 uNorth, uNorthBy; uniform vec3 uNorthHow; uniform sampler2D uNorthSheet, uNorthWas; uniform float uNorthMelt; uniform vec3 uVeil, uVeilAt; uniform float uVeilRise, uVeilVoice[12];
 // Paint, not light: it covers the blue under it, pooled along the hem and thin at the top. 'much' is how much of it is let through.
 vec3 northern(vec3 c, vec3 d, float much) {
     much *= uNorth.x;
@@ -61,6 +62,18 @@ vec3 northern(vec3 c, vec3 d, float much) {
         told = 1.0 - smoothstep(uVeil.y - 0.34, uVeil.y, front);
         rim = exp(-pow((front - uVeil.y + 0.2) * 7.0, 2.0)) * (1.0 - smoothstep(0.9, 1.3, uVeil.y));
     }
+    // A narrow picture by day has a piece of the sky and it's pale: a held note's light is one clear ribbon there, up from the plane to the right, turquoise over a hem of gold, in folds.
+    vec4 ribbon = vec4(0.0);
+    if (uVeil.x * uVeilRise > 0.01) {
+        float q = az - uVeilAt.x, s = uVeilAt.z;
+        float hem = uVeilAt.y + 0.058 + 0.40 * q + 0.35 * q * abs(q) + 0.022 * sin(q * 17.0 + 0.6 - s * 0.7) + 0.009 * sin(q * 41.0 + 1.7 + s * 1.1);
+        float ray = nz(vec2(az * 1.9 + 0.2, 0.31 + s * 0.012)).r * 0.6 + nz(vec2(az * 5.3, 0.63 - s * 0.01)).g * 0.4;
+        float up = e - hem, h = up / (0.055 + 0.10 * ray);
+        float thick = smoothstep(-0.012, 0.014, up + 0.012 * (wet.g - 0.5)) * exp(-max(h, 0.0) * 0.95) * (0.6 + 0.9 * ray) * smoothstep(-0.26, -0.04, q);
+        float gilt = exp(-pow((up - 0.006) / 0.015, 2.0)) * (0.45 + 0.55 * smoothstep(0.3, 0.7, wet.a * 0.4 + ray * 0.6));
+        ribbon.rgb = mix(mix(vec3(0.08, 0.72, 0.74), vec3(0.36, 0.48, 0.92), smoothstep(0.5, 1.7, h)), vec3(1.0, 0.82, 0.30), gilt * 0.92);
+        ribbon.a = (1.0 - exp(-2.8 * thick)) * uVeilRise * told;
+    }
     az /= uNorthHow.x; e *= uNorthHow.y;
     vec2 on = vec2(0.5 + 0.5 * az / sqrt(1.0 + az * az), e / (e + 0.4));
     vec4 sum = mix(textureLod(uNorthWas, on, 0.0), textureLod(uNorthSheet, on, 0.0), uNorthMelt);
@@ -70,10 +83,12 @@ vec3 northern(vec3 c, vec3 d, float much) {
     float grain = nz(d.xy * 5.0 + 0.2).b * 0.6 + nz(d.xy * 11.0).b * 0.4;
     deep *= (0.72 + 0.56 * grain) * (0.86 + 0.28 * wet.a) * told * (1.0 + 0.9 * rim) * (1.0 + 2.2 * uVeil.x * uVeil.z); // by day it's paint on a pale sky, and takes more of it
     ink = mix(ink, mix(vec3(0.80, 1.0, 0.88), vec3(0.62, 0.95, 0.80), uVeil.z), 0.55 * rim); // palest jade where it's opening: gold there, over a night's violet, was a rose
-    float cover = (1.0 - exp(-deep)) * min(much * 0.9, 1.0) * smoothstep(0.004, 0.07, d.y);
-    cover *= 1.0 - uNorthBy.w * exp(-pow(length(d - uNorthBy.xyz) * 7.0, 2.0)); // the plane and its ring are the clearest things there are
+    float cover = (1.0 - exp(-deep)) * (1.0 - 0.7 * uVeil.x * uVeilRise);
+    ink = mix(ink, ribbon.rgb, ribbon.a / max(ribbon.a + cover * (1.0 - ribbon.a), 1e-4));
+    cover = (ribbon.a + cover * (1.0 - ribbon.a)) * min(much * 0.9, 1.0) * smoothstep(0.004, 0.07, d.y);
+    cover *= 1.0 - uNorthBy.w * exp(-pow(length(d - uNorthBy.xyz) * mix(7.0, 13.0, uVeil.x * uVeilRise), 2.0)); // the plane and its ring are the clearest things there are
     cover *= mix(1.0, smoothstep(0.055, 0.18, length(d - uMoon)), uMoonlit * (1.0 - smoothstep(0.0, 0.4, turned))); // and the moon keeps its own dark round it, on a night that has one, until the first pink
-    ink = mix(ink, vec3(0.95, 0.98, 0.95), 0.34 * smoothstep(0.8, 2.6, deep)); // the paper itself, where it's thickest
+    ink = mix(ink, vec3(0.95, 0.98, 0.95), 0.34 * smoothstep(0.8, 2.6, deep) * (1.0 - ribbon.a)); // the paper itself, where it's thickest
     return mix(c, ink, cover) + max(c - ink, 0.0) * cover * 0.55; // the great stars shine through
 }
 `;
@@ -276,5 +291,5 @@ export const sailing = (after, light) => between(0, 0.8, after - light - SOARS[0
 /** Where the plane sails under the last of the lights, `after` seconds from the last note, the morning coming at `light`: `[across, up, off]`, as WAY; null when it isn't there. */
 export function soaring(after, light) {
     const k = (after - light - SOARS[0]) / (SOARS[1] - SOARS[0]);
-    return k <= 0 || k >= 1 ? null : along(k);
+    return k <= 0 || k >= 1 ? null : along(k + (0.6 * Math.sin(k * 2 * Math.PI)) / (2 * Math.PI)); // quick over the picture's edges, where it would be a sliver of a wing, and slow between them
 }

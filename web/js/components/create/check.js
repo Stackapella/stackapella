@@ -67,7 +67,7 @@ export const CheckStep = {
 
             <div v-if="selected !== null && note" class="card space-y-4 p-5">
                 <div class="flex flex-wrap items-baseline gap-3">
-                    <p class="text-2xl font-bold text-cream" translate="no">{{ midiName(note.pitch, written.of(note)) }}<span v-if="note.lyric" class="ms-2 text-muted">{{ note.lyric }}</span></p>
+                    <p class="text-2xl font-bold text-cream" translate="no">{{ midiName(note.pitch, written.of(note)) }}<span v-if="note.lyric" class="ms-2 text-muted">{{ note.lyric.replace('--', '-') }}</span></p>
                     <p v-if="toCheck.includes(selected)" class="text-sm font-semibold text-warn">{{ t('create.check.unsure', { done: checkedCount + 1, total: checkedCount + toCheck.length }) }}</p>
                 </div>
                 <p v-if="fixHere" class="text-sm text-muted">{{ fixHere.reason === 'octave' ? t('create.check.whyOctave') : t('create.check.whyKey', { key: keyLabel(draft.template.key) }) }}</p>

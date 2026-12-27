@@ -1,5 +1,6 @@
 // A flight stopped while it's sung and gone on with (js/flight-pause.js, docs/design-rules.md "What plays is stopped and started by touching it"): where it
 // goes on from, the rules standing as they did when that line began, and one take of the pieces (js/patch.js, joinOn), its samples where the song says.
+import { isTap } from '/js/components/flight-watch.js';
 import { countNow, courseFrom, flight, step } from '/js/kite-game.js';
 import { pacer, STEP } from '/js/flight-ears.js';
 import { flightHold } from '/js/flight-hold.js';
@@ -220,4 +221,15 @@ test('pause: a mic that came back at another rate keeps the song\'s time', () =>
     assert(take.sampleRate === SR && take.samples.length === (sings + 2) * SR, 'one rate, the length right');
     const from = Math.round(5 * BEAT * SR);
     assert(alike(take.samples.subarray(from, from + 0.4 * SR), first.samples.subarray(from, from + 0.4 * SR)) > 0.97, 'the first piece where it was');
+});
+
+test('start: only a tap on the picture starts it, never a drag, a resting finger, or the moment a sheet closed', () => {
+    const down = { x: 100, y: 200, at: 5000 };
+    const up = (more = {}) => ({ ...down, at: 5080, ...more });
+    assert(isTap(down, up(), 1000), 'a tap');
+    assert(isTap(down, up({ x: 106, y: 195 }), 1000), 'a finger is never quite still');
+    assert(!isTap(down, up({ y: 160 }), 1000), 'a drag');
+    assert(!isTap(down, up({ at: 6000 }), 1000), 'a finger resting there');
+    assert(!isTap(down, up(), 4700), 'the start only just there');
+    assert(!isTap(null, up(), 1000), 'a press that began elsewhere');
 });

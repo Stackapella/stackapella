@@ -3,8 +3,16 @@
 // night, and always ahead (Hillel, 2026-12-22: "i dont like that you see the same house twice"). It stands only in lands where people build and
 // there's a bank to stand on.
 
+import { frameOf } from '../flight-frame.js';
+import { LENS } from './passes.js';
+
 const [PLAIN, LAMP] = [0, 4]; // build.js's own
 const [W, D, H, PITCH] = [4.4, 3.8, 2.5, 3.1];
+const EAVES = 3; // from its middle to the edge of its roof, before it's drawn larger
+const WHOLE = 0.76; // of an upright picture's width, that it stands within
+const LIES = 0.0525 * 1.5; // how tall the plane is at rest on it, as a slope, and half that of grass over it: the same however far off (index.js, `mostAt`)
+const FOOT = [0.27, 0.22]; // how far down its step may be, as a slope, in an upright picture and a wide one: the foot is at 0.294 and 0.238 while the sky is looked at
+const OVER = 3.6; // the eye over the middle of the song, once it has drawn back
 const TILES = [0xc4654c, 0xb9583f, 0xd07a58, 0xae5241, 0xc97050];
 
 /** Nothing in it is quite upright: it leans on its good side, spreads a little as it goes up, and its ridge has settled in the middle. */
@@ -114,13 +122,14 @@ export function cottage(s, { side = -1, winter = false } = {}) {
  */
 export function homeOf(w) {
     const { lay, course, BEAT, morning } = w;
+    const [whole, half] = [w.whole && w.aspect < 1, Math.tan((LENS.tall * Math.PI) / 360) * w.aspect]; // half an upright picture, as a slope
     /** The best level place on the right by the water between two beats, its cost `cost(x, beat, d)` (null for never). */
     const look = (from, to, near, far, cost) => {
         let best = null;
         for (let beat = from; beat <= to; beat += 0.5) for (let out = near; out <= far; out += 0.75) {
             const x = lay.path(beat) + out;
             const d = lay.shore(x, beat);
-            if (d < 3 || d > 7.5) continue;
+            if (d < (w.whole ? 0 : 3) || d > 7.5) continue; // its own knoll takes the bank out some way
             const c = cost(x, beat, d);
             if (c === null) continue;
             const ys = [[-3, 0], [3, 0], [0, -1], [0, 1]].map(([dx, db]) => lay.height(x + dx, beat + db));
@@ -130,12 +139,22 @@ export function homeOf(w) {
         return best;
     };
     const FAR = 74; // from the eye
+    const high = frameOf(course).middle + OVER;
     const eye = lay.path(course.beats + 1);
     const aside = w.aspect > 1.2 ? 0.38 : 0.26 * w.aspect; // how far right of the middle, in radians: on a wide screen clear of the end card, or as near to that as the land allows
     const most = w.aspect > 1.2 ? 0.47 : 0.37 * w.aspect; // and how far it may be, plane and all, and still be in the picture
     const [size, turn] = [1.6, -0.3];
     const put = ({ x, beat }) => {
+        let [lawn, bare, before] = [0, false, x];
         lay.knoll({ x: x + 0.6, beat, r: 6.4 * size, h: 0.85, level: true });
+        if (w.whole) { // and its lawn toward you, where the plane comes down with grass behind it
+            const far = (beat - course.beats - 1) * BEAT + 14;
+            lawn = Math.min(44, (far * LIES * far) / (Math.max(5, high - lay.height(x, beat)) + LIES * far) + 3); // so far toward you that all of the plane is seen under its step, with grass between
+            before = eye + ((x - eye) * (far - lawn)) / far; // right under it in the picture: straight before it, so much nearer, it was out past the side of an upright one
+            lay.knoll({ x: before, beat: beat - lawn / BEAT, r: 9, h: 0.85, level: true });
+            bare = !w.clear(before, beat - lawn / BEAT, 4);
+            w.taken(before, beat - lawn / BEAT, 5); // by the plane alone
+        }
         w.lotFor(beat);
         const y = Math.max(lay.height(x, beat), lay.height(x - 1.5, beat - 0.5)) - 0.1;
         const s = w.shapes.at(x, y, -beat * BEAT, turn);
@@ -182,17 +201,32 @@ export function homeOf(w) {
         const [a, b, c] = spots.find(([sx, , sz]) => lay.shore(sx, -sz / BEAT) > 1.7 && Math.atan2(sx - eye, (-sz / BEAT - course.beats - 1) * BEAT + 14) - morning.az * 0.47 < most) ?? spots.reduce((best, spot) => (spot[1] > best[1] ? spot : best));
         w.taken(a, -c / BEAT + 0.8, 5); // nobody grazes between it and you
         w.taken(a, -c / BEAT - 1.4, 5);
-        return { x: a, y: b, z: c, turn };
+        return { x: a, y: b, z: c, turn, walls: { x, y, z: -beat * BEAT, half: (W / 2 + 0.2) * size, wide: EAVES * size, high: (H + PITCH) * size, lawn, before, bare, castle: w.stands ?? null } };
     };
 
     // On the right as the sun comes up: far enough down the lake to be in the picture under the fireworks too, near enough to see its door.
-    const home = look(course.beats + 12, course.beats + 24, 2, 40, (x, beat) => {
+    const home = look(course.beats + 12, course.beats + (w.whole ? 28 : 24), whole ? 0 : 2, 40, (x, beat) => {
         const far = (beat - course.beats - 1) * BEAT + 14;
         const across = Math.atan2(x - eye, far) - morning.az * 0.47;
-        if (across < 0.08 || across > most || w.clear(x, beat, 4)) return null;
+        if (across < (whole ? 0 : 0.08) || across > most || w.clear(x, beat, 4)) return null;
+        if (w.whole && (high - lay.height(x, beat) + 0.8) / (far - 4) > FOOT[w.aspect < 1 ? 0 : 1]) return null; // its step in the picture too
         let hid = 0; // by what already stands between it and you
         for (let k = 0.08; k < 0.6; k += 0.06) if (w.clear(x + (eye - x) * k, beat - (beat - course.beats + 3) * k, 3)) hid += k < 0.3 ? 4 : 1; // a village's house right before it most of all
         if (w.clear(x - 9, beat - 1.5, 3)) hid += 3; // a sail is moored where its jetty would be
+        if (w.whole && w.stands) { // nor does it look out from behind the castle, or stand against it
+            const [its, half] = [(w.stands.beat - course.beats - 1) * BEAT + 14, w.stands.half];
+            if (Math.abs((x - eye) / far - (w.stands.x - eye) / its) < (EAVES * size) / far + half / its) {
+                if (beat > w.stands.beat - 3) return null;
+                hid += 6;
+            }
+        }
+        // From the eighth book an upright picture has the whole of it, eaves and all, from the first fireworks to the end; and it stands as near the middle as the plane's grass beside it leaves.
+        if (whole) {
+            const wide = (at) => Math.abs(at) + (EAVES * size) / far;
+            if (Math.max(wide(Math.atan2(x - eye, far)), wide(across)) > 0.93 * half) return null; // rather no house than one that's cut
+            const out = (at) => Math.max(0, wide(at) - WHOLE * half);
+            return (out(Math.atan2(x - eye, far)) + out(across)) * 400 + Math.abs(across - 0.3 * half) * 30 + Math.max(0, FAR - far) * 0.6 + Math.max(0, far - FAR) * 0.08 + hid * 1.5;
+        }
         const early = Math.max(0, Math.atan2(x - eye, far) - most); // under the fireworks you look straight on, not yet toward the sun: in the picture then too
         return Math.abs(across - aside) * 40 + early * 90 + Math.max(0, FAR - far) * 0.6 + Math.max(0, far - FAR) * 0.08 + hid * 1.5;
     });
@@ -203,8 +237,87 @@ export function homeOf(w) {
     return place;
 }
 
+/** Its walls and roof, and the castle's, as the eye has them in the picture: `[left, right, foot, top]` each, as slopes. */
+export function wallsSeen(walls, eye) {
+    const box = (x, half, low, high, z) => [(x - half - eye.x) / (eye.z - z), (x + half - eye.x) / (eye.z - z), (low - eye.y) / (eye.z - z), (high - eye.y) / (eye.z - z)];
+    const { x, y, z, wide, high, castle } = walls;
+    return [box(x, wide, y, y + high, z), ...(castle ? [box(castle.x, castle.half, castle.low, castle.high, castle.z)] : [])];
+}
+
+/**
+ * Where on the grass by its walls (`homeOf`'s) the plane lies, `{ x, z, over }`: beside them or before them, wherever in the picture there's least of a cream wall behind its
+ * cream paper, or of the castle's (`over`), and then nearest the door. `size` is the plane's at rest there; `eye`, `turn` and `aspect` as `bankFor`'s; `free(x, z)` says where it's dry, level and in sight, and
+ * `beside` how far to one side of it a friend's will lie, of its size, 0 with none: that one's place is as clear and as much in the picture;
+ * `tight(x, z)` how little clear grass it has to its sides, 0 with half a plane's width to each to 1. Null where none is.
+ */
+export function* grassBy(walls, { eye, turn, aspect, size, free, tight = () => 0, beside = 0 }) {
+    const reach = Math.tan(((aspect < 1 ? LENS.tall : LENS.wide) * Math.PI) / 360) * aspect * 0.94;
+    const seen = (x, y, z) => [(x - eye.x) / (eye.z - z), (y - eye.y) / (eye.z - z)];
+    const built = wallsSeen(walls, eye);
+    let [best, least] = [null, Infinity];
+    for (let toward = 1; toward <= walls.lawn + 8; toward += 2.5) for (let aside = -16; aside <= 16; aside += 1.6) {
+        yield;
+        const [x, z] = [walls.x + aside, walls.z + toward];
+        if (toward < 7 && Math.abs(aside) < walls.half + 0.5 * size) continue; // on its step, or in its wall
+        const [across, down] = seen(x, walls.y, z);
+        const [wing, tall] = [0.6, 0.32].map((of) => (of * size) / (eye.z - z));
+        if (Math.abs(across - turn) + wing > reach || down - tall < -0.42) continue; // by then the eye looks down on the land
+        const covers = (air, at = across) => built.reduce((sum, [l, r, f, t]) => sum + Math.max(0, Math.min(r, at + wing + air) - Math.max(l, at - wing - air)) * Math.max(0, Math.min(t, down + 2 * tall + air) - Math.max(f, down - tall - air)), 0) / ((2 * wing + 2 * air) * (3 * tall + 2 * air));
+        const over = covers(0);
+        let cost = over * 200 + covers(0.6 * wing) * 80 + 0.25 * Math.hypot(aside + 1.2, toward - 6); // clear of the roof as well, with air between them
+        if (beside) {
+            cost += Math.min(...[-1, 1].map((hand) => {
+                const at = across + (hand * beside * size) / (eye.z - z);
+                return covers(0, at) * 200 + Math.max(0, Math.abs(at - turn) + wing - reach) * 2000 + (cost + 8 > least || free(x + hand * beside * size, z) ? 0 : 8);
+            }));
+        }
+        if (cost >= least || !free(x, z)) continue;
+        cost += 8 * tight(x, z);
+        if (cost < least) [best, least] = [{ x, z, over }, cost];
+    }
+    return best;
+}
+
+/**
+ * The plane's way home: a curve through four places, from out of the picture past your shoulder, over the water, round, and down at `to`. `yaw` is how far the eye is
+ * turned, `wide` half the picture's height as a slope, `card` how much of its width is under one, `free` where that ends. Gives `at(k, into)`, `k` 0 to 1.
+ */
+export function wayHome({ eye, to, yaw, wide, aspect, card = 0, free = 0 }) {
+    const far = eye.z - to.z;
+    const edge = wide * aspect;
+    // Upright, its second place is past the middle of the picture: with that out of it too, the plane crept along the edge for a second, a sliver of a wing.
+    let [ax, bx, cx] = aspect < 1
+        ? [eye.x + (yaw - edge - 0.9) * 9, eye.x + (yaw + 0.2 * edge) * far * 0.3, to.x - 0.13 * far]
+        : [eye.x + (yaw - Math.max(0.36, edge + 0.2)) * 9, eye.x + (yaw - 0.24) * far * 0.42, to.x - 0.2 * far];
+    if (card) [ax, bx, cx] = [eye.x + free * 9, Math.max(bx, eye.x + free * far * 0.3), Math.max(cx, eye.x + free * far * 0.86)]; // over the top of the picture
+    const high = eye.y - to.y;
+    // It comes on at an even pace and spends its speed at the last.
+    const pace = (t) => (t < 0.7 ? 1.12 * t : 0.784 + 0.216 * (1 - Math.max(0, 1 - (t - 0.7) / 0.3) ** 2.3));
+    return (k, into, on = 0) => {
+        const u = Math.min(1, pace(k) + on);
+        const v = 1 - u;
+        const [a, b, c, d] = [v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u];
+        return into.set(a * ax + b * bx + c * cx + d * to.x, to.y + a * (card ? high + wide * 9 * 1.3 : high * 1.02) + b * high * (card ? 0.86 : 0.52) + c * high * (card ? 0.4 : 0.04), eye.z - (a * 9 + b * far * 0.3 + c * far * (card ? 0.86 : 0.62) + d * far));
+    };
+}
+
 /** The plane's size at rest on a bare bank, for each unit it's away from the eye: as wide in the picture in every song, however far off the dry ground is. */
 export const RESTS = 0.1;
+/** At rest: its nose, which way it faces and its bank, so it's seen as a plane and never as a sliver of paper. */
+export const POSE = [0.46, 0.3, 0.08];
+/**
+ * Places all over the plane lying at `x`, `y`, `z`, `size` large and leaning `leans`: `[x, y, z]` each, from its nose to just before its tail's edge, where a little grass may stand.
+ * What's drawn over any of them is drawn on the paper (trees.js, `covers`).
+ */
+export function outlineOf({ x, y, z, size, leans = 0 }) {
+    const [[cx, cy, cz], [sx, sy, sz]] = [Math.cos, Math.sin].map((of) => [of(POSE[0]), of(POSE[1]), of(POSE[2] + leans)]);
+    return [0, 0.2, 0.4, 0.6, 0.75, 0.88].flatMap((back) => (back ? [-1, -0.5, 0, 0.5, 1] : [0]).map((out) => {
+        const [a, c] = [0.55 * back * out * size, (-0.95 + 1.37 * back) * size]; // flight-plane.js's own measures
+        const [p, q] = [a * cz, a * sz]; // its bank, then its nose up, then the way it faces
+        const [up, on] = [q * cx - c * sx, q * sx + c * cx];
+        return [x + p * cy + on * sy, y + up, z - p * sy + on * cy];
+    }));
+}
 
 /**
  * With no house, where on the bank it comes down, to the right of the view and within it: `{ x, y, z, size, leans }`, or null with no dry ground there.

@@ -43,7 +43,9 @@ final class LanguageMenu
                 continue;
             }
             $here = $code === 'en' || SiteLanguages::serves($code, $english);
-            $choices[] = ['code' => $code, 'name' => self::NAMES[$code], 'url' => SiteLanguages::url($code, $here ? $english : '/'), 'current' => $code === $current];
+            // A shared recording has one address in every language, and answers in the one just picked (VisitorLanguage).
+            $url = str_starts_with($english, '/h/') ? SiteLanguages::url('en', $english) : SiteLanguages::url($code, $here ? $english : '/');
+            $choices[] = ['code' => $code, 'name' => self::NAMES[$code], 'url' => $url, 'current' => $code === $current];
         }
 
         return count($choices) > 1 ? ['current' => $current, 'choices' => $choices] : null;

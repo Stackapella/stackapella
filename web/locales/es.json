@@ -239,7 +239,7 @@
         "start": {
             "lead": "Unos 4 minutos, en tu propio registro, en “u”. Sin letra que cantar y sin nada que preparar.",
             "parts": "Las cinco partes",
-            "quiet": "Ayuda un sitio tranquilo. No suena nada mientras cantas, así que valen altavoces o auriculares.",
+            "quiet": "Ayuda un sitio tranquilo. No suena nada mientras cantas, así que vale el altavoz o unos auriculares.",
             "begin": "Empezar",
             "part": {
                 "warmup": "Calentamiento",
@@ -711,7 +711,7 @@
     "timing": {
         "title": "Prueba de sincronía",
         "route": {
-            "speakers": "Altavoces",
+            "speakers": "Altavoz",
             "speakersHint": "Sube el volumen en una sala tranquila, sin auriculares.",
             "wired": "Auriculares con cable",
             "wiredHint": "Sujeta un auricular pegado al micrófono.",
@@ -831,7 +831,7 @@
     },
     "headphones": {
         "title": "Ponte los auriculares",
-        "body": "Si no, las otras voces se cuelan en tu toma por los altavoces.",
+        "body": "Si no, las otras voces se cuelan en tu toma por el altavoz.",
         "on": "Ya los llevo",
         "none": "Sin auriculares",
         "kind": "Tus auriculares",
@@ -8025,8 +8025,8 @@
         "refused": "El avión necesita tu micrófono para volar. Permite el micrófono y vuelve a intentarlo.",
         "noDrawing": "Este navegador no puede dibujar el juego.",
         "painting": "Pintando el cielo",
-        "lost": "La imagen ya vuelve. Sigue cantando: tu toma se sigue grabando.",
-        "notBack": "La imagen no ha podido volver. Sigue cantando: tu toma se sigue grabando.",
+        "lost": "La imagen ya vuelve. Sigue cantando: se sigue grabando.",
+        "notBack": "La imagen no ha podido volver. Sigue cantando: se sigue grabando.",
         "kept": "Ese vuelo se cortó. Lo que cantaste está guardado.",
         "recorded": {
             "account": "Lo que cantas se graba y se guarda en privado en tu cuenta.",
@@ -8034,7 +8034,7 @@
             "here": "Lo que cantas se graba y se guarda en este dispositivo."
         },
         "layers": {
-            "ask": "¿Cantar con tu último vuelo?",
+            "ask": "¿Cómo quieres volarla esta vez?",
             "harmony": "Cantar en armonía",
             "harmonyHow": "Los aros te muestran la voz de {part}.",
             "along": "Cantar a la vez",
@@ -8043,8 +8043,6 @@
             "addPart": "Añade la voz de {part}",
             "speaker": "Con altavoz, tu último vuelo te acompaña en silencio. Al final lo oyes todo junto.",
             "speakerEnd": "Con altavoz, oirás ambas al final.",
-            "listen": "Lo mejor son los auriculares: oyes tu último vuelo mientras cantas. Con altavoz, oirás las dos voces al final.",
-            "startOver": "Empezar de nuevo por tu cuenta",
             "part": "Voz {n}",
             "end": "Cantaste {song} a varias voces",
             "keepBoth": "Conservar las dos",
@@ -8060,7 +8058,13 @@
             "redoFree": "Repetir la última voz",
             "addThird": "Añadir una tercera voz",
             "addFourth": "Añadir una cuarta voz",
-            "plus": "Dos voces son gratis. Con Plus, hasta cuatro."
+            "plus": "Dos voces son gratis. Con Plus, hasta cuatro.",
+            "beat": "Supera tu vuelo",
+            "alone": "Volar por tu cuenta",
+            "bestThen": "Récord: {caught} de {rings}. {then}",
+            "takesPlace": "Tu última grabación también se guarda.",
+            "takesPart": "Tu última voz de {part} también se guarda.",
+            "bestOnly": "Récord: {caught} de {rings}."
         },
         "invite": {
             "name": "Guarda lo que has cantado",
@@ -8096,20 +8100,33 @@
             "opening": "Abriendo",
             "why": "Elige una y vuelves directamente al inicio.",
             "selected": "Elegida",
-            "new": "Aún sin volar"
+            "new": "Aún sin volar",
+            "easiest": "Primero, las más fáciles de cantar.",
+            "hear": "Oír el primer verso de {song}",
+            "stop": "Parar",
+            "unheard": "No se pudo reproducir esa canción. Vuelve a intentarlo.",
+            "credits": "Créditos de las fotos"
+        },
+        "today": {
+            "song": "Para hoy: {song}",
+            "step": "Un pasito más",
+            "land": "Un pasito más, otro paisaje",
+            "easy": "Una fácil para tu voz",
+            "again": "Una que vuelas bien"
         },
         "route": {
             "ask": "¿Auriculares o altavoz?",
-            "why": "Lo mejor son los auriculares: la música sigue sonando mientras cantas.",
             "title": "¿Con qué escuchas?",
             "current": "Opción actual",
-            "later": "Puedes cambiarlo cuando quieras en la pantalla de inicio.",
-            "wired": "La música sigue sonando mientras cantas.",
-            "bluetoothName": "Auriculares Bluetooth",
-            "bluetooth": "La música sigue sonando, pero te llega un poco tarde.",
-            "speakers": "La música se para mientras cantas, y el micro solo te oye a ti.",
+            "wired": "Oyes la música al cantar.",
+            "speakers": "La música se para al cantar.",
             "fromHere": "La canción sigue así desde aquí.",
-            "best": "Lo mejor"
+            "best": "Lo mejor",
+            "friend": "Oyes a {name} al cantar.",
+            "own": "Oyes tu último vuelo al cantar.",
+            "atEnd": "Oyes las dos voces al final.",
+            "which": "¿De qué tipo?",
+            "cable": "Con cable"
         },
         "toStart": "Volver al inicio",
         "sound": {
@@ -8117,7 +8134,7 @@
             "micIs": "Micrófono",
             "on": "Escuchas por",
             "speakers": "Altavoz",
-            "best": "Mejor con auriculares: oyes la música al cantar"
+            "best": "Mejor con auriculares"
         },
         "tone": {
             "ask": "Tararea tu primera nota",
@@ -8129,7 +8146,8 @@
             "found": "¡Ya tengo tu nota!",
             "lower": "La canción empieza más grave.",
             "higher": "La canción empieza más aguda.",
-            "wait": "Ahora espera: {count}"
+            "wait": "Ahora espera: {count}",
+            "after": "Canta después de {count}."
         },
         "height": {
             "higher": "Más agudo",
@@ -8141,8 +8159,12 @@
             "rings": "aros",
             "part": "{song}, {part}",
             "tune": "afinado",
+            "tuneUp": "afinado, antes {before}",
+            "tuneYet": "tu vuelo más afinado",
+            "onNote": "en la nota",
             "seconds": "{seconds} s",
             "longest": "nota más larga",
+            "right": "{count, plural, one {# aro justo en la nota} other {# aros justo en la nota}}",
             "every1": "¡Todos los aros! ¡Guau!",
             "every2": "¡Encendiste todo el cielo!",
             "three1": "¡Guau, qué vuelo!",
@@ -8161,7 +8183,8 @@
             "better1": "¡Mejor que la última vez!",
             "better2": "¡Cada vez mejor!",
             "said": "{line} {stars}: {told}.",
-            "quiet": "¡Volaste hasta llegar a casa!"
+            "quiet": "No pudimos oírte",
+            "quietHelp": "Canta un poco más cerca o busca un lugar más tranquilo."
         },
         "end": {
             "stars": "{stars} de {rings} aros",
@@ -8176,9 +8199,12 @@
             "voiceUnnamed": "Cantaste junto a una de nuestras voces."
         },
         "line": {
-            "again": "Volar este verso otra vez",
-            "whole": "Volar toda la canción",
-            "done": "Volver a tu vuelo"
+            "whole": "Ahora vuela toda la canción",
+            "done": "Volver a tu vuelo",
+            "go": "Vuelta {at} de {of}",
+            "more": "{count, plural, one {¡# aro más!} other {¡# aros más!}}",
+            "best": "Tu mejor vuelta: {caught} de {rings} aros",
+            "over": "{count, plural, one {¡# más que en tu vuelo!} other {¡# más que en tu vuelo!}}"
         },
         "watch": {
             "again": "Empezar de nuevo"
@@ -8207,7 +8233,6 @@
             "moreWays": "Más formas de compartir",
             "guest": "Envía tu vuelo a alguien",
             "guestWhat": "Te oirá cantar y verá volar tu avión. Con una cuenta gratis, el enlace sigue siendo tuyo.",
-            "guestFilm": "Tu primer video también es gratis.",
             "yours": "Comparte tu vuelo",
             "by": "Cantada por",
             "names": "Los dos aparecen en la página que abren tus amigos. Usa un apodo si quieres.",
@@ -8219,7 +8244,8 @@
             "listen": "Cualquiera que tenga el enlace puede oírlo y verlo.",
             "listenAlong": "Cualquiera que tenga el enlace puede oírlo, verlo y cantar contigo.",
             "sendWith": "Envíalo con",
-            "more": "Más"
+            "more": "Más",
+            "sendLink": "Enviar el enlace"
         },
         "video": {
             "making": "Haciendo tu video. Deja esta página abierta.",
@@ -8243,7 +8269,6 @@
             "startHow": "Activa el micrófono",
             "start": "Volar con {name}",
             "alone": "Volar por tu cuenta",
-            "listen": "Lo mejor son los auriculares: oyes a {name} mientras cantas. Con altavoz, oirás las dos voces al final.",
             "gone": "Ese vuelo ya no está, pero puedes volar este.",
             "paused": "El vuelo de {name} ahora es solo para escuchar. Puedes volar la canción por tu cuenta.",
             "pausedUnnamed": "Este vuelo ahora es solo para escuchar. Puedes volar la canción por tu cuenta.",
@@ -8256,15 +8281,18 @@
             "stays": "Tu grabación está en tus canciones. No se envió nada a {name}.",
             "ask": "¿Cómo quieres cantar con {name}?",
             "follow": "Seguir los aros",
-            "followHow": "Te muestran una armonía, nota a nota.",
+            "followHow": "Te muestran una armonía.",
             "free": "Volar libre",
-            "freeHow": "Canta la melodía o lo que te suene bien. Tu avión va contigo.",
+            "freeHow": "La melodía o lo que te suene bien.",
             "yours": "Tu voz: {part}",
             "rings": "Cada aro es una nota que cantar.",
             "low": "Esta baja un poco. Pruébala o vuela libre.",
             "high": "Esta sube un poco. Pruébala o vuela libre.",
             "parts": "Elige una voz",
-            "endPart": "Cantaste la voz de {part} de {song} con {name}"
+            "endPart": "Cantaste la voz de {part} de {song} con {name}",
+            "otherPart": "Elegir otra voz",
+            "sharePart": "Compartir tu voz",
+            "sendPart": "Enviar tu voz a {name}"
         },
         "round": {
             "name": "En canon",
@@ -8332,9 +8360,10 @@
             "both": "{rings} · {length}",
             "best": "Tu récord: {stars} de {rings}",
             "bestShort": "Récord: {stars} de {rings}",
-            "bestRings": "Tu récord: {stars} de {rings} aros"
+            "bestRings": "Tu récord: {stars} de {rings} aros",
+            "bestBare": "{stars} de {rings}"
         },
-        "how": "Tu voz hace volar el avión. Las notas agudas suben, las graves bajan.",
+        "how": "Tu voz hace volar el avión.",
         "next": {
             "part": "Ahora: añade la voz de {part}",
             "partHow": "Haz armonía contigo.",
@@ -8342,6 +8371,7 @@
             "partAloneHow": "La misma canción, en armonía.",
             "line": "Ahora: vuela un verso otra vez",
             "lineGo": "Volar ese verso",
+            "lineTune": "Ahora: un verso con la melodía",
             "voice": "Ahora: añade otra voz",
             "third": "Ahora: añade una tercera voz",
             "fourth": "Ahora: añade una cuarta voz",
@@ -8359,7 +8389,19 @@
             "choirHow": "Canta detrás del vuelo para el que se hizo.",
             "upToFour": "Hasta cuatro voces con Plus.",
             "round": "Ahora: cántala en canon",
-            "roundGo": "Cantar el canon"
+            "roundGo": "Cantar el canon",
+            "hear": "Oír las dos",
+            "hearWith": "Escúchate antes con {name}.",
+            "hearSinger": "Escúchate antes con otra voz.",
+            "hearStop": "Parar",
+            "phones": "Ahora: prueba con auriculares",
+            "phonesHow": "Oyes la música al cantar.",
+            "phonesOver": "Oyes la música al cantar. Tu última grabación también se guarda.",
+            "easier": "Ahora: vuela {song}",
+            "easierHow": "Fácil de cantar.",
+            "easierGo": "Volarla",
+            "firstRound": "Ahora: canta un canon",
+            "firstRoundHow": "{song}. La cantas y luego otra vez sobre tu voz."
         },
         "air": {
             "exit": "Salir",
@@ -8371,7 +8413,13 @@
             "clears": "{count, plural, one {Si empiezas de nuevo, se borra el aro que llevas.} other {Si empiezas de nuevo, se borran los # aros que llevas.}}",
             "toStart": "Salir a la pantalla de inicio",
             "watchOn": "Seguir viendo",
-            "watchOff": "Dejar de ver"
+            "watchOff": "Dejar de ver",
+            "rings": "{caught} de {of} aros",
+            "picture": "Un avión de papel sobre un paisaje pintado",
+            "soFar": "{caught} de {of} aros hasta ahora",
+            "unheard": "No te hemos oído",
+            "unheardHow": "Comprueba que el micrófono no esté silenciado ni tapado. ¿Solo escuchas? Sigue volando.",
+            "noSound": "Ahora mismo no llega sonido de tu micrófono. Si estás en una llamada, sigue volando cuando termine."
         }
     },
     "newHere": {

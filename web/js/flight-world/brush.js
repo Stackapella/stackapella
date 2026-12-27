@@ -51,9 +51,39 @@ vec3 broken(vec3 c, vec3 q, float much) {
 }
 `;
 
+/** How far from the middle of the Milky Way a place is (sky.js's own line for it). */
+const offWay = (side, x, y) => side * Math.sin(x) * Math.cos(y) * 0.894 + Math.sin(y) * 0.439 - Math.cos(x) * Math.cos(y) * 0.094;
+const NEAR = 0.36; // how far round, each way, the stars are the same on every upright screen
+/** How far round the sky the strokes are laid, each way, for a picture of this shape: past what it ever sees, and past the last ring of a star at NEAR. */
+export const nightWide = (aspect) => (aspect < 1 ? Math.max(NEAR + 0.05, 0.92 * aspect) : 1);
+
+/** Where the current turns and where the great stars stand, `{ curls, stars }`, all of them whole inside the sheet: `near` first, so a wider picture has the same ones and more beside them. */
+export function nightSky({ side, star, wide, dice }) {
+    const near = wide < 1 ? NEAR : wide;
+    // One great curl off the Milky Way's outer side, across from the first star, one high up on the other going back, and others out to the sides of a wide picture.
+    const curls = [{ x: -side * 0.185, y: 0.3, r: 0.075, way: side }, { x: side * 0.17, y: 0.52, r: 0.075, way: -side }];
+    const curl = (x, s) => ({ x: s * (x + 0.08 * dice()), y: 0.2 + 0.22 * dice(), r: 0.05 + 0.05 * dice(), way: dice() < 0.5 ? -1 : 1 });
+    for (let x = 0.42; x < near; x += 0.3) for (const s of [-1, 1]) curls.push(curl(x, s));
+    // The stars that have rings of their own: far enough apart that each has its own dark.
+    const stars = [{ x: star[0], y: star[1], r: 0.036, first: true }];
+    const put = (across) => {
+        const one = { x: across(), y: 0.24 + dice() ** 0.8 * 0.42, r: 0.015 + 0.014 * dice() };
+        if (Math.abs(one.x) < 0.16 && one.y < 0.36) return; // where the rings come
+        if (Math.abs(offWay(side, one.x, one.y)) < 0.13) return; // nor in the Milky Way
+        if (stars.every((s) => Math.hypot(s.x - one.x, s.y - one.y) > 0.095 + s.r) && curls.every((v) => Math.hypot(v.x - one.x, v.y - one.y) > v.r * 2)) stars.push(one);
+    };
+    for (let tries = 0; stars.length < 7 + near * 8 && tries < 900; tries++) put(() => (dice() * 2 - 1) * Math.min(near, 0.95));
+    const more = wide - near - 0.09; // three of the largest one's own size inside the edge
+    if (more > 0) {
+        for (let x = near + 0.14; x < wide; x += 0.3) for (const s of [-1, 1]) { const one = curl(x, s); if (stars.every((a) => Math.hypot(a.x - one.x, a.y - one.y) > one.r * 2)) curls.push(one); }
+        for (let tries = 0; stars.length < 7 + wide * 8 && tries < 900; tries++) put(() => (dice() < 0.5 ? -1 : 1) * (near + dice() * more));
+    }
+    return { curls, stars };
+}
+
 /**
- * The night's strokes. `side`: which side the first star is on (1 or -1); `star`: where it is, `[az, up]`; `wide`: how far round the sky the picture
- * can see, each way; `dice`: this flight's own.
+ * The night's strokes. `side`: which side the first star is on (1 or -1); `star`: where it is, `[az, up]`; `wide`: how far round the sky they're
+ * laid, each way (`nightWide`); `dice`: this flight's own.
  */
 export function nightStrokes(U, { side, star, wide, dice, phone, keep }) {
     const TALL = 0.74;
@@ -66,19 +96,8 @@ export function nightStrokes(U, { side, star, wide, dice, phone, keep }) {
     g.fillStyle = 'rgb(100,0,0)'; // the sky's own tone, so what shows between two strokes is only sky
     g.fillRect(0, 0, width, height);
 
-    // Where the current turns: one great curl off the Milky Way's outer side, across from the first star, one high up on the other going back, and others out to the sides of a wide picture.
-    // How far a place is from the middle of the Milky Way (sky.js's own line for it).
-    const off = (x, y) => side * Math.sin(x) * Math.cos(y) * 0.894 + Math.sin(y) * 0.439 - Math.cos(x) * Math.cos(y) * 0.094;
-    const curls = [{ x: -side * 0.185, y: 0.3, r: 0.075, way: side }, { x: side * 0.17, y: 0.52, r: 0.075, way: -side }];
-    for (let x = 0.42; x < wide; x += 0.3) for (const s of [-1, 1]) curls.push({ x: s * (x + 0.08 * dice()), y: 0.2 + 0.22 * dice(), r: 0.05 + 0.05 * dice(), way: dice() < 0.5 ? -1 : 1 });
-    // The stars that have rings of their own: far enough apart that each has its own dark.
-    const stars = [{ x: star[0], y: star[1], r: 0.036, first: true }];
-    for (let tries = 0; stars.length < 7 + wide * 8 && tries < 900; tries++) {
-        const one = { x: (dice() * 2 - 1) * Math.min(wide, 0.95), y: 0.24 + dice() ** 0.8 * 0.42, r: 0.015 + 0.014 * dice() };
-        if (Math.abs(one.x) < 0.16 && one.y < 0.36) continue; // where the rings come
-        if (Math.abs(off(one.x, one.y)) < 0.13) continue; // nor in the Milky Way
-        if (stars.every((s) => Math.hypot(s.x - one.x, s.y - one.y) > 0.095 + s.r) && curls.every((v) => Math.hypot(v.x - one.x, v.y - one.y) > v.r * 2)) stars.push(one);
-    }
+    const off = (x, y) => offWay(side, x, y);
+    const { curls, stars } = nightSky({ side, star, wide, dice });
     // The way the brush goes at a place: a long current that rises and falls, bent round every curl and every star.
     const flow = (x, y) => {
         const a = side * (0.32 * Math.sin(x * 7 + y * 5) + 0.42 * Math.sin(y * 9 - x * 3 + 1.1)) * Math.min(1, y / 0.14) + side * 0.1;
@@ -194,6 +213,7 @@ export function nightStrokes(U, { side, star, wide, dice, phone, keep }) {
     }
     const texture = keep(new THREE.CanvasTexture(sheet));
     texture.colorSpace = THREE.NoColorSpace;
+    texture.wrapS = THREE.MirroredRepeatWrapping; // a phone turned on its side sees past the sheet: the night goes on there, where its last stroke was drawn out in a bar
     texture.generateMipmaps = false;
     texture.minFilter = THREE.LinearFilter;
     U.uStrokes.value = texture;

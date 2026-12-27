@@ -5,6 +5,7 @@
 // catalogue never carries notes. The view (views/kite.js) and its picker (components/flight-picker.js) read this.
 
 import { flies } from './fly-song.js';
+import { ROUNDS } from './flight-round.js';
 import { copySinging, ownCopy } from './group-songs.js';
 import { matches } from './library-filter.js';
 import { songTitle } from './song-titles.js';
@@ -20,6 +21,8 @@ export const STAND_IN = 'michael-row'; // where that one can't be had: withheld 
 export const NEXT_SONG = 'amazing-grace'; // offered after it, by name, on the end card
 /** The four offered first, before all the songs (Hillel, 2026-12-23: "start with twinkle by default, they can see 3 more options highlighted"): the ones a real singer sings in several keys. In this order; this is the one place that names them. */
 export const FOUR_SONGS = [FIRST_SONG, NEXT_SONG, 'happy-birthday', 'row-row-row'];
+/** And one more after them, by the app's language: a song in it that its singers know from childhood (the coordinator, 2026-12-27). It sings whole for a guest too (templates.js FREE_SONGS). */
+export const FIFTH_SONGS = { es: 'los-pollitos-dicen' };
 export { MIN_NOTES } from './fly-song.js';
 
 /** What a link asks for (/fly-the-song?song=<slug>&part=<key>, as the server's AppMeta reads it): `{ song, part, linked }`. */
@@ -84,16 +87,41 @@ export function partsToFly(template) {
 /** The part a flight is of: the one asked for when it flies, else the tune, else the song's first that does. */
 export const partFor = (parts, asked) => parts.find((part) => part.key === asked) ?? parts.find((part) => part.tune) ?? parts[0] ?? null;
 
-/** Those of the four that open here, of `songs`, as the picker shows them; one that needs an account a guest hasn't isn't among them. */
-export const fourToFly = (songs) => FOUR_SONGS.map((id) => songNamed(songs, id, { withheld: new Set() })).filter(Boolean);
+/** Those of the four that open here, of `songs`, as the picker shows them, and after them the one more `lang` has; one that needs an account a guest hasn't isn't among them. */
+export const fourToFly = (songs, lang = 'en') => [...FOUR_SONGS, FIFTH_SONGS[String(lang).split('-')[0]]].map((id) => songNamed(songs, id, { withheld: new Set() })).filter(Boolean);
+
+/**
+ * After the song everyone starts on, the first harmony there is to offer somebody who has never sung one here: a round (flight-round.js), the same tune again over their own voice, so there are no new
+ * notes and it always sounds good. The song it's sung in, of `songs`; null once they've flown that (`best`, by song or song/part), sung any harmony, or when it isn't open here.
+ */
+export function firstRound(songs, song, best) {
+    if (song !== FIRST_SONG || best[ROUNDS[0]] || Object.keys(best).some((key) => key.includes('/'))) return null;
+    return songNamed(songs, ROUNDS[0], { withheld: new Set() });
+}
 
 /** A song's name as the game says it: a flight is one voice, so not that it's a round (the library, the song's page and the list of all songs say so). */
 export const flownTitle = (song) => songTitle(song).replace(/ \(round\)$/, '');
 
-/** The picker's list for what's typed, A to Z by the title shown. */
-export function searchSongs(songs, query, lang) {
+/** The picker's list for what's typed: the song the game opens on, then by how hard each is to sing (`hard`, a number by id; fly-song-facts.js), and A to Z by the title shown where that isn't known. */
+export function searchSongs(songs, query, lang, hard = () => Infinity) {
     const collator = new Intl.Collator(lang, { sensitivity: 'base' });
-    return songs.filter((song) => matches(song, query, lang, songTitle)).sort((a, b) => collator.compare(songTitle(a), songTitle(b)));
+    const at = (song) => (song.id === FIRST_SONG ? -1 : (hard(song.id) ?? Infinity));
+    return songs.filter((song) => matches(song, query, lang, songTitle))
+        .map((song) => [song, at(song)])
+        .sort(([a, x], [b, y]) => (x === y ? collator.compare(songTitle(a), songTitle(b)) : x - y))
+        .map(([song]) => song);
+}
+
+const EASIER = 0.3; // of how hard a tune is (fly-song-facts.js): less than this isn't heard as easier
+
+/**
+ * An easier song than `id` to go to next, or null: of `order` (easiestFirst's), the easiest they haven't flown well yet (`well(id)`), so the way up is a step at a time.
+ * The song the game opens on comes before the rest, as in the list of all: everyone knows it.
+ */
+export function easierSong(order, id, well = () => false) {
+    const here = order.find((one) => startingVersion(one.song) === id || one.song.id === id)?.hard ?? Infinity;
+    const easier = order.filter((one) => one.hard <= here - EASIER && !well(startingVersion(one.song)));
+    return (easier.find((one) => one.song.id === FIRST_SONG) ?? easier[0])?.song ?? null;
 }
 
 /** The songs to fly here, those a guest needs an account for, and what's withheld: `{ songs, withAccount, withheld }`. */

@@ -47,7 +47,9 @@ final class Daily
         foreach ($songs as $template) {
             $version = $template->currentVersion;
 
-            if ($version === null || ! $version->reviewed) {
+            // Everyone gets the same song, so one in English: a free song in another language (Los pollitos dicen, 2026-12-27)
+            // isn't in the pool, which would move the day's pick and the past week's boards too.
+            if ($version === null || ! $version->reviewed || ($version->data['language'] ?? 'en') !== 'en') {
                 continue;
             }
 

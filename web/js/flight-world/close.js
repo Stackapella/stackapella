@@ -16,8 +16,14 @@ const KEEP = 7; // beats either side of a brink that stay open
 // Where long grass stands by a bridge: how far past it (units), how far out from the way, and over what width: by the water, then up on the bank.
 const BY_A_BRIDGE = [[-13.5, 3.4, 2.8], [-10.5, 3.4, 2.8], ...[4.4, 6.2, 8, 9.8, 11.6, 13.4].map((off) => [off, 3.2, 5]), ...[7, 10, 13, 16, 19, 22].map((off) => [off, 7, 6])];
 
+/** The steepest a fence's rails climb or drop, from the eighth book on: any more and they stand like a ladder. */
+const STEEP = 0.7;
+
+/** How much further out from the way post `i` of `count` stands, from the eighth book on: a fence comes in from outside the picture and goes out of it again, so it never begins or ends in one. */
+export const aside = (i, count) => 7 * Math.abs((2 * i) / count - 1) ** 3;
+
 /** Plants and sets down what's close in one place of the journey. `w` is build.js's own hand: its shapes, the land, the trees. */
-export function alongside(w, { sparse = false, pigments }) {
+export function alongside(w, { sparse = false, whole = false, pigments }) {
     const { leg, lay, course, clear, grow, shapes, BEAT, UNIT } = w;
     const roll = dice(leg.seed ^ 0x3c1f);
     const from = Math.max(leg.start, 7.5);
@@ -100,24 +106,38 @@ export function alongside(w, { sparse = false, pigments }) {
     const paint = 0xe9dcc4;
     for (let start = from + 1 + roll() * 3; fenced && start < to - 4; start += 9 + roll() * 7) {
         const [side, count, pitch] = [roll() < 0.5 ? -1 : 1, 7 + Math.floor(roll() * 5), 2.4];
-        const [x0, x1] = [start, start + (count * pitch) / BEAT].map((beat) => lay.path(beat) + side * (3.1 + roll() * 0.7));
-        let last = null;
-        for (let i = 0; i <= count; i++) {
-            const beat = start + (i * pitch) / BEAT;
-            const x = x0 + ((x1 - x0) * i) / count;
-            const ground = lay.height(x, beat);
-            const top = ground + 1.05;
-            if (beat > to || !free(x, beat, 0.4) || lay.shore(x, beat) < 0.5 || top > cap(beat) + 0.4) { last = null; continue; }
-            const z = -beat * BEAT;
+        const [off0, off1] = [3.1 + roll() * 0.7, 3.1 + roll() * 0.7];
+        const run = (hand, many, more, later) => {
+            const [b0, b1] = [start + later, start + later + (many * pitch) / BEAT];
+            const [x0, x1] = [lay.path(b0) + hand * off0, lay.path(b1) + hand * off1];
+            const row = [];
+            for (let i = 0; i <= many; i++) {
+                const beat = b0 + (i * pitch) / BEAT;
+                const out = whole ? more + aside(i, many) : 0;
+                const x = x0 + ((x1 - x0) * i) / many + hand * out;
+                const ground = lay.height(x, beat);
+                row.push(beat > to || !free(x, beat, 0.4) || lay.shore(x, beat) < 0.5 || ground + 1.05 > cap(beat) + 0.4 + out ? null : { x, z: -beat * BEAT, ground });
+                if (whole && (!row[i] || (i && Math.abs(ground - row[i - 1].ground) > STEEP * Math.hypot(x - row[i - 1].x, pitch)))) return null;
+            }
+            return row;
+        };
+        let posts = whole ? null : run(side, count, 0, 0);
+        if (whole) {
+            // All of it or none, never a loose post: where the land has no room for it, it's a little shorter, further out, later or on the other side.
+            for (const many of [count, 7]) for (const more of [0, 1.5, 3, 5]) for (const later of [0, 1.5, 3]) for (const hand of [side, -side]) posts ??= run(hand, many, more, later);
+            if (!posts) continue;
+        }
+        posts.forEach((now, i) => {
+            if (!now) return;
+            const { x, z, ground } = now;
             shapes.at(0, 0, 0).dress(paint, 0, 0.4).box(0.2, 1.55, 0.2, { x, y: ground - 0.5, z });
-            const now = { x, z, ground };
+            const last = posts[i - 1];
             if (last) for (const up of [0.42, 0.86]) {
                 const [a, b] = [last, now].map((post) => [post.x, post.ground + up, post.z]);
                 const [c, d] = [[b[0], b[1] + 0.13, b[2]], [a[0], a[1] + 0.13, a[2]]];
                 shapes.face([a, b, c, d]).face([d, c, b, a]).face([[d[0] + 0.1, d[1], d[2]], [c[0] + 0.1, c[1], c[2]], c, d]);
             }
-            last = now;
-        }
+        });
     }
 
     // Now and then a tree close by, first one side and then the other.

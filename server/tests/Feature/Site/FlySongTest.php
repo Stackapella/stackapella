@@ -102,6 +102,18 @@ final class FlySongTest extends TestCase
         $this->assertTrue($this->told(User::factory()->admin()->create()));
     }
 
+    public function test_the_song_waits_for_a_new_singer_until_the_switch_is_turned_off_for_everybody(): void
+    {
+        $waits = function (): bool {
+            $this->app->forgetInstance(Flags::class);
+
+            return (bool) $this->getJson('/api/auth/config')->assertOk()->json('data.flyWaits');
+        };
+        $this->assertTrue($waits(), 'on from the start');
+        app(Flags::class)->set('fly_waits', 'off', null, 'test');
+        $this->assertFalse($waits());
+    }
+
     public function test_a_songs_page_has_the_way_in_once_its_on_and_is_as_it_was_before(): void
     {
         app(SyncOfficialTemplates::class)->handle();

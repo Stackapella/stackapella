@@ -138,6 +138,33 @@ final class SongAudioTest extends TestCase
         $this->assertStringNotContainsString('MusicRecording', (string) $this->get('/songs/a-song')->assertOk()->getContent());
     }
 
+    public function test_a_version_that_sounds_the_same_plays_the_render_already_up(): void
+    {
+        $this->render();
+        $this->artisan('app:song-audio:upload', ['folder' => $this->dir.'/renders', '--local' => true])->assertSuccessful();
+        $key = 'song-audio/a-song/2-'.substr(hash('sha256', 'mp3 bytes'), 0, 8).'.mp3';
+        $files = Storage::disk('media')->allFiles();
+
+        // Only its words were mended: version 3, the same notes. Its entry says so, and names the version its files went up for.
+        $data = (array) $this->song->currentVersion?->data;
+        $next = TemplateVersion::factory()->create(['template_id' => $this->song->id, 'version' => 3, 'reviewed' => true, 'data' => $data, 'sha256' => hash('sha256', 'v3')]);
+        $this->song->forceFill(['current_version_id' => $next->id])->save();
+        $this->song->refresh();
+        $entry = [...SongAudioFiles::manifest()['a-song'], 'version' => 3, 'keyVersion' => 2];
+        File::put($this->dir.'/song_audio.json', (string) json_encode(['source' => 'x', 'songs' => ['a-song' => $entry]]));
+
+        $audio = SongAudioFiles::forPage($this->song);
+        $this->assertSame(Storage::disk('media')->url($key), $audio['mp3'] ?? null);
+        $this->assertContains($key, $files, 'the file already there');
+        $this->artisan('app:song-audio:stale')->expectsOutput('0 to render.')->assertSuccessful();
+
+        // Rendered again for version 3, it's a new entry at its own key.
+        $this->render('new mp3 bytes', ['version' => 3]);
+        $this->artisan('app:song-audio:upload', ['folder' => $this->dir.'/renders', '--local' => true])->assertSuccessful();
+        $this->assertArrayNotHasKey('keyVersion', SongAudioFiles::manifest()['a-song']);
+        $this->assertSame(Storage::disk('media')->url('song-audio/a-song/3-'.substr(hash('sha256', 'new mp3 bytes'), 0, 8).'.mp3'), SongAudioFiles::forPage($this->song)['mp3'] ?? null);
+    }
+
     public function test_stale_names_the_songs_to_render_again_and_an_old_render_stops_playing(): void
     {
         $this->artisan('app:song-audio:stale')->expectsOutput('a-song  no render')->assertSuccessful();

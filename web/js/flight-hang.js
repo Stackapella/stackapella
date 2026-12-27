@@ -6,6 +6,7 @@
 //
 //   timeOf(course, index, beat)   the one time all of it goes by: { long, held, left, again }, seconds
 //   paintedAt(time)               how much of the ring round the plane is painted
+//   dabbed(dab, near, dt)         the first touch of that gold, from the moment a voice is inside a ring to come and before it's caught: { long, much }
 //   hangsAt(course, beat)         written notes (flight-written.js): a note stays at the staff's start for as long as it's sung, filling with gold:
 //                                 [{ index, note, in, held, left, spent, press, again, brief }]
 //     in      0 at the edge, WAITS where the next one waits its turn, 1 at the staff's start: there on its beat, never after it
@@ -40,6 +41,20 @@ function pressAt(note, beat, pace) {
  */
 const ROUND = 1.1;
 export const paintedAt = ({ held, left }) => Math.min(1, Math.max(0, 1 - left / Math.max(ROUND, held + left)));
+
+const [TOUCH, WETS, DRIES, LOST] = [0.08, 0.04, 0.15, 0.045]; // seconds the first touch takes to be laid, to come out, to dry, and with no more of `near` till the voice has left
+export const noDab = () => ({ near: 0, idle: Infinity, long: 0, much: 0 });
+/** `near`: the seconds a voice has been inside the ring (kite-game.js, `judge`), rising while it is. The dab's `long` is laid once, `much` is how wet: left before the catch it only dries, where it is. */
+export function dabbed(dab, near, dt) {
+    dab.idle = near > dab.near ? 0 : dab.idle + dt;
+    dab.near = near;
+    if (dab.idle < LOST) {
+        if (!dab.much) dab.long = 0;
+        dab.long = Math.min(1, dab.long + dt / TOUCH);
+        dab.much = Math.min(1, dab.much + dt / WETS);
+    } else dab.much = Math.max(0, dab.much - dt / DRIES);
+    return dab;
+}
 
 /** The one time everything about note `index` goes by: `{ long, held, left, again }`, seconds. Sung again at once, it's over a moment sooner. */
 export function timeOf({ notes, secondsPerBeat: pace }, index, beat) {

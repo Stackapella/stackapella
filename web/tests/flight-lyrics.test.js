@@ -40,6 +40,15 @@ test('flight words: syllables make their word, and a slide is held on the syllab
     assert(lost.syllables.length === 1 && lost.beat === 3 && lost.end === 7, 'to the end of its last note');
 });
 
+test("flight words: a word's own hyphen, written with two, is kept once; a syllable's is dropped", () => {
+    const course = song([[0, 8]], [[0, 1, 'a--', 60], [1, 1, 'lay-', 62], [2, 1, 'ing', 64], [3, 1, 'one--', 65], [4, 1, 'horse', 67], [5, 1, 'sleigh', 69]]);
+    const said = 'a-laying one-horse sleigh';
+    assert(strokesOf(course).filter(({ n }) => !n).map(({ text }) => text).join(' ') === said && wordsOf(course).map(({ text }) => text).join(' ') === said, JSON.stringify(wordsOf(course)));
+    const heads = course.notes.map((_, index) => ({ index, x: 50 + 50 * index, y: 400, space: 15, spent: 0, strength: 1 }));
+    const under = sung(course).look(1, { ...framed(course, PHONE), written: true, heads }, { counts: false }).map(({ text }) => text).join(' ');
+    assert(under === 'a- lay- ing one- horse sleigh', `and under written notes: ${under}`);
+});
+
 test('flight words: a part that comes in on the middle of a word has the whole word, there on the beat it comes in', () => {
     const notes = (all) => ({ notes: all.map(([beat, length, lyric, pitch = 60]) => ({ beat, length, pitch, lyric })) });
     const tune = [[0, 1, 'A-'], [1, 2, 'maz-'], [3, 1, 'ing'], [4, 2, 'grace,'], [7, 1, 'in-'], [8, 1, 'to']];
@@ -120,7 +129,7 @@ test('flight words: in every song of the library, on every screen, none touch, n
     const all = await library();
     assert(all.length > 100, `${all.length} songs`);
     const wrong = [];
-    let [count, slow] = [0, 0];
+    let [count, slow, cut, songs, brief, briefest, off, small] = [0, 0, 0, 0, 0, 0, 0, 0];
     for (const template of all) for (const { key, guide } of template.parts) {
         if (!guide?.notes?.length) continue;
         const course = courseFrom(template, { line: key });
@@ -129,8 +138,16 @@ test('flight words: in every song of the library, on every screen, none touch, n
         for (const screen of SCREENS) {
             const [words, view] = [sung(course), framed(course, screen)];
             const { strokes, speed } = words.layOut(view);
-            const { edge } = words.look(0, view);
+            const { edge, ends } = words.look(0, view);
             const line = written(strokes);
+            const sizes = line.map(({ size }) => size);
+            if (Math.min(...sizes) < Math.max(...sizes) * 0.799) wrong.push(`${template.id} ${key} ${screen[0]}: from ${Math.max(...sizes).toFixed(1)} to ${Math.min(...sizes).toFixed(1)} px in one song`);
+            songs += 1;
+            brief += Number((screen[0] - ends[1]) / speed < 2.49);
+            briefest += Number((screen[0] - ends[1]) / speed < 2.09);
+            small += Number(Math.min(...sizes) < 16.99);
+            const lines = Map.groupBy(line.filter(({ word }) => !word.n), ({ word }) => course.phrases.findLastIndex(([from]) => word.beat >= from - 0.01));
+            for (const [at, some] of lines) if (new Set(some.map(({ size }) => size)).size > 1) wrong.push(`${template.id} ${key} ${screen[0]}: line ${at} is in ${[...new Set(some.map(({ size }) => size.toFixed(1)))]} px`);
             line.forEach((one, i) => {
                 const where = `${template.id} ${key} ${screen[0]}: "${one.word.text}" at ${one.word.beat}`;
                 const late = (one.at + one.skip) / speed - one.word.beat * course.secondsPerBeat;
@@ -140,12 +157,58 @@ test('flight words: in every song of the library, on every screen, none touch, n
                 if (strokes.some((held) => held !== one && Math.abs(held.y - one.y) < one.tall * 0.95 && held.at + held.long > one.at + 0.01 && held.at + held.patch < one.at + one.patch - 0.01 && held.long > held.patch)) wrong.push(`${where} has a line for holding under it`);
                 if (one.word.n) return;
                 count += 1;
+                off += Number(Math.abs(late) > 0.101);
                 slow += Number((screen[0] - edge - one.patch) / speed - late < 0.69);
+                cut += Number(edge - one.skip + 0.5 * speed + one.patch - one.pad * one.size > screen[0]);
             });
         }
     }
     assert(!wrong.length, `${wrong.length}: ${wrong.slice(0, 6).join('; ')}`);
+    // These letters are a fifth wider than the words' own (`wide`), so more songs count as having very long words than do.
+    assert(small / songs < 0.06, `17 px at the least, but for ${small} of ${songs} with very long words in a quick song`);
+    assert(brief / songs < 0.1 && briefest / songs < 0.01, `two and a half seconds of the song in sight, but for ${brief} of ${songs} that go by faster for their letters' sake, and ${briefest} with less than 2.1`);
+    assert(off / count < 0.01, `on its beat to a tenth of a second, but for ${off} of ${count}`);
     assert(slow / count < 0.01, `whole in the picture 0.7 s before its beat, but for ${slow} of ${count}`);
+    assert(cut / count < 0.001, `${cut} of ${count} are begun to be written before they have room for all their letters`);
+});
+
+test("flight words: on its way in there's nothing of a word till all its letters have room, then it's there, long before it's sung", () => {
+    const course = song([[0, 8]], said('one splendiferous three four five extraordinary seven eight'));
+    for (const screen of SCREENS) {
+        const [words, view] = [sung(course), framed(course, screen)];
+        const { speed } = words.layOut(view);
+        const came = new Map();
+        for (let beat = -1; beat < 8; beat += 1 / 60) for (const one of written(words.look(beat, view, { counts: false }))) {
+            const right = one.x + one.patch - one.pad * one.size;
+            if (one.written === undefined) came.set(one.word, Math.min(came.get(one.word) ?? Infinity, beat));
+            else if (beat < one.word.beat - 0.5) assert(one.written === 0 || right <= screen[0] + 0.01, `${screen}: "${one.word.text}" is cut at ${right.toFixed(0)} px`);
+            if (one.written === undefined && one.x > screen[0]) assert(false, `${screen}: "${one.word.text}" isn't in sight`);
+            assert(one.written === undefined || (one.written >= 0 && one.written < 1 && one.x > view.xOf(0)), 'only as it comes');
+        }
+        for (const word of words.list.filter(({ n }) => !n)) assert(word.beat - came.get(word) > 0.33, `${screen}: "${word.text}" is whole ${(word.beat - came.get(word)).toFixed(2)} s before it's sung, at ${speed.toFixed(0)} px a second`);
+    }
+});
+
+test('flight words: a word comes out of nothing, its paper and its letters together, and its line for holding with it', () => {
+    const course = song([[0, 4]], [[0, 3, 'mmmmmmm'], [3, 1, 'four']]);
+    const [words, view] = [flightWords(course, { wide, dpr: 1 }), framed(course, PHONE)];
+    const seen = (written) => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 390, height: 844 });
+        const g = canvas.getContext('2d');
+        const shown = words.look(-0.2, view, { counts: false });
+        const one = shown.find(({ word }) => word.text === 'mmmmmmm');
+        words.paint(g, Object.assign([{ ...one, written }], { ends: shown.ends, edge: shown.edge }));
+        const { data } = g.getImageData(Math.round(one.x), Math.round(one.y - one.tall / 2), Math.round(one.patch), Math.round(one.tall));
+        let [ink, most] = [0, 0]; // dark px, and all there is of it
+        for (let i = 0; i < data.length; i += 4) {
+            most += data[i + 3];
+            ink += Number(data[i + 3] > 120 && data[i] < 120);
+        }
+        return { ink, most };
+    };
+    const [none, half, whole] = [0, 0.5, 1].map(seen);
+    assert(none.most === 0 && none.ink === 0, `no blank paper waits: ${none.most}`);
+    assert(half.most > whole.most * 0.35 && half.most < whole.most * 0.75 && whole.ink > 40, `half as strong on its way in: ${half.most / whole.most}, ${whole.ink} dark px`);
 });
 
 test('flight words: the count comes along the same way, a number a beat, onto the first word, and is never over a flight watched again', () => {
@@ -301,7 +364,7 @@ test('flight words: painted all the way, a word held on is gone before the ring 
                     const gone = Math.floor(shown.ends[1]) - 1;
                     assert(!g.getImageData(0, y - 60, gone, 120).data.some((x, i) => i % 4 === 3 && x > 12), `${says}: something left of where words are gone`);
                     const row = g.getImageData(0, y, width, 1).data;
-                    for (const { word, x, patch, size } of shown.filter((one) => one.patch && one.alpha === 1)) {
+                    for (const { word, x, patch, size } of shown.filter((one) => one.patch && one.alpha === 1 && (one.written ?? 1) === 1)) {
                         const all = shown.ends[0] + size * 0.55 - 1;
                         for (let at = Math.ceil(Math.max(all, x + size * 0.15)); at < Math.min(width, x + patch - size * 0.15); at += 1) assert(row[at * 4 + 3] > 235, `${says}: a seam in "${word.text}" at ${at}: ${row[at * 4 + 3]}`);
                     }

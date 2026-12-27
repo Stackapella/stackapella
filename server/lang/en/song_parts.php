@@ -932,4 +932,10 @@ return [
         'tenor' => 'Sings the words mostly on D and F-sharp, steps down A, G, F-sharp to open "Blessed assurance" and "Heir of salvation", and rises to its top E on the first "all the day long" of the chorus.',
         'bass' => 'Sings the words mostly on the roots, with D under more than half the song, its low G on "Spirit", "mercy", "goodness" and the last "Saviour" of each chorus, and its top A on the first "long" and the second "This is my".',
     ],
+    'los-pollitos-dicen' => [
+        'soprano' => 'Carries the tune, over one octave from D to the D above, most often on A. It climbs step by step from its lowest note to open each verse, and touches the top D once a verse, on the end of the second "pío" in verse 1.',
+        'alto' => 'Starts on the tune\'s first note, then stays close under it, from C-sharp up to G, most often on F-sharp and C-sharp. It ends each verse a third above the tune, on F-sharp. The third verse opens on a soft "oo", with the words back at "Hasta el otro día".',
+        'tenor' => 'Sings a soft "oo" in the first verse, the words in the second, and in the third "oo" and then the words from "Hasta el otro día". Nearly half its notes are A, between F-sharp and D, and each verse opens by climbing from its lowest note to its highest.',
+        'bass' => 'Sings mostly on D, with G just before the tune\'s top note in each verse and low A in the second half. It has a soft "oo" in the first verse and at the start of the third, and the words everywhere else. Just before each verse ends, it steps up from C-sharp to D.',
+    ],
 ];

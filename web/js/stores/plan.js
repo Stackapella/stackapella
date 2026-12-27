@@ -187,11 +187,12 @@ export function mixAccess(projectId, mixes = account.config?.mixes ?? null) {
  * flightVideos.claim, once a file was handed over, is how the account's other devices know.
  *   - 'owned': Plus, or the flight the free one was made of, as many times as they like;
  *   - 'free': the free one is unused, so this flight may have it;
- *   - 'locked': it was another flight's: the Plus sheet. A guest too, and a server from before this.
+ *   - 'locked': it was another flight's: the Plus sheet. So is every one with a server from before this.
+ * A guest's free one is the same rule by what this device keeps (js/flight-given.js).
  */
 export function flightVideoAccess(takeId, video = account.config?.flightVideo ?? null) {
     if (isPlus()) return 'owned';
-    if (!account.me || !video) return 'locked';
+    if (!video) return 'locked';
     if (video.limit === null || (video.take && video.take === String(takeId).toLowerCase())) return 'owned';
     return video.take ? 'locked' : 'free';
 }

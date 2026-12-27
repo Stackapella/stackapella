@@ -1,7 +1,7 @@
 // The end's one paper (flight-one-paper.js) as a saved video draws it, on a canvas: the small sheet with its paper stars and the rings counted under them, each
 // ring's gold falling into the stars as it opens, and then the sheet drawn down with the song's name on it. By the same times, and nothing in it that isn't the picture's own clock.
 
-import { COMES, countAt, countSteps, FADES, pressed, readAt, roundNumber } from './flight-count.js';
+import { COMES, countAt, countSteps, emptyAt, FADES, pressed, readAt, roundNumber } from './flight-count.js';
 import { clamp, cupOf, drawnDown, fallen, FALLS, filledAt, goldOf, lands, mix, part, SMALL, wetEdge } from './flight-one-paper.js';
 import { numberOn, paperOn, RED, sayOn, titleOn, wideOf } from './flight-paper.js';
 import { paperStar, starPaint, starWide, TURNS } from './flight-star.js';
@@ -15,6 +15,10 @@ const BESIDE = 42; // px of paper left at each side of them
 const EDGE = 60; // the sheet's torn foot, moved down with it
 const ROOM = 40; // round the sheet, for its shadow
 const DROP = 118; // px across: a ring's gold
+
+/** Where it lies in a video, `{ x, top, scale, width }` in px of one 1080 across its short side: at the left and small, so the house with its lit windows is seen beside it; and over what an app writes along an upright video's foot. `width`: the most it may be wide, before `scale`. */
+export const PLACE = { tall: { x: 340, top: 1290, scale: 0.7, width: 860 }, wide: { x: 370, top: 660, scale: 0.72, width: 860 } };
+export const SHEET_GOES = 6.9; // seconds after the song's end, so the end of the night is seen whole
 
 const board = (width, height) => Object.assign(document.createElement('canvas'), { width: Math.ceil(width), height: Math.ceil(height) });
 
@@ -54,7 +58,7 @@ export function filmPaper({ said, caught, won, title, width }) {
     const height = titleOn(written.getContext('2d'), {
         title, line: words, x: written.width / 2, top: ROOM, width, head: won ? INSIDE - 18 : 0, least: across + 60,
         lay: (_, at) => (shape = at),
-        say: (g, counted, x, y) => (line = { font: g.font, wide: wideOf(g, counted), tall: parseFloat(g.font.match(/([\d.]+)px/)[1]), y: y - ROOM }),
+        say: (g, counted, x, y) => (line = { font: g.font, wide: wideOf(g, counted), digit: (wideOf(g, counted) - wideOf(g, { ...counted, most: '' })) / String(caught).length, tall: parseFloat(g.font.match(/([\d.]+)px/)[1]), y: y - ROOM }),
     });
     const paper = board(shape.w + 2 * ROOM, height + 2 * ROOM);
     paperOn(paper.getContext('2d'), { ...shape, x: paper.width / 2, y: ROOM });
@@ -74,6 +78,16 @@ export function filmPaper({ said, caught, won, title, width }) {
 
     return {
         height, small,
+        /** In its own place in a video (PLACE), till it has gone. */
+        placed(g, { seconds, opened, sees }) {
+            const { x, top, scale } = PLACE[sees.height > sees.width ? 'tall' : 'wide'];
+            const px = Math.min(sees.width, sees.height) / 1080;
+            const k = scale * px;
+            g.save();
+            g.scale(k, k);
+            this.draw(g, { x: (x * px) / k, top: (top * px) / k, seconds, opened, sees: { width: sees.width / k, height: sees.height / k }, alpha: clamp((SHEET_GOES - seconds) / 0.7) });
+            g.restore();
+        },
         draw(g, { x, top, seconds, opened = () => null, sees, alpha = 1 }) {
             const comes = lands(part(seconds, first - COMES, first - COMES + 2 * FADES));
             if (!comes || alpha <= 0) return;
@@ -99,7 +113,7 @@ export function filmPaper({ said, caught, won, title, width }) {
                 g.translate(0, Math.min(mix((INSIDE + small) / 2, middle, glides), foot - mix((small - INSIDE) / 2, height - middle, glides))); // never ahead of the sheet it's on
                 g.scale(much, much);
                 Object.assign(g, { font: line.font, fillStyle: RED, textAlign: 'center', textBaseline: 'alphabetic' });
-                numberOn(g, sayOn(g, words, 0, line.tall * 0.32), count.n, { ...pressed(count), ink: RED });
+                numberOn(g, sayOn(g, words, (-emptyAt(steps, Math.max(seconds, first)) * line.digit) / 2, line.tall * 0.32), count.n, { ...pressed(count), ink: RED });
                 g.restore();
             }
             const levels = filledAt(gold, seconds, won);

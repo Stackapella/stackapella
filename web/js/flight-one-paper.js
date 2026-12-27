@@ -6,7 +6,7 @@
 // All of it is one clock, the picture's own (`since`), and one frame: transform, opacity and a clip, nothing read back from the page while it moves. In the
 // game (views/kite.js) and on a shared flight's page (public/flight-page.js); a saved video draws the same by the same times (flight-film-paper.js).
 
-import { COMES, countAt, countSteps, DRIES, FADES, pressed } from './flight-count.js';
+import { COMES, countAt, countSteps, DRIES, emptyAt, FADES, pressed } from './flight-count.js';
 import { RED } from './flight-paper.js';
 import { opensAt } from './flight-victory.js';
 
@@ -66,6 +66,7 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
     const card = wrap.querySelector('.fly-sheet');
     const told = card.querySelector('[data-told="rings"]');
     const tally = told.querySelector('[data-tally]');
+    const says = tally.closest('dd, p'); // the words the number is in
     const late = [...card.querySelectorAll('[data-late]')];
     const best = told.querySelector('.fly-new-best'); // said once it's all counted
     const steps = countSteps(caught);
@@ -106,8 +107,8 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
     }
 
     function measure() {
-        const was = [wrap, told].map((el) => el.style.transform);
-        [wrap, told].forEach((el) => (el.style.transform = 'none'));
+        const was = [wrap, told, says].map((el) => el.style.transform);
+        [wrap, told, says].forEach((el) => (el.style.transform = 'none'));
         card.style.overflowY = '';
         const sees = wrap.parentElement.getBoundingClientRect();
         const at = wrap.getBoundingClientRect();
@@ -117,9 +118,13 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
         paints = [...wrap.querySelectorAll('[data-paint]')];
         const cups = paints.map((paint) => paint.getBoundingClientRect()).map((r) => ({ x: r.left + r.width / 2 - sees.left, y: r.top + r.height * 0.42 - sees.top }));
         const words = document.createRange();
-        words.selectNodeContents(tally.closest('dd, p'));
+        words.selectNodeContents(says);
         const wide = words.getBoundingClientRect().width;
-        [wrap, told].forEach((el, i) => (el.style.transform = was[i]));
+        const digit = tally.parentElement.getBoundingClientRect().width / String(caught).length;
+        // Its own word is under the number, and stays; on one line with it (a phone's side), or in the same words (a shared flight's page), all of it moves.
+        const [rows, under] = [says.getBoundingClientRect(), told.querySelector('dt')?.getBoundingClientRect()];
+        const apart = says !== told && !(under && under.top < rows.bottom - 4 && under.bottom > rows.top + 4);
+        [wrap, told, says].forEach((el, i) => (el.style.transform = was[i]));
         set(card, { overflowY: scrolls ? 'scroll' : 'hidden' });
 
         const [w, h] = [own.width, own.height];
@@ -130,7 +135,7 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
         const sheet = Math.min(h, Math.round(head + line.h * much + 20)); // how tall the small sheet is, in the card's own px
         const top = own.top - sees.top;
         if (kept?.wide !== innerWidth) kept = { top, wide: innerWidth }; // turned: from where it is now
-        size = { w, h, left: own.left - at.left, top: own.top - at.top, x: own.left - sees.left + w / 2, y: top, line, much, head, sheet, cups, width: sees.width, height: sees.height, little: low ? SMALLER : SMALL, waits: low ? { x: sees.width / 2, y: sees.height - 22 - sheet * SMALLER } : { x: own.left - sees.left + w / 2, y: kept.top } };
+        size = { w, h, left: own.left - at.left, top: own.top - at.top, x: own.left - sees.left + w / 2, y: top, line, much, head, sheet, digit, apart, cups, width: sees.width, height: sees.height, little: low ? SMALLER : SMALL, waits: low ? { x: sees.width / 2, y: sees.height - 22 - sheet * SMALLER } : { x: own.left - sees.left + w / 2, y: kept.top } };
         build();
     }
 
@@ -173,7 +178,7 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
     let over = false;
     function show(seconds) {
         const t = openedAt === null ? 0 : (performance.now() - openedAt) / 1000;
-        const { w, h, left, top, x, y, line, much, head, sheet, little, waits } = size;
+        const { w, h, left, top, x, y, line, much, head, sheet, digit, apart, little, waits } = size;
         const count = countAt(steps, Math.max(seconds, first));
         const { size: press, warm } = pressed(count);
         if (tally.textContent !== String(count.n)) tally.textContent = count.n;
@@ -187,7 +192,10 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
         parts.small.style.opacity = 1 - part(t, 0, 0.25);
         parts.whole.style.opacity = part(t, 0.75, 1);
         const from = [w / 2 - line.x - line.w / 2, head + (line.h * much) / 2 - line.y - line.h / 2];
-        set(told, { transformOrigin: `50% ${px(line.h / 2)}`, transform: `translate(${from.map((far) => px(far * (1 - glides))).join(', ')}) scale(${mix(much, 1, glides)})` });
+        const empty = (emptyAt(steps, Math.max(seconds, first)) * digit) / 2; // what's seen of the words is in the middle
+        const large = mix(much, 1, glides);
+        set(told, { transformOrigin: `50% ${px(line.h / 2)}`, transform: `translate(${px(from[0] * (1 - glides) - (apart ? 0 : empty * large))}, ${px(from[1] * (1 - glides))}) scale(${large})` });
+        if (apart) set(says, { transform: empty ? `translateX(${px(-empty)})` : 'none' });
         late.forEach((el) => set(el, { opacity: words }));
         if (best) set(best, { opacity: part(t, 0.6, 0.9) });
 

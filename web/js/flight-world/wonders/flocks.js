@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { LAND } from '../life/landmap.js';
-import { OVER, PAINT, pigment } from '../paint.js';
+import { OUT_OF_WORDS, OVER, PAINT, pigment } from '../paint.js';
 
 /** Points with four numbers of their own each, and `more` attributes. */
 function cloud(scene, U, { own, more = {}, uniforms = {}, vertex, fragment, keep, order = 2, light = false, depth = true }) {
@@ -16,7 +16,7 @@ function cloud(scene, U, { own, more = {}, uniforms = {}, vertex, fragment, keep
         ...(light ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : OVER),
         depthTest: depth,
         uniforms: { ...U, uT: { value: -1 }, uCentre: { value: new THREE.Vector3() }, uPace: { value: 0 }, ...uniforms },
-        vertexShader: `${PAINT}\nattribute vec4 aOwn; uniform float uT, uPixels, uPace; uniform vec3 uCentre;\n${vertex}`,
+        vertexShader: `${PAINT}${OUT_OF_WORDS}\nattribute vec4 aOwn; uniform float uT, uPixels, uPace; uniform vec3 uCentre;\n${vertex}`,
         fragmentShader: `${PAINT}\n${fragment}`,
     }));
     const points = new THREE.Points(geometry, material);
@@ -30,8 +30,15 @@ function cloud(scene, U, { own, more = {}, uniforms = {}, vertex, fragment, keep
 /** Four numbers each, from a dice. */
 const many = (n, make) => Array.from({ length: n }, (_, i) => make(i)).flat();
 
+/** A cloud with no edge and no corner to it: thick in the middle and thin where it ends, a waist going slowly from end to end, and a long wave after it. Wrung as it is below it can stand for a moment as a flag on a pole, or a note. */
+const CLOUDED = /* glsl */ `p = aOwn.xyz * length(aOwn.xyz) * 1.12;
+    float waist = p.x - 0.75 * sin(t * 0.37 + 0.6);
+    body = uWide * vec3(p.x * (1.12 + 0.2 * sin(t * 0.31)), p.y * (0.22 + 0.24 * smoothstep(0.0, 0.7, abs(waist))) * (1.0 + 0.3 * sin(t * 0.52 + p.x * 1.7)), p.z * 0.55);
+    body.y += uWide * (0.15 * sin(p.x * 2.3 + t * 0.62) + 0.05 * sin(p.x * 4.9 - t * 0.9 + p.z * 2.0));
+    body.x += uWide * (0.17 * sin(p.y * 2.1 + t * 0.55) + 0.1 * sin(p.z * 2.6 - t * 0.48));`;
+
 /** Starlings at sunset: they stream in from the trees, turn as one body, folding and pouring through themselves, and go down to roost like smoke. */
-export function starlings(scene, U, { phone, pixels, roll, keep }) {
+export function starlings(scene, U, { phone, pixels, roll, keep, whole = false }) {
     const own = many(phone ? 4200 : 8000, () => {
         const a = roll() * 6.283;
         const z = roll() * 2 - 1;
@@ -56,9 +63,10 @@ void main() {
     vec3 body = vec3(p.x * uWide * (1.25 - 0.3 * swell), p.y * uWide * 0.3 * swell, p.z * uWide * 0.6);
     body.x += pow(abs(p.x), 3.0) * sign(p.x) * uWide * 0.34 * sin(t * 0.37);
     body.y += sin(body.x / uWide * 2.1 + t * 0.55) * uWide * 0.15;
+    ${whole ? CLOUDED : ''}
     // In from one side in a long skein, and at last down into the trees.
-    float come = smoothstep(0.0, 1.0, clamp((t - aOwn.w * 3.4) / 2.6, 0.0, 1.0));
-    vec3 from = vec3(uSide * uWide * (2.3 + aOwn.w), -uWide * 0.42 + 4.0 * sin(aOwn.w * 9.0), aOwn.x * 7.0);
+    float come = smoothstep(0.0, 1.0, clamp((t - aOwn.w * ${whole ? 1.5 : 3.4}) / 2.6, 0.0, 1.0));
+    vec3 from = ${whole ? 'body + vec3(uSide * uWide * 2.6, -uWide * 0.3, 0.0)' : 'vec3(uSide * uWide * (2.3 + aOwn.w), -uWide * 0.42 + 4.0 * sin(aOwn.w * 9.0), aOwn.x * 7.0)'};
     float go = smoothstep(0.0, 1.0, clamp((t - 14.0 - aOwn.w * 4.0) / 2.4, 0.0, 1.0));
     vec3 roost = vec3(-uSide * uWide * 0.62 + aOwn.x * 3.2 * (1.0 - go * 0.5), -uWide * 0.75 - 3.0 * go, aOwn.z * 5.0);
     vec3 w = uCentre + mix(mix(from, body, come), roost, go);
@@ -69,6 +77,7 @@ void main() {
     vInk = 0.62 + 0.38 * sin(p.x * 5.0 + p.y * 3.0 - t * 3.3);
     vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv;
     float on = step(0.001, come) * (1.0 - step(0.98, go));
+    ${whole ? 'vec4 heart = projectionMatrix * viewMatrix * vec4(uCentre, 1.0); gl_Position.y += pastWords(heart, uWide * 0.36) * gl_Position.w; // all of it over the words: parted, it stands on them like a flag on its pole' : 'on *= step(0.5, outOfWords(gl_Position, aOwn.w));'}
     gl_PointSize = on * clamp((0.4 + 0.24 * vInk) * uPixels / max(-mv.z, 1.0), 2.0, 0.012 * uPixels);
     if (on < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -135,6 +144,8 @@ void main() {
     vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
     vTone = 0.55 + 0.45 * sin(a);
     float size = (0.62 + 0.4 * fract(seed * 3.0)) * (1.0 - gone) * smoothstep(-1.5, -0.2, uT - late * 0.3);
+    vec4 aside = gl_Position; float left = outOfWords(aside, seed), risen = smoothstep(0.0, 1.5, t); // those still on their flowers stay on them
+    gl_Position = mix(gl_Position, aside, risen); size *= mix(1.0, left, risen);
     gl_PointSize = min(size * uPixels / max(vDist, 1.0), 0.05 * uPixels) * smoothstep(4.0, 9.0, vDist);
     if (gl_PointSize < 1.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,

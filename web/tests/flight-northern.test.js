@@ -81,7 +81,9 @@ test('northern lights: the plane is out of the picture while they have the sky, 
         assert(Math.abs(sailing((i + 1) / 60, light) - sailing(i / 60, light)) < 0.04, 'and never in a step');
     }
     assert(there[0][0] > 1.2 && there.at(-1)[0] < -1.2, `it comes and goes out of the picture: ${there[0]}, ${there.at(-1)}`);
-    there.forEach((one, i) => i && assert(Math.hypot(one[0] - there[i - 1][0], one[1] - there[i - 1][1]) * 60 < 0.9, `never in a hurry: ${i}`));
+    there.forEach((one, i) => i && assert(Math.hypot(one[0] - there[i - 1][0], one[1] - there[i - 1][1]) * 60 < (Math.abs(one[0]) > 0.55 ? 1.3 : 0.9), `never in a hurry: ${i}`));
+    const cut = there.filter(([x]) => Math.abs(Math.abs(x) - 1) < 0.14).length / 60 / 2;
+    assert(cut < 0.3, `cut by the picture's edge for ${cut.toFixed(2)} s`);
 });
 
 test('northern lights: in the game their sheet is painted a part now and then, never twice in a row, and each melts into the next without a step', () => {

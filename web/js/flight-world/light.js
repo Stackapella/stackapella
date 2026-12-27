@@ -224,3 +224,10 @@ export function lightUniforms(U) {
     U.uSea ??= { value: new THREE.Vector4(-100, 0, 1, 0) };
     return U;
 }
+
+/** The sun is never in the same picture as a bow: it's high over us, and the shower's own cloud has it. `much` 0 to 1; the hour sets it again every frame. */
+export function sunBehind(U, much) {
+    U.uSun.value.y += 0.3 * much;
+    U.uSun.value.normalize();
+    U.uSunUp.value *= 1 - much;
+}

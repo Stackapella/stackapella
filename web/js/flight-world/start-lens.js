@@ -40,12 +40,33 @@ function nearest(outline, button) {
 }
 export const boxOf = (points) => ({ left: Math.min(...points.map((p) => p[0])), right: Math.max(...points.map((p) => p[0])), top: Math.min(...points.map((p) => p[1])), bottom: Math.max(...points.map((p) => p[1])) });
 
+/** The plane and the ring together between the sheet's edge and `end`, whichever way the plane is pointed. */
+function leftOf(end, { width, height, plane, ring }) {
+    const box = boxOf(plane);
+    const [cx, cy] = [width / 2, height / 2];
+    const from = Math.min(box.left, ring.x - ring.size / 2);
+    const to = Math.max(box.right, ring.x + ring.size / 2);
+    const zoom = between(0.6, (end - EDGE) / (to - from), 1);
+    const at = (px) => cx + (px - cx) * zoom;
+    const x = Math.max(EDGE - at(from), Math.min(0, end - at(to)));
+    const down = (py) => cy + (py - cy) * zoom;
+    const y = Math.min(0, height - EDGE - down(box.bottom));
+    if (zoom === 1 && !x && !y) return null;
+    return {
+        zoom, x, y,
+        ring: { x: at(ring.x) + x, y: down(ring.y) + y, size: ring.size * zoom },
+        plane: { left: at(box.left) + x, right: at(box.right) + x, top: down(box.top) + y, bottom: down(box.bottom) + y },
+    };
+}
+
 /**
  * All in CSS px on the picture: `plane`, points of it `[x, y]` as the bare picture has it; `horizon`, how far down that lies; `ring`,
  * `{ x, y, size }` across its outside; `title` and `button`, where they stand. Gives the lens (`zoom`, 1 as composed, less is further back;
  * `x`, `y`, how far the picture is moved, right and down) and the ring's place through it, or null when nothing is in the way.
+ * `beside`: the words and the button stand together down the right (a phone on its side), and the plane and its ring are whole in what's left.
  */
-export function startLens({ width, height, plane, horizon, ring, title, button }) {
+export function startLens({ width, height, plane, horizon, ring, title, button, beside = false }) {
+    if (beside) return leftOf(Math.min(title.left, button.left) - GAP, { width, height, plane, ring });
     const apart = Math.hypot(ring.x - between(title.left, ring.x, title.right), ring.y - between(title.top, ring.y, title.bottom)) - ring.size / 2;
     if (nearest(hull(plane), button) >= 8 && fromPill([ring.x, ring.y], button) >= ring.size / 2 && apart >= 0) return null;
     const box = boxOf(plane);

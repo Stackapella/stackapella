@@ -113,7 +113,7 @@ export const SongMoment = {
             </div>
             <!-- The tune's words, lit as they're sung (a syllable lights at its start; hyphens join a word's syllables). -->
             <p class="mt-4 text-xl font-semibold leading-snug" translate="no" :aria-label="t('chordMoment.song.words')" data-song-words>
-                <template v-for="(word, w) in wordGroups" :key="w"><span class="whitespace-nowrap"><span v-for="s in word" :key="s.i" class="transition-colors duration-150 motion-reduce:transition-none" :class="s.i === lit ? '' : s.i < lit ? 'text-cream' : 'text-cream/40'" :style="s.i === lit ? { color: 'var(--color-accent)' } : null" :data-lit="s.i <= lit ? '' : null">{{ s.text }}</span></span>{{ ' ' }}</template>
+                <template v-for="(word, w) in wordGroups" :key="w"><span class="whitespace-nowrap"><span v-for="s in word" :key="s.i" class="transition-colors duration-150 motion-reduce:transition-none" :class="s.i === lit ? '' : s.i < lit ? 'text-cream' : 'text-cream/40'" :style="s.i === lit ? { color: 'var(--color-accent)' } : null" :data-lit="s.i <= lit ? '' : null">{{ s.text.replace('--', '-') }}</span></span>{{ ' ' }}</template>
             </p>
             <!-- Your note, held still: it fills as it's held, then stays full while the song moves round it. -->
             <div class="mt-4 flex items-center gap-3">

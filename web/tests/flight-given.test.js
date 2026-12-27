@@ -7,6 +7,7 @@ import { account } from '/js/stores/account.js';
 import { assert, test } from './harness.js';
 
 const KEPT = 'stackapella.flightVideoGiven';
+const HERE = 'stackapella.flightVideoHere';
 
 /** An account with its free video unused; `claim` answers for the server, and `told` is what it heard. */
 async function singer(claim, work, { plan = 'free' } = {}) {
@@ -82,6 +83,30 @@ test('flight given: made, failed or stopped spends nothing; saved or shared does
         } finally {
             for (const [name, was] of [['canShare', can], ['share', share]]) if (was) navigator[name] = was; else delete navigator[name];
             made.letVideoGo();
+        }
+    }));
+
+test('flight given: a guest saves one with no account; it is the first account\'s free one, told once, and no other\'s', () =>
+    singer(takes, async (told) => {
+        const [me, had] = [account.me, local.get(HERE)];
+        try {
+            local.remove(HERE);
+            account.me = null;
+            account.config = { ...account.config, flightVideo: null };
+            assert(filmAccess('T1') === 'free', 'a guest\'s first');
+            await filmGiven('T1');
+            await filmGiven('t2');
+            assert(filmAccess('t1') === 'owned' && filmAccess('t2') === 'locked' && told.length === 0, `one, and nobody told: ${told}`);
+            Object.assign(account, { me, config: { ...account.config, flightVideo: { take: null, limit: 1 } } });
+            await sayFilmGiven();
+            await sayFilmGiven();
+            assert(told.join() === 't1' && filmAccess('t2') === 'locked', `signed in: ${told}`);
+            Object.assign(account, { me: { id: 'me-2', plan: 'free' }, config: { ...account.config, flightVideo: { take: null, limit: 1 } } });
+            await sayFilmGiven();
+            assert(told.length === 1 && filmAccess('t2') === 'free', 'the next account here has its own');
+        } finally {
+            if (had === null) local.remove(HERE);
+            else local.set(HERE, had);
         }
     }));
 

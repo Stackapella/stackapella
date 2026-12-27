@@ -6,6 +6,7 @@
 //   ribbon.step({ foot, wings, eye, side, firm, room, pull, life, whip, time, dt })
 //       foot: where it's tied; wings: { turn, high }, their roll and how high over the foot their nose shows; eye: the camera's place;
 //       side: the way it would rather go round, 1 or -1, `firm` when a friend's wings are on the other; `room`: how far the picture goes on that way, in world units at the wings; pull: 0 to 1, drawn straight by speed; `life`: 0 with no voice, when it sinks a little and is quiet, to 1; whip: how fast the plane is rolling
+//       `stream`: 0 to 1 and a little over, blown out long to `side`, level, as it's seen: at the end of a line that's held (flight-world/line-lights.js)
 //       `weight`: how much heavier than paper what it carries makes it, 0 for nothing
 //   ribbon.rest({ foot, wings, eye, side, bend })        still, for reduced motion: hung straight behind, `bend(back)` the way's own curve
 //   ribbon.reset()
@@ -23,6 +24,7 @@ const EASE = 0.5; // how far a corner is eased out at each pass
 const PASSES = 7;
 const WAKE = 0.4; // how much of the plane's own climb the air behind it goes along with: with none, a leap leaves the ribbon hanging under it like a pole
 const ROUND = 0.45; // the tightest it's ever seen to turn: a fast drop would fold it into a V where it points at the eye
+const BLOWN = 9; // and what blows it out to its side, where it streams
 const HAND = 1.6; // links on either side that a drawn point is eased over
 const SOON = 22; // how soon what's drawn is where it's towed: a point thrown from one side to the other is seen going there
 const SNAKE = 5.2; // and seen upright it winds from side to side, wider toward its end: a straight red line is a pole again
@@ -190,7 +192,7 @@ export function flightRibbon(shown, { every = 1 } = {}) {
     }
 
     return {
-        step({ foot, wings, eye, side = 1, firm = false, room = Infinity, pull = 0, life = 1, whip = 0, weight = 0, time, dt }) {
+        step({ foot, wings, eye, side = 1, firm = false, room = Infinity, pull = 0, life = 1, whip = 0, weight = 0, stream = 0, time, dt }) {
             heavy = 1 + weight;
             const step = LINK * every * (1 + 0.35 * pull);
             [foot, eye, wings, room] = [own(foot), own(eye), ours(wings), room / size];
@@ -221,8 +223,13 @@ export function flightRibbon(shown, { every = 1 } = {}) {
                 const air = {
                     x: (Math.sin(a) * 0.75 + Math.sin(b + 1) * 0.55) * loose * 1.7 + Math.sin(time * 6.4 - i * every * 0.36) * SNAKE * (0.25 + 0.75 * life) * upright * Math.min(1, k * 1.8) + cross * k - whip * 0.3 * (1 - k),
                     y: (Math.cos(a * 0.83) * 0.5 + Math.sin(b * 1.3) * 0.4) * loose * 1.1 - HANG * heavy * (1 - 0.6 * pull) * (1.5 - 0.5 * life) + rising * (1 - 0.5 * k),
-                    z: Math.max(0, WIND - going),
+                    z: Math.max(0, WIND - going) * (1 - 0.8 * Math.min(1, stream)),
                 };
+                if (stream) {
+                    const calm = 1 - 0.65 * Math.min(1, stream);
+                    air.x = air.x * calm + side * BLOWN * stream;
+                    air.y = air.y * calm + 0.5 * stream;
+                }
                 for (const axis of ['x', 'y', 'z']) {
                     v[axis] += (air[axis] - v[axis]) * carried;
                     p[axis] += v[axis] * dt;

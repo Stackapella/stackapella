@@ -102,6 +102,44 @@ def journey(f):
     listed = f.js(PICKS)
     assert SHANTY in listed and "amazing-grace" in listed, listed
     assert "silent-night" not in listed, "a song not open yet is never offered"
+    # Each with its picture, what there is to fly and how it went; Twinkle first, then the easiest to sing.
+    f.wait("document.querySelectorAll('[data-flight-list] [data-flight-rings]').length >= 5", what="how many rings and how long")
+    rows = f.js("[...document.querySelectorAll('[data-flight-list] [data-flight-pick]')].map((b) => ({ id: b.dataset.flightPick, said: b.querySelector('[data-flight-rings]')?.textContent ?? null, best: b.querySelector('[data-flight-best]')?.textContent.trim() ?? null, tall: b.offsetHeight, thumb: !!b.querySelector('.fly-thumb') }))")
+    assert [row["id"] for row in rows][:3] == ["twinkle-twinkle-little-star", "michael-row", "amazing-grace"], f"Twinkle, then the easiest: {rows}"
+    assert rows[0]["said"] == "24 rings · 0:36" and rows[0]["best"] is None and rows[2]["best"], f"the one just flown has their best: {rows}"
+    assert all(row["thumb"] and row["tall"] >= 48 for row in rows), rows
+    # Who took a painting's photo is said at the list's foot, by song and with its license, not in the rows.
+    given = f.js("(() => { const all = document.querySelector('[data-flight-credits]'); return all && { rows: document.querySelectorAll('[data-flight-list] [data-flight-credit]').length, said: [...all.querySelectorAll('[data-flight-credit]')].map((li) => li.textContent), high: all.querySelector('summary').offsetHeight }; })()")
+    assert given and given["rows"] == 0 and given["high"] >= 44 and given["said"] and all("CC BY" in one and ":" in one for one in given["said"]), given
+    f.run("document.querySelector('[data-flight-credits] summary').click()")
+    room = f.js("(() => { const s = document.querySelector('[data-flight-credits]').closest('.fly-sheet').getBoundingClientRect(), l = document.querySelector('[data-flight-list]').getBoundingClientRect(); return [Math.round(s.top), Math.round(innerHeight - s.bottom), Math.round(l.height)]; })()")
+    assert room[0] >= 0 and room[1] >= 0 and room[2] >= 120, f"the credits open, the songs still there: {room}"
+    f.shot("credits")
+    f.run("document.querySelector('[data-flight-credits] summary').click()")
+    if f.size == "phone":  # with little height what's under the list scrolls with it, so the songs have the room
+        for width, height, least in [(844, 390, 3), (568, 320, 2), (320, 568, 5), (390, 844, 6)]:
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 2, "mobile": True})
+            f.run("await new Promise((r) => setTimeout(r, 700))")
+            seen = f.js("(() => { const s = document.querySelector('[data-flight-credits]').closest('.fly-sheet').getBoundingClientRect(), box = document.querySelector('[data-flight-rest]').getBoundingClientRect(), foot = Math.min(s.bottom, box.bottom); return { whole: [...document.querySelectorAll('[data-flight-list] [data-flight-pick]')].filter((b) => { const r = b.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= foot + 1; }).length, credits: document.querySelector('[data-flight-credits]').getBoundingClientRect().top < foot, out: [Math.round(s.top), Math.round(innerHeight - s.bottom)] }; })()")
+            print(f"  the list at {width} x {height}: {seen}")
+            f.shot(f"all-{width}")
+            assert seen["whole"] >= least and min(seen["out"]) >= 0 and seen["credits"] == (height > 600), f"{width} x {height}: {seen}"
+    # A tap on the small picture plays the song's first line, once, on the sound's own clock, and chooses nothing; a second tap stops it.
+    hearing = "document.querySelector('[data-flight-hear].is-on:not([aria-busy=true])')?.dataset.flightHear ?? null"
+    f.run("""window.lines = []; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...at) { lines.push({ ahead: at[0] - this.context.currentTime, into: at[1] ?? 0, seconds: this.buffer.duration }); return start.apply(this, at); };""")
+    small = f.js("[...document.querySelectorAll('[data-flight-hear]')].filter((b) => b.offsetHeight < 44 || b.offsetWidth < 44 || !b.getAttribute('aria-label')).length")
+    assert small == 0 and not f.js("lines.length"), f"{small} too small or unnamed, or a line nobody asked for"
+    f.run("document.querySelector('[data-flight-hear=michael-row]').click()")
+    f.wait(f"{hearing} === 'michael-row'", timeout=20, what="its first line heard")
+    line = f.js("lines")
+    assert len(line) == 1 and 0 < line[0]["ahead"] < 0.2 and line[0]["seconds"] > 5, f"once, scheduled: {line}"
+    f.shot("hearing")
+    f.run("document.querySelector('[data-flight-hear=michael-row]').click()")
+    f.wait(f"{hearing} === null", timeout=2, what="stopped by the second tap")
+    f.run("document.querySelector('[data-flight-hear=michael-row]').click()")
+    f.wait(f"{hearing} === 'michael-row'", timeout=5, what="and heard again")
+    f.wait(f"{hearing} === null", timeout=15, what="over by itself")
+    assert len(f.js("lines")) == 2 and f.js(SONG) == "amazing-grace" and f.js(f"!!{PICKER}"), "nothing chosen by listening"
     f.no_sideways("the picker")
     f.shot("picker")
     f.run("const s = document.querySelector('[data-flight-search]'); s.value = 'johnny'; s.dispatchEvent(new Event('input'))")

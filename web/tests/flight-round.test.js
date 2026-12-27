@@ -1,9 +1,9 @@
 // A flight heard as a round (js/flight-round.js, docs/fly-replay-plan.md "As a round"): which songs and parts go as one, that their own voice comes in behind itself in its own
 // time, holding nothing but the voice, that the two finish together, and that the second plane flies what's heard. A made-up voice.
-import { comesIn, inAll, planeBehind, roundIn } from '/js/flight-round.js';
+import { asFlown, comesIn, inAll, onceThrough, opensOnce, planeBehind, roundIn, wholeOf } from '/js/flight-round.js';
 import { packLine } from '/js/flight-line.js';
 import { player } from '/js/flight-music-play.js';
-import { RULES } from '/js/kite-game.js';
+import { courseFrom, RULES } from '/js/kite-game.js';
 import { assert, close, test } from './harness.js';
 
 const RATE = 24000;
@@ -104,4 +104,38 @@ test('round: the second plane flies the first one\'s line later, by its own part
     const all = inAll(row, 0, [data], 'alto');
     assert(all.length === 2 && JSON.stringify(all[1]) === JSON.stringify(behind), 'the page draws the very same');
     for (const no of [null, undefined, 'kazoo', 'soprano', 'tenor']) assert(inAll(row, 0, [data], no).length === 1, `one plane for ${no}`);
+});
+
+test('round: a first flight of Row goes once through it, every part, and no other song is touched', async () => {
+    const [row, grace, frere] = await Promise.all(['row-row-row', 'amazing-grace', 'are-you-sleeping'].map(songOf));
+    const once = onceThrough(row);
+    const rings = (song, line = null) => courseFrom(song, { line }).notes.length;
+    assert(rings(once) === 18 && rings(once, 'alto') === 18 && rings(row) === 54, `${rings(once)}, ${rings(once, 'alto')} and ${rings(row)} rings`);
+    for (const part of once.parts) {
+        const [notes, all] = [part.guide.notes, row.parts.find(({ key }) => key === part.key).guide.notes];
+        assert(notes.length === 27 && notes.at(-1).lyric === 'dream.' && notes[0].beat === all[0].beat && notes.at(-1).length === all.at(-1).length, `${part.key}: to its own end, held as the song's is`);
+    }
+    const phrases = once.sections.flatMap((section) => section.phrases);
+    assert(phrases.at(-1)[1] === 28 && once.sections.every(({ endBeat }) => endBeat <= 28) && row.parts[0].guide.notes.length === 81, 'its lines stop with it, and the song itself is as it was');
+    const { part, after, ends } = roundIn(once, null);
+    assert(part === 'alto' && after === 4 && ends === 16, `it still goes as a round: ${JSON.stringify({ part, after, ends })}`);
+    assert(wholeOf(once) === row && wholeOf(row) === row && onceThrough(once) === once && [grace, frere].every((song) => onceThrough(song) === song), 'and is found whole again');
+});
+
+test('round: a kept or shared flight is as long as it was sung, told by its rings, and it opens whole once it was flown well', async () => {
+    const [row, grace] = await Promise.all(['row-row-row', 'amazing-grace'].map(songOf));
+    const [short, long] = [{ rings: 'c'.repeat(18) }, { rings: 'c'.repeat(54) }];
+    const tune = (song) => song.parts[0].guide.notes.length;
+    assert(tune(asFlown(row, [short])) === 27 && tune(asFlown(row, [long])) === 81 && tune(asFlown(onceThrough(row), [long])) === 81, 'by the rings it had');
+    assert(tune(asFlown(row, [{ rings: null }, short])) === 27 && asFlown(row, [{ rings: null }]) === row && asFlown(grace, [short]) === grace, 'one sung freely over it goes with it');
+    assert(opensOnce(row, null) && opensOnce(row, { stars: 3, of: 18 }) && !opensOnce(row, { stars: 17, of: 18 }), 'until a flight wins two stars');
+    assert(!opensOnce(row, { stars: 5 }) && !opensOnce(row, { stars: 5, of: 54 }) && !opensOnce(grace, null), 'and whoever has flown all of it has all of it');
+});
+
+test('round: one heard as a round after once through has its second plane on the rings of once through', async () => {
+    const row = onceThrough(await songOf('row-row-row'));
+    const sung = sungBy(row, (beat) => beat * spbOf(row));
+    const data = { v: RULES, octave: 0, open: null, part: null, fork: null, forks: null, rings: 'c'.repeat(18), ...packLine(sung.line) };
+    const [, second] = inAll(asFlown(await songOf('row-row-row'), [data]), 0, [data], 'alto');
+    assert(second?.part === 'alto' && second.rings.length === 18 && second.rings.startsWith('ccc'), JSON.stringify(second?.rings));
 });

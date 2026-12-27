@@ -3,44 +3,10 @@
 
 import * as THREE from 'three';
 import { BIRDS, bird, FLAP, GLIDE } from '../life/birds.js';
-import { bake, clamp, ease, mix, TAU } from '../life/rig.js';
+import { bake, clamp, ease, keeper, mix, TAU } from '../life/rig.js';
 import { OVER } from '../paint.js';
 import { halfWide, painted, pigment, planeIn, put, softly, wholeIn } from './rare-guests-kit.js';
-
-// Broad, blunt and soft: a barn owl. Its face is a pale heart with two dark eyes.
-const OWL = {
-    ...BIRDS.goose, body: [[-0.34, 0.03, 0.012, 0.1], [-0.26, 0.02, 0.07, 0.1], [-0.08, 0, 0.14, 0.14], [0.1, 0.0, 0.17, 0.165], [0.22, 0.02, 0.15, 0.15], [0.28, 0.03, 0.11, 0.115]],
-    neck: 0.03, thick: 0.05, head: 0.001, bill: 0.001, span: 1.12, chord: 0.52, sweep: 0.02, tip: 0.25, up: 0.6, legs: 0.05,
-};
-function owlAt(ph, pose, yaw = 0) {
-    const shape = bird(OWL, ph, pose);
-    // Under its wings and its breast, the palest of buffs.
-    for (let i = 0; i < 48; i++) if (shape.position[i * 3 + 1] < 0.0) shape.paint[i] = 1.8;
-    // Barred across its wings and tail, the bars a darker buff.
-    const wings = shape.paint.length - 42;
-    for (let i = wings; i < shape.paint.length; i++) { const [row, c] = [Math.floor(((i - wings) % 21) / 3), (i - wings) % 3]; shape.paint[i] = c === 2 ? (row % 2 ? 0.85 : 0.45) : c === 1 ? (row % 2 ? 0.6 : 0.02) : row % 2 ? 0.1 : 0.3; }
-    const from = shape.paint.length;
-    const lift = shape.position[(5 * 8 + 2) * 3 + 1] - 0.14;
-    shape.tube([[0.17, 0.11, 0.12], [0.25, 0.2, 0.21], [0.34, 0.215, 0.235], [0.385, 0.17, 0.19]].map(([f, up, across]) => [f, 0.07 + lift, up, across, 0, 0.12]), 12);
-    // The face: a disc in a brown rim, and the ridge between its eyes.
-    shape.tube([[0.375, 0.205, 0.225, 0.6], [0.392, 0.182, 0.2, 1.95], [0.4, 0.11, 0.13, 1.98], [0.402, 0.02, 0.02, 1.9]].map(([f, up, across, paint]) => [f, 0.07 + lift, up, across, 0, paint]), 12);
-    shape.tube([[0.395, 0.1, 0.006], [0.425, 0.05, 0.014], [0.43, 0.015, 0.012], [0.415, -0.03, 0.005]].map(([f, y, r]) => [f, y + 0.05 + lift, r, r, 0, 1.6]), 5);
-    for (const s of [-1, 1]) shape.tube([[0.39, 0.006], [0.41, 0.046], [0.418, 0.038], [0.42, 0.004]].map(([f, r]) => [f, 0.1 + lift, r, r, s * 0.086, 1]), 8);
-    for (let i = from; yaw && i < shape.paint.length; i++) {
-        const [s, f] = [shape.position[i * 3], -shape.position[i * 3 + 2] - 0.26];
-        shape.position[i * 3] = s * Math.cos(yaw) + f * Math.sin(yaw);
-        // And lifted as it comes about, for its back's to the sky and you're above it.
-        const back = -(f * Math.cos(yaw) - s * Math.sin(yaw));
-        const [tip, y] = [0.3 * Math.abs(yaw), shape.position[i * 3 + 1] - lift - 0.07];
-        shape.position[i * 3 + 1] = lift + 0.07 + y * Math.cos(tip) + back * Math.sin(tip);
-        shape.position[i * 3 + 2] = -0.26 + back * Math.cos(tip) - y * Math.sin(tip);
-    }
-    return shape;
-}
-// Its turn is a pose on the way round: the phase of the clip (0 to 1) how far, so both wings and head can be anywhere.
-const [LEFT, RIGHT] = [2, 3];
-const ABOUT = 2.85;
-export const owlClips = () => [(ph) => owlAt(ph, {}), (ph) => owlAt(ph, { beat: 0.07 }), (ph) => owlAt(0, { beat: 0.07 }, -ABOUT * ph), (ph) => owlAt(0, { beat: 0.07 }, ABOUT * ph)];
+import { owlCards } from './rare-guests-owl.js';
 
 const EAGLE = {
     ...BIRDS.goose, body: [[-0.44, 0.03, 0.014, 0.11], [-0.34, 0.02, 0.06, 0.09], [-0.12, 0, 0.115, 0.12], [0.08, 0, 0.135, 0.14], [0.24, 0.02, 0.1, 0.1], [0.32, 0.03, 0.07, 0.07]],
@@ -71,6 +37,7 @@ export const eagleClips = () => [(ph) => eagleAt(ph, {}), (ph) => eagleAt(ph, { 
 function beside({ U, still, lay, BEAT, lead, lasts }, { side, out, ahead, up, from, slow, leave, wide }) {
     const own = { y: null, v: 0 };
     let was = null;
+    const clearOf = keeper(U, true);
     return (t, now, plane, dt, camera) => {
         const come = still ? 1 : ease((t + lead) / Math.min(3.2, lead + 1.4));
         const go = still ? 0 : Math.max(0, t - (lasts - leave.long));
@@ -84,8 +51,9 @@ function beside({ U, still, lay, BEAT, lead, lasts }, { side, out, ahead, up, fr
         const time = still ? 0 : U.uTime.value;
         const d = ahead + (1 - come) * from[2] + leave.on * go * go;
         const line = lay.path(now + d / BEAT) + side * (out + (1 - come) * from[0] + leave.out * go * go) + 0.18 * Math.sin(time * 0.8);
-        const y = own.y + (1 - come) * from[1] + leave.up * go * go - (leave.dip ?? 0) * Math.sin(Math.min(1, go / 1.1) * Math.PI) + 0.12 * Math.sin(time * 1.15);
-        const x = mix(line, wholeIn(camera, line, y, plane.z - d, wide), come * (1 - ease(go / 1.2))); // whole in the picture while it's with you, whichever way the valley bends
+        const flown = own.y + (1 - come) * from[1] + leave.up * go * go - (leave.dip ?? 0) * Math.sin(Math.min(1, go / 1.1) * Math.PI) + 0.12 * Math.sin(time * 1.15);
+        const x = mix(line, wholeIn(camera, line, flown, plane.z - d, wide), come * (1 - ease(go / 1.2))); // whole in the picture while it's with you, whichever way the valley bends
+        const y = clearOf(camera, x, flown, plane.z - d, wide * 0.5, still ? 0 : dt); // and never behind the words
         const at = { x, y, z: plane.z - d, come, go, vx: 0, vy: 0, seen: Math.atan2(y - camera.position.y, camera.position.z - plane.z + d) }; // `seen`: how far above the eye, so its back is always turned to us a little
         if (was && dt > 0) { at.vx = mix(was.vx, clamp((x - was.x) / dt, -5, 5), 1 - Math.exp(-5 * dt)); at.vy = mix(was.vy, clamp((y - was.y) / dt, -5, 5), 1 - Math.exp(-5 * dt)); }
         was = at;
@@ -94,32 +62,25 @@ function beside({ U, still, lay, BEAT, lead, lasts }, { side, out, ahead, up, fr
 }
 
 export function owl(on) {
-    const { scene, U, keep, phone, still, roll, beat, lead, lasts, spb } = on;
+    const { U, phone, still, roll, lead, lasts, whole } = on;
     const side = roll() < 0.5 ? -1 : 1;
-    const size = phone ? 2 : 2.4;
-    const herd = bake(U, owlClips(), { keep, pale: 1, glow: 0.78 }).herd(scene, 1, { shadow: false, order: 6 });
-    const { wash } = softly(herd, { keep });
-    herd.dress(0, pigment(0xfff3d6), pigment(0xa07a58));
-    const fly = beside(on, { side, out: phone ? 3.7 : 4.8, ahead: phone ? 8.5 : 5.5, up: -1.5, wide: size * 1.3, from: [4, 1.6, 3], slow: 2.4, leave: { long: 2.1, out: 1.6, up: 0.75, on: 1.1, dip: 0.3 } });
-    let gone = 0;
+    const size = phone ? 1.75 : 2.3;
+    const card = owlCards(on);
+    // In a phone's picture it's on the right, clear of the plane; there's no room for its wings on the other side.
+    const fly = beside(on, { side: whole && phone ? 1 : side, out: !phone ? 4.8 : whole ? 4.6 : 3.7, ahead: phone ? 8.5 : 5.5, up: -1.2, wide: size * 1.2, from: [4, 1.6, 3], slow: 2.4, leave: { long: 2.1, out: 1.6, up: 0.75, on: 1.1, dip: 0.3 } });
     return {
-        things: [herd.mesh],
-        rest: () => herd.commit(0),
+        things: [card.mesh],
+        rest: card.rest,
         run(t, now, camera, plane, dt) {
             if (!plane) return;
             const at = fly(t, now, plane, dt, camera);
-            wash.value = still ? 1 : ease((t + lead) / 0.5) * (1 - ease((t - lasts + 0.6) / 0.6));
-            // Two slow beats, then a long glide; again as it goes.
-            const beats = still ? 0 : Math.max(1 - ease((t + 0.6) / 0.5), ease((t - 3.1) / 0.3) * (1 - ease((t - 4.1) / 0.4)), ease(at.go / 0.3) * (1 - ease((at.go - 1) / 0.5)));
-            gone += dt * mix(0.7, 1.5, beats);
-            // It looks at you: the head comes round first, the rest of it never stirs.
-            const look = still ? 1 : ease((t - 0.15) / 0.65) * (1 - ease((t - 2.7) / 0.45)) + 0;
-            const turning = look > 0.002 && beats < 0.02;
-            herd.put(0, {
-                x: at.x, y: at.y, z: at.z, size, heading: -at.vx * 0.12, pitch: 0.62 + at.seen + clamp(at.vy * 0.07, -0.35, 0.4), roll: clamp(-at.vx * 0.26, -0.9, 0.9) - side * 0.12,
-                clip: turning ? (side > 0 ? LEFT : RIGHT) : GLIDE, phase: turning ? look * (23 / 24) : gone, other: FLAP, over: turning ? 0 : beats,
-            });
-            herd.commit(1);
+            card.u.uIn.value = still ? 1 : ease((t + lead) / 0.6) * (1 - ease((t - lasts + 0.6) / 0.6));
+            card.u.uOwn.value = 0.6 + 0.35 * U.uNight.value; // the only pale thing out at night
+            // One slow beat as it comes up to you, one before it goes and one going; between them it glides, and there's not a sound.
+            const beat = still ? 0 : [-lead, 3.2, lasts - 2.1, lasts - 0.8].reduce((sum, from) => sum + ease((t - from) / 1.3), 0);
+            // It looks at you: the head comes round, and the rest of it never stirs.
+            const turned = still ? 1 : ease((t - 0.1) / 0.6) * (1 - ease((t - 4.3) / 0.6));
+            card.put({ x: at.x, y: at.y - 0.12 * size * Math.sin(beat * TAU), z: at.z, size, lean: clamp(-at.vx * 0.10, -0.45, 0.45) - side * 0.06, beat, turned });
         },
     };
 }
@@ -188,7 +149,8 @@ export function hummingbird({ scene, U, keep, phone, still, roll, beat, spb, lea
     }));
     herd.dress(0, pigment(0x12806a), pigment(0xe0304a));
     const size = phone ? 0.92 : 0.85;
-    const side = roll() < 0.5 ? -1 : 1;
+    const hand = roll() < 0.5 ? -1 : 1;
+    let side = hand;
     const nose = new THREE.Vector3();
     const [near, off] = [1.35, lasts - 1.7]; // seconds: it's at the nose, and off again
     const SIPS = [1.08, 0.12, 0.02];
@@ -210,6 +172,7 @@ export function hummingbird({ scene, U, keep, phone, still, roll, beat, spb, lea
             const mesh = plane && find(plane);
             if (!mesh) return;
             nose.set(0, 0.03, -0.74).applyMatrix4(mesh.matrixWorld.compose(mesh.position, mesh.quaternion, mesh.scale));
+            if (U.uBand?.value.w > 0.5 && t < -lead + 0.3) side = -1; // the words come up to the nose from the right
             const list = t < (near + off) / 2 ? STOPS : lift;
             const [ox, oy, oz] = still ? SIPS : along(list, t);
             const before = still ? SIPS : along(list, t - 0.04);

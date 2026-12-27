@@ -134,3 +134,26 @@ test('lane voice: the dot sits at its own pitch, louder or softer', () => {
         l.done();
     }
 });
+
+test('lane voice: with no connection for the synth\'s worker, a part is sung on the page, and Play never waits for good', async () => {
+    const real = globalThis.Worker;
+    let asked = 0;
+    globalThis.Worker = class { // one whose file didn't come
+        constructor() {
+            asked++;
+            setTimeout(() => this.onerror?.(new Event('error', { cancelable: true })), 20);
+        }
+        postMessage() {}
+    };
+    try {
+        const { renderOff } = await import('/js/embed/lane.js?no-worker'); // its own copy, with no worker yet
+        const late = new Promise((resolve) => setTimeout(() => resolve('still waited for'), 8000));
+        const sung = (pitch) => Promise.race([renderOff([{ beat: 0, length: 2, pitch }], { bpm: 90, sampleRate: 8000 }), late]);
+        const both = await Promise.all([sung(60), sung(64)]);
+        const after = await sung(67);
+        for (const samples of [...both, after]) assert(samples instanceof Float32Array && samples.some((x) => x !== 0), `sung here: ${samples}`);
+        assert(asked === 1, `one that can't start isn't asked for again: ${asked}`);
+    } finally {
+        globalThis.Worker = real;
+    }
+});

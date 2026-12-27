@@ -45,3 +45,13 @@ test('scenery: there from before the first note, and gone by degrees before the 
     assert(thereAt(-8, 48) === 1 && thereAt(30, 48) === 1 && thereAt(48 * 0.96, 48) === 0 && thereAt(60, 48) === 0, 'there, and gone');
     assert(thereAt(41.5, 48) > 0.1 && thereAt(41.5, 48) < 0.9, 'by degrees');
 });
+
+test('scenery: gone before something great has the sky, and back by degrees where there\'s time', () => {
+    const at = (beat, ...away) => thereAt(beat, 100, away);
+    const sun = { from: 40, to: 55 };
+    assert(at(0, sun) === 1 && at(29, sun) === 1 && at(70, sun) === 1, 'there before it and after it');
+    for (let beat = 39; beat <= 56; beat++) assert(at(beat, sun) === 0, `gone all the while: ${beat}`);
+    for (let beat = 0; beat < 100; beat += 0.5) assert(Math.abs(at(beat + 0.5, sun) - at(beat, sun)) < 0.12, `never at once: ${beat}`);
+    for (let beat = -8; beat < 23; beat++) assert(at(beat, { from: 10, to: 22 }) === 0, 'one that comes early finds it not yet there');
+    for (let beat = 59; beat < 100; beat++) assert(at(beat, { from: 60, to: 85 }) === 0, 'and after a late one it stays away');
+});

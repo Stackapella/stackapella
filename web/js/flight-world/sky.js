@@ -256,6 +256,7 @@ export function skyDome(scene, U, keep) {
     U.uPainting ??= { value: null }; // the water reads them too, so they're here before it's made
     U.uPaintAt ??= { value: new THREE.Vector4(0, 0, 1, 1) };
     U.uPaintHow ??= { value: new THREE.Vector2(0, 0) };
+    U.uPart ??= { value: 0 };
     const sphere = new THREE.Mesh(keep(new THREE.SphereGeometry(600, 24, 12)), keep(skyMaterial(U)));
     sphere.renderOrder = -10;
     sphere.frustumCulled = false;

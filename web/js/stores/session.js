@@ -1649,16 +1649,17 @@ function addLivePeaks(chunk) {
  * - `{ kind: 'new', part, undo, interrupted, upTo, gaps }`: a new part.
  * Left before the take was all in (the song closed, or opened again), it's kept with its part all the same: `closed`, with no `undo`.
  * A phrase sung again (`patch`) isn't: it's only kept once they've heard it in place.
- * `undo()` puts things back; `upTo` is where the take ends, in seconds. `held`: it may still go on (holdRecording), and this is what there is of it so far.
+ * `undo()` puts things back; `upTo` is where the take ends, in seconds. `held`: it may still go on (holdRecording), and this is what there is of it so far. `unheard`: kept,
+ * but nobody was heard in it (a flight in a room with a fan), so it isn't counted as a part sung yet (countTake).
  */
-export async function finishRecording({ interrupted = false, held = false } = {}) {
+export async function finishRecording({ interrupted = false, held = false, unheard = false } = {}) {
     const { openedId: id, project, live } = session;
     // Noted before the wait: what it's a take of, whatever is on the screen by the time it's in.
     // One held (holdRecording) has no `live` any more: a part of its own gets its name and color here.
     const of = { project, look: live ? { name: live.name, color: live.color } : freshLook(), ...(kept.singer ?? { me: account.me?.id, mark: myMark() }), target: session.parts.find((p) => p.id === session.rerecordId) ?? null, order: session.parts.length, patch: !!session.patching, recordedWith: howRecorded() };
     const joined = heldNow();
     const take = joined(await stopRecorder({ keep: true }));
-    if (!stillOpen(id) || session.project !== project) return keepLeft(of, take, interrupted);
+    if (!stillOpen(id) || session.project !== project) return keepLeft(of, take, interrupted, unheard);
     kept.sung = held ? take : null;
     session.live = null;
     let target = session.parts.find((p) => p.id === session.rerecordId);
@@ -1695,13 +1696,13 @@ export async function finishRecording({ interrupted = false, held = false } = {}
         const undo = !stored ? () => (target.unsaved ? letGo(target) : backFrom(target, first)) : previous ? () => useTake(target, previous) : () => (before.samples ? storeTake(target, before.fields, before.samples) : clearTakeOf(target));
         // Kept, and the project closed or opened again meanwhile (left, or another device's change): only that it's kept.
         if (!stillOpen(id)) {
-            if (first) recorded(false); // counted as any take kept
+            countTake(target, { first, unheard }); // counted as any take kept
             sangBack();
             return { kind: 'slot', part: target, first, next: null, everyPart: false, undo, previousScore, ...about };
         }
         const next = (target.templatePartKey && nextSlot(session.parts, session.project.template, target.id, rangeFit())) || null;
         const everyPart = !!target.templatePartKey && session.progress.done === session.progress.total;
-        if (first) recorded(everyPart);
+        countTake(target, { first, unheard, everyPart });
         sangBack(); // a take kept: sung today, on a day after the first (once a day)
         if (session.focusPart?.id === target.id) session.practice.mode = 'listen';
         syncMix();
@@ -1714,7 +1715,7 @@ export async function finishRecording({ interrupted = false, held = false } = {}
         session.parts = session.parts.filter((p) => p.id !== part.id);
         return notKept;
     }
-    recorded(false);
+    countTake(part, { first: true, unheard });
     part.takeId ??= (await db.get('parts', part.id))?.takeId ?? null; // known here at once, as a slot's is: what's kept with the take says which (flight-take.js)
     if (!stillOpen(id)) {
         sangBack();
@@ -1755,7 +1756,7 @@ const newPart = ({ project, look, mark, order }, fields) => ({ id: crypto.random
  * A take whose song was closed before it was all in (left right after Stop): kept on the device with the part it was sung for, as finishRecording would have.
  * Nobody's there to work out how it went, so it goes up without. A song or part deleted meanwhile stays deleted.
  */
-async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
+async function keepLeft({ project, target, patch, ...of }, take, interrupted, unheard) {
     const none = { kind: 'short', interrupted: false };
     if (!project || patch || tooShort(take) || isSilent(take.samples)) return none;
     const fields = { ...takeFields(take, of.recordedWith), scoring: null };
@@ -1803,7 +1804,7 @@ async function keepLeft({ project, target, patch, ...of }, take, interrupted) {
         }
         takeCounted(part, take.samples);
         const first = !slot || !hasTake(had);
-        if (first) recorded(false);
+        countTake(part, { first, unheard });
         sangBack();
         return slot ? { kind: 'slot', part, first, next: null, everyPart: false, previousScore: had.score ?? null, ...about } : { kind: 'new', part, ...about };
     } catch (error) {
@@ -2242,6 +2243,17 @@ export async function keepTake(part, samples, before) {
 /** XP for a part's first take, and for the take that finishes a harmony. */
 function recorded(everyPart) {
     earn('part').then(() => everyPart && earn('harmony')).catch((error) => console.error('XP not added', error));
+}
+
+const NOT_YET = 'stackapella.flight.unheard'; // on this device: parts whose only takes had nobody heard in them
+
+/** A part's first take is counted (its XP, "First part"); one nobody was heard in waits for the first they are heard in, however many takes later. */
+export function countTake(part, { first, unheard = false, everyPart = false }) {
+    const waiting = (local.get(NOT_YET) ?? '').split(' ').filter(Boolean);
+    const waits = waiting.includes(part.id);
+    if (unheard) return void (first && !waits && local.set(NOT_YET, [...waiting, part.id].join(' ')));
+    if (first || waits) recorded(everyPart);
+    if (waits) local.set(NOT_YET, waiting.filter((id) => id !== part.id).join(' '));
 }
 
 /** Which take a part has: the device's word, or the screen's for one that isn't saved yet. */

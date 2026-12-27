@@ -36,6 +36,8 @@ python3 -I tool/component_keys_check.py
 python3 -I tool/template_names_check.py
 python3 -I tool/lost_imports_check.py
 python3 -I tool/template_attrs_check.py
+python3 -I tool/word_hyphens_check.py --test
+python3 -I tool/word_hyphens_check.py
 python3 -I tool/attr_clash_check.py
 python3 -I tool/public_imports_check.py
 python3 -I tool/app_css.py --check

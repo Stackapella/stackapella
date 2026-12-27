@@ -24,6 +24,7 @@ export function sheet({ U, keep, bake }, { wide = 512, high = 512, half, glsl, u
     U.uPainting ??= { value: null };
     U.uPaintAt ??= { value: new THREE.Vector4(0, 0, 1, 1) };
     U.uPaintHow ??= { value: new THREE.Vector2(0, 0) };
+    U.uPart ??= { value: 0 };
     const target = bake.sheet(wide, high);
     const u = { ...U, uHalf: { value: new THREE.Vector2(...half) }, uT: { value: 0 }, ...uniforms };
     delete u.uPainting; // a sheet never reads itself
@@ -53,10 +54,11 @@ void main() {
         u, wash,
         /** Painted again only every so many frames: what moves slowly needn't be painted sixty times a second. */
         soon(every) { if (frame++ % every === 0) wash(); },
-        lay(az, up, how, { turn = 0, flip = 1, size = 1 } = {}) {
+        lay(az, up, how, { turn = 0, flip = 1, size = 1, parts = 0 } = {}) { // `parts`: how far round it the clouds draw back
             U.uPainting.value = target.texture;
             U.uPaintAt.value.set(az, up, half[0] * size * flip, half[1] * size);
             U.uPaintHow.value.set(how, turn);
+            U.uPart.value = parts;
         },
         away() {
             U.uPaintHow.value.x = 0;
@@ -75,7 +77,7 @@ export function lane(U, camera, az, much, ink = null) {
     U.uBurst.value[0].set(camera.position.x + Math.sin(az) * 300, camera.position.z - Math.cos(az) * 300, much * 0.55, 0); // a light on the water, never the brightest thing in the picture
     if (ink) U.uBurstInk.value[0].copy(ink);
 }
-/** A night with no moon in it, disc or path on the water. */
+/** A night with no moon in it, disc or path on the water, nor the clear place the northern lights leave round her: from the eighth book on, whatever hides her does it by this. */
 export function moonless(U) {
     U.uMoonDisc.value = 0.02;
     if (U.uMoonlit) U.uMoonlit.value = 0;
@@ -107,13 +109,80 @@ export function clearest({ U, lay, course, BEAT, UNIT, spb }, camera, now, t, { 
     return places[best];
 }
 
+const EDGE = 0.03; // of the picture's width, kept clear at either side
+/**
+ * Where something great stands wholly in an upright picture from second `from` to second `to` of a moment: right of the way, where neither the rings nor the plane come. The picture is moved
+ * left for the staff (flight-frame.js), so the way ahead is no longer its middle. `half`: how far the painting reaches to either side of its own; `share`: how far across it stands, from the left.
+ * `{ x, size, middle, left, right }`: round the sky, how much smaller it has to be (1 or less), the picture's own middle and what's kept to at its sides; or null, on a wide screen or in a flight numbered before the eighth book (books/8.js).
+ */
+export function wholly({ lay, spb, whole }, camera, now, t, { from, to, half = 0.1, share = 0.62 }) {
+    if (!whole || camera.aspect >= 1) return null;
+    const turned = (b) => { const eye = lay.path(b) * 0.85 + lay.path(b + 3) * 0.15; return Math.atan((lay.path(b + 4) - eye) / 54); }; // as the camera's turned (kite-watercolor.js, cameraFollow)
+    const { elements } = camera.projectionMatrix;
+    const at = (x) => Math.atan((x + elements[8]) / elements[0]);
+    let [left, right] = [-9, 9];
+    for (let s = from; s <= to; s += 0.4) {
+        const turn = turned(now + (s - t) / spb);
+        left = Math.max(left, turn + at(-1));
+        right = Math.min(right, turn + at(1));
+    }
+    // Where the way turns so much that no one place is in every picture, it's best in the middle of them.
+    const [room, middle] = [Math.max((right - left) / 2, 0.38 * (at(1) - at(-1))), (left + right) / 2];
+    [left, right] = [middle - room, middle + room];
+    const wide = right - left;
+    [left, right] = [left + EDGE * wide, right - EDGE * wide];
+    const size = Math.min(1, (MOST * wide) / (2 * half));
+    return { x: Math.max(left + half * size, Math.min(right - half * size, left + share * wide)), size, middle, left, right };
+}
+const SHARES = [0.66, 0.63, 0.69, 0.6, 0.72]; // how far across it may stand, the best first
+const LEAST = 0.66; // how small it may get, for want of room
+const RING = 1.4; // units: over a note to the top of its ring
+/**
+ * Where something great has nothing at all before it in an upright picture, from second `from` to second `to` of a moment: right of the plane and its tail, over the highest note sung in that time
+ * (and so over the words), and over the mountains. `wide` and `tall`: how far what's seen of it reaches from its middle, to either side and up and down. It's asked every frame, for the eye goes up and
+ * down with the tune and the picture with it: `(camera, now, t)` gives `{ x, up, size }`, `up` as `lay` has it; a little smaller where there's less room, and where there's none, as high as it goes.
+ * Null where `wholly` is.
+ */
+export function inTheOpen(kit, { from, to, wide, tall }) {
+    let own = null;
+    let share = null; // chosen once: it never goes from one side to another
+    let notes = null;
+    let last = null;
+    return (camera, now, t) => {
+        if (last && t > to) return last; // it's had its time; the eye may go where it likes after that
+        own ??= wholly(kit, camera, now, t, { from, to, half: wide }) ?? 'anywhere';
+        if (own === 'anywhere') return null;
+        const { U, course, spb, UNIT, range } = kit;
+        const { elements } = camera.projectionMatrix;
+        const roof = upOf((1 + elements[9]) / elements[5]) - 0.03;
+        notes ??= course.notes.filter((note) => note.beat < now + (to - t) / spb && note.beat + (note.length ?? 1) > now + (from - t) / spb);
+        const near = U.uPlaneDist?.value || 12;
+        const sung = Math.max(...notes.map((note) => upOf(((note.midi - course.low) * UNIT + RING - camera.position.y) / near)));
+        const reach = wide * own.size;
+        const looks = (share === null ? SHARES : [share]).map((one) => {
+            const x = Math.max(own.left + reach, Math.min(own.right - reach, own.left + one * (own.right - own.left)));
+            const peak = Math.max(...[-1, -0.6, -0.2, 0.2, 0.6, 1].map((k) => range.brink(Math.tan(x + k * reach))));
+            const foot = Math.max(sung, upOf(peak * 1.05) + 0.012);
+            return { one, x, foot, room: roof - foot };
+        });
+        const enough = 2 * tall * own.size;
+        const best = looks.find(({ room }) => room >= enough) ?? looks.reduce((a, b) => (b.room > a.room + 0.004 ? b : a));
+        share = best.one;
+        const size = Math.max(LEAST * own.size, Math.min(own.size, best.room / (2 * tall)));
+        const over = best.room - 2 * tall * size;
+        last = { x: best.x, size, up: over < 0 ? roof - tall * size : best.foot + tall * size + Math.min(0.1, over / 2) };
+        return last;
+    };
+}
+const MOST = 0.7; // of the picture's width
+
 /** The land's answer: its light and its shade both lean toward a moment's own color, and with them the hills, the water, the trees and the paper of the plane. */
 export function answer(U, much, { light = null, fill = null }) {
     if (light) U.uLightColor.value.lerp(light, much);
     if (fill) U.uFill.value.lerp(fill, much);
 }
 
-const LENT = ['uGogh', 'uPainting', 'uPaintAt', 'uPaintHow', 'uBurst', 'uBurstInk', 'uSun', 'uMoon', 'uMoonDisc', 'uMoonlit', 'uSunUp', 'uRays', 'uBloom', 'uHalo', 'uDusk', 'uStars', 'uStarry', 'uClouds', 'uCloudShadow', 'uFlash', 'uMist', 'uRain', 'uRainAt',
+const LENT = ['uGogh', 'uPainting', 'uPaintAt', 'uPaintHow', 'uPart', 'uBurst', 'uBurstInk', 'uSun', 'uMoon', 'uMoonDisc', 'uMoonlit', 'uSunUp', 'uRays', 'uBloom', 'uHalo', 'uDusk', 'uStars', 'uStarry', 'uClouds', 'uCloudShadow', 'uFlash', 'uMist', 'uRain', 'uRainAt',
     'uTop', 'uHigh', 'uMid', 'uLow', 'uEdge', 'uGlow', 'uSunColor', 'uCloudLit', 'uCloudShade', 'uLightColor', 'uFill', 'uAirCool', 'uAirWarm'];
 const alone = (value) => value === null || typeof value !== 'object' || value.isTexture;
 const copied = (value) => (alone(value) ? value : Array.isArray(value) ? value.map(copied) : value.clone());

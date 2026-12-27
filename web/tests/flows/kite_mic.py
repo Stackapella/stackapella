@@ -46,6 +46,7 @@ def plugged(f, one):
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC + ";" + MICS})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
+    f.run("localStorage.setItem('stackapella.flight', JSON.stringify({ finished: 1 }))")  # they've flown: the only mic is named on the start
     open_kite(f)
     assert not f.js(f"!!({CHANGE} || {NAME})"), "nothing is said of a mic before one was allowed"
     f.shot("before-allowed")
@@ -63,8 +64,10 @@ def journey(f):
     f.shot("choose-mic")
     f.run(HUSH)
     f.run("document.querySelector('[data-kite-mic-done]').click()")
-    f.wait(f"{PHASE} === 'ready' && {CHANGE}?.textContent.includes('USB Studio Microphone')", what="the start, the mic named")
+    f.wait(f"{PHASE} === 'tone' && {CHANGE}?.textContent.includes('USB Studio Microphone')", what="back at the first note, listening with the mic picked")
     f.wait("document.activeElement?.hasAttribute('data-kite-mic-change')", what="focus on Change")
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait(f"{PHASE} === 'ready' && {CHANGE}?.textContent.includes('USB Studio Microphone')", what="the start, the mic named")
     f.no_sideways("the start, the mic named")
     f.shot("start")
     f.run("document.querySelector('[data-kite-start-button]').click()")
@@ -77,6 +80,9 @@ def journey(f):
     f.run("document.querySelector('[data-kite-mic-pick=mic-1]').click()")
     f.wait(f"{CHOSEN} === 'mic-1'", what="the laptop's again")
     plugged(f, one=True)
+    f.wait(f"{PHASE} === 'tone' && !{CHANGE}", what="back at the first note, with nothing to choose")
+    f.wait(f"{NAME}?.textContent.includes('Laptop Mic')", timeout=15, what="nothing heard for a while: which mic is listening")
+    f.run("document.querySelector('[data-kite-back]').click()")
     f.wait(f"{PHASE} === 'ready' && {NAME}?.textContent.includes('Laptop Mic') && !{CHANGE}", what="one mic: its name, and nothing to tap")
     assert not f.js(f"!!{NAME}.closest('button') || !!{NAME}.querySelector('button')") and "Change" not in f.js(f"{NAME}.innerText"), "words, not a button"
     f.shot("one-mic")
@@ -91,6 +97,16 @@ def journey(f):
     f.wait(f"{CHANGE}?.textContent.includes('Laptop Mic')", what="a second one plugged in: a choice")
     plugged(f, one=True)
     f.wait(f"{NAME}?.textContent.includes('Laptop Mic') && !{CHANGE}", what="and taken away again")
+
+    # A first visit's start is a glance: the only mic isn't named, until a voice isn't heard.
+    f.run("localStorage.removeItem('stackapella.flight')")
+    f.go("/fly-the-song", f"{PHASE} === 'ready'")
+    plugged(f, one=True)
+    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.wait(f"{PHASE} === 'tone'", timeout=60, what="the first note of a first visit")
+    f.run("document.querySelector('[data-kite-back]').click()")
+    f.wait(f"{PHASE} === 'ready' && !{CHANGE}", what="the start")
+    assert not f.js(f"!!{NAME}"), "the only mic named on a first visit's start"
 
 
 if __name__ == "__main__":

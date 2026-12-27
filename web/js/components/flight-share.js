@@ -68,13 +68,15 @@ export const chosenFromItsStart = ({ target }) => target.setSelectionRange(0, ta
 export const FlightLink = {
     directives: { fromItsStart },
     components: { Icon },
-    props: { url: { type: String, required: true }, copied: Boolean, along: Boolean, off: Boolean },
-    emits: ['copy', 'stop'],
+    // sheet: the phone's own share sheet is there, and comes first
+    props: { url: { type: String, required: true }, copied: Boolean, along: Boolean, off: Boolean, sheet: Boolean },
+    emits: ['copy', 'send', 'stop'],
     methods: { t, chosenFromItsStart },
     template: `
+        <button v-if="sheet" type="button" class="fly-btn w-full" :disabled="off" data-share-sheet @click="$emit('send')"><Icon name="share" :size="20" class="shrink-0" />{{ t('kite.share.sendLink') }}</button>
         <div class="flex items-center gap-3 rounded-full border-[1.5px] p-1.5 ps-5" style="background: var(--fly-page); border-color: #8a776c;">
             <input v-from-its-start="url" :value="url.replace(/^https?:\\/\\//, '')" readonly class="min-w-0 flex-1 border-0 bg-transparent font-semibold text-cream outline-none" style="font-size: 16px; text-overflow: ellipsis; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);" :aria-label="t('share.link')" @focus="chosenFromItsStart" data-share-address />
-            <button type="button" class="fly-btn is-copy shrink-0" :class="{ 'is-done': copied }" data-share-copy @click="$emit('copy')"><Icon :name="copied ? 'check' : 'copy'" :size="17" class="shrink-0" />{{ copied ? t('kite.share.copied') : t('share.copy') }}</button>
+            <button type="button" class="fly-btn is-copy shrink-0" :class="{ 'is-done': copied, 'is-line': sheet && !copied }" data-share-copy @click="$emit('copy')"><Icon :name="copied ? 'check' : 'copy'" :size="17" class="shrink-0" />{{ copied ? t('kite.share.copied') : t('share.copy') }}</button>
         </div>
         <p class="sr-only" role="status">{{ copied ? t('share.copied') : '' }}</p>
         <div class="flex flex-wrap items-center justify-between gap-x-2 text-[0.9375rem] text-cream" style="border-block: var(--fly-tear);">
@@ -114,23 +116,21 @@ export const FlightStill = {
         </div>`,
 };
 
-/** A guest's: their own flight, what a link of it is, and the account it takes. `film`: whether this browser can make its video too. */
+/** A guest's: their own flight, what a link of it is, and the account it takes. `film`: whether this browser can make its video, which takes none. */
 export const FlightGuest = {
     components: { FlightStill },
     props: { seen: { type: String, default: null }, film: Boolean },
-    emits: ['make'],
+    emits: ['make', 'film'],
     methods: { t },
     template: `
         <section class="flex flex-col gap-5" :aria-label="t('kite.share.guest')" data-share-guest>
             <div class="flex items-center gap-[18px]">
                 <FlightStill :seen="seen" @click="$emit('make')" />
-                <div class="min-w-0 flex-1 space-y-2">
-                    <p class="text-[1.0625rem] leading-[1.4] text-cream">{{ t('kite.share.guestWhat') }}</p>
-                    <p v-if="film" class="fly-small" data-share-guest-film>{{ t('kite.share.guestFilm') }}</p>
-                </div>
+                <p class="min-w-0 flex-1 text-[1.0625rem] leading-[1.4] text-cream">{{ t('kite.share.guestWhat') }}</p>
             </div>
             <!-- Under both, at the sheet's whole width: beside the picture there isn't room for its words on a phone. -->
             <a href="/signin?mode=signup&for=share" class="fly-btn" data-share-signup @click.prevent="$emit('make')">{{ t('share.makeAccount') }}</a>
+            <button v-if="film" type="button" class="fly-btn is-line -mt-2" data-share-just-video @click="$emit('film')">{{ t('kite.share.justVideo') }}</button>
         </section>`,
 };
 

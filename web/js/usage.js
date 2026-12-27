@@ -36,7 +36,7 @@ for (const kind of ['kite_start', 'kite_end', 'kite_song', 'kite_share', 'kite_h
 for (const kind of ['flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_own']) KINDS.add(kind);
 // How the game was opened and the first flight started in that opening, by its door (js/flight-songs.js flightDoor), and a second one there.
 for (const door of ['card', 'page', 'shared', 'link', 'kept', 'none']) for (const kind of ['flight_from', 'flight_flew']) KINDS.add(`${kind}:${door}`);
-KINDS.add('flight_second');
+for (const kind of ['flight_second', 'flight_today_shown', 'flight_today_flown']) KINDS.add(kind);
 // AI voices (docs/ai-voices-build-plan.md, phase 1): a playback start in which at least one AI part sings (js/ai-voices.js).
 KINDS.add('ai_heard');
 // Practise the set (docs/practice-playlist-plan.md): a set started, and Repeat my part used.

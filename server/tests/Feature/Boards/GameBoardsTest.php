@@ -122,6 +122,13 @@ final class GameBoardsTest extends TestCase
             $this->assertSame(TemplateAccess::Free, Daily::pick($date)['template']->access ?? null, $date);
         }
 
+        // Everyone has the same day's song, so one in English: a free song in Spanish is never it.
+        $this->assertContains('los-pollitos-dicen', (array) config('templates.free'));
+        for ($day = CarbonImmutable::parse('2027-01-01'), $picked = []; $day->year === 2027 && $day->month <= 6; $day = $day->addDay()) {
+            $picked[] = Daily::pick($day->toDateString())['template']->slug ?? null;
+        }
+        $this->assertEqualsCanonicalizing(array_values(array_diff((array) config('templates.free'), ['los-pollitos-dicen'])), array_values(array_unique($picked)));
+
         // With no carol open, December keeps the year-round pool.
         Template::query()->whereIn('id', Template::query()->get()->filter(static fn (Template $t): bool => Carols::isCarol($t->loadMissing('currentVersion')))->modelKeys())->update(['withdrawn_at' => now()]);
         $this->assertSame(TemplateAccess::Free, Daily::pick('2026-12-13')['template']->access ?? null);

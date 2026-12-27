@@ -157,11 +157,21 @@ function atRate(samples, from, to) {
     return out;
 }
 
+const COMES = 0.03; // seconds before its time that a note may begin already, by the singer or by how well the phone's delay is known
+const NOBODY = 0.2; // of the singing's level, 14 dB under it: the room, and nobody in it
+/** The loudest 30 ms of it, as a level. */
+function loudest(samples, rate) {
+    const size = Math.max(1, Math.round(0.03 * rate));
+    let most = 0;
+    for (let i = 0; i < samples.length; i += size) most = Math.max(most, samples.subarray(i, i + size).reduce((sum, x) => sum + x * x, 0) / size);
+    return Math.sqrt(most);
+}
 /**
  * One take of two (a flight stopped and gone on with, js/flight-pause.js): `sung`, then `next`, which was begun again from the start of a line; both
  * `{ samples, sampleRate, from }`, `from` where in the song the first sample is. `sings`: where that line's first note is. They join where both are
  * quietest, from as soon as there's something of the second to that note, so no word is cut and no breath doubled; what the first had after that is gone.
  * Both keep the level they were sung at: it's one singer at one mic, and a loud verse after a soft one is theirs.
+ * Silence never takes the place of singing: where the second has nobody in it for as long as the first went on past that note, the first is kept to its end.
  */
 export function joinOn(sung, next, { sings }) {
     const rate = next.sampleRate;
@@ -171,8 +181,16 @@ export function joinOn(sung, next, { sings }) {
     const frame = (seconds) => Math.round((seconds - sung.from) * rate);
     const patchStart = frame(next.from);
     const total = patchStart + next.samples.length;
+    const past = Math.max(0, frame(sings), patchStart);
+    if (before.length > past && loudest(next.samples.subarray(past - patchStart, before.length - patchStart), rate) < NOBODY * loudest(before.subarray(past), rate)) {
+        const at = before.length - half;
+        if (total <= before.length + half) return { samples: before, sampleRate: rate, from: sung.from, joined: sung.from + before.length / rate };
+        const whole = new Float32Array(total);
+        whole.set(before);
+        return { samples: splice(whole, next.samples, { fromFrame: at, toFrame: total + fadeFrames, patchStart, fadeFrames }), sampleRate: rate, from: sung.from, joined: sung.from + at / rate };
+    }
     const first = patchStart + half;
-    const last = Math.min(frame(sings), before.length - half, total - half);
+    const last = Math.min(frame(sings - COMES) - half, before.length - half, total - half); // faded over before the note, or its start would be there twice
     let at = first;
     if (last > first) {
         const hop = Math.round(rate * FRAME_SECONDS);

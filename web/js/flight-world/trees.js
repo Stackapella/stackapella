@@ -5,7 +5,7 @@
 // `add` one anywhere, `sow` a place's own, `hedge` a patchwork's, then `build` them all.
 
 import * as THREE from 'three';
-import { BENT, HAND, PAINT, pigment } from './paint.js';
+import { BENT, HAND, LEAVES, PAINT, pigment } from './paint.js';
 import { heightsOf } from '../flight-frame.js';
 import { inThePicture } from '../kite-game.js';
 import { dice } from './worlds.js';
@@ -317,7 +317,7 @@ function treeMaterial(U, sheet, pigments) {
         uniforms: { ...U, uSheet: sheet, uSnow: { value: pigments.snow }, uGrass: { value: pigment(pigments.lit) }, uGrassShade: { value: pigment(pigments.shade) }, uDry: { value: pigment(pigments.dry) } },
         vertexShader: /* glsl */ `
 ${CARD}
-varying vec3 vWorld; varying float vDist; varying vec3 vRight, vToward; varying float vGust, vWoke;
+varying vec3 vWorld; varying float vDist; varying vec3 vRight, vToward; varying float vGust, vWoke, vFoot;
 ${PAINT}
 ${LISTEN}
 ${SUNK}
@@ -339,22 +339,26 @@ void main() {
     vec3 w = aAt + right * (position.x * aSize.x * grown + sway) + up * (position.y + step(0.4, fract(aSize.z)) * ${STEM.toFixed(2)}) * aSize.y * grown - vec3(0.0, sunk(aAt.z) + aWalls * unrisen(aAt.z), 0.0);
     vUv.x = 0.5 + (uv.x - 0.5) * flip;
     vRight = right * flip; vToward = back;
+    vFoot = dot(aLean, aLean) > 2.6 ? 9.0 : position.y - 0.03 - dot(right.xz, aLean) * position.x * aSize.x / aSize.y; // how far up it from the ground under this very place, of its height
     vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv);
 }`,
         fragmentShader: /* glsl */ `
 uniform sampler2D uSheet; uniform float uSnow; uniform vec3 uRim, uGrass, uGrassShade, uDry;
-varying vec2 vUv; varying vec3 vTint; varying vec2 vCell; varying float vSeed; varying vec3 vWorld; varying float vDist; varying vec3 vRight, vToward; varying float vKind, vGust, vWoke;
+varying vec2 vUv; varying vec3 vTint; varying vec2 vCell; varying float vSeed; varying vec3 vWorld; varying float vDist; varying vec3 vRight, vToward; varying float vKind, vGust, vWoke, vFoot;
 ${PAINT}
 ${HAND}
 void main() {
     vec2 uv = (vCell + clamp(vUv, 0.012, 0.988)) / vec2(${ACROSS.toFixed(1)}, ${DOWN.toFixed(1)});
     vec2 px = fwidth(uv) * vec2(textureSize(uSheet, 0));
     float lod = max(0.0, log2(max(px.x, px.y)));
-    vec4 s = texture2D(uSheet, uv);
-    // Small in the distance, a crown keeps its body.
     bool low = ${is('flora', 'tuft')}, reeds = ${is('reed')};
-    // Grass has no hem: it thins into the meadow it stands in.
-    if (s.a * (1.0 + lod * 0.22) < 0.46 + (low ? (1.0 - smoothstep(0.02, 0.42, vUv.y)) * 1.3 * nz(vWorld.xz * vec2(0.9, 0.7) + vUv.x * 0.8).b : 0.0) + (reeds ? (1.0 - smoothstep(0.02, 0.26, vUv.y)) * 1.2 * nz(vWorld.xz * 0.7 + vUv.x * 1.1).b : 0.0)) discard;
+    // Nearer than the sheet is fine, its dabs run together as wet ones do: leaves in masses, with no pinholes between them and no stairs at their edge.
+    float close = low ? 0.0 : clamp(-log2(max(max(px.x, px.y), 0.01)), 0.0, 3.0);
+    vec4 s = texture2D(uSheet, uv, close + min(1.7, close));
+    // Small in the distance, a crown keeps its body. Grass has no hem: it thins into the meadow it stands in.
+    vec4 rag = nz(vWorld.xy * vec2(0.31, 0.23) + vWorld.zz * vec2(0.17, 0.29));
+    float torn = min(1.0, close) * (rag.b - 0.5) * 0.22;
+    if (s.a * (1.0 + lod * 0.22) < 0.46 - 0.06 * min(1.0, close) + torn + (low || reeds ? 0.0 : (1.0 - smoothstep(0.0, 0.11, vFoot)) * 1.2 * smoothstep(0.35, 0.7, rag.r)) + (low ? (1.0 - smoothstep(0.02, 0.42, vUv.y)) * 1.3 * nz(vWorld.xz * vec2(0.9, 0.7) + vUv.x * 0.8).b : 0.0) + (reeds ? (1.0 - smoothstep(0.02, 0.26, vUv.y)) * 1.2 * nz(vWorld.xz * 0.7 + vUv.x * 1.1).b : 0.0)) discard;
     vec3 t = s.rgb / max(s.a, 0.01);
     vec2 f = t.rg * 2.0 - 1.0;
     vec3 n = normalize(vRight * f.x + vec3(0.0, f.y, 0.0) + vToward * sqrt(max(0.05, 1.0 - dot(f, f))));
@@ -364,9 +368,9 @@ void main() {
     float back = max(dot(v, uLight), 0.0);
     float shadow = cloudsOver(vWorld.xz);
     float d = dot(n, uLight);
-    vec4 w = nz(vWorld.xy * vec2(0.13, 0.16) + vSeed);
+    vec4 w = nz(vWorld.xy * (${is('willow')} ? vec2(0.55, 0.05) : vec2(0.13, 0.16)) + vSeed); // (a willow's washes run down it, as its branches do)
     // Three washes: the light's, the crown's own, and the dark inside it.
-    float light2 = d * 0.62 + open * 0.75 + (w.r - 0.5) * 0.22 - back * 0.16;
+    float light2 = d * 0.62 + open * 0.75 + (w.r - 0.5) * (${is('willow')} ? 0.6 : 0.22) - back * 0.16;
     float tone = smoothstep(0.42, 0.78, light2) * shadow;
     float deep = 1.0 - smoothstep(0.16, 0.5, open + d * 0.12 + (w.g - 0.5) * 0.1);
     bool pale = ${is('birch')};
@@ -408,10 +412,24 @@ void main() {
     // Where the song has been, the color deepens.
     c = mix(mix(c, vec3(dot(c, vec3(0.33, 0.45, 0.22))), 0.16 * (1.0 - uSnow)), c * vec3(1.03, 1.02, 0.97), vWoke);
     if (!low) c = mix(c, c * 0.8, (1.0 - smoothstep(0.0, 0.2, vUv.y)) * 0.7);
-    gl_FragColor = vec4(mix(inAir(ripe(c), vWorld, vDist), airAt(vWorld.xz - cameraPosition.xz), 0.45 * smoothstep(420.0, 560.0, vDist)), 1.0);
+    // By night what's near is never a black cutout: its own color is lost in a deep blue-violet, and the side toward the moon is a paler wash of the same, with a torn edge between them.
+    float near = uNight * (1.0 - smoothstep(50.0, 170.0, vDist)) * (reeds ? 0.75 : low ? 0.35 : 0.9) * (1.0 - 0.7 * uSnow);
+    if (near > 0.01) {
+        vec3 moon = normalize(vec3(uLight.x < 0.0 ? -0.8 : 0.8, 0.5, 0.0));
+        float round = (vUv.x * 2.0 - 1.0) * sign(dot(vRight, moon)); // the whole tree's own side, and each dab's a little
+        bool tiers = ${is('pine', 'pine2', 'larch')}, hangs = ${is('willow')};
+        // A fir takes it along the back of each bough, a willow down its strands, the rest in clumps.
+        float side = smoothstep(0.16, 0.44, round * (tiers ? 0.16 : 0.32) + dot(n, moon) * (tiers ? 0.2 : 0.42) + (open - (tiers ? 0.42 : 0.55)) * (tiers ? 1.1 : 0.7) * leafy + (tiers ? 0.12 : 0.14) + (w.r - 0.5) * (hangs ? 0.95 : tiers ? 0.6 : 0.42) + (w.b - 0.5) * 0.2);
+        vec3 deepest = mix(vec3(0.115, 0.12, 0.30), airAt(vWorld.xz - cameraPosition.xz) * 0.5, 0.4), moonlit = deepest * 1.3 + vec3(0.12, 0.17, 0.20);
+        vec3 dusky = mix(deepest * (0.86 + 0.28 * open), moonlit, side) * (0.9 + 0.2 * w.g);
+        c = mix(c, mix(dusky, c * 1.3 + dusky * 0.5, 0.25), near);
+    }
+    gl_FragColor = vec4(mix(inAir(ripe(c), vWorld, vDist), airAt(vWorld.xz - cameraPosition.xz), 0.45 * smoothstep(420.0, 560.0, vDist)), low && uNight < 0.3 ? 1.0 : ${LEAVES}); // (paper.js: a soft edge)
 }`,
     });
 }
+
+const CLIMBS = 0.32; // how steeply a tree's shadow goes up a hill, at the most
 
 function shadowMaterial(U, sheet) {
     return new THREE.ShaderMaterial({
@@ -419,7 +437,7 @@ function shadowMaterial(U, sheet) {
         uniforms: { ...U, uSheet: sheet },
         vertexShader: /* glsl */ `
 ${CARD}
-uniform vec3 uLight; varying vec3 vWorld; varying float vDist;
+uniform vec3 uLight; varying vec3 vWorld; varying float vDist, vLies;
 ${SUNK}
 void main() {
     card();
@@ -427,22 +445,44 @@ void main() {
     float stretch = min(2.1, length(uLight.xz) / max(uLight.y, 0.05) * 0.8);
     vec2 across = vec2(-away.y, away.x);
     vec2 off = away * position.y * aSize.y * stretch + across * position.x * aSize.x * 0.95;
-    vec3 w = aAt + vec3(off.x, dot(off, aLean) + 0.2 - aWalls * unrisen(aAt.z), off.y);
+    // The slope at its foot goes on only so far: at a bank's edge a long shadow followed it up into the sky, a gray rod over a whole evening. Past what a hillside
+    // climbs it lies lower, and fades.
+    float climbs = dot(away, aLean), most = ${CLIMBS.toFixed(2)};
+    vLies = 1.0 - smoothstep(most, most * 2.6, climbs);
+    float rise = dot(off, aLean) - max(0.0, climbs - most) * position.y * aSize.y * stretch;
+    vec3 w = aAt + vec3(off.x, rise + 0.2 - aWalls * unrisen(aAt.z), off.y);
     vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = dot(aLean, aLean) > 2.6 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * bent(mv); // on a cliff there's no ground for it to lie on
 }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D uSheet; varying vec2 vUv; varying vec2 vCell; varying vec3 vWorld; varying float vDist; varying float vSeed; varying vec3 vTint; varying float vKind, vAmong;
+uniform sampler2D uSheet; varying vec2 vUv; varying vec2 vCell; varying vec3 vWorld; varying float vDist, vLies; varying float vSeed; varying vec3 vTint; varying float vKind, vAmong;
 ${PAINT}
 void main() {
     float a = texture2D(uSheet, (vCell + clamp(vUv, 0.01, 0.99)) / vec2(${ACROSS.toFixed(1)}, ${DOWN.toFixed(1)}), 1.5).a;
-    a = smoothstep(0.12, 0.7, a) * (1.0 - vUv.y * 0.5) * (1.0 - smoothstep(150.0, 280.0, vDist)) * (0.46 - 0.24 * uNight) * (1.0 - 0.62 * vAmong) * cloudsOver(vWorld.xz);
+    a = smoothstep(0.12, 0.7, a) * vLies * (1.0 - vUv.y * 0.5) * (1.0 - smoothstep(150.0, 280.0, vDist)) * (0.46 - 0.24 * uNight) * (1.0 - 0.62 * vAmong) * cloudsOver(vWorld.xz);
     if (a < 0.01) discard;
     gl_FragColor = vec4(inAir(uFill * vec3(0.32, 0.38, 0.55), vWorld, vDist), a);
 }`,
     });
 }
 
-export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phone, keep, clear, forest = {} }) {
+/** Whether `tree` (`x`, `y`, `beat`, `w` wide and `h` tall) stands between the eye and what's `r` to each side at `x`, `z`, its foot at `y`: over more of it than its feet. */
+export function hides(tree, { eye, x, y, z, r }, BEAT) {
+    const on = (eye.z + tree.beat * BEAT) / (eye.z - z); // how far from the eye to the thing
+    if (tree.h < 2 || on < 0.15 || on > 1.03) return false;
+    return Math.abs(tree.x - eye.x - (x - eye.x) * on) < 0.36 * tree.w + r * on && tree.y + tree.h > eye.y + (y + 0.4 * r - eye.y) * on;
+}
+
+/** Whether `tree` is drawn over any of `points` (home.js, `outlineOf`) from `eye`, or within `aside` to a side of one and `above` over or under it: world units, out there where they are. */
+export function covers(tree, { eye, points, aside = 0, above = 0 }, BEAT) {
+    const near = eye.z + tree.beat * BEAT; // how far from the eye it is
+    return near > 1 && points.some(([x, y, z]) => {
+        const on = near / (eye.z - z);
+        const [across, up] = [eye.x + (x - eye.x) * on - tree.x, eye.y + (y - eye.y) * on - tree.y];
+        return on < 1 && Math.abs(across) < tree.w / 2 + aside * on && up > -above * on && up < tree.h + above * on;
+    });
+}
+
+export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phone, keep, clear, forest = {}, whole = false }) {
     const list = [];
     const color = new THREE.Color();
     const winter = pigments.snow > 0.5;
@@ -451,8 +491,20 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
     const LEAF = { round2: 'round', round3: 'round', pine2: 'pine', scots: 'pine', copse: 'round', firs: 'pine', barecopse: 'round', acacia: 'round' };
     const flowers = pigments.flower;
 
+    /** Whether a tree there would ever fill a good part of the picture: a willow so near has lost its branches in each other, and by night it's a dark slab with a torn edge. */
+    const looms = (x, beat, tall) => {
+        for (let far = 5; far <= (beat > course.beats ? 34 : 20); far += 1.5) { // the last picture stays, so there it's looked at longest
+            const b = beat + (12 - far) / BEAT; // as the eye is so far from it (kite-watercolor.js, cameraFollow)
+            const eye = lay.path(b) * 0.85 + lay.path(b + 3) * 0.15;
+            const [slope, half] = [(x - eye) / far - (lay.path(b + 4) - eye) / 54, (0.62 * tall) / far];
+            if (slope + half > (phone ? -0.17 : -0.8) && slope - half < (phone ? 0.38 : 0.8)) return true;
+        }
+        return false;
+    };
+
     function add(kind, x, beat, size, roll, tint = null, among = false, hue = roll, stem = false, lift = null) {
         kind = forest.instead?.[kind] ?? kind;
+        if (whole && kind === 'willow' && !winter && looms(x, beat, size * 1.1)) return;
         const y = lift ?? lay.height(x, beat);
         let face = kind;
         if (kind === 'round') face = ['round', 'round2', 'round3'][Math.floor(roll() * 3)];
@@ -611,13 +663,19 @@ export function growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phon
         }
         return pieces;
     }
-    /** Whether a tree stands between the eye and a thing `r` to each side at `x`, `z`, its foot at `y`: over more of it than its feet. For what comes down once they're planted. */
-    function between(eye, x, y, z, r) {
-        return list.some((tree) => {
-            const on = (eye.z + tree.beat * BEAT) / (eye.z - z); // how far from the eye to the thing
-            if (tree.h < 2 || on < 0.15 || on > 1.03) return false;
-            return Math.abs(tree.x - eye.x - (x - eye.x) * on) < 0.36 * tree.w + r * on && tree.y + tree.h > eye.y + (y + 0.4 * r - eye.y) * on;
-        });
+    /** Whether any tree does (`hides`), for what comes down once they're planted. */
+    const between = (eye, x, y, z, r) => list.some((tree) => hides(tree, { eye, x, y, z, r }, BEAT));
+    /** No tree is there that would stand before something great when it comes: `sights`, `{ eye, x, y, z, r }` each, as `between` has them. Asked before they're built. */
+    function open(sights) {
+        const [from, to] = [Math.min(...sights.map(({ eye }) => -eye.z / BEAT)), Math.max(...sights.map(({ z }) => -z / BEAT)) + 1]; // most of them are nowhere near
+        const kept = list.filter((tree) => tree.beat < from || tree.beat > to || !sights.some((sight) => hides(tree, sight, BEAT)));
+        list.splice(0, list.length, ...kept);
     }
-    return { add, sow, hedge, build, between, count: () => list.length };
+    /** Whether any is drawn over the plane where it would lie (`covers`), and none left that is. */
+    function over(sight) {
+        const [from, to] = [-sight.eye.z / BEAT, -Math.min(...sight.points.map(([, , z]) => z)) / BEAT]; // all the others stand behind one or the other
+        return list.some((tree) => tree.beat > from && tree.beat < to && covers(tree, sight, BEAT));
+    }
+    const uncover = (sight) => void list.splice(0, list.length, ...list.filter((tree) => !covers(tree, sight, BEAT)));
+    return { add, sow, hedge, build, between, open, over, uncover, count: () => list.length };
 }

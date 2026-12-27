@@ -25,18 +25,20 @@ final class RequestLanguage
     {
         $before = App::getLocale();
         $own = $request->user()?->locale;
-        // A newcomer's: the language they picked in the site's menu (LanguageMenu), while it's open, else their browser's.
-        $picked = $request->cookies->get(LanguageMenu::COOKIE);
-        App::setLocale(match (true) {
-            is_string($own) && in_array($own, Languages::ALL, true) => $own,
-            is_string($picked) && $this->languages->isOffered($picked) => $picked,
-            default => $request->getPreferredLanguage($this->languages->offered()) ?? 'en',
-        });
+        App::setLocale(is_string($own) && in_array($own, Languages::ALL, true) ? $own : self::visitors($request, $this->languages));
 
         try {
             return $next($request);
         } finally {
             App::setLocale($before);
         }
+    }
+
+    /** A visitor's, nobody signed in: the language they picked in the site's menu (LanguageMenu), while it's open, else their browser's. */
+    public static function visitors(Request $request, Languages $languages): string
+    {
+        $picked = $request->cookies->get(LanguageMenu::COOKIE);
+
+        return is_string($picked) && $languages->isOffered($picked) ? $picked : ($request->getPreferredLanguage($languages->offered()) ?? 'en');
     }
 }

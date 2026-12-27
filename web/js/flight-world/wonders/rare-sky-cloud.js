@@ -1,12 +1,13 @@
 // Rare clouds (rare-sky.js says when and how rare): silver silk high in a summer dusk, and an afternoon cloud that for a few seconds is something else.
 
 import * as THREE from 'three';
-import { between, ease, lent, sheet } from './rare-sky-paint.js';
+import { between, ease, lent, moonless, sheet, wholly } from './rare-sky-paint.js';
 
 /** Clouds so high the sun still has them long after it's gone from everything else: silver-blue ripples, drawn as silk is, moving as slowly as breath. */
 export function silk(kit) {
-    const { U, phone, sunset, roll } = kit;
+    const { U, phone, sunset, roll, whole } = kit;
     U.uMoonDisc.value = 0.02; // no moon in it: the last light is all theirs
+    if (whole) moonless(U);
     const page = sheet(kit, {
         wide: phone ? 640 : 1152, high: phone ? 384 : 448, half: [phone ? 0.36 : 0.75, 0.16], uniforms: { uOwn: { value: roll() }, uCame: { value: 0 } },
         glsl: /* glsl */ `
@@ -35,6 +36,7 @@ vec4 paint(vec2 p) {
     });
     const az = Math.atan(sunset) * 0.5;
     let n = 0;
+    let own = null;
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
@@ -42,7 +44,8 @@ vec4 paint(vec2 p) {
             page.u.uCame.value = between(-2, 1.6, t);
             U.uClouds.value -= 0.2 * between(-2, 0, t) * (1 - between(4.2, 7, t)); // the low clouds stand back for it
             if (n++ % 2 === 0) page.wash();
-            page.lay(az, camera.aspect < 1 ? 0.215 : 0.2, on * between(-2, -0.4, t) * (1 - between(4.2, 7, t)), { size: 1.12 });
+            own ??= wholly(kit, camera, now, t, { from: -1, to: 6 })?.middle ?? az;
+            page.lay(own, camera.aspect < 1 ? 0.215 : 0.2, on * between(-2, -0.4, t) * (1 - between(4.2, 7, t)), { size: 1.12 });
         },
     });
 }
@@ -67,7 +70,7 @@ const SHAPES = {
 
 /** One cloud of a fair afternoon drifts by, and as the phrase begins its heads happen to lie just so: a whale, a cat asleep, a hare. Then it's a cloud again. */
 export function shape(kit) {
-    const { U, phone, sunSide, roll } = kit;
+    const { U, phone, sunSide, roll, whole } = kit;
     const names = Object.keys(SHAPES);
     const own = SHAPES[names[Math.floor(roll() * names.length)]];
     // The cloud it was before and the one it is after: the same heads, heaped as any cloud's are.
@@ -83,35 +86,38 @@ export function shape(kit) {
         wide: phone ? 576 : 768, high: phone ? 512 : 680, half: [0.18, 0.16], uniforms: { uBalls: { value: balls.map((b) => b.clone()) }, uFlip: { value: roll() < 0.5 ? -1 : 1 } },
         glsl: /* glsl */ `
 uniform vec3 uBalls[${own.length}]; uniform float uFlip;
+const float SHOWN = ${whole ? '1.0' : '0.0'}; // on a pale sky a white cloud is lost: it has a deeper shade under it, and the sky's own blue a little deeper round it
 vec4 paint(vec2 p) {
     vec2 q = p / 0.150; q.x *= uFlip;
     vec4 w = nz(p * 2.6 + uT * 0.0015), f = nz(p * 8.5 + 0.2);
     vec4 g = nz(p * 4.6 + 0.6 - uT * 0.002);
     q += (w.rg - 0.5) * 0.15 + (g.rg - 0.5) * 0.10 + (f.gr - 0.5) * 0.045;
-    float top = -9.0, cover = 0.0, thick = 0.0; vec3 n = vec3(0.0, 0.0, 1.0);
+    float top = -9.0, cover = 0.0, thick = 0.0, off = 9.0; vec3 n = vec3(0.0, 0.0, 1.0);
     for (int i = 0; i < ${own.length}; i++) {
         vec3 b = uBalls[i]; float r = b.z * (1.04 + (f.a - 0.45) * 0.22);
-        vec2 d = q - b.xy; float k = dot(d, d) / (r * r);
+        vec2 d = q - b.xy; float k = dot(d, d) / (r * r); off = min(off, length(d) - r);
         cover = max(cover, 1.0 - smoothstep(0.42, 1.5, k + (f.b - 0.5) * 0.42 + (g.b - 0.5) * 0.5));
         if (k < 1.0) { float z = r * sqrt(1.0 - k); thick += z; float m = smoothstep(top - 0.05, top + 0.05, z); n = mix(n, vec3(d / r, sqrt(1.0 - k)), m); top = max(top, z); }
     }
     n = normalize(n + vec3((f.r - 0.5) * 0.45, (f.g - 0.5) * 0.45, 0.0)); n.x *= uFlip;
     // The day's own light, from above and the sun's side.
     vec3 l = normalize(vec3(sign(uSun.x) * 0.55, 0.85, 0.42));
-    float tone = smoothstep(-0.25, 0.75, dot(n, l) + 0.18 * q.y);
-    vec3 shade = mix(uCloudShade, uHigh, 0.18), lit = mix(uCloudLit, vec3(1.0, 0.99, 0.95), 0.4);
+    float tone = smoothstep(-0.25, 0.75, dot(n, l) + 0.18 * q.y - SHOWN * 0.42 * smoothstep(0.12, -0.32, q.y + (w.a - 0.5) * 0.2));
+    vec3 shade = mix(mix(uCloudShade, uHigh, 0.18), uCloudShade * vec3(0.70, 0.76, 0.94), 0.8 * SHOWN), lit = mix(uCloudLit, vec3(1.0, 0.99, 0.95), 0.4);
     // Three washes: paper, a middle blue-gray, and the deep of its underside, each with its edge.
     float two = 0.5 * smoothstep(0.30, 0.40, tone + (w.b - 0.5) * 0.16) + 0.5 * smoothstep(0.60, 0.72, tone + (w.b - 0.5) * 0.16);
     vec3 c = mix(shade, lit, mix(tone, two, 0.35));
     c = mix(c, shade * 0.92, smoothstep(0.35, 0.9, thick) * (1.0 - tone) * 0.45);
     c = mix(c, vec3(1.0, 0.995, 0.97), cover * (1.0 - cover) * 2.4 * tone);
     // Worn thin here and there, with the sky through it.
-    float a = cover * mix(1.0, smoothstep(0.22, 0.58, g.a * 0.6 + w.a * 0.4), 0.45) * (0.82 + 0.16 * smoothstep(0.1, 0.5, thick));
-    return vec4(c * a, a);
+    float a = cover * mix(1.0, smoothstep(0.22, 0.58, g.a * 0.6 + w.a * 0.4), 0.45 - 0.25 * SHOWN) * (0.82 + 0.16 * smoothstep(0.1, 0.5, thick));
+    float round_ = SHOWN * 0.40 * (1.0 - smoothstep(-0.05, 0.42, off + (g.r - 0.5) * 0.25)) * (0.75 + 0.5 * w.r) * (1.0 - a);
+    return vec4(c * a + mix(uHigh, uTop, 0.6) * vec3(0.88, 0.93, 1.0) * round_, a + round_);
 }`,
     });
     const side = -sunSide;
     let n = 0;
+    let stands = null;
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
@@ -123,7 +129,8 @@ vec4 paint(vec2 p) {
             page.u.uBalls.value.forEach((b) => { b.x *= 1 + 0.3 * gone; });
             page.u.uT.value = t;
             if (n++ % 2 === 0) page.wash();
-            page.lay(side * ((tall ? 0.075 : 0.2) + 0.005 * t), tall ? 0.25 : 0.215, on * between(-4, -2.4, t) * (1 - between(4.6, 6.8, t)), { size: tall ? 1 : 1.15 });
+            stands ??= wholly(kit, camera, now, t, { from: -2, to: 6, half: 0.16 })?.x ?? (whole ? sunSide * 0.34 : side * (tall ? 0.075 : 0.2)); // on a wide one it's on the sun's side from then on: the showers are on the other, and it was lost in them
+            page.lay(stands + side * 0.005 * t, tall ? 0.25 : 0.215, on * between(-4, -2.4, t) * (1 - between(4.6, 6.8, t)), { size: tall ? 1 : 1.15 });
         },
     });
 }

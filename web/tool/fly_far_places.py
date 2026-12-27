@@ -5,7 +5,8 @@ web/icons/fly/far/<song>.webp, 16 KB at most each.
 
 Each song's marks, in shares of its painting: `crop` is left, top, right and the foot, where the world's horizon goes; above `sky` is surely sky and below `land`
 surely land, and the skyline is found between the two, `on` the photo the painting was made from (its sky is plain) or on the painting itself. `slope` is how much of
-each side slopes away to the horizon (or the left and the right), carved out of the painting, so nothing ends in an upright edge. `wide` is the picture's width. It prints each size and horizon
+each side slopes away to the horizon (or the left and the right), carved out of the painting, so nothing ends in an upright edge. `wide` is the picture's width. `cool`, for land painted in a
+red sunset: how much of that light is taken out of it, as the flight has its own hours, and by day red hills look like bricks. It prints each size and horizon
 for far-places.js. Look at every cut on a computer and a phone, by day, at sunset and by night. Amazing Grace's and Loch Lomond's, the first two, were marked by hand
 and aren't here. A painting whose license asks for a credit is never cut: a saved video shows the horizon. Needs OpenCV, NumPy and Pillow.
 """
@@ -137,6 +138,9 @@ MARKS = {
     "will-ye-no-come-back-again": {"crop": (0.12, 0.1, 0.68, 0.43), "on": "painting", "wide": 620, "slope": (0.34, 0.14),
         "sky": [(0.12, 0.12), (0.18, 0.18), (0.23, 0.23), (0.3, 0.235), (0.4, 0.235), (0.45, 0.27), (0.5, 0.28), (0.55, 0.31), (0.6, 0.345), (0.68, 0.39)],
         "land": [(0.12, 0.22), (0.18, 0.26), (0.23, 0.3), (0.3, 0.3), (0.4, 0.3), (0.45, 0.34), (0.5, 0.355), (0.55, 0.38), (0.6, 0.405), (0.68, 0.425)]},
+    "los-pollitos-dicen": {"crop": (0.38, 0.3, 0.92, 0.492), "on": "painting", "wide": 900, "slope": (0.14, 0.16), "cool": 0.62,
+        "sky": [(0.38, 0.425), (0.41, 0.41), (0.46, 0.38), (0.52, 0.345), (0.555, 0.318), (0.58, 0.3), (0.62, 0.3), (0.66, 0.31), (0.72, 0.318), (0.755, 0.338), (0.785, 0.355), (0.83, 0.335), (0.865, 0.325), (0.92, 0.33)],
+        "land": [(0.38, 0.47), (0.41, 0.462), (0.46, 0.435), (0.52, 0.4), (0.555, 0.37), (0.58, 0.342), (0.62, 0.342), (0.66, 0.355), (0.72, 0.36), (0.755, 0.385), (0.785, 0.395), (0.83, 0.378), (0.865, 0.368), (0.92, 0.375)]},
 }
 
 
@@ -183,6 +187,17 @@ def bled(paint, cut):
     return paint
 
 
+def cooled(paint, cut, much):
+    """The sunset taken out of the land: its own lights and darks, a little clearer, in the blue violet of far hills, their tops still warm."""
+    light = cv2.cvtColor(paint, cv2.COLOR_BGR2GRAY).astype("float32") / 255
+    light = np.clip(light + 0.9 * (light - cv2.GaussianBlur(light, (0, 0), 24)), 0, 1)
+    low, high = np.percentile(light[cut > 0], (3, 97))
+    steps = np.float32([(104, 74, 78), (150, 112, 116), (178, 156, 172), (186, 196, 222)])  # blue, green, red
+    share = np.clip((light - low) / (high - low), 0, 1) * (len(steps) - 1)
+    far = np.dstack([np.interp(share, range(len(steps)), steps[:, i]) for i in range(3)])
+    return np.clip(paint * (1 - much) + far * much, 0, 255).astype("uint8")
+
+
 def finer(paint, cut, size):
     """A small place in a large painting, drawn larger: its washes keep their edges, and so does its skyline."""
     paint = cv2.bilateralFilter(cv2.resize(paint, size, interpolation=cv2.INTER_CUBIC), 9, 28, 5)
@@ -218,6 +233,8 @@ def make(media: Path, song: str, name: str) -> None:
     across = (np.arange(x1 - x0) + x0) / wide
     high, low = (np.interp(across, [x for x, _ in marks[line]], [y for _, y in marks[line]]) * tall - y0 for line in ("sky", "land"))
     cut = land(look, high, low)
+    if marks.get("cool"):
+        paint = cooled(paint, cut, marks["cool"])
     paint = bled(paint, cut)
     foot = foot * tall - y0
     if marks["slope"]:

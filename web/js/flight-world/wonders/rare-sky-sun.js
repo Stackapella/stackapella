@@ -3,14 +3,14 @@
 
 import * as THREE from 'three';
 import { pigment } from '../paint.js';
-import { answer, between, ease, lane, lent, sheet, upOf } from './rare-sky-paint.js';
+import { answer, between, clearest, ease, inTheOpen, lane, lent, sheet, upOf, wholly } from './rare-sky-paint.js';
 
 // The hour an eclipse makes of any other: ink overhead, and a sunset all the way round the edge of the land.
 const DARK = { uTop: 0x0c1236, uHigh: 0x1a2458, uMid: 0x3c4080, uLow: 0xa8728c, uEdge: 0xf4a868, uGlow: 0x7e86b8, uSunColor: 0xe8ecf6, uCloudLit: 0x8c84b4, uCloudShade: 0x272c5c, uLightColor: 0x7484bc, uFill: 0x3a4682, uAirCool: 0x3e4a86, uAirWarm: 0x9c7090 };
 
 /** The day goes out as a note is reached: a bead of sun on the moon's edge, the crown of light opening round it, five seconds of stars, and the first bead of the sun again. */
 export function eclipse(kit) {
-    const { U, phone, roll } = kit;
+    const { U, phone, roll, whole } = kit;
     const page = sheet(kit, {
         wide: phone ? 768 : 1024, high: phone ? 768 : 1024, half: [0.27, 0.27], uniforms: { uCrown: { value: 0 }, uBead: { value: new THREE.Vector2() }, uBite: { value: new THREE.Vector2(2, 0) }, uOwn: { value: roll() } },
         glsl: /* glsl */ `
@@ -73,6 +73,7 @@ vec4 paint(vec2 p) {
     const dark = Object.entries(DARK).map(([name, hex]) => [name, pigment(hex)]);
     const lights = ['uSunUp', 'uRays', 'uBloom', 'uCloudShadow'];
     const ink = pigment(0xdfe6ff);
+    const open = inTheOpen(kit, { from: -1, to: 5, wide: 0.13, tall: 0.115 });
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
@@ -89,9 +90,16 @@ vec4 paint(vec2 p) {
             page.soon(2);
             const s = U.uSun.value;
             // It stands still in the picture, all of it, while everybody's looking at it.
-            s.y += ((camera.aspect < 1 ? 0.21 : 0.18) - s.y) * between(-5, -2.2, t) * (1 - between(4.2, 7, t));
+            const own = open(camera, now, t) ?? {};
+            const [to, k] = [own.up ?? (camera.aspect < 1 ? 0.21 : 0.18), between(-5, -2.2, t) * (1 - between(4.2, 7, t))];
+            if (own.size) {
+                const level = Math.sqrt(1 - to * to);
+                s.x += (Math.sin(own.x) * level - s.x) * k;
+                s.z += (-Math.cos(own.x) * level - s.z) * k;
+            }
+            s.y += (to - s.y) * k;
             s.normalize();
-            page.lay(Math.atan2(s.x, -s.z), s.y, 1);
+            page.lay(Math.atan2(s.x, -s.z), s.y, 1, { size: own.size ?? 1, parts: whole ? 0.16 : 0 });
             for (const [name, color] of dark) U[name].value.lerp(color, 0.94 * out);
             for (const name of lights) U[name].value *= 1 - out;
             if (crown > 0.3) U.uSunUp.value = 0;
@@ -105,7 +113,7 @@ vec4 paint(vec2 p) {
 
 /** Before the sun is up a pillar of rose stands where it will be; and as it breaks over the edge, ice in the high air opens a ring of color round it, a false sun on either side. */
 export function dawnfire(kit) {
-    const { U, sunrise, range } = kit;
+    const { U, sunrise, range, whole } = kit; // `whole`: with all of ice's colors it was taken for a rainbow round the sun, so it's white, and warm within
     const page = sheet(kit, {
         wide: 1024, high: 896, half: [0.32, 0.28], uniforms: { uTall: { value: 0 }, uRing: { value: 0 } },
         glsl: /* glsl */ `
@@ -114,7 +122,8 @@ uniform float uTall, uRing;
 vec3 split(float x) {
     vec3 c = mix(vec3(0.90, 0.36, 0.34), vec3(0.98, 0.66, 0.34), smoothstep(0.05, 0.28, x));
     c = mix(c, vec3(1.0, 0.92, 0.58), smoothstep(0.26, 0.44, x)); c = mix(c, vec3(0.52, 0.80, 0.66), smoothstep(0.44, 0.62, x));
-    return mix(c, vec3(0.46, 0.60, 0.88), smoothstep(0.60, 0.82, x));
+    c = mix(c, vec3(0.46, 0.60, 0.88), smoothstep(0.60, 0.82, x));
+    return ${whole ? 'mix(c, mix(vec3(1.0, 0.74, 0.60), vec3(1.0, 0.97, 0.90), smoothstep(0.02, 0.40, x)), 0.92)' : 'c'};
 }
 void over(inout vec4 c, vec3 ink, float a) { a = clamp(a, 0.0, 1.0); c = vec4(c.rgb * (1.0 - a) + ink * a, c.a * (1.0 - a) + a); }
 vec4 paint(vec2 p) {
@@ -166,12 +175,29 @@ vec4 paint(vec2 p) {
     });
 }
 
+/** The sun's last sliver, and one thin line of green along the top of it: nothing else is green. The horizon is the sheet's middle line, and the sun's top stands uRim over it. */
+const RIM = /* glsl */ `
+uniform float uGreen, uRim;
+vec4 paint(vec2 p) {
+    float R = 0.047; vec2 e = vec2(p.x, p.y - (uRim - R));
+    float d = length(e) + (nz(p * 5.0).r - 0.5) * 0.0012;
+    float disc = smoothstep(R + 0.0009, R - 0.0009, d);
+    vec3 c = mix(vec3(1.0, 0.82, 0.48), vec3(1.0, 0.97, 0.80), smoothstep(-0.002, 0.008, p.y)) * (0.96 + 0.08 * nz(p * 9.0).g);
+    // As wide as a brush's tip over the top, and run out to nothing down its sides.
+    float thin = 0.0052 * smoothstep(0.052, 0.012, abs(p.x));
+    float rim = smoothstep(R - thin - 0.0008, R - thin + 0.0008, d) * step(0.0002, thin) * uGreen;
+    c = mix(c, mix(vec3(0.10, 0.78, 0.44), vec3(0.42, 1.0, 0.66), smoothstep(0.03, 0.0, abs(p.x))), rim);
+    // The warm air it goes down in.
+    float glow = 0.42 * exp(-length(vec2(p.x * 0.62, p.y - 0.004)) / 0.030) * (1.0 - disc) * smoothstep(-0.03, 0.002, uRim);
+    return vec4(mix(vec3(1.0, 0.70, 0.40) * glow, c, disc), max(disc, glow));
+}`;
+
 /** The last bead of the sun on a far, level edge turns green as it goes: two seconds, for those who were looking. */
 export function green(kit) {
-    const { U, sunset, range } = kit;
+    const { U, sunset, range, whole } = kit;
     const page = sheet(kit, {
-        wide: 768, high: 576, half: [0.32, 0.24], uniforms: { uGreen: { value: 0 }, uRim: { value: 0 } },
-        glsl: /* glsl */ `
+        wide: 768, high: 576, half: whole ? [0.16, 0.12] : [0.32, 0.24], uniforms: { uGreen: { value: 0 }, uRim: { value: 0 } },
+        glsl: whole ? RIM : /* glsl */ `
 uniform float uGreen, uRim;
 vec4 paint(vec2 p) {
     // The horizon is 0.03 over the sheet's middle line; the sun's top stands uRim over it.
@@ -206,6 +232,24 @@ vec4 paint(vec2 p) {
     const over = { light: pigment(0xa8ffd2), fill: pigment(0x5fb0a8) };
     const az = Math.atan(sunset);
     const top = range.brink(sunset);
+    let place = null;
+    if (whole) return lent(U, {
+        things: [],
+        run(t, now, camera, plane, dt, on) {
+            // Its last sliver goes down through its note, and for a second and a half the edge of it is green.
+            const tall = camera.aspect < 1;
+            const own = wholly(kit, camera, now, t, { from: -2, to: 3, half: 0.09 });
+            place ??= clearest(kit, camera, now, t, { from: -0.5, to: 1.6, own: 0.05 }, (own ? [0, 0.04, -0.04, 0.08, -0.08].map((off) => Math.max(own.left + 0.08, Math.min(own.right - 0.08, own.x + off))) : [az]).map((x) => [x, upOf(range.brink(Math.tan(x)))]));
+            const much = on * between(-3, -1.6, t) * (1 - between(1.5, 2.6, t));
+            page.u.uRim.value = 0.0125 * (1.75 - Math.max(-3, t));
+            page.u.uGreen.value = between(-0.2, 0.05, t) * (1 - between(1.3, 1.6, t));
+            page.wash();
+            page.lay(place[0], place[1], much, { size: tall ? 1.45 : 1.5, parts: 0.08 });
+            U.uSunUp.value *= 1 - between(-3, -1.6, t); // the painted sun stands in for it
+            U.uMoonlit.value *= 1 - on * between(-3, -1.8, t) * (1 - between(3, 3.4, t)); // and there's no moon beside it to be taken for it
+            lane(U, camera, place[0], 0.6 * much, warm);
+        },
+    });
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {

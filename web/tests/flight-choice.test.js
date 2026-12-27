@@ -73,6 +73,27 @@ test('flight choice: nobody meets the same rare moment again till they have met 
     assert(met.length > 8, `${met.length} met`);
 });
 
+test('flight choice: a song\'s small surprise is hardly ever the one last seen in it, whatever was flown between', async () => {
+    const [row, grace] = (await Promise.all(['/templates/michael-row.json', '/templates/amazing-grace.json'].map((at) => fetch(at).then((r) => r.json())))).map((song) => courseFrom(song));
+    const small = (course, flight) => momentsFor(worldFor(course.song), course, flight).filter(({ tier }) => tier === 'often').map(({ name }) => name);
+    let [again, pairs] = [0, 0];
+    for (let device = 1; device <= 60; device++) {
+        const roll = rolls(device);
+        let record = NEW;
+        let last = null;
+        for (let i = 0; i < 3; i++) {
+            const flight = chooseLand(row, record, { roll });
+            const its = small(row, flight);
+            if (last && its.length) { pairs += 1; again += its.some((name) => last.includes(name)) ? 1 : 0; }
+            if (its.length) last = its;
+            record = flownNow(record, row, flight);
+            record = flownNow(record, grace, chooseLand(grace, record, { roll }));
+        }
+        assert(record.small.length <= 2 && record.small.flat().every(Number.isInteger), JSON.stringify(record.small));
+    }
+    assert(pairs > 30 && again / pairs < 0.1, `the same one again in ${again} of ${pairs}`);
+});
+
 test('flight choice: a land\'s own wonder is one to hope for: about every other flight, and not three running', async () => {
     for (const song of ['/templates/twinkle-twinkle-little-star.json', '/tests/templates/silent-night.json']) {
         const course = courseFrom(await fetch(song).then((r) => r.json()));
@@ -122,7 +143,7 @@ test('flight choice: what is kept is a handful of numbers, and anything else is 
     const course = courseFrom(await template);
     const { record } = fly(course, 30, 9);
     assert(record.last.length === 7 && record.flown === 30, `${record.last.length} of ${record.flown}`);
-    assert(record.last.flat().every(Number.isInteger) && JSON.stringify(record).length < 500, JSON.stringify(record));
+    assert(record.last.flat().every(Number.isInteger) && JSON.stringify(record).length < 560, JSON.stringify(record));
     assert(JSON.stringify(recordFrom(JSON.parse(JSON.stringify(record)))) === JSON.stringify(record), 'read back as it was');
     for (const odd of [null, 3, 'x', {}, { last: 'no' }, { last: [[1], ['a', 2], null], flown: -2, dry: 'x' }]) assert(JSON.stringify(recordFrom(odd)) === JSON.stringify(NEW), JSON.stringify(odd));
 });

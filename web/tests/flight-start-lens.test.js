@@ -61,3 +61,20 @@ test('flight start lens: with nothing in the way the picture stays as it was com
     const computer = { width: 1400, height: 1020, horizon: 418, plane: planeIn(box(305, 724, 549, 880)), ring: { x: 636, y: 571, size: 212 }, title: box(331, 97, 1068, 236), button: box(500, 832, 900, 916) };
     assert(startLens(computer) === null, 'left alone');
 });
+
+test('flight start lens: on a phone\'s side, with the words down the right, the plane and its ring are whole at the left, whichever way it points', () => {
+    const large = SHEETS['phone on its side'];
+    const small = { width: 568, height: 320, horizon: 131, plane: planeIn(box(139, 228, 201, 276)), ring: { x: 258, y: 178, size: 104 } };
+    const words = (at) => ({ title: box(at.width * 0.46, 10, at.width - 14, 130), button: box(at.width * 0.48, 200, at.width - 30, 252) });
+    for (const sheet of [large, small]) {
+        for (const at of [sheet, { ...sheet, plane: sheet.plane.map(([x, y]) => [sheet.width - x, y]), ring: { ...sheet.ring, x: sheet.width - sheet.ring.x } }]) {
+            const { title, button } = words(at);
+            const { plane, ring, zoom } = startLens({ ...at, title, button, beside: true });
+            const [left, right] = [Math.min(plane.left, ring.x - ring.size / 2), Math.max(plane.right, ring.x + ring.size / 2)];
+            assert(left >= 33 && right <= Math.min(title.left, button.left) - 13, `${at.width}: ${left} to ${right}`);
+            assert(zoom >= 0.6 && plane.bottom <= at.height - 33 && ring.size >= 58, JSON.stringify({ zoom, plane, ring }));
+        }
+    }
+    const roomy = { ...large, title: box(500, 10, 830, 130), button: box(500, 220, 830, 270), beside: true };
+    assert(startLens(roomy) === null, 'with nothing in the way it stays as it was composed');
+});

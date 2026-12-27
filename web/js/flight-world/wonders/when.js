@@ -22,7 +22,7 @@ export function wondersFor(world, course, { wonders } = bookOf()) {
         const near = 0.13 * course.beats;
         const at = hour * course.beats;
         const peak = course.calls?.peak ?? course.peak?.beat; // the song's, whichever part is flown
-        const starts = course.phrases.map(([start]) => start).filter((start) => start > 2);
+        const starts = (course.phrases ?? []).map(([start]) => start).filter((start) => start > 2);
         const phrase = starts.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a), Infinity);
         let beat = peak !== undefined && Math.abs(peak - at) < near ? peak : Math.abs(phrase - at) < near ? phrase : at;
         beat = Math.max(beat, before + 0.2 * course.beats); // one, and then the other

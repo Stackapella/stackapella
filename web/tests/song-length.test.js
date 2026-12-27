@@ -22,7 +22,7 @@ test('song length: every part\'s player and the game say the whole song\'s, a ro
         const template = await (await fetch(`/templates/${slug}.json`)).json();
         const seconds = (lengthBeats(template) * 60) / template.tempo;
         const course = courseFrom(template);
-        assert(formatTime(course.beats * course.secondsPerBeat) === clock(seconds), `${slug}: the game`);
+        assert(formatTime((course.whole ?? course.beats) * course.secondsPerBeat) === clock(seconds), `${slug}: the game`);
         for (const { key } of template.parts) {
             const el = document.createElement('div');
             document.body.append(el);

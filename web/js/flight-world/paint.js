@@ -16,6 +16,8 @@ export const pigment = (hex) => new THREE.Color().setHex(hex, THREE.LinearSRGBCo
 export const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 /** How far the sheet's alpha is lowered while a rib is thin, for the rib to raise it again as far as it's there. */
 export const ROOM = 0.1;
+/** The sheet's alpha where a tree's leaves are: all there, and yet the paper knows them, for a soft edge and no line of ink round every leaf (paper.js). */
+export const LEAVES = 0.957;
 
 const SIZE = 256;
 
@@ -106,6 +108,35 @@ export function* mixNoise() {
     });
     noise = data;
 }
+
+/**
+ * For what flies in its hundreds: out of the words' way, from the plane to the picture's right edge (`uBand`: its left, its foot, its top, and how much it's there, in the picture's own -1 to 1).
+ * `pastWords(at, big)` is how far to move a great thing whole, in the picture's height: it goes by behind them in one quick move. `besideWords(at, big, side)` the same for one that hangs there: it's over them (`side` 1) or under them (-1) for good, so it never stops half way. `outOfWords(at, own)` moves `at` over or under them, each by its `own` 0 to 1, and gives how much of it there is: none as it goes from one side of them to the other.
+ */
+export const OUT_OF_WORDS = /* glsl */ `
+uniform vec4 uBand;
+float outOfWords(inout vec4 at, float own) {
+    if (uBand.w < 0.002 || at.w < 0.1) return 1.0;
+    vec2 p = at.xy / at.w;
+    float middle = (uBand.y + uBand.z) * 0.5, off = p.y - middle, whole = (uBand.z - uBand.y) * 0.5 * (1.05 + 0.45 * own);
+    float room = whole * uBand.w * smoothstep(uBand.x - 0.14, uBand.x + 0.04, p.x);
+    at.y = (middle + (off < 0.0 ? -1.0 : 1.0) * sqrt(off * off + room * room)) * at.w;
+    return mix(1.0, smoothstep(0.05, 0.4, abs(off) / max(whole, 0.001)), smoothstep(0.0, 0.5, room / max(whole, 0.001)));
+}
+float pastWords(vec4 at, float big) {
+    if (uBand.w < 0.002 || at.w < 0.1) return 0.0;
+    vec2 p = at.xy / at.w, half2 = big / at.w * vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+    float off = p.y - (uBand.y + uBand.z) * 0.5;
+    float room = ((uBand.z - uBand.y) * 0.5 + half2.y) * uBand.w * smoothstep(uBand.x - 0.1, uBand.x + 0.1, p.x + half2.x);
+    return room < 0.001 ? 0.0 : clamp(tanh(off / room * 12.0), -1.0, 1.0) * sqrt(off * off + room * room) - off;
+}
+float besideWords(vec4 at, float big, float side) {
+    if (uBand.w < 0.002 || at.w < 0.1) return 0.0;
+    vec2 p = at.xy / at.w, half2 = big / at.w * vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+    float off = (p.y - (uBand.y + uBand.z) * 0.5) * side, room = (uBand.z - uBand.y) * 0.5 + half2.y;
+    return side * 0.5 * (room - off + sqrt((off - room) * (off - room) + 0.003)) * uBand.w * smoothstep(uBand.x - 0.1, uBand.x + 0.1, p.x + half2.x);
+}
+`;
 
 /** What every material here reads from the hour (light.js sets them): put before its own code. */
 export const PAINT = /* glsl */ `

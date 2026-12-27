@@ -31,6 +31,7 @@ export const FAR_PLACES = {
     'la-paloma': { size: [760, 239], horizon: 0.889, at: 0.18, of: 'a lighthouse and its castle', built: true, wide: [0.117, 0.165, 0.26, 0.3], tall: [0.09, 0.11, 0.2, 0.11] },
     'loch-lomond': { size: [1024, 308], horizon: 0.64, at: 0.6, of: 'the hills over the loch', wide: [0.15, 0.1, 0.27, 0.1], tall: [0.15, 0, 0.2, 0] },
     'locus-iste': { size: [480, 442], horizon: 0.891, at: 0.77, of: 'a cathedral', built: true, wide: [0.162, 0.275, 0.36, 0.5], tall: [0.122, 0.17, 0.27, 0.17] },
+    'los-pollitos-dicen': { size: [900, 191], horizon: 0.888, at: 0.42, of: 'broad hills over a valley', wide: [0.099, 0.066, 0.22, 0.12], tall: [0.074, 0.03, 0.165, 0.03] },
     'michael-row': { size: [1100, 95], horizon: 0.878, at: 0.5, of: 'woods over the water', wide: [0.045, 0.028, 0.1, 0.05], tall: [0.038, 0, 0.085, 0] },
     'now-is-the-month-of-maying': { size: [480, 277], horizon: 0.89, at: 0.49, of: 'a college tower', built: true, wide: [0.153, 0.22, 0.34, 0.4], tall: [0.117, 0.14, 0.26, 0.14] },
     'now-thank-we-all-our-god': { size: [580, 300], horizon: 0.893, at: 0.4, of: 'a castle on its hill', built: true, wide: [0.144, 0.209, 0.32, 0.38], tall: [0.104, 0.13, 0.23, 0.13] },

@@ -1,27 +1,12 @@
-// Two you may meet on the land (rare-guests.js). `stag`: a white one, once in a hundred flights, standing on the hill's crown; it lifts its head as your
-// note reaches it, watches you all the way past, and is over the hill in three bounds. `fox`: it runs the bank after your plane's shadow, pounces
-// where the shadow was, and sits down to watch you go.
+// Two you may meet on the land (rare-guests.js). `fox`: it runs the bank after your plane's shadow, pounces where the shadow was, and sits down to watch you go. `hare`: a small one
+// in the grass. The white stag is painted (rare-guests-stag.js).
 
 import { BEASTS, beast } from '../life/beasts.js';
 import { bake, clamp, ease, mix, TAU } from '../life/rig.js';
-import { DROP, SMOKE } from '../life/spray.js';
-import { halfWide, levelAt, pigment, placeFor, softly } from './rare-guests-kit.js';
+import { DROP } from '../life/spray.js';
+import { eyeAt, halfWide, pigment, softly } from './rare-guests-kit.js';
 
-const { deer: DEER, horse: HORSE } = BEASTS;
-
-/** A red deer's build: deep in the chest, a mane on the throat, and a crown of twelve points. */
-const STAG = {
-    ...DEER,
-    body: [[-0.46, 0.88, 0.03, 0.03], [-0.42, 0.87, 0.11, 0.09], [-0.32, 0.85, 0.165, 0.125], [-0.13, 0.81, 0.145, 0.115], [0.07, 0.79, 0.175, 0.13], [0.21, 0.81, 0.205, 0.13], [0.31, 0.85, 0.16, 0.1], [0.37, 0.88, 0.07, 0.05]],
-    neck: { root: [0.17, 0.85], long: 0.56, run: 0.8, up: 1.1, down: -0.95, thick: [[0.13, 0.08], [0.165, 0.098], [0.12, 0.07], [0.07, 0.05]] },
-    head: { long: 0.25, run: -0.3, up: -0.42, down: -1.15, thick: [[0.055, 0.046], [0.066, 0.052], [0.046, 0.036], [0.032, 0.027], [0.019, 0.019]] },
-    fore: { ...DEER.fore, thick: [0.07, 0.042, 0.027, 0.02, 0.022, 0.018, 0.026] },
-    hind: { ...DEER.hind, thick: [0.115, 0.062, 0.034, 0.022, 0.024, 0.019, 0.026] },
-    antlers: false,
-};
-// Each antler's beam, then its points: `[back, up, out]` from the brow.
-const BEAM = [[0, 0, 0.012], [-0.07, 0.1, 0.075], [-0.12, 0.24, 0.16], [-0.1, 0.39, 0.215], [-0.02, 0.52, 0.215]];
-const POINTS = [[[-0.015, 0.02, 0.02], [0.1, 0.055, 0.045], [0.15, 0.14, 0.055]], [[-0.055, 0.085, 0.06], [0.06, 0.14, 0.09], [0.1, 0.22, 0.1]], [[-0.12, 0.24, 0.16], [-0.01, 0.27, 0.215], [0.04, 0.36, 0.23]], [[-0.1, 0.39, 0.215], [-0.18, 0.46, 0.225], [-0.2, 0.55, 0.22]], [[-0.07, 0.45, 0.217], [-0.075, 0.54, 0.27], [-0.05, 0.62, 0.29]]];
+const { horse: HORSE } = BEASTS;
 
 /** Its head and neck turned toward one side by `yaw`, the further up the more. */
 function turnHead(shape, yaw, from, to) {
@@ -35,122 +20,6 @@ function turnHead(shape, yaw, from, to) {
         shape.position[i * 3] = s * Math.cos(a) + f * Math.sin(a);
         shape.position[i * 3 + 2] = -(root[0] + f * Math.cos(a) - s * Math.sin(a));
     }
-}
-
-function stagAt(ph, pose, yaw = 0) {
-    const shape = beast(STAG, ph, pose);
-    const first = shape.paint.length;
-    const { at: [pf, py], dir } = shape.crown;
-    const brow = [pf - dir[1] * 0.05 + dir[0] * 0.03, py + dir[0] * 0.05 + dir[1] * 0.03];
-    // They stand to the head, not the sky: lowered, the whole crown goes with it.
-    const tip = Math.atan2(dir[1], dir[0]) + 0.42;
-    const put = ([b, u, o], s, thin, paint) => [brow[0] + b * Math.cos(tip) - u * Math.sin(tip), brow[1] + b * Math.sin(tip) + u * Math.cos(tip), thin, thin, s * o, paint];
-    for (const s of [-1, 1]) {
-        shape.tube(BEAM.map((p, i) => put(p, s, 0.021 - 0.0032 * i, 1 + 0.08 * i)), 5);
-        for (const line of POINTS) shape.tube(line.map((p, i) => put(p, s, [0.014, 0.011, 0.004][i], 1.05 + 0.25 * i)), 4);
-    }
-    if (yaw) {
-        turnHead(shape, yaw, shape.crown.from, shape.crown.to);
-        turnHead(shape, yaw, first, shape.paint.length);
-    }
-    return shape;
-}
-const [BOUND, GRAZE, PROUD, TO_LEFT, TO_RIGHT] = [0, 1, 2, 3, 4];
-export const stagClips = () => [
-    (ph) => stagAt(ph, { gait: 1 }),
-    (ph) => stagAt(ph, { gait: 0, head: -0.93 + 0.04 * Math.sin(ph * TAU), chew: 1 }),
-    (ph) => stagAt(ph, { gait: 0, head: 1 + 0.03 * Math.sin(ph * TAU) }),
-    (ph) => stagAt(ph, { gait: 0, head: 0.96 + 0.03 * Math.sin(ph * TAU) }, -1.25),
-    (ph) => stagAt(ph, { gait: 0, head: 0.96 + 0.03 * Math.sin(ph * TAU) }, 1.25),
-];
-
-export function stag({ scene, U, keep, phone, still, roll, lay, beat, BEAT, pace, high, taken, clear, air, lead, lasts, world }) {
-    const size = 3;
-    // Where you see it best: on the highest level ground near the way, some way on when its note comes.
-    const reach = clamp((pace * 4.4 + 9) / BEAT, 5, 14);
-    const seen = halfWide(phone, 13 + 9) - 1.4; // in the picture till it goes
-    let easy = false; // in a country with little level ground, any dry place will do
-    const look = {
-        from: beat + reach - 2.5, to: beat + reach + 4, near: 3.2, far: Math.max(5.6, Math.min(9.5, seen)), tries: 360, room: 1.4, wider: { from: beat + reach + 3, to: beat + reach + 11, near: 2.6, far: 11, room: 0.8 },
-        judge(x, b, side) {
-            if (lay.shore(x, b) < (easy ? 0.6 : 1) || (!easy && !levelAt(lay, x, b, BEAT))) return null;
-            const y = lay.height(x, b);
-            // Nothing of the land between it and you.
-            for (const k of [0.25, 0.5, 0.75]) if (!easy && lay.height(mix(lay.path(beat), x, k), mix(beat, b, k)) > y + 0.6) return null;
-            // And whole in a phone's picture from its note until it goes.
-            let score = Math.min(y, 5);
-            for (const t of [0.5, 2, 3.6]) {
-                const far = (b - beat) * BEAT - t * pace + 12;
-                score -= 3 * Math.max(0, Math.abs(x - lay.path(beat + (t * pace) / BEAT)) - (halfWide(phone, far) * 0.92 - 2.1)) + (t === 2 ? 0.08 * Math.max(0, far - 26) : 0);
-            }
-            // Its crown against the sky or the water, not a bank: where the look past its head comes down.
-            const [eyeB, eyeX, eyeY] = [beat + (2 * pace - 12) / BEAT, lay.path(beat + (2 * pace) / BEAT), high * 0.5 + 3];
-            for (let k = 1.15; k < 3.4; k += 0.15) {
-                const [bx, bb] = [mix(eyeX, x, k), mix(eyeB, b, k)];
-                if (lay.height(bx, bb) < mix(eyeY, y + size * 1.25, k)) continue;
-                if (lay.shore(bx, bb) > 0) score -= 2.2 / k;
-                break;
-            }
-            return score;
-        },
-    };
-    let spot = placeFor({ roll, lay, clear }, look);
-    if (!spot) {
-        easy = true;
-        spot = placeFor({ roll, lay, clear }, { ...look, from: beat + reach - 2, to: beat + reach + 8, near: 2.4, far: 12, room: 0.7 });
-    }
-    if (!spot) return { things: [], run() {} };
-    const { x, b, side } = spot;
-    for (let k = 0; k < 6; k++) taken(mix(x, lay.path(b - k), k * 0.12), b - k * 0.9, 2.6);
-    for (let k = 1; k < 5; k++) taken(x + side * k * 2.2, b + k * 0.5, 2.2);
-    const y = lay.height(x, b);
-    const before = scene.children.length;
-    const herd = bake(U, stagClips(), { keep, pale: 1 }).herd(scene, 1);
-    const { wash, glow } = softly(herd, { keep });
-    herd.dress(0, pigment(0xfdf8ee), pigment(0x9a7552));
-    const facing = side * (Math.PI / 2 - 0.5); // three quarters on, its head toward the way
-    const stride = STAG.reach / STAG.duty * size;
-    let puffed = 0;
-    const leaves = lasts - 2.9;
-    return {
-        things: scene.children.slice(before), // itself and its shadow
-        rest: () => herd.commit(0),
-        run(t, now, camera, plane, dt) {
-            const time = still ? 0 : U.uTime.value;
-            const up = ease((t + 0.5) / 0.9);
-            wash.value = still ? 1 : ease((t + lead) / 1.3) * (1 - ease((t - lasts + 0.7) / 0.6));
-            glow.value = 0.2 + 0.42 * Math.max(U.uNight.value, 0.7 * U.uDusk.value); // white, in whatever light there is
-            const to = plane ? Math.atan2(-(plane.x - x), -(plane.z + b * BEAT)) : 0;
-            const off = Math.atan2(Math.sin(to - facing), Math.cos(to - facing));
-            const go = still ? 0 : Math.max(0, t - leaves);
-            if (go <= 0) {
-                // Its head goes with you, all the way past.
-                const turned = clamp(Math.abs(off) / 1.25, 0, 1) * ease((t - 0.7) / 1.1);
-                herd.put(0, up < 1
-                    ? { x, y, z: -b * BEAT, heading: facing, size, clip: GRAZE, phase: time * 0.12, other: PROUD, over: up, shade: wash.value }
-                    : { x, y, z: -b * BEAT, heading: facing, size, clip: PROUD, phase: time * 0.16, other: off < 0 ? TO_RIGHT : TO_LEFT, over: turned, shade: wash.value });
-                // Its breath, in the cool of the evening.
-                if (!still && t > 0.8 + puffed * 1.7 && puffed < 3 && (U.uDusk.value + U.uNight.value > 0.4 || world === 'winter')) {
-                    puffed += 1;
-                    const a = facing + off * turned;
-                    for (let q = 0; q < 3; q++) air.throw(SMOKE, [x - Math.sin(a) * size * 0.62, y + size * 1.22, -b * BEAT - Math.cos(a) * size * 0.62], [-Math.sin(a) * (0.7 + 0.3 * q), 0.12, -Math.cos(a) * 0.7], 1.7, 0.12, 0.8, 0.12);
-                }
-                herd.commit(1);
-                return;
-            }
-            // A gather, and it's gone over the hill: long, slow bounds, all four feet off the ground at once.
-            const turn = Math.atan2(Math.sin(-side * 1.02 - facing), Math.cos(-side * 1.02 - facing));
-            const heading = facing + turn * ease(go / 0.75);
-            const run = Math.max(0, go - 0.35);
-            const gone = (run < 0.6 ? (run * run) / 1.2 : run - 0.3) * 1.45; // strides
-            const far = gone * stride * 0.62;
-            const [x1, z1] = [x - Math.sin(-side * 1.02) * far, -b * BEAT - Math.cos(-side * 1.02) * far];
-            const ground = lay.height(x1, -z1 / BEAT);
-            const hop = 0.55 * ease(run * 2) * Math.max(0, Math.cos((gone - 0.88) * TAU)) * size;
-            herd.put(0, { x: x1, y: ground + hop - (go < 0.35 ? 0.12 * Math.sin((go / 0.35) * Math.PI) : 0), z: z1, heading, size, pitch: 0.16 * ease(run * 2) * Math.sin((gone - 0.88) * TAU) * -1, clip: BOUND, phase: gone + 0.62, other: PROUD, over: 1 - ease(run / 0.35), ground });
-            herd.commit(1);
-        },
-    };
 }
 
 /** All ears and brush: long and low, black stockings, a white bib and a white tip. */
@@ -206,14 +75,14 @@ export const foxClips = () => [
 ];
 
 /** One that runs the bank ahead of you: along the dry ground, from side to side after your shadow, with a spring now and then; and at last it sits and watches. */
-function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, taken, clear, air, lead, lasts, world }, { clips, size, coat, points, spec, leaps: LEAPS, stops, hops, pale, glows, wind }) {
+function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, high, taken, clear, air, lead, lasts, world, whole, way = null }, { clips, size, coat, points, spec, leaps: LEAPS, stops, hops, pale, glows, wind }) {
     const snow = world === 'winter';
     const before = scene.children.length;
-    const herd = bake(U, clips, { keep, pale }).herd(scene, 1);
+    const herd = bake(U, clips, { keep, pale, stands: phone && whole, way }).herd(scene, 1);
     const { wash, glow } = softly(herd, { keep });
     herd.dress(0, pigment(coat), pigment(points));
     const step = pace / BEAT; // beats a second you go
-    const ahead = (phone ? 9 : 7) / BEAT;
+    let ahead = (phone ? 9 : 7) / BEAT;
     const placeAt = (t) => {
         // Beats along: it comes up from beside you to well ahead, keeps there, and slows to a stop.
         const s = Math.min(t, stops);
@@ -247,15 +116,16 @@ function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, 
     const which = roll();
     const { side, soft } = Math.abs(sides[0].bad - sides[1].bad) < 1.2 ? sides[which < 0.5 ? 0 : 1] : sides[0].bad < sides[1].bad ? sides[0] : sides[1];
     const lineAt = (b) => { const f = clamp((b - from) * 2, 0, n - 0.001); const i = Math.floor(f); return mix(soft[i], soft[i + 1], ease(f - i)); };
-    for (let b = from; b < to - 4; b += 0.5) taken(lineAt(b), b, 1.1);
     const stride = (spec.reach / spec.duty) * size;
     // After the shadow, from side to side: you see all of it, never only its tail.
     const hand = roll() < 0.5 ? -1 : 1;
     const weaves = (t) => hand * 1.9 * Math.sin(Math.min(t, stops) * wind + 0.4) + side * 0.4;
     // Where it is across the land, half second by half second: in your picture and never in the water, and then drawn as one easy line.
     const steps = Math.ceil((stops + lead) / 0.4) + 2;
-    const spots = Array.from({ length: steps }, (_, i) => {
-        const t = i >= steps - 3 ? stops + 2 : i * 0.4 - lead; // the last is where it sits
+    const times = Array.from({ length: steps }, (_, i) => (i >= steps - 3 ? stops + 2 : i * 0.4 - lead)); // the last is where it sits
+    const apart = phone && whole;
+    if (!apart) for (let b = from; b < to - 4; b += 0.5) taken(lineAt(b), b, 1.1);
+    const spots = apart ? inTheRight() : times.map((t) => {
         const b = placeAt(t);
         const middle = lay.path(beat + Math.max(t, 0) * step);
         const wide = halfWide(phone, (b - beat) * BEAT - Math.max(t, 0) * pace + 12) * 0.74;
@@ -263,6 +133,52 @@ function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, 
         const dry = [weaves(t), weaves(t) * 0.5, 0, -side * 0.7, -side * 1.4, -side * 2.1].map((off) => x + off).filter((at) => lay.shore(at, b) > 0.5);
         return dry.reduce((best, at) => (Math.abs(at - middle) - wide < Math.max(0, Math.abs(best - middle) - wide) - 0.01 ? at : best), dry[0] ?? x);
     });
+    /**
+     * In a phone's picture the way itself is the plane's and its rings': it runs right of them, where there's dry ground, nothing of the land's before it, and it can be found; further ahead, if that's
+     * where such ground is.
+     */
+    function inTheRight() {
+        let best = null;
+        for (const far of [13, 18, 24, 9, 15, 21, 28, 33, 39, 45, 51]) {
+            ahead = far / BEAT;
+            if (best?.bad < 8) break; // good enough: dry, seen and near
+            let bad = far * 0.1;
+            let was = null;
+            const line = times.map((t) => {
+                const b = placeAt(t);
+                const now = beat + Math.min(t, stops) * step; // where it's seen from as it gets there
+                const eye = eyeAt({ lay, high, BEAT }, now);
+                const off = (b - now) * BEAT + 12;
+                const want = 0.235 + 0.07 * Math.sin(Math.min(t, stops) * wind * 1.4 + 0.4); // from side to side, so it's its flank you see
+                const looks = [0, 0.03, -0.03, 0.06, -0.06, 0.085, -0.085, 0.12, 0.16, 0.2].map((more) => {
+                    const slope = clamp(want + more, 0.15, Math.max(0.2, 0.34 - 1.8 / off - (t > stops ? 0.04 : 0))); // all of it, head to tail
+                    const x = eye.x + (slope + eye.turn) * off;
+                    const y = lay.height(x, b) + 1;
+                    const hidden = [0.2, 0.35, 0.5, 0.62, 0.75, 0.86, 0.94].filter((k) => lay.height(mix(eye.x, x, k), mix(now - 12 / BEAT, b, k)) > mix(eye.y, y, k)).length;
+                    const behind = [0.2, 0.3, 0.4, 0.5, 0.6, 0.72, 0.84].filter((k) => { const [there, by] = [mix(eye.x, x, k), mix(now - 12 / BEAT, b, k)]; return clear(there, by, 1.6) && mix(eye.y, y, k) - lay.height(there, by) < 7; }).length; // a barn, a tree; it's seen over what's low
+                    const low = Math.max(0, (eye.y - y + 1) / off - 0.27); // so low in the picture it would be gone before the foot cut it off
+                    return { x, cost: 60 * low + 4 * [-0.6, 0, 0.6].filter((on) => lay.shore(x, b + on) < 0.7).length + (clear(x, b, 0.6) ? 12 : 0) + 5 * hidden + 5 * behind + (way ? 40 * way.behind(now, { x, y, z: -b * BEAT, tall: size * 0.9, wide: size }) : 0) + 12 * Math.abs(more) + (was === null ? 0 : 0.25 * Math.abs(x - was)) };
+                });
+                const one = looks.reduce((a, c) => (c.cost < a.cost ? c : a));
+                bad += one.cost * (t > -1 ? 1 : 0.4);
+                was = one.x;
+                return one.x;
+            });
+            if (!best || bad < best.bad) best = { bad, ahead, line };
+        }
+        ahead = best.ahead;
+        best.line.forEach((x, i) => {
+            const b = placeAt(times[i]);
+            taken(x, b, 1.4);
+            // Nor anything grown before it, from where it's seen: as it runs, and as it sits and you come up to it.
+            for (const late of i < times.length - 1 ? [0] : [0, 1, 2]) {
+                const now = beat + (Math.min(times[i], stops) + late) * step;
+                const eye = eyeAt({ lay, high, BEAT }, now).x;
+                for (const k of [0.4, 0.55, 0.68, 0.79, 0.89, 0.95]) taken(mix(eye, x, k), mix(now - 12 / BEAT, b, k), 0.8 + 1.6 * k);
+            }
+        });
+        return best.line;
+    }
     const eased = spots.map((_, i) => { const at = (k) => spots[clamp(k, 0, steps - 1)]; return i >= steps - 3 ? spots[steps - 3] : 0.4 * at(i) + 0.22 * (at(i - 1) + at(i + 1)) + 0.08 * (at(i - 2) + at(i + 2)); });
     const across = (t) => {
         const f = clamp((Math.min(t, stops) + lead) / 0.4, 1, steps - 3);
@@ -271,6 +187,19 @@ function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, 
         const u = f - i;
         return b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
     };
+    // A stream that can't be gone round is what it leaps over; one too wide for that it splashes through, its feet on no deeper than its hocks.
+    const wet = (t) => apart && lay.shore(across(t), placeAt(t)) < 0.35;
+    const floor = (x, b) => (apart ? Math.max(lay.height(x, b), lay.water(b) - 0.5) : lay.height(x, b));
+    const leaps = [...LEAPS];
+    for (let t = 0.2; t < stops - 0.4; t += 0.05) {
+        if (!wet(t)) continue;
+        const start = t;
+        while (t < stops && wet(t)) t += 0.05;
+        const long = t - start + 0.24;
+        if (long > 1.35) continue;
+        for (let i = leaps.length - 1; i >= 0; i--) if (leaps[i][0] < start + long + 0.3 && leaps[i][0] + leaps[i][1] > start - 0.4) leaps.splice(i, 1);
+        leaps.push([start - 0.12, Math.max(0.6, long), 1.5 + 0.6 * long]);
+    }
     let last = null;
     let gone = roll();
     let kicked = -1;
@@ -287,15 +216,15 @@ function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, 
             const speed = Math.hypot(x1 - x, (b1 - b) * BEAT) / 0.12;
             gone += (last === null ? 0 : Math.hypot(x - last[0], (b - last[1]) * BEAT)) / stride;
             last = [x, b];
-            const ground = lay.height(x, b);
-            const heading = Math.atan2(-(x1 - x), Math.max(0.05, (b1 - b) * BEAT));
-            const rise = (lay.height(x1, b1) - ground) / Math.max(0.2, speed * 0.12);
-            const leap = still ? null : LEAPS.find(([at, long]) => t > at && t < at + long);
+            const ground = floor(x, b);
+            const heading = Math.atan2(-(x1 - x) * (apart ? 1.6 : 1), Math.max(0.05, (b1 - b) * BEAT));
+            const rise = (floor(x1, b1) - ground) / Math.max(0.2, speed * 0.12);
+            const leap = still ? null : leaps.find(([at, long]) => t > at && t < at + long);
             const sat = still ? 1 : ease((t - stops - 0.35) / 0.55);
             if (sat > 0) {
                 // It comes about as it sits, and its face stays on you all the way past.
                 const face = plane ? Math.atan2(-(plane.x - x), -(plane.z + b * BEAT)) : 0;
-                herd.put(0, { x, y: ground, z: -b * BEAT, heading: face * (still ? 1 : ease((t - stops - 0.25) / 1.1)), size, clip: STAND, phase: U.uTime.value * 0.15, other: SIT, over: sat });
+                herd.put(0, { x, y: ground, z: -b * BEAT, heading: face * (still ? 1 : ease((t - stops - 0.25) / 1.1)), size, clip: STAND, phase: U.uTime.value * 0.15, other: SIT, over: sat, dodges: true });
                 herd.commit(1);
                 return;
             }
@@ -304,7 +233,7 @@ function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, 
                 // Haunches first, then up in an arch and nose down on the place where the shadow was.
                 const u = (t - leap[0]) / leap[1];
                 const up = 4 * u * (1 - u) * leap[2];
-                herd.put(0, { x, y: ground + up, z: -b * BEAT, heading, size, pitch: 0.85 * Math.cos(u * Math.PI) * (u < 0.5 ? 1 : 1.15), clip: GALLOP, phase: mix(0.62, 0.86, ease(u)), ground });
+                herd.put(0, { x, y: ground + up, z: -b * BEAT, heading, size, pitch: (apart ? 0.35 : 0.85) * Math.cos(u * Math.PI) * (u < 0.5 ? 1 : 1.15), clip: GALLOP, phase: mix(0.62, 0.86, ease(u)), ground, dodges: true });
                 if (kicked < 1 && u > 0.9) { kicked = 1; for (let q = 0; q < (snow ? 12 : 5); q++) air.throw(DROP, [x + (roll() - 0.5) * 0.6, ground + 0.1, -b * BEAT - 0.5], [(roll() - 0.5) * 2.4, 1 + roll() * 2, -pace * 0.4], 0.7, snow ? 0.22 : 0.1, snow ? 0.4 : 0.05, 6); }
                 gone = 0.86;
                 herd.commit(1);
@@ -312,8 +241,9 @@ function runs({ scene, U, keep, phone, still, roll, lay, beat, BEAT, spb, pace, 
             }
             if (kicked === 1) kicked = -1;
             const hop = hops * run * Math.max(0, Math.cos((gone - 0.88) * TAU)) * size;
-            herd.put(0, { x, y: ground + hop, z: -b * BEAT, heading, size, pitch: clamp(rise * 0.7, -0.35, 0.35), roll: 0, clip: GALLOP, phase: gone, other: STAND, over: 1 - run, ground });
-            if (snow && !still && Math.floor(gone * 2) !== Math.floor((gone - speed * dt / stride) * 2)) for (let q = 0; q < 3; q++) air.throw(DROP, [x, ground + 0.08, -b * BEAT + 0.3], [(roll() - 0.5) * 1.6, 0.8 + roll(), -pace * 0.5], 0.5, 0.16, 0.34, 4);
+            herd.put(0, { x, y: ground + hop, z: -b * BEAT, heading, size, pitch: apart ? clamp(rise * 0.4, -0.2, 0.08) : clamp(rise * 0.7, -0.35, 0.35), roll: 0, clip: GALLOP, phase: gone, other: STAND, over: 1 - run, ground, dodges: true });
+            const wades = !snow && !still && wet(t);
+            if ((snow || wades) && !still && Math.floor(gone * 2) !== Math.floor((gone - speed * dt / stride) * 2)) for (let q = 0; q < 3; q++) air.throw(DROP, [x, ground + 0.08, -b * BEAT + 0.3], [(roll() - 0.5) * 1.6, 0.8 + roll() + (wades ? 0.8 : 0), -pace * 0.5], 0.5, 0.16, 0.34, 4);
             herd.commit(1);
         },
     };

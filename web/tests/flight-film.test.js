@@ -1,6 +1,6 @@
 // A flight's video (js/flight-film.js): its cover, its length, and in the share sheet, Plus's and made on this device.
 import { songCover } from '/js/flight-cover.js';
-import { DOWN, filmSeconds, filmWorks, HOME, momentAt, nameAt } from '/js/flight-film.js';
+import { BITS, DOWN, filmSeconds, filmWorks, HOME, momentAt, nameAt, QUIET_SECONDS } from '/js/flight-film.js';
 import { LIGHT, lightOf } from '/js/flight-victory.js';
 import { birdsFor } from '/js/flight-birds.js';
 import { numbered } from '/js/flight-world/books.js';
@@ -60,7 +60,7 @@ test('flight film: made, it\'s a file to share; stopped, the choices are back; f
 
 test('flight film: said to take as long as it does', () => {
     const plain = filmSeconds({ beats: 48, secondsPerBeat: 0.75 });
-    assert(Math.round(plain) === 54, String(plain));
+    assert(Math.round(plain) === 53, String(plain));
     const time = (filmLength) => ShareSheet.computed.filmTime.call({ flight: { filmSeconds: filmLength } });
     assert(time(48.2).startsWith('48 ') && time(200).startsWith('3:20 '), `${time(48.2)}, ${time(200)}`);
 });
@@ -125,6 +125,34 @@ test('flight: opened again at its end, it has its ending, its last ring caught o
             scene?.dispose();
             sky.remove();
         }
+    }
+});
+
+test('flight film: a phone that paints ten pictures a second is still heard from in time, so its video isn\'t taken for one that stopped', async () => {
+    const type = 'video/mp4';
+    if (!MediaRecorder.isTypeSupported(type)) return;
+    const canvas = Object.assign(document.createElement('canvas'), { width: 270, height: 480 });
+    const g = canvas.getContext('2d', { alpha: false });
+    const film = canvas.captureStream(30);
+    const recorder = new MediaRecorder(film, { mimeType: type, ...BITS });
+    let n = 0;
+    const paint = setInterval(() => {
+        g.fillStyle = `hsl(${(n += 7) % 360} 60% 50%)`;
+        g.fillRect((n * 3) % 200, (n * 5) % 400, 90, 90);
+    }, 100);
+    try {
+        const pieces = await new Promise((resolve) => {
+            let got = 0;
+            recorder.ondataavailable = ({ data }) => data.size && (got += 1) === 2 && resolve(got); // the first is only the file's head
+            setTimeout(() => resolve(got), QUIET_SECONDS * 1000);
+            recorder.start(1000);
+        });
+        assert(pieces === 2, `${pieces} pieces in ${QUIET_SECONDS} seconds`);
+    } finally {
+        clearInterval(paint);
+        recorder.ondataavailable = null;
+        recorder.stop();
+        film.getTracks().forEach((track) => track.stop());
     }
 });
 

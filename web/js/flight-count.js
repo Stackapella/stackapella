@@ -39,6 +39,21 @@ export function pressed({ since, landed }) {
     return { size: 1 + (landed ? 0.2 : 0.07) * left ** 3, warm: landed ? Math.max(0, 1 - since / DRIES) : 0 };
 }
 
+const WIDENS = 0.16; // seconds the words take to make room for one more digit
+const digits = (n) => String(n).length;
+/**
+ * How many digits' room in the number's own place is still empty `seconds` after the song's end: the words are moved half of that, so what's seen is in the middle
+ * from the first ring on. It closes over a moment as a digit comes (9 to 10), never in one jump.
+ */
+export function emptyAt(steps, seconds) {
+    if (!steps.length) return 0;
+    return steps.reduce((room, { at, n }, i) => {
+        const more = i ? digits(n) - digits(steps[i - 1].n) : 0;
+        const k = Math.min(1, Math.max(0, (seconds - at) / WIDENS));
+        return room - more * (1 - (1 - k) ** 3);
+    }, digits(steps.at(-1).n) - digits(steps[0].n));
+}
+
 /** `said(n)`, the words with a number in them, as `{ before, after, most }`: what's round the number, in any language, and the largest it comes to. */
 export function roundNumber(said, most) {
     const mark = '\u0001';

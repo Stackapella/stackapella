@@ -7,7 +7,8 @@
 // (`uSheet`): bare at its margins, the drawing under the paint showing there in pencil, till the singer's note floods it.
 
 import * as THREE from 'three';
-import { PAINT, ROOM } from './paint.js';
+import { FLOWN, gildUniforms } from './lets-go.js';
+import { LEAVES, PAINT, ROOM } from './paint.js';
 
 /** The bare page: js/fly-boot.js's PAPER, the sheet the game opens with (tests/fly-paper.test.js keeps them one). */
 export const PAGE = [252, 248, 238];
@@ -54,7 +55,16 @@ void main() {
     });
 }
 
+/** How much of what's at a place is the plane's own paint, which goes with it and which the paper leaves alone (0 to 1): what's by the plane, however high it climbs, and once it lies, never the water's under it. */
+export const HELD = /* glsl */ `
+float heldAt(vec3 at) {
+    float large = mix(1.0, max(1.0, uWing / 1.25), uLain[0].w); // grown for its landing, it's no larger than that in the air: an oval of it lay on the paper
+    float by = 1.0 - smoothstep(1.5, 2.1, length((at - uPlane) * vec3(1.0, 1.4, 1.0)) / large);
+    return by * mix(1.0, step(-0.24 * uWing, at.y - uPlane.y), uLain[0].w);
+}`;
+
 export function paperPass(U, target, camera, wash, wet) {
+    gildUniforms(U);
     return new THREE.ShaderMaterial({
         depthTest: false,
         depthWrite: false,
@@ -66,13 +76,15 @@ export function paperPass(U, target, camera, wash, wet) {
         },
         vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
         fragmentShader: /* glsl */ `
-uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec2 uLaid; uniform vec4 uTitle, uFoot; uniform float uWords; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec2 uRes, uSunScreen; uniform vec3 uThinAt; uniform float uThin, uTrue, uClef, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
+uniform sampler2D tColor, tDepth, tWash, tWet, tUnder; uniform vec4 uGild; uniform vec3 uGildTo; uniform vec4 uGildFrom; uniform vec2 uLaid; uniform vec4 uTitle, uFoot; uniform float uWords; uniform mat4 uOut; uniform vec3 uEye, uPlane; uniform vec4 uLain[2]; uniform float uWing; uniform vec2 uRes, uSunScreen; uniform vec3 uThinAt; uniform float uThin, uTrue, uClef, uNear, uFar, uScale, uAspect, uSunFacing, uRays, uBloom, uGrade; uniform vec4 uSheet; // how far the paint has flooded it (1, all of it), its seed, how it's painted, 1 where nothing may move
 varying vec2 vUv;
 ${PAINT}
 const vec3 PAGE = vec3(${PAGE.map((n) => (n / 255).toFixed(5)).join(', ')});
 float raw(vec2 at) { return texture2D(tDepth, at).x; }
 // While a rib of the Red Canyon is thin the sheet's alpha is a little lower, and only the rib raises it (build.js, ROOM): how much of what's here isn't painted over, and how much of a thin rib there is.
 float bareAt(float a) { return uThin > 0.5 ? min(1.0, a / ${(1 - ROOM).toFixed(3)}) : a; }
+${HELD}
+float leavesAt(vec2 at) { return max(0.0, 1.0 - abs(bareAt(texture2D(tColor, at).a) - ${LEAVES}) / 0.02); }
 float ribAt(vec2 at) { return clamp((texture2D(tColor, at).a - ${(1 - ROOM + 0.005).toFixed(3)}) / ${(ROOM - 0.01).toFixed(3)}, 0.0, 1.0); }
 float deep(float d) { return uNear * uFar / (uFar - d * (uFar - uNear)); }
 // How far inside the painted part a place is, in heights of the sheet's shorter side (under 0 is bare paper), and how far from the sheet's own edge.
@@ -120,6 +132,7 @@ float wordsAt(vec4 at, vec2 uv, float loose) {
     q *= q;
     return 1.45 - pow(dot(q * q, vec2(1.0)), 0.25) * 0.98 + (loose - 0.5) * 0.7;
 }
+${FLOWN}
 float inkOf(vec3 c) { return dot(c, vec3(0.3, 0.52, 0.18)); }
 // More paint or less (1 as it was mixed): paper stays paper, and black black, and every color between goes deeper in its own hue.
 vec3 laidBy(vec3 c, float much) { return c - (c - c * c) * (much - 1.0); }
@@ -135,7 +148,7 @@ void main() {
     vec4 at4 = uOut * vec4(vUv * 2.0 - 1.0, here * 2.0 - 1.0, 1.0);
     vec3 at3 = at4.xyz / at4.w;
     float skyward = step(0.99999, here);
-    float held = 1.0 - smoothstep(1.5, 2.1, length((at3 - uPlane) * vec3(1.0, 1.4, 1.0))); // the plane's own paint goes with it
+    float held = heldAt(at3);
     at3 -= uPlane * step(0.01, held);
     float two = log2(clamp(d, 2.0, 700.0)), whole2 = floor(two), part = two - whole2;
     vec2 u1, u2;
@@ -174,6 +187,8 @@ void main() {
     under.a = bareAt(under.a);
     vec3 c = under.rgb;
     edge *= under.a; // what's painted over an edge (a cloud, a ring) covers it
+    // Leaves have a wet edge, not a drawn one.
+    if (edge > 0.01) edge *= 1.0 - 0.85 * max(leavesAt(vUv), max(max(leavesAt(vUv - vec2(o.x, 0.0)), leavesAt(vUv + vec2(o.x, 0.0))), max(leavesAt(vUv - vec2(0.0, o.y)), leavesAt(vUv + vec2(0.0, o.y)))));
     // And round a rib of the Red Canyon going thin, its own line goes first.
     if (uThin > 0.5 && edge > 0.01) edge *= 1.0 - max(rib, max(max(ribAt(vUv - vec2(o.x, 0.0)), ribAt(vUv + vec2(o.x, 0.0))), max(ribAt(vUv - vec2(0.0, o.y)), ribAt(vUv + vec2(0.0, o.y)))));
     float own = smoothstep(0.35, 0.95, under.a) * (1.0 - held); // a ring, a note or the plane is always found, and as bright as it was
@@ -215,6 +230,29 @@ void main() {
     // The brightest light is the paper itself, the brush skipping over its tooth.
     float dry = smoothstep(0.5, 0.86, grain * 0.62 + m.r * 0.38 + smoothstep(0.03, 0.22, -rim) * 0.22);
     c = mix(c, vec3(0.995, 0.982, 0.945) * mix(vec3(1.0), uLightColor, 0.35 + 0.4 * uDusk), dry * smoothstep(0.46, 0.8, before) * (1.0 - max(skyward * 0.6, away2 * 0.8)) * (1.0 - uNight) * own * mix(0.42, 0.68, day));
+
+    // What a held note's ring crosses as it lets go catches its gold, and dries: the lit side of stone in soft patches, the tips of the grass, the ripples (lets-go.js). The water keeps it longest.
+    if (uGild.w >= 0.0) {
+        vec2 q = (vUv - uGild.xy) * vec2(uAspect, 1.0);
+        float k = clamp((length(q) + (n.r - 0.5) * 0.1 - uGildFrom.x) / max(uGildTo.x - uGildFrom.x, 0.01), 0.0, 1.0);
+        float ago = uGild.w - uGildFrom.z * flownBy(k);
+        float wetland = 1.0 - smoothstep(0.12, 0.5, abs(at3.y - uMistY));
+        float lit = smoothstep(0.0, 0.05, ago) * (1.0 - smoothstep(0.06, mix(0.34, 1.05, wetland) + 0.3 * (1.0 - uNight), ago)); // by day, where it's less seen, a little longer
+        float tips = smoothstep(0.05, 0.17, inkOf(under.rgb) - inkOf(wet)); // what's drawn light on it, never the paper's own grain
+        float sunny = smoothstep(0.10, 0.34, under.r - under.b) * smoothstep(0.50, 0.74, n.r * 0.6 + m.g * 0.4); // soft patches on the side the light is on, never a line round a thing
+        float takes = clamp(sunny * 0.62 + tips * (0.7 + 0.3 * wetland), 0.0, 1.0) * own * (1.0 - skyward) * uGildFrom.y;
+        c += vec3(0.115, 0.075, 0.0) * lit * own * (1.0 - skyward) * uGildFrom.y; // and a warmth over all of it, going by
+        c = mix(c, c * vec3(1.05, 0.93, 0.58), lit * own * (1.0 - skyward) * uGildFrom.y * 0.6 * (1.0 - uNight)); // on a bright land it's color, not light
+        c = mix(c, mix(vec3(0.98, 0.72, 0.16), vec3(1.0, 0.93, 0.62), smoothstep(0.35, 0.9, inkOf(c))), lit * takes * 0.86);
+        // The song's last one lights the valley as it goes over, as a lantern would: brightest as it passes, then low and gold for as long as it stays. By how light a thing is, not by its own blue, which would go pink.
+        if (uGildFrom.w > 0.0) {
+            float falls = smoothstep(0.0, 0.16, ago) * (0.42 + 0.58 * exp(-max(ago - 0.12, 0.0) * 1.9)) * exp(-max(ago - 1.5, 0.0) * 0.4) * mix(1.0, 0.5, k) * uGildFrom.w * (0.7 + 0.6 * n.r);
+            falls = min(falls, 1.0) * mix(own, 0.12, skyward);
+            float light = inkOf(c);
+            c = mix(c, mix(c, vec3(1.0, 0.76, 0.33) * (light * 2.15 + 0.12), 0.68), falls * (1.0 - 0.7 * smoothstep(0.45, 0.85, light)));
+            c = mix(c, vec3(1.0, 0.86, 0.50), falls * wetland * (1.0 - skyward) * tips * 0.6);
+        }
+    }
 
     // The sun: its warmth bled across the sheet, and rays where the hills and trees let them through.
     vec2 to = (uSunScreen - vUv) * vec2(uAspect, 1.0);

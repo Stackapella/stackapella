@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { heightsOf } from '../../flight-frame.js';
 import { Shapes } from '../build.js';
-import { HAND, OVER, PAINT, pigment, WASHED } from '../paint.js';
+import { HAND, OUT_OF_WORDS, OVER, PAINT, pigment, WASHED } from '../paint.js';
 
 const SILKS = [[0xe4604e, 0xf9ebcf], [0xf1b63f, 0xe4604e], [0x3f8fae, 0xf6efdc], [0xe884a0, 0xfbe6d8], [0x5aa77f, 0xf7e08a], [0x7f74c2, 0xf6c9a2], [0xf0803c, 0xfbe9b8], [0xf6efdf, 0xd8566a]];
 
 /** `launch`: a field of balloons that swell on the grass, let go and rise together, and burn to the beat at night. */
-export function balloons(scene, U, { phone, roll, keep, lay, course, beat, BEAT, UNIT, taken }) {
+export function balloons(scene, U, { phone, roll, keep, lay, course, beat, BEAT, UNIT, taken, whole = false }) {
     const n = phone ? 26 : 40;
     const turned = new Shapes();
     turned.at(0, 0, 0).turned([[0.42, 1.2], [1.05, 1.95], [1.85, 3.05], [2.3, 4.2], [2.25, 5.2], [1.7, 6.2], [0.8, 6.8], [0, 6.95]], phone ? 10 : 14);
@@ -40,11 +40,12 @@ export function balloons(scene, U, { phone, roll, keep, lay, course, beat, BEAT,
     for (const [name, data, size] of [['aSpot', spot, 4], ['aOwn', own, 4], ['aSilk', a, 3], ['aTrim', b, 3]]) geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(data), size));
     geometry.instanceCount = n;
     const material = keep(new THREE.ShaderMaterial({
+        ...(whole ? { ...OVER, depthWrite: true, blendSrcAlpha: THREE.OneFactor } : {}), // there on the sheet as far as it's there, so its line of ink comes and goes with it
         side: THREE.DoubleSide,
         uniforms: { ...U, uT: { value: -1 }, uBeat: { value: 0 }, uAside: { value: 0 } },
         vertexShader: /* glsl */ `
-${PAINT}
-attribute vec4 aSpot, aOwn; attribute vec3 aSilk, aTrim; uniform float uT, uAside; varying vec3 vWorld, vNormal, vSilk, vTrim, vAt; varying vec4 vOwn; varying float vDist, vFull;
+${PAINT}${OUT_OF_WORDS}
+attribute vec4 aSpot, aOwn; attribute vec3 aSilk, aTrim; uniform float uT, uAside; varying float vThere; varying vec3 vWorld, vNormal, vSilk, vTrim, vAt; varying vec4 vOwn; varying float vDist, vFull;
 void main() {
     float t = uT - aOwn.x;
     // It lies along the grass, fills, stands up, and goes.
@@ -65,12 +66,22 @@ void main() {
         float most = mix(-0.08, 1.6, smoothstep(0.74, 0.96, abs(crown.x / max(crown.w, 0.1))));
         w.y -= uAside * max(crown.y / max(crown.w, 0.1) - most, 0.0) * crown.w / projectionMatrix[1][1];
     }
+    vec4 middle = projectionMatrix * viewMatrix * vec4(aSpot.xyz + vec3(modelMatrix[3].x, up + 3.6 * aSpot.w, modelMatrix[3].z), 1.0);
+    w.y += pastWords(middle, 3.4 * aSpot.w) * smoothstep(0.5, 4.0, up) * middle.w / projectionMatrix[1][1]; // in the air, never behind the words
+    vThere = 1.0;
+    ${whole ? `// One that rises from under the words to over them goes out like a wash on the one side and comes again on the other: it's never behind them, not even on its way past.
+    middle = projectionMatrix * viewMatrix * vec4(w + vec3(0.0, 3.6 * aSpot.w - p.y, 0.0) - vec3(p.x, 0.0, p.z), 1.0);
+    if (uBand.w > 0.002 && middle.w > 0.1) {
+        vec2 at = middle.xy / middle.w, big = 3.4 * aSpot.w / middle.w * vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
+        float gap = abs(at.y - (uBand.y + uBand.z) * 0.5) / ((uBand.z - uBand.y) * 0.5 + big.y);
+        vThere = 1.0 - uBand.w * smoothstep(uBand.x - 0.05, uBand.x + 0.05, at.x + big.x) * (1.0 - smoothstep(0.7, 0.96, gap));
+    }` : ''}
     vWorld = w; vNormal = n; vSilk = aSilk; vTrim = aTrim; vAt = position; vOwn = aOwn;
     vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z;
     gl_Position = full > 0.01 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
 }`,
         fragmentShader: /* glsl */ `
-uniform float uBeat; uniform vec3 uRim; varying vec3 vWorld, vNormal, vSilk, vTrim, vAt; varying vec4 vOwn; varying float vDist, vFull;
+uniform float uBeat; uniform vec3 uRim; varying float vThere; varying vec3 vWorld, vNormal, vSilk, vTrim, vAt; varying vec4 vOwn; varying float vDist, vFull;
 ${PAINT}
 ${HAND}
 void main() {
@@ -81,6 +92,7 @@ void main() {
     vec3 silk = mix(vSilk, vTrim, mark); bool basket = vAt.y < 1.1;
     if (basket) silk = vec3(0.62, 0.43, 0.3);
     vec4 m = nz(vAt.xy * 0.13 + vAt.z * 0.07 + vOwn.z), f = nz(vAt.xy * 0.4 + vOwn.z);
+    ${whole ? 'if (vThere < 0.02) discard;' : ''}
     float seam = basket ? 0.0 : smoothstep(0.44, 0.5, abs(fract(a * 12.0) - 0.5)) * 0.14;
     float tone = smoothstep(-0.1, 0.65, dot(n, uLight) + (m.r - 0.5) * 0.3);
     vec3 c = laidOn(silk, silk * vec3(0.76, 0.71, 0.9), tone, m.g * 0.6 + f.r * 0.4, smoothstep(0.55, 0.75, m.b)) * (1.0 - seam);
@@ -93,7 +105,7 @@ void main() {
     float burn = 0.24 + 0.76 * (uStill > 0.5 ? 0.6 : pow(0.5 + 0.5 * cos(6.28318 * (uBeat * 0.25 - floor(vOwn.z * 4.0) * 0.25)), 3.0));
     vec3 glow = (silk * vec3(1.5, 1.08, 0.66) + vec3(0.22, 0.1, 0.02)) * (1.12 - 0.72 * smoothstep(0.0, 0.95, h));
     if (!basket) c = mix(mix(c, c * 0.62, dark), glow, dark * burn);
-    gl_FragColor = vec4(inAir(c, vWorld, vDist * (1.0 - 0.45 * dark)), 1.0);
+    gl_FragColor = vec4(inAir(c, vWorld, vDist * (1.0 - 0.45 * dark)), ${whole ? 'vThere' : '1.0'});
 }`,
     }));
     const mesh = new THREE.Mesh(geometry, material);

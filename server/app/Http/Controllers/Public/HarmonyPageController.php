@@ -22,13 +22,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * /h/<sqid>: a shared harmony's page (contract/api.md, "Public pages"). No session and no cookies,
- * so it's cacheable; never indexed while unlisted. The frontend agent writes the markup
+ * /h/<sqid>: a shared harmony's page (contract/api.md, "Public pages"). No session and no cookies;
+ * in its visitor's language (VisitorLanguage), so only their own browser keeps it; never indexed while unlisted. The frontend agent writes the markup
  * (resources/views/public/), this the data.
  */
 final class HarmonyPageController extends Controller
 {
-    private const HEADERS = ['Cache-Control' => 'public, max-age=300', 'X-Robots-Tag' => 'noindex'];
+    private const HEADERS = ['Cache-Control' => 'private, max-age=300', 'X-Robots-Tag' => 'noindex'];
 
     public function __invoke(Request $request, string $harmony, HarmonyFacts $facts, AppShell $shell, Flags $flags, Plans $plans): Response
     {
@@ -52,8 +52,8 @@ final class HarmonyPageController extends Controller
             return response()->view('public.harmony-gone', ['reason' => 'gallery_held', 'links' => $back], 404, self::HEADERS);
         }
 
-        // A shared song's page, opened (an anonymous count by surface: SharedPage). Cached five minutes at the edge,
-        // so a busy page counts fewer than it's seen.
+        // A shared song's page, opened (an anonymous count by surface: SharedPage). A browser keeps it five
+        // minutes, so one visitor's looks in a row count once.
         SharedPage::opened($request, 'song');
         $id = $found->public_id;
         $ref = 'h-'.$id;

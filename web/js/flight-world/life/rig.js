@@ -96,12 +96,58 @@ vec3 posed(sampler2D t, float id, float clip, float phase) {
 }
 `;
 
+const seen = new THREE.Vector3();
+const over = (a, b) => (a + b + Math.hypot(a - b, 0.08)) / 2; // the higher of the two, softly
+/**
+ * The height for something `r` big round `x`, `y`, `z` that's out of the words' way (`U.uBand`, ../paint.js, `outOfWords`): over them, `way` 1, or under them, -1, or between the two as it
+ * goes from one to the other. It's `y` where there are no words, and left of the plane.
+ */
+export function outOfWords(U, camera, x, y, z, r, way = 1) {
+    const { x: left, y: low, z: high, w: on } = U.uBand?.value ?? {};
+    if (!on || !camera?.projectionMatrix) return y;
+    seen.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    if (seen.z > -1) return y;
+    const { elements } = camera.projectionMatrix;
+    const [wide, tall] = [elements[0] / -seen.z, elements[5] / -seen.z];
+    seen.applyMatrix4(camera.projectionMatrix);
+    const there = on * ease((seen.x + r * wide - left) / 0.2);
+    if (!there) return y;
+    const [middle, room] = [(low + high) / 2, (high - low) / 2 + r * tall];
+    const off = seen.y - middle;
+    return y + ((mix(-over(-off, room), over(off, room), (way + 1) / 2) - off) * there) / tall;
+}
+/** The same for one that comes and goes as it likes: it keeps to the side of them it's on, goes over to the other only when it's well past them, in a moment, and never out of the picture for them. `beside`, one that flies with the plane, whose own way is always near the words: it never goes over for its own sake. */
+export function keeper(U, beside = false) {
+    let [way, at] = [0, 0];
+    return (camera, x, y, z, r, dt = 0) => {
+        const band = U.uBand?.value;
+        if (!band?.w || !camera?.projectionMatrix) {
+            way = 0; // between two lines any side is as good
+            return y;
+        }
+        seen.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+        const tall = seen.z < -1 ? (2 * r * camera.projectionMatrix.elements[5]) / -seen.z : 0;
+        const off = seen.applyMatrix4(camera.projectionMatrix).y - (band.y + band.z) / 2;
+        const first = !way;
+        if (first || (!beside && off * way < -(band.z - band.y + tall) / 2)) way = off < 0 ? -1 : 1;
+        if (way > 0 && band.z + tall > 1 && band.y - tall > -1) way = -1;
+        else if (way < 0 && band.y - tall < -1 && band.z + tall < 1) way = 1;
+        at = first || !dt ? way : at + clamp(way - at, -2.6 * dt, 2.6 * dt);
+        return outOfWords(U, camera, x, y, z, r, Math.sin((at * Math.PI) / 2));
+    };
+}
+
 /**
  * Bakes an animal: `clips` is a list of `(phase) => Shape`, every one with the same points in the same order. Returns
  * `herd(count)`: a mesh of that many, each set by `put(i, { x, y, z, heading, size, pitch, roll, clip, phase, other, over, coat, points })`
- * (`other` a second clip and `over` how far eased into it), then `commit(n)`. One that `comes` and goes is washed in by its material's `uIn`.
+ * (`other` a second clip and `over` how far eased into it), then `commit(n)`. With a `way`, `free` for what nothing holds back, `dodges` for what keeps out of the words by itself
+ * and is held back only where it can't. One that `comes` and goes is washed in by its material's `uIn`.
  */
-export function bake(U, clips, { keep, glow = 0, pale = 0, comes = false }) {
+export function bake(U, clips, { keep, glow = 0, pale = 0, comes = false, stands = false, way = null }) {
+    // `stands`: on an upright picture what has legs is gone before the picture's foot would cut them off: how much of it is there, by how high its feet are.
+    // `way`: it's there only while no word is about to go by over it (../words-way.js): how much of each isn't, in `aTurn.w`.
+    const part = stands || !!way;
+    const STANDS = !part ? '' : `${stands ? 'vec4 feet = projectionMatrix * bent(viewMatrix * vec4(aSpot.xyz, 1.0)); vFeet = feet.w < 1.0 ? 0.0 : smoothstep(-0.56, -0.36, feet.y / feet.w);' : 'vFeet = 1.0;'}${way ? ' vFeet *= 1.0 - aTurn.w;' : ''}`;
     const first = clips[0](0);
     const points = first.paint.length;
     const rows = clips.length * FRAMES;
@@ -149,7 +195,7 @@ export function bake(U, clips, { keep, glow = 0, pale = 0, comes = false }) {
 ${PAINT}
 ${HERD}
 ${BENT}
-attribute float aId, aPaint; attribute vec4 aSpot, aClip; attribute vec4 aTurn; attribute vec3 aCoat, aPoints;
+${part ? 'varying float vFeet;' : ''} attribute float aId, aPaint; attribute vec4 aSpot, aClip; attribute vec4 aTurn; attribute vec3 aCoat, aPoints;
 varying vec3 vWorld, vNormal, vCoat; varying float vDist, vPaint, vLow; varying vec3 vOwn;
 void main() {
     vec3 p = posed(uPose, aId, aClip.x, aClip.y);
@@ -164,15 +210,15 @@ void main() {
     vec3 w = aSpot.xyz + all * (p * aTurn.z);
     vNormal = all * n; vWorld = w;
     vCoat = aPaint < 1.0 ? mix(aCoat, aPoints, aPaint) : mix(aPoints, vec3(0.97, 0.94, 0.88), aPaint - 1.0);
-    vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv);
+    vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv); ${STANDS}
 }`,
         fragmentShader: /* glsl */ `
 varying vec3 vWorld, vNormal, vCoat; varying float vDist, vPaint, vLow; varying vec3 vOwn; uniform vec3 uRim; uniform float uOwn, uPale;
 ${PAINT}
 ${HAND}
-${comes ? `uniform float uIn;
+${comes ? 'uniform float uIn;' : ''} ${part ? 'varying float vFeet;' : ''}
 void main() {
-    ${WASHED}` : 'void main() {'}
+    ${comes ? WASHED : ''} ${part ? WASHED.replaceAll('uIn', 'vFeet') : ''}
     vec3 n = normalize(vNormal);
     vec3 v = normalize(cameraPosition - vWorld);
     if (dot(n, v) < 0.0) n = -n;
@@ -199,6 +245,9 @@ void main() {
     const ids = new THREE.BufferAttribute(Float32Array.from({ length: points }, (_, i) => i), 1);
     const paint = new THREE.BufferAttribute(new Float32Array(first.paint), 1);
 
+    // Its middle and its size as it stands, for where it is in the picture.
+    const [low, top, long] = [1, 1, 2].map((axis, k) => first.position.reduce((most, x, i) => (i % 3 === axis ? (k === 0 ? Math.min(most, x) : Math.max(most, k === 2 ? 2 * Math.abs(x) : x)) : most), k === 0 ? Infinity : -Infinity));
+
     // A herd's soft shadow, one blot under each, longer toward the evening.
     const blot = keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
     const shade = keep(new THREE.ShaderMaterial({
@@ -208,7 +257,7 @@ void main() { vUv = uv * 2.0 - 1.0; float fallen = min(2.4, length(uLight.xz) / 
     float ch = cos(aSpot.w), sh = sin(aSpot.w); vec2 q = position.xz * vec2(0.62, 1.35) * aTurn.z; q = vec2(q.x * ch + q.y * sh, -q.x * sh + q.y * ch);
     q += away * (dot(normalize(q + 0.0001), away) * 0.5 + 0.5) * fallen * aTurn.z * 0.8;
     float up = aSpot.y - aFoot.x; vOn = aFoot.y * (1.0 - smoothstep(0.3, 5.0, up));
-    vec3 w = vec3(aSpot.x + q.x, aFoot.x + 0.12, aSpot.z + q.y); vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv); }`,
+    vec3 w = vec3(aSpot.x + q.x, aFoot.x + 0.12, aSpot.z + q.y); vWorld = w; vec4 mv = viewMatrix * vec4(w, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * bent(mv); ${part ? `float vFeet; ${STANDS} vOn *= vFeet;` : ''} }`,
         fragmentShader: /* glsl */ `varying vec2 vUv; varying float vDist, vOn; varying vec3 vWorld;
 ${PAINT}
 void main() { float a = (1.0 - smoothstep(0.35, 1.0, length(vUv))) * 0.44 * vOn * (1.0 - 0.5 * uNight); if (a < 0.01) discard; gl_FragColor = vec4(inAir(uFill * vec3(0.36, 0.4, 0.58), vWorld, vDist), a); }`,
@@ -253,14 +302,17 @@ void main() { float a = (1.0 - smoothstep(0.35, 1.0, length(vUv))) * 0.44 * vOn 
                 scene.add(under);
             }
             let dressed = false;
+            const held = way ? Array.from({ length: count }, () => ({})) : null;
             return {
                 mesh,
-                put(i, { x, y, z, heading = 0, size = 1, pitch = 0, roll = 0, clip: k = 0, phase = 0, other = 0, over = 0, ground = y, shade: on = 1 }) {
+                put(i, { x, y, z, heading = 0, size = 1, pitch = 0, roll = 0, clip: k = 0, phase = 0, other = 0, over = 0, ground = y, shade: on = 1, free = false, dodges = false }) {
                     spot.setXYZW(i, x, y, z, heading);
                     clip.setXYZW(i, k, phase, other, over);
-                    turn.setXYZW(i, pitch, roll, size, 0);
+                    turn.setXYZW(i, pitch, roll, size, !way ? 0 : 1 - way.holds(held[i], { x, y: y + ((low + top) / 2) * size, z, tall: (top - low) * size, wide: long * size * 0.8 }, { free, dodges }));
                     foot.setXY(i, ground, on);
                 },
+                /** Whether one is there, or held back while words go by over it. */
+                shown: (i) => !held || held[i].there > 0.5,
                 dress(i, body, points2) {
                     coat.setXYZ(i, body.r, body.g, body.b);
                     dark.setXYZ(i, points2.r, points2.g, points2.b);

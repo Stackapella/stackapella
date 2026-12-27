@@ -23,7 +23,7 @@ export const SongLine = {
     setup: () => ({ midiName }),
     template: `
         <section v-if="whole" class="card w-full max-w-xl space-y-4 p-5" :aria-label="t('chordMoment.song.words')" data-song-line="whole">
-            <p class="text-2xl font-semibold leading-snug" lang="en" translate="no" data-song-words><template v-for="(word, w) in wordGroups" :key="w"><span class="whitespace-nowrap"><span v-for="s in word" :key="s.i" class="transition-colors duration-150 motion-reduce:transition-none" :class="ended || s.i < lit ? 'text-cream' : s.i === lit ? '' : 'text-cream/40'" :style="!ended && s.i === lit ? { color: 'var(--color-accent)' } : null" :data-lit="s.i <= lit ? '' : null">{{ s.text }}</span></span>{{ ' ' }}</template></p>
+            <p class="text-2xl font-semibold leading-snug" lang="en" translate="no" data-song-words><template v-for="(word, w) in wordGroups" :key="w"><span class="whitespace-nowrap"><span v-for="s in word" :key="s.i" class="transition-colors duration-150 motion-reduce:transition-none" :class="ended || s.i < lit ? 'text-cream' : s.i === lit ? '' : 'text-cream/40'" :style="!ended && s.i === lit ? { color: 'var(--color-accent)' } : null" :data-lit="s.i <= lit ? '' : null">{{ s.text.replace('--', '-') }}</span></span>{{ ' ' }}</template></p>
             <p v-if="ended" class="text-cream" role="status" data-song-line-yours>{{ t('yourSong.first.yours') }}</p>
             <button type="button" class="btn-secondary" data-song-line-play @click="ended ? play() : end(false)"><Icon :name="ended ? 'play' : 'stop'" :size="16" /> {{ ended ? t('chordMoment.again') : t('yourSong.stop') }}</button>
         </section>
@@ -31,7 +31,7 @@ export const SongLine = {
             <p class="t-hero" style="color: var(--color-accent-strong)" translate="no" data-note>{{ midiName(Math.round(note)) }}</p>
             <h1 id="song-line-title" class="text-[17px] font-semibold text-cream" role="status">{{ t('chordMoment.song.sounding') }}</h1>
             <p class="max-w-md text-3xl font-semibold leading-snug" lang="en" translate="no" :aria-label="t('chordMoment.song.words')" data-song-words>
-                <template v-for="(word, w) in wordGroups" :key="w"><span class="whitespace-nowrap"><span v-for="s in word" :key="s.i" class="transition-colors duration-150 motion-reduce:transition-none" :class="s.i === lit ? '' : s.i < lit ? 'text-cream' : 'text-cream/40'" :style="s.i === lit ? { color: 'var(--color-accent)' } : null" :data-lit="s.i <= lit ? '' : null">{{ s.text }}</span></span>{{ ' ' }}</template>
+                <template v-for="(word, w) in wordGroups" :key="w"><span class="whitespace-nowrap"><span v-for="s in word" :key="s.i" class="transition-colors duration-150 motion-reduce:transition-none" :class="s.i === lit ? '' : s.i < lit ? 'text-cream' : 'text-cream/40'" :style="s.i === lit ? { color: 'var(--color-accent)' } : null" :data-lit="s.i <= lit ? '' : null">{{ s.text.replace('--', '-') }}</span></span>{{ ' ' }}</template>
             </p>
             <p class="text-sm text-muted">{{ t('yourSong.first.air') }}</p>
             <button type="button" class="link-quiet min-h-11 text-sm" data-song-line-stop @click="end(false)">{{ t('yourSong.stop') }}</button>

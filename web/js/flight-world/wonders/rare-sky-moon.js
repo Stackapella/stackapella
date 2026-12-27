@@ -2,13 +2,13 @@
 // the old one in her arms, and a ring of light round her at night.
 
 import { pigment } from '../paint.js';
-import { answer, between, ease, lane, lent, sheet, upOf } from './rare-sky-paint.js';
+import { answer, between, ease, inTheOpen, lane, lent, moonless, sheet, upOf, wholly } from './rare-sky-paint.js';
 
 const HIDDEN = 0.02; // the everyday moon's size, when another hangs in its place
 
 /** Huge and low, the color of a lamp behind paper: it comes up from behind the hills as the note is held, and is the night's moon from then on. */
 export function harvest(kit) {
-    const { U, range, sunSide, phone, course } = kit;
+    const { U, range, sunSide, phone, course, whole } = kit;
     const page = sheet(kit, {
         wide: 896, high: 896, half: [0.2, 0.2], uniforms: { uHigh2: { value: 0 } },
         glsl: /* glsl */ `
@@ -48,6 +48,7 @@ vec4 paint(vec2 p) {
 }`,
     });
     U.uMoonDisc.value = HIDDEN;
+    if (whole) moonless(U);
     // Opposite the last of the sunset, over the hills on that side.
     const az = -sunSide * 0.085;
     const top = range.brink(az);
@@ -56,12 +57,14 @@ vec4 paint(vec2 p) {
     const home = top + 0.125;
     U.uMoon.value.set(az, top + 0.03, -1).normalize();
     let drawn = -1;
+    const open = inTheOpen(kit, { from: 0, to: 6, wide: 0.145, tall: 0.14 });
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
-            // Its rim is there on the note; it's clear of the hills four seconds after, and slower and slower from then on.
-            const k = 1 - Math.exp(-Math.max(0, t + 1.6) / 4.6);
-            const tan = top - 0.15 + (home - top + 0.15) * k;
+            const own = open(camera, now, t) ?? { x: Math.atan(az) };
+            // Its rim is there on the note; it's clear of the hills four seconds after, and slower and slower from then on. In an upright picture it's up in the clear a second after its note.
+            const k = 1 - Math.exp(-Math.max(0, t + 1.6) / (own.up ? 1.5 : 4.6));
+            const tan = top - 0.15 + ((own.up ? own.up / Math.sqrt(1 - own.up ** 2) : home) - top + 0.15) * k;
             const pale = between(6, 22, t);
             if (Math.abs(pale - drawn) > 0.01) {
                 page.u.uHigh2.value = pale;
@@ -69,18 +72,18 @@ vec4 paint(vec2 p) {
                 drawn = pale;
             }
             const much = on * between(-1.5, -0.5, t) * U.uNight.value * (1 - between(0.1, 0.4, U.uDawn.value));
-            page.lay(Math.atan(az), upOf(tan), much, { size: (camera.aspect < 1 ? 1.95 : 2.2) - 0.3 * pale });
+            page.lay(own.x, upOf(tan), much, { size: ((camera.aspect < 1 ? 1.95 : 2.2) - 0.3 * pale) * (own.size ?? 1), parts: whole ? 0.14 : 0 });
             answer(U, 0.55 * much * between(-1, 3, t), lit);
             U.uClouds.value -= 0.16 * much; // the clouds stand back for it
-            U.uMoon.value.set(az, tan, -1).normalize();
-            if (now <= course.beats) lane(U, camera, Math.atan(az), 0.95 * much * between(0, 0.09, tan - top + 0.05), ink); // after that they're the fireworks'
+            U.uMoon.value.set(Math.tan(own.x), tan, -1).normalize();
+            if (now <= course.beats) lane(U, camera, own.x, 0.95 * much * between(0, 0.09, tan - top + 0.05), ink); // after that they're the fireworks'
         },
     });
 }
 
 /** A thread of a moon and the evening star, following the sun down: her lit edge is on the sun's side, and the rest of her is faintly there. */
 export function young(kit) {
-    const { U, range, sunset, sunSide } = kit;
+    const { U, range, sunset, sunSide, whole } = kit;
     const page = sheet(kit, {
         wide: 512, high: 512, half: [0.13, 0.13], uniforms: { uToSun: { value: Math.atan2(-1, 0.42 * sunSide) } },
         glsl: /* glsl */ `
@@ -114,29 +117,41 @@ vec4 paint(vec2 p) {
 }`,
     });
     U.uMoonDisc.value = HIDDEN; // she's this night's moon, and she sets: the stars have the rest of it
+    if (whole) moonless(U);
     const az = sunset * 0.45;
     const top = range.brink(az);
     let wet = 0;
+    let own = null;
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
             if (wet++ % 6 === 0) page.wash(); // the evening goes on changing round her
             const k = between(-2.5, 7, t);
-            const tan = top + 0.165 - 0.215 * k * k;
             const much = on * between(-2.5, -0.2, t) * (1 - between(5.4, 7, t));
-            page.lay(Math.atan(az), upOf(tan), much, { size: 1.3 });
+            own ??= wholly(kit, camera, now, t, { from: -1, to: 6, half: 0.09, share: 0.55 }) ?? { x: Math.atan(az) };
+            const tan = (own.size ? Math.max(top, range.brink(Math.tan(own.x))) + 0.02 : top) + 0.165 - 0.215 * k * k;
+            if (whole) U.uClouds.value *= 1 - 0.8 * much; // the clouds stand back for her
+            page.lay(own.x, upOf(tan), much, { size: 1.3, parts: whole ? 0.1 : 0 });
             // The night's light comes from her while she's there, and then from high behind, as starlight does.
-            U.uMoon.value.set(az, Math.max(tan, 0.1), -1).normalize();
-            lane(U, camera, Math.atan(az), 0.5 * much * (1 - between(4, 6.6, t)), pigment(0xffe6c4));
+            U.uMoon.value.set(Math.tan(own.x), Math.max(tan, 0.1), -1).normalize();
+            lane(U, camera, own.x, 0.5 * much * (1 - between(4, 6.6, t)), pigment(0xffe6c4));
         },
     });
 }
 
 /** Ice in the high air: a great ring opens round the moon on the note, rust within and blue without, with a false moon either side. */
 export function ring(kit) {
-    const { U } = kit;
+    const { U, whole, phone, lay, beat, spb, range } = kit;
     const { x, y, z } = U.uMoon.value;
-    U.uMoon.value.set(Math.max(-0.075, Math.min(0.075, x)), Math.min(0.17, y + 0.02), z).normalize(); // all of the ring in a phone's picture
+    const apart = whole && phone; // a phone's picture has more of the sky to the right of the way
+    if (apart) {
+        // Where the picture looks while it's open: she's there from the start, so she can't be moved to it.
+        const b = beat + 1.5 / spb;
+        const eye = lay.path(b) * 0.85 + lay.path(b + 3) * 0.15;
+        const across = (lay.path(b + 4) - eye) / 54 + 0.135;
+        U.uMoon.value.set(across, Math.max(0.15, Math.min(0.2, range.brink(across) + 0.045)), -1).normalize();
+    }
+    else U.uMoon.value.set(Math.max(-0.075, Math.min(0.075, x)), Math.min(0.17, y + 0.02), z).normalize(); // all of the ring in a phone's picture
     const page = sheet(kit, {
         wide: 768, high: 768, half: [0.31, 0.31], uniforms: { uOpen: { value: 1 }, uMoonSize: { value: U.uMoonDisc.value } },
         glsl: /* glsl */ `
@@ -168,7 +183,7 @@ vec4 paint(vec2 p) {
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
-            const open = 0.24 + 0.76 * ease((t + 1.9) / 2.5);
+            const open = (0.24 + 0.76 * ease((t + 1.9) / 2.5)) * (apart ? 0.84 : 1);
             if (Math.abs(open - page.u.uOpen.value) > 0.002) {
                 page.u.uOpen.value = open;
                 page.wash();

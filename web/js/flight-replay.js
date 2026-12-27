@@ -23,7 +23,11 @@ const LIFT = 10 ** (5 / 20); // two sounds, not a whole choir's: the parts' leve
 const PEAK = 0.9;
 export const SOON = 0.06; // seconds from asking for the sound to its start
 const FADE = 0.03; // a pause is no click
+const AWAY = 0.4; // a few seconds of it, gone gently
 const SWAP = 0.4; // what's behind the singer, changed as it plays: one goes as the other comes
+export const GOES = 2.5; // seconds for voices that sing on after the flight (a round's) to fade, under its fireworks
+/** Where in the song, in seconds, the voices that sing on are to fade; null where all of them end with the flight (kite-game.js, `whole`). */
+export const fadesFrom = (course) => (course.whole ? course.beats * course.secondsPerBeat : null);
 const CHOIR = 10 ** (-3 / 20); // a choir's each voice, under the one that flew
 const HALL = { singer: 0.2, music: 0.36 }; // how much of each rings in the valley the bells of the end ring in
 
@@ -32,9 +36,10 @@ const HALL = { singer: 0.2, music: 0.36 }; // how much of each rings in the vall
  * sample is, `under` for what's played under the singer, `by` a level of its own beside the others' (1), `choir` for a part sung behind the singer, `mixed` for a shared flight's own sound (its room is in it), `ready` for one already at its level
  * (flight-music.js, whose music is in stereo: `samples` its left, `right` its right). Each brought to its level (polish.js), the singing in a small room. `play(from, start)` (it answers each
  * voice's level; `start` on the context's clock, else at once), `behind(voices)` (all but the first voice changed, as it plays), `pause()`, `position()` for what's being heard now (seconds in the song), `stop()` for good. `into` takes the sound in
- * place of the speakers (a video being made): nothing is heard, so now is the context's own time.
+ * place of the speakers (a video being made): nothing is heard, so now is the context's own time. `fades`: from there in the song (`fadesFrom`) every voice goes, but for music that `closes`
+ * with the line sung (flight-music.js): it rings out by itself.
  */
-export function soundtrack(ctx, voices, { into = null } = {}) {
+export function soundtrack(ctx, voices, { into = null, fades = null } = {}) {
     const out = ctx.createGain();
     const send = ctx.createGain();
     const room = ctx.createConvolver();
@@ -54,11 +59,28 @@ export function soundtrack(ctx, voices, { into = null } = {}) {
         hall.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 6000 })).connect(ring).connect(out);
         return hall;
     };
+    const goers = []; // the voices that fade, a gain each, before the rooms: those ring on
+    const goer = (voice) => {
+        if (fades === null || voice.closes) return [];
+        goers.push(ctx.createGain());
+        return goers.slice(-1);
+    };
+    const goAt = (zero, from) => {
+        const [now, at] = [ctx.currentTime, zero + fades];
+        const first = Math.max(now, zero + from);
+        for (const { gain } of goers) {
+            gain.cancelScheduledValues(0);
+            gain.setValueAtTime(Math.min(1, Math.max(0, 1 - (first - at) / GOES)), now);
+            gain.setValueAtTime(Math.min(1, Math.max(0, 1 - (first - at) / GOES)), Math.max(first, at));
+            if (first < at + GOES) gain.linearRampToValueAtTime(0, at + GOES);
+        }
+    };
     const track = (voice) => {
         if (voice.ready) {
             const gain = ctx.createGain();
-            gain.connect(out);
-            gain.connect(new GainNode(ctx, { gain: voice.under ? HALL.music : HALL.singer })).connect(hallOf());
+            const from = goer(voice).reduce((node, next) => node.connect(next), gain);
+            from.connect(out);
+            from.connect(new GainNode(ctx, { gain: voice.under ? HALL.music : HALL.singer })).connect(hallOf());
             return { gain, volume: 1, at: voice.at ?? 0, buffer: bufferOf(voice.right ? [voice.samples, voice.right] : [voice.samples], voice.sampleRate) };
         }
         const [level] = levelGains([{ ...voice, melody: !voice.under && !voice.choir }]);
@@ -66,8 +88,9 @@ export function soundtrack(ctx, voices, { into = null } = {}) {
         const gain = ctx.createGain();
         const volume = Math.min(level * LIFT * (voice.choir ? CHOIR : 1) * (voice.by ?? 1), loudest ? PEAK / loudest : 1);
         gain.gain.value = volume;
-        gain.connect(out);
-        if (!voice.under && !voice.mixed) gain.connect(send);
+        const from = goer(voice).reduce((node, next) => node.connect(next), gain);
+        from.connect(out);
+        if (!voice.under && !voice.mixed) from.connect(send);
         return { gain, volume, at: voice.at ?? 0, buffer: bufferOf([voice.samples], voice.sampleRate) };
     };
     const sourceOf = ({ gain, at, buffer }, zero, from, start) => {
@@ -83,6 +106,7 @@ export function soundtrack(ctx, voices, { into = null } = {}) {
     let playing = null; // { sources, zero, from }, `zero` the context's time of the song's start
     let held = 0;
     let turns = 0; // how often what's behind the singer was changed
+    let heard = voices;
 
     function quiet(at) {
         for (const source of playing?.sources ?? []) source.stop(at);
@@ -91,7 +115,10 @@ export function soundtrack(ctx, voices, { into = null } = {}) {
     const position = () => (playing ? Math.max(playing.from, (into ? ctx.currentTime : heardTime(ctx)) - playing.zero) : held);
     return {
         position,
-        play(from = held, start = ctx.currentTime + SOON) {
+        /** What's played in it note by note, of the voices that know (flight-music.js, `sounds`), for a ring's chime to go with. */
+        sounds: () => heard.flatMap((voice) => voice.sounds ?? []),
+        /** `until` a place in the song: it fades out there, on the clock, and `ended` answers when it has (or was stopped). */
+        play(from = held, start = ctx.currentTime + SOON, until = null) {
             quiet(0);
             const zero = start - from;
             out.gain.cancelScheduledValues(0);
@@ -99,7 +126,14 @@ export function soundtrack(ctx, voices, { into = null } = {}) {
             out.gain.setValueAtTime(0, start);
             out.gain.linearRampToValueAtTime(1, start + FADE);
             playing = { sources: tracks.flatMap((track) => sourceOf(track, zero, from, start)), zero, from };
-            return { levels: tracks.map(({ volume }) => volume) };
+            goAt(zero, from);
+            const levels = tracks.map(({ volume }) => volume);
+            if (until === null) return { levels };
+            out.gain.setValueAtTime(1, Math.max(start + FADE, zero + until - AWAY));
+            out.gain.linearRampToValueAtTime(0, zero + until);
+            const over = playing.sources.map((source) => new Promise((resolve) => (source.onended = resolve)));
+            playing.sources.forEach((source) => source.stop(zero + until));
+            return { levels, ended: Promise.all(over) };
         },
         /** What's behind the singer from now on: the chords, or their choir. The singer's own voice never stops. */
         async behind(next) {
@@ -125,6 +159,8 @@ export function soundtrack(ctx, voices, { into = null } = {}) {
                 gain.gain.linearRampToValueAtTime(volume, start + SWAP);
             }
             tracks = [singer, ...come];
+            heard = [heard[0], ...next];
+            if (playing) goAt(playing.zero, start - playing.zero);
             if (playing) playing.sources.push(...come.flatMap((track) => sourceOf(track, playing.zero, start - playing.zero, start)));
         },
         /** Held where it's heard now; `play()` goes on from there. */

@@ -55,7 +55,7 @@ final class SongPictures
         'jingle-bells' => ['5', '4'], 'joy-to-the-world' => ['4'], 'keep-on-the-sunny-side' => ['4'], 'ki-lo-naeh' => ['6'],
         'la-paloma' => ['1'], 'lacrimosa-mozart' => ['6'], 'las-mananitas' => ['5'], 'leave-her-johnny' => ['1'], 'lecha-dodi' => ['1'],
         'let-me-call-you-sweetheart' => ['5'], 'lift-every-voice' => ['5'], 'loch-lomond' => ['3', '4'],
-        'locus-iste' => ['1'], 'londons-burning' => ['5'], 'maoz-tzur' => ['4', '1'], 'michael-row' => ['4'],
+        'locus-iste' => ['1'], 'londons-burning' => ['5'], 'los-pollitos-dicen' => ['1'], 'maoz-tzur' => ['4', '1'], 'michael-row' => ['4'],
         'nearer-my-god' => ['5'], 'noche-de-paz' => ['5'], 'now-is-the-month-of-maying' => ['6', '5'],
         'now-thank-we-all-our-god' => ['4'], 'o-come-all-ye-faithful' => ['3'], 'o-come-o-come-emmanuel' => ['1'],
         'o-holy-night' => ['4'], 'o-little-town-of-bethlehem' => ['2'], 'o-sacred-head-now-wounded' => ['4'], 'o-the-beautiful-treasure' => ['4', '3'],

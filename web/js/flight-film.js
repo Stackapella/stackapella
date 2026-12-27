@@ -6,24 +6,24 @@
 import { mp4Mark } from './ai-mark.js';
 import { planesFor } from './flight-beside.js';
 import { aviary } from './flight-birds.js';
-import { filmPaper } from './flight-film-paper.js';
+import { filmPaper, PLACE, SHEET_GOES } from './flight-film-paper.js';
 import { CLEAR_OF_BUTTONS } from './flight-frame.js';
 import { fly, LEAD, RUN_UP } from './flight-line.js';
-import { soundtrack } from './flight-replay.js';
+import { fadesFrom, soundtrack } from './flight-replay.js';
 import { soundsOf } from './flight-moment-sounds.js';
-import { bellsFor, LIGHT, lightOf, playVictory, victoryOf } from './flight-victory.js';
+import { bellsFor, FILMED, LIGHT, lightOf, playVictory, victoryOf } from './flight-victory.js';
 import { flightFacesSoon, INK, paperOn, titleOn, UI } from './flight-paper.js';
 import { flightWords, measuring } from './flight-words.js';
 import { bestOf } from './flight-world/wonders/moments.js';
 import { worldFor } from './flight-world/worlds.js';
-import { flight, result } from './kite-game.js';
+import { flight, lastBeat, result } from './kite-game.js';
 import { local } from './storage.js';
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const GOING = 1.6; // seconds in which the birds go out at the end
-/** From the last note until the plane comes home into the picture, and until it's down and at rest, in seconds: 0.3 and 0.86 of the nine of dawn (`homeward`, flight-world/index.js), where nothing keeps the morning waiting (`lightOf`). A test flies it home by them. */
-export const [HOME, DOWN] = [0.3, 0.86].map((dawn) => LIGHT + 9 * dawn);
+/** From the last note until the plane comes home into the picture, and until it's down and at rest, in seconds: 0.264 and 0.824 of the nine of dawn (`homeward`, flight-world/index.js), where nothing keeps the morning waiting (`lightOf`). A test flies it home by them. */
+export const [HOME, DOWN] = [0.264, 0.824].map((dawn) => LIGHT + 9 * dawn);
 const BREATH = 1; // and a second of quiet, the sun up
 const LINGER = 1.5; // and on something that came with the sunrise, after its best
 const STILL_SECONDS = 0.6; // the first picture held while the encoder wakes: it drops what moves then. It's also the cover phones and chat apps show
@@ -32,11 +32,11 @@ const SETTLE_SECONDS = 7; // flown at a frame's own pace before a moment's pictu
 // Our name, on every frame: at the left, where the plane and its rings come least, in the staff's first free gap under what the apps lay along a
 // video's top (a name, tabs, a search, a menu), never over the clef, a sign or a line; and inside what a chat cuts a tall picture to.
 const NAME = { left: 40, top: 252, row: 46, air: 8 };
-const END_TOP = 1230; // px: the end's sheet, its stars standing on it, under the fireworks
 const TITLE_SECONDS = 2.6; // the song's name, from the start: gone as the first ring comes near
 const FOOT = 560; // kept under the lowest note, so the plane, its ring and its words are over what TikTok and Reels lay along the foot
-const BITS = { videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000 };
-const QUIET_SECONDS = 5; // a recorder that has given nothing for this long has stopped
+/** Chrome gives a piece of an MP4 only at a picture whole in itself, and by itself makes one every 100: a phone that paints under 20 a second gave nothing for more than QUIET_SECONDS, and its good video was thrown away. */
+export const BITS = { videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000, videoKeyFrameIntervalDuration: 1000 };
+export const QUIET_SECONDS = 5; // a recorder that has given nothing for this long has stopped
 const READY_SECONDS = 30; // for the country to be painted and the sound to be there
 const TRIAL = { record: 0.6, answer: 3 }; // seconds
 const TRIED = 'stackapella.flightFilm'; // what this browser's trial said, on this device only
@@ -206,7 +206,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         stop.signal.throwIfAborted();
 
         const out = ctx.createMediaStreamDestination();
-        const sound = soundtrack(ctx, heard, { into: out });
+        const sound = soundtrack(ctx, heard, { into: out, fades: fadesFrom(course) });
         const { end: moment } = soundsOf(course, country);
         const end = endOf(course, country);
         const bells = bellsFor(ctx, course, { quiet, moment, until: end });
@@ -291,10 +291,10 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                     state.events.length = 0;
                     bells.more();
                     nest?.follow(flock.song, at);
-                    scene.update(state, Math.min(beat, course.beats + 1), dt, others?.seen());
+                    scene.update(state, Math.min(beat, lastBeat(course, state)), dt, others?.seen());
                     if (state.done) {
                         const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: lightOf(course, country, { filmed: true }) });
-                        hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: out, cents: tuned }) : () => {};
+                        hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: out, cents: tuned, rising: FILMED }) : () => {};
                         // The dawn's birds, those with time to be heard; whoever is still singing at the end fades with it.
                         const over = ctx.currentTime + end;
                         air.gain.setValueAtTime(1, over - GOING);
@@ -351,7 +351,7 @@ export async function momentAt({ paint, sky, course, octave, line, country, besi
             flown.until(beat * spb + LEAD);
             others?.until(beat * spb + LEAD);
             state.events.length = 0;
-            scene.update(state, Math.min(beat, course.beats + 1), dt, others?.seen());
+            scene.update(state, Math.min(beat, lastBeat(course, state)), dt, others?.seen());
             if (performance.now() - turn < 12) return;
             await new Promise((resolve) => setTimeout(resolve, 0)); // a timer for drawing, never audio
             signal.throwIfAborted();
@@ -423,10 +423,10 @@ function painter({ g, sky, cover = null, title, game, credit, won, opened, label
         const said = cover ? Math.min(1, since / WASH_SECONDS) : 1;
         if (say && !ended && (said === 1 || since > WASH_SECONDS / 2)) say(beat); // under the title while that is up
         if (said && since < TITLE_SECONDS) titled(game, top + slip + 34, Math.min(said, TITLE_SECONDS - since));
-        // Under the fireworks and the tune in the stars; gone as the plane comes home, for it may land just there, and the morning is the last picture.
-        if (rings && ended < HOME) {
-            paper ??= filmPaper({ said: credit, caught: rings.caught, won, title, width: WIDTH - 60 });
-            paper.draw(g, { x: WIDTH / 2, top: END_TOP, seconds: rings.since, opened, sees: { width: WIDTH, height: HEIGHT }, alpha: Math.min(1, (HOME - ended) * 1.5) });
+        // Under the fireworks and the tune in the stars; gone long before the plane comes home, so the end of the night is seen whole.
+        if (rings && rings.since < SHEET_GOES) {
+            paper ??= filmPaper({ said: credit, caught: rings.caught, won, title, width: PLACE.tall.width });
+            paper.placed(g, { seconds: rings.since, opened, sees: { width: WIDTH, height: HEIGHT } });
         }
         // Ours, and what must be said all through, on a slip of the same paper.
         Object.assign(g, { font: `700 38px ${UI}`, textAlign: 'center', textBaseline: 'middle' });

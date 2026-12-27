@@ -16,7 +16,7 @@ test('flight videos: the first is free, the same flight again too, another asks 
         account.me = { plan: 'plus' };
         assert(flightVideoAccess('t2', { take: 't1', limit: 1 }) === 'owned', 'Plus');
         account.me = null;
-        assert(flightVideoAccess('t1', { take: null, limit: 1 }) === 'locked', 'a guest: an account first');
+        assert(flightVideoAccess('t1', { take: null, limit: 1 }) === 'free' && flightVideoAccess('t2', { take: 't1', limit: 1 }) === 'locked', 'a guest: the same one free');
     } finally {
         account.me = before;
     }

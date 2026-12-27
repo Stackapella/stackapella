@@ -10,7 +10,7 @@ import { appBrowser, chromeIntent, showMicHelp } from '../mic-help.js';
 import { count } from '../usage.js';
 
 export const FlightMic = {
-    props: { refused: Boolean },
+    props: { refused: Boolean, blocked: Boolean }, // `blocked`: asking again gets the same answer, so how to allow it is the main button
     emits: ['again'],
     data: () => ({ here: appBrowser(), copied: false }),
     computed: {
@@ -30,7 +30,14 @@ export const FlightMic = {
             <a v-if="android" :href="chrome()" class="fly-btn is-line is-small w-full" data-flight-in-app-open @click="count('inapp_handoff')">{{ t('course.mic.openInChrome') }}</a>
             <button v-else type="button" class="fly-btn is-line is-small w-full" data-flight-in-app-copy @click="copy">{{ t('micHelp.copyLink') }}</button>
         </div>
-        <div v-if="refused" class="fly-chip justify-center" style="column-gap: 18px;">
+        <template v-if="blocked">
+            <button type="button" class="fly-btn w-full" style="max-width: 400px;" data-flight-mic-how @click="how">{{ t('kite.mic.how') }}</button>
+            <div class="fly-pair w-full" style="max-width: 400px;">
+                <button type="button" class="fly-btn is-line" data-kite-start-button @click="$emit('again')">{{ t('common.tryAgain') }}</button>
+                <a v-if="flight" :href="flight" class="fly-btn is-line" data-flight-mic-watch>{{ t('kite.mic.watch') }}</a>
+            </div>
+        </template>
+        <div v-else-if="refused" class="fly-chip justify-center" style="column-gap: 18px;">
             <button type="button" class="fly-link" data-flight-mic-how @click="how">{{ t('kite.mic.how') }}</button>
             <a v-if="flight" :href="flight" class="inline-flex min-h-11 items-center" data-flight-mic-watch>{{ t('kite.mic.watch') }}</a>
         </div>`,

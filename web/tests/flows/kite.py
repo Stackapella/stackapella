@@ -29,6 +29,8 @@ FAKE_MIC = r"""(() => {
         window.fakeSinger = { c, osc, gain, out };
         return out.stream;
     };
+    // A flow that sings nothing only listens: it taps on at the one question about it (kite_unheard.py is what looks at that, and says so).
+    setInterval(() => !window.asksUnheard && document.querySelector('[data-flight-unheard]') && document.querySelector('[data-flight-held]')?.click(), 100);
 })()"""
 # Headphones, as the game's question ("headphones or a speaker?", asked once a visit, as Sing asks) would be answered.
 HEADPHONES = "(await import('/js/audio.js')).chooseRoute('wired'); sessionStorage.setItem('stackapella.headphones', '1')"
@@ -77,11 +79,33 @@ def lift_off(f, label=None, tone=TONE):
     f.run(HUSH)
 
 
+def listen_on(f, route):
+    """The question before the mic, answered as a singer does: a speaker, or headphones and then which kind."""
+    pick = lambda key: f"document.querySelector('[data-kite-route-choice={key}]')"  # noqa: E731
+    f.wait(pick("speakers"), timeout=60, what="how are you listening?")
+    if route != "speakers" and not f.js(f"!!{pick(route)}"):
+        f.run(f"{pick('headphones')}.click()")
+        f.wait(pick(route), timeout=60, what="which kind of headphones")  # before a flight, once the mic is open and no name has told
+    f.run(f"{pick(route)}.click()")
+
+
 def fly_again(f):
     """From the end card: Fly again asks how (over the flight just kept), and here it's on their own."""
     f.run("document.querySelector('[data-kite-again]').click()")
     f.wait(f"{PHASE} === 'ready' && document.querySelector('[data-kite-over]')", timeout=30, what="their last flight to sing over")
     f.run("document.querySelector('[data-kite-alone]').click()")
+
+
+# Every link and button in sight, by how tall what answers a finger is through its middle, px: what's drawn may be smaller, or lie half under something else.
+SMALL = """[...document.querySelectorAll('[data-kite] :is(a, button), .fly-sheet :is(a, button), [role=dialog] :is(a, button)')].filter((b) => !b.disabled && b.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !b.closest('[inert]')).map((b) => {
+    const r = b.getClientRects()[0]; if (!r || r.width < 2 || r.height < 2) return null; const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+    const mine = (y) => { const at = document.elementFromPoint(x, y); return !!at && b.contains(at); }; if (y - 22 < 0 || y + 22 > innerHeight || !mine(y)) return null;
+    let [up, down] = [0, 0]; while (up < 60 && mine(y - up - 1)) up++; while (down < 60 && mine(y + down + 1)) down++; return [(b.getAttribute('aria-label') ?? b.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40), up + down + 1]; }).filter((one) => one && one[1] < 43)"""
+
+
+def touched(f, what):
+    small = f.js(SMALL)
+    assert not small, f"{what}: under 44 px to the touch: {small}"
 
 
 def quiet_moment(f, caught, what):
@@ -106,6 +130,9 @@ def simple_start(f):
     assert seen[:2] == ["flightChoose", "kiteStartButton"] and seen[2:] in (["kiteListenChange"], ["kiteMicChange", "kiteListenChange"], ["kiteListenChange,kiteBest"], ["kiteListenChange,kiteBest", "kiteMicChange"]), f"the song, Start, the mic once a second one is known, and what they listen on, nothing more: {seen}"
     boxes = f.js("""(() => { const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top / innerHeight, r.bottom / innerHeight]; };
         return { name: box('[data-kite-name]'), foot: box('[data-kite-foot]') }; })()""")
+    # One line each under the button: how it's flown, and headphones; a first visit's whole start is a glance (Hillel's "simplify").
+    words = f.js("document.querySelector('[data-kite-intro]').innerText.split(/\\s+/).filter((w) => /[\\p{L}\\p{N}]/u.test(w)).length")
+    assert words <= 45, f"too much to read on the start: {words} words"
     assert boxes["name"][1] < 0.45 and 0.62 < boxes["foot"][0] and boxes["foot"][1] <= 1, f"the painting between them is covered: {boxes}"
     small = f.js("[...document.querySelectorAll('[data-kite-intro] button')].map((b) => b.getBoundingClientRect()).filter((r) => r.height < 44 || r.width < 44).length")
     assert small == 0, f"{small} buttons under 44 px"

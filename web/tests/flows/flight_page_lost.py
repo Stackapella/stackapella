@@ -1,7 +1,7 @@
 """A shared flight's page whose picture the phone takes away (js/public/flight-page.js), against the mock: the page is the server's own section (kite_along.py,
 page_of), its sound a plain tone, its flight the one kept from version 1. Before Play, as it's sung, held, as the rings are counted and at the end card: the painting
 is there from the first frame, never an empty or a black box, the voice goes on, and the picture comes back by itself where the song is by then, the fireworks
-not flown twice. Taken just after Play, while the washes still dry, and back within a second, it's painted again too. And turned, or the browser's bar gone, while it plays: a canvas made another size is never seen empty.
+not flown twice; its last land is the one it was. Taken just after Play, while the washes still dry, and back within a second, it's painted again too. And turned, or the browser's bar gone, while it plays: a canvas made another size is never seen empty.
 """
 import json
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import SIZES, run  # noqa: E402
 from kite_along import page_of  # noqa: E402
-from kite_lost import black  # noqa: E402
+from kite_lost import UNLIKE, black, land  # noqa: E402
 
 WEB = Path(__file__).resolve().parents[2]
 SONG = "amazing-grace"
@@ -39,6 +39,31 @@ def taken(f, what, gone_on=None):
     dark = black(f)
     assert dark < 0.02, f"{what}: {dark:.0%} of the screen is black once it's back"
     f.shot(f"{what.replace(' ', '-')}-back")
+
+
+def alone(f):
+    """The land, with nothing over the picture."""
+    f.run("window.alone = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '[data-flight] > :not([data-sky]) { visibility: hidden !important; opacity: 0 !important; transition: none !important; }' }))")
+    seen, _ = land(f)
+    f.run("window.alone.remove()")
+    return seen
+
+
+def same_land(f):
+    """Its last picture, the sun up and nothing moving, before one is taken from it and after: made again, it stands over the song's last land too, never its first."""
+    opened(f, f"{PHASE} === 'ready' && document.querySelector('[data-flight]').hasAttribute('data-drawn')")
+    f.run("document.querySelector('[data-play]').click()")
+    f.wait(f"{PHASE} === 'playing' && {AT} > 3", timeout=30, what="the voice")
+    f.run("document.querySelector('[data-audio]').currentTime = 30")
+    f.wait(f"{PHASE} === 'done'", timeout=60, what="its end")
+    f.run("await new Promise((r) => setTimeout(r, 21000))")  # its last frame is 18 s on, and later with northern lights, which this land has none of
+    before = alone(f)
+    taken(f, "in its last picture")
+    f.run("await new Promise((r) => setTimeout(r, 1500))")
+    after = alone(f)
+    apart = sum(abs(a - b) for a, b in zip(before, after)) / len(after) / 255
+    print(f"  {f.size}: its last land, made again: {apart:.3f} from the one before")
+    assert apart < UNLIKE, f"not the land that was there: {apart:.3f}"
 
 
 def opened(f, wait):
@@ -95,6 +120,7 @@ def journey(f):
     taken(f, "at the end card")
     f.run("document.querySelector('[data-end] [data-again]').click()")
     f.wait(f"{PHASE} === 'playing' && {AT} > 1", timeout=60, what="watched again")
+    same_land(f)
 
 
 if __name__ == "__main__":

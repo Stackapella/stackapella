@@ -4,7 +4,7 @@
 // What it holds to: the voice leads. The piano moves while the singer holds a note and keeps still while they move; nothing struck is a
 // half step from what they're singing; before each phrase its first note is played, so it can be found. The song starts alone and gathers, a
 // verse at a time, and it has a real opening (over the count) and a real ending. A nursery song sung alone has the plain chords everyone knows it by, and comes
-// home when its tune does; where another part sounds, or may, the piano plays the chords that part was written on.
+// home when its tune does (a round on one chord too: Row's "life is but a" leans away to the G7); where another part sounds, or may, the piano plays the chords that part was written on.
 
 import { parseKey } from './notes.js';
 import { barAt } from './bars.js';
@@ -16,6 +16,7 @@ const TONES = {
 };
 const PLAIN = ["children's", 'celebration']; // everyone knows how these go: the arrangement's colors would sound like wrong chords under one voice
 const NEAR = 1e-3;
+const LEANS = 0.45; // seconds: a note sung this long a half step from one that's played is heard as wrong
 const RINGS = 4.5; // seconds a note is held under the pedal at most
 const LIVELY = ['sea shanty', 'waltz', 'comic opera', 'musical theater', 'habanera', 'blues', 'villancico', 'birthday', 'celebration', 'early popular song'];
 const SOLEMN = ['hymn', 'classical', 'choral', 'sacred', 'carol'];
@@ -42,14 +43,22 @@ export function mannerOf({ genre, tempo }) {
     return is(SOLEMN) ? 'chorale' : 'flowing';
 }
 
-/** One chord a beat at most: the one that sounds longest in it. `[{ beat, root, bass, tones }]`, roots and tones as pitch classes. */
+/** The song's own chords, each where it comes: the ones its parts were written on. A strumming hand's easier ones (`playChords`) only where it has no others. `[{ beat, root, bass, tones }]`, roots and tones as pitch classes. */
+export function writtenOf(template, shift = 0) {
+    const all = [...(template.chords?.length ? template.chords : template.playChords ?? [])].sort((a, b) => a.beat - b.beat);
+    const alone = new Set(all.map((c) => `${c.root} ${c.quality}`)).size === 1;
+    return all.map((chord) => {
+        const tones = (TONES[alone && chord.quality === 'min' ? 'open' : chord.quality] ?? TONES.maj).map((step) => pc(chord.root + shift + step));
+        return { beat: chord.beat, root: tones[0], bass: pc((chord.bass ?? chord.root) + shift), tones };
+    });
+}
+/** Those, one a beat at most: the one that sounds longest in it. */
 export function chordsOf(template, shift = 0) {
-    const all = [...(template.playChords?.length ? template.playChords : template.chords ?? [])].sort((a, b) => a.beat - b.beat);
+    const all = writtenOf(template, shift);
     if (!all.length) return [];
     const end = songEnd(template);
     const { pickup } = meterOf(template);
     const out = [];
-    const alone = new Set(all.map((c) => `${c.root} ${c.quality}`)).size === 1;
     for (let beat = pickup % 1 ? (pickup % 1) - 1 : 0; beat < end; beat++) {
         let best = null;
         let most = NEAR;
@@ -59,8 +68,7 @@ export function chordsOf(template, shift = 0) {
             if (long > most) [best, most] = [chord, long];
         });
         if (!best || best === out.at(-1)?.from) continue;
-        const tones = (TONES[alone && best.quality === 'min' ? 'open' : best.quality] ?? TONES.maj).map((step) => pc(best.root + shift + step));
-        const chord = { from: best, beat: Math.max(0, beat), root: tones[0], bass: pc((best.bass ?? best.root) + shift), tones };
+        const chord = { ...best, from: best, beat: Math.max(0, beat) };
         const was = out.at(-1);
         if (was && was.bass === chord.bass && was.tones.join() === chord.tones.join()) was.from = best;
         else out.push(chord);
@@ -71,11 +79,12 @@ export function chordsOf(template, shift = 0) {
 /**
  * The plain chords of a song, from `chords` (chordsOf's): its key's own three, C, F and G7 in C. One of those stays as it is, bass and all; another becomes the one of
  * the three that shares most with it and with what's sung over it (`sung`, in the key played, `tonic` that key's). Where a phrase of the tune comes home from the G, so does the
- * piano; and a chord that only leans away over a held bass is left out.
+ * piano; and a chord that only leans away over a held bass is left out. A G7 standing on its F and going on to the F chord, under a tune that comes to rest in that one, is the F
+ * chord: Happy Birthday's at "dear friend", as everyone knows it.
  */
 export function plainly(chords, sung, tonic, end) {
     const three = [[0, 'maj'], [5, 'maj'], [7, 'dom7']].map(([step, quality]) => ({ root: pc(tonic + step), bass: pc(tonic + step), tones: TONES[quality].map((tone) => pc(tonic + step + tone)) }));
-    const [home, , away] = three;
+    const [home, under, away] = three;
     const out = [];
     chords.forEach((chord, i) => {
         const to = chords[i + 1]?.beat ?? end;
@@ -88,6 +97,7 @@ export function plainly(chords, sung, tonic, end) {
         const own = three.find(({ root, tones }) => root === chord.root && chord.tones.every((tone) => tones.includes(tone)));
         let as = own ? chord : null;
         if (landing && chord.root !== home.root) as = home;
+        if (own === away && chord.bass === under.root && next?.root === under.root && last && under.tones.includes(pc(last.pitch))) as = under;
         if (!as) {
             const fits = ({ tones }) => chord.tones.filter((tone) => tones.includes(tone)).length + 2 * over.reduce((sum, note) => sum + (tones.includes(pc(note.pitch)) ? note.long : 0), 0) / Math.max(NEAR, to - chord.beat);
             as = three.reduce((best, one) => (fits(one) > fits(best) + NEAR ? one : best));
@@ -96,6 +106,22 @@ export function plainly(chords, sung, tonic, end) {
         out.push({ ...chord, root: as.root, bass: as.bass, tones: as.tones });
     });
     return out;
+}
+
+/**
+ * A nursery round written on one chord, as everyone plays it for one voice: where the tune walks home a step at a time (`sung`, in the key played) to a held note on a bar, the
+ * bar before is the G7 of C. As a round it can't be: the other voices are on other lines there.
+ */
+export function leaning(chords, sung, perBar) {
+    if (chords.length !== 1) return chords;
+    const [home] = chords;
+    const away = { root: pc(home.root + 7), bass: pc(home.root + 7), tones: TONES.dom7.map((tone) => pc(home.root + 7 + tone)) };
+    const lands = sung.filter((note, i) => i && note.end - note.beat >= 1 - NEAR && pc(note.pitch) === home.root && [1, 2].includes(Math.abs(note.pitch - sung[i - 1].pitch)) && mod(note.beat + NEAR, perBar) < 2 * NEAR).filter(({ beat }) => {
+        const over = sung.filter((note) => note.beat < beat - NEAR && note.end > beat - perBar + NEAR);
+        const long = (notes) => notes.reduce((sum, note) => sum + Math.min(beat, note.end) - Math.max(beat - perBar, note.beat), 0);
+        return long(over.filter((note) => away.tones.includes(pc(note.pitch)))) > long(over) / 2;
+    });
+    return [home, ...lands.flatMap(({ beat }) => [{ ...home, ...away, beat: beat - perBar }, { ...home, beat }])];
 }
 
 const songEnd = (template) => Math.max(...template.sections.map((section) => section.endBeat ?? 0), ...template.parts.flatMap((part) => (part.guide?.notes ?? []).slice(-1).map((note) => note.beat + note.length)));
@@ -120,25 +146,19 @@ export function openingOf(template) {
 export function arrange(template, { shift = 0, octave = 0, part = null, alone = true, count = openingOf(template) } = {}) {
     const meter = meterOf(template);
     const { perBar, sub, compound, pickup } = meter;
-    const own = lineOf(template, part);
+    const line = lineOf(template, part);
     const heard = (one) => (one?.guide?.notes ?? []).map((note) => ({ beat: note.beat, end: note.beat + note.length, br: !!note.br, pitch: note.pitch + shift + octave }));
-    const sung = heard(own);
-    const others = alone && (own === lineOf(template)) ? [] : template.parts.filter((one) => one !== own).flatMap(heard);
+    const sung = heard(line);
+    const others = alone && (line === lineOf(template)) ? [] : template.parts.filter((one) => one !== line).flatMap(heard);
     const { tonic, minor } = parseKey(template.key);
     const round = !!template.genre?.includes('round'); // its chords are what its own voices make
-    const plain = !others.length && !minor && !round && PLAIN.some((genre) => template.genre?.includes(genre));
     const end = sung.at(-1)?.end ?? 0;
-    // A player's own easier chords (`playChords`) are for one voice too: the parts were written on `chords`.
-    // And only where they suit the tune as well: made for a strumming hand, they pass over changes that a long note may be waiting for.
-    const [strummed, sungOn] = [chordsOf(template, shift), chordsOf({ ...template, playChords: null }, shift)];
-    const grates = (list) => sung.filter((note) => {
-        const i = list.findLastIndex((chord) => chord.beat <= note.beat + NEAR);
-        const { tones } = list[Math.max(0, i)];
-        return (Math.min(note.end, list[i + 1]?.beat ?? Infinity) - note.beat) * (60 / template.tempo) > 0.7 && !tones.includes(pc(note.pitch)) && tones.some((tone) => half(tone, note.pitch));
-    }).length;
-    const easy = !others.length && !!template.playChords?.length && (!sungOn.length || grates(strummed) <= grates(sungOn));
-    const written = easy || !template.playChords?.length ? strummed : sungOn;
-    const chords = plain && sung.length ? plainly(written, sung, pc(tonic + shift), end) : written;
+    const thinned = chordsOf(template, shift);
+    const nursery = !others.length && !minor && PLAIN.some((genre) => template.genre?.includes(genre)) && sung.length;
+    const plain = nursery && !round;
+    const ringing = nursery && round && !pickup;
+    const chords = plain ? plainly(thinned, sung, pc(tonic + shift), end) : ringing ? leaning(thinned, sung, perBar) : thinned;
+    const exact = plain || ringing ? chords : writtenOf(template, shift); // what may sound at a moment: the harmony itself, however few of its chords are played
     if (!chords.length || !sung.length) return { notes: [], count, end, close: end, meter, chords };
 
     const manner = mannerOf(template);
@@ -179,7 +199,7 @@ export function arrange(template, { shift = 0, octave = 0, part = null, alone = 
     const deep = octave < 0;
     const middle = deep ? 65 : 59; // under a high voice, over a low one: out of the singer's way
     // In a round the lowest voice sings the tune, which is no bass line.
-    const basses = (!easy && !round && template.parts.filter((one) => !one.melody && one.guide?.notes?.length).at(-1)?.guide.notes) || [];
+    const basses = (!round && template.parts.filter((one) => !one.melody && one.guide?.notes?.length).at(-1)?.guide.notes) || [];
     const lowest = (chord, beat) => {
         const own = basses.findLast((note) => note.beat <= beat + NEAR && note.beat + note.length > beat + NEAR);
         return own && chord.tones.includes(pc(own.pitch + shift)) ? pc(own.pitch + shift) : chord.bass;
@@ -219,6 +239,9 @@ export function arrange(template, { shift = 0, octave = 0, part = null, alone = 
     };
     const intoReach = (pitch) => pitch + (pitch < 57 ? 12 : pitch > 76 ? -12 : 0); // a note to be found by, where a small speaker has it
 
+    const now = (beat) => exact.findLast((chord) => chord.beat <= beat + NEAR) ?? exact[0];
+    const holds = (chord, pitch) => chord.tones.includes(pc(pitch)) || chord.bass === pc(pitch);
+
     // ---- Before each phrase, its first note, in the breath before it.
     const cues = phrases.filter((beat) => beat > 0 && beat <= stop).map((beat) => {
         const note = sung.find((one) => one.beat >= beat - NEAR);
@@ -229,14 +252,14 @@ export function arrange(template, { shift = 0, octave = 0, part = null, alone = 
     }).filter(({ long }) => long);
     const cued = (beat) => cues.some((cue) => beat >= cue.at - NEAR && beat < cue.beat - NEAR);
     for (const { at, long, gap, pitch } of cues) {
-        const chord = chordAt(at);
+        const chord = now(at);
         const loud = 46 + 2 * stageAt(at);
-        const over = tone(chordAt(at - 0.5), pitch, 1, 3);
+        const over = tone(now(at - 0.5), pitch, 1, 3);
         if (gap >= 1.95 && over - pitch <= 9) piano(at - 0.5, 0.55, over, loud, { role: 'cue' });
         piano(at, long * 0.95, pitch, loud + 8, { role: 'cue' });
         const under = tone(chord, pitch, -1, 3);
         const then = at + (compound ? 2 / 3 : 0.5);
-        const lower = tone(chordAt(then), under, -1); // by then the song may have a new chord
+        const lower = tone(now(then), under, -1); // by then the song may have a new chord
         if (!rubs(under, at, 0.75, others)) piano(at, long * 1.1, under, loud - 4);
         if (long === 1 && !rubs(lower, then, 0.75, others)) piano(then, 0.9, lower, loud - 8);
     }
@@ -284,7 +307,7 @@ export function arrange(template, { shift = 0, octave = 0, part = null, alone = 
     for (const [at, { chord, from, to }] of spans.entries()) {
         const begun = notes.length;
         const stage = stageAt(from);
-        const loud = [42, 47, 51, 55][Math.round(stage)] + lean(from);
+        const loud = [50, 50, 52, 55][Math.round(stage)] + lean(from);
         // One chord through a whole song: root and fifth by turns, as a left hand does, and the root under each phrase's start.
         held = at && spans[at - 1].chord === chord ? held + 1 : 0;
         const root = bassOf(chord, from, spans.find((span) => span.from >= to - NEAR && span.chord !== chord));
@@ -443,11 +466,40 @@ export function arrange(template, { shift = 0, octave = 0, part = null, alone = 
     piano(close, 7, top <= rise.at(-1) && top < 77 ? top + 12 : top, 50, { role: 'end' });
     [[36, 0], [50, 2], [58, 1]].forEach(([from, i], k) => add('strings', stop, close + 1.4 / spb - stop, from + pc((chord.tones[i] ?? chord.tones[0]) - from), 50, { pan: [0.08, 0.3, -0.35][k], role: 'end' }));
 
+    // ---- Nothing but the song's own harmony: a beat with two chords in it has one here, so what's struck while the other sounds is that one's nearest note, or none.
+    const own = (note) => !['cue', 'end'].includes(note.role) && note.beat >= 0 && note.beat < stop;
+    for (const note of notes) {
+        const chord = now(note.beat);
+        if (!own(note) || holds(chord, note.pitch)) continue;
+        const low = note.pitch < 50 && !notes.some((one) => one !== note && one.inst === note.inst && one.beat === note.beat && one.pitch < note.pitch);
+        const long = Math.min(note.length, 0.75);
+        const near = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map((step) => note.pitch + step).find((pitch) => (low ? chord.bass === pc(pitch) && pitch >= 34 : chord.tones.includes(pc(pitch)) && !rubs(pitch, note.beat, long, [...sung, ...others]))
+            && !notes.some((one) => one !== note && one.inst === note.inst && one.pitch === pitch && Math.abs(one.beat - note.beat) < NEAR));
+        if (near === undefined) note.length = 0;
+        else note.pitch = near;
+    }
+    // A suspension the choir leans on is a wrong note under one voice: where they hold a note a half step from the bass, the bass is another of its chord's, the third first.
+    const leans = (pitch, beat, long) => sung.some((note) => half(note.pitch, pitch) && (Math.min(note.end, beat + long) - Math.max(note.beat, beat)) * spb >= LEANS && note.beat <= beat + NEAR);
+    for (const note of others.length ? [] : notes) {
+        if (!own(note) || note.inst !== 'piano' || note.pitch > 52 || !leans(note.pitch, note.beat, note.length)) continue;
+        const { tones } = now(note.beat);
+        const free = [tones[1], tones[2], tones[0]].filter((tone) => tone !== undefined && !sung.some((one) => half(one.pitch, tone) && one.beat < note.beat + 0.75 && one.end > note.beat + 0.1));
+        const near = free.length && [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((step) => note.pitch + step).find((pitch) => pc(pitch) === free[0] && pitch >= 34);
+        if (near) note.pitch = near;
+    }
+
     // ---- The pedal. What isn't in the next chord goes as that comes, and what would grind on a note given goes as it's given.
     for (const note of notes) {
-        if (note.role === 'end' || note.beat < 0 || note.beat >= stop) continue;
-        const next = chords.find((chord) => chord.beat > note.beat + NEAR && !chord.tones.includes(pc(note.pitch)));
-        if (note.role !== 'cue' && next && note.beat + note.length > next.beat) note.length = next.beat - note.beat;
+        if (!own(note)) continue;
+        const to = note.beat + note.length;
+        const next = exact.find((chord) => chord.beat > note.beat + NEAR && chord.beat < to - NEAR && !holds(chord, note.pitch));
+        // And a note goes as the tune comes to rest a half step from it.
+        const against = sung.find((one) => one.beat > note.beat + NEAR && half(one.pitch, note.pitch) && (Math.min(one.end, next?.beat ?? to, to) - one.beat) * spb >= LEANS);
+        if (against) note.length = against.beat - note.beat;
+        if (against || !next) continue;
+        note.length = next.beat - note.beat;
+        const back = note.inst === 'strings' && exact.find((chord) => chord.beat > next.beat && chord.beat < to && holds(chord, note.pitch));
+        if (back && (to - back.beat) * spb > 0.45) notes.push({ ...note, beat: back.beat, length: to - back.beat }); // bowed again once its chord is back
     }
     for (const { at, beat, pitch } of cues) {
         for (const note of [...notes]) {

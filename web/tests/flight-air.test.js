@@ -206,3 +206,14 @@ test('flight air: flown again it is level through its own ring, then goes to the
     assert(movesTo({ ahead: 1.5, from: 60, heard: 61.5, soon: undefined, part: null, beat: 0.9 }) === 1.5 && nearRing(null, 0.5) === 0, 'no part known: the voice, and no ring');
     assert(nearRing(part, 0.5) === 1 && nearRing(part, 1) === 0.5, 'at its ring, and half a beat from one');
 });
+
+test('flight air: while it waits, its wings rock slowly, 3 to 4 degrees, and are quiet again once there is a voice', () => {
+    const waiting = fly(12, () => ({ voice: false, wanted: false })).filter(({ t }) => t > 3);
+    const degrees = (most(waiting, 'lean') * 180) / Math.PI;
+    assert(degrees > 2.8 && degrees < 7, `${degrees.toFixed(1)} degrees`);
+    let turns = 0;
+    for (let i = 1; i < waiting.length; i++) if (waiting[i].lean * waiting[i - 1].lean < 0) turns++;
+    assert(turns >= 5 && turns <= 12, `${turns} times over the middle in 9 seconds`);
+    const resting = fly(6, () => ({ voice: false, wanted: false, rest: 1 }));
+    assert(most(resting, 'lean') < 0.02, 'on the grass it stands');
+});

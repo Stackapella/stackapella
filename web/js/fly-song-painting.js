@@ -101,6 +101,7 @@
         "loch-lomond": "4|72 30||e158ddf9|Loch Lomond",
         "locus-iste": "1|60 40||ba5d6bc0|Locus iste",
         "londons-burning": "5|40 50||eb2227bc|London's Burning (round)",
+        "los-pollitos-dicen": "1|96 78||a1cafc87|Los pollitos dicen",
         "maoz-tzur": "place|50 35||1f22fde5|Maoz Tzur",
         "michael-row": "4|55 50||b3ba28b8|Michael, Row the Boat Ashore",
         "nearer-my-god": "5|55 45||86dd6c5a|Nearer, My God, to Thee",

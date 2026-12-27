@@ -694,7 +694,7 @@ export const Exercise = {
             const placed = new Map();
             const font = `600 12px/16px ${getComputedStyle(this.$el ?? document.body).fontFamily}`; // measured and drawn in this one font
             this.shown.forEach((n, i) => {
-                const text = n.lyric?.trim();
+                const text = n.lyric?.trim().replace('--', '-'); // a word's own hyphen, "a--"
                 if (!text || n.choices || this.labelFits(n) || this.drawn(n, i) !== 'full' || (this.exercise.guide === false && !this.revealed && !n.listenOnly)) return;
                 const x = this.x(n.beat);
                 const width = textWidth(text, font);
@@ -745,7 +745,7 @@ export const Exercise = {
             if (this.onNote) return t('course.wait.holdLine', { note: this.name(this.waitNote.pitch) });
             // The note's own sound when it has one ("oo", a word), never an "ah" the guide doesn't sing (the courses lead's
             // first-week read, 2026-11-14: lesson 2's guide sang "oo" under "Hum or sing 'ah'").
-            const word = this.waitNote?.lyric?.trim();
+            const word = this.waitNote?.lyric?.trim().replace('--', '-');
             return word ? t('course.wait.findLine', { word }) : t('course.wait.findLineAny');
         },
         waitLabel() {
@@ -910,8 +910,8 @@ export const Exercise = {
         },
         /** A note's word: its lyric or its name; none for a choice (its pitches are drawn) or during a cold start. */
         noteWord(n) {
-            if (n.choices || (this.exercise.guide === false && !this.revealed && !n.listenOnly)) return n.lyric || '';
-            return n.lyric || this.name(n.pitch);
+            if (n.choices || (this.exercise.guide === false && !this.revealed && !n.listenOnly)) return n.lyric?.replace('--', '-') || '';
+            return n.lyric?.replace('--', '-') || this.name(n.pitch);
         },
         /** A note with `choices`: a brick per pitch, the one you sang lit, any that would make parallel fifths or octaves dimmed. */
         choiceBricks(n, i) {
@@ -958,7 +958,7 @@ export const Exercise = {
         /** A numbered note's words: its number, with its sound where that fits. */
         numberWord(n, i) {
             const number = formatNumber(i + 1);
-            return n.lyric && n.length * this.pxPerBeat >= 60 ? t('course.turns.note', { n: number, sound: n.lyric }) : number;
+            return n.lyric && n.length * this.pxPerBeat >= 60 ? t('course.turns.note', { n: number, sound: n.lyric.replace('--', '-') }) : number;
         },
         litNow(i) {
             if (this.calling) return false;

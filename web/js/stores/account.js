@@ -42,6 +42,7 @@ watch(() => account.me, (me) => {
 // Someone no longer signed in here, however it came about (a session that ended, another account signing in): the choir
 // files kept on this device are theirs, and go. Signing out waits for the same thing itself (signOut).
 watch(() => account.me?.id, (id, was) => {
+    if (was) local.remove('stackapella.flight.tunes'); // how in tune they sang (js/flight-better.js)
     if (was) import('../own-choir.js').then((m) => m.forgetAllHere({ now: id ?? null })).catch((error) => console.warn('Choir parts not cleared', error));
 });
 

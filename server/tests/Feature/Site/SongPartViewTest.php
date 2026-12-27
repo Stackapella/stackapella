@@ -112,6 +112,8 @@ final class SongPartViewTest extends TestCase
         $this->get('/songs/amazing-grace/alto')->assertOk()->assertDontSee('data-part-cost', false);
         // Row, Row, Row Your Boat, a round, since 2026-12-23.
         $this->get('/songs/row-row-row/alto')->assertOk()->assertDontSee('data-part-cost', false);
+        // And Los pollitos dicen, since 2026-12-27.
+        $this->get('/es/songs/los-pollitos-dicen/alto')->assertOk()->assertDontSee('data-part-cost', false);
         $this->assertNotContains('silent-night', (array) config('templates.free'));
         $this->get('/songs/silent-night/alto')->assertOk()->assertSee('<p class="pt-cost" data-part-cost>'.e(__('site.song_part.start_cost')).'</p>', false);
         $this->get('/es/songs/silent-night/alto')->assertOk()->assertSee('Con una cuenta gratis', false);

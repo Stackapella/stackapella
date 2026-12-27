@@ -16,6 +16,7 @@ const [FIRST, LAST] = [13, 3.5]; // beats: never in the first picture, and behin
 /** The bends: how far round, in radians, and how wide, the middle of it, in units. */
 const [NEAR, FAR] = [{ turn: 0.96, r: 18 }, { turn: 1.12, r: 21 }];
 const PAST = { bridge: 3, arch: 4.8 }; // beats past the middle of one that it may come out of its hill: a bridge's own hill, but never by an arch's leg
+const SLIVERS = 7 * 2 ** 32; // flights numbered from here on (books.js, the eighth): a hill leaves them the last sliver of a river too. Those before it keep the line they have
 const RUNS = [22, 17, 13, 9, 6]; // straight, between the two
 
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
@@ -152,7 +153,13 @@ function fit({ shape, from, to, side, cost, start }, sizes, { lay, BEAT, clear, 
             const [reach, off] = [hill.r * 1.24, (beat - hill.beat) * BEAT];
             if (Math.abs(off) < reach) x = Math.min(x, side * hill.x - Math.sqrt(reach * reach - off * off) - 1.5);
         }
-        if (lay.shore(side * x, beat) > -Math.min(0.9, 0.3 * river) && [-0.6, 0, 0.6].some((k) => lay.shore(mid + k * river, beat) < 0)) return null;
+        const shut = lay.shore(side * x, beat) > -Math.min(0.9, 0.3 * river);
+        if (shut && [-0.6, 0, 0.6].some((k) => lay.shore(mid + k * river, beat) < 0)) return null;
+        // A mound in its bed, and what's left of it runs beside that, somewhere: not all of it under a hill, or the river would end there.
+        if (shut && lay.flight >= SLIVERS) {
+            const wet = Array.from({ length: 49 }, (_, i) => mid + (i / 24 - 1) * (river + 4)).filter((at) => lay.shore(at, beat) < 0);
+            if (wet.length && wet.every((at) => hills.some((hill) => Math.hypot(at - hill.x, (beat - hill.beat) * BEAT) <= hill.r * 1.24))) return null;
+        }
     }
     const xs = spots.map((p) => p[0]);
     const [z0, z1] = [spots[0][1], spots.at(-1)[1]];

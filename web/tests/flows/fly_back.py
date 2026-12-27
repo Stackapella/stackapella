@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, SING, TONE  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, SING, TONE, listen_on  # noqa: E402
 from kite_mic import MICS  # noqa: E402
 
 BACK = "document.querySelector('[data-kite-back]').click()"
@@ -49,7 +49,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-kite-back]').innerText").strip() == "Stackapella", "the way out says where it leads"
 
     # Before they've said, nothing is claimed; asked on the first start; then it's in sight.
-    assert f.js(HEARD) in ("Headphones or a speaker?", "Best with headphones: hear the music as you sing"), f.js(HEARD)  # on a phone the line itself asks
+    assert f.js(HEARD) in ("Headphones or a speaker?", "Best with headphones"), f.js(HEARD)  # on a phone the line itself asks
     f.shot("start-unasked")
     f.run(PRESS)
     f.wait("document.querySelector('[data-kite-route-choice=speakers]')", what="asked on the first start")
@@ -57,7 +57,7 @@ def journey(f):
     at_start(f, "from the question")
     f.run(PRESS)
     f.wait("document.querySelector('[data-kite-route-choice=speakers]')", what="asked again: not answered yet")
-    f.run("document.querySelector('[data-kite-route-choice=speakers]').click()")
+    listen_on(f, "speakers")
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="answered, the first note")
     steps = f.js("history.length")
 
@@ -72,14 +72,14 @@ def journey(f):
     f.run(f"{LISTEN}.click()")
     f.wait("document.querySelector('[data-kite-route-choice=speakers]')?.ariaChecked === 'true'", what="the choice, speakers marked")
     f.shot("listening")
-    f.run("document.querySelector('[data-kite-route-choice=wired]').click()")
+    listen_on(f, "wired")
     f.wait(f"{PHASE} === 'ready' && {HEARD} === 'Headphones'", what="headphones, at the start")
     f.wait("document.activeElement?.hasAttribute('data-kite-listen-change')", what="focus back on it")
     f.js(REST)
     assert f.js(PHASE) == "ready", "changing it started a flight"
     f.run("localStorage.setItem('stackapella.headphones.never', '1'); sessionStorage.removeItem('stackapella.headphones')")
     f.run(f"{LISTEN}.click()")
-    f.run("document.querySelector('[data-kite-route-choice=bluetooth]').click()")
+    listen_on(f, "bluetooth")
     f.wait(f"{PHASE} === 'ready'", what="the start")
     assert f.js("[(await import('/js/audio.js')).audio.route, localStorage.getItem('stackapella.headphones.never')].join()") == "bluetooth,1", "changed for one who is never asked, and still never asked"
     f.run(HEADPHONES)

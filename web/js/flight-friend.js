@@ -3,7 +3,7 @@
 
 import { api } from './api.js';
 import { ensemble } from './flight-beside.js';
-import { inAll } from './flight-round.js';
+import { asFlown, inAll } from './flight-round.js';
 import { sungBy } from './flight-together.js';
 import { singsAs } from './group-songs.js';
 import { trimDecoded } from './recorded-guides.js';
@@ -13,8 +13,9 @@ import { fetchFile } from './silence.js';
 export async function meetFlight(id) {
     const { data } = await api.harmonies.flight(id);
     const [theirs] = data.flights;
-    const flights = inAll(data.song, data.shift, data.flights, data.round); // one sung over itself has more planes than one, and so has a round
-    const met = ensemble(data.song, data.shift, flights);
+    const song = asFlown(data.song, data.flights); // a round as long as they sang it
+    const flights = inAll(song, data.shift, data.flights, data.round); // one sung over itself has more planes than one, and so has a round
+    const met = ensemble(song, data.shift, flights);
     let bytes = null;
     let voice = null;
     const load = () => {
@@ -34,7 +35,7 @@ export async function meetFlight(id) {
         /** The song with the notes and chords it had when they flew it, which are in their voice's sound: `template` itself while it still has them. */
         songOf(template) {
             const flown = { ...template, version: data.template.version, chords: data.song.chords, parts: template.parts.map((part) => ({ ...part, guide: { ...part.guide, ...data.song.parts.find(({ key }) => key === part.key)?.guide } })) };
-            return singsAs(flown, template) ? template : flown;
+            return asFlown(singsAs(flown, template) ? template : flown, data.flights);
         },
         tempo: data.song.tempo,
         country: data.land,

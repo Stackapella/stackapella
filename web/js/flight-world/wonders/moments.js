@@ -76,18 +76,24 @@ export function happens(world, course, flight) {
 
     /** Where `name` could come in among what's already there: its note and its span, or null. */
     const place = (name, taken) => {
-        const { hours: [first, last], calls: by, lead, lasts, stage, places = null, beside = [] } = all[name];
+        const { hours: [first, last], calls: by, lead, lasts, stage, places = null, beside = [], open = false } = all[name];
         if (by[0] === 'dawn') return taken.some((one) => one.dawn) ? null : { beat: course.beats, from: course.beats, to: Infinity, dawn: true };
         const roll = dice(seed ^ seedOf(name) ^ 0x3b)();
+        const found = [];
         for (const call of by) {
             const fits = calls[call].map((beat) => ({ beat, from: beat - lead / spb, to: lasts === Infinity ? course.beats : beat + lasts / spb })).filter(({ beat, from, to }) =>
                 hourOf(beat) >= first && hourOf(beat) <= last
                 && from * spb >= FIRST && to <= course.beats + (call === 'last' ? 3 : stage === 'sky' ? PAST : 0) / spb
                 && (!places || places.includes(journey.findLast((leg) => leg.start <= beat + 3)?.place))
                 && !taken.some((one) => !beside.includes(one.name) && meets({ from, to }, one, gap)));
-            if (fits.length) return fits[Math.floor(roll * fits.length)];
+            if (fits.length && !open) return fits[Math.floor(roll * fits.length)];
+            found.push(...fits);
         }
-        return null;
+        if (!found.length) return null;
+        // The highest note while it's there: the lower that is, the more sky over it.
+        const over = found.map(({ beat }) => Math.max(...course.notes.filter((note) => note.beat < beat + 5 / spb && note.beat + (note.length ?? 1) > beat - 1 / spb).map(({ midi }) => midi)));
+        const best = found.filter((_, i) => over[i] <= Math.min(...over) + 1);
+        return best[Math.floor(roll * best.length)];
     };
     const may = (name) => {
         const { worlds = null, not = [], built = false, airs = null } = all[name];
@@ -156,6 +162,12 @@ export function stageFor(world, course, flight, { filmed = false } = {}) {
         busy: [...own.filter(({ name }) => SOLO.includes(name)).map(({ beat }) => beat), ...during],
     };
 }
+
+/** What's great in its sky (`stageFor`), and has the sky to itself: the song's own tall place isn't there then (scenery.js, `away`). */
+export const greatSkies = ({ moments, table }) => moments.filter(({ name }) => ['mistwhale', 'youngmoon', 'moonring'].includes(name) || (table[name].stage === 'sky' && table[name].tier !== 'often'));
+
+/** What's built on `leg` of the way, or nothing where the fox runs: it keeps away from yards and ricks, and behind a barn it's no fox at all. */
+export const openTo = ({ moments }, { build, start, stop }) => (['farm', 'hay', 'village', 'mill'].includes(build) && moments.some(({ name, beat }) => name === 'fox' && beat < stop && beat + 14 > start) ? null : build);
 
 /** The first flight from `from` on that has a moment (`?moment=comet`; a film's or the team's own look at one): its number, or null when none of so many does: it's not for this world, or the song has no room for it. */
 export function flightWith(name, course, { from = numbered(0), world = worldFor(course.song, from), most = 60000 } = {}) {

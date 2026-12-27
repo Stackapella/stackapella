@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off, listen_on  # noqa: E402
 
 DRAWN = "document.querySelector('[data-kite-drawn]')"
 BEAT = f"((window.fakeSinger.c.currentTime - Number({ROOT}.dataset.kiteStart)) / Number({ROOT}.dataset.kiteSpb))"
@@ -80,7 +80,7 @@ def journey(f):
     f.run("sessionStorage.removeItem('stackapella.headphones'); document.querySelector('[data-kite-start-button]').click()")
     f.wait("document.querySelector('[data-kite-route-choice=speakers]')", what="headphones or a speaker?")
     f.shot("headphones-or-speaker")
-    f.run("document.querySelector('[data-kite-route-choice=wired]').click()")
+    listen_on(f, "wired")
     f.wait(f"['settling', 'flying'].includes({PHASE})", timeout=40, what="answered, and off with their own voice, whose key is known: no note to hold")
 
     # A call: the flight stands still, what was sung kept at once (kite_pause.py goes on from there); with no mic to go on with, the start card says it's kept.

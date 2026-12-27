@@ -149,7 +149,8 @@
         "angels-we-have-heard-on-high": {
             "slug": "angels-we-have-heard-on-high",
             "title": "Angels We Have Heard on High",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 116,
             "key": "G",
             "guides": {
@@ -439,7 +440,8 @@
         "blow-the-man-down": {
             "slug": "blow-the-man-down",
             "title": "Blow the Man Down",
-            "version": 2,
+            "version": 3,
+            "keyVersion": 2,
             "tempo": 150,
             "key": "F",
             "guides": {
@@ -584,7 +586,8 @@
         "come-ye-thankful-people": {
             "slug": "come-ye-thankful-people",
             "title": "Come, Ye Thankful People, Come",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 100,
             "key": "G",
             "guides": {
@@ -1048,7 +1051,8 @@
         "go-down-moses": {
             "slug": "go-down-moses",
             "title": "Go Down, Moses",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 60,
             "key": "Gm",
             "guides": {
@@ -1193,7 +1197,8 @@
         "hark-the-herald": {
             "slug": "hark-the-herald",
             "title": "Hark! The Herald Angels Sing",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 92,
             "key": "G",
             "guides": {
@@ -1454,7 +1459,8 @@
         "in-the-bleak-midwinter": {
             "slug": "in-the-bleak-midwinter",
             "title": "In the Bleak Midwinter",
-            "version": 2,
+            "version": 3,
+            "keyVersion": 2,
             "tempo": 100,
             "key": "F",
             "guides": {
@@ -1483,7 +1489,8 @@
         "it-came-upon-the-midnight-clear": {
             "slug": "it-came-upon-the-midnight-clear",
             "title": "It Came Upon the Midnight Clear",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 60,
             "key": "Bb",
             "guides": {
@@ -1512,7 +1519,8 @@
         "it-is-well": {
             "slug": "it-is-well",
             "title": "It Is Well with My Soul",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 92,
             "key": "C",
             "guides": {
@@ -1570,7 +1578,8 @@
         "jingle-bells": {
             "slug": "jingle-bells",
             "title": "Jingle Bells",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 120,
             "key": "G",
             "guides": {
@@ -2063,7 +2072,8 @@
         "now-thank-we-all-our-god": {
             "slug": "now-thank-we-all-our-god",
             "title": "Now Thank We All Our God",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 84,
             "key": "F",
             "guides": {
@@ -2121,7 +2131,8 @@
         "o-come-o-come-emmanuel": {
             "slug": "o-come-o-come-emmanuel",
             "title": "O Come, O Come, Emmanuel",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 84,
             "key": "Em",
             "guides": {
@@ -3078,7 +3089,8 @@
         "wade-in-the-water": {
             "slug": "wade-in-the-water",
             "title": "Wade in the Water",
-            "version": 7,
+            "version": 8,
+            "keyVersion": 7,
             "tempo": 84,
             "key": "Fm",
             "guides": {
@@ -3310,7 +3322,8 @@
         "with-cat-like-tread": {
             "slug": "with-cat-like-tread",
             "title": "With Cat-like Tread",
-            "version": 1,
+            "version": 2,
+            "keyVersion": 1,
             "tempo": 90,
             "key": "A",
             "guides": {

@@ -3,6 +3,7 @@ rings are counted at the end, with the end card up, watched again and closed bef
 painting (by day, for a song painted by night, the light one of its land; after the song their own night) is there from the first frame, never an empty or a black box; what's told
 of it stands under every word of the song; the picture comes back by itself, on the canvas
 it had or a new one, where the flight is by then: the fireworks aren't flown twice, and the count never goes back. What was sung is all there.
+Each time it's back, and in mid-song, its land is the one an unlost flight has then; so is that of a flight opened again at its end, whose picture never flew the song.
 Taken with the page away as the mic opens, the start waits for it, and for a mic and a sound that ended meanwhile; taken a fifth time then, the card says so and the
 mic is off, and for a line flown again it's the end card, as it was. And another song has its own painting.
 """
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from flow import run  # noqa: E402
+from flow import SHOTS, run  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
 from kite_watch import FIND, WATCH  # noqa: E402
 
@@ -40,8 +41,86 @@ def black(f):
     return sum(max(small[i:i + 3]) < 14 for i in range(0, len(small), 3)) / (60 * 90)
 
 
-def taken(f, what, stands, back=True, shot=False):
-    """Taken away now, and given back a moment later, or not at all (`back`)."""
+# Everything over the picture out of sight for a moment, or there again.
+ALONE = "window.alone = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '[data-kite] > :not(canvas, .same-land), [data-toast-tone] { opacity: 0 !important; transition: none !important; }' }))"
+WHEN = "(({ since, song }) => since === null ? { song } : { since })(game.measure())"
+# The same land in a picture nothing was ever taken from, on a canvas of its own over the game's: `unlost(when)` flies on to that moment and draws it.
+UNLOST = r"""window.sameLand = await (async () => {
+    const [G, K, L, { STEP }] = await Promise.all(['kite-game', 'kite-watercolor', 'flight-line', 'flight-ears'].map((name) => import(`/js/${name}.js`)));
+    const course = game.course(), spb = course.secondsPerBeat, state = G.flight(course), sung = L.flightLine(), dt = 1 / 60;
+    const canvas = Object.assign(document.createElement('canvas'), { className: 'same-land', style: 'position: fixed; inset: 0; width: 100%; height: 100%; z-index: 99' });
+    document.querySelector('[data-kite]').append(canvas);
+    const scene = await K.watercolorSceneSoon(canvas, course, { ...game.madeWith(), tier: 0 });
+    const midi = (beat) => { const note = course.notes.find((n) => beat >= n.beat && beat < n.beat + n.length - 0.1); return note ? G.midiAt(note, beat) : null; };
+    for (let at = -L.RUN_UP; at < course.beats * spb + L.LEAD + 2; at += STEP) sung.hear(at, midi(at / spb));
+    const flown = L.fly(state, course, sung.line);
+    let at = -L.RUN_UP, end = null;
+    const there = ({ song, since }) => (song === undefined ? end !== null && at >= end + since : at >= song);
+    return {
+        async unlost(when, tier) {
+            scene.tier(tier);
+            for (let n = 1; !there(when); n += 1) {
+                at += dt;
+                if (end === null) { state.events.length = 0; flown.until(at + L.LEAD); }
+                scene.update(state, Math.min(at / spb, G.lastBeat(course, state)), dt, []);
+                if (state.done && end === null) { end = at; scene.finish(state); }
+                if (n % 120 === 0) await new Promise((r) => setTimeout(r));
+            }
+            scene.render();
+            await new Promise((r) => requestAnimationFrame(() => { scene.render(); r(); }));
+        },
+        away() { scene.dispose(); K.putAway(canvas); canvas.remove(); },
+    };
+})()"""
+UNLIKE = 0.07  # of full, color by color, in broad patches: the right land is 0.01 to 0.05 from the unlost flight's (the plane, the wind, a few frames' way), and another place 0.10 to 0.21
+
+
+def land(f):
+    """The lower half of the picture, where the land is, in 12 x 12 broad patches."""
+    png = base64.b64decode(f.chrome.send("Page.captureScreenshot", {"format": "png"})["data"])
+    small = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-vf", "crop=iw:ih/2:0:ih/2,scale=12:12:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], input=png, capture_output=True, check=True).stdout
+    assert len(small) == 12 * 12 * 3, "the screen could not be read"
+    return small, png
+
+
+def keep_land(f, what):
+    """The picture as it is now, by itself, and when that is: for `lands_are`, as making another here would hold the song up."""
+    f.wait("getComputedStyle(document.querySelector('[data-kite] > canvas')).opacity === '1'", timeout=5, what=f"{what}: the picture all there")
+    f.run(ALONE)
+    before = f.js(WHEN)
+    seen, png = land(f)
+    after = f.js(WHEN)
+    f.run("window.alone.remove()")
+    assert before.keys() == after.keys(), f"{what}: the song ended as it was looked at"
+    (clock, was), = before.items()
+    f.lands = [*getattr(f, "lands", []), (what, {clock: (was + after[clock]) / 2}, f.js("game.measure().picture.tier"), seen, png)]
+
+
+def lands_are(f):
+    """Each picture kept is of the place an unlost flight is at then, with the land that's there."""
+    f.run(UNLOST)
+    for what, when, tier, seen, png in f.lands:
+        apart = 1
+        (clock, at), = when.items()
+        for step in range(-6, 4):  # when it was is known to half a second on a busy computer: the nearest of these
+            f.run(f"await sameLand.unlost({json.dumps({clock: at + step * 0.1})}, {tier})")
+            same, picture = land(f)
+            far = sum(abs(a - b) for a, b in zip(seen, same)) / len(same) / 255
+            if far < apart:
+                apart, unlost = far, picture
+        print(f"  {f.size}: {what}, {when}: {apart:.3f} from an unlost flight's land")
+        if apart >= UNLIKE:
+            SHOTS.mkdir(exist_ok=True)
+            for name, picture in (("lost", png), ("unlost", unlost)):
+                (SHOTS / f"{f.name}-{f.size}-land-{what.replace(' ', '-')}-{name}.png").write_bytes(picture)
+        f.unlike = [*getattr(f, "unlike", []), *([f"{what}: {apart:.3f}"] if apart >= UNLIKE else [])]
+    f.run("sameLand.away()")
+    f.lands = []
+    assert not f.unlike, f"not the land an unlost flight has then: {f.unlike}"
+
+
+def taken(f, what, stands, back=True, shot=False, same=False):
+    """Taken away now, and given back a moment later, or not at all (`back`). `same`: its land is kept, to be looked at beside an unlost flight's."""
     f.run("window.bare = 0; window.lostAt = performance.now(); " + LOSE)
     f.run("await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
     assert f.js(f"{STANDS}?.dataset.flightStandIn") == stands, f"{what}: in its place, {f.js(STANDS + '?.dataset.flightStandIn')}"
@@ -67,6 +146,8 @@ def taken(f, what, stands, back=True, shot=False):
     assert dark < 0.02, f"{what}: {dark:.0%} of the screen is black once it's back"
     if shot:
         f.shot(f"{what.replace(' ', '-')}-back")
+    if same:
+        keep_land(f, what)
 
 
 # The mic takes `micTakes` to open, and what it opened is remembered.
@@ -83,7 +164,9 @@ BEGUN = f"['tone', 'settling', 'flying'].includes({PHASE})"
 
 def a_line(f):
     """A line to fly again, its picture taken five times before it begins: the end card it was asked from, its mic off."""
-    f.run(f"{SLOW_MIC}; window.micTakes = 6000; (await import('/js/audio.js')).closeMic(); game.ui.result.line = {{ from: 0, to: 6, words: 'Twinkle', octave: 0 }}; game.flyLine()")
+    f.run(f"{SLOW_MIC}; window.micTakes = 6000; (await import('/js/audio.js')).closeMic(); game.ui.result.line = {{ from: 0, to: 6, words: 'Twinkle', octave: 0 }}")
+    f.wait("document.querySelector('[data-kite-end] [data-kite-fly-line]:not(:disabled)')", timeout=20, what="the end card, with a line to fly again")
+    f.run("document.querySelector('[data-kite-fly-line]').click()")
     f.run("await new Promise((r) => setTimeout(r, 900))")
     for time in range(5):
         assert f.js(PHASE) == "starting", f"after {time} of them: {f.js(PHASE)}"
@@ -175,12 +258,14 @@ def journey(f):
     lift_off(f)
     f.js(SING)
     f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 2", timeout=40, what="into the song")
-    taken(f, "in the first line", "light", shot=True)  # Twinkle, painted by night and flown from the morning on
+    taken(f, "in the first line", "light", shot=True, same=True)  # Twinkle, painted by night and flown from the morning on
+    f.wait("game.measure().song > 24", timeout=60, what="the middle of the song")
+    keep_land(f, "in mid-song")
     f.wait(f"{PHASE} === 'done'", timeout=60, what="its end")
     lowest = f.js("window.lowest")
     assert 0 < lowest < f.told["top"], f"what's told of it, at {f.told['top']:.0f}, is in the way of words down to {lowest:.0f}"
     f.run("await new Promise((r) => setTimeout(r, 1500))")
-    taken(f, "under the fireworks", "painting")
+    taken(f, "under the fireworks", "painting", same=True)
     f.wait("game.ui.carded", timeout=30, what="the end card")
     f.wait("Number(window.tally.at(-1)) === 24", timeout=15, what="its rings, counted")
     tally = [int(n) for n in f.js("window.tally")]
@@ -189,7 +274,7 @@ def journey(f):
     assert took > 35, f"{took} s of the song were kept"
     f.run("await new Promise((r) => setTimeout(r, 2500))")
     since = f.js("game.measure().since")
-    taken(f, "at the end card", "night", back=False, shot=True)
+    taken(f, "at the end card", "night", back=False, shot=True, same=True)
     assert f.js("game.measure().since") > since + 1, f"the fireworks again: {f.js('game.measure().since')} s in, after {since}"
 
     # With the page away nothing is painted; back at it, it is.
@@ -214,6 +299,17 @@ def journey(f):
     taken(f, "watching closed", "light")
     assert f.js("game.measure().since") is None, "closed before its end, and at its fireworks"
     assert f.js("document.querySelector('[data-kite-end]')?.offsetHeight > 0"), "the card is gone"
+    lands_are(f)
+
+    # Opened again at its end, as after signing in to share it: this picture never flew the song, and the land is the song's last all the same.
+    kept = "(async () => (await (await import('/js/db.js')).all('parts')).find((part) => part.takeId && part.flight)?.id ?? null)()"
+    f.wait(kept, timeout=20, what="the flight kept")
+    kept = f.js(kept)
+    f.go(f"/fly-the-song?flown={kept}", f"{PHASE} === 'done'")
+    f.js(FIND)
+    f.wait("game.measure().since > 13", timeout=40, what="opened again, its morning")
+    keep_land(f, "opened again")
+    lands_are(f)
 
     f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)

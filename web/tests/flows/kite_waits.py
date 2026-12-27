@@ -46,7 +46,7 @@ COUNTED = """(() => { const from = performance.now(); const log = window.__count
     const every = () => { const past = performance.now() - from; const el = document.querySelector('[data-kite-count]');
         if (past > 600) { log.frames += 1; if (el && Number(getComputedStyle(el).opacity) > 0.05) log.late += 1; } if (past < 2000) requestAnimationFrame(every); }; every(); })()"""
 CAUGHT = f"[...{ROOT}.dataset.kiteRingStates].filter((s) => s === 't').length"
-TRYING = "(await import('/js/flight-trials.js')).trying('waits')"
+TRYING = "(await import('/js/flight-trials.js')).tried('waits') === true"
 LINES = [0, 9, 18, 27]  # Amazing Grace's, seconds: twelve beats each at 80
 ALTO = [0.75, 9, 18, 27]  # and its alto's, which comes in on the second syllable
 
@@ -61,7 +61,7 @@ def journey(f):
     f.run("await (await import('/js/db.js')).keys('projects')")
     f.run("sessionStorage.setItem('stackapella.mockFlySong', '1'); sessionStorage.setItem('stackapella.mockFlightShares', '1')")
 
-    # Never asked for: as it always was. The song goes on without them, and the take is what was sung, when it was sung.
+    # The switch off, and never asked for: as it always was. The song goes on without them, and the take is what was sung, when it was sung.
     f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
     f.run(SPEAKER)
     f.js(FIND)
@@ -137,7 +137,7 @@ def journey(f):
     f.run("document.querySelector('[data-kite-another]').click()")
     all_songs(f)
     f.wait("document.querySelector('[data-flight-list] button')", what="the songs")
-    f.run("[...document.querySelectorAll('[data-flight-list] button')].find((b) => b.textContent.includes('Michael')).click()")
+    f.run("[...document.querySelectorAll('[data-flight-list] [data-flight-pick]')].find((b) => b.textContent.includes('Michael')).click()")
     f.wait(f"{PHASE} === 'ready' && new URLSearchParams(location.search).get('song').startsWith('michael')", timeout=60, what="Michael")
     lift_off(f)
     f.wait("game.waiting()?.now", timeout=40, what="nobody singing yet, waited for in another song")
@@ -147,7 +147,7 @@ def journey(f):
     f.go("/", "document.querySelector('#app header')")
     f.go("/fly-the-song", f"{PHASE} === 'ready'")
     assert f.js(f"(async () => {TRYING})()"), "off on the game's page opened again"
-    f.go("/fly-the-song?waits=off", f"{PHASE} === 'ready'")
+    f.go("/fly-the-song?waits=0", f"{PHASE} === 'ready'")
     assert not f.js(f"(async () => {TRYING})()"), "said off, and still on"
 
 

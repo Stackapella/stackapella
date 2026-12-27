@@ -24,7 +24,7 @@
     var WORLDS = {
         blossom: 'sakura-sakura',
         evening: 'abide-with-me all-through-the-night brahms-lullaby o-sacred-head-now-wounded when-i-survey-the-wondrous-cross',
-        fair: 'are-you-sleeping for-hes-a-jolly-good-fellow happy-birthday hey-ho-nobody-home las-mananitas londons-burning oh-how-lovely row-row-row three-blind-mice voice-capture white-coral-bells',
+        fair: 'are-you-sleeping for-hes-a-jolly-good-fellow happy-birthday hey-ho-nobody-home las-mananitas londons-burning los-pollitos-dicen oh-how-lovely row-row-row three-blind-mice voice-capture white-coral-bells',
         harvest: 'come-ye-thankful-people now-thank-we-all-our-god praise-to-the-lord we-gather-together',
         highlands: 'annie-laurie auld-lang-syne comin-thro-the-rye danny-boy loch-lomond red-red-rose will-ye-no-come-back-again ye-banks-and-braes',
         hills: 'adir-hu adon-olam caro-mio-ben echad-mi-yodea ein-keloheinu eliyahu-hanavi ki-lo-naeh lecha-dodi maoz-tzur oy-chanukah oyfn-pripetchik rozhinkes-mit-mandlen shema-yisrael shoshanat-yaakov tzur-mishelo',

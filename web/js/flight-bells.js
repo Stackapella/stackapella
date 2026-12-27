@@ -46,6 +46,20 @@ export function bar(rate, midi, random) {
     return out;
 }
 
+const CHIME_SECONDS = 0.28; // done before the next ring of a quick song
+
+/** A ring caught, struck on that bar as `midi` (flight-chimes.js) and stopped by a soft hand; its loudest is 1. */
+export function chimeBar(rate, midi, random) {
+    const out = bar(rate, midi, random).slice(0, Math.round(rate * CHIME_SECONDS));
+    const rings = Math.round(rate * 0.05);
+    let loudest = 0;
+    for (let i = 0; i < out.length; i++) {
+        if (i > rings) out[i] *= Math.cos((Math.PI / 2) * ((i - rings) / (out.length - rings))) ** 2;
+        loudest = Math.max(loudest, Math.abs(out[i]));
+    }
+    return out.map((x) => x / loudest);
+}
+
 /** One side of the room: a wide valley at night, two seconds, its high notes the first to go. */
 export function room(rate, random) {
     const out = new Float32Array(rate * 2);

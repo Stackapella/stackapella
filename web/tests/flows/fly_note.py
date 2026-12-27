@@ -83,9 +83,9 @@ def journey(f):
         f.js("new Promise((r) => setTimeout(r, 1500))" if not f.js("window.__ears.found") else "0")  # found late: when, too
         print("fly_note, seconds after the first note was sung:", f.js(HEARD), flush=True)
         f.js("window.__earsOff()")
-    assert f.js(SAID) == "Got your note! Now wait for 1, 2, 3, 4", f.js(SAID)
+    assert f.js(SAID) == "Got your note! Sing after 4.", f.js(SAID)
     f.shot("found")
-    f.wait(f"!document.querySelector('[data-kite-found]') && {SAID} === 'Now wait for 1, 2, 3, 4'", timeout=4, what="singing on: only the wait")
+    f.wait(f"!document.querySelector('[data-kite-found]') && {SAID} === 'Got your note! Sing after 4.'", timeout=4, what="singing on: only the wait in sight, and nothing said twice")
     f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=12, what="the count, once they've stopped")
     late = f.js(f"Number({ROOT}.dataset.kiteStart) - 4 * Number({ROOT}.dataset.kiteSpb) - window.__ends")
     assert late > 0.3, f"the count began {late:.2f} s after they stopped"
@@ -113,7 +113,7 @@ def journey(f):
     # A nervous high note, C5: the song can't start there, and says so.
     f.run(TONE.replace("293.66", "523.25"))
     f.wait("document.querySelector('[data-kite-found]') && document.querySelector('[data-kite-starts]')", timeout=4, what="the note found, in Spanish, and where the song starts")
-    assert f.js(SAID) == "¡Ya tengo tu nota! La canción empieza más grave. Ahora espera: 1, 2, 3, 4", f.js(SAID)
+    assert f.js(SAID) == "¡Ya tengo tu nota! La canción empieza más grave. Canta después de 4.", f.js(SAID)
     assert f.js(f"JSON.parse({ROOT}.dataset.kiteNotes)[0][2]") == 60, "the same note, an octave down"
     card(f, "the note found, in Spanish at 320")
     f.shot("found-es-320")

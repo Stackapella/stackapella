@@ -1,8 +1,9 @@
 // The sound at the end of a flight (js/flight-victory.js): the rings chime the tune's shape as they go up, its last line comes back in bells
 // over its own chords, and lands home on the great firework; fuller the more was caught, soft for a quiet song, nothing for no rings.
-import { FIRST_LIGHT, LIGHT, READ, RISE, arrives, bellsFor, caughtOn, lastLine, playVictory, victory, victoryOf } from '/js/flight-victory.js';
+import { FILMED, FIRST_LIGHT, LANDING, LIGHT, READ, RISE, arrives, bellsFor, caughtOn, lastLine, playVictory, victory, victoryOf } from '/js/flight-victory.js';
 import { programme } from '/js/flight-world/wonders/farewell.js';
 import { chordAt, courseFrom } from '/js/kite-game.js';
+import { fft } from '/js/dsp.js';
 import { assert, test } from './harness.js';
 
 const song = async (line) => courseFrom(await fetch('/templates/amazing-grace.json').then((r) => r.json()), { line });
@@ -70,7 +71,7 @@ test('victory: a minor song stays minor, a part of one note still comes home, a 
         for (const quiet of [false, true]) {
             const score = victoryOf(course, flown(course), { quiet });
             assert(score.every((n) => Object.values(n).every((v) => typeof v !== 'number' || Number.isFinite(v)) && n.at >= 1 && n.at < 7), 'numbers, in their time');
-            assert(of(score, 'chime', 'bell').every((n) => n.midi >= 60 && n.midi <= 105), 'where bells ring');
+            assert(of(score, 'chime', 'bell').every((n) => n.midi >= 56 && n.midi <= 105), 'where bells ring');
             const at = of(score, 'chime').map((n) => n.at).filter((t) => t < 2.73).sort((a, b) => a - b);
             assert(at.length <= 30 && at.slice(1).every((t, i) => t - at[i] > 0.035), 'never a buzz');
         }
@@ -128,6 +129,34 @@ test('victory: made a piece at a time, played it never clips, home is the top of
     assert(power(4.12, 4.6) > 1.5 * power(1.2, 2.8) && power(4.12, 4.6) > power(5.6, 6.2), 'home is the top of it');
     assert(power(LIGHT, LIGHT + 0.5) < 0.1 * power(4.12, 4.6), `as the light comes, and the first bird: ${power(LIGHT, LIGHT + 0.5)} after ${power(4.12, 4.6)}`);
     assert(peak(8, 9) < 0.01, `the sunrise: ${peak(8, 9)}`);
+});
+
+// The music judge, 2026-12-27: in C, Twinkle's own key and everybody's first, a fifth of what's heard as it lands was between 2 and 5 kHz, and in D a thirtieth.
+test('victory: home is as warm in every key: under a tenth of what is heard as it lands is where a sound is shrill', async () => {
+    const twinkle = await (await fetch('/templates/twinkle-twinkle-little-star.json')).json();
+    const [RATE, N] = [24000, 8192];
+    const heard = (f) => (12194 ** 2 * f ** 4) / ((f ** 2 + 20.6 ** 2) * Math.sqrt((f ** 2 + 107.7 ** 2) * (f ** 2 + 737.9 ** 2)) * (f ** 2 + 12194 ** 2)); // as the ear weighs it
+    for (let shift = -6; shift < 6; shift++) {
+        const course = courseFrom(twinkle, { shift });
+        const score = victoryOf(course, { rings: course.notes.map(() => ({ state: 'through' })), forks: [] }, { stars: 3, card: 4 });
+        const lands = Math.max(...score.filter(({ kind }) => kind === 'drum').map(({ at }) => at));
+        const ctx = new OfflineAudioContext(1, Math.ceil(RATE * (lands + 1.4)), RATE);
+        playVictory(ctx, score.filter(({ at }) => at < lands + 1.4), 0, bellsFor(ctx, course));
+        const data = (await ctx.startRendering()).getChannelData(0);
+        let [shrill, all] = [0, 0];
+        for (let from = lands; from < lands + 1; from += 0.2) {
+            const re = Float64Array.from({ length: N }, (_, i) => (data[Math.round(from * RATE) + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N)));
+            const im = new Float64Array(N);
+            fft(re, im);
+            for (let i = 8; i < N / 2; i++) {
+                const f = (i * RATE) / N;
+                const power = (re[i] ** 2 + im[i] ** 2) * heard(f) ** 2;
+                all += power;
+                if (f > 2000 && f < 5000) shrill += power;
+            }
+        }
+        assert(shrill < all / 10, `${shift}: ${((100 * shrill) / all).toFixed(0)}% from 2 to 5 kHz`);
+    }
 });
 
 test('victory: made a few notes with each frame, it is the same sound, and each note is made before its time', async () => {
@@ -253,4 +282,23 @@ test('victory: the northern lights are far softer than home, slow, without a cli
     for (let at = 5; at < 14; at += 0.1) assert(Math.abs(power(alone, at + 0.1, at + 0.2) - power(alone, at, at + 0.1)) < 0.3 * held, `nothing sudden at ${at}`);
     for (const data of alone) for (let i = 1; i < data.length; i++) if (Math.abs(data[i] - data[i - 1]) > 0.02) throw new Error(`a click at ${i / 48000}`);
     assert(power(alone, 14.5, 15) < 1e-3 * home, 'gone');
+});
+
+test('victory: as they land it is 3 to 4 dB softer; in the video only the rings going up are louder, by 1 to 3 dB, and still under home, with nothing near clipping', async () => {
+    const course = await song();
+    const score = victoryOf(course, flown(course));
+    const played = async (how) => {
+        const ctx = new OfflineAudioContext(2, 48000 * 8, 48000);
+        playVictory(ctx, score, 0, bellsFor(ctx, course), how);
+        return (await ctx.startRendering()).getChannelData(0);
+    };
+    const [before, landing, filmed] = [await played({}), await played({ loud: LANDING }), await played({ rising: FILMED })];
+    const db = (samples, from = 0, to = 8) => 10 * Math.log10(samples.subarray(from * 48000, to * 48000).reduce((sum, v) => sum + v * v, 0) / ((to - from) * 48000));
+    const down = db(landing) - db(before);
+    const rings = db(filmed, 1.3, 2.5) - db(before, 1.3, 2.5);
+    const home = db(filmed, 4.5, 6) - db(before, 4.5, 6);
+    assert(down < -3 && down > -4 && rings > 1 && rings < 3 && Math.abs(home) < 0.3, `${down.toFixed(1)}, ${rings.toFixed(1)}, ${home.toFixed(1)} dB`);
+    assert(db(filmed, 1.3, 2.5) < db(filmed, 4.1, 5) - 3, 'home is still the top of it');
+    const top = filmed.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+    assert(top < 10 ** (-1 / 20), `${top}`);
 });

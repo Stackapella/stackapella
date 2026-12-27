@@ -12,8 +12,8 @@ import { barAt, lengthBeats } from './bars.js';
 
 export { lengthBeats };
 
-/** The songs free for everyone, bundled with the app (docs/decisions.md, "Four songs free", then Twinkle and Row, 2026-12-23). The free course uses only these. */
-export const FREE_SONGS = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star', 'row-row-row'];
+/** The songs free for everyone, bundled with the app (docs/decisions.md, "Four songs free", then Twinkle and Row, 2026-12-23, and Los pollitos dicen, 2026-12-27). The free course uses only these. */
+export const FREE_SONGS = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star', 'row-row-row', 'los-pollitos-dicen'];
 
 // The two official sets: SATB, and barbershop's tenor, lead (the tune), baritone and bass.
 const PART_NAMES = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), lead: tk('parts.lead'), baritone: tk('parts.baritone'), bass: tk('parts.bass') };

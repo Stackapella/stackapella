@@ -1,5 +1,5 @@
 // The end's count of the rings caught, one more as each goes up (js/flight-count.js): in the game, on a shared flight's page and in a saved video.
-import { countAt, countLeft, countSteps, HOLD, pressed, roundNumber } from '/js/flight-count.js';
+import { countAt, countLeft, countSteps, emptyAt, HOLD, pressed, roundNumber } from '/js/flight-count.js';
 import { opensAt, victoryOf } from '/js/flight-victory.js';
 import { courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -55,6 +55,22 @@ test('ring count: a number is pressed on once and never springs back', () => {
     }
     assert(pressed({ since: 0, landed: true }).size > pressed({ since: 0, landed: false }).size, 'the last is the greater');
     assert(pressed({ since: 0, landed: true }).warm === 1 && !pressed({ since: 0, landed: false }).warm, 'and the warm one');
+});
+
+test('ring count: what\'s seen is in the middle from the first ring on, and slides over as a digit comes', () => {
+    assert(emptyAt([], 1) === 0 && emptyAt(countSteps(9), 0) === 0, 'one digit, all along');
+    for (const [caught, room] of [[24, 1], [190, 2]]) {
+        const steps = countSteps(caught);
+        assert(emptyAt(steps, steps[0].at) === room && emptyAt(steps, steps.at(-1).at + 1) === 0, `${caught}: ${room} at first, none at the end`);
+        let was = room;
+        for (let t = 0; t < steps.at(-1).at + 1; t += 1 / 60) {
+            const now = emptyAt(steps, t);
+            assert(now <= was + 1e-9 && was - now < 0.45, `${caught}: from ${was} to ${now} in a frame`);
+            was = now;
+        }
+    }
+    const ten = countSteps(24).find(({ n }) => n > 9).at;
+    assert(emptyAt(countSteps(24), ten) === 1 && emptyAt(countSteps(24), ten + 0.2) === 0, 'it begins with the digit');
 });
 
 test('ring count: the number has its own place in any language\'s words', () => {

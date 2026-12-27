@@ -70,3 +70,14 @@ test('flight found: a mic that hears nothing starts after 8 s, talking does not'
     assert(startAnyway({ voicedFor: 6, gap: 8.1 }, 15), 'talked, then nothing');
     assert(startAnyway({ voicedFor: 9, gap: 0.1 }, 20.1), 'a voice that never holds still is not kept for ever');
 });
+
+test('found: a part named for them is there long enough to choose another, and the count never waits for ever', () => {
+    const named = foundNote({ first: true, read: 4 });
+    for (let at = 0; at < 3.9; at += 0.1) waitOn(named, { voiced: false, dt: 0.1 });
+    assert(!mayCount(named), 'still there to be read');
+    waitOn(named, { voiced: false, dt: 0.2 });
+    assert(mayCount(named), 'then off');
+    const sung = foundNote({ first: true, read: 4 });
+    for (let at = 0; at < 8.1; at += 0.1) waitOn(sung, { voiced: true, dt: 0.1 });
+    assert(mayCount(sung), 'singing on');
+});

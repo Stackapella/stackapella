@@ -15,9 +15,13 @@ vec2 placed(out float seed) {
     seed = fract(aCell.z * 13.7 + dot(step2, vec2(0.371, 0.617)));
     return aCell.xy + step2 * uBox.xy + (vec2(hash1(step2 + aCell.zw), hash1(step2.yx + aCell.wz)) - 0.5) * uBox.zw;
 }
-uniform vec3 uPlane;
-// Nothing grows up through the plane where it waits.
-float clearOf(vec2 p) { return 1.0 - smoothstep(0.0, 0.3, uShade.w) * (1.0 - smoothstep(1.5, 2.3, distance(p, uPlane.xz))); }
+uniform vec3 uPlane; uniform vec4 uLain[2];
+// Nothing grows up through the plane where it waits, nor where it comes down at the last, nor a friend's by it: a little before its tail's edge, and no more.
+float clearOf(vec2 p) {
+    float k = 1.0 - smoothstep(0.0, 0.3, uShade.w) * (1.0 - smoothstep(1.5, 2.3, distance(p, uPlane.xz)));
+    for (int i = 0; i < 2; i++) k *= 1.0 - uLain[i].w * (1.0 - smoothstep(0.74, 1.05, length((p - uLain[i].xy) / max(uLain[i].z, 0.01) + vec2(0.08, 0.14))));
+    return k;
+}
 // How much of itself it shows by where it is in the patch: it grows up out of the ground at the patch's far edge.
 float edgeOf(vec2 p) { vec2 e = (p - uCentre) / (uBox.xy * 0.5); return (1.0 - smoothstep(0.8, 0.99, abs(e.x))) * smoothstep(-0.98, -0.72, e.y) * (1.0 - smoothstep(0.96, 0.995, e.y)); }
 `;

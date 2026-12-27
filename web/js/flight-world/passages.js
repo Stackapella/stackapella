@@ -133,6 +133,51 @@ function bridge(w, pass) {
     laid = UP;
 }
 
+/** A row of numbers with no lone bump or notch in it: each the middle of those round it, three times over. */
+export function evened(row) {
+    let now = row;
+    for (let pass = 0; pass < 3; pass += 1) now = now.map((x, i) => (now[Math.max(0, i - 1)] + 2 * x + now[Math.min(now.length - 1, i + 1)]) / 4);
+    return now;
+}
+
+/** What has worn off a leg and lies banked against its foot, all round it: on level ground or in water it's cut off straight without, and stands on nothing. `leg` its rings from the lowest up. */
+function apron(w, pass, e, leg, rock, grass) {
+    const { lay, BEAT } = w;
+    const { noise } = lay;
+    // Its outline where it comes out of the ground, however far down its rings go: corner to corner, and on between them.
+    const corners = leg[0].map((_, k) => {
+        const next = leg.findIndex((ring) => ring[k][1] > lay.height(ring[k][0], -ring[k][2] / BEAT));
+        return leg[Math.max(0, next)][k];
+    });
+    const [mx, mz] = [0, 2].map((i) => corners.reduce((sum, c) => sum + c[i], 0) / corners.length);
+    const rows = [];
+    for (let k = 0; k < corners.length; k++) for (let i = 0; i < 5; i++) {
+        const [a, b] = [corners[k], corners[(k + 1) % corners.length]];
+        const [x, z] = [mix(a[0], b[0], i / 5), mix(a[2], b[2], i / 5)];
+        const far = Math.hypot(x - mx, z - mz) || 1;
+        const [ox, oz] = [(x - mx) / far, (z - mz) / far];
+        const own = noise(x * 0.55 + e, z * 0.55);
+        const inward = Math.max(0, -e * ox); // hardly any of it lies toward the way
+        const spread = (1.5 + 1.5 * own) * (1 - 0.75 * inward);
+        const high = (1.3 + 1.7 * noise(x * 0.31, z * 0.37 + 5)) * (1 - 0.85 * inward);
+        rows.push([[-0.5, high], [spread * 0.4, high * 0.5], [spread, 0.12], [spread * 1.5, -0.7]].map(([out, up], n) => {
+            const [px, pz] = [x + ox * out, z + oz * out];
+            const flat = [0.35, 0.6, 0.85, 1][n];
+            const level = Math.max(lay.height(px, -pz / BEAT), lay.water(-pz / BEAT) - 0.35);
+            return [px, level + up, pz, ox * (1 - flat), flat, oz * (1 - flat)];
+        }));
+    }
+    const color = (p, n) => {
+        const green = lay.shore(p[0], -p[2] / BEAT) > 0.3 ? [0, 0.25, 0.8, 1][n] : 0;
+        return rock.map((v, i) => mix(v * (0.82 + 0.1 * n), grass[i], green));
+    };
+    for (let r = 0; r < rows.length; r++) for (let n = 0; n < 3; n++) {
+        const [a, b] = [rows[r], rows[(r + 1) % rows.length]];
+        const four = [a[n], b[n], b[n + 1], a[n + 1]];
+        patch(w.shapes, four, four.map((p, i) => color(p, i < 2 ? n : n + 1)), ROCK, 0.4);
+    }
+}
+
 /** An arch the water left standing: thick in its legs, ragged, and only ever ragged outward. */
 function arch(w, pass) {
     const { lay, BEAT } = w;
@@ -149,6 +194,11 @@ function arch(w, pass) {
     const around = 40;
     const lie = pass.seed % 97;
     const heavier = lie % 2 ? 1 : -1; // one leg the broader
+    // Its outer side swells and draws in slowly, in beds, all of them within a hand of each other: one lump alone between two hollows, and the arch was a head with a nose.
+    const PROFILE = [[0, 0.62], [0.42, 1.0], [0.92, 0.72], [1, 0], [0.92, -0.72], [0.42, -1.0], [0, -0.62]];
+    const roughAt = (u) => 1 - 0.85 * smooth((Math.abs(u - 0.5) * 2 - 0.45) / 0.35); // ragged over the way; toward its feet it only broadens
+    const knobs = PROFILE.map(([out], k) => evened(Array.from({ length: around + 1 }, (_, i) => (out > 0.1 ? 1 + 0.42 * roughAt(i / around) * noise((i / around) * 17 + k * 3.1, lie) : 1))));
+    const swells = evened(Array.from({ length: around + 1 }, (_, i) => 1 + 0.5 * roughAt(i / around) * noise((i / around) * 8 + lie, 2.2)));
     const ring = [];
     for (let i = 0; i <= around; i++) {
         const u = i / around;
@@ -163,11 +213,10 @@ function arch(w, pass) {
         }
         const leg = Math.abs(u - 0.5) * 2;
         const side = Math.sign(u - 0.5) === heavier ? 1.5 : 1;
-        const rough = 1 - 0.85 * smooth((leg - 0.45) / 0.35); // ragged over the way; toward its feet it only broadens
-        const thick = (3.4 + 6.4 * leg ** 1.5 * side) * (1 + 0.5 * rough * noise(u * 8 + lie, 2.2));
-        const deep = (3 + 3 * leg ** 1.8) * (1 + 0.4 * rough * noise(u * 7 + lie, 8.8));
-        ring.push([[0, 0.62], [0.42, 1.0], [0.92, 0.72], [1, 0], [0.92, -0.72], [0.42, -1.0], [0, -0.62]].map(([out, over], k) => {
-            const knob = out > 0.1 ? 1 + 0.42 * rough * noise(u * 17 + k * 3.1, lie) : 1;
+        const thick = (3.4 + 6.4 * leg ** 1.5 * side) * swells[i];
+        const deep = (3 + 3 * leg ** 1.8) * (1 + 0.4 * roughAt(u) * noise(u * 7 + lie, 8.8));
+        ring.push(PROFILE.map(([out, over], k) => {
+            const knob = knobs[k][i];
             const way = [nx * (out - 0.45) * 1.6, ny * (out - 0.45) * 1.6 + 0.02, over];
             const l = Math.hypot(...way);
             return [pass.x + x + nx * out * thick * knob, y + ny * out * thick * knob, z + over * deep * knob, ...way.map((v) => v / l)];
@@ -182,6 +231,7 @@ function arch(w, pass) {
         const four = [ring[i][k], ring[i + 1][k], ring[i + 1][(k + 1) % 7], ring[i][(k + 1) % 7]];
         patch(w.shapes, four, four.map(color), ROCK, 0.4);
     }
+    if (w.whole) for (const e of [-1, 1]) apron(w, pass, e, e < 0 ? ring.slice(0, 13) : ring.slice(-13).reverse(), rock, grass);
     if (w.sea) return;
     // What has come down off it lies about each foot, on the side you come from, with bushes and long grass between.
     const roll = dice(pass.seed ^ 0x51f);
@@ -190,9 +240,10 @@ function arch(w, pass) {
         const dx = pass.half + 0.4 + size * 1.15 + i * 1.5 + roll(); // never into the way
         const beat = pass.beat - (5.2 + roll() * 2.2 - i * 0.25) / BEAT;
         const x = pass.x + e * dx;
-        if (lay.shore(x, beat) < 0.4) continue;
+        const wet = lay.shore(x, beat) < 0.4;
+        if (wet && (!w.whole || i % 2)) continue; // only its stones lie in the water
         if (i % 2) { w.grow.add(roll() < 0.6 ? 'bush' : 'tuft', x + e * 0.8, beat, 1 + size * 0.8, roll); continue; }
-        const [y, turn] = [lay.height(x, beat) - size * 0.35, roll() * 6.3];
+        const [y, turn] = [(wet ? Math.max(lay.height(x, beat), lay.water(beat) - 0.3) : lay.height(x, beat)) - size * 0.35, roll() * 6.3];
         const block = [[1.1, 0, 0.1], [0.9 + 0.2 * roll(), 0.6, 0.35], [0.4 + 0.25 * roll(), 1.1, 0.85], [0, 1.22, 1]]; // how far out, how high, and how much it faces the sky
         const at = (a, k) => { const [r, h, up] = block[k]; const t = turn + (a / 7) * Math.PI * 2; const flat = Math.sqrt(1 - up * up); return [x + Math.sin(t) * r * size, y + h * size, -beat * BEAT + Math.cos(t) * r * size, Math.sin(t) * flat, up, Math.cos(t) * flat]; };
         for (let a = 0; a < 7; a++) for (let k = 0; k < 3; k++) patch(w.shapes, [at(a, k), at(a + 1, k), at(a + 1, k + 1), at(a, k + 1)], [rock, rock, rock, rock], ROCK, 0.4);
@@ -383,6 +434,7 @@ function canyon(w, pass) {
             if (pour && pour.hand === hand && Math.abs(beat - pour.beat - 0.5) < 1.3) continue;
             const high = roll() < 0.5;
             const h = high ? 1 : LEDGES[Math.floor(roll() * 2)];
+            if (w.whole && w.sea && !high) continue; // the rock over a sea cliff's ledge leaves only a strip of green to be seen
             if (high && Math.abs(at(beat + 0.4, 1)[1] - at(beat - 0.4, 1)[1]) > 3) continue; // nothing grows on a step
             for (let i = 0; i < 1 + Math.floor(roll() * 3); i++) {
                 const b = beat + i * 0.32;

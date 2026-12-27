@@ -1,14 +1,14 @@
 // The plane says it (Hillel, 2026-12-24: "if you're on pitch you fly through the center of the ring but if you're sharp or flat you go too high or low", and "give some room so if we're close to
 // pitch it shows in the middle"): how high the plane is drawn against the ring of the note to sing, for how far off the voice is. Close to the note it's right in the middle; from there it leaves it on
 // one smooth way to the rim, which is where the ring stops counting; past that it's plainly over or under it, and soon just as high as it's sung. For the picture alone: nothing here is judged or
-// scored, and the rules (kite-game.js) never read it. No clock.
+// scored. The rules have the one number of it, how near is the middle (kite-game.js, STEADY), and a ring sung there is richer. No clock.
 //
 //   const middle = flightMiddle({ heightOf })         `heightOf(midi)`: the picture's own heights, world units
 //   middle.at({ sung, midi, note, reach, radius, dt })       once a frame, the height to draw it at
 
-import { midiAt, noteAt } from './kite-game.js';
+import { midiAt, noteAt, STEADY } from './kite-game.js';
 
-export const ROOM = 0.35; // semitones either side of the note that are the middle: what the rules call held steady
+export const ROOM = STEADY; // semitones either side of the note that are the middle: the rules' own number, so a voice they call right on it is seen there
 export const KEEPS = 0.45; // and once in it, as far as this: a voice on the edge isn't in and out of it
 const [LITTLE, OUT] = [0.7, 0.6]; // semitones that are a little off, and how much of the way to the rim that is, in any ring: a new singer's wide one says it as plainly as the closest. From there it comes to the rim gently
 const PAST = 1; // semitones past the rim till it's as high as it's sung

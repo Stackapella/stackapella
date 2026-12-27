@@ -1,8 +1,8 @@
 // A flight as it was sung (docs/fly-replay-plan.md): the pitch the rules (kite-game.js) heard at each of their steps, kept, sent with a share
 // and flown again. No sound here and nothing of the app's, so a shared flight's page loads little: the sound is flight-replay.js's.
 
-import { STEP } from './flight-ears.js';
-import { step } from './kite-game.js';
+import { NEAR_SLIP, octaveHold, STEP } from './flight-ears.js';
+import { everyNote, step } from './kite-game.js';
 
 export const FINE = 20; // the line's own steps to a semitone: 5 cents, finer than the rules can tell
 /**
@@ -16,10 +16,21 @@ export const SOONER = 8;
 const CONSONANT = 5; // and this many more over a gap in the voice, so a move goes on through a consonant and never begins long before its note
 export const RUN_UP = 1.6; // seconds before the first beat: the plane leaves the grass
 
-/** What the rules hear in a flight, as it's sung: `hear(at, midi)` for each step gives the pitch to feed them; `line` is what's kept. */
-export function flightLine() {
+const AROUND = 0.25; // seconds before a leap's note and after it that a singer may make it in
+
+/** Whether the line itself leaps about so far (semitones) at `at` seconds: Happy Birthday's octave is sung, not misread. */
+function leapsOf(course) {
+    const notes = everyNote(course.notes.flatMap((ring) => ring.sung ?? [ring]));
+    const list = notes.slice(1).map(({ beat, length, midi }, i) => ({ by: midi - notes[i].midi, from: beat * course.secondsPerBeat - AROUND, to: (beat + length) * course.secondsPerBeat + AROUND })).filter(({ by }) => Math.abs(by) > 12 - NEAR_SLIP);
+    return (at, slip) => list.some(({ by, from, to }) => at >= from && at <= to && Math.abs(by - slip) < NEAR_SLIP);
+}
+
+/** What the rules hear in a flight of `course`, as it's sung: `hear(at, midi)` for each step gives the pitch to feed them; `line` is what's kept. */
+export function flightLine(course = null) {
     const line = { from: null, heard: [] }; // `from`: the first step's time in the song, seconds; then one a STEP, 0 for no clear pitch
     let next = null;
+    const leaps = course ? leapsOf(course) : undefined;
+    let octave = octaveHold(leaps); // a reading's slip of an octave never reaches them
     return {
         line,
         hear(at, midi) {
@@ -27,7 +38,8 @@ export function flightLine() {
             // A clock that jumped (flight-ears.js, pacer): nothing was heard in the gap.
             if (next !== null && at > next + STEP / 2) line.heard.push(...new Array(Math.round((at - next) / STEP)).fill(0));
             next = at + STEP;
-            const kept = midi === null ? 0 : Math.round(midi * FINE);
+            const held = octave.hear(midi, at);
+            const kept = held === null ? 0 : Math.round(held * FINE);
             line.heard.push(kept);
             return kept ? kept / FINE : null;
         },
@@ -35,6 +47,7 @@ export function flightLine() {
         back(seconds) {
             line.heard.length = Math.min(line.heard.length, Math.max(0, Math.ceil((seconds - line.from) / STEP - 1e-6)));
             next = line.from + line.heard.length * STEP;
+            octave = octaveHold(leaps);
             return next - STEP;
         },
     };

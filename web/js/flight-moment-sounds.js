@@ -1,6 +1,6 @@
 // What a flight's rare moment sounds like (docs/fly-worlds-plan.md, "Moments"): small and warm, in the song's own key, and set off by the
 // singer. A ring caught while it's there rings two or three tones of the chord where it rings one, down for what falls and up for what
-// rises, at the chime's own level and by its own rules (kite-game.js, chimePitch): never the note being sung or the next, never on a speaker
+// rises, at the chime's own level and by its own rules (flight-chimes.js): never the note being sung or the next, never on a speaker
 // while a mic is open, and a ring missed has none. Then, once the tune is home, the end's bells say it in a short figure of its own
 // (flight-victory.js), on a speaker too. Only a few have a sound: most of what's seen is better quiet.
 //
@@ -8,11 +8,10 @@
 
 import { worldFor } from './flight-world/worlds.js';
 import { drawingOf, MOMENTS, momentsFor } from './flight-world/wonders/moments.js';
-import { chimePitch, chimeTones } from './kite-game.js';
 
 /** The figure that waits for the sunrise (flight-victory.js). */
 export const SUNRISE = 'sunrise';
-/** `ring`: which way the tones of a ring go while it's there, -1 down or 1 up. `end`: its figure (FIGURES). One not here is better quiet. */
+/** `ring`: which way the tones of a ring go while it's there, -1 down or 1 up (flight-chimes.js). `end`: its figure (FIGURES). One not here is better quiet. */
 export const SOUNDS = {
     star: { ring: -1 },
     meteors: { ring: -1, end: 'shower' },
@@ -32,8 +31,7 @@ export const SOUNDS = {
     balloon: { ring: 1, end: 'balloons' },
     dawnballoons: { end: SUNRISE }, // they go up with the sun, and so does it
 };
-const APART = 0.075; // seconds between a ring's tones
-const TOP = 103; // midi: higher is a whistle
+const TOP = 103; // midi: the end's figures go no higher
 
 /**
  * What sounds on this flight: `{ ring(beat), end }`: which way a ring caught then goes (0: as always), and the figure for the end, or null.
@@ -46,19 +44,6 @@ export function soundsOf(course, flight, drawn = (name) => !MOMENTS[name].draw |
         ring: (beat) => SOUNDS[here.find(({ name, from, to }) => SOUNDS[name].ring && beat >= from && beat <= to)?.name]?.ring ?? 0,
         end: ends.length ? SOUNDS[ends[0].name].end : null,
     };
-}
-
-/** A caught ring's tones, `[{ midi, after }]`, `after` in seconds: the chime it always has, or with a moment there (`way`) up to three, that one among them. */
-export function ringTones(course, beat, streamers, way = 0) {
-    const usual = chimePitch(course, beat, streamers);
-    if (usual === null) return [];
-    if (!way) return [{ midi: usual, after: 0 }];
-    const tones = chimeTones(course, beat);
-    const lowest = course.high + 4; // over the tune, as the chime is
-    const ladder = Array.from({ length: Math.max(usual, TOP) - lowest + 1 }, (_, i) => lowest + i).filter((midi) => tones.includes(midi % 12));
-    const from = Math.max(0, Math.min(ladder.indexOf(usual), ladder.length - 3));
-    const few = ladder.slice(from, from + 3);
-    return (way < 0 ? few.reverse() : few).map((midi, i) => ({ midi, after: i * APART }));
 }
 
 // The figures: `[seconds, step, level, pan]`, `step` in semitones over the home bell, 'third' being the chord's own.

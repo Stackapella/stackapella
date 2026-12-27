@@ -65,23 +65,40 @@ const WITH_OTHERS = 0.55; // a song's part with the others: the part on top, the
 // a song's parts held the page for half a second after Play on a slow phone, so a Pause or a scroll waited on them.
 let synthWorker = null;
 let synthId = 0;
-const synthWaiting = new Map();
-function renderOff(notes, options) {
+const synthWaiting = new Map(); // each ask, by its number: { resolve, reject, here }
+/** A part's notes sung by the synth, off the page where it can be. Exported for its test alone. */
+export function renderOff(notes, options) {
     try {
-        if (!synthWorker) {
+        if (synthWorker === null) {
             synthWorker = new Worker(new URL('../synth-worker.js', import.meta.url), { type: 'module' });
             synthWorker.onmessage = ({ data }) => {
-                synthWaiting.get(data.id)?.(data.samples);
+                synthWaiting.get(data.id)?.resolve(data.samples);
                 synthWaiting.delete(data.id);
+            };
+            // One that can't start (the connection gone before its file came): what was asked of it is sung on the page, or Play would wait for good.
+            synthWorker.onerror = (event) => {
+                event.preventDefault?.();
+                console.warn('No worker for the synth: it sings on the page', event.message);
+                synthWorker = false;
+                const asked = [...synthWaiting.values()];
+                synthWaiting.clear();
+                for (const { resolve, reject, here } of asked) setTimeout(() => { // each by itself, so the page can draw in between
+                    try {
+                        resolve(here());
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
             };
         }
     } catch (error) {
         console.warn('No worker for the synth: it sings on the page', error);
         return Promise.resolve(renderPart(notes, options));
     }
+    if (!synthWorker) return new Promise((resolve) => resolve(renderPart(notes, options)));
     const id = ++synthId;
-    return new Promise((resolve) => {
-        synthWaiting.set(id, resolve);
+    return new Promise((resolve, reject) => {
+        synthWaiting.set(id, { resolve, reject, here: () => renderPart(notes, options) });
         synthWorker.postMessage({ id, notes, options });
     });
 }

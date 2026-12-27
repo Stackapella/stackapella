@@ -2,6 +2,7 @@
 import { FINE, fly, flightLine, packLine, ringLetters, unpackLine } from '/js/flight-line.js';
 import { STEP } from '/js/flight-ears.js';
 import { courseFrom, flight, result, step } from '/js/kite-game.js';
+import { soundtrack } from '/js/flight-replay.js';
 import { assert, close, test } from './harness.js';
 
 const notes = [60, 62, 64, 65, 67, 65, 64, 62, 60, 64, 67, 72].map((pitch, i) => ({ beat: i, length: 1, pitch, lyric: 'la' }));
@@ -73,4 +74,18 @@ test('flight replay: the nose is told the note that is coming, past a consonant,
     assert(turns > 45 && turns < 60, `before the note it leaves is over (${turns})`);
     assert(told.slice(turns, 90).every((midi) => midi === 65), 'and through the consonant');
     assert(told[110] === null, 'nothing where nothing is sung');
+});
+
+test('flight replay: voices that sing on after the flight fade there, and music that ends with the line rings out', async () => {
+    const rate = 8000;
+    const level = async (voice, from = 0) => {
+        const ctx = new OfflineAudioContext(1, 8 * rate, rate);
+        soundtrack(ctx, [{ samples: Float32Array.from({ length: 8 * rate }, (_, i) => Math.sin(i / 3) * 0.3), sampleRate: rate, at: 0, under: true, ready: true, ...voice }], { fades: 2 }).play(from, 0);
+        const heard = (await ctx.startRendering()).getChannelData(0);
+        return (at) => heard.slice((at - from) * rate, (at - from + 0.2) * rate).reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+    };
+    const [sings, closes, late] = [await level({}), await level({ closes: true }), await level({}, 3)];
+    assert(sings(1.5) > 0.1 && sings(3.2) < sings(1.5) * 0.75 && sings(3.2) > 0.05 && sings(7.5) < 0.01, `${[1.5, 3.2, 7.5].map(sings)}`);
+    assert(closes(6) > closes(1.5) * 0.8, 'its own ring is left alone');
+    assert(late(3.2) < sings(1.5) * 0.75 && late(7.5) < 0.01, 'gone on with in the middle of it: from where it was');
 });

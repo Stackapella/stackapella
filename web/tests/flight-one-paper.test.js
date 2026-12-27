@@ -87,6 +87,33 @@ test('one paper: small it holds the stars and the number alone, stays where it i
     }
 });
 
+test('one paper: a number of one digit is in the middle of the small sheet too, with its words', async () => {
+    const { sky, card, tally, paper, at } = await laid({ caught: 24, won: 3 });
+    try {
+        const says = tally.closest('p');
+        // The number's own place, as the app's sheet has it (input.css, `.fly-tally`): the page's own has none.
+        card.append(Object.assign(document.createElement('style'), { textContent: '.fly-tally { display: inline-grid; justify-items: end; font-variant-numeric: tabular-nums; } .fly-tally::before { content: attr(data-most); visibility: hidden; } .fly-tally::before, .fly-tally > span { grid-area: 1 / 1; }' }));
+        says.style.textAlign = 'center';
+        card.style.paddingBottom = '40px'; // laid out again, so it's measured with that place
+        await frames(4);
+        const off = () => {
+            const words = document.createRange();
+            words.selectNodeContents(says);
+            const sheet = card.getBoundingClientRect();
+            return (tally.getBoundingClientRect().left + words.getBoundingClientRect().right) / 2 - sheet.left - sheet.width / 2;
+        };
+        const ten = countSteps(24).find(({ n }) => n > 9).at;
+        for (const when of [ten - 0.02, readAt(24) + 1]) {
+            await at(when);
+            assert(Math.abs(off()) < 1.5, `${tally.textContent}: ${off()} px from the middle`);
+        }
+        assert(tally.textContent === '24');
+    } finally {
+        paper.off();
+        sky.remove();
+    }
+});
+
 test('one paper: a tap brings the card whole at once, whatever it was doing', async () => {
     for (const opening of [false, true]) {
         const { sky, wrap, card, tally, paper, at } = await laid({ caught: 24, won: 3, title: 'Joshua Fit the Battle of Jericho and the Walls Came Tumbling Down' });

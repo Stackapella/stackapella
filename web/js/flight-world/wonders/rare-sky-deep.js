@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { OVER, PAINT, pigment } from '../paint.js';
 import { LAND } from '../life/landmap.js';
-import { answer, between, clearest, ease, lane, lent, moonless, sheet, upOf } from './rare-sky-paint.js';
+import { answer, between, clearest, ease, inTheOpen, lane, lent, moonless, sheet, upOf, wholly } from './rare-sky-paint.js';
 
-/** A sheet as large as the sky in the picture, its foot a little under the horizon. */
-const sky = (phone) => (phone ? { wide: 640, high: 544, half: [0.33, 0.28] } : { wide: 1536, high: 576, half: [0.86, 0.32] });
+/** A sheet as large as the sky in the picture, its foot a little under the horizon: on a phone too, where the way isn't in the picture's middle, and a storm of stars stopped at an upright line. */
+export const sky = (phone) => (phone ? { wide: 832, high: 544, half: [0.47, 0.28] } : { wide: 1536, high: 576, half: [0.86, 0.32] });
 
 /** They all come from one place low in the sky, as they do: one, then a few, then more than anybody could count. `most` is how thick it gets. */
 function falling(kit, most) {
@@ -93,6 +93,7 @@ vec4 paint(vec2 p) {
     });
     moonless(U);
     const lit = { light: pigment(0xe6e2ff), fill: pigment(0x7482cc) };
+    let middle = null;
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
@@ -100,7 +101,8 @@ vec4 paint(vec2 p) {
             page.u.uT.value = t;
             page.u.uFell.value = 0.052 * Math.max(0, t + 1.2) ** 1.25; // they hang there a breath before they go
             page.soon(2);
-            page.lay(0, of.half[1] - 0.03, much);
+            middle ??= wholly(kit, camera, now, t, { from: -2, to: 5 })?.middle ?? 0;
+            page.lay(middle, of.half[1] - 0.03, much);
             U.uStars.value *= 1 - much;
             answer(U, 0.5 * much, lit);
         },
@@ -143,7 +145,7 @@ vec4 paint(vec2 p) {
     });
     moonless(U);
     const lit = { light: pigment(0xcfc6ff), fill: pigment(0x5a62c0) };
-    let place = null;
+    let [place, own] = [null, null];
     return lent(U, {
         things: [],
         run(t, now, camera, plane, dt, on) {
@@ -152,8 +154,9 @@ vec4 paint(vec2 p) {
             page.u.uOpen.value = between(-3, 2.5, t);
             page.soon(t < 2.6 ? 2 : 8);
             const tall = camera.aspect < 1;
-            place ??= clearest(kit, camera, now, t, { from: 1, to: 4, own: 0.12 }, tall ? [[0, 0.245], [0.03, 0.28], [-0.03, 0.28], [0.07, 0.25], [-0.07, 0.25]] : [[0, 0.185], [0.24, 0.185], [-0.24, 0.185]]);
-            page.lay(place[0], place[1], much, { flip: -sunSide, size: tall ? 1.45 : 1.3 });
+            own ??= wholly(kit, camera, now, t, { from: -1, to: 8, half: 0.25 }) ?? {};
+            place ??= clearest(kit, camera, now, t, { from: 1, to: 4, own: 0.12 }, own.size ? [0.25, 0.28, 0.23].map((up) => [own.x, up]) : tall ? [[0, 0.245], [0.03, 0.28], [-0.03, 0.28], [0.07, 0.25], [-0.07, 0.25]] : [[0, 0.185], [0.24, 0.185], [-0.24, 0.185]]);
+            page.lay(place[0], place[1], much, { flip: -sunSide, size: own.size ? own.size * 1.05 : tall ? 1.45 : 1.3 });
             answer(U, 0.5 * much, lit);
             U.uStarry.value = Math.max(U.uStarry.value, 0.7 * much);
         },
@@ -222,6 +225,7 @@ vec4 paint(vec2 p) {
     moonless(U);
     const lit = { light: pigment(0xb8dcff), fill: pigment(0x4a6cc0) };
     const ink = pigment(0xa8d4ff);
+    const open = inTheOpen(kit, { from: -1, to: 5, wide: 0.3, tall: 0.14 });
     let place = null;
     return lent(U, {
         things: [],
@@ -232,9 +236,10 @@ vec4 paint(vec2 p) {
             page.u.uLit.value = between(-3, 0, t);
             page.u.uBreath.value = t;
             page.soon(2);
-            const az = (place?.[0] ?? 0) + side * (tall ? 0.018 : 0.05) * (t - 1);
-            place ??= clearest(kit, camera, now, t, { from: 0.4, to: 3, own: 0.085, long: tall ? 0.16 : 0.24 }, tall ? [[0, 0.225], [0, 0.245], [0, 0.265]] : [[0, 0.19], [0.25 * side, 0.19], [-0.25 * side, 0.19]]);
-            page.lay(az, place[1] + 0.006 * Math.sin(t * 0.7), much, { flip: side, turn: side * 0.24, size: tall ? 0.86 : 1.12 });
+            const own = open(camera, now, t) ?? {};
+            place = own.size ? [own.x, own.up] : place ?? clearest(kit, camera, now, t, { from: 0.4, to: 3, own: 0.085, long: tall ? 0.16 : 0.24 }, tall ? [[0, 0.225], [0, 0.245], [0, 0.265]] : [[0, 0.19], [0.25 * side, 0.19], [-0.25 * side, 0.19]]);
+            const az = place[0] + side * (tall ? 0.018 : 0.05) * (t - 1);
+            page.lay(az, place[1] + 0.006 * Math.sin(t * 0.7), much, { flip: side, turn: side * 0.24, size: own.size ?? (tall ? 0.86 : 1.12) });
             answer(U, 0.55 * much * between(-2, 0.5, t), lit);
             lane(U, camera, az, 0.6 * much * between(-2, 0.5, t), ink);
         },
@@ -291,6 +296,7 @@ vec4 paint(vec2 p) {
     const top = range.brink(az);
     const lit = { light: pigment(0xffd8c0), fill: pigment(0x7a6cc0) };
     const ink = pigment(0xffd2b0);
+    const open = inTheOpen(kit, { from: 0, to: 6, wide: 0.27, tall: 0.13 });
     let place = null;
     return lent(U, {
         things: [],
@@ -301,8 +307,9 @@ vec4 paint(vec2 p) {
             page.u.uT.value = t;
             page.soon(12);
             const rise = -0.14 + 0.245 * k;
-            place ??= clearest(kit, camera, now, t, { from: 1.5, to: 5, own: 0.13 }, [0, 0.035, 0.07].flatMap((up) => [0, 0.07, -0.07].map((x) => [Math.atan(az) + x * (tall ? 1 : 2.4), upOf(top) + 0.09 + up])));
-            page.lay(place[0], place[1] - 0.09 + rise, much, { flip: sunSide, size: tall ? 0.86 : 1.25 });
+            const own = open(camera, now, t) ?? {};
+            place = own.size ? [own.x, own.up - 0.015] : place ?? clearest(kit, camera, now, t, { from: 1.5, to: 5, own: 0.13 }, [0, 0.035, 0.07].flatMap((up) => [0, 0.07, -0.07].map((x) => [Math.atan(az) + x * (tall ? 1 : 2.4), upOf(top) + 0.09 + up])));
+            page.lay(place[0], place[1] - 0.09 + rise, much, { flip: sunSide, size: own.size ?? (tall ? 0.86 : 1.25) });
             U.uClouds.value -= 0.14 * much;
             answer(U, 0.55 * much * k, lit);
             lane(U, camera, place[0], 0.85 * much * k, ink);

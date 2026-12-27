@@ -9,6 +9,7 @@ import { BADGES } from '../badges.js';
 import { BadgeGem } from './badges.js';
 import { Icon } from './icon.js';
 import { roundNumber } from '../flight-count.js';
+import { QUIET_HELPS, tellsRight } from '../flight-praise.js';
 import { dice, laidOn, paperStar, sheet, starDrops, starPaint, starWide, TURNS } from '../flight-star.js';
 
 const [FIRST, APART] = [0.5, 0.4]; // seconds from the card's coming until the first is painted, and between two, where there's no bell to go by
@@ -101,43 +102,50 @@ export const FlightStars = {
         </div>`,
 };
 
-/** What's known, as it's written: `[{ key, much, what }]`. */
-const toldIn = ({ stars, rings, tune, longest }) => [
+const percent = (whole) => formatNumber(whole / 100, { style: 'percent' });
+/** What's known, as it's written: `[{ key, much, what }]`. More in tune than before says from what, or that it's the most yet, in the longest note's room, so the card is no taller for it; many right on the note (`right`) take that room as well. */
+const toldIn = ({ stars, rings, right = 0, tune, before = null, yet = false, longest }) => [
     { key: 'rings', much: t('kite.praise.of', { stars, rings }), what: t('kite.praise.rings') },
-    tune === null ? null : { key: 'tune', much: formatNumber(tune / 100, { style: 'percent' }), what: t('kite.praise.tune') },
-    longest === null ? null : { key: 'longest', much: t('kite.praise.seconds', { seconds: formatNumber(longest, { minimumFractionDigits: 1 }) }), what: t('kite.praise.longest') },
+    tune === null ? null : { key: 'tune', much: percent(tune), what: yet ? t('kite.praise.tuneYet') : before === null ? t('kite.praise.tune') : t('kite.praise.tuneUp', { before: percent(before) }) },
+    before === null && !yet && tellsRight({ rings, right }) ? { key: 'right', much: formatNumber(right), what: t('kite.praise.onNote') } : longest === null || before !== null || yet ? null : { key: 'longest', much: t('kite.praise.seconds', { seconds: formatNumber(longest, { minimumFractionDigits: 1 }) }), what: t('kite.praise.longest') },
 ].filter(Boolean);
 
 /** All of it at once, for who can't see it: "Great job! 2 of 3 stars: 16 of 24 rings, 56% in tune and 1.4 s longest note." */
-export const saidOf = (praise) => t('kite.praise.said', { line: t(praise.line), stars: t('kite.praise.stars', { count: praise.won }), told: formatList(toldIn(praise).map(({ much, what }) => `${much} ${what}`)) });
+export const saidOf = (praise) => (praise.unheard ? `${t(praise.line)}. ${t(QUIET_HELPS)}` : t('kite.praise.said', { line: t(praise.line), stars: t('kite.praise.stars', { count: praise.won }), told: formatList([...toldIn({ ...praise, right: 0 }).map(({ much, what }) => `${much} ${what}`), ...(praise.right ? [t('kite.praise.right', { count: praise.right })] : [])]) }));
 
 /** The words under the stars: the line of praise, which comes as the last star is painted, the song (`sang`), and what's known of the flight. */
 export const FlightPraise = {
     components: { Icon },
     props: {
-        praise: { type: Object, required: true }, // { won, line, stars, rings, tune, longest }
+        praise: { type: Object, required: true }, // { won, line, stars, rings, right, tune, before, yet, longest, unheard }
         painted: { type: Boolean, required: true },
         best: { type: Boolean, default: false },
         sang: { type: String, required: true },
-        low: { type: Boolean, default: false }, // a phone on its side
+        low: { type: Boolean, default: false }, // a small phone, or one on its side
+        flat: { type: Boolean, default: false }, // on its side: all of it on one row
         wide: { type: Boolean, default: false }, // a computer's card, or a tablet's
+        mic: { type: String, default: null }, // the one nobody was heard by
+        otherMics: { type: Boolean, default: false },
     },
+    emits: ['mic'],
     computed: {
         told() {
-            return toldIn(this.praise);
+            return toldIn(this.flat && this.best ? { ...this.praise, before: null, yet: false } : this.praise); // a new best has that room there
         },
         /** The rings' number with a place of its own, as wide as it will ever be, so it can be counted up in it and nothing round it moves. */
         round() {
             return roundNumber((stars) => t('kite.praise.of', { stars, rings: this.praise.rings }), this.praise.stars);
         },
     },
-    methods: { t },
+    setup: () => ({ t, helps: QUIET_HELPS }),
     template: `
         <div data-late>
             <p id="kite-end" class="fly-title" :style="{ fontSize: wide ? '2.875rem' : low ? '1.625rem' : 'min(2.125rem, 8.4vw)', lineHeight: 1.05, opacity: painted ? 1 : 0, transition: 'opacity 0.3s ease' }" data-kite-praise>{{ t(praise.line) }}</p>
             <p class="fly-name" :style="{ marginTop: wide ? '4px' : '2px', fontSize: wide ? '1.5rem' : low ? '1.0625rem' : '1.25rem' }" data-kite-sang>{{ sang }}</p>
         </div>
-        <dl class="fly-told" :class="{ 'is-wide': wide, 'is-low': low }" data-kite-told-of>
+        <p v-if="praise.unheard" class="fly-text" data-late data-kite-unheard>{{ t(helps) }}</p>
+        <p v-if="praise.unheard && mic" class="fly-small flex items-center justify-center gap-1.5" data-late data-kite-unheard-mic><Icon name="mic" :size="17" class="shrink-0" /><span class="min-w-0 truncate"><span class="sr-only">{{ t('kite.sound.micIs') }} </span><span translate="no">{{ mic }}</span></span><button v-if="otherMics" type="button" class="fly-link shrink-0" data-kite-mic-change @click="$emit('mic')">{{ t('capture.change') }}</button></p>
+        <dl v-if="!praise.unheard" class="fly-told" :class="{ 'is-wide': wide, 'is-low': low }" data-kite-told-of>
             <div v-for="one in told" :key="one.key" :data-told="one.key" :data-late="one.key === 'rings' ? null : ''">
                 <dt>{{ one.what }}<span v-if="one.key === 'rings' && best" class="fly-new-best" data-kite-new-best><Icon name="starFilled" :size="14" />{{ t('kite.end.newBest') }}</span></dt>
                 <dd v-if="one.key === 'rings'" data-kite-result>{{ round.before }}<span class="fly-tally" :data-most="round.most"><span data-tally>{{ round.most }}</span></span>{{ round.after }}</dd>
@@ -154,7 +162,7 @@ let ready = false;
 export async function readyEnd(turn) {
     if (ready) return;
     ready = true;
-    const praise = { won: 1, line: 'kite.praise.one1', stars: 1, rings: 2, tune: 50, longest: 1.5 };
+    const praise = { won: 1, line: 'kite.praise.one1', stars: 1, rings: 2, right: 1, tune: 50, longest: 1.5 };
     for (const [part, props] of [[FlightStars, { won: 1 }], [FlightPraise, { praise, painted: true, sang: '' }]]) {
         await turn();
         try {

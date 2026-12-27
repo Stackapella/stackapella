@@ -6,8 +6,16 @@
 //   comesIn(template, taken)         the next part to come in when it's sung as a round over the parts `taken`: its key, or null
 //   planeBehind(song, data, round)   the second plane, as another flight beside the first (flight-beside.js, `ensemble`): the first's own line, later
 //   inAll(song, shift, flights, part)  every plane of a shared flight, that one too when it's heard as a round
+//
+// A round is one short tune several times over, so that its voices can come in one after another. Alone that's the same four lines three times, so a first flight goes once through it:
+//
+//   opensOnce(template, best)        whether it opens so: until a flight of it, once through, has won two stars
+//   onceThrough(template)            the song with each part going once through the tune; itself when it isn't a round
+//   asFlown(template, flights)       the song as long as those kept or shared flights were sung to it, told by how many rings they had
+//   wholeOf(template)                and all of it again: what a take is recorded in, and what the server and the library know
 
 import { fly, packLine, ringLetters, unpackLine } from './flight-line.js';
+import { starsFor } from './flight-star.js';
 import { courseFlown, flight, tuneOf } from './kite-game.js';
 
 /** The rounds it's offered in: each to be listened to first. (The server takes any song that is one, App\Support\Sharing\Flight.) */
@@ -56,4 +64,58 @@ export function inAll(song, shift, flights, round = null) {
     const part = round && song.parts.find(({ key }) => key === (first.part ?? tuneOf(song).key));
     const goes = part && nextIn({ ...song, parts: [part, ...song.parts.filter(({ key }) => key === round)] }, part);
     return goes ? [first, planeBehind(song, { ...first, shift }, goes)] : flights;
+}
+
+const NEAR = 0.01; // beats: thirds of one are written rounded
+const wholes = new WeakMap(); // by the song cut to once through
+
+/** How many notes one time through has, in every part alike; null when they don't all go round and round. */
+function onceOf(template) {
+    if (!ROUNDS.includes(template?.id)) return null;
+    const parts = template.parts.map((part) => part.guide?.notes ?? []);
+    const again = (notes, count) => notes.length % count === 0 && notes.every((note, i) => {
+        const next = notes[i + count];
+        return !next || (next.pitch === note.pitch && Math.abs(next.beat - note.beat - (notes[count].beat - notes[0].beat)) < NEAR);
+    });
+    const [tune] = parts;
+    const count = tune.findIndex((note, i) => i && again(tune, i));
+    return count > 0 && parts.every((notes) => notes.length === tune.length && again(notes, count)) ? count : null;
+}
+
+export function onceThrough(template) {
+    const count = wholes.has(template) ? null : onceOf(template);
+    if (!count) return template;
+    // The last note is as long as the song's own last one: the time through that ends it rings out.
+    const parts = template.parts.map((part) => {
+        const { notes } = part.guide;
+        return { ...part, guide: { ...part.guide, notes: notes.slice(0, count).map((note, i) => (i === count - 1 ? { ...note, length: notes.at(-1).length } : note)) } };
+    });
+    const end = Math.max(...parts.map(({ guide }) => guide.notes.at(-1).beat + guide.notes.at(-1).length));
+    const before = (list) => list?.filter(({ beat }) => beat < end - NEAR);
+    const once = {
+        ...template,
+        parts,
+        chords: before(template.chords),
+        ...(template.playChords ? { playChords: before(template.playChords) } : {}),
+        sections: (template.sections ?? []).map((section) => ({
+            ...section, ...(section.endBeat === undefined ? {} : { endBeat: Math.min(end, section.endBeat) }), phrases: (section.phrases ?? []).filter(([from]) => from < end - NEAR),
+        })).filter(({ phrases }) => phrases.length),
+    };
+    wholes.set(once, template);
+    return once;
+}
+
+export const wholeOf = (template) => wholes.get(template) ?? template;
+
+export function asFlown(template, flights) {
+    const whole = wholeOf(template);
+    const count = onceOf(whole);
+    const most = Math.max(0, ...flights.map((one) => one?.rings?.length ?? 0));
+    return count && most && most <= count ? onceThrough(whole) : whole; // there's never more than a ring a note
+}
+
+/** `best` is what's kept of the tune (flight-better.js): one with no `of` is from when it was always sung whole. */
+export function opensOnce(template, best = null) {
+    const count = onceOf(wholeOf(template));
+    return !!count && (!best || (best.of <= count && starsFor({ stars: best.stars, rings: best.of }) < 2));
 }

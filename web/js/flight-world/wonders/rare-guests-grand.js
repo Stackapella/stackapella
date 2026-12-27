@@ -1,19 +1,14 @@
 // The grand ones (rare-guests.js), once in a hundred flights: they fill the picture. `swanlake`: a whole lake of swans goes up before you, each doubled
-// in the water. `hillside`: every deer on the hills lifts its head at once. `mistwhale`: the river's own mist gathers itself into a whale, and swims
-// up out of the valley over you. `dawnballoons`: with the new sun, balloons rise all round you.
+// in the water. `dawnballoons`: with the new sun, balloons rise all round you.
 
 import * as THREE from 'three';
 import { Shapes } from '../build.js';
-import { BEASTS, beast } from '../life/beasts.js';
-import { FLAP, SWIM } from '../life/birds.js';
-import { bake, TAU } from '../life/rig.js';
-import { DROP, RIPPLE, SMOKE } from '../life/spray.js';
-import { whale } from '../life/whale.js';
-import { OVER } from '../paint.js';
-import { clamp, ease, halfWide, imageOf, levelAt, mix, painted, pigment, put, softly } from './rare-guests-kit.js';
-import { SWAN_GRAY, swanClips } from './rare-guests-water.js';
+import { TAU } from '../life/rig.js';
+import { DROP, RIPPLE } from '../life/spray.js';
+import { clamp, ease, eyeAt, halfWide, mix, painted, pigment, put } from './rare-guests-kit.js';
+import { beating, flock } from './rare-guests-swans.js';
 
-export function swanlake({ scene, U, keep, phone, still, roll, lay, beat, BEAT, pace, sunSide, taken, air, lead, lasts }) {
+export function swanlake({ scene, U, keep, later, phone, still, roll, lay, beat, BEAT, spb, pace, high, sunSide, taken, air, lead, lasts, whole }) {
     const want = phone ? 58 : 92;
     const birds = [];
     for (let i = 0; i < 1300 && birds.length < want; i++) {
@@ -38,42 +33,53 @@ export function swanlake({ scene, U, keep, phone, still, roll, lay, beat, BEAT, 
         birds.push({ x, z: -b * BEAT, ahead, leave: -lead - 1.4 - 2 * a, own: a, other: c, rate: 1.35 + 0.55 * d, size: 1.3 + 0.34 * c, side: x < lay.path(b) ? -1 : 1, near: Math.abs(x - lay.path(b)), climbs: 0.75 + 0.5 * d, floor: lay.height(x, b) + 1, stepped: -1 });
     }
     const n = birds.length;
-    const herd = bake(U, swanClips(), { keep, pale: 0.9 }).herd(scene, n, { shadow: false });
-    const { wash, glow } = softly(herd, { keep, bill: true });
     const water = lay.water(beat + 6);
-    const image = imageOf(herd, water, { scene, U, keep, strong: 0.36 });
-    birds.forEach((one, i) => { herd.dress(i, pigment(0xfffdf8), pigment(SWAN_GRAY)); taken(one.x, -one.z / BEAT, 1); });
-    // Which way they're all bound: off the water toward the light, and then, all of them together, round and away up the valley.
-    const bound = (t, a) => sunSide * (0.72 * ease(a / 1.7) - 0.5 * ease((t - 4.2) / 2.2));
+    const apart = whole && phone;
+    const herd = flock({ scene, U, keep, later, phone }, { count: n, level: water, strong: 0.36 });
+    birds.sort((one, other) => one.z - other.z); // the furthest is painted first
+    birds.forEach((one) => taken(one.x, -one.z / BEAT, 1));
+    /** Where one is `at` seconds from the note, seen from `eye` (its z), from `from` and `toward` (across). */
+    function placeOf(one, at, eye, from, toward) {
+        const s = at - one.leave;
+        const running = ease((s + 1.1) / 0.5); // a swan runs a long way over the water before it's up
+        const aloft = Math.max(0, s);
+        const run = Math.max(0, s + 1.1);
+        const z = one.z - pace * (0.95 + 0.3 * one.other) * (run < 1 ? (run * run) / 2 : run - 0.5);
+        const far = Math.max(8, eye - z);
+        const b = -z / BEAT;
+        const middle = from + far * toward;
+        // From wherever it sat into one loose line, on a phone up the right of the picture where there's room; the near ones part for the plane, as birds do.
+        const line = lay.path(b) + sunSide * halfWide(phone, far) * (mix(0.05, 0.8, clamp((one.ahead - 12) / 62)) + 0.24 * (one.other - 0.5));
+        const x = apart ? mix(one.x, middle + far * (0.07 + 0.25 * clamp((one.ahead - 12) / 62) + 0.09 * (one.other - 0.5)), ease(aloft / 3.4)) : mix(one.x, line, ease(aloft / 5) * clamp((far - 16) / 14)) + one.side * 0.14 * aloft ** 1.6 * clamp((34 - far) / 14);
+        const lift = (0.75 * aloft * ease(aloft / 0.9) + 0.33 * aloft * aloft) * one.climbs;
+        return { s, x, z, far, running, aloft, lift, y: Math.max(water, one.floor ?? water) + 0.18 + 0.16 * running + lift };
+    }
+    const sights = [];
+    for (let at = -1.5; whole && at < lasts; at += 1.5) {
+        const eye = eyeAt({ lay, high, BEAT }, beat + at / spb);
+        for (const one of birds) {
+            const { x, y, z } = placeOf(one, at, eye.z, eye.x, eye.turn);
+            sights.push({ eye, x, y, z, r: one.size });
+        }
+    }
     return {
-        things: [herd.mesh, image],
+        things: herd.things,
+        sights,
         rest: () => herd.commit(0),
         run(t, now, camera, plane) {
             const time = still ? 3 : U.uTime.value;
             const at = still ? 1.6 : t;
-            wash.value = still ? 1 : ease((t + lead) / 1.2) * (1 - ease((t - lasts + 1) / 1));
-            glow.value = 0.16 + 0.34 * Math.max(U.uNight.value, 0.7 * U.uDusk.value);
+            herd.u.uIn.value = still ? 1 : ease((t + lead) / 1.2) * (1 - ease((t - lasts + 1) / 1));
+            herd.u.uOwn.value = 0.35 + 0.4 * Math.max(U.uNight.value, 0.7 * U.uDusk.value);
             const eye = camera ? camera.position.z : -beat * BEAT + 12;
+            const from = lay.path(now) * 0.85 + lay.path(now + 3) * 0.15; // where you look from, and which way (kite-watercolor.js, cameraFollow)
+            const toward = (lay.path(now + 4) - from) / 54;
             birds.forEach((one, i) => {
-                const s = at - one.leave;
-                const running = ease((s + 1.1) / 0.5); // a swan runs a long way over the water before it's up
-                const aloft = Math.max(0, s);
-                const run = Math.max(0, s + 1.1);
-                const z = one.z - pace * (0.95 + 0.3 * one.other) * (run < 1 ? (run * run) / 2 : run - 0.5);
-                const far = Math.max(8, eye - z);
-                const b = -z / BEAT;
-                // From wherever it sat into one loose line; the near ones part for the plane, as birds do.
-                const line = lay.path(b) + sunSide * halfWide(phone, far) * (mix(0.05, 0.8, clamp((one.ahead - 12) / 62)) + 0.24 * (one.other - 0.5));
-                const x = mix(one.x, line, ease(aloft / 5) * clamp((far - 16) / 14)) + one.side * 0.14 * aloft ** 1.6 * clamp((34 - far) / 14);
-                const lift = (0.75 * aloft * ease(aloft / 0.9) + 0.33 * aloft * aloft) * one.climbs;
-                const own = (one.own - 0.5) * 0.7;
-                const turn = bound(at, aloft) + own * running;
-                const bank = (bound(at + 0.3, aloft + 0.3) - bound(at - 0.3, Math.max(0, aloft - 0.3))) * 1.5;
-                const flap = time * one.rate + one.other * 7;
+                const { s, x, z, far, running, aloft, lift, y } = placeOf(one, at, eye, from, toward);
+                const flap = (s + 0.6) * one.rate * 0.7; // its first beat as its wings are up
                 herd.put(i, {
-                    x, z, y: Math.max(water, one.floor ?? water) + 0.18 + 0.16 * running + lift + (lift > 0.3 ? 0.06 * Math.cos(flap * TAU) : 0.02 * Math.sin(time * 1.4 + one.own * 20)), size: one.size,
-                    heading: -turn + (1 - running) * (one.own - 0.5) * 2.6, pitch: mix(0.32, 0.14, ease(aloft / 1.5)) * running, roll: clamp(-bank, -0.6, 0.6) + own * 0.2,
-                    clip: running < 1 ? SWIM : 3, phase: running > 0 ? flap : time * 0.1 + one.own, other: running < 1 ? 3 : FLAP, over: running < 1 ? running : clamp(aloft * 1.2), ground: water,
+                    x, z, y: y + (lift > 0.3 ? 0.06 * Math.cos(flap * TAU) : 0.02 * Math.sin(time * 1.4 + one.own * 20)), size: one.size * (apart ? 1.05 : 0.82),
+                    side: apart ? 1 : sunSide, lean: mix(0.24, 0.12, ease(aloft / 1.5)) * running, frame: beating(flap, running),
                 });
                 // Each foot slaps the water behind the last.
                 const step = Math.floor(s * 5.5 + one.own * 5);
@@ -85,142 +91,6 @@ export function swanlake({ scene, U, keep, phone, still, roll, lay, beat, BEAT, 
                 }
             });
             herd.commit(n);
-        },
-    };
-}
-
-const HIND = { ...BEASTS.deer, antlers: false };
-/** Its head and neck brought round by `yaw`, the head the most. */
-function looking(ph, pose, yaw) {
-    const shape = beast(HIND, ph, pose);
-    if (!yaw) return shape;
-    const { from, to, root, at } = shape.crown;
-    const long = Math.hypot(at[0] - root[0], at[1] - root[1]);
-    for (let i = from; i < to; i++) {
-        const [s, y, b] = [shape.position[i * 3], shape.position[i * 3 + 1], -shape.position[i * 3 + 2]];
-        const a = yaw * clamp(Math.hypot(b - root[0], y - root[1]) / long) ** 1.5;
-        shape.position[i * 3] = s * Math.cos(a) + (b - root[0]) * Math.sin(a);
-        shape.position[i * 3 + 2] = -(root[0] + (b - root[0]) * Math.cos(a) - s * Math.sin(a));
-    }
-    return shape;
-}
-export const hindClips = () => [
-    (ph) => looking(ph, { gait: 0, head: -0.93 + 0.04 * Math.sin(ph * TAU), chew: 1 }, 0), (ph) => looking(ph, { gait: 0, head: 1 }, 0), (ph) => looking(ph, { gait: 0, head: 1 }, -1.2), (ph) => looking(ph, { gait: 0, head: 1 }, 1.2),
-];
-
-export function hillside({ scene, U, keep, phone, still, roll, lay, beat, BEAT, pace, taken, clear, lead, lasts, world }) {
-    const want = phone ? 40 : 64;
-    const herdOf = [];
-    for (let i = 0; i < 1500 && herdOf.length < 64; i++) {
-        const [far, off, hand, a, c] = [roll(), roll(), roll(), roll(), roll()];
-        const ahead = 10 + (lasts * pace + 20) * far ** 1.15;
-        const b = beat + ahead / BEAT;
-        const side = hand < 0.5 ? -1 : 1;
-        const x = lay.path(b) + side * (2.2 + off * (3 + ahead * (phone ? 0.24 : 0.5)));
-        if (lay.shore(x, b) < 0.7 || clear(x, b, 1) || lay.stone(x, b, 1.4) || herdOf.some((one) => Math.hypot(one.x - x, (one.b - b) * BEAT) < 1.7) || !levelAt(lay, x, b, BEAT)) continue;
-        herdOf.push({ x, b, y: lay.height(x, b), ahead, heading: -side * (0.4 + 1.9 * a) + (c - 0.5), own: c, size: c < 0.16 ? 1.25 : 1.9 + 0.4 * a });
-    }
-    herdOf.length = Math.min(herdOf.length, want);
-    const n = herdOf.length;
-    if (!n) return { things: [], run() {} };
-    const before = scene.children.length;
-    const herd = bake(U, hindClips(), { keep, pale: 0.5 }).herd(scene, n);
-    const { wash, glow } = softly(herd, { keep });
-    const coats = world === 'winter' ? [0x8a6a52, 0x9b7b60, 0x7a5a46] : [0xd8955a, 0xc98550, 0xe3a76c, 0xbf7c48];
-    herdOf.forEach((one, i) => { herd.dress(i, pigment(coats[Math.floor(one.own * 40) % coats.length]), pigment(0x4a2f24)); taken(one.x, one.b, 1.5); });
-    return {
-        things: scene.children.slice(before),
-        rest: () => herd.commit(0),
-        run(t, now, camera, plane) {
-            const time = still ? 0 : U.uTime.value;
-            wash.value = still ? 1 : ease((t + lead) / 1.4) * (1 - ease((t - lasts + 0.9) / 0.9));
-            glow.value = 0.5 + 0.12 * Math.max(U.uNight.value, U.uDusk.value);
-            herdOf.forEach((one, i) => {
-                // All at once, but for a breath between the near ones and the far.
-                const up = ease((t + 0.12 - one.ahead * 0.006 - one.own * 0.22) / 0.42);
-                const to = plane ? Math.atan2(-(plane.x - one.x), -(plane.z + one.b * BEAT)) : 0;
-                const off = Math.atan2(Math.sin(to - one.heading), Math.cos(to - one.heading));
-                const turned = clamp(Math.abs(off) / 1.2) * ease((t - 0.35 - one.own * 0.4) / 0.7);
-                const at = { x: one.x, y: one.y, z: -one.b * BEAT, heading: one.heading, size: one.size, phase: time * 0.13 + one.own * 7, shade: wash.value };
-                herd.put(i, up < 1 ? { ...at, clip: 0, other: 1, over: up } : { ...at, clip: 1, other: off < 0 ? 3 : 2, over: turned });
-            });
-            herd.commit(n);
-        },
-    };
-}
-
-/** Swimming, not leaping: the bend runs to its tail, its arms hang and trail. The whale of stars (rare-sky-deep.js) is its cousin: the same slow beat, one breath on the note, the same small kind eye. */
-function swims(ph) {
-    const shape = whale({ bend: 0.22 + 0.2 * Math.sin(ph * TAU), arms: -0.95 + 0.2 * Math.sin(ph * TAU - 0.9), tail: 0.42 * Math.sin(ph * TAU - 1.3) });
-    // Its limbs told from its skin: each arm 4 at its root to 5 at its tip, its fin and its flukes 3. The mist's own shader reads it.
-    const skin = 10 * 12;
-    for (let i = skin; i < shape.paint.length; i++) { const k = (i - skin - 4) % 27; shape.paint[i] = i < skin + 4 || k >= 15 ? 3 : 4 + Math.floor(k / 3) / 4; }
-    return shape;
-}
-export const mistClips = () => [swims];
-
-/** A whale of mist: it gathers beyond the land on the side away from the sun, draws slowly into the picture as it rises, breathes once, and thins away to air as it goes on with you. */
-export function mistwhale({ scene, U, keep, phone, still, roll, lay, beat, BEAT, pace, high, sunSide, air, lead, lasts }) {
-    const herd = bake(U, mistClips(), { keep }).herd(scene, 1, { shadow: false, order: -4.2 });
-    const own = herd.mesh.material;
-    const uIn = { value: 0 };
-    const side = -sunSide || 1;
-    const head = own.fragmentShader.slice(0, own.fragmentShader.indexOf('void main() {'));
-    herd.mesh.material = keep(new THREE.ShaderMaterial({
-        ...OVER, depthWrite: true, side: THREE.DoubleSide, uniforms: { ...own.uniforms, uIn }, vertexShader: own.vertexShader,
-        fragmentShader: `uniform float uIn;\n${head}
-void main() {
-    float limb = step(2.5, vPaint); if (!gl_FrontFacing && limb < 0.5) discard; // its body has one skin; its arms and its flukes are seen from both sides
-    vec3 n = normalize(vNormal), v = normalize(cameraPosition - vWorld); if (dot(n, v) < 0.0) n = -n; float face = dot(n, v);
-    face = mix(face, 0.55 + 0.45 * face, limb);
-    // It's cloud: soft at its edges, torn where it's thin, the light in its back and the evening under it.
-    vec4 m = nz(vOwn.zy * vec2(0.1, 0.2) + vOwn.x * 0.1 + vec2(uTime * 0.003, 0.0)), f = nz(vOwn.zy * vec2(0.34, 0.6) - vOwn.x * 0.25 - vec2(uTime * 0.005, 0.0));
-    float body = m.r * 0.55 + f.g * 0.45, thick = smoothstep(0.02, 0.62, face + (body - 0.5) * 0.9);
-    float comes = smoothstep(0.0, 0.3, uIn * 1.35 - 0.2 - 0.55 * (0.5 - vOwn.z) * 0.6 + (body - 0.5) * 0.5);
-    float wisp = smoothstep(0.38, 0.66, nz(vOwn.zy * vec2(0.12, 0.7) + vec2(uTime * 0.008, vOwn.x * 0.2)).b), tailward = smoothstep(-0.05, 0.5, vOwn.z);
-    float a = thick * comes * (0.88 + 0.1 * smoothstep(0.4, 0.62, m.g)) * mix(1.0, 0.45 + 0.55 * wisp, tailward * 0.7); if (vPaint > 3.5) a *= smoothstep(4.02, 4.4, vPaint) * 0.9; if (a < 0.015) discard;
-    float lit = smoothstep(-0.35, 0.75, dot(n, uLight) * 0.55 + n.y * 0.55 + (m.b - 0.5) * 0.5 + (f.r - 0.5) * 0.1);
-    vec3 c = mix(mix(uCloudShade * vec3(0.84, 0.84, 0.92), uCloudLit, 0.12), mix(uCloudLit, vec3(1.0), 0.35 * (1.0 - uNight)), smoothstep(-0.05, 0.72, lit));
-    c = mix(c, uGlow, (0.65 * uDusk * (1.0 - uNight) + 0.2) * pow(1.0 - face, 1.4));
-    c += vec3(0.26, 0.33, 0.5) * uNight * (0.3 + 0.7 * lit);
-    // The light all along its edge, warm by the sun and pale by the moon.
-    float edge = pow(1.0 - face, 2.6) * smoothstep(-0.5, 0.4, n.y + 0.4 * dot(n, uLight)) * (1.0 - limb * 0.6); c = mix(c, mix(vec3(1.0, 0.95, 0.84), vec3(0.8, 0.88, 1.0), uNight), 0.75 * edge); a = mix(a, max(a, comes * 0.8), edge);
-    float belly = smoothstep(1.0, 1.9, vPaint) * (1.0 - 0.5 * limb); c = mix(c, mix(uCloudLit, vec3(1.0), 0.45), belly * 0.55);
-    c *= 1.0 - 0.13 * belly * (1.0 - limb) * smoothstep(0.55, 0.95, abs(fract(vOwn.x * 46.0) - 0.5) * 2.0); // the long pleats of its throat
-    vec2 e = vOwn.zy - vec2(-0.35, -0.014); float eye = (1.0 - smoothstep(0.0095, 0.0135, length(e * vec2(1.0, 1.2)))) * step(0.03, abs(vOwn.x));
-    c = mix(c, uCloudShade * 0.22, eye); a = mix(a, comes, eye); c = mix(c, vec3(1.0, 0.97, 0.9), eye * (1.0 - smoothstep(0.003, 0.0045, length(e - vec2(-0.003, 0.004))))); // small and dark and kind
-    gl_FragColor = vec4(inAir(c, vWorld, vDist * 0.35), a);
-}`,
-    }));
-    const long = phone ? 27 : 38;
-    herd.dress(0, pigment(0x000000), pigment(0x000000)); // its paint is all its own: `vOwn` is then its plain place on the whale
-    const water = lay.water(beat + 6);
-    let puffs = 0;
-    return {
-        things: [herd.mesh],
-        rest() { puffs = 0; herd.commit(0); },
-        run(t, now) {
-            const time = still ? 0 : U.uTime.value;
-            const u = clamp((t + lead) / (lead + lasts));
-            uIn.value = still ? 1 : ease((t + lead) / 2.6) * (1 - ease((t - lasts + 2.2) / 2.2));
-            // It lies along the valley on the side away from the sun, half behind the land and most of it out of the picture; draws slowly in as it
-            // rises, bends round and goes your way. Never as near the middle as your rings.
-            const far = phone ? mix(80, 66, u) : 70;
-            const b = now + (far - 12) / BEAT;
-            const wide = halfWide(phone, far);
-            const slow = ease(u * 1.15) * 0.6 + 0.4 * u;
-            const x = lay.path(now + 12 / BEAT) + side * mix(wide * 1.2, wide * (phone ? 0.42 : 0.4), slow);
-            const y = Math.max(water, 0) + mix(-1, high * 0.4 + 16, ease(u * 1.8)) + 0.5 * Math.sin(time * 0.6);
-            const bend = mix(1.25, 0.72, ease((u - 0.35) / 0.65)); // its head toward the way at first, then on with you
-            herd.put(0, { x, y, z: -b * BEAT, heading: side * bend, size: long, pitch: mix(0.34, 0.1, ease(u)) + 0.05 * Math.sin(time * 0.8), roll: side * mix(0.16, -0.12, u), clip: 0, phase: still ? 0.2 : (time * 1.25) / TAU, ground: 0 });
-            // It breathes once, on your note: up, and over, and gone.
-            while (!still && puffs < 24 && t > puffs * 0.035 && t < 2) {
-                puffs += 1;
-                const [h, up] = [side * bend, mix(0.34, 0.1, ease(u))];
-                const from = [x - Math.sin(h) * long * 0.34, y + long * (0.11 + 0.34 * up), -b * BEAT - Math.cos(h) * long * 0.34];
-                air.throw(SMOKE, from, [(roll() - 0.5) * 4 + side * 1.2, 9 + 6 * roll(), (roll() - 0.5) * 2], 3 + 1.4 * roll(), 1.8, 6 + 3.5 * roll(), -0.3, 0.95);
-            }
-            herd.commit(1);
         },
     };
 }

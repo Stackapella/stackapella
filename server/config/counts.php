@@ -303,6 +303,8 @@ return [
         'flight_open', 'flight_mic', 'flight_again', 'flight_with', 'flight_own', 'flight_watched',
         // A second flight started in the same opening, once an opening (Admin > Flights: do they fly again).
         'flight_second',
+        // The song of the day on its start: seen, and flown to the end (once a day on a device each; which song it was is never sent).
+        'flight_today_shown', 'flight_today_flown',
         // The ways into Fly the Song (the fly_song switch): Home's card shown and tapped, and the song sheet's.
         'home_fly_shown', 'home_fly_tap', 'sheet_fly_tap',
         // Its announcement on Home (web/js/components/fly-news.js): shown, opened by Fly Twinkle, closed.

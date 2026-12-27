@@ -21,6 +21,17 @@ export function flySongOn() {
     return on;
 }
 
+const WAITS = 'stackapella.flyWaits'; // the same, for the song's waiting
+
+/** Whether the song may wait for a new singer on a speaker (the fly_waits switch, auth.config `flyWaits`; flight-waits.js), or offline what it said last. */
+export function flyWaitsOn() {
+    const kept = local.get(WAITS) === '1';
+    if (!account.config) return kept;
+    const on = account.config.flyWaits === true;
+    if (on !== kept) local.set(WAITS, on ? '1' : '');
+    return on;
+}
+
 /**
  * Home's card (components/fly-card.js): there while the switch is on, and on a device's first visit until the server has said, so the
  * card is part of Home's first picture and never pushes the songs down as it arrives. Should the switch be off, it goes again.

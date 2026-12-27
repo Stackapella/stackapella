@@ -6,8 +6,8 @@ painting covers either. Run it again when a world's look changes, or for new son
     php -S 127.0.0.1:8528 tool/serve.php &    # stop it by its own id
     PORT=8528 python3 -I tool/fly_paper.py [songs | four | sharp | world ...]
 
-They go to icons/fly/under/, as WebPs. `four`: the small sharp pictures of the four songs offered first (js/flight-songs.js FOUR_SONGS), into
-icons/fly/songs/. `sharp`: Twinkle's own first land by day, icons/fly/twinkle-day.webp, one file for a wide screen and an upright one, for when a
+They go to icons/fly/under/, as WebPs. `four`: the small sharp pictures of the songs offered first (js/flight-songs.js FOUR_SONGS and FIFTH_SONGS; `four
+<song>` for one alone), into icons/fly/songs/. `sharp`: Twinkle's own first land by day, icons/fly/twinkle-day.webp, one file for a wide screen and an upright one, for when a
 phone takes the picture away in a flight (js/flight-stand-in.js). Python standard library only.
 """
 import base64
@@ -59,16 +59,17 @@ FOUR = {
     "amazing-grace": {"page": "song-valley", "cut": (130, 20, 640)},
     "happy-birthday": {"page": "song-balloons", "cut": (120, 30, 640)},
     "row-row-row": {"flight": 31, "opening": "water", "cut": (80, 44, 640)},
+    "los-pollitos-dicen": {"world": "fair", "flight": 31, "cut": (80, 44, 640)},  # the one more in Spanish (FIFTH_SONGS)
 }
 FOUR_SIZE = (400, 232)
-CUT = r"""(async ({ page, template, flight, opening, cut: [left, top, across], size: [w, h] }) => {
+CUT = r"""(async ({ page, template, world, flight, opening, cut: [left, top, across], size: [w, h] }) => {
     let from;
     if (page) await (from = Object.assign(new Image(), { src: `/icons/fly/page/${page}.webp` })).decode();
     else {
         const [{ watercolorScene }, { courseFrom }] = await Promise.all([import('/js/kite-watercolor.js'), import('/js/kite-game.js')]);
         from = Object.assign(document.createElement('canvas'), { style: 'position:fixed;inset:0;width:1600px;height:960px' });
         document.body.replaceChildren(from);
-        const scene = watercolorScene(from, courseFrom(template, {}), { flight, opening });
+        const scene = watercolorScene(from, courseFrom(template, {}), { ...(world ? { world } : {}), flight, ...(opening ? { opening } : {}) });
         scene.rest(0, {});
         scene.render();
     }
@@ -128,11 +129,13 @@ def songs(chrome):
     print(f"{len(names)} songs, {len(names) - sum(map(len, by.values()))} of them in the valley")
 
 
-def four(chrome):
-    """The four songs' own small pictures."""
+def four(chrome, only=None):
+    """The four songs' own small pictures (and the one more's), or one song's (`only`)."""
     out = WEB / "icons" / "fly" / "songs"
     out.mkdir(parents=True, exist_ok=True)
     for song, how in FOUR.items():
+        if only and song != only:
+            continue
         options = {**how, "size": FOUR_SIZE, "template": None if "page" in how else notes(song)}
         name = out / f"{song}.webp"
         name.write_bytes(base64.b64decode(chrome.evaluate(CUT % json.dumps(options)).split(",")[1]))
@@ -144,11 +147,11 @@ def main():
 
     base = f"http://127.0.0.1:{os.environ.get('PORT', '8528')}/?api=mock&scenario=&as=admin"
     wanted = sys.argv[1:]
-    if wanted == ["four"]:
+    if wanted[:1] == ["four"]:
         chrome = Chrome(None, 1600, 960, False)
         try:
             chrome.goto(base, "document.querySelector('#app header')")
-            return four(chrome)
+            return four(chrome, *wanted[1:2])
         finally:
             chrome.close()
     if wanted == ["sharp"]:

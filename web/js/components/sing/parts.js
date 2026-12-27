@@ -49,7 +49,7 @@ export const PartStrip = {
                         </span>
                         <span class="flex items-baseline gap-2">
                             <span class="text-2xl font-bold tabular-nums" :class="p.note ? 'text-cream' : 'text-muted/50'">{{ p.note ?? '·' }}</span>
-                            <span v-if="p.syllable" class="truncate text-sm text-muted" translate="no">{{ p.syllable }}</span>
+                            <span v-if="p.syllable" class="truncate text-sm text-muted" translate="no">{{ p.syllable.replace('--', '-') }}</span>
                         </span>
                     </button>
                 </li>

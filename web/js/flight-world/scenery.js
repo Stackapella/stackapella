@@ -6,7 +6,7 @@
 //
 //   await sceneryFor(song)                      its picture, or not (far-places.js; wonders/moments.js, `drawingsFor`)
 //   placedAt(place, aspect, k)                  how high it stands over the horizon and how far to the side, as slopes, `k` of the way there (0 to 1). Pure
-//   const far = scenery(scene, U, { song, passes, aspect, beats, snow, still, keep })      null for a song that has none, or a land with the Red Canyon in it
+//   const far = scenery(scene, U, { song, passes, aspect, beats, snow, still, keep, away })     null for a song that has none, or a land with the Red Canyon in it
 //   far.update(beat, dt)
 
 import * as THREE from 'three';
@@ -21,8 +21,14 @@ const LEAVES = 9; // beats to go in
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
-/** How much of it there is at `beat`, in a song of `beats`: there from before the first note, and gone by degrees with the night. */
-export const thereAt = (beat, beats) => 1 - ease((beat - beats * GONE + LEAVES) / LEAVES);
+/**
+ * How much of it there is at `beat`, in a song of `beats`: there from before the first note, and gone by degrees with the night. `away`: when something great has the sky to itself, `{ from, to }`
+ * in beats: it's gone before that comes, back once it's over, and where there's no time for both, only the one.
+ */
+export const thereAt = (beat, beats, away = []) => away.reduce((there, { from, to }) => {
+    const [before, after] = [from < 2 * LEAVES ? 0 : 1 - ease((beat - from + 1 + LEAVES) / LEAVES), to + 2 * LEAVES > beats * GONE ? 0 : ease((beat - to - 1) / LEAVES)];
+    return Math.min(there, Math.max(before, after));
+}, 1 - ease((beat - beats * GONE + LEAVES) / LEAVES));
 
 export function placedAt(place, aspect, k) {
     const [far, from, near, to] = place[aspect < 1 ? 'tall' : 'wide'];
@@ -30,7 +36,7 @@ export function placedAt(place, aspect, k) {
     return { high, az: from + ((to - from) * (high - far)) / (near - far) };
 }
 
-export function scenery(scene, U, { song, passes, aspect, beats, snow, still, keep }) {
+export function scenery(scene, U, { song, passes, aspect, beats, snow, still, keep, away = [] }) {
     const its = farPlace(song);
     const picture = pictureOf(song);
     if (!its || !picture || !roomFor(passes)) return null;
@@ -83,7 +89,7 @@ void main() {
     placed(0);
     return {
         update(beat, dt) {
-            const wanted = thereAt(beat, beats);
+            const wanted = thereAt(beat, beats, away);
             there = still ? Math.round(wanted) : there + Math.min(dt / COMES, Math.max(-dt / COMES, wanted - there));
             uniforms.uThere.value = there;
             mesh.visible = there > 0.004;

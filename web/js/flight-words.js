@@ -1,6 +1,6 @@
 // The words of a flight in Fly the Song (Hillel, 2026-12-24: "i like the word scrolling acros from the right as the notes did before", "the words shsould dissapear t the right of the
 // plane"): the word is the note. Each is a stroke of the brush on its own line or space of the staff, and all of them go by at one steady speed, from the picture's right edge to the ring:
-// none waits, hurries or pops up. Right of the ring there's a place where a word's front is on its beat; from there it's painted violet as it's sung, and dissolves like wet paint before the plane
+// none waits, hurries or pops up. A word is read whole or not yet: it comes out of nothing, paper and letters together, once there's room for all of it. Right of the ring there's a place where a word's front is on its beat; from there it's painted violet as it's sung, and dissolves like wet paint before the plane
 // could cover it. Where it's held on past its letters a thin violet line follows, used up at that same place just as the note is over: how long to hold. The count comes along the same way.
 // On a page `wordsInPicture` (singing, watching again, a shared flight's own page) and on a canvas `flightWords` (its video): the same words. Nothing here keeps time: each frame says its beat.
 //
@@ -25,15 +25,22 @@ const [PAD, AIR] = [0.3, 0.3]; // paper at a word's two ends, and what's between
 const [CLOSE, TOUCH] = [0.12, 0.03]; // and where words come quicker than that: near enough to be read as one stroke with a space between its words
 const [LINE, FAINT] = [0.26, 0.55]; // the line for holding: its height to a stroke's, and how strong it is till it's sung
 const SHORT = 1; // a line shorter than this, to the letters' size, would read as a dash between two words
-const PACES = { narrow: [3.55, 4.8], wide: [4.4, 5.6] }; // px a second, to the letters' size: two and a half seconds of the song in sight on a phone; the second where a song's words need it, all of them alike
-const [OFF, RUSH, STEP] = [0.35, 1.15, 1.03]; // a line with a word further off its beat than this, in seconds, goes by faster still (quick words on one note: the Battle Hymn's), so much faster at the most, a step at a time
+const PACES = { narrow: [3.55, 4.8], wide: [4.4, 5.6] }; // px a second, to the letters' size; the second where a song's words need it, all of them alike
+const [OFF, RUSH, STEP] = [0.35, 1.22, 1.03]; // a line with a word further off its beat than this, in seconds, goes by faster still (quick words on one note: the Battle Hymn's), so much faster at the most, a step at a time
 const CROWDED = 7.5; // letters' sizes there should be at least from where words are gone to the picture's edge
-const [TIGHT, LEAST] = [0.78, 15]; // what's still too long for its time is written this much smaller at the most, and never under this many px. What's too long even so begins a little early and ends a little late
+const SIGHT = 2.5; // seconds of the song there are in the picture, from its edge to where words are gone, but for a few of the quickest
+const [NEAT, SIGHT_QUICK] = [0.1, 2.1]; // where the smallest letters there are would put a word further off its beat than this, in seconds, the song goes by a little faster, till there's only so much of it in the picture
+// All of a song is written in one size, what nine lines in ten have room for. A line that hasn't is this much of it at the least; no letters are under so much of this screen's largest,
+// nor under so many px; and what's too long even so begins a little early and ends a little late.
+const [SMALLER, SMALLEST, LEAST] = [0.8, 0.6, 17];
+const LONGER = [[16, 1], [15, 0.9]]; // where its words are so long that one in ten isn't whole in the picture for so many seconds before it's sung, they may be as small as this
+const TIGHT = 0.78; // with other planes beside the singer all of it is this much smaller at the most
 const [CLEAR, GAP] = [1.32, 3]; // where the last of a word is gone: as wide as a ring grows as it's flown through, to half of one, and px more
 const ZONE = { narrow: 1.8, wide: 2.3 }; // and how far before that they're sung, to the letters' size: about a word, so a short one can be read as its note begins
 const HAIRS = 7; // it dissolves in, each at its own place, so there's never an edge
 const UNDER = 0.95; // a word under its written note, to a space of the staff
 const READS = 0.7; // seconds before its beat all of a word is in the picture, or it's written smaller
+const [WRITES, BY] = [0.15, 0.5]; // seconds a word takes to come once its letters all have room; and it has begun to this long before its beat, whatever room there is
 const GOES = 0.3; // seconds what's left of one takes to go, once its note is over
 const SOFT = 10; // px over which the row's coming into its own place, further along till the plane is there, eases
 const [NEAR, SPARE] = [1.3, 0.3]; // half the plane's height and some air, to half its width where it hung; and how far short of where words are gone its wing is once it's there, to half a ring
@@ -60,7 +67,7 @@ const largerNow = () => Math.max(1, Math.min(1.4, parseFloat(getComputedStyle(do
 /** How far over its note a word may reach on this screen, px, and a little air: the highest note stands this far under whatever is over the picture, so no word goes by behind a button. */
 export const overNote = ({ width, height }, larger = largerNow()) => Math.ceil((Math.max(LEAST, biggest({ width, height }, larger)) * TALL) / 2) + 6;
 
-/** The letters' size on this screen, `larger` by the reader's own text size: a stroke stands in its own space of the staff, clear of the next, and is never under 15 px. */
+/** The letters' size on this screen, `larger` by the reader's own text size: a stroke stands in its own space of the staff, clear of the next, and is never under 17 px. */
 export function sizeFor(view, larger = 1) {
     const step = Math.abs(view.heightOf(72) - view.heightOf(60)) / 7;
     return Math.max(LEAST, Math.min(biggest(view, larger), step * 0.7));
@@ -102,6 +109,34 @@ export function strokesOf(course, line = null) {
     return [...count, ...sung];
 }
 
+/**
+ * Between which pitches the words stand that are being read at `beat`, `{ low, high, on }`: the one sung, and what comes in the next second and a half. `on`, 0 to 1: whether there are any.
+ * It goes softly from one line's height to the next. For what flies in the picture, which keeps out of there (flight-world/life/rig.js, `keeper`).
+ */
+export function wordsBand(course) {
+    const [STEP, WIDE, SOON, LATE] = [0.1, 6, 1.6, 0.2]; // seconds, and steps either way it's smoothed over
+    const spb = course.secondsPerBeat;
+    const from = (startOf(course) - course.countIn) * spb - 3;
+    const notes = strokesOf(course).filter(({ text }) => text).flatMap((word) => word.notes.map(({ midi, beat, end }) => ({ midi, from: beat * spb - SOON, to: end * spb + LATE })));
+    const all = Array.from({ length: Math.ceil((course.beats * spb + 4 - from) / STEP) }, () => null);
+    for (const note of notes) {
+        for (let i = Math.max(0, Math.ceil((note.from - from) / STEP)); i < all.length && from + i * STEP <= note.to; i++) {
+            all[i] = all[i] ? [Math.min(all[i][0], note.midi), Math.max(all[i][1], note.midi), 1] : [note.midi, note.midi, 1];
+        }
+    }
+    let last = all.find((one) => one) ?? [course.low, course.high, 0];
+    const whole = all.map((one) => (one ? (last = one) : [last[0], last[1], 0])); // between two lines it waits where the last one was
+    const weights = Array.from({ length: 2 * WIDE + 1 }, (_, k) => 1 + Math.cos(((k - WIDE) / (WIDE + 1)) * Math.PI));
+    const total = weights.reduce((a, b) => a + b);
+    const soft = whole.map((_, i) => [0, 1, 2].map((c) => weights.reduce((sum, w, k) => sum + w * whole[clamp(i + k - WIDE, 0, whole.length - 1)][c], 0) / total));
+    return (beat) => {
+        const x = clamp((beat * spb - from) / STEP, 0, soft.length - 1.001);
+        const [a, b] = [soft[Math.floor(x)], soft[Math.floor(x) + 1]];
+        const [low, high, on] = a.map((one, c) => one + (b[c] - one) * (x % 1));
+        return { low, high, on };
+    };
+}
+
 /** A stroke of a flat, dryish brush, `w` by `h` px: a body, and at its ends the hairs that ran on. */
 function brushed(g, w, h, seed, color) {
     const next = random(seed * 7919 + 17);
@@ -118,15 +153,15 @@ function brushed(g, w, h, seed, color) {
     }
 }
 
-/** A word as it's painted, once: bare over sung on one sheet, `{ sheet, w, h, room, high }`; `room`, px round the stroke for its hairs and the paper left bare, `high` one's height on the sheet. */
+/** A word as it's painted, once: to be sung, and sung, one over the other on one sheet, `{ sheet, w, h, room, high }`; `room`, px round the stroke for its hairs and the paper left bare, `high` one's height on the sheet. */
 function painted(text, size, pad, { wide, dpr }) {
     const [w, h, room] = [wide(text, size) + 2 * pad * size, size * TALL, Math.ceil(size * 0.4 * dpr) / dpr];
     const [all, high] = [Math.ceil((w + 2 * room) * dpr), Math.ceil((h + 2 * room) * dpr)];
     const sheet = Object.assign(document.createElement('canvas'), { width: all, height: 2 * high });
     const g = sheet.getContext('2d');
     const seed = seedOf(text);
-    for (const sung of [false, true]) {
-        g.setTransform(dpr, 0, 0, dpr, room * dpr, room * dpr + (sung ? high : 0));
+    for (const [row, sung] of [false, true].entries()) {
+        g.setTransform(dpr, 0, 0, dpr, room * dpr, room * dpr + row * high);
         Object.assign(g, { shadowColor: 'rgba(248, 241, 226, 0.6)', shadowBlur: size * 0.22 * dpr }); // the paper left bare round it, as round a ring
         brushed(g, w, h, seed, PAPER);
         g.shadowColor = 'transparent';
@@ -195,17 +230,31 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
             const next = spots.slice(i + 1).find((other) => meets(one, other));
             one.time = next ? (next.word.beat - one.word.beat) * pace : Infinity;
         });
-        let speed = Math.min(fast * size, Math.max(slow * size, ...spots.map(({ says, time }) => (says ? ((says + 2 * CLOSE + TOUCH) * size) / time : 0))));
+        let least = Math.max(LEAST, size * SMALLEST);
+        const far = view.width - goneAt(view, startOf(course));
+        const most = Math.min(fast * size * RUSH, far / SIGHT);
+        const begun = Math.min(most, Math.max(slow * size, ...spots.map(({ says, time }) => (says ? ((says + 2 * CLOSE + TOUCH) * size) / time : 0))));
+        let speed = begun;
         const words = spots.filter(({ says }) => says);
-        /** Each word's size and place at this speed; how far off its beat the worst of them is, in seconds. */
+        const lineOf = ({ word: { n, beat } }) => (n ? -1 : Math.max(0, course.phrases.findLastIndex(([from]) => beat >= from - 0.01)));
+        words.forEach((one) => (one.line = lineOf(one)));
+        /** Each word's size and place at this speed, the song's own or its line's; how far off its beat the worst of them is, in seconds. */
         const place = () => {
+            const fits = view.width - edge - READS * speed;
+            const nearAt = ({ says, time }, letters) => clamp(Math.max((says + 2 * PAD + AIR - (time * speed) / letters) / (2 * (PAD - CLOSE) + AIR - TOUCH), (says + 2 * PAD - fits / letters) / (2 * (PAD - CLOSE))));
+            const sizes = new Map();
+            for (const one of words) {
+                const own = nearAt(one, size) < 1 ? size : Math.min(size, Math.max(least, Math.min((one.time * speed) / (one.says + 2 * CLOSE + TOUCH), fits / (one.says + 2 * CLOSE))));
+                sizes.set(one.line, Math.min(own, sizes.get(one.line) ?? size));
+            }
+            const alike = [...sizes].filter(([at]) => at >= 0).map(([, own]) => own).sort((a, b) => a - b);
+            const song = alike[Math.floor(alike.length / 10)] ?? size;
             for (const one of words) {
                 const room = one.time * speed;
-                const fits = view.width - edge - READS * speed;
-                one.near = clamp(Math.max((one.says + 2 * PAD + AIR - room / size) / (2 * (PAD - CLOSE) + AIR - TOUCH), (one.says + 2 * PAD - fits / size) / (2 * (PAD - CLOSE))));
+                one.size = Math.min(song, Math.max(sizes.get(one.line), song * SMALLER, least));
+                one.near = nearAt(one, one.size);
                 one.pad = PAD + (CLOSE - PAD) * one.near;
                 const air = AIR + (TOUCH - AIR) * one.near;
-                one.size = one.near < 1 ? size : Math.min(size, Math.max(LEAST, size * TIGHT, Math.min(room / (one.says + 2 * one.pad + air), fits / (one.says + 2 * one.pad))));
                 one.patch = (one.says + 2 * one.pad) * one.size;
                 one.takes = one.patch + air * one.size;
                 one.room = room - air * one.size;
@@ -219,7 +268,20 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
             });
             return Math.max(0, ...words.map(({ word, late, soon }) => Math.abs((late + soon) / 2 / speed - word.beat * pace)));
         };
-        while (place() > OFF && speed < fast * size * RUSH) speed = Math.min(speed * STEP, fast * size * RUSH);
+        const quick = Math.min(fast * size * RUSH, far / SIGHT_QUICK);
+        const paced = () => {
+            speed = begun;
+            while (place() > NEAT && speed < quick && words.some((one) => one.size <= least)) speed = Math.min(speed * 1.01, quick);
+            while (place() > OFF && speed < fast * size * RUSH) speed = Math.min(speed * STEP, fast * size * RUSH);
+        };
+        paced();
+        // Very long words in a quick song (Oy Chanukah's, Shchedryk's) are written a little smaller still, to be whole in the picture for long enough to be read.
+        for (const [letters, enough] of LONGER) {
+            const whole = words.map(({ patch }) => (view.width - edge - patch) / speed).sort((a, b) => a - b);
+            if (!(whole[Math.floor(whole.length / 10)] < enough) || !words.some((one) => one.size <= least)) break;
+            least = Math.min(least, letters);
+            paced();
+        }
         const strokes = [];
         const hold = (word, note, more = {}) => {
             const long = (note.end - note.beat) * pace * speed - (word.text ? 0 : AIR * size);
@@ -253,11 +315,11 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
         return laid;
     }
 
-    /** Under each written note its own syllables, a hyphen after one that goes on: it moves with its note, and is painted as that is. */
+    /** Under each written note its own syllables, one hyphen after one that goes on ("a--" is a word's own: a-laying): it moves with its note, and is painted as that is. */
     function under({ heads = [], width }) {
         return heads.flatMap(({ index, x, y, space, spent, strength }) => {
             const note = course.notes[index];
-            const text = (note.sung ?? [note]).map(({ lyric }) => lyric ?? '').reduce((all, one) => (!one || !all ? all + one : all.endsWith('-') ? all.slice(0, -1) + one : `${all} ${one}`), '');
+            const text = (note.sung ?? [note]).map(({ lyric }) => lyric ?? '').reduce((all, one) => (!one || !all ? all + one : all.endsWith('-') ? all.slice(0, -1) + one : `${all} ${one}`), '').replace(/--$/, '-');
             const size = clamp(space * UNDER, 13, 18);
             const w = wide(text, size);
             const at = clamp(x + space * 0.6 - w / 2, 4, width - 4 - w);
@@ -319,7 +381,7 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
      * One word: ink as far as it's still to sing, violet as far as it has been, and what's past `there` dissolving. It's put together on a sheet of its own, in whole px, and laid on the
      * picture once: laid on in pieces, the picture showed between them as a hairline (2026-12-24).
      */
-    function word(g, { word: { text }, x, y, size, pad, to, patch, skip, alpha }, [there, gone]) {
+    function word(g, { word: { text }, x, y, size, pad, to, patch, skip, alpha, written = 1 }, [there, gone]) {
         const { sheet, h, room, high } = sheetOf(text, size, pad);
         const px = 1 / dpr;
         const across = sheet.width;
@@ -348,7 +410,7 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
             whole.drawImage(fade, first, 0);
             whole.restore();
         }
-        g.globalAlpha = alpha;
+        g.globalAlpha = alpha * written;
         g.drawImage(one, 0, 0, across, high, start, y - h / 2 - room, across * px, high * px);
     }
 
@@ -366,7 +428,7 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
             }
             return !left.length;
         },
-        /** `counts`: whether the count is there: for who is singing, never over a flight watched again. `[{ word, x, y, patch, long, to, tall, size, alpha }]`, the last to come first, with `ends`, where they're all there and gone, and `edge`, where they're sung. */
+        /** `counts`: whether the count is there: for who is singing, never over a flight watched again. `[{ word, x, y, patch, long, to, tall, size, alpha, written }]`, `written` 0 to 1 while a word's letters are still to come, the last to come first, with `ends`, where they're all there and gone, and `edge`, where they're sung. */
         look(beat, view, { counts = true } = {}) {
             const { strokes, speed, size } = layOut(view);
             const aside = counts ? asideOf(view, size, beat) : 0;
@@ -382,7 +444,9 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
                 // As it comes to its place; one longer than its note is done in time all the same.
                 const sung = rest.patch ? rest.skip + ((rest.long - rest.skip) * (beat - one.beat)) / (one.end - one.beat) : 0;
                 const goes = 1 - ease(((beat - over) * pace) / GOES - (x + rest.long - edge) / size);
-                if (goes > 0) shown.unshift({ word: one, ...rest, x, alpha: alpha * goes, to: clamp(Math.max(edge - x, sung), 0, rest.long) });
+                const { patch, pad, size: mine, skip } = rest;
+                const has = patch && Math.max((view.width - (x + patch - pad * mine)) / speed, BY - (x + skip - edge) / speed); // seconds that all its letters have had room
+                if (goes > 0) shown.unshift({ word: one, ...rest, ...(patch && has < WRITES ? { written: ease(has / WRITES) } : {}), x, alpha: alpha * goes, to: clamp(Math.max(edge - x, sung), 0, rest.long) });
             }
             if (view.written) shown.push(...under(view));
             return shown;
@@ -391,8 +455,8 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
             const before = g.globalAlpha;
             for (const one of shown) {
                 if (one.word) {
-                    if (one.long > one.patch) holdLine(g, { ...one, alpha: before * one.alpha }, shown.edge);
-                    if (one.patch) word(g, { ...one, alpha: before * one.alpha }, shown.ends);
+                    if (one.long > one.patch) holdLine(g, { ...one, alpha: before * one.alpha * (one.written ?? 1) }, shown.edge);
+                    if (one.patch && one.written !== 0) word(g, { ...one, alpha: before * one.alpha }, shown.ends);
                     continue;
                 }
                 const { text, size, x, y, long, to, alpha } = one;
@@ -481,7 +545,7 @@ export function wordsInPicture(place, course, { still = false, kept = new Map() 
         if (!width || !height) return false;
         const dpr = Math.min(2, devicePixelRatio || 1);
         const key = [width, height, dpr].join(' ');
-        if (key === made && from === course.notes && (line?.beat === counted?.beat || beat >= (line?.beat ?? startOf(course)))) return true;
+        if (key === made && from === course.notes && ((line?.beat === counted?.beat && line?.sings === counted?.sings) || beat >= (line?.beat ?? startOf(course)))) return true;
         if (key !== made) {
             kept.clear();
             Object.assign(canvas, { width: Math.round(width * dpr), height: Math.round(height * dpr) });
@@ -498,15 +562,17 @@ export function wordsInPicture(place, course, { still = false, kept = new Map() 
         for (const { x, y, long, tall } of drawn) g.clearRect(x - tall, y - tall, long + 2 * tall, 2 * tall);
         drawn = [];
     }
-    function tell(beat) {
-        const at = phrases.findIndex(({ end }) => beat < end);
+    /** `line`: the one gone on from, whose words are to come, however far into a phrase it begins. */
+    function tell(beat, line) {
+        const over = (end) => beat >= end || (!!line && end <= line.sings + 0.01); // sung before that
+        const at = phrases.findIndex(({ end }) => !over(end));
         if (at !== said) {
             said = at;
             spans = at < 0 ? [] : phrases.slice(at, at + 2).flatMap((phrase) => phrase.words.map((word) => ({ word, el: Object.assign(document.createElement('span'), { textContent: word.text }) })));
             read.replaceChildren(...spans.flatMap(({ el }) => [el, ' ']));
         }
         for (const { word, el } of spans) {
-            const how = beat < word.beat ? 'ahead' : beat < word.end ? 'now' : 'sung';
+            const how = over(word.end) ? 'sung' : beat < word.beat ? 'ahead' : 'now';
             if (el.dataset.word !== how) el.dataset.word = how;
         }
     }
@@ -534,7 +600,7 @@ export function wordsInPicture(place, course, { still = false, kept = new Map() 
             wipe();
             drawn = words.look(beat, view, { counts });
             words.paint(g, drawn);
-            tell(line ? Math.max(beat, line.sings - 0.001) : beat); // gone on with, the line to come and not the end of the one before
+            tell(line ? Math.max(beat, line.sings - 0.001) : beat, line);
         },
         hide() {
             scaled();

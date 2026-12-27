@@ -16,25 +16,23 @@ BEHIND = "document.querySelector('[data-flight-behind]')"
 # A low man's hum, D3: Amazing Grace starts on it, an octave under where it's written, so in the very key she sang the alto in.
 LOW = TONE.replace("293.66", "146.83")
 PICKED = f"({BEHIND}?.querySelector('[aria-checked=true]')?.dataset.flightBehindPick ?? null)"
-# The alto, sung on the song's beats: four plain overtones. The mock's own is three seconds of chirps.
+# The alto, sung on the song's beats: four plain overtones, and a faint one at 13 and a half times each note, which no instrument has and no other note of the song: the piano plays her
+# very notes (it's on the parts' own chords), and that one says she's there, and on which. The mock's own is three seconds of chirps.
 HER = r"""const { loadCatalogue, versionsFor } = await import('/js/stores/catalogue.js'); const { loadTemplate } = await import('/js/templates.js'); const { encodeWav } = await import('/js/wav.js');
     await loadCatalogue(); const template = await loadTemplate('amazing-grace'); const spb = 60 / template.tempo; const rate = 48000; const sound = new Float32Array(rate * 37); let turn = 0;
     window.altoNotes = template.parts.find((p) => p.key === 'alto').guide.notes.filter((n) => Number.isFinite(n.pitch)).map((n) => [n.beat, n.length, n.pitch]);
     for (const [beat, length, pitch] of altoNotes) { const [from, to] = [beat * spb, (beat + length) * spb - 0.04]; const step = 440 * 2 ** ((pitch - 69) / 12) / rate;
-        for (let i = Math.round(from * rate); i < to * rate; i++) { turn += step; const s = i / rate; const loud = Math.max(0, Math.min(1, (s - from) / 0.03, (to - s) / 0.05)); for (let k = 1; k <= 4; k++) sound[i] += 0.12 * loud * Math.sin(2 * Math.PI * turn * k) / k; } }
-    const { arrange } = await import('/js/flight-music-score.js'); window.bandNotes = Object.fromEntries([['band', true], ['hers', false]].map(([key, alone]) => [key, arrange(template, { octave: -12, alone }).notes]));
+        for (let i = Math.round(from * rate); i < to * rate; i++) { turn += step; const s = i / rate; const loud = Math.max(0, Math.min(1, (s - from) / 0.03, (to - s) / 0.05)); for (let k = 1; k <= 4; k++) sound[i] += 0.12 * loud * Math.sin(2 * Math.PI * turn * k) / k; sound[i] += 0.03 * loud * Math.sin(2 * Math.PI * turn * 13.5); } }
     const her = versionsFor('amazing-grace', 'alto').versions.find((v) => v.source === 'recorded'); Object.assign(her, { url: 'https://singer.example.com/alto.wav', sampleRate: rate, frames: sound.length, offsetFrames: 0 }); window.herId = her.id;
     const real = window.fetch; window.fetch = (url, ...rest) => (String(url).startsWith('https://singer.example.com/') ? Promise.resolve(new Response(encodeWav([sound], rate))) : real(url, ...rest));
     const { account } = await import('/js/stores/account.js'); account.config = { ...account.config, flightShares: true, flySong: true };"""
-# How much of the alto's own note is in the last third of a second: only on a note the tune's overtones don't share, and nothing in the band plays (or has an overtone on), well into it.
+# How much of the alto's own note is in the last third of a second, by that overtone, well into a long one.
 ALTO = r"""await (async () => { const spb = Number(document.querySelector('[data-kite]').dataset.kiteSpb);
-    const tune = JSON.parse(document.querySelector('[data-kite]').dataset.kiteNotes);
-    for (;;) { const at = game.measure().position / spb; if (at > altoNotes.at(-1)[0]) throw new Error('none of her notes left to hear alone'); const note = altoNotes.find(([beat, length]) => length * spb > 0.65 && at > beat + 0.55 / spb && at < beat + length - 0.05); const over = note && tune.find(([beat, length]) => at >= beat && at < beat + length)?.[2];
-        const played = note && bandNotes.WHICH.some(({ beat, length, pitch }) => beat < note[0] + note[1] && beat + length + 0.3 > note[0] && [0, 12, 19, 24].includes(note[2] - pitch));
-        if (note && !played && over !== undefined && ![0, 2, 4, 7, 10].includes((((note[2] - over) % 12) + 12) % 12)) {
-            const { rate, samples } = heardNow(); const cut = samples.slice(-Math.round(rate / 3)); const hz = 440 * 2 ** ((note[2] - 69) / 12);
+    for (;;) { const at = game.measure().position / spb; if (at > altoNotes.at(-1)[0]) throw new Error('none of her notes left to hear'); const note = altoNotes.find(([beat, length]) => length * spb > 0.65 && at > beat + 0.55 / spb && at < beat + length - 0.05);
+        if (note) {
+            const { rate, samples } = heardNow(); const cut = samples.slice(-Math.round(rate / 3)); const hz = 13.5 * 440 * 2 ** ((note[2] - 69) / 12);
             const power = (f) => { let [re, im] = [0, 0]; for (let i = 0; i < cut.length; i++) { const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / cut.length); re += w * cut[i] * Math.cos((2 * Math.PI * f * i) / rate); im += w * cut[i] * Math.sin((2 * Math.PI * f * i) / rate); } return Math.hypot(re, im) / cut.length; };
-            return { level: Math.round(1e5 * Math.max(...[0.994, 0.997, 1, 1.003, 1.006].map((x) => power(hz * x)))) / 100, position: game.measure().position }; }
+            return { level: Math.round(1e5 * Math.max(...[-6, -4.5, -3, -1.5, 0, 1.5, 3, 4.5, 6].map((x) => power(hz * (1 + x / 1000))))) / 100, position: game.measure().position }; }
         await new Promise((r) => setTimeout(r, 40)); } })()"""
 
 
@@ -90,17 +88,17 @@ def journey(f):
     names = f.js(f"[...{BEHIND}.querySelectorAll('[role=radio]')].map((b) => b.textContent.trim())")
     assert names == [t(f, "kite.hers.me"), t(f, "kite.hers.with", {"name": "Sarah"})] and f.js(PICKED) == "band", names
     f.no_sideways("the choice")
-    alone = f.js(ALTO.replace("WHICH", "band"))
+    alone = f.js(ALTO)
     f.shot("just-me")
     choose(f, "hers")
     f.no_sideways("with her")
     f.shot("with-her")
-    with_her = f.js(ALTO.replace("WHICH", "hers"))
+    with_her = f.js(ALTO)
     choose(f, "band")
-    again = f.js(ALTO.replace("WHICH", "band"))
+    again = f.js(ALTO)
     print(f"  {f.size}: the alto's note in the sound: alone {alone}, with her {with_her}, alone again {again}")
     assert alone["position"] < with_her["position"] < again["position"], "it started again"
-    assert with_her["level"] > 3 * max(alone["level"], again["level"]), (alone, with_her, again)
+    assert with_her["level"] > 5 * max(alone["level"], again["level"]), (alone, with_her, again)
     choose(f, "hers")
     closed(f)
 

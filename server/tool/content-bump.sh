@@ -34,7 +34,8 @@ if [ -n "$pinned" ]; then
     get old "$pinned"
     [ "$(shasum -a 256 "$work/old.tar.gz" | cut -d' ' -f1)" = "$pinned_sum" ] \
         || { echo "The pinned commit's tarball doesn't match content.lock's sha256: not pinned."; exit 1; }
-    (cd "$here/server" && php artisan app:templates:versions "$work/old-tree" "$work/new-tree") \
+    # Both trees' songs at once are more than PHP's usual 128M (2026-12-27: it ran out, and a good pin was called refused).
+    (cd "$here/server" && php -d memory_limit=1G artisan app:templates:versions "$work/old-tree" "$work/new-tree") \
         || { echo "Not pinned: production's sync would refuse these songs. Give each a new version in the content repo, then pin that commit."; exit 1; }
 fi
 

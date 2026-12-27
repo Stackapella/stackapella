@@ -1,18 +1,24 @@
 // What stands on the land stands on it as it's seen (js/flight-world/lay.js, `rises`). A gorge's walls aren't there from far off: they come up out of the haze
 // as you come to them (land.js). A house built on them hung in the sky till then, over the hill it was to stand on (2026-12-24), and grass by their foot with it.
 import * as THREE from 'three';
-import { unitOf } from '/js/flight-frame.js';
+import { frameOf, unitOf } from '/js/flight-frame.js';
 import { ALOFT, building, Shapes } from '/js/flight-world/build.js';
+import { numbered } from '/js/flight-world/books.js';
+import { outlineOf, wayHome } from '/js/flight-world/home.js';
 import { unrisen } from '/js/flight-world/land.js';
+import { landingOn } from '/js/flight-world/landing.js';
 import { BEFORE, layOfTheLand } from '/js/flight-world/lay.js';
 import { landMap } from '/js/flight-world/life/landmap.js';
 import { morningFor } from '/js/flight-world/mornings.js';
+import { HELD } from '/js/flight-world/paper.js';
 import { openingFor } from '/js/flight-world/opening.js';
 import { LANDS, NATURE } from '/js/flight-world/places.js';
-import { growth } from '/js/flight-world/trees.js';
+import { covers, growth } from '/js/flight-world/trees.js';
+import { LENS } from '/js/flight-world/passes.js';
 import { fartherOf, wanderFor } from '/js/flight-world/wander.js';
 import { stageFor } from '/js/flight-world/wonders/moments.js';
 import { dice, journeyFor, pictureSeed, WORLDS } from '/js/flight-world/worlds.js';
+import { restingPair } from '/js/flight-pair.js';
 import { FOUR_SONGS } from '/js/flight-songs.js';
 import { courseFrom } from '/js/kite-game.js';
 import { assert, test } from './harness.js';
@@ -72,6 +78,26 @@ function land(world, course, seed, sown) {
     return { lay, set: onLand, trees, scene };
 }
 
+/** A land of the newest book on a screen of `aspect`, planted and not yet drawn: what `landingOn` asks for. */
+function planted(world, course, seed, aspect) {
+    const UNIT = unitOf(course);
+    const [lay, morning, today] = laid(world, course, seed);
+    const spots = [];
+    const taken = (x, beat, r) => spots.push([x, beat * BEAT, r]);
+    const clear = (x, beat, r) => spots.some(([a, z, s]) => Math.hypot(a - x, z - beat * BEAT) < s + r);
+    const keep = (thing) => thing;
+    const pigments = { ...LANDS[WORLDS[world].land], ...NATURE[world].pigments };
+    const grow = growth(new THREE.Scene(), {}, { lay, course, BEAT, UNIT, pigments, keep, clear, forest: NATURE[world].forest, whole: true });
+    const works = building(new THREE.Scene(), {}, { wild: !!WORLDS[world].wild, castle: !!NATURE[world].castle, prosper: true, whole: true, aspect, morning, today, lay, course, BEAT, UNIT, pigments, keep, taken, clear, grow });
+    for (const leg of lay.all) {
+        const [start, stop] = leg.phrase && leg.place !== 'dawn' ? leg.phrase : [leg.start, leg.stop];
+        works.raise({ ...leg, start, stop }, dice(leg.seed), leg.build);
+    }
+    const home = works.settle();
+    for (const leg of lay.all) grow.sow(leg, dice(leg.seed ^ 0x2f));
+    return { lay, grow, home, clear, morning };
+}
+
 test('flight planted: nothing built stands off its ground, near or far, in any world on any flight', async () => {
     let gorges = 0;
     let stand = 0;
@@ -127,4 +153,105 @@ test('flight planted: what grows on a gorge\'s walls comes up with them, and no 
 test('flight planted: a gorge\'s walls aren\'t there from far off, and stand by the time you come to them', () => {
     assert(unrisen(-200, -50) === 1 && unrisen(-90, -50) === 0, 'far and near');
     assert(unrisen(-50, 9) > 0.9 && unrisen(-89, -30) < 0.4, 'and never in the first picture');
+});
+
+test('flight planted: from the eighth book on no willow stands so near that it fills a good part of the picture', async () => {
+    const course = courseFrom((await templates)[0]);
+    const roll = () => 0.5;
+    for (const phone of [true, false]) {
+        const [lay] = laid('valley', course, 7);
+        const pigments = { ...LANDS[WORLDS.valley.land], ...NATURE.valley.pigments };
+        const bake = { sheet: (width, height) => new THREE.WebGLRenderTarget(width, height), wash() {}, draw() {} };
+        const count = (whole, off) => {
+            const grow = growth(new THREE.Scene(), {}, { bake, lay, course, BEAT, UNIT: unitOf(course), pigments, phone, keep: (thing) => thing, clear: () => false, whole });
+            for (let beat = 8; beat < 40; beat += 1) grow.add('willow', lay.path(beat) + off, beat, 5.5, roll);
+            return grow.build().reduce((sum, { mesh }) => sum + mesh.geometry.instanceCount, 0);
+        };
+        const [near, far] = [3, 45];
+        assert(count(true, near) < count(false, near), `${phone ? 'phone' : 'computer'}: none beside the way`);
+        assert(count(true, far) === count(false, far), 'and all of them further off');
+    }
+});
+
+test('flight planted: from the eighth book nothing that grows is over the plane where it lies at the last, on any screen', async () => {
+    const [sent] = await templates;
+    const COMPUTER = 1.6;
+    let [lain, was, gone] = [0, 0, 0];
+    for (const world of ['valley', 'river', 'fair', 'spring']) for (const aspect of [0.462, 0.75, COMPUTER, 2.16]) for (const chance of [1, 2]) {
+        const course = courseFrom(sent);
+        const seed = numbered(chance);
+        const { lay, grow, home, clear, morning } = planted(world, course, seed, aspect);
+        const land = landingOn({ lay, clear, grow, home, whole: true, turn: morning.az * 0.47, pair: chance === 2, BEAT });
+        const eye = { x: lay.path(course.beats + 1), y: frameOf(course).middle + 3.6, z: -(course.beats + 1) * BEAT + 17.5 };
+        const lies = (grown) => {
+            const search = land.search({ position: eye, aspect }, grown);
+            let step = search.next();
+            while (!step.done) step = search.next();
+            return step.value;
+        };
+        const bare = lies(false);
+        if (!bare) continue;
+        lain += 1;
+        was += Number(grow.over(land.sight(eye, bare)));
+        const trees = grow.count();
+        for (const step of land.uncover({ course, aspect })) void step;
+        gone = Math.max(gone, trees - grow.count());
+        const at = lies(true);
+        assert(at && !grow.over(land.sight(eye, at)), `${world} ${aspect} ${chance}: nothing over it`);
+        assert(!home || at.x !== home.x || at.z !== home.z, `${world} ${aspect} ${chance}: on the grass, not at the door`);
+        // Nor on the last of its way down, nor over a friend's that lies by it.
+        const wide = Math.tan(((aspect < 1 ? LENS.tall : LENS.wide) * Math.PI) / 360);
+        const way = wayHome({ eye, to: at, yaw: morning.az * 0.47, wide, aspect });
+        for (const k of [0.7, 0.76, 0.82, 0.88, 0.94]) assert(!grow.over(land.sight(eye, { ...way(k, { set: (x, y, z) => ({ x, y, z }) }), leans: 0 })), `${world} ${aspect} ${chance}: seen as it comes down, ${k}`);
+        const { size } = land.sight(eye, at);
+        const pair = restingPair({ at, house: !!home, size: 0.9 * size, eye, yaw: Math.tan(morning.az * 0.47), left: -wide * aspect, right: Math.min(wide * aspect, 0.66), hand: 1, shore: lay.shore, clear, hidden: (one, big) => land.hidden(eye, one, big), height: lay.height, BEAT });
+        if (pair && chance === 2) assert([pair.own, pair.its].every((one) => !land.hidden(eye, one, 0.9 * size * pair.shrink)), `${world} ${aspect} ${chance}: both of a pair are seen`);
+    }
+    assert(lain > 16 && was > 3, `${lain} landings, ${was} of them overgrown before`);
+    assert(gone < 80, `and the land is as wooded as it was: ${gone} left out at most`);
+});
+
+test('flight planted: what covers the plane is what is drawn over it, seen from the eye', () => {
+    const eye = { x: 0, y: 14, z: 0 };
+    const points = outlineOf({ x: 0, y: 1, z: -70, size: 6 });
+    const tree = { x: 0, y: 0, beat: 60 / BEAT, w: 4, h: 6 };
+    assert(covers(tree, { eye, points }, BEAT), 'a tree right before it');
+    assert(!covers({ ...tree, beat: 80 / BEAT }, { eye, points }, BEAT), 'not one behind it');
+    assert(!covers({ ...tree, x: 9 }, { eye, points }, BEAT) && covers({ ...tree, x: 5.5 }, { eye, points, aside: 3 }, BEAT), 'nor one to its side, but where it is kept open');
+    assert(!covers({ ...tree, h: 0.5, beat: 65.5 / BEAT }, { eye, points }, BEAT), 'nor a little grass at its foot');
+});
+
+// 2026-12-27: everything well under the plane was taken for its own paint and left out of the watercolor, so as it climbed away a straight line went up the sky.
+test('flight planted: only what is by the plane is its own paint, however high it is, and nothing under it once it lies', () => {
+    const renderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') });
+    const uniforms = { uPlane: { value: new THREE.Vector3() }, uLain: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uWing: { value: 1.25 }, uFrom: { value: 0 } };
+    const material = new THREE.ShaderMaterial({
+        uniforms, depthTest: false, depthWrite: false,
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `uniform vec3 uPlane; uniform vec4 uLain[2]; uniform float uWing, uFrom; varying vec2 vUv;\n${HELD}\nvoid main() { gl_FragColor = vec4(heldAt(uPlane + vec3(0.0, uFrom, 0.0)), 0.0, 0.0, 1.0); }`,
+    });
+    const page = new THREE.PlaneGeometry(2, 2);
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    const scene = new THREE.Scene().add(new THREE.Mesh(page, material));
+    /** How much of a place `from` over the plane is its own, with the plane `high` and `lain` (0 to 1). */
+    const own = (from, { high = 12, lain = 0 } = {}) => {
+        uniforms.uPlane.value.set(3, high, -70);
+        uniforms.uLain.value[0].w = lain;
+        uniforms.uFrom.value = from;
+        renderer.setRenderTarget(target);
+        renderer.render(scene, new THREE.Camera());
+        const pixel = new Uint8Array(4);
+        renderer.readRenderTargetPixels(target, 0, 0, 1, 1, pixel);
+        return pixel[0] / 255;
+    };
+    try {
+        for (const high of [2, 12, 466]) {
+            for (const lain of [0, 0.5, 1]) assert(own(0, { high, lain }) === 1, `the plane itself, at ${high}, ${lain} lain`);
+            for (const from of [-5, -90, -120, -450, 5, 120]) for (const lain of [0, 0.5, 1]) assert(own(from, { high, lain }) === 0, `${from} from a plane at ${high}, ${lain} lain: ${own(from, { high, lain })}`);
+        }
+        assert(own(-0.8) === 1 && own(-0.8, { lain: 1 }) === 0, 'and just under it: its own in the air, the land\'s once it lies');
+    } finally {
+        [renderer, material, page, target].forEach((made) => made.dispose());
+        renderer.forceContextLoss();
+    }
 });

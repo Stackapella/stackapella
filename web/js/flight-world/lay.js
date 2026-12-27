@@ -460,6 +460,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
         path: wayAt,
         /** The lowest a plane is drawn at `beat`: over a low stretch a voice that's lost skims the water, and never goes under it. The rules know nothing of it. */
         keel: (beat) => floorAt(wayAt(beat), beat) + 0.9,
+        flight: seed,
         knoll: (k) => knolls.push(k),
         cut: (cap) => cuts.push(cap),
     };

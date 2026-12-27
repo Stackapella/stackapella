@@ -2,7 +2,7 @@
 // dry ground, clear of what stands there and in the picture. One alone has the best of the bank (flight-world/home.js); two share it, each
 // a little to its side of that place, and a little smaller where the bank is narrow.
 //
-//   const pair = restingPair({ at, house, size, eye, yaw, left, right, hand, shore, clear, height, BEAT })
+//   const pair = restingPair({ at, house, size, eye, yaw, left, right, hand, shore, clear, hidden, height, BEAT })
 //       at, house, size: where the one plane would rest, `{ x, y, z }`, whether by its house, where the grass is kept for it, and how large; eye: the camera's place; yaw: the slope it looks along; left, right: the
 //       picture's edges, as slopes from there (what a card covers isn't in it); hand: the side the friend flies on, -1 or 1; the rest is the world's (flight-world/index.js)
 //   const search = pairSearch({ ...the same })       the same, a little in each frame: it's a long look on a phone
@@ -33,7 +33,7 @@ const ways = (sizes, spots, near) => sizes.flatMap((shrink) => [1, -1].flatMap((
 const WAYS = { bank: ways(SMALLER, BANK, 0), garden: ways(SMALLER.slice(0, 3), GARDEN, 0.9) };
 
 /** The search itself: it stops for breath between one look and the next, and returns the best. */
-function* searching({ at, house, size, eye, yaw, left, right, hand, shore, clear, height, BEAT }) {
+function* searching({ at, house, size, eye, yaw, left, right, hand, shore, clear, hidden = () => false, height, BEAT }) {
     const over = at.y - height(at.x, -at.z / BEAT);
     /** A plane at `x`, `z` as it's seen: how far across, how wide, and how far out of the picture. */
     const seen = (x, z, big) => {
@@ -56,7 +56,7 @@ function* searching({ at, house, size, eye, yaw, left, right, hand, shore, clear
             yield;
             if (clear(a, b, 0.3 * big)) return 2;
         }
-        return 0;
+        return hidden(yield* lying({ x, z, out }, big), big) ? 6 : 0; // a wall behind its paper, or a tree over it: worse than a wing's tip out of the picture
     });
     /** And lying there, as the ground lies under its wings, and how good a place it is with nothing standing there. */
     const lying = once('lies', function* (x, z, out, big) {

@@ -2,12 +2,11 @@
 // without a picture. What every moment must do (its odds, its hour, the same twice) is in flight-moments*.test.js.
 import { BIRDS } from '/js/flight-world/life/birds.js';
 import { PLACES } from '/js/flight-world/places.js';
-import { hindClips, mistClips } from '/js/flight-world/wonders/rare-guests-grand.js';
-import { foxClips, hareClips, stagClips } from '/js/flight-world/wonders/rare-guests-land.js';
+import { foxClips, hareClips } from '/js/flight-world/wonders/rare-guests-land.js';
 import { MOMENTS as ALL } from '/js/flight-world/wonders/moments.js';
 import { MOMENTS as GUESTS } from '/js/flight-world/wonders/rare-guests.js';
-import { dolphinClips, fishClips, swanClips } from '/js/flight-world/wonders/rare-guests-water.js';
-import { eagleClips, hummerClips, owlClips } from '/js/flight-world/wonders/rare-guests-wings.js';
+import { dolphinClips, fishClips } from '/js/flight-world/wonders/rare-guests-water.js';
+import { eagleClips, hummerClips } from '/js/flight-world/wonders/rare-guests-wings.js';
 import { WORLDS } from '/js/flight-world/worlds.js';
 import { assert, test } from './harness.js';
 
@@ -29,7 +28,7 @@ test('flight guests: nothing people made in the worlds of river and hills, nothi
 });
 
 test('flight guests: every animal is one body all through its movements, and every point of it is somewhere', () => {
-    const all = { stag: stagClips, fox: foxClips, hare: hareClips, hind: hindClips, whale: mistClips, swan: swanClips, fish: fishClips, dolphin: dolphinClips, owl: owlClips, eagle: eagleClips, hummingbird: hummerClips };
+    const all = { fox: foxClips, hare: hareClips, fish: fishClips, dolphin: dolphinClips, eagle: eagleClips, hummingbird: hummerClips };
     for (const [name, clips] of Object.entries(all)) {
         const first = clips()[0](0);
         clips().forEach((clip, k) => {
@@ -37,7 +36,7 @@ test('flight guests: every animal is one body all through its movements, and eve
                 const shape = clip(f / 12);
                 assert(shape.paint.length === first.paint.length && shape.index.length === first.index.length, `${name}, movement ${k}: the same points in the same order`);
                 assert(shape.position.every((x) => Number.isFinite(x) && Math.abs(x) < 4), `${name}, movement ${k} at ${f}`);
-                assert(shape.paint.every((x) => x >= 0 && x <= (name === 'whale' || name === 'hummingbird' ? 5 : 2)), `${name}: its paint`);
+                assert(shape.paint.every((x) => x >= 0 && x <= (name === 'hummingbird' ? 5 : 2)), `${name}: its paint`);
             }
         });
         // Its feet, wings and head move no more in one frame than an animal's do: nothing jumps as a movement comes round.

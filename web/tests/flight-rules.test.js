@@ -3,6 +3,7 @@
 import { fly, flightLine, ringLetters } from '/js/flight-line.js';
 import { BREATH, courseFlown, courseFrom, driesAt, DRIFT, flight, midiAt, RULES, step } from '/js/kite-game.js';
 import { flownAgain } from './flight-rules.js';
+import { lengthBeats } from '/js/bars.js';
 import { assert, close, test } from './harness.js';
 
 const read = (name) => fetch(`/tests/fixtures/flights/${name}.json`).then((r) => r.json());
@@ -101,4 +102,28 @@ test('flight rules: a part that comes in later has its breath there too', () => 
     const at = (seconds) => path.findLast(([when]) => when <= seconds)[1];
     close(at(4 + BREATH.waits), at(3.9), 1e-6, 'it waits at the first note');
     assert(at(5.5) < at(4) - 1, 'then sinks');
+});
+
+test('flight rules: a flight ends with the line that is flown, where a round\'s other voices sing on; with somebody beside it, with the last of them; by the rules before 3, with the whole song', async () => {
+    for (const [slug, ends] of [['row-row-row', 48], ['are-you-sleeping', 64]]) {
+        const template = await (await fetch(`/templates/${slug}.json`)).json();
+        const whole = lengthBeats(template);
+        const course = courseFrom(template);
+        assert(course.beats === ends && course.whole === whole && whole > ends, `${slug}: ${course.beats} of ${course.whole}`);
+        assert(course.phrases.at(-1)[1] === ends && course.chords.every(({ beat }) => beat < ends), `${slug}: nothing of the song after it`);
+        for (const rules of [1, 2]) {
+            const old = courseFrom(template, { rules });
+            assert(old.beats === whole && !old.whole && old.phrases.at(-1)[1] === whole && old.chords.length === template.chords.length, `${slug}: version ${rules}`);
+        }
+        const second = courseFrom(template, { line: 'alto' });
+        assert(second.beats > ends && second.beats < whole, `${slug}: the second voice, later`);
+        const beside = second.notes.map(({ beat, length, midi }) => ({ beat, length, midi }));
+        assert(courseFrom(template, { beside }).beats === second.beats, `${slug}: with the second voice beside it, both to their end`);
+        const state = flight(course);
+        let over = null;
+        for (let at = 0; over === null && at < whole * course.secondsPerBeat + 5; at += STEP) if (step(state, course, { beat: at / course.secondsPerBeat, midi: null, dt: STEP }).done) over = at / course.secondsPerBeat;
+        assert(Math.abs(over - ends - 1) < 0.1, `${slug}: over at ${over}`);
+    }
+    const plain = courseFrom(await (await fetch('/templates/amazing-grace.json')).json());
+    assert(plain.whole === null, 'a song whose parts end together is as it was');
 });
