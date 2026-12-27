@@ -392,9 +392,11 @@ export function notesSeconds(part, tempo) {
 export async function openProject(id) {
     // A friend's song says nothing of whose copy it is: while the songs change hands it may be the last one's (loadProjects), so that's waited for.
     const changing = async () => !!account.me && ![null, account.me.id].includes((await db.get('meta', 'owner')) ?? null) && !!(await db.get('projects', id))?.shared;
-    if (await changing()) {
-        await atMost(movedInNow());
-        if (await changing()) return null;
+    // However long that takes: "not on this device" would be wrong. Over, and still not theirs (no room, say), it isn't here for them.
+    for (let turn = null; await changing(); ) {
+        if (turn === movedInNow()) return null;
+        turn = movedInNow();
+        await Promise.allSettled([turn]);
     }
     const project = await db.get('projects', id);
     if (!project || notTheirs(project, account.me?.id)) {

@@ -5,6 +5,7 @@
 // beta invite carried through a sign-up.
 
 import { ContactLink } from '../components/contact-link.js';
+import { markUsable } from '../first-screen.js';
 import { appBrowser } from '../mic-help.js';
 import { afterVerify, codeDigits, intendedField, safeNext } from '../auth-next.js';
 import { count } from '../usage.js';
@@ -372,6 +373,7 @@ export const AuthView = {
         else if (this.page === 'email/revert') await this.useLink(() => api.account.email.revert(this.token), 'reverted');
     },
     mounted() {
+        markUsable(); // a first visit may fetch the rest of the app now (js/first-screen.js)
         this.$nextTick(() => this.$refs.heading?.focus());
     },
     unmounted() {

@@ -11,6 +11,7 @@ import { formatList, formatNumber, t, timeAgo, tk } from '../i18n.js';
 import { aiCredit, aiCtaOpen } from '../ai-voices.js';
 import { guideId, hasTake, nextSlot, slotsToRecord } from '../practice.js';
 import { joinSyllables, LyricsLane } from '../components/practice.js';
+import { screenLoading } from '../components/screen-loading.js';
 import { KaraokeLine } from '../components/sing/stage.js';
 import { LineBar } from '../components/sing/frame.js';
 import { guideGain, peakDbfs, rmsDbfs } from '../levels.js';
@@ -91,7 +92,7 @@ const PLUS_TEXTS = { mix_download: tk('plus.moment.mixDownload'), stems: tk('plu
 
 export const StudioView = {
     mixins: [RecordSetup],
-    components: { TrackSheet, PlusMoment, CountIn, LyricsLane, KaraokeLine, LineBar, Icon, Waveform, ProjectDialog, HeadphonesDialog, TimingDialog, ExportDialog, PartDialog, MicDialog, RangeDialog, NotesView, BetaBanner, BetaReport, SoundCheck, TellUs, VoiceNote, TrimSheet, LockedBanner, NotSaved, ShareSheet, TogetherSheet, AddVoice, GhostRow, StudioNotice, SetupChoices, VoiceRow, MicLevel, PartsProgress },
+    components: { OpeningFrame: screenLoading(), TrackSheet, PlusMoment, CountIn, LyricsLane, KaraokeLine, LineBar, Icon, Waveform, ProjectDialog, HeadphonesDialog, TimingDialog, ExportDialog, PartDialog, MicDialog, RangeDialog, NotesView, BetaBanner, BetaReport, SoundCheck, TellUs, VoiceNote, TrimSheet, LockedBanner, NotSaved, ShareSheet, TogetherSheet, AddVoice, GhostRow, StudioNotice, SetupChoices, VoiceRow, MicLevel, PartsProgress },
     props: { id: { type: String, required: true } },
     setup: () => ({ PLUS_TITLES, PLUS_TEXTS, ...toRefs(session), sessionStore, audio, aiCtaOpen, defaultPartName, joinSyllables, formatTime, shownTitle, PART_COLORS, roundButton, hasTake, GUIDE_PEAKS_RATE, FRAMES_PER_PEAK, togglePlay, templatePart, prefs, betaBar, count }),
     data: () => ({
@@ -119,6 +120,7 @@ export const StudioView = {
         openRow: null, // the part whose row is open (its level, timing, trim and more)
         headphones: tabStorage.get('stackapella.headphones') === '1', // on: recording skips the headphones question
         planned: 0, // voices planned with Add another voice (rows still to come)
+        openingSlow: false, // the song isn't open yet, a second on
         pickId: null, // the part its circle picked to record (else the next to record)
     }),
     template: `
@@ -387,6 +389,8 @@ export const StudioView = {
                 </footer>
                 </div>
             </div>
+            <!-- A friend's song waits for its place while the device changes hands (stores/projects.js openProject): the screen's frame, with Back, never a blank page. -->
+            <OpeningFrame v-else-if="openingSlow" />
             <!-- The sheets read the project, which is null for a moment while it opens again (another device's change, a friend's
                  project coming up to date: session.js reloadFromCloud): they wait for it, and the one open shows again with it. -->
             <template v-if="project">
@@ -783,7 +787,13 @@ export const StudioView = {
     },
     async created() {
         loadMine(); // your own songs, to know one made from sheet music (no share link or invites)
-        await sessionStore.openSession(this.id);
+        const slow = setTimeout(() => (this.openingSlow = true), 1000);
+        try {
+            await sessionStore.openSession(this.id);
+        } finally {
+            clearTimeout(slow);
+            this.openingSlow = false;
+        }
         sessionStore.setScreen('studio');
         // Home's More menu: Share or Invite someone to sing opens here, on its sheet.
         const params = new URLSearchParams(location.search);

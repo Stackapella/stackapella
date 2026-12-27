@@ -46,6 +46,20 @@ final class PartsAndTakesTest extends TestCase
         $this->savePart($part, $project, 2, ['currentTakeId' => (string) Str::uuid()])->assertJsonValidationErrors('currentTakeId');
     }
 
+    public function test_what_a_device_notes_of_a_part_for_itself_is_never_kept(): void
+    {
+        $this->owner();
+        $project = (string) Str::uuid();
+        $part = (string) Str::uuid();
+        $this->saveProject($project)->assertOk();
+
+        $saved = $this->savePart($part, $project, 0, ['settings' => ['guide' => 'on', 'sungBy' => 'someone', 'comes' => true]]);
+
+        $this->assertMatchesContract($saved, 'parts.save', 200);
+        $this->assertSame(['guide' => 'on'], $saved->json('data.settings'));
+        $this->assertSame(['guide' => 'on'], Part::query()->where('uuid', $part)->firstOrFail()->settings);
+    }
+
     public function test_deleted_is_deleted(): void
     {
         $this->owner();

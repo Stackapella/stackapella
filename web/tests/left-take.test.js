@@ -10,7 +10,7 @@ import { openStripe, stripe } from '/js/stores/plan.js';
 import { local } from '/js/storage.js';
 import { mockFetch } from '/js/api-mock.js';
 import { useTransport } from '/js/api.js';
-import { accountDeleted, cloudChanged, signedInSync, syncNow } from '/js/stores/cloud.js';
+import { accountDeleted, cloudChanged, finishDeletions, signedInSync, syncNow } from '/js/stores/cloud.js';
 import { inTurn } from '/js/request-line.js';
 import { allSaved, closeSession, dropPart, dropRecording, finishRecording, holdRecording, keepTake, openSession, saveAgain, session, startRecording, storeTake, takeOf, togglePlay, tryTake, updatePart } from '/js/stores/session.js';
 import { mayReload, notSaved } from '/js/stores/session-live.js';
@@ -92,6 +92,33 @@ test('one tab at a time: songs that another tab brings back while this one waits
         account.me = me;
         for (const id of ['back', 'on-its-way']) await remove('projects', id);
         for (const key of await keys('meta')) await remove('meta', key); // as the next one expects it: no one's
+    }
+}));
+
+test('a friend\'s song opened by its link while the songs change hands opens once they have, however long that takes', () => withRecorder(async () => {
+    const { me } = account;
+    let done;
+    try {
+        await put('meta', 'leaving:ann', 'owner');
+        await put('projects', { id: 'friends', title: 'friends', version: 1, createdAt: 1, updatedAt: 1, shared: { role: 'singer', owner: { id: 'cat', name: 'Cat' } } });
+        const other = inTurn(() => new Promise((resolve) => (done = resolve)));
+        await wait(20);
+        const signedIn = signsIn({ id: 'ben', name: 'Ben' });
+        let opened;
+        const opens = openProject('friends').then((song) => (opened = song));
+        await wait(5500); // longer than a save ever waits for another
+        assert(opened === undefined, `not said to be missing: ${opened}`);
+        await put('meta', 'ben', 'owner');
+        done();
+        await other;
+        await signedIn;
+        await opens;
+        assert(opened?.project.id === 'friends', 'opened');
+    } finally {
+        done?.();
+        account.me = me;
+        await remove('projects', 'friends');
+        for (const key of await keys('meta')) await remove('meta', key);
     }
 }));
 
@@ -1204,6 +1231,32 @@ test('a take says who sang it, whoever is here as it\'s saved, through its setti
         await remove('projects', id);
         for (const key of await keys('meta')) if (String(key).includes(id)) await remove('meta', key);
         for (const { key } of await all('outbox')) if (key.includes(id)) await remove('outbox', key);
+    }
+}));
+
+test('an account\'s deletion that broke off goes on as the app starts, with no one signed in: its songs are listed here again', () => withRecorder(async () => {
+    const { me } = account;
+    const id = `broke-off-${Date.now()}`;
+    const title = `The song of ${id}`; // not the id itself: that's another one from then on
+    const listed = () => projects.list.some((one) => one.title === title);
+    try {
+        account.me = null;
+        const part = { id: `${id}-a`, projectId: id, name: 'Alto', order: 0, volume: 1, sampleRate: 48000, frames: 480, takeId: `${id}-t`, syncedTakeId: null, version: 1, createdBy: null };
+        await put('meta', { project: { id, title, version: 1, accountId: 'ann', createdAt: 1, updatedAt: 1 }, parts: [part], outbox: [] }, `away:ann:${id}`);
+        await put('meta', { part: part.id, kept: null, sound: new Int16Array(480).fill(900) }, `awaySound:ann:${id}:${part.takeId}`);
+        await loadProjects();
+        await finishDeletions();
+        assert(!listed() && (await get('meta', `away:ann:${id}`)), 'no one\'s deletion: it waits for her');
+        await put('meta', ['ann'], 'gone');
+        await finishDeletions();
+        await until(listed, 'listed again');
+        const [one] = (await all('projects')).filter((song) => song.title === title);
+        const [sung] = await allBy('parts', 'projectId', one.id);
+        assert(one.accountId === null && (await get('audio', sung.id))?.[0] === 900 && !(await get('meta', 'gone')).length, JSON.stringify([one, sung]));
+    } finally {
+        account.me = me;
+        for (const one of await all('projects')) if (one.title === title) await deleteProject(one.id);
+        for (const key of await keys('meta')) await remove('meta', key);
     }
 }));
 

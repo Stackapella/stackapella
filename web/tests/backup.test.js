@@ -123,6 +123,59 @@ test('backup: put back over another account\'s copy that\'s still on its way out
     }
 });
 
+test('backup: a take that\'s only in the file, put back in a friend\'s song, is said to be of whoever puts it back; with no one signed in, that\'s said later', async () => {
+    const was = account.me;
+    try {
+        await fresh('stackapella-backup-a');
+        await db.put('projects', { id: 'theirs', title: 'Theirs', version: 5, shared: { role: 'singer', owner: { id: 'cat', name: 'Cat' } }, updatedAt: 100 });
+        const sung = { projectId: 'theirs', version: 3, frames: 480, sampleRate: 48000, createdBy: { id: 'ann', name: 'Ann' }, sungBy: 'ann' };
+        await db.put('parts', { ...sung, id: 'new', takeId: 'new-take', syncedTakeId: 'old-take', keptTakes: [{ takeId: 'k1', synced: false, by: 'ann', frames: 480 }, { takeId: 'k2', synced: true, by: 'ann', frames: 480 }] });
+        await db.put('parts', { ...sung, id: 'sent', takeId: 'sent-take', syncedTakeId: 'sent-take' });
+        for (const id of ['new', 'sent']) await db.putAudio(id, new Float32Array(480).fill(0.25));
+        const blob = await makeBackup();
+        for (const me of ['ben', null]) {
+            await fresh('stackapella-backup-b');
+            account.me = me && { id: me, name: 'Ben' };
+            await restoreBackup(await readBackup(new Uint8Array(await blob.arrayBuffer())));
+            const [one, sent] = [await db.get('parts', 'new'), await db.get('parts', 'sent')];
+            assert(one.sungBy === me && one.keptTakes[0].by === me && one.keptTakes[1].by === null && sent.sungBy === null, `${me}: ${JSON.stringify([one, sent])}`);
+            assert((await db.get('projects', 'theirs')).restored === !me, `${me}: ${JSON.stringify(await db.get('projects', 'theirs'))}`);
+        }
+    } finally {
+        account.me = was;
+        db.useDatabase('stackapella');
+    }
+});
+
+test('backup: a song of another account\'s says whose it was, and which of it a friend sang; put back in its own, there\'s nothing to say', async () => {
+    const was = account.me;
+    try {
+        await fresh('stackapella-backup-a');
+        await db.put('projects', { id: 'own', title: 'Own', version: 5, accountId: 'ann', updatedAt: 100 });
+        const sung = { projectId: 'own', version: 3, frames: 480, sampleRate: 48000 };
+        await db.put('parts', { ...sung, id: 'hers', takeId: 'h', syncedTakeId: 'h', createdBy: null });
+        await db.put('parts', { ...sung, id: 'cats', takeId: 'c', syncedTakeId: 'c', createdBy: { id: 'cat', name: 'Cat' } });
+        await db.put('parts', { ...sung, id: 'over', takeId: 'o', syncedTakeId: null, sungBy: 'ann', createdBy: { id: 'cat', name: 'Cat' } });
+        for (const id of ['hers', 'cats', 'over']) await db.putAudio(id, new Float32Array(480).fill(0.25));
+        account.me = { id: 'ann', name: 'Ann' };
+        const blob = await makeBackup();
+        // The last: a file from before songs said whose they are.
+        for (const [me, restored, cats, older] of [['ann', false, null], ['ben', 'ann', 'cat'], [null, 'ann', 'cat'], ['ann', true, 'cat', true]]) {
+            await fresh('stackapella-backup-b');
+            account.me = me && { id: me, name: me };
+            const file = await readBackup(new Uint8Array(await blob.arrayBuffer()));
+            if (older) for (const song of file.index.records.projects) delete song.accountId;
+            await restoreBackup(file);
+            const song = await db.get('projects', 'own');
+            const by = await Promise.all(['hers', 'cats', 'over'].map(async (id) => (await db.get('parts', id)).sungBy));
+            assert(song.restored === restored && !('accountId' in song) && JSON.stringify(by) === JSON.stringify([null, cats, null]), `${me}: ${song.restored}, ${JSON.stringify(by)}`);
+        }
+    } finally {
+        account.me = was;
+        db.useDatabase('stackapella');
+    }
+});
+
 test('backup: a file that is not one, or from a newer app, is refused', async () => {
     const codeOf = (promise) => promise.then(() => null, (error) => error.code);
     assert((await codeOf(readBackup(new TextEncoder().encode('hello')))) === 'not_backup', 'any other file');

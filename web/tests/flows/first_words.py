@@ -1,7 +1,8 @@
 """A first visit's lesson 1 starts with its own words (locales/lesson1/en.json, the coordinator's
 first-load step): none of its keys missing from that short list, the rest of en.json arriving once
 the page is idle, and a view loaded later (the home) in full words. In Spanish the same, from
-locales/lesson1/es.json and locales/home1/es.json (the first-session walk, 2026-11-14), never all of es.json first. A link to a song opens its sheet with locales/song1 (2026-12-26).
+locales/lesson1/es.json and locales/home1/es.json (the first-session walk, 2026-11-14), never all of es.json first. A link to a song opens its sheet with locales/song1 (2026-12-26),
+and signing in and a song's own page (/t/<song>), where our emails lead, open with locales/open1.
 """
 import sys
 from pathlib import Path
@@ -50,6 +51,18 @@ def journey(f):
         f.wait(f"{FETCHED}.includes('/locales/{lang}.json')", timeout=20, what="the rest of the words, once idle")
         assert f.js(f"{WORDS}.words.missed") == [], f"the sheet's words lack {f.js(f'{WORDS}.words.missed')}"
         f.shot(f"song-{lang}")
+
+    # Signing in, making an account and a song's own page, a first visit again: their own few words, in English and in Spanish.
+    for lang in ("en", "es"):
+        for name, path, ready in (("signin", "/signin?", "document.querySelector('#app main input')"), ("signup", "/signin?mode=signup&for=songs&", "document.querySelector('#app main input')"), ("song-page", "/t/amazing-grace?", "document.querySelector('[data-pick-part] [role=radio]')")):
+            f.run("for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); localStorage.clear()")
+            f.chrome.send("Network.clearBrowserCache", {})
+            f.go(f"{path}api=mock&scenario=&as=signedOut&lang={lang}", ready)
+            early = f.js(FETCHED)
+            assert f"/locales/open1/{lang}.json" in early, f"{name}: its own words: {[u for u in early if 'locales' in u]}"
+            f.wait(f"{FETCHED}.includes('/locales/{lang}.json')", timeout=20, what="the rest of the words, once idle")
+            assert f.js(f"{WORDS}.words.missed") == [], f"{name}: its words lack {f.js(f'{WORDS}.words.missed')}"
+            f.shot(f"{name}-{lang}")
 
     # Someone with an account from before the game, on a new device: Home's news and its question about news are in Home's own first words.
     for card, done in (("[data-fly-news]", "[]"), ("[data-news-ask]", "[account.me.id]")):

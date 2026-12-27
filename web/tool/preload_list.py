@@ -9,9 +9,10 @@ the import statements themselves:
   that main.js's list hasn't. They're off
   lesson 1's first screen, fetched all at once as it's drawn (lazy-lesson.js prefetchLesson).
 - js/preload.js's Home and Fly the Song lists: the view a visit opens on there, and what it imports beyond the lists above.
+- js/preload.js's signin and template lists: those views (/signin, /t/<song>), and what they import beyond main.js's.
 - js/preload.js's song list: the song's sheet and what it imports beyond main.js's and Home's, for a link to a song (/?song=).
   The song pages fetch it ahead too (App\\Support\\Site\\AppPrefetch).
-- locales/lesson1/en.json (home1 and fly1, the same for those two; song1, what a song's sheet says beyond Home's): only the words the modules of the main and lesson lists use (t(), tk() and sk() keys, as the words
+- locales/lesson1/en.json (home1 and fly1, the same for those two; open1, for signing in and a song's own page; song1, what a song's sheet says beyond Home's): only the words the modules of the main and lesson lists use (t(), tk() and sk() keys, as the words
   check finds them), so a first visit's lesson 1 waits for about a quarter of en.json; the rest
   follows when the page is idle, or when a view loaded later needs it (js/i18n.js allWords).
 
@@ -45,6 +46,11 @@ SONG_BEGIN, SONG_END = "    // preload_list.py: song begin", "    // preload_lis
 SONG_SHEET = WEB / "js" / "components" / "dialogs.js"
 FLY_BEGIN, FLY_END = "    // preload_list.py: fly begin", "    // preload_list.py: fly end"
 FLY_VIEWS = (WEB / "js/views/kite.js", WEB / "js/kite-watercolor.js", WEB / "js/flight-world/index.js", WEB / "js/flight-world/life/life.js")
+SIGNIN_BEGIN, SIGNIN_END = "    // preload_list.py: signin begin", "    // preload_list.py: signin end"
+SIGNIN_VIEW = WEB / "js" / "views" / "auth.js"
+TEMPLATE_BEGIN, TEMPLATE_END = "    // preload_list.py: template begin", "    // preload_list.py: template end"
+TEMPLATE_VIEW = WEB / "js" / "views" / "template.js"
+TEMPLATE_LATER = "/js/components/boards.js"  # its picked part's leaderboard link, loaded by js/game/modules.js: only its words are needed first
 LEARN_BEGIN, LEARN_END = "    // preload_list.py: learn begin", "    // preload_list.py: learn end"
 LEARN_VIEW = WEB / "js" / "views" / "learn.js"
 LESSON_LOADERS = (WEB / "js" / "components" / "lazy-lesson.js", WEB / "js" / "lazy-stores.js")
@@ -121,6 +127,12 @@ def fly_modules(modules):
     return [f"/{p.relative_to(WEB).as_posix()}" for p in own] + graph(own, known)
 
 
+def view_modules(modules, view):
+    """A view main.js loads with import() (signing in, a song's own page) and what it imports that main.js's list hasn't."""
+    known = {(WEB / m.lstrip("/")).resolve() for m in modules}
+    return ([] if view.resolve() in known else [f"/{view.relative_to(WEB).as_posix()}"]) + graph((view.resolve(),), known)
+
+
 def block(text, begin, end, name, modules):
     lines = [begin, f"    const {name} = ["]
     lines += [f"        '{m}'," for m in modules]
@@ -135,6 +147,8 @@ def written(modules):
     text = block(text, LESSON_BEGIN, LESSON_END, "LESSON", lesson_modules(modules))
     text = block(text, HOME_BEGIN, HOME_END, "HOME", home_modules(modules))
     text = block(text, SONG_BEGIN, SONG_END, "SONG", song_modules(modules))
+    text = block(text, SIGNIN_BEGIN, SIGNIN_END, "SIGNIN", view_modules(modules, SIGNIN_VIEW))
+    text = block(text, TEMPLATE_BEGIN, TEMPLATE_END, "TEMPLATE", view_modules(modules, TEMPLATE_VIEW))
     return block(text, FLY_BEGIN, FLY_END, "FLY", fly_modules(modules))
 
 
@@ -173,10 +187,12 @@ def words(modules, of=ENGLISH, beyond=()):
 
 
 def bundles(modules):
-    """Every first-words file and its text: lesson 1's, Home's, Fly the Song's and a song's sheet's, in English and in each translated language."""
+    """Every first-words file and its text: lesson 1's, Home's, Fly the Song's a song's sheet's, and signing in's with a song's own page's, in English and in each translated language."""
     sets = {"lesson1": modules + learn_modules(modules) + lesson_modules(modules), "home1": modules + home_modules(modules), "fly1": modules + fly_modules(modules)}
     # A song's sheet opens over Home, whose words are in: only what it says beyond them.
     sets["song1"] = song_modules(modules)
+    # Signing in and a song's own page share one.
+    sets["open1"] = list(dict.fromkeys(modules + view_modules(modules, SIGNIN_VIEW) + view_modules(modules, TEMPLATE_VIEW) + [TEMPLATE_LATER]))
     out = {}
     for folder, used in sets.items():
         for name in ["en", *TRANSLATED]:

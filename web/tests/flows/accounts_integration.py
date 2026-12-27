@@ -235,7 +235,10 @@ def refused_from_another(f, helpers, user, email):
     song, _ = helpers.new_song(tab, "The other's", 294)
     helpers.synced(tab, "the other's song went up")
     f.shot("deleting-as-another-signs-in")
-    f.run("window.__net.no = []; document.querySelector('[role=dialog] form').requestSubmit()")
+    # The first tab may find out by itself just before (its own sync is refused too) and close the dialog: then there's nothing to press, and what it
+    # was refused says the same. The delete itself is asked for as the first account below, whichever it was.
+    pressed = f.js("(() => { const form = document.querySelector('[role=dialog] form'); if (form) { window.__net.no = []; form.requestSubmit(); } return !!form; })()")
+    print(f"     The first tab {'is told as it asks to delete' if pressed else 'knew before it asked'}")
     f.wait("window.__net.no.includes('another_account')", timeout=20, what="Delete account refused")
     f.wait(f"{ACCOUNT}.account.me?.email === {json.dumps(other)} && location.pathname === '/' && !document.querySelector('[role=dialog]')", timeout=30, what="the first tab knows who's signed in, and asks nothing more")
     f.shot("deleting-refused")

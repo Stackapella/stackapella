@@ -35,6 +35,8 @@ def sign_up(f, query):
 def verify(f, new_tab=True):
     """The email's link: in a new tab (nothing of the sign-up's tab), or in the same one. Verified, then Continue."""
     if new_tab:
+        # From a plain file, the app's page left first: still open, it went on without the mark for the mock, to a server that isn't there.
+        f.go("/js/version.js", "document.readyState === 'complete' && location.pathname === '/js/version.js'")
         f.run("sessionStorage.clear()")
     f.go("/verify?token=demo-verify-token&api=mock&scenario=", "document.querySelector('h1')")
     f.wait_text(t(f, "auth.verified.title"))

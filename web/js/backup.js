@@ -9,6 +9,7 @@ import * as db from './db.js';
 import { local } from './storage.js';
 import { notTheirs } from './choir-take-state.js';
 import { mergeProgress } from './course.js';
+import { friendNamed, putBackIn, sungHere } from './sync.js';
 import { account } from './stores/account.js';
 import { unzip, zip } from './zip.js';
 
@@ -92,8 +93,10 @@ export async function restoreBackup({ index, audio }) {
     for (const project of records.projects ?? []) {
         const here = project?.id ? await db.get('projects', project.id) : null;
         if (!project?.id || here?.awayFor || !newer(project, here)) continue; // `awayFor`: another account's, on its way out, with takes that are only here (js/sync.js)
-        const { accountId, ...song } = project; // whose account it was in (js/sync.js) is the other device's to know: here it's whoever restores it
-        await db.put('projects', { ...song, restored: !account.me }); // with no one signed in, whoever signs in next
+        // Whose account it was in is the other device's to know: here it's whoever restores it, or, with no one signed in, whoever signs in next. `restored`
+        // says so until then, and which account it was, for what a friend sang in it (js/sync.js, restoredFor).
+        const { accountId, ...song } = project;
+        await db.put('projects', { ...song, restored: account.me && (project.shared || accountId === account.me.id) ? false : accountId ?? true });
         taken.set(project.id, project);
         if (!project.course) songs++;
     }
@@ -101,9 +104,13 @@ export async function restoreBackup({ index, audio }) {
         if (!taken.has(part?.projectId)) continue;
         // Whether the account it was on still has its take, nobody here knows: it's one that hasn't gone up, so a song that's gone from there isn't taken from
         // here, and an account that has the take answers with it. A friend's song is theirs to keep.
-        const { sungBy, ...one } = part; // nor who sang it: here it's whoever restores it
-        if (one.keptTakes) one.keptTakes = one.keptTakes.map((kept) => ({ ...kept, by: null }));
-        await db.put('parts', audio.has(part.id) && !taken.get(part.projectId).shared ? { ...one, syncedTakeId: null, takeRefused: null, takeWaiting: null, backFor: null } : one);
+        // Nor who sang it: here it's whoever restores it. In a friend's song that has to be said, or it's whose name is on the part (js/sync.js, singerOf); with
+        // no one signed in it's said as they sign in (restoredFor).
+        const song = taken.get(part.projectId);
+        const { shared, accountId } = song;
+        const same = !!account.me && accountId === account.me.id; // the account it was in: all of it is there
+        const one = shared ? putBackIn(song, part, account.me) : same ? sungHere(part, null) : friendNamed(part);
+        await db.put('parts', audio.has(part.id) && !shared ? { ...one, syncedTakeId: null, takeRefused: null, takeWaiting: null, backFor: null } : one);
         if (audio.has(part.id)) await db.put('audio', audio.get(part.id), part.id);
     }
     for (const name of ['templates', 'templateDrafts']) {

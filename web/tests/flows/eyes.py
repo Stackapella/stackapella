@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tool"))
@@ -205,13 +206,39 @@ def _look(chrome):
         _settle(chrome)
 
 
-def low_contrast(chrome, shots=None):
+@contextmanager
+def no_pictures(chrome):
+    """The pages opened inside get no picture at all, as on a slow connection: what's left under a painting is the page's own color."""
+    said = len(chrome.errors)
+    chrome.send("Network.enable")  # without it Chrome takes the list and blocks nothing
+    chrome.send("Network.setCacheDisabled", {"cacheDisabled": True})
+    chrome.send("Network.setBlockedURLs", {"urls": ["*.avif*", "*.webp*", "*.png*", "*.jpg*"]})
+    try:
+        yield
+    finally:
+        chrome.send("Network.setBlockedURLs", {"urls": []})
+        chrome.send("Network.setCacheDisabled", {"cacheDisabled": False})
+        chrome.send("Network.disable")
+        del chrome.errors[said:]  # each picture held back is an error in the console
+
+
+def low_contrast(chrome, shots=None, bare=False):
+    """What _low_contrast says. A page whose own script never ends answers nothing, not even SETTLED's waits, so the call that gave up
+    on it says which page it was (`shots`: the page, theme, width and hour)."""
+    try:
+        return _low_contrast(chrome, shots, bare)
+    except TimeoutError as error:
+        raise TimeoutError(f"{shots or 'a page without a name'}: {error}") from error
+
+
+def _low_contrast(chrome, shots, bare):
     """Every word of the page that's too faint for what's behind it, the faintest first. `shots`: a name for the pictures of them, kept in
-    shots/contrast. A word painted just as this run has read it on the page before (most are, in another theme) isn't looked at again."""
+    shots/contrast. A word painted just as this run has read it on the page before (most are, in another theme) isn't looked at again.
+    `bare`: the page was opened without its pictures (no_pictures), so nothing read with them counts for it."""
     began = time.monotonic()
     _settle(chrome)
     chrome.evaluate(f"void {EYES}")
-    keys = [hashlib.sha256(key.encode()).hexdigest() for key in chrome.evaluate("__eyes.keys()")]
+    keys = [hashlib.sha256(f"{bare} {key}".encode()).hexdigest() for key in chrome.evaluate("__eyes.keys()")]
     chrome.evaluate(f"__eyes.know({json.dumps([_read.get(key) for key in keys])})")
     y = chrome.evaluate("scrollY")
     turns = 0
@@ -241,7 +268,8 @@ def low_contrast(chrome, shots=None):
             name = re.sub(r"[^a-z0-9]+", "-", f"{shots} {index + 1}".lower()).strip("-")
             (SHOTS / f"{name}.png").write_bytes(base64.b64decode(chrome.send("Page.captureScreenshot", {"format": "png", "clip": clip})["data"]))
     chrome.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
-    seen = {}
+    came = chrome.evaluate("[...document.images].filter((i) => i.naturalWidth > 0 && /\\.(avif|webp|png|jpg)/.test(i.currentSrc)).map((i) => i.currentSrc.split('/').pop())") if bare else []
+    seen = {f"a picture came though all are held back: {name}": None for name in came[:3]}
     for one in low:
         seen.setdefault(one["said"], None)
     if os.environ.get("SHOW_LOOKS"):
@@ -273,8 +301,21 @@ body { margin: 0; background: #fff; font: 16px/1.4 Arial; color: #222 } p { posi
 """
 
 
+class _Stuck:
+    """A browser whose page never answers."""
+
+    def evaluate(self, expression):
+        raise TimeoutError("Runtime.evaluate: no answer in 300 s")
+
+
 def test():
     failures = []
+    try:
+        low_contrast(_Stuck(), "/songs stage-dark 390px 9h")
+        failures.append("a page that never answers was read")
+    except TimeoutError as error:
+        if str(error) != "/songs stage-dark 390px 9h: Runtime.evaluate: no answer in 300 s":
+            failures.append(f"a page that never answers isn't named: {error}")
     for width, mobile in ((390, True), (1280, False)):
         chrome = Chrome(None, width, 900, mobile)
         try:

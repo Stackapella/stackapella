@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Sync\SyncSeq;
 use App\Support\Usage\Plans;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,12 @@ use Illuminate\Validation\ValidationException;
  */
 final class SavePart
 {
+    /**
+     * What a device notes of a part for itself (web/js/sync.js, PART_DEVICE_ONLY). A tab open since before the app knew these sends them along with the settings;
+     * kept, they'd come down to other devices, and say of a take sung there that someone else sang it.
+     */
+    private const array DEVICE_ONLY = ['sungBy', 'comes'];
+
     public function __construct(private readonly Plans $plans, private readonly SyncSeq $seq, private readonly BinTakes $bin) {}
 
     /**
@@ -102,7 +109,7 @@ final class SavePart
                     'trim_end_frames' => $data['trimEndFrames'],
                     'template_part_key' => $data['templatePartKey'] ?? null,
                     'kind' => $data['kind'] ?? ($part->exists ? $part->kind : 'voice'),
-                    'settings' => $data['settings'] ?? [],
+                    'settings' => Arr::except($data['settings'] ?? [], self::DEVICE_ONLY),
                 ]);
                 $part->forceFill(['current_take_id' => $take?->id, 'version' => $part->version + 1, 'last_change_id' => $data['changeId'], 'seq' => $this->seq->next($owner)])->save();
 

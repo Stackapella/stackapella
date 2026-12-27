@@ -1,4 +1,4 @@
-"""The Plus courses (docs/plus-courses-build-plan.md, section 2): hidden from a member before launch
+"""The Plus courses (docs/plus-courses-build-plan.md, section 2): with their switch off, hidden from a member before launch
 (no band on /learn, the course page and its lessons not here); shown to staff, with the More courses
 band, the course page (Up next, the map) and every lesson open; once the feature reaches a free
 account, lesson 1 is open and lesson 2 says it's part of Plus. A finished lesson is kept in the
@@ -10,6 +10,7 @@ light and Graphite dark at both sizes (help_shots.py's atlas mode):
 """
 import base64
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -21,6 +22,7 @@ I18N = "(await import('/js/i18n.js'))"
 STORE = "(await import('/js/stores/learning.js'))"
 ACCOUNT = "(await import('/js/stores/account.js')).account"
 AUDIO = "(await import('/js/audio.js'))"
+LAUNCHED = os.environ.get("FLOW_PRODUCTION") == "1"  # as on the live site (tool/course_shots.py): the courses are out, so nothing is as before launch
 
 
 def t(f, key, values=None):
@@ -77,12 +79,13 @@ def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": "window.__moreSeen = false; new MutationObserver(() => { if (document.querySelector('[data-more-courses]')) window.__moreSeen = true; }).observe(document, { childList: true, subtree: true });"})
     f.go("/learn", "document.querySelector('[data-course-map]')")
     f.wait("(await import('/js/stores/account.js')).account.loaded && (await import('/js/stores/account.js')).account.config", what="the account and the settings")
-    assert not f.js("!!document.querySelector('[data-more-courses]')"), "a member sees no Plus course before launch"
-    assert not f.js("window.__moreSeen"), "the Plus courses flashed for a member before the account came"
-    f.go("/learn/c/vibrato")
-    f.wait_text(t(f, "courses.notHere"))
-    f.go("/learn/vib-1-laser")
-    f.wait_text(t(f, "course.noLesson"))
+    if not LAUNCHED:
+        assert not f.js("!!document.querySelector('[data-more-courses]')"), "a member sees no Plus course before launch"
+        assert not f.js("window.__moreSeen"), "the Plus courses flashed for a member before the account came"
+        f.go("/learn/c/vibrato")
+        f.wait_text(t(f, "courses.notHere"))
+        f.go("/learn/vib-1-laser")
+        f.wait_text(t(f, "course.noLesson"))
 
     # Staff: the band, with Vibrato and not a course still coming soon (whichever the catalogue has).
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
@@ -90,7 +93,8 @@ def journey(f):
     soon = f.js("(await import('/js/stores/learning.js')).learning.catalogue.find((c) => c.status === 'soon')?.id ?? null")
     assert soon, "the catalogue has a course still coming soon to check"
     assert not f.js(f"!!document.querySelector('[data-course={soon}], [data-course-row={soon}]')"), f"a course coming soon ({soon}) stays hidden"
-    f.wait_text(t(f, "courses.preview"))
+    if not LAUNCHED:
+        f.wait_text(t(f, "courses.preview"))
     f.no_sideways("the Learn hub with More courses")
     picture(f, "plus-courses-band", "document.querySelector('[data-more-courses]').scrollIntoView({ block: 'start' }); window.scrollBy(0, -16)")
     f.run("document.querySelector('[data-more-courses] [data-course-row=vibrato] a').click()")  # other courses may be live too

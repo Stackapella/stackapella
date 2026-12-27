@@ -77,7 +77,7 @@ const ProjectsView = screen(() => import('./views/projects.js').then((m) => m.Pr
 // A lesson too (2026-11-12, main.js's split): a first visit at "/" draws Home before the lesson's code arrives, and one
 // opening a lesson has it preloaded (js/preload.js's learn list), with lesson 1's own words.
 const LearnView = screen(() => import('./views/learn.js').then((m) => m.LearnView), {}, wordsFor('lesson'));
-const AuthView = screen(() => import('./views/auth.js').then((m) => m.AuthView));
+const AuthView = screen(() => import('./views/auth.js').then((m) => m.AuthView), {}, wordsFor('open'));
 const StudioView = screen(() => import('./views/studio.js').then((m) => m.StudioView));
 const SingView = screen(() => import('./views/sing.js').then((m) => m.SingView));
 const PrintView = screen(() => import('./views/print.js').then((m) => m.PrintView));
@@ -101,7 +101,7 @@ const ReadLinesView = screen(() => import('./views/read-lines.js').then((m) => m
 const BetaView = screen(() => import('./views/beta.js').then((m) => m.BetaView));
 // The creator and a template's page load when they're opened (most visits never need them).
 const CreateView = screen(() => import('./views/create.js').then((m) => m.CreateView));
-const TemplateView = screen(() => import('./views/template.js').then((m) => m.TemplateView));
+const TemplateView = screen(() => import('./views/template.js').then((m) => m.TemplateView), {}, wordsFor('open'));
 const JoinView = screen(() => import('./views/join.js').then((m) => m.JoinView));
 const EarlyView = screen(() => import('./views/early.js').then((m) => m.EarlyView));
 const GroupsView = screen(() => import('./views/groups.js').then((m) => m.GroupsView));
@@ -240,8 +240,8 @@ await loadLanguage(undefined, { first: lessonFirst ? firstWordsFor(location.path
 // they open at once: after the words, once the first screen is up (timers for the page, never audio).
 const whenIdle = (run) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 8000 }) : setTimeout(run, 1000));
 // The dialog hosts, once the first screen is in (above); with Fly the Song, once its first picture is, which needs the line to itself,
-// and on a link to a song, once its sheet is, 10 s at most (their words are all of the app's, which went before the song itself, 2026-12-26).
-const mayGo = route.name === 'kite' ? firstUsable : songArrival ? Promise.race([firstUsable, new Promise((done) => setTimeout(done, 10000))]) : Promise.resolve();
+// and on a link to a song, once its sheet is, or signing in or a song's own page, once that can be used, 10 s at most (their words are all of the app's, which went before the song itself, 2026-12-26).
+const mayGo = route.name === 'kite' ? firstUsable : songArrival || (lessonFirst && firstWordsFor(location.pathname) === 'open') ? Promise.race([firstUsable, new Promise((done) => setTimeout(done, 10000))]) : Promise.resolve();
 mayGo.then(() => whenIdle(hostsOn));
 async function fetchAhead() {
     // A first visit fetches nothing more until its first screen can be used (lesson 1's way on, Home's first frame), at

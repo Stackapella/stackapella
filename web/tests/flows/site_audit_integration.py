@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tool"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cdp import Chrome  # noqa: E402
-from eyes import SETTLED, low_contrast  # noqa: E402
+from eyes import SETTLED, low_contrast, no_pictures  # noqa: E402
 from sent import kb, missing, sent  # noqa: E402
 from site_integration import HOURS, PINNED, hours_of  # noqa: E402
 
@@ -131,6 +131,9 @@ KINDS = ["/", "/songs", "/songs/amazing-grace", "/songs/amazing-grace/alto", "/s
          "/how-it-works", "/about", "/about/ai-voices", "/press", "/whats-new", "/open-source", "/selfhost", "/integrations", "/integrations/event-schedule", "/legal/terms",
          "/help", "/help/getting-started", "/es", "/es/songs/silent-night"]
 
+# Read once more with every picture held back: a painting comes late on a slow connection, and the words on it are read before it does.
+BARE = ["/", "/es"]
+
 
 def pages(base):
     if os.environ.get("AUDIT_PAGES", "all") != "all":
@@ -192,6 +195,11 @@ def main():
                             chrome.goto(base + path, "document.readyState === 'complete'")
                         failures += [f"{where} at {hour}: below AA: {low}" for low in low_contrast(chrome, f"{where} {hour}h")]
                     chrome.evaluate("sessionStorage.removeItem('flow.hour')")
+                    if path in BARE:
+                        with no_pictures(chrome):
+                            paced()
+                            chrome.goto(base + path, "document.readyState === 'complete'")
+                            failures += [f"{where} before its pictures: below AA: {low}" for low in low_contrast(chrome, f"{where} bare", bare=True)]
                 errors = [e for e in chrome.errors if "favicon" not in e]
                 if errors:
                     failures.append(f"{theme} {width}px: page errors {errors[:3]}")

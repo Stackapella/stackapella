@@ -140,11 +140,18 @@ export async function settle(conflict, choice) {
     syncSoon();
 }
 
+/** An account's deletion that broke off (the page closed, no room) goes on as the app starts, with no one signed in too: the songs that are the device's own show again. */
+export async function finishDeletions() {
+    if (mockWanted() || !(await db.get('meta', 'gone'))?.length) return;
+    for (const id of await (await syncer()).finishGone(account.me?.id ?? null)) cloudChanged([{ kind: 'account', id }]);
+}
+
 let started = false;
 /** Starts the sync's rhythm (once, at start). */
 export function startSync() {
     if (started) return;
     started = true;
+    finishDeletions().catch((error) => console.warn('The songs of a deleted account are not all free yet', error));
     // Opened offline, the account couldn't be checked (it lives in memory only), so the app knows no one
     // and nothing syncs: back online, or back in view, it's checked again first, then the outbox goes.
     const resume = async () => {

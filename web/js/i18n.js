@@ -37,16 +37,18 @@ export const locale = reactive({ lang: 'en', dir: 'ltr', messages: {}, english: 
 // A first visit's first words, by where it opens (tool/preload_list.py writes both, js/preload.js asks for the one it
 // needs with Vue): lesson 1's own (a lesson, the cool-down), or Home's (the app at "/", 2026-11-12, main.js's split).
 // `song`: what a song's sheet says beyond Home's own words (5 KB sent; it waited for all of en.json, 161, 2026-12-26).
-const FIRST_WORDS = { lesson: '/locales/lesson1/en.json', home: '/locales/home1/en.json', fly: '/locales/fly1/en.json', song: '/locales/song1/en.json' };
+const FIRST_WORDS = { lesson: '/locales/lesson1/en.json', home: '/locales/home1/en.json', fly: '/locales/fly1/en.json', song: '/locales/song1/en.json', open: '/locales/open1/en.json' };
+// `open`: signing in, and a song's own page (/t/<song>), where our emails lead: one list for the two, whose words are mostly the same.
 // The same bundles in a translated language (tool/preload_list.py writes them from <lang>.json and <lang>.source.json),
 // so a first visit in Spanish starts as small as one in English, not with all of es.json (the first-session walk,
 // 2026-11-14: a Spanish first visit drew 1 to 2 s after an English one on a slow phone).
 const firstWordsIn = (bundle, lang, source = false) => FIRST_WORDS[bundle].replace('/en.json', `/${lang}${source ? '.source' : ''}.json`);
-/** The first words a first visit opening `path` starts with ('lesson', 'home', 'fly'), or null: all of en.json at once. */
+/** The first words a first visit opening `path` starts with ('lesson', 'home', 'fly', 'open'), or null: all of en.json at once. */
 export function firstWordsFor(path) {
     if (/^\/(learn\/already\/?)?$/.test(path)) return 'home'; // "I already sing" is on Home
     if (/^\/fly-the-song\/?$/.test(path)) return 'fly';
     if (/^\/(learn\/[\w-]+|cooldown)\/?$/.test(path)) return 'lesson';
+    if (/^\/(signin|t\/[\w-]+)\/?$/.test(path)) return 'open';
     return null;
 }
 let partial = false;
@@ -195,7 +197,7 @@ async function firstIn(bundle, lang) {
 }
 
 /**
- * A view's words before it draws (lazy.js's `words`): at once when they're all in, or when `bundle` ('lesson', 'home', 'fly', 'song')
+ * A view's words before it draws (lazy.js's `words`): at once when they're all in, or when `bundle` ('lesson', 'home', 'fly', 'song', 'open')
  * is; else that bundle's few words, added to those in (a first visit's Home opening lesson 1 waits for lesson 1's words,
  * not all of en.json). With no bundle named, all the words.
  */

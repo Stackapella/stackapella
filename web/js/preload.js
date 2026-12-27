@@ -318,10 +318,10 @@
         return link;
     };
     const vue = preload('https://cdn.jsdelivr.net/npm/vue@3.5.44/dist/vue.esm-browser.prod.js', { integrity: 'sha384-Yy+wUwjypE8OL2+tZ7lLLMsIVMFBXibFJCdzCWWWXnuVVdiuS3gViCyubnRyWnSP', crossOrigin: 'anonymous' });
-    // Where the visit opens (js/i18n.js firstWordsFor): a lesson, Home, Fly the Song, or another screen, which starts with all the words.
-    const opens = /^\/(learn\/already\/?)?$/.test(location.pathname) ? 'home' : /^\/(learn\/[\w-]+|cooldown)\/?$/.test(location.pathname) ? 'lesson' : /^\/fly-the-song\/?$/.test(location.pathname) ? 'fly' : null;
+    // Where the visit opens (js/i18n.js firstWordsFor): a lesson, Home, Fly the Song, signing in or a song's own page, or another screen, which starts with all the words.
+    const opens = /^\/(learn\/already\/?)?$/.test(location.pathname) ? 'home' : /^\/(learn\/[\w-]+|cooldown)\/?$/.test(location.pathname) ? 'lesson' : /^\/fly-the-song\/?$/.test(location.pathname) ? 'fly' : /^\/(signin|t\/[\w-]+)\/?$/.test(location.pathname) ? 'open' : null;
     // That screen's own words (js/i18n.js fetches them on a first visit): asked for now, not after the modules.
-    const WORDS = { lesson: 'lesson1', home: 'home1', fly: 'fly1' };
+    const WORDS = { lesson: 'lesson1', home: 'home1', fly: 'fly1', open: 'open1' };
     // A link to a song (?song=, a song page's Learn) opens Home with its sheet: the sheet's words and code too (below).
     const toSong = opens === 'home' && new URLSearchParams(location.search).has('song');
     const bundles = toSong ? [WORDS.home, 'song1'] : [WORDS[opens]];
@@ -605,6 +605,73 @@
     ];
     // preload_list.py: song end
         if (toSong) for (const module of SONG) preload(module);
+    }
+    // Signing in, or a song's own page (/t/<song>, from our emails): its view, which came an import level at a time once the app had started.
+    if (opens === 'open') {
+    // preload_list.py: signin begin
+    const SIGNIN = [
+        '/js/views/auth.js',
+        '/js/auth-next.js',
+        '/js/turnstile.js',
+        '/js/components/form.js',
+        '/js/components/painted.js',
+        '/js/components/invite-card.js',
+        '/js/components/birth.js',
+        '/js/components/gems.js',
+        '/js/gem-spec.js',
+        '/js/glass.js',
+    ];
+    // preload_list.py: signin end
+    // preload_list.py: template begin
+    const TEMPLATE = [
+        '/js/views/template.js',
+        '/js/components/account-wall.js',
+        '/js/components/page.js',
+        '/js/licence.js',
+        '/js/creator-audio.js',
+        '/js/song-credit.js',
+        '/js/stores/projects.js',
+        '/js/own-choir-state.js',
+        '/js/components/confirm.js',
+        '/js/components/form.js',
+        '/js/components/lanes.js',
+        '/js/components/painted.js',
+        '/js/openings.js',
+        '/js/flight-world/worlds.js',
+        '/js/song-painting.js',
+        '/js/components/share-idea.js',
+        '/js/song-titles.js',
+        '/js/spelling.js',
+        '/js/components/private-plus.js',
+        '/js/back-word.js',
+        '/js/components/choir-banner.js',
+        '/js/mic-check.js',
+        '/js/pitchtrack.js',
+        '/js/guide-voice.js',
+        '/js/synth.js',
+        '/js/kept-takes.js',
+        '/js/choir-take-state.js',
+        '/js/project-title.js',
+        '/js/opening.js',
+        '/js/flight-world/books.js',
+        '/js/stores/ideas.js',
+        '/js/components/paused-note.js',
+        '/js/flight-choir.js',
+        '/js/mic-level.js',
+        '/js/recorded-guides.js',
+        '/js/flight-world/books/1.js',
+        '/js/flight-world/books/2.js',
+        '/js/flight-world/books/3.js',
+        '/js/flight-world/books/4.js',
+        '/js/flight-world/books/5.js',
+        '/js/flight-world/books/6.js',
+        '/js/listen.js',
+        '/js/soften-breaths.js',
+        '/js/recording-applies.js',
+        '/js/breaths.js',
+    ];
+    // preload_list.py: template end
+        for (const module of location.pathname.startsWith('/t/') ? TEMPLATE : SIGNIN) preload(module);
     }
     // Fly the Song's own, and three.js, on its address alone: everything its first picture needs, asked for together, once Vue and main.js's own are in: those first, so who's here and which song are asked while these come (all at once, a
     // slow line shared itself among them, and the picture came two seconds later; 2026-12-23).

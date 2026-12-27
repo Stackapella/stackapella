@@ -6,6 +6,7 @@
 // link, to copy or share), and Edit, Make a copy, Export file and Delete. Anyone with the link of an
 // unlisted one, or a choir group it's shared with, can learn it; anyone else hears it isn't here.
 
+import { markUsable } from '../first-screen.js';
 import { AccountWall, signInTo, signUpFor } from '../components/account-wall.js';
 import { markRaw } from 'vue';
 import { AppScreen } from '../components/page.js';
@@ -338,6 +339,7 @@ export const TemplateView = {
                 this.failed = error?.code === 'offline' ? t('common.offline') : t('template.failed');
             }
         }
+        this.$nextTick(markUsable); // the song, or why not: a first visit may fetch the rest of the app now (js/first-screen.js)
     },
     unmounted() {
         this.player?.stop();
