@@ -100,7 +100,7 @@ export const LANE_DEFAULTS = {
     position: 0, // seconds
     color: '#4ccfb0',
     state: 'listen', // listen, turn or recording: the now line's colour
-    noteName: () => '', // MIDI to a name ('' for none)
+    noteName: () => '', // MIDI to a name ('' for none), with the part's note when it's one's
     gemNames: true, // the note's name on its gem beside the word (a song part page: words only, the keyboard names them)
     keyboard: true,
     chords: null, // [{ seconds, name }] while the chords play
@@ -276,7 +276,7 @@ export class LanePainter {
                 g.fillStyle = lit ? ink : pc === 0 ? this.cream : this.muted;
                 g.font = `${lit || pc === 0 ? 800 : 600} ${Math.min(13.5, rowH * 0.65)}px Figtree, system-ui, sans-serif`;
                 g.textAlign = 'center';
-                g.fillText(this.noteName(p) || '', keysW / 2 - 0.5, Math.round(mid(p)) + 0.5);
+                g.fillText(this.noteName(p, lit ? nowNote : null) || '', keysW / 2 - 0.5, Math.round(mid(p)) + 0.5);
             }
         }
         g.fillStyle = this.line;
@@ -468,7 +468,7 @@ export class LanePainter {
             const fit = gemWords(g, {
                 x: from, y: top, w, h: barH,
                 word: this.wordAt.get(Math.round(n.beat * 1000)) ?? '',
-                name: this.gemNames ? this.noteName(pitch) : '',
+                name: this.gemNames ? this.noteName(pitch, n) : '',
                 ink: settle >= 0.5 ? this.cream : ink,
                 above: settle > 0 ? this.muted : this.cream,
                 nextX: following ? x(seconds(following.beat)) : width,
@@ -546,7 +546,7 @@ export class LanePainter {
                 if ((((p % 12) + 12) % 12 === 0 || lit) && rowH >= 11) {
                     g.fillStyle = lit ? ink : this.muted;
                     // A long name (Spanish Sol4, Sol♭4) shrinks to fit inside the key's gem (x 2 to KEYS - 4) rather than being cut off.
-                    const name = this.noteName(p) || '';
+                    const name = this.noteName(p, lit ? nowNote : null) || '';
                     let size = Math.min(11, rowH * 0.6);
                     g.font = `700 ${size}px system-ui, sans-serif`;
                     const room = KEYS - 6 - 5;
@@ -615,7 +615,7 @@ export class LanePainter {
             return;
         }
         if (settle > 0) return;
-        const words = { y: top, h: barH, word: this.wordAt.get(Math.round(n.beat * 1000)) ?? '', name: this.gemNames ? this.noteName(pitch) : '', nextX, bounds: { top: EDGE, right: width }, quietName: true };
+        const words = { y: top, h: barH, word: this.wordAt.get(Math.round(n.beat * 1000)) ?? '', name: this.gemNames ? this.noteName(pitch, n) : '', nextX, bounds: { top: EDGE, right: width }, quietName: true };
         const kept = isNow ? Math.max(from, Math.min(nowX + 10, from + w)) : from;
         if (kept > from && gemFit(g, { ...words, x: from, w }).where === 'in') {
             const ahead = { ...words, x: kept, w: from + w - kept };

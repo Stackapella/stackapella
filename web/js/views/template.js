@@ -15,6 +15,7 @@ import { t, tk } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
 import { LICENCE } from '../licence.js';
 import { playTemplate } from '../creator-audio.js';
+import { harmonyLine } from '../song-credit.js';
 import { lengthBeats, partsFor, singerOptions, templatePartName, validateTemplate } from '../templates.js';
 import { formatTime, keyLabel } from '../theme.js';
 import { newSinger, startFromTemplate } from '../stores/projects.js';
@@ -39,6 +40,7 @@ import { rewards } from '../stores/appearance.js';
 
 const PartBoard = lazyComponent('boards', 'PartBoard'); // loaded once a leaderboard shows
 import { songTitle } from '../song-titles.js';
+import { writtenNotes } from '../spelling.js';
 import { PrivateNote, PrivatePlus, privateRefusal } from '../components/private-plus.js';
 import { isPlus } from '../stores/plan.js';
 import { teams } from '../teams.js';
@@ -122,7 +124,7 @@ export const TemplateView = {
                                 <span class="pa-part-mark" aria-hidden="true"></span><PartBadge :part="part.key" />
                                 <span class="pa-part-words">
                                     <span class="flex flex-wrap items-baseline gap-x-2.5"><span class="pa-part-name">{{ templatePartName(part) }}</span><span v-if="part.melody" class="pa-part-melody">{{ t('practice.melody') }}</span></span>
-                                    <span class="block tabular-nums text-sm text-cream">{{ t('templates.range', { low: midiName(part.range.low), high: midiName(part.range.high) }) }}</span>
+                                    <span class="block tabular-nums text-sm text-cream">{{ t('templates.range', { low: nameIn(part, part.range.low), high: nameIn(part, part.range.high) }) }}</span>
                                 </span>
                                 <span class="pa-part-range relative block h-2.5 flex-1 rounded-full" aria-hidden="true">
                                     <span v-for="m in marks" :key="m.midi" class="pa-part-tick" :style="{ insetInlineStart: m.at + '%' }"></span>
@@ -280,7 +282,7 @@ export const TemplateView = {
         },
         credits() {
             const c = this.template.credits ?? {};
-            return [c.words && t('template.wordsBy', { name: c.words }), c.tune && t('template.tuneBy', { name: c.tune }), c.arrangement && t('template.arrangedBy', { name: c.arrangement })].filter(Boolean).join(' · ');
+            return [c.words && t('template.wordsBy', { name: c.words }), c.tune && t('template.tuneBy', { name: c.tune }), harmonyLine(this.template, t)].filter(Boolean).join(' · ');
         },
         link() {
             return `${location.origin}/t/${this.id}`;
@@ -341,6 +343,10 @@ export const TemplateView = {
         this.player?.stop();
     },
     methods: {
+        /** One of a part's pitches named as the song writes it: its range's ends. */
+        nameIn(part, pitch) {
+            return midiName(pitch, writtenNotes(part.guide?.notes ?? [], this.template.key, { chords: this.template.chords }).at(pitch));
+        },
         navigate,
         /** The groups you direct, for Share it with your choir (quietly none if they can't load: the card then offers to start one). */
         async loadGroups() {

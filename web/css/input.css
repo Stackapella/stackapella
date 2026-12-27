@@ -3209,7 +3209,7 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; text-align: start;
 .s-score-title { text-align: center; font-size: 34px; line-height: 1.1; }
 .s-score-kind { margin-top: 6px; text-align: center; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
 .s-score-credits { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 18px 0 6px; font-size: 14px; line-height: 1.45; }
-.s-score-credits span:last-child { text-align: end; }
+.s-score-credits span:last-child { max-width: 64%; text-align: end; text-wrap: balance; }
 .s-score-paper svg { display: block; width: 100%; height: auto; margin-top: 10px; }
 .s-score-rights { margin-top: 22px; text-align: center; font-size: 12px; opacity: .8; overflow-wrap: anywhere; }
 /* Check my range keeps one line: the sentence wraps before it, never inside it. */

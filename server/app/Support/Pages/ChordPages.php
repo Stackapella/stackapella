@@ -309,7 +309,8 @@ final class ChordPages
 
     /**
      * The tune's syllables in order: the melody part's (its first part without one), each from its note's beat to the end
-     * of its last note (a note without a lyric holds the syllable before it).
+     * of its last note (a note without a lyric holds the syllable before it). A syllable's last hyphen joins it to the next; one written with two
+     * keeps the word's own: "Star--", "span-", "gled" is Star-spangled.
      *
      * @param  array<string, mixed>  $data
      * @return list<array{text: string, beat: float, end: float, joins: bool, br: bool}>
@@ -335,7 +336,7 @@ final class ChordPages
                 continue;
             }
             $joins = str_ends_with($lyric, '-');
-            $out[] = ['text' => $joins ? rtrim($lyric, '-') : $lyric, 'beat' => $beat, 'end' => $end, 'joins' => $joins, 'br' => ($note['br'] ?? false) === true];
+            $out[] = ['text' => $joins ? substr($lyric, 0, -1) : $lyric, 'beat' => $beat, 'end' => $end, 'joins' => $joins, 'br' => ($note['br'] ?? false) === true];
         }
 
         return $out;

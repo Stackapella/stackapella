@@ -218,6 +218,12 @@ return [
         'tenor' => 'Sings the words mostly on G, with A and C, has a G-sharp on the "-rows" of "sorrows", and answers "It is well" and "with my soul" in the chorus.',
         'bass' => 'Sings the low notes of Bliss\'s chords, mostly C and G, and joins the alto and tenor in the chorus\'s answers.',
     ],
+    'what-a-friend-we-have-in-jesus' => [
+        'soprano' => 'Carries Converse\'s tune, mostly on F and C, which in verse one reaches its top D on "friend", "privilege", "O, what" in "O, what needless pain", and "because", and falls to its low C on "All our sins" and on both "Ev\'rything"s.',
+        'alto' => 'Sings the words mostly on F and C, starts "All our sins" and "Ev\'rything" on the same note as the soprano, touches its low A on "our", and has a D-sharp on "what" in "O, what peace".',
+        'tenor' => 'Sings the words on only five notes, mostly A, C and B-flat, repeating C through "O, what peace we often" and coming down to its low F at the end of "Jesus" and "carry".',
+        'bass' => 'Sings the words on the roots, mostly F, dropping to its low B-flat on "Jesus" and "carry" and jumping to its high B-flat on "O, what" in "O, what needless pain".',
+    ],
     'holy-holy-holy' => [
         'soprano' => 'Carries Dykes\'s tune, which opens by climbing E, G-sharp and B on "Holy, holy, holy" and reaches its top E on the first syllable of "morning" in "Early in the morning" and on "God" in "God in Three Persons".',
         'alto' => 'Sings the words a third or a sixth under the tune, mostly on G-sharp and D-sharp, a third above it on the first "Holy," of lines one and three and at the end of "Trinity", with an A-sharp on "rise".',
@@ -331,6 +337,12 @@ return [
         'alto' => 'Sings the words under the tune, mostly on B, E and D, and climbs to its top G-sharp, a sixth under the tune, on "rise, High" and "sun, Of".',
         'tenor' => 'Sings the words in the middle of the chords, mostly on G, A and B, up to D on "loud" and "till".',
         'bass' => 'Sings the bass line, mostly G, D and E, and stays on a low G, one note to each syllable, through both "Sing a song full of" lines, leaving it only for "taught us" and the last "us".',
+    ],
+    'star-spangled-banner' => [
+        'soprano' => 'Carries the tune, which spans a twelfth: its low B-flat is on "say", "stripes" and the ends of "gleaming" and "streaming", and its high F on "red glare" and "free".',
+        'alto' => 'Sings our own harmony under the tune, mostly on D and F, with an F-sharp on "by the" in "by the dawn\'s" and "thro\' the" in "thro\' the perilous", and its top B-flat on "glare" and "free".',
+        'tenor' => 'Sings our own harmony in the middle of the chord, mostly on B-flat and F, with its top D on "glare", at the start of "wave" and on "free".',
+        'bass' => 'Sings our own harmony mostly on the roots, B-flat and F above all, with one B natural on the last syllable of "spangled" that leads up to C on "Banner".',
     ],
     'drunken-sailor' => [
         'soprano' => 'Is the shantyman: sings "What shall we do with a drunken sailor" alone, then leads the chorus, up to its top E on the "-lor" of the third "sailor" and the "-ses" of the third "rises".',
@@ -745,6 +757,12 @@ return [
         'alto' => 'Comes in third with the tune, in the key of the dominant, and runs in thirds under the soprano on the last "born". Sings most often on G, then F-sharp and A, up to its top C only on "His" in its second "be upon His shoulder" and on two quick notes of its last run on "born", and down to its low A only at the end of that same "shoulder": the last note of "shoul-" and "der,".',
         'tenor' => 'Comes in second with the tune, an octave under the soprano. Sings most often on D, then E and C, up to its top G on "His" in its first "be upon His shoulder" and its first "and His Name", on "E-" and "ver-" of its first "Everlasting", on "Name" in its second "and His Name", on "Won-" and "Coun-" in the second and the last "Wonderful, Counsellor", on the held end of "shoul-" in its second "shoulder", on "us" in the middle one of its last three "unto us a Son is given", and on "His" and "be" in the last "and His Name shall be called"; and down to its low E only on "us" and "a" in its first "unto us a Son is given".',
         'bass' => 'Comes in last with the tune, an octave under the alto, and leaps an octave on the first and third "Wonderful, Counsellor". Sings most often on G, then D and C, up to its top E only at the top of its first run on "born" and on "un-" of the "unto us" just after it, and down to its low G only on the last word, "Peace.".',
+    ],
+    'worthy-is-the-lamb' => [
+        'soprano' => 'Sings the top line, most often on D, then C-sharp, A and B, and has the "Blessing and honour" tune alone for about two and a half bars after the tenors and basses first sing it. Goes up to its top A only once, at the peak of the long run on "glory" in bar 35, and down to its low D four times: on "Throne" in bars 31, 46 and 59 and on "to" of "be unto Him" in bar 43, each time leaping straight back up an octave.',
+        'alto' => 'Sings the alto line, most often on A, then F-sharp, and brings in the "Blessing and honour" tune in bar 32, after the sopranos. Has no rest from the end of bar 46 to bar 55. Goes up to its top B on 16 notes, among them "deem-" of "redeemed" and "by" and "His" in the first "Worthy is the Lamb", and down to its low F-sharp only once, on "Him" in bar 55, at the end of the tune the altos, tenors and basses sing together. In bars 59 and 60 it sings "Throne, upon the Throne", where some vocal scores hold one long "throne".',
+        'tenor' => 'Starts the "Blessing and honour" tune in bar 24, on the same notes as the bass, and sings most often on D, then E, C-sharp and F-sharp. Goes up to its top A only once, on "ever" at the start of bar 36, then runs down an octave, and goes down to its low D only twice, on "Throne" in bars 27 and 31, each time leaping up an octave.',
+        'bass' => 'Sings the bass line, most often on D, then A and F-sharp, and starts the "Blessing and honour" tune in bar 24, on the same notes as the tenor. Goes up to its top D often (49 notes), among them the first "Worthy" and "honour, glory and pow\'r" in the tune, and falls an octave from it on "blessing", "honour" and "glory" in bars 56 and 57; the "and" after that "glory" is Handel\'s low D, where some vocal scores print the D above. Goes down to its low A four times: at the end of "blessing" in bar 11, on "Throne" in bar 37, on "Lamb" in bar 39 and at the end of "ever" in bar 49.',
     ],
     'locus-iste' => [
         'soprano' => 'Carries Bruckner\'s tune in Latin, most often on E and D, then F, up to its top G only on the "o" of the "a Deo" after the second "locus iste", at the start and again when it comes back, and down to its low B only on the "est" of the first section\'s last "factus est".',

@@ -9,7 +9,6 @@
     ":first and :last": ":first y :last",
     "Words: :name": "Letra: :name",
     "Tune: :name": "Música: :name",
-    "Arranged by Stackapella": "Arreglo de Stackapella",
     "Harmony in :count parts": "Armonía a :count voces",
     "AI voice": "Voz de IA",
     "Some parts are AI voices": "Algunas voces son de IA",

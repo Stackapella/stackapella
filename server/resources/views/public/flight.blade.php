@@ -57,7 +57,7 @@
                 <div class="fly-sheet fs-name">
                     <p class="fly-name">{{ __('sharing.page.flight.eyebrow') }}</p>
                     <h1 id="title" class="fly-title" translate="no">{{ $harmony['title'] }}</h1>
-                    <p class="fly-text"><span translate="no">@if ($harmony['plusBadge']){{ $harmony['creditParts'][0] }} <span class="fs-plus" data-plus-badge><span aria-hidden="true">{{ __('sharing.page.plus_badge') }}</span><span class="sr-only">({{ __('sharing.page.has_plus') }})</span></span>{{ $harmony['creditParts'][1] }}@else{{ $harmony['creditLine'] }}@endif</span>@if ($harmony['song'])<br><span>{{ $harmony['part'] && $harmony['song']['title'] === $harmony['title'] ? $harmony['part'] : ($harmony['part'] ? __('sharing.just_part', ['part' => $harmony['part'], 'song' => $harmony['song']['title']]) : __('sharing.song_line', ['song' => $harmony['song']['title']])) }}</span>@endif</p>
+                    <p class="fly-text"><span translate="no">@if ($harmony['plusBadge']){{ $harmony['creditParts'][0] }} <span class="fs-plus" data-plus-badge><span aria-hidden="true">{{ __('sharing.page.plus_badge') }}</span><span class="sr-only">({{ __('sharing.page.has_plus') }})</span></span>{{ $harmony['creditParts'][1] }}@else{{ $harmony['creditLine'] }}@endif</span>@if ($harmony['songLine'] !== '')<br><span>{{ $harmony['part'] && $harmony['song']['title'] === $harmony['title'] ? $harmony['part'] : $harmony['songLine'] }}</span>@endif</p>
                     <p class="fly-small">{{ __('sharing.page.flight.how') }}</p>
                 </div>
                 {{-- The ring the plane flies through, with the main button's words under it: one button. --}}

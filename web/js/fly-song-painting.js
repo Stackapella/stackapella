@@ -33,6 +33,7 @@
         "balm-in-gilead": "4|62 45||cf005e6f|There Is a Balm in Gilead",
         "be-thou-my-vision": "4|30 35||f9390165|Be Thou My Vision",
         "befiehl-du-deine-wege": "4|70 50||23cdadd9|Befiehl du deine Wege",
+        "blessed-assurance": "1|45 45||810b7b74|Blessed Assurance",
         "blow-boys-blow": "5|55 40||4b75a124|Blow, Boys, Blow",
         "blow-the-man-down": "3|48 45||13066e4d|Blow the Man Down",
         "brahms-lullaby": "5|50 50||3133602f|Brahms's Lullaby",
@@ -128,6 +129,7 @@
         "simple-gifts": "5|50 50||d15c4249|Simple Gifts",
         "skye-boat-song": "2|62 46||8bd311ce|The Skye Boat Song",
         "spanish-ladies": "4|55 36||63a44166|Spanish Ladies",
+        "star-spangled-banner": "1|55 48||e2812a47|The Star-Spangled Banner",
         "steal-away": "2|55 45||eaf39bec|Steal Away",
         "sweet-adeline": "4|55 50||7b1fc5f1|Sweet Adeline",
         "swing-low": "3|60 42||8497b124|Swing Low, Sweet Chariot",
@@ -148,6 +150,7 @@
         "wenn-ich-einmal-soll-scheiden": "4|64 55||5cbf6616|Wenn ich einmal soll scheiden|Painted from an engraving after Julius Gottheil; photo of the sheet by Thomas Voßbeck (CC BY)",
         "wer-hat-dich-so-geschlagen": "3|45 55||35bd967c|Wer hat dich so geschlagen",
         "were-you-there": "3|24 42||ab715eca|Were You There",
+        "what-a-friend-we-have-in-jesus": "1|48 58||f3cf3764|What a Friend We Have in Jesus",
         "what-child-is-this": "1|60 45||e568b91c|What Child Is This?",
         "when-i-survey-the-wondrous-cross": "5|42 42||56b79212|When I Survey the Wondrous Cross",
         "while-shepherds-watched": "1|48 42||3963336a|While Shepherds Watched Their Flocks",
@@ -156,6 +159,7 @@
         "wie-lieblich-sind-deine-wohnungen": "4|78 40||32680989|Wie lieblich sind deine Wohnungen",
         "will-ye-no-come-back-again": "5|50 50||e0d1b866|Will Ye No Come Back Again?",
         "with-cat-like-tread": "5|50 50||cf53152e|With Cat-like Tread",
+        "worthy-is-the-lamb": "1|36 36||a37d28ff|Worthy Is the Lamb",
         "ye-banks-and-braes": "1|51 49||6a1ae19f|Ye Banks and Braes o' Bonnie Doon",
     };
     // fly_song_paintings.py: end

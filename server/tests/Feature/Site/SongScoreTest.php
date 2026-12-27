@@ -69,6 +69,9 @@ final class SongScoreTest extends TestCase
             $this->assertCount(count($part['guide']['notes']), $embedded['parts'][$i]['guide']['notes']);
         }
         $this->assertArrayNotHasKey('licence', $embedded);
+        // And its chords, which its sharps and flats are written by.
+        $this->assertNotSame([], $data['chords']);
+        $this->assertSame(array_column($data['chords'], 'root'), array_column($embedded['chords'], 'root'));
         // The score in words, and the full score's place.
         $this->assertStringContainsString('The sheet music for Score Song', $html);
         $this->assertStringContainsString('id="song-full-score"', $html);

@@ -14,8 +14,10 @@ use App\Support\Accounts\Age;
 use App\Support\Gallery\Gallery;
 use App\Support\Gallery\GalleryViews;
 use App\Support\Http\Hosts;
+use App\Support\Languages\SongWords;
 use App\Support\Moderation\TextFilter;
 use App\Support\OwnChoir\ChoirGallery;
+use App\Support\Pages\SongCredit;
 use App\Support\Usage\Plans;
 use Illuminate\Support\Facades\Storage;
 
@@ -348,7 +350,7 @@ final class HarmonyFacts
     /**
      * The song, for a project made from a template; null otherwise.
      *
-     * @return array{slug: string, title: string, credits: string, arrangedBy: string}|null
+     * @return array{slug: string, title: string, credits: string, ours: bool}|null
      */
     public function song(Harmony $harmony): ?array
     {
@@ -363,15 +365,20 @@ final class HarmonyFacts
         $lines = [];
         foreach (['words', 'tune'] as $kind) {
             if (is_string($credits[$kind] ?? null) && $credits[$kind] !== '') {
-                $lines[] = __("sharing.credits.{$kind}", ['name' => $credits[$kind]]);
+                $lines[] = __("sharing.credits.{$kind}", ['name' => SongWords::credit($credits[$kind])]);
             }
+        }
+        // Whose harmony it is, as the song's sheets say it. Not for a song somebody made: the name there is one they
+        // typed, and this page shows a person only as they chose (singers, above).
+        if (SongCredit::isLibrarySong($data) && ($line = SongCredit::harmony($data)) !== null) {
+            $lines[] = $line;
         }
 
         return [
             'slug' => $version->template->slug,
             'title' => (string) ($data['title'] ?? $version->template->title),
             'credits' => implode('. ', $lines),
-            'arrangedBy' => 'Stackapella',
+            'ours' => SongCredit::isOurs($data),
         ];
     }
 
@@ -384,7 +391,9 @@ final class HarmonyFacts
     }
 
     /**
-     * The line under the singers on the card and the video: the song, or the part and the song.
+     * The line under the singers on the card, the video and the page: the part and the song; or the song, "arranged by
+     * Stackapella" only where the parts are ours. Somebody else's harmony is named in the page's credits, too long for
+     * here; the song's name alone is left out where the title above has said it.
      */
     public function songLine(Harmony $harmony): string
     {
@@ -396,7 +405,11 @@ final class HarmonyFacts
 
         $part = $this->part($harmony);
 
-        return $part !== null ? __('sharing.just_part', ['part' => $part, 'song' => $song['title']]) : __('sharing.song_line', ['song' => $song['title']]);
+        return match (true) {
+            $part !== null => __('sharing.just_part', ['part' => $part, 'song' => $song['title']]),
+            $song['ours'] => __('sharing.song_line', ['song' => $song['title']]),
+            default => $song['title'] === $this->title($harmony) ? '' : $song['title'],
+        };
     }
 
     public function description(Harmony $harmony): string
@@ -447,6 +460,7 @@ final class HarmonyFacts
             'guides' => $guides = $this->guides($harmony),
             'realVoice' => $this->realVoice($harmony, $guides),
             'song' => $this->song($harmony),
+            'songLine' => $this->songLine($harmony),
             'part' => $this->part($harmony),
             'durationSeconds' => $harmony->durationSeconds(),
             'audioUrl' => $media->url((string) $harmony->media_audio_key),

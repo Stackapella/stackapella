@@ -9,6 +9,7 @@ import { asSung, rightsOf } from '../musicxml.js';
 import { printLayout } from '../print-score.js';
 import { ScoreSystem } from '../components/score-system.js';
 import { goBack } from '../router.js';
+import { harmonyLine } from '../song-credit.js';
 import { shownTitle, storedProject } from '../stores/projects.js';
 import { templatePartName } from '../templates.js';
 
@@ -43,7 +44,7 @@ export const PrintView = {
     computed: {
         credits() {
             const c = this.song?.credits ?? {};
-            return [c.words ? t('print.wordsBy', { name: c.words }) : null, c.tune ? t('print.tuneBy', { name: c.tune }) : null, c.arrangement ? t('print.arrangedBy', { name: c.arrangement.replace(/\s*\(draft\)$/, '') }) : null].filter(Boolean).join(' · ');
+            return [c.words ? t('print.wordsBy', { name: c.words }) : null, c.tune ? t('print.tuneBy', { name: c.tune }) : null, harmonyLine(this.song, t)].filter(Boolean).join(' · ');
         },
         /** One part: "Alto (with the tune above)" or just "Alto". */
         partLine() {

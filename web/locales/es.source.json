@@ -921,6 +921,8 @@
         "wordsBy": "Words: {name}",
         "tuneBy": "Tune: {name}",
         "arrangedBy": "Arranged by {name}",
+        "arrangement": "Arrangement: {name}",
+        "harmonyBy": "Harmony: {name}",
         "tune": "Tune",
         "partWithTune": "{part}, with the tune above"
     },
@@ -935,8 +937,7 @@
         "midi": "Download MIDI",
         "sent": "Your download has started: {file}",
         "failed": "The sheet music couldn't be loaded.",
-        "retry": "Try again",
-        "arranged": "Arranged by Stackapella"
+        "retry": "Try again"
     },
     "sheet": {
         "title": "Bring in sheet music",
@@ -4910,7 +4911,6 @@
         "deleted": "\"{title}\" deleted.",
         "wordsBy": "Words: {name}",
         "tuneBy": "Tune: {name}",
-        "arrangedBy": "Arranged by {name}",
         "noDescription": "No description yet.",
         "pick": "Pick your part",
         "singers": "Singers",

@@ -10,6 +10,7 @@ use App\Support\Languages\NoteNames;
 use App\Support\Languages\PartNames;
 use App\Support\Languages\SongWords;
 use App\Support\Site\SitePages;
+use App\Support\Templates\NoteSpelling;
 use App\Support\Templates\SongVersions;
 use Illuminate\Support\Facades\Storage;
 
@@ -62,8 +63,7 @@ final class SongPage
             'parts' => array_map(static fn (array $part): array => [
                 'key' => (string) ($part['key'] ?? ''),
                 'name' => PartNames::name((string) ($part['key'] ?? ''), (string) ($part['name'] ?? '')),
-                'low' => self::note((int) ($part['range']['low'] ?? 0)),
-                'high' => self::note((int) ($part['range']['high'] ?? 0)),
+                ...self::rangeOf($data, $part),
             ], $parts),
             'previewUrl' => $template->preview_key !== null ? Storage::disk('media')->url($template->preview_key) : null,
             'previewType' => 'audio/mp4',
@@ -72,11 +72,14 @@ final class SongPage
             // line still sings so (SongMeanings; marketing's words band and meanings toggle). Null when none applies.
             'lines' => ($meanings = SongMeanings::forPage((string) $template->slug, $data, app()->getLocale()))['lines'] ?? null,
             'sungLanguage' => $meanings['sungLanguage'] ?? null,
+            // Its full score's own credit and rights line (SongCredit).
+            'harmony' => SongCredit::harmony($data),
+            'rights' => SongCredit::rights($data),
             'credits' => array_values(array_filter([
                 isset($credits['words']) ? __('pages.song.words', ['who' => SongWords::credit((string) $credits['words'])]) : null,
                 isset($credits['tune']) ? __('pages.song.tune', ['who' => SongWords::credit((string) $credits['tune'])]) : null,
             ])),
-            'ranges' => self::linked(self::ranges($parts), $parts, SongParts::hasPages($page) ? $base.'/songs/'.$page->slug.'/' : null, $query),
+            'ranges' => self::linked(self::ranges($parts, $data), $parts, SongParts::hasPages($page) ? $base.'/songs/'.$page->slug.'/' : null, $query),
             'pageUrl' => $base.'/songs/'.$page->slug,
             'startUrl' => Hosts::app('/?'.http_build_query(['song' => $template->slug, 'ref' => 'song-page'])),
         ];
@@ -89,9 +92,10 @@ final class SongPage
      * (`glyphStart`, `glyphWidth`: at least 26% wide, kept inside the glyph).
      *
      * @param  list<array<string, mixed>>  $parts
+     * @param  array<string, mixed>  $data  the song's file
      * @return array{marks: list<array{name: string, at: float}>, parts: list<array{name: string, color: int, low: string, high: string, from: float, to: float, glyphStart: float, glyphWidth: float}>}
      */
-    public static function ranges(array $parts): array
+    public static function ranges(array $parts, array $data): array
     {
         $low = static fn (array $part): int => (int) ($part['range']['low'] ?? 60);
         $high = static fn (array $part): int => (int) ($part['range']['high'] ?? 60);
@@ -108,8 +112,7 @@ final class SongPage
             'parts' => array_map(static fn (array $part, int $i): array => [
                 'name' => PartNames::name((string) ($part['key'] ?? ''), (string) ($part['name'] ?? '')),
                 'color' => $i % 8 + 1,
-                'low' => self::note($low($part)),
-                'high' => self::note($high($part)),
+                ...self::rangeOf($data, [...$part, 'range' => ['low' => $low($part), 'high' => $high($part)]]),
                 'from' => $at($low($part)),
                 'to' => $at($high($part)),
                 'glyphStart' => min($at($low($part)), 100 - max(26.0, $at($high($part)) - $at($low($part)))),
@@ -381,19 +384,24 @@ final class SongPage
         return implode('; ', count($sung) < count($cards) ? [...$sung, (string) __('pages.song.mix_rest_synth')] : $sung);
     }
 
-    /**
-     * A note's name in scientific pitch (60 is C4).
-     */
-    /** A note's name as the page's language names notes ("Eb4", "Mi♭4" in Spanish: NoteNames). */
+    /** A note's name in scientific pitch (60 is C4), as the page's language names notes ("Eb4", "Mi♭4" in Spanish: NoteNames): one that's in no song. */
     public static function note(int $midi): string
     {
-        return NoteNames::name(self::letterName($midi));
+        return NoteNames::name(self::NAMES[$midi % 12].(intdiv($midi, 12) - 1));
     }
 
-    /** A note's letter name ("Eb4"), whatever the page's language: for what's kept or read by code, not shown. */
-    public static function letterName(int $midi): string
+    /**
+     * A part's lowest and highest notes, as its song writes them (NoteSpelling), in the page's language's names.
+     *
+     * @param  array<string, mixed>  $data  the song's file
+     * @param  array<string, mixed>  $part
+     * @return array{low: string, high: string}
+     */
+    public static function rangeOf(array $data, array $part): array
     {
-        return self::NAMES[$midi % 12].(intdiv($midi, 12) - 1);
+        ['low' => $low, 'high' => $high] = NoteSpelling::range($data, $part);
+
+        return ['low' => NoteNames::name($low), 'high' => NoteNames::name($high)];
     }
 
     /**

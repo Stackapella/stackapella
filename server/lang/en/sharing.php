@@ -17,14 +17,13 @@ return [
     'credits' => [
         'words' => 'Words: :name',
         'tune' => 'Tune: :name',
-        'arranged' => 'Arranged by Stackapella',
     ],
     // A song's link card (SongCards): its parts, under the title (what the link does is the
     // site's words, site.meta.app.card).
     'song_card' => [
         'parts' => 'Harmony in :count parts',
     ],
-    // The card's and the video's song line.
+    // The card's, the video's and the page's song line, where the song's parts are ours (HarmonyFacts::songLine).
     'song_line' => ':song, arranged by Stackapella',
     'just_part' => ':part, from :song',
     'description' => ':names sang :song in harmony on Stackapella.',

@@ -91,6 +91,10 @@ Passion, the Resurrection and the Ascension. Charles Jennens, who chose its word
 before Easter, and it was first heard in Dublin on April 13, 1742. Its parts trade entries at speed, so give it
 the most weeks.
 
+**[Worthy Is the Lamb](/songs/worthy-is-the-lamb)** is the last chorus of Messiah before its Amen, on the song of heaven
+in Revelation 5: "Worthy is the Lamb that was slain". It's broad and slow, then a long fugue on "Blessing and honour",
+so it's one for a choir that has sung Handel before. Ours stops at the chord where the Amen begins.
+
 **[The Strife Is O'er](/songs/the-strife-is-oer)** is Francis Pott's English of an anonymous Latin hymn, sung to VICTORY,
 William Henry Monk's tune adapted from Palestrina. Three Alleluias open it and one ends every verse.
 
@@ -145,6 +149,7 @@ Each link opens one part to hear on its own, or with the others, and to sing alo
 - **The Strife Is O'er:** [soprano](/songs/the-strife-is-oer/soprano), [alto](/songs/the-strife-is-oer/alto), [tenor](/songs/the-strife-is-oer/tenor), [bass](/songs/the-strife-is-oer/bass)
 - **Thine Be the Glory:** [soprano](/songs/thine-be-the-glory/soprano), [alto](/songs/thine-be-the-glory/alto), [tenor](/songs/thine-be-the-glory/tenor), [bass](/songs/thine-be-the-glory/bass)
 - **The Hallelujah Chorus:** [soprano](/songs/hallelujah-chorus/soprano), [alto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bass](/songs/hallelujah-chorus/bass)
+- **Worthy Is the Lamb:** [soprano](/songs/worthy-is-the-lamb/soprano), [alto](/songs/worthy-is-the-lamb/alto), [tenor](/songs/worthy-is-the-lamb/tenor), [bass](/songs/worthy-is-the-lamb/bass)
 - **Abide with Me:** [soprano](/songs/abide-with-me/soprano), [alto](/songs/abide-with-me/alto), [tenor](/songs/abide-with-me/tenor), [bass](/songs/abide-with-me/bass)
 - **There Is a Balm in Gilead:** [soprano](/songs/balm-in-gilead/soprano), [alto](/songs/balm-in-gilead/alto), [tenor](/songs/balm-in-gilead/tenor), [bass](/songs/balm-in-gilead/bass)
 - **If Ye Love Me:** [soprano](/songs/if-ye-love-me/soprano), [alto](/songs/if-ye-love-me/alto), [tenor](/songs/if-ye-love-me/tenor), [bass](/songs/if-ye-love-me/bass)

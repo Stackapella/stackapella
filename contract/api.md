@@ -8568,9 +8568,14 @@ $harmony = [
     'song' => [                                   // null when the project isn't from a template
         'slug' => 'silent-night',
         'title' => 'Silent Night',
-        'credits' => 'Words: Joseph Mohr (1816). Tune: Franz Xaver Gruber (1818)', // from the template, may be ''
-        'arrangedBy' => 'Stackapella',
+        // From the song's file, in the page's language, may be ''. Whose harmony it is comes last, as its sheets say it
+        // ("Harmony: Philip P. Bliss (1876), adapted by Stackapella"); left out for a song somebody made.
+        'credits' => 'Words: Joseph Mohr (1816). Tune: Franz Xaver Gruber (1818). Arranged by Stackapella',
+        'ours' => true,                           // the parts are Stackapella's
     ],
+    // Under the singers, as on the card and the video: "Alto, from Silent Night" for one part; the song "arranged by
+    // Stackapella" only where the parts are ours; else its name, or '' where the title says it already.
+    'songLine' => 'Silent Night, arranged by Stackapella',
     'part' => null,                               // the part's name for "just my part", else null
     'durationSeconds' => 182.4,
     'audioUrl' => 'https://cdn.../h/abc.m4a',     // AAC in MP4, on the CDN

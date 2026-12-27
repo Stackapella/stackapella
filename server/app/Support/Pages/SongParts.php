@@ -291,8 +291,9 @@ final class SongParts
     public static function parts(Template $template): array
     {
         $parts = [];
+        $data = (array) $template->currentVersion?->data;
 
-        foreach ((array) (((array) $template->currentVersion?->data)['parts'] ?? []) as $part) {
+        foreach ((array) ($data['parts'] ?? []) as $part) {
             // A part keyed chords would have the song's chord page's address (ChordPages): never a page of its own. A library
             // song's parts are the official keys, so none is (ChordPagesTest pins it); this keeps the address the chords'.
             if (! is_array($part) || ! is_string($part['key'] ?? null) || preg_match(self::KEY, $part['key']) !== 1 || $part['key'] === ChordPages::SLUG) {
@@ -301,14 +302,15 @@ final class SongParts
 
             $low = (int) ($part['range']['low'] ?? 0);
             $high = (int) ($part['range']['high'] ?? 0);
+            $names = SongPage::rangeOf($data, $part);
             $parts[] = [
                 'key' => $part['key'],
                 'name' => PartNames::name((string) $part['key'], (string) ($part['name'] ?? $part['key'])),
                 'melody' => ($part['melody'] ?? false) === true,
                 'low' => $low,
                 'high' => $high,
-                'lowName' => SongPage::note($low),
-                'highName' => SongPage::note($high),
+                'lowName' => $names['low'],
+                'highName' => $names['high'],
             ];
         }
 

@@ -921,6 +921,8 @@
         "wordsBy": "Letra: {name}",
         "tuneBy": "Melodía: {name}",
         "arrangedBy": "Arreglo de {name}",
+        "arrangement": "Arreglo: {name}",
+        "harmonyBy": "Armonía: {name}",
         "tune": "Melodía",
         "partWithTune": "{part}, con la melodía encima"
     },
@@ -935,8 +937,7 @@
         "midi": "Descargar MIDI",
         "sent": "Tu descarga ha empezado: {file}",
         "failed": "No se pudo cargar la partitura.",
-        "retry": "Intentar de nuevo",
-        "arranged": "Arreglo de Stackapella"
+        "retry": "Intentar de nuevo"
     },
     "sheet": {
         "title": "Importar partitura",
@@ -4910,7 +4911,6 @@
         "deleted": "\"{title}\" eliminada.",
         "wordsBy": "Letra: {name}",
         "tuneBy": "Melodía: {name}",
-        "arrangedBy": "Arreglo de {name}",
         "noDescription": "Aún sin descripción.",
         "pick": "Elige tu voz",
         "singers": "Cantantes",

@@ -1,7 +1,10 @@
 // The staff (js/sing.js staffLayout): notes on the right lines, with the key's accidentals.
 import { clefFor, keySignature, spell, spellLine, staffLayout, staffPitch } from '/js/sing.js';
 import { transposeKey } from '/js/staff-layout.js';
-import { staffRowWidth, staffRows, staffSpacing } from '/js/components/sing/staff.js';
+import { createApp, h, nextTick } from 'vue';
+import { barsOf, DIVISIONS, measuresOf } from '/js/musicxml.js';
+import { beatsPerBar } from '/js/theory.js';
+import { StaffLine, staffRowWidth, staffRows, staffSpacing } from '/js/components/sing/staff.js';
 import { assert, test } from './harness.js';
 
 const one = (pitch, options) => staffLayout([{ beat: 0, length: 1, pitch }], options).notes[0];
@@ -126,8 +129,102 @@ test('staff: in 6/8, 9/8 and 12/8 a beat is a dotted quarter, and a third of one
     const lengths = [1, 0.666667, 0.333333, 0.5, 0.166667, 2, 1.333333];
     const written = (options) => staffLayout(lengths.map((length, i) => ({ beat: i, length, pitch: 67 })), options).notes.map((n) => `${n.hollow ? 'h' : ['q', '8', '16'][n.flags]}${n.dotted ? '.' : ''}`).join(' ');
     for (const timeSignature of ['6/8', '9/8', '12/8']) assert(written({ timeSignature }) === 'q. q 8 8. 16 h. h', `${timeSignature}: ${written({ timeSignature })}`);
-    assert(written({ timeSignature: '4/4' }) === written({}) && written({}).startsWith('q '), `in 4/4 as before: ${written({})}`);
+    assert(written({}).startsWith('q '), `a beat is a quarter otherwise: ${written({})}`);
     // A song that changes from 6/8 to 4/4: each note by the time it's in.
     const both = staffLayout([{ beat: 0, length: 1, pitch: 67 }, { beat: 2, length: 1, pitch: 67 }], { timeSignature: '6/8', meters: [{ beat: 2, timeSignature: '4/4' }] }).notes;
     assert(both[0].dotted && !both[1].dotted, 'a dotted quarter in the 6/8, a quarter in the 4/4');
+});
+
+const T = 1 / 3;
+/** A line of notes, one after another, from their lengths (negative: a rest), and a pitch each or one for all. */
+const lineOf = (lengths, pitch = 67) => {
+    let beat = 0;
+    return lengths.map((length) => ({ beat: (beat += Math.abs(length)) - Math.abs(length), length, pitch, lyric: 'la' })).filter((n) => n.length > 0);
+};
+/** What a line is written with, `~` before a head tied to the one before, and each "3" as the heads it's over. */
+function writtenLine(layout) {
+    const heads = layout.notes.flatMap((n) => [{ ...n, on: '' }, ...n.tied.map((one) => ({ ...one, on: '~' }))]);
+    const threes = layout.triplets.map((tr) => heads.map((one, i) => (one.beat > tr.beat - 1e-3 && one.beat < tr.end - 1e-3 ? i : -1)).filter((i) => i >= 0)).map((over) => `${over[0]}-${over.at(-1)}`);
+    return `${heads.map((one) => `${one.on}${one.hollow ? 'h' : ['q', '8', '16', '32'][one.flags]}${one.dotted ? '.' : ''}`).join(' ')} | ${threes.join(' ')}`;
+}
+
+test('staff: a triplet in 4/4, 3/4 or 2/4 has its own note values, and its 3 over its own notes', () => {
+    for (const [timeSignature, lengths, want, why] of [
+        ['4/4', [T, T, T, 1, 0.5, 0.5, 1], '8 8 8 q 8 8 q | 0-2', 'three eighths'],
+        ['3/4', [1, 2 * T, T, 1], 'q q 8 q | 1-2', 'a quarter and an eighth (Haul on the Bowline)'],
+        ['2/4', [T, T * 1.5, T / 2, 0.5, 0.5], '8 8. 16 8 8 | 0-2', 'a dotted eighth inside one (La paloma)'],
+        ['4/4', [2 * T, 2 * T, 2 * T, 2], 'q q q h | 0-2', 'three quarters over two beats'],
+        ['4/4', [-T, T, T, 3], '8 8 h. | 0-1', 'a rest first'],
+        ['2/4', [2 + T, T, T, 1], 'h ~8 8 8 q | 1-3', 'a note held into one is tied to its part of it'],
+        ['2/4', [T, 2 * T + 1, 2], '8 q ~q h | 0-1', 'and one held out of one to the rest of it'],
+        ['4/4', [0.25, 0.25, 0.5, 0.75, 0.25, 2], '16 16 8 8. 16 h | ', 'none, and as it always was'],
+    ]) {
+        const layout = staffLayout(lineOf(lengths), { timeSignature, beatsPerBar: beatsPerBar(timeSignature) });
+        assert(writtenLine(layout) === want, `${why}: ${writtenLine(layout)}, not ${want}`);
+    }
+    // The beat a line begins in the middle of, told by the notes of the line before.
+    const part = lineOf([T, T, T, 3]);
+    const late = staffLayout(part.slice(1), { timeSignature: '4/4', among: part });
+    assert(writtenLine(late) === '8 8 h. | 0-1', writtenLine(late));
+});
+
+test('staff: every triplet in the library is written on the staff as it is in print', async () => {
+    const VALUES = { whole: 'h', half: 'h', quarter: 'q', eighth: '8', '16th': '16', '32nd': '32' };
+    let checked = 0;
+    for (const id of await (await fetch('/tests/templates.json')).json()) {
+        const song = await (await fetch(`/tests/templates/${id}.json`)).json();
+        if (song.meters || /8$/.test(song.timeSignature)) continue; // a beat is a quarter
+        const bars = barsOf(song);
+        for (const part of song.parts.filter((p) => p.guide?.type === 'notes')) {
+            const printed = measuresOf(part, song, bars).flatMap((m, b) => m.items.filter((it) => !it.rest && it.group !== null && it.group !== undefined).map((it) => `${bars[b].start + it.at} ${VALUES[it.type]}${it.dot ? '.' : ''}`));
+            if (!printed.length) continue;
+            const { notes, triplets } = staffLayout(part.guide.notes, { key: song.key, timeSignature: song.timeSignature, beatsPerBar: beatsPerBar(song.timeSignature), pickupBeats: song.pickupBeats ?? 0 });
+            const staff = notes.flatMap((n) => [n, ...n.tied]).filter((one) => triplets.some((tr) => one.beat > tr.beat - 1e-3 && one.beat < tr.end - 1e-3))
+                .map((one) => `${Math.round(one.beat * DIVISIONS)} ${one.hollow ? 'h' : ['q', '8', '16', '32'][one.flags]}${one.dotted ? '.' : ''}`);
+            assert(staff.join() === printed.join(), `${id} ${part.key}: ${staff.filter((one, i) => one !== printed[i]).slice(0, 4)}, printed ${printed.filter((one, i) => one !== staff[i]).slice(0, 4)}`);
+            checked += printed.length;
+        }
+    }
+    assert(checked > 200, `only ${checked} notes in triplets`);
+});
+
+test('staff: a triplet\'s 3 and its bracket are inside the picture and over every note, word and stem under them, however high the notes', async () => {
+    for (const [pitch, clef] of [[60, 'treble'], [67, 'treble'], [84, 'treble'], [88, 'treble'], [40, 'bass']]) {
+        for (const wrap of [true, false]) {
+            const layout = staffLayout(lineOf([T, T, T, T, T, T, 1 + T, T, T], pitch), { clef, timeSignature: '4/4', beatsPerBar: 4 });
+            const box = document.body.appendChild(document.createElement('div'));
+            box.style.width = '360px';
+            const app = createApp({ render: () => h(StaffLine, { layout, color: '#fff', wrap, big: wrap }) });
+            app.mount(box);
+            try {
+                await nextTick();
+                const shown = [...box.querySelectorAll('[data-staff-triplet]')];
+                assert(shown.length === 3, `${shown.length} brackets at ${pitch}`);
+                const [one, two] = shown.map((el) => el.querySelector('path').getBBox());
+                assert(one.x + one.width < two.x, `one bracket runs into the next: ${one.x + one.width}, ${two.x}`);
+                for (const one of shown) {
+                    const three = one.getBBox();
+                    assert(three.y >= 0, `cut off at the top, at ${pitch}: ${three.y}`);
+                    const under = [...one.ownerSVGElement.querySelectorAll('[data-staff-note] ellipse, [data-staff-note] > line, [data-staff-note] > text, [data-staff-tied] line')].map((el) => el.getBBox());
+                    const on = under.filter((el) => el.x < three.x + three.width && el.x + el.width > three.x && el.y < three.y + three.height - 1);
+                    assert(!on.length, `on a note at ${pitch}${wrap ? '' : ' in the editor'}: ${JSON.stringify([three.y + three.height, on.map((el) => el.y)])}`);
+                }
+            } finally {
+                app.unmount();
+                box.remove();
+            }
+        }
+    }
+});
+
+test('staff: on a phone a line never breaks inside a triplet a note is held into', () => {
+    const layout = staffLayout(lineOf([1, 1, 1, 1, 1, 1, 1, 1 + T, T, T, 1, 1, 1, 1, 1, 1, 1]), { timeSignature: '4/4', beatsPerBar: 4 });
+    const held = layout.notes.findIndex((n) => n.tied.length);
+    const starts = staffRows(layout, 0, 480);
+    const loose = staffRows({ ...layout, notes: layout.notes.map((n) => ({ ...n, tied: [] })) }, 0, 480);
+    assert(loose.includes(held + 1), `the bar line there would have been the place: ${loose}`);
+    assert(held === 7 && starts.length > 1 && !starts.includes(held + 1), `broken at notes ${starts}`);
+    // Its heads never touch.
+    const { stops } = staffSpacing(layout.notes);
+    assert(stops.length === layout.notes.length + 1 && stops.every((stop, i) => !i || stop.x - stops[i - 1].x >= 18 - 1e-6), JSON.stringify(stops));
 });

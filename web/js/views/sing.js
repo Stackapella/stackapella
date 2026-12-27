@@ -73,6 +73,7 @@ import { DailyShare } from '../components/daily-share.js';
 import { SCORING_VERSION } from '../scoring.js';
 import { PartSheet, SettingsSheet } from '../components/sing/sheets.js';
 import { chordName, noteLabel } from '../notes.js';
+import { writtenNotes } from '../spelling.js';
 import { chordAt, ringReading } from '../tuning.js';
 import { RING } from '../ring.js';
 import { RingMeter } from '../components/sing/ring-meter.js';
@@ -153,7 +154,7 @@ export const SingView = {
                  so its first screen is the take, never a flash of the chooser. -->
             <SingShell v-else-if="clipTake && !clipReady" />
             <Chooser v-else-if="choosing || !way || !focusPart" :parts="partChoices" :transpose="project.transpose || 0" :way="choosing ? null : way" :suggested="suggested"
-                :title="shownTitle(project)" :focus="focusPart ? { slot: focusPart, name: partName, range: templatePart(focusPart)?.range ?? null } : null" :bpm="project.bpm" :phrases="phraseRows.length" :length="lengthSeconds" :auto="!choosing" :no-voice="noVoiceSlots" :ai-voice="aiVoiceSlots"
+                :title="shownTitle(project)" :focus="focusPart ? { slot: focusPart, name: partName, range: templatePart(focusPart)?.range ?? null, written } : null" :bpm="project.bpm" :phrases="phraseRows.length" :length="lengthSeconds" :auto="!choosing" :no-voice="noVoiceSlots" :ai-voice="aiVoiceSlots"
                 :rehearsable="isTemplate && !project.course && !project.choir && !project.beta && !project.shared" @rehearse="rehearse"
                 @choose="choose" @range="dialog = 'range'" @back="leave" @studio="openStudio" />
             <!-- The AI choir's take (Hillel, 2026-12-08): a screen that does one thing, before it and while it records. -->
@@ -640,7 +641,7 @@ export const SingView = {
             const next = this.notes.find((n) => n.beat >= this.beat - 1e-6) ?? this.notes[0];
             if (!next) return null;
             const syllable = this.focusLines.flatMap((l) => l.syllables).find((s) => Math.abs(s.beat - next.beat) < 1e-6);
-            return { note: this.noteName(next) || midiName(next.pitch + (this.project.transpose || 0)), word: syllable?.text ?? '' };
+            return { note: this.noteName(next) || midiName(next.pitch + (this.project.transpose || 0), this.written.of(next)), word: syllable?.text ?? '' };
         },
         firstNoteShown() {
             return !this.playing && !this.recording && !this.recorded && !this.resung && !this.overlay && this.way === 'whole' && this.view !== 'notes' && !!this.firstNoteInfo;
@@ -750,7 +751,7 @@ export const SingView = {
                 return {
                     slot: c.slot,
                     name: c.name,
-                    range: c.range ? t('sing.about.range', { low: this.noteName({ pitch: c.range.low }), high: this.noteName({ pitch: c.range.high }) }) : '',
+                    range: c.range ? t('sing.about.range', { low: this.noteName({ pitch: c.range.low }, c.written), high: this.noteName({ pitch: c.range.high }, c.written) }) : '',
                     voiceLabel: c.recorded ? t('sing.status.recorded') : voice?.kind === 'real' && voice.ai ? t('aiVoice.tag') : voice?.kind === 'real' && voice.credit ? t('part.sungBy', { name: voice.credit }) : t('part.practiceVoice'),
                 };
             });
@@ -804,9 +805,13 @@ export const SingView = {
             const p = this.staffPhrase;
             return p ? this.notes.filter((n) => n.beat >= p.startBeat - 1e-6 && n.beat < p.endBeat) : [];
         },
+        /** Your part's notes as the Staff and the sheets write them, for every place that names one (js/spelling.js). */
+        written() {
+            return this.writtenIn(this.notes);
+        },
         staffNow() {
             if (!this.focusPart || !this.staffNotes.length) return null;
-            return staffLayout(this.staffNotes, { key: this.project.key || this.project.template.key, transpose: this.project.transpose || 0, clef: clefFor(this.focusPart.templatePartKey), beatsPerBar: this.perBar, pickupBeats: this.pickup, timeSignature: this.project.timeSignature, meters: this.project.template?.meters ?? null });
+            return staffLayout(this.staffNotes, { key: this.project.key || this.project.template.key, transpose: this.project.transpose || 0, clef: clefFor(this.focusPart.templatePartKey), beatsPerBar: this.perBar, pickupBeats: this.pickup, timeSignature: this.project.timeSignature, meters: this.project.template?.meters ?? null, among: this.notes, chords: this.project.template?.chords });
         },
         staffCurrent() {
             return this.now.state === 'singing' ? this.staffNotes.indexOf(this.now.note) : -1;
@@ -862,7 +867,7 @@ export const SingView = {
         partChoices() {
             // Each part in words before its notes ("Just under the tune"): the first-session review's proposal 2 (Hillel: yes).
             const template = this.project?.template;
-            return this.parts.filter((p) => p.templatePartKey).map((slot) => ({ slot, name: this.nameOf(slot), words: partWords(template, slot.templatePartKey), range: sessionStore.templatePart(slot)?.range ?? null, recorded: hasTake(slot) }));
+            return this.parts.filter((p) => p.templatePartKey).map((slot) => ({ slot, name: this.nameOf(slot), words: partWords(template, slot.templatePartKey), range: sessionStore.templatePart(slot)?.range ?? null, written: this.writtenIn(sessionStore.templatePart(slot)?.guide.notes ?? []), recorded: hasTake(slot) }));
         },
         /** Just recorded's stack: each part's waveform (its take, or its guide), yours marked. */
         /**
@@ -1240,15 +1245,17 @@ export const SingView = {
         },
         /** A pitch (in the key sung) named as notes are named here. */
         pitchName(pitch) {
-            return noteLabel(pitch, prefs.noteNames, this.project.key || this.project.template.key);
+            const transpose = this.project.transpose || 0;
+            return noteLabel(pitch, prefs.noteNames, this.project.key || this.project.template.key, this.written.at(pitch - transpose));
         },
         /** The transport's Play: part by part, the step's action on the phrase you're on (66.png). */
         transportPlay() {
             if (this.way === 'parts' && !this.playing && this.coach.step !== 'record' && !this.recorded) this.coachAction();
             else this.play();
         },
-        noteName(note) {
-            return noteLabel(note.pitch + (this.project.transpose || 0), prefs.noteNames, this.project.key || this.project.template.key);
+        /** One of your part's notes named; `written` for another part's. */
+        noteName(note, written = this.written) {
+            return noteLabel(note.pitch + (this.project.transpose || 0), prefs.noteNames, this.project.key || this.project.template.key, written.of(note));
         },
         /**
          * Your voice, live, on your turn and while recording (the Notes view): a reading about 30
@@ -1328,9 +1335,12 @@ export const SingView = {
                 console.warn('The line of your best was not kept', error);
             }
         },
-        /** The lane names sounding pitches (transposed already), your way. */
-        laneName(midi) {
-            return this.noteName({ pitch: midi - (this.project.transpose || 0) });
+        writtenIn(notes) {
+            return writtenNotes(notes, this.project.key || this.project.template.key, { chords: this.project.template?.chords, transpose: this.project.transpose || 0 });
+        },
+        /** The lane names sounding pitches (transposed already), your way: `note` when it's one of your part's, and not just a row. */
+        laneName(midi, note = null) {
+            return this.noteName(note ?? { pitch: midi - (this.project.transpose || 0) });
         },
         /** Your part sheet's Lend yours?: the Wanted voices list (Settings' Lend your voice). */
         openVoices() {

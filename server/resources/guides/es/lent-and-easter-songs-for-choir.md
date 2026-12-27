@@ -96,6 +96,11 @@ Pasión, la Resurrección y la Ascensión. Charles Jennens, que eligió su texto
 anterior a la Pascua, y se estrenó en Dublín el 13 de abril de 1742. Sus voces se pasan las entradas a buen ritmo,
 así que dale más semanas que a las demás.
 
+**[Worthy Is the Lamb](/songs/worthy-is-the-lamb)** es el último coro de El Mesías antes de su Amén, sobre el canto del
+cielo en Apocalipsis 5: "Worthy is the Lamb that was slain" (digno es el Cordero que fue inmolado). Es amplio y lento, y
+luego una larga fuga sobre "Blessing and honour", así que va mejor con un coro que ya haya cantado a Handel. El nuestro
+termina en el acorde donde empieza el Amén.
+
 **[The Strife Is O'er](/songs/the-strife-is-oer)** es la versión inglesa que Francis Pott hizo de un himno latino anónimo, con
 VICTORY, la melodía de William Henry Monk adaptada de Palestrina. Tres aleluyas lo abren y uno cierra cada estrofa.
 
@@ -150,6 +155,7 @@ Cada enlace abre una voz para oírla sola o con las demás, y cantar a la vez mi
 - **The Strife Is O'er:** [soprano](/songs/the-strife-is-oer/soprano), [contralto](/songs/the-strife-is-oer/alto), [tenor](/songs/the-strife-is-oer/tenor), [bajo](/songs/the-strife-is-oer/bass)
 - **Thine Be the Glory:** [soprano](/songs/thine-be-the-glory/soprano), [contralto](/songs/thine-be-the-glory/alto), [tenor](/songs/thine-be-the-glory/tenor), [bajo](/songs/thine-be-the-glory/bass)
 - **El coro del Aleluya:** [soprano](/songs/hallelujah-chorus/soprano), [contralto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bajo](/songs/hallelujah-chorus/bass)
+- **Worthy Is the Lamb:** [soprano](/songs/worthy-is-the-lamb/soprano), [contralto](/songs/worthy-is-the-lamb/alto), [tenor](/songs/worthy-is-the-lamb/tenor), [bajo](/songs/worthy-is-the-lamb/bass)
 - **Abide with Me:** [soprano](/songs/abide-with-me/soprano), [contralto](/songs/abide-with-me/alto), [tenor](/songs/abide-with-me/tenor), [bajo](/songs/abide-with-me/bass)
 - **There Is a Balm in Gilead:** [soprano](/songs/balm-in-gilead/soprano), [contralto](/songs/balm-in-gilead/alto), [tenor](/songs/balm-in-gilead/tenor), [bajo](/songs/balm-in-gilead/bass)
 - **If Ye Love Me:** [soprano](/songs/if-ye-love-me/soprano), [contralto](/songs/if-ye-love-me/alto), [tenor](/songs/if-ye-love-me/tenor), [bajo](/songs/if-ye-love-me/bass)

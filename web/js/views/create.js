@@ -19,7 +19,7 @@ import { copyOf, finishParts, LICENCE, melodyFromLines, newTemplate, partOf, pro
 import { leaveCreator } from '../creator-audio.js';
 import { findKey } from '../transcribe.js';
 import { parseKey } from '../notes.js';
-import { loadTemplate } from '../templates.js';
+import { loadTemplate, repairTemplate } from '../templates.js';
 import { discardDraft, loadDraft, loadMine, mine, ownTemplate, saveDraft, saveTemplate } from '../stores/templates.js';
 import { adoptTemplate } from '../stores/projects.js';
 import { withInstruments } from '../instrument-parts.js';
@@ -233,8 +233,12 @@ export const CreateView = {
         plain() {
             return JSON.parse(JSON.stringify(this.draft));
         },
-        /** Opens the draft in the address, or starts one from the query (then the address names it). */
+        /**
+         * Opens the draft in the address, or starts one from the query (then the address names it). The one started here is
+         * open already when its address comes: read again, it would take the place of what's been changed since it was saved.
+         */
         async open() {
+            if (this.draftId && this.draft?.id === this.draftId) return;
             this.failed = null;
             try {
                 await loadMine();
@@ -277,6 +281,7 @@ export const CreateView = {
                     draft = newDraft(['write', 'chords', 'hum'].includes(query.get('mode')) ? query.get('mode') : 'sing');
                     draft.template.sections = [];
                 }
+                draft.template = repairTemplate(draft.template).template; // as a draft read from the device is
                 this.draft = draft;
                 if (draft.mode === 'harmonise') this.arrange({ style: draft.style, choices: {} });
                 await saveDraft(this.plain());

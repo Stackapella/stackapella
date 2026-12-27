@@ -65,8 +65,12 @@ return [
             'files' => ['pdf' => 'PDF', 'parts' => 'Parts', 'musicxml' => 'MusicXML', 'midi' => 'MIDI'],
             'full_title' => ['satb' => ':title: free SATB sheet music', 'round' => ':title: free sheet music for the round', 'parts' => ':title: free sheet music in :count parts'],
             'kind' => ['satb' => 'SATB, a cappella', 'round' => 'A round for :count voices', 'parts' => ':count parts, a cappella'],
-            'arranged' => 'Arranged by Stackapella',
+            // Whose harmony it is (SongCredit): ours, ours described, or the composer's or a book's, named as the song's credit does.
+            'arranged' => 'Arranged by :who',
+            'arrangement' => 'Arrangement: :who',
+            'harmony' => 'Harmony: :who',
             'rights' => 'Words and tune: public domain. Arrangement: Stackapella (https://stackapella.com), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).',
+            'rights_edition' => 'Words and tune: public domain. This edition: Stackapella (https://stackapella.com), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).',
             'alt' => 'The sheet music for :title: :kind, in :time, :bars. :ranges.',
             'alt_bars' => ':count bars',
             'alt_part' => ':part from :low to :high',

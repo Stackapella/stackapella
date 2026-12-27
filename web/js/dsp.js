@@ -290,9 +290,12 @@ export function setNoteNamer(fn) {
     namer = fn ?? letterName;
 }
 
-/** A note's name as the person reads it: "C4" in letters (the default), "Do4" with fixed Do, "H3" for B3 in German. */
-export function midiName(midi) {
-    return namer(Math.round(midi));
+/**
+ * A note's name as the person reads it: "C4" in letters (the default), "Do4" with fixed Do, "H3" for B3 in German. A song's note is named as it's
+ * written there (`written`, js/spelling.js): D flat in A flat major, which by itself is "C#4".
+ */
+export function midiName(midi, written = null) {
+    return namer(Math.round(midi), written);
 }
 
 /**

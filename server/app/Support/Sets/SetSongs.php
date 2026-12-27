@@ -37,15 +37,17 @@ final class SetSongs
                     continue;
                 }
                 $parts = [];
+                $data = (array) $template->currentVersion?->data;
 
-                foreach ((array) (((array) $template->currentVersion?->data)['parts'] ?? []) as $part) {
+                foreach ((array) ($data['parts'] ?? []) as $part) {
                     if (is_array($part) && is_string($part['key'] ?? null) && $part['key'] !== '') {
-                        // Its range named as SongParts names it (SongPage::note), so the handout and the part page agree.
+                        // Its range named as SongParts names it (SongPage::rangeOf), so the handout and the part page agree.
+                        $names = SongPage::rangeOf($data, $part);
                         $parts[] = [
                             'key' => $part['key'],
                             'name' => is_string($part['name'] ?? null) && $part['name'] !== '' ? $part['name'] : $part['key'],
-                            'lowName' => is_numeric($part['range']['low'] ?? null) ? SongPage::note((int) $part['range']['low']) : null,
-                            'highName' => is_numeric($part['range']['high'] ?? null) ? SongPage::note((int) $part['range']['high']) : null,
+                            'lowName' => is_numeric($part['range']['low'] ?? null) ? $names['low'] : null,
+                            'highName' => is_numeric($part['range']['high'] ?? null) ? $names['high'] : null,
                         ];
                     }
                 }

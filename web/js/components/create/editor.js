@@ -16,6 +16,7 @@ import { engine } from '../../audio.js';
 import { trackFrame } from '../../pitchtrack.js';
 import { gridFor, joinNotes, splitNote, tidy, withNotes, wordsFrom } from '../../creator.js';
 import { clefFor, staffLayout, staffPitch } from '../../sing.js';
+import { writtenNotes } from '../../spelling.js';
 import { beatsPerBar, PART_COLORS } from '../../theme.js';
 import { compound } from '../../theory.js';
 import { templatePartName } from '../../templates.js';
@@ -129,7 +130,7 @@ export const EditorStep = {
                             <span v-if="part.key === focus && !phone" class="chip-tag">{{ t('create.edit.editing') }}</span>
                         </div>
                         <template v-if="!phone">
-                        <p class="mt-1 tabular-nums text-xs text-muted" translate="no">{{ part.guide.notes.length ? t('create.edit.rangeCount', { low: midiName(part.range.low), high: midiName(part.range.high), count: part.guide.notes.length }) : t('create.edit.empty') }}</p>
+                        <p class="mt-1 tabular-nums text-xs text-muted" translate="no">{{ part.guide.notes.length ? t('create.edit.rangeCount', { low: nameIn(part, part.range.low), high: nameIn(part, part.range.high), count: part.guide.notes.length }) : t('create.edit.empty') }}</p>
                         <div class="mt-2 flex gap-1.5">
                             <button type="button" class="chip tap-44" :class="muted.includes(part.key) ? 'border-cream text-cream' : 'hover:text-cream'" :aria-pressed="muted.includes(part.key)" @click.stop="toggleMute(part.key)">{{ t('create.edit.mute') }}</button>
                             <button type="button" class="chip tap-44" :class="solo === part.key ? 'border-accent text-cream' : 'hover:text-cream'" :aria-pressed="solo === part.key" @click.stop="solo = solo === part.key ? null : part.key">{{ t('create.edit.solo') }}</button>
@@ -147,7 +148,7 @@ export const EditorStep = {
                 </ul>
 
                 <div class="min-w-0 space-y-3">
-                    <Roll v-if="view === 'lane'" :parts="rollParts" :focus="focus" :beats-per-bar="perBar" :pickup-beats="draft.template.pickupBeats" :end-beat="end" :zoom="phone ? 36 : zoom" :selected="selected" :playhead="player ? playhead : cursor" :seekable="!phone" :grid="grid.beats" :key-of="keyOf" :editable="!phone && mode === 'notes'" :label="t('create.edit.laneLabel', { part: templatePartName(focusPart), count: notes.length })"
+                    <Roll v-if="view === 'lane'" :parts="rollParts" :focus="focus" :beats-per-bar="perBar" :pickup-beats="draft.template.pickupBeats" :end-beat="end" :zoom="phone ? 36 : zoom" :selected="selected" :playhead="player ? playhead : cursor" :seekable="!phone" :grid="grid.beats" :key-of="keyOf" :note-name="(pitch, one) => (one ? nameOf(one) : midiName(pitch))" :editable="!phone && mode === 'notes'" :label="t('create.edit.laneLabel', { part: templatePartName(focusPart), count: notes.length })"
                         @select="pick" @edit="dragged" @add="added" @seek="seek" />
                     <div v-else class="overflow-x-auto rounded-2xl border border-edge bg-panel p-4 text-cream">
                         <StaffLine v-if="staff" :layout="staff" :current="staffCurrent" :color="colorOf(focus)" :editable="!phone && mode === 'notes'" class="w-full" @pick="(i) => pick(phraseNotes[i].index)" @place="placed" />
@@ -159,7 +160,7 @@ export const EditorStep = {
                         <button type="button" class="btn-ghost btn-sm" :aria-label="t('create.edit.zoomIn')" :title="t('create.edit.zoomIn')" :disabled="zoom >= 160" @click="zoom = Math.min(160, zoom + 12)"><Icon name="plus" :size="16" /></button>
                     </div>
                     <div v-if="mode === 'words' && !phone" class="card flex flex-wrap items-center gap-3 p-3">
-                        <label class="text-sm font-semibold text-muted" for="words-input">{{ t('create.edit.wordFor', { note: note ? midiName(note.pitch) : '' }) }}</label>
+                        <label class="text-sm font-semibold text-muted" for="words-input">{{ t('create.edit.wordFor', { note: note ? nameOf(note) : '' }) }}</label>
                         <input id="words-input" ref="words" v-model="word" class="input w-48 font-semibold" translate="no" autocomplete="off" :disabled="!note" @keydown="wordKey" @paste="pasteWords" />
                         <p class="text-xs text-muted">{{ t('create.edit.wordsHint') }}</p>
                     </div>
@@ -173,7 +174,7 @@ export const EditorStep = {
                 <!-- The selected note's details stay when the help is hidden (Hide help hides only the how-to). -->
                 <aside v-if="!phone && (helpOpen || note)" class="card space-y-3 self-start p-5" :aria-label="note ? t('create.edit.inspector') : t('create.edit.help')">
                     <template v-if="note">
-                        <p class="text-2xl font-bold text-cream" translate="no">{{ midiName(note.pitch) }}</p>
+                        <p class="text-2xl font-bold text-cream" translate="no">{{ nameOf(note) }}</p>
                         <div class="flex gap-2">
                             <button type="button" class="btn-secondary btn-sm" :aria-label="t('create.check.upLabel')" @click="nudgePitch(1)"><Icon name="plus" :size="16" /></button>
                             <button type="button" class="btn-secondary btn-sm" :aria-label="t('create.check.downLabel')" @click="nudgePitch(-1)"><Icon name="minus" :size="16" /></button>
@@ -209,7 +210,7 @@ export const EditorStep = {
             <button v-if="phone" type="button" class="btn-secondary" @click="addAfter"><Icon name="plus" :size="18" /> {{ t('create.edit.addNote') }}</button>
             <p class="sr-only" aria-live="polite">{{ said }}</p>
 
-            <Modal v-if="phone && sheet && note" :title="midiName(note.pitch)" title-is-content @close="sheet = false">
+            <Modal v-if="phone && sheet && note" :title="nameOf(note)" title-is-content @close="sheet = false">
                 <div class="space-y-4">
                     <div class="grid grid-cols-2 gap-3">
                         <button type="button" class="btn-secondary" @click="nudgePitch(1)"><Icon name="plus" :size="18" /> {{ t('create.check.up') }}</button>
@@ -305,12 +306,17 @@ export const EditorStep = {
             }
             return this.notes.slice(start, stop).map((n, k) => ({ ...n, index: start + k }));
         },
+        /** The part's notes as they're written (js/spelling.js), to name them by. */
+        written() {
+            return writtenNotes(this.notes, this.template.key, { chords: this.template.chords });
+        },
         staff() {
             const line = this.phraseNotes;
             if (!line.length) return null;
             const first = line[0].beat;
             const pickup = (((this.template.pickupBeats - first) % this.perBar) + this.perBar) % this.perBar;
-            return staffLayout(line.map((n) => ({ ...n, beat: n.beat - first })), { key: this.template.key, clef: clefFor(this.focus), beatsPerBar: this.perBar, pickupBeats: pickup, timeSignature: this.template.timeSignature });
+            const fromFirst = (notes) => notes.map((n) => ({ ...n, beat: n.beat - first }));
+            return staffLayout(fromFirst(line), { key: this.template.key, clef: clefFor(this.focus), beatsPerBar: this.perBar, pickupBeats: pickup, timeSignature: this.template.timeSignature, among: fromFirst(this.notes), chords: fromFirst(this.template.chords ?? []) });
         },
         /** The selected note's actions: Split, Join and Delete, each with its key, or why it can't be done. */
         noteActions() {
@@ -350,9 +356,16 @@ export const EditorStep = {
         colorOf(key) {
             return this.paint(PART_COLORS[[3, 0, 5, 2][KEYS.indexOf(key)] ?? 4]);
         },
+        /** A note named as the staff writes it, in the part being edited; and one of a part's pitches (its range's ends). */
+        nameOf(note) {
+            return midiName(note.pitch, this.written.of(note));
+        },
+        nameIn(part, pitch) {
+            return midiName(pitch, writtenNotes(part.guide.notes, this.template.key, { chords: this.template.chords }).at(pitch));
+        },
         describe(n) {
             if (!Number.isFinite(n.pitch)) return t('create.edit.rest', { length: this.lengthName(n.length) });
-            return t('create.edit.describe', { note: midiName(n.pitch), length: this.lengthName(n.length), syllable: n.lyric ? n.lyric.replace(/-$/, '') : t('create.edit.held') });
+            return t('create.edit.describe', { note: this.nameOf(n), length: this.lengthName(n.length), syllable: n.lyric ? n.lyric.replace(/-$/, '') : t('create.edit.held') });
         },
         lengthIndex(length) {
             return this.lengths.findIndex((l) => near(l, length));

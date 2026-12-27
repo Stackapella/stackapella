@@ -31,8 +31,9 @@ export function chooseNaming(choice) {
     local.set(KEY, noteNames.choice);
 }
 
-/** A MIDI note in `system` (the one in use by default): "C4", "Do4", "H3". */
-export function nameNote(midi, system = naming()) {
+/** A MIDI note in `system` (the one in use by default): "C4", "Do4", "H3"; one written in a song (`written`, js/spelling.js) by its own letter: "Db4", "Re♭4", "Des4". */
+export function nameNote(midi, system = naming(), written = null) {
+    if (written) return nameWritten(written, system);
     const m = Math.round(midi);
     const names = system === 'fixed' ? FIXED : system === 'german' ? GERMAN : null;
     return names ? `${names[((m % 12) + 12) % 12]}${Math.floor(m / 12) - 1}` : letterName(m);
@@ -42,6 +43,16 @@ export function nameNote(midi, system = naming()) {
 // writes keys ("Sib mayor"), German's with -is and -es (Fis, Es, B for B flat, H for B).
 const FIXED_LETTERS = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' }; // i18n-ignore: note names
 const GERMAN_KEYS = { Bb: 'B', B: 'H', Eb: 'Es', Ab: 'As' }; // i18n-ignore: note names
+
+/** One as it's written in a song, by its own letter. */
+function nameWritten({ letter, alter, octave }, system) {
+    const name = 'CDEFGAB'[letter];
+    const signs = (sharp, flat) => (alter > 0 ? sharp : flat).repeat(Math.abs(alter));
+    if (system === 'fixed') return `${FIXED_LETTERS[name]}${signs('♯', '♭')}${octave}`;
+    if (system !== 'german') return `${name}${signs('#', 'b')}${octave}`;
+    const flat = { B: ['B', 'Heses'], E: ['Es', 'Eses'], A: ['As', 'Ases'] }[name]?.[-alter - 1]; // i18n-ignore: note names
+    return `${flat ?? (GERMAN_KEYS[name] ?? name) + signs('is', 'es')}${octave}`;
+}
 
 /** A key's note name, "F#" read in `system` (the one in use by default): "Fa♯", "Fis". Anything else as it came. */
 export function nameKeyNote(note, system = naming()) {
@@ -73,4 +84,4 @@ export function isSolfa(lyric) {
     return SOLFA.has(word);
 }
 
-setNoteNamer((midi) => nameNote(midi));
+setNoteNamer((midi, written) => nameNote(midi, naming(), written));

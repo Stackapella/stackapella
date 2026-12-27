@@ -55,7 +55,7 @@ final class Karaoke
             }
 
             $joins = str_ends_with($lyric, '-');
-            $line[] = ['text' => $joins ? rtrim($lyric, '-') : $lyric, 'start' => round($start, 3), 'end' => round($end, 3), 'joins' => $joins];
+            $line[] = ['text' => $joins ? substr($lyric, 0, -1) : $lyric, 'start' => round($start, 3), 'end' => round($end, 3), 'joins' => $joins];
         }
 
         if ($line !== []) {

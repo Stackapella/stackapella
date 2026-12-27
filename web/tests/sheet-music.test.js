@@ -4,6 +4,8 @@
 // tracks hold the same notes.
 import { asSung, barsOf, DIVISIONS, metreOf, rightsOf, toMusicXML, valuesFor } from '/js/musicxml.js';
 import { TICKS, toMidi } from '/js/midi.js';
+import { t } from '/js/i18n.js';
+import { harmonyLine } from '/js/song-credit.js';
 import { assert, test } from './harness.js';
 
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -127,11 +129,37 @@ test('sheet music: a library song carries CC BY-SA 4.0 and its public-domain cre
     assert(toMusicXML(library).includes('<rights>'), 'the rights field');
     const own = madeUp();
     assert(!rightsOf(own).includes('Stackapella'), `an own song: ${rightsOf(own)}`);
+    // A song somebody made or brought in here has a licence line too, never ours: nothing in its file says it's Stackapella's.
+    for (const arrangement of ['made in Stackapella', 'by someone else: kept private']) {
+        const brought = { ...madeUp(), licence: { words: '', tune: '', arrangement } };
+        assert(!/CC BY|stackapella\.com/.test(rightsOf(brought) ?? ''), `${arrangement}: ${rightsOf(brought)}`);
+    }
     // One part alone: only it.
     const alto = readBack(toMusicXML(madeUp(), { partKeys: ['alto'] }), madeUp());
     assert(alto.length === 1 && alto[0].notes[0].pitch === 63, 'the alto alone');
     // Every length is written with note values that add back to it.
     for (let d = 3; d <= 96 * 2; d++) assert(valuesFor(d).reduce((s, v) => s + v.d, 0) === d, `values for ${d}`);
+});
+
+test('sheet music: whose harmony it is, as the song\'s credits say: ours only where the parts are ours', () => {
+    const of = (arrangement, licence = 'as the page says') => ({ ...madeUp(), credits: { tune: '', words: '', arrangement }, licence: { words: '', tune: '', arrangement: licence } });
+    const creators = (song) => [...new DOMParser().parseFromString(toMusicXML(song), 'application/xml').querySelectorAll('creator')].map((el) => `${el.getAttribute('type')}: ${el.textContent}`).join(' | ');
+    const cases = [
+        ['Stackapella', 'Arranged by Stackapella', 'arranger', 'Arrangement: Stackapella (https'],
+        ['Stackapella (draft)', 'Arranged by Stackapella', 'arranger', 'Arrangement: Stackapella (https'],
+        ["Stackapella, on Petrie's harmony", "Arranged by Stackapella, on Petrie's harmony", 'arranger', "Arrangement: Stackapella, on Petrie's harmony. This edition: Stackapella (https"],
+        ["Stackapella's own four-part voicing on Franck's harmony", "Arrangement: Stackapella's own four-part voicing on Franck's harmony", 'arranger', "Arrangement: Stackapella's own four-part voicing on Franck's harmony. This edition: Stackapella (https"],
+        ['Philip P. Bliss (1876), adapted by Stackapella', 'Harmony: Philip P. Bliss (1876), adapted by Stackapella', 'arranger', 'Harmony: Philip P. Bliss (1876), adapted by Stackapella. This edition: Stackapella (https'],
+        ["Mozart's own four voice parts (1791)", "Harmony: Mozart's own four voice parts (1791)", 'harmony', "Harmony: Mozart's own four voice parts (1791). This edition: Stackapella (https"],
+    ];
+    for (const [credit, line, type, rights] of cases) {
+        const song = of(credit);
+        assert(harmonyLine(song, t) === line, `${credit}: ${harmonyLine(song, t)}`);
+        assert(creators(song) === `${type}: ${credit.replace(' (draft)', '')}`, `${credit}: ${creators(song)}`);
+        assert(rightsOf(song).startsWith(rights) && rightsOf(song).includes('CC BY-SA 4.0'), `${credit}: ${rightsOf(song)}`);
+    }
+    // A person's own song: whoever arranged it, and nothing claimed for us. No such credit: no line.
+    assert(harmonyLine(of('Sam', 'made in Stackapella'), t) === 'Arranged by Sam' && harmonyLine(of(''), t) === '' && harmonyLine(null, t) === '', 'an own song, and none');
 });
 
 test('sheet music: as sung in the studio, a tone up and faster: the key, notes and chords move, the song itself unchanged', () => {

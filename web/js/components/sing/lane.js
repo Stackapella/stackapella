@@ -31,7 +31,7 @@ export const Lane = {
         position: { type: Number, default: 0 },
         color: { type: String, required: true },
         state: { type: String, default: 'listen' }, // listen, turn or recording: the now line's colour
-        noteName: { type: Function, required: true }, // MIDI to a name, your way ('' for none)
+        noteName: { type: Function, required: true }, // MIDI (and the part's note, when it's one's) to a name, your way ('' for none)
         keyboard: { type: Boolean, default: true },
         chords: { type: Array, default: null }, // [{ seconds, name }] while the chords play
         loop: { type: Object, default: null }, // { startSeconds, endSeconds }

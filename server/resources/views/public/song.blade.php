@@ -132,9 +132,9 @@
                 <div class="s-score-paper" translate="no">
                     <p class="s-score-title">{{ $song['title'] }}</p>
                     <p class="s-score-kind">{{ $scoreKind }}</p>
-                    <p class="s-score-credits"><span>{{ $song['credits'][0] ?? '' }}</span><span>{{ $song['credits'][1] ?? '' }}@if (count($song['credits']) > 1)<br>@endif{{ __('pages.song.score.arranged') }}</span></p>
+                    <p class="s-score-credits"><span>{{ $song['credits'][0] ?? '' }}</span><span>{{ $song['credits'][1] ?? '' }}@if (count($song['credits']) > 1 && $song['harmony'] !== null)<br>@endif{{ $song['harmony'] }}</span></p>
                     <div data-score-full-systems aria-hidden="true"></div>
-                    <p class="s-score-rights">{{ __('pages.song.score.rights') }}</p>
+                    <p class="s-score-rights">{{ $song['rights'] }}</p>
                 </div>
             </section>
         @endif

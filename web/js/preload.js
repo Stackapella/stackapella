@@ -272,6 +272,7 @@
         '/js/own-choir.js',
         '/js/unit-song.js',
         '/js/play-along.js',
+        '/js/spelling.js',
         '/js/engrave-glyphs.js',
         '/js/flight-ribbon.js',
         '/js/flight-world/wonders/lights.js',
@@ -298,6 +299,7 @@
         '/js/flight-world/books/4.js',
         '/js/flight-world/books/5.js',
         '/js/flight-world/books/6.js',
+        '/js/note-values.js',
         '/js/breaths.js',
         '/js/components/confirm.js',
         '/js/play-chords.js',
@@ -483,6 +485,7 @@
         '/js/components/private-plus.js',
         '/js/play-chords.js',
         '/js/play-along-offered.js',
+        '/js/spelling.js',
         '/js/recorded-guides.js',
         '/js/soften-breaths.js',
         '/js/breaths.js',
@@ -597,6 +600,7 @@
         '/js/pitchtrack.js',
         '/js/mic-level.js',
         '/js/play-chords.js',
+        '/js/spelling.js',
         '/js/listen.js',
     ];
     // preload_list.py: song end

@@ -6,8 +6,11 @@ namespace Tests\Feature\Sharing;
 
 use App\Actions\Templates\SyncOfficialTemplates;
 use App\Models\Harmony;
+use App\Models\ShareVideo;
 use App\Models\TemplateVersion;
 use App\Models\User;
+use App\Support\Flags;
+use App\Support\Sharing\HarmonyFacts;
 use App\Support\Sharing\HarmonyFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +81,7 @@ final class HarmonyPageTest extends TestCase
             && $view['title'] === 'Silent Night for Mum'
             && $view['singers'] === [['name' => 'Ana Ruiz', 'avatarUrl' => null]]
             && $view['song']['slug'] === 'silent-night'
-            && $view['song']['arrangedBy'] === 'Stackapella'
+            && $view['song']['ours'] === true && $view['songLine'] === 'Silent Night, arranged by Stackapella'
             && $view['audioUrl'] === Storage::disk('media')->url((string) $harmony->media_audio_key)
             && $view['cardUrl'] === Storage::disk('media')->url((string) $harmony->media_card_key)
             && $view['colors'] === ['#e4a94b', '#6fa8dc']
@@ -97,6 +100,70 @@ final class HarmonyPageTest extends TestCase
             ->assertSee('data-part-labels', false)
             ->assertSee('style="--c: var(--color-part-2); --ct: var(--color-part-text-2)">A</span>', false)
             ->assertSee('style="height: 60px"', false);
+    }
+
+    public function test_the_page_the_card_and_the_video_say_whose_harmony_the_song_carries(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        app(Flags::class)->set('lang_es', 'on', null, 'Spanish checked');
+        $facts = app(HarmonyFacts::class);
+        $share = function (string $slug, string $title, ?string $part = null, array $data = []): Harmony {
+            $version = TemplateVersion::query()->whereHas('template', fn ($query) => $query->where('slug', $slug))->firstOrFail();
+            if ($data !== []) {
+                $version = TemplateVersion::factory()->create(['data' => [...$version->data, ...$data]]);
+            }
+
+            return $this->live(['title' => $title, 'template_version_id' => $version->id, 'part_name' => $part]);
+        };
+
+        // Philip Bliss's own parts: his name in the page's credits, and nothing claimed anywhere.
+        $bliss = $share('it-is-well', 'For Grandma');
+        $this->assertSame('It Is Well with My Soul', $facts->songLine($bliss));
+        $this->get('/h/'.$bliss->public_id)->assertOk()->assertSee('Harmony: Philip P. Bliss (1876), adapted by Stackapella')->assertDontSee('rranged by Stackapella');
+        app()->setLocale('es');
+        $this->assertStringContainsString('Armonía: Philip P. Bliss (1876), adaptado por Stackapella', (string) ($facts->song($bliss)['credits'] ?? ''));
+        app()->setLocale('en');
+        // The title has said the song already; one part still says which.
+        $this->assertSame('', $facts->songLine($share('it-is-well', 'It Is Well with My Soul')));
+        $this->assertSame('Alto, from It Is Well with My Soul', $facts->songLine($share('it-is-well', 'It Is Well with My Soul', 'Alto')));
+
+        // Ours on somebody's harmony: short under the singers, the whole credit below.
+        $ours = $share('blow-boys-blow', 'Friday night');
+        $this->assertSame('Blow, Boys, Blow, arranged by Stackapella', $facts->songLine($ours));
+        $this->get('/h/'.$ours->public_id)->assertOk()->assertSee('Blow, Boys, Blow, arranged by Stackapella')->assertSee("Arranged by Stackapella, on R. R. Terry's harmony");
+
+        // A song somebody made: no claim, and the name they typed isn't shown.
+        $own = $share('silent-night', 'Our tune', null, ['credits' => ['words' => '', 'tune' => '', 'arrangement' => 'Ana Ruiz'], 'licence' => ['arrangement' => 'made in Stackapella by its creator']]);
+        $this->assertSame(['', 'Silent Night'], [$facts->song($own)['credits'] ?? null, $facts->songLine($own)]);
+        $this->get('/h/'.$own->public_id)->assertOk()->assertDontSee('rranged by')->assertDontSee('Harmony: ')->assertDontSee('Arrangement: ');
+        // Nor when they typed our name, or brought the song in from a sheet.
+        foreach (['made in Stackapella by its creator', 'by someone else, as the sheet says'] as $licence) {
+            $own = $share('silent-night', 'Our tune', null, ['credits' => ['arrangement' => 'Stackapella'], 'licence' => ['arrangement' => $licence]]);
+            $this->assertSame(['', false, 'Silent Night'], [$facts->song($own)['credits'] ?? null, $facts->song($own)['ours'] ?? null, $facts->songLine($own)]);
+        }
+    }
+
+    public function test_a_card_and_a_video_made_before_the_credits_changed_are_served_as_they_are(): void
+    {
+        app(SyncOfficialTemplates::class)->handle();
+        $version = TemplateVersion::query()->whereHas('template', fn ($query) => $query->where('slug', 'it-is-well'))->firstOrFail();
+        $owner = User::factory()->create();
+        $harmony = $this->live(['user_id' => $owner->id, 'template_version_id' => $version->id]);
+        $keys = [$harmony->card_key, $harmony->media_card_key, $harmony->media_audio_key];
+        $video = ShareVideo::factory()->ready()->create(['harmony_id' => $harmony->id]);
+        Storage::disk('private')->put((string) $video->file_key, 'mp4');
+
+        // Opened, and its public files checked again: the same card at the same address, never drawn anew.
+        $this->get('/h/'.$harmony->public_id)->assertOk()->assertSee(Storage::disk('media')->url((string) $harmony->media_card_key), false);
+        app(HarmonyFiles::class)->sync($harmony);
+        $fresh = $harmony->refresh();
+        $this->assertSame($keys, [$fresh->card_key, $fresh->media_card_key, $fresh->media_audio_key]);
+        $this->assertSame('jpg', Storage::disk('media')->get((string) $fresh->media_card_key));
+
+        // The video is still there for its owner, and its short link still opens the page.
+        $this->assertNotNull($this->actingAs($owner)->getJson('/api/videos/'.$video->sqid())->assertOk()->assertJsonPath('data.status', 'ready')->json('data.url'));
+        $this->assertSame('mp4', Storage::disk('private')->get((string) $video->file_key));
+        $this->get('/v/'.$harmony->public_id)->assertRedirect('/h/'.$harmony->public_id.'?ref=share-video');
     }
 
     public function test_a_blank_or_held_title_shows_as_untitled_and_a_harmony_without_a_song_has_no_learn_link(): void

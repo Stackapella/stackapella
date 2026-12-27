@@ -89,6 +89,27 @@ test('engrave: a triplet has its "3" over its notes, and a bracket where no beam
     assert(brackets.length === 1 && brackets[0][0] < heads[1] && brackets[0][1] > heads[2] && brackets[0][1] < heads[3], `one bracket, over the quarter and the eighth: ${JSON.stringify(brackets)}`);
 });
 
+test('engrave: a word\'s own hyphen ("Star--") is written once, as a syllable\'s is', () => {
+    const lyrics = ['Star--', 'span-', 'gled', 'ban-', 'ner', 'waves', 'on', 'high'];
+    const notes = lyrics.map((lyric, i) => ({ beat: i, length: 1, pitch: 60 + i, lyric }));
+    const { systems } = engrave({ key: 'C', timeSignature: '4/4', pickupBeats: 0, tempo: 90, chords: [], sections: [{ name: 'A', phrases: [[0, 8]] }], parts: [{ key: 'soprano', name: 'Soprano', melody: true, clef: 'treble', range: { low: 60, high: 72 }, guide: { type: 'notes', notes } }] });
+    const said = systems.flatMap((sys) => [...parse(sys.svg).querySelectorAll('text')]).map((el) => el.textContent);
+    assert(said.includes('Star') && said.includes('span') && !said.some((w) => w.includes('-')), said.join(' '));
+    const drawn = systems.flatMap((sys) => [...parse(sys.svg).querySelectorAll('rect[width="5.2"]')]).length;
+    assert(drawn === 3, `one hyphen after each of "Star", "span" and "ban": ${drawn}`);
+});
+
+test('engrave: a note outside the key is written by its chord, whose own name isn\'t drawn', () => {
+    const notes = [62, 66, 62, 67].map((pitch, i) => ({ beat: i, length: 1, pitch, lyric: 'la' }));
+    const song = { key: 'Bb', timeSignature: '4/4', pickupBeats: 0, tempo: 90, chords: [{ beat: 0, root: 2, quality: 'dom7', bass: null }], sections: [{ name: 'A', phrases: [[0, 4]] }], parts: [{ key: 'soprano', name: 'Soprano', melody: true, clef: 'treble', range: { low: 60, high: 72 }, guide: { type: 'notes', notes } }] };
+    const signs = (one) => engrave(one).systems.map((sys) => sys.svg).join('');
+    const count = (svg, sign) => svg.split(`#eg-accidental${sign}"`).length - 1;
+    const [by, without] = [signs(song), signs({ ...song, chords: [] })];
+    assert(count(by, 'Sharp') === 1 && count(by, 'Flat') === 2, `F sharp over D7, and the key's two flats: ${count(by, 'Sharp')} ${count(by, 'Flat')}`);
+    assert(count(without, 'Sharp') === 1 || count(without, 'Flat') === 3, 'one sign without the chord too');
+    assert(!by.includes('D7'), 'no chord names');
+});
+
 test('engrave: part names where asked, none where the page has its own; the signs come as one hidden block', async () => {
     const template = await song('amazing-grace');
     const named = parse(engrave(template, { nameOf: (key, first) => (first ? key.toUpperCase() : key[0]) }).systems[0].svg);

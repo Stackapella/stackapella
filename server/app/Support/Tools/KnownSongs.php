@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Tools;
 
 use App\Models\Template;
-use App\Support\Pages\SongPage;
 use App\Support\Templates\Catalogue;
+use App\Support\Templates\NoteSpelling;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -40,6 +40,8 @@ final class KnownSongs
                     return null;
                 }
 
+                $names = NoteSpelling::range($data, $melody);
+
                 return [
                     'slug' => (string) $template->slug,
                     'title' => (string) $template->title,
@@ -47,8 +49,8 @@ final class KnownSongs
                     'low' => $low,
                     'high' => $high,
                     // Kept in a cache every language shares, so letters (the tool names notes its own way).
-                    'lowName' => SongPage::letterName($low),
-                    'highName' => SongPage::letterName($high),
+                    'lowName' => $names['low'],
+                    'highName' => $names['high'],
                 ];
             })
             ->filter()

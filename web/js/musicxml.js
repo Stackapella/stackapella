@@ -2,29 +2,17 @@
 // Sibelius, Dorico and the rest. Pure: a template in, the file's text out, unit-tested in
 // tests/sheet-music.test.js. Each part is a staff; notes split at bar lines are tied; words go under
 // their notes with MusicXML's syllables; a breath (`br`) is a breath mark on the note before it; the
-// chords go over the melody. Pitches are spelled in the song's key, as the Staff spells them.
+// chords go over the melody. Pitches are spelled in the song's key and by its chords, as the Staff spells them (js/spelling.js).
 
-import { keySignature, spell, spellLine, transposeKey } from './staff-layout.js';
+import { harmonyCredit, isLibrarySong } from './song-credit.js';
+import { DIVISIONS, piecesFor, tripletsIn, valuesFor } from './note-values.js';
+import { spellChord, spellNotes } from './spelling.js';
+import { keySignature, transposeKey } from './staff-layout.js';
 import { bars as barsIn, meterChanges, wholeBarNumbers } from './theory.js';
 
-export const DIVISIONS = 24; // per quarter note: halves, thirds, quarters and eighths of a beat are whole numbers
+export { DIVISIONS, piecesFor, tripletsIn, valuesFor };
 const STEPS = 'CDEFGAB';
 
-// The note values a duration is written with (in divisions): longest first. Triplets carry 3:2.
-const VALUES = [
-    { d: 96, type: 'whole' }, { d: 72, type: 'half', dot: true }, { d: 48, type: 'half' }, { d: 36, type: 'quarter', dot: true },
-    { d: 24, type: 'quarter' }, { d: 18, type: 'eighth', dot: true }, { d: 16, type: 'quarter', triplet: true }, { d: 12, type: 'eighth' },
-    { d: 9, type: '16th', dot: true }, { d: 8, type: 'eighth', triplet: true }, { d: 6, type: '16th' }, { d: 4, type: '16th', triplet: true }, { d: 3, type: '32nd' },
-];
-// A triplet's own values, each two thirds of the plain one: every note inside a triplet is written with these, dotted ones too.
-const TRIPLET_VALUES = [
-    { d: 32, type: 'half' }, { d: 16, type: 'quarter' }, { d: 12, type: 'eighth', dot: true },
-    { d: 8, type: 'eighth' }, { d: 6, type: '16th', dot: true }, { d: 4, type: '16th' }, { d: 2, type: '32nd' },
-].map((value) => ({ ...value, triplet: true }));
-// In 6/8, 9/8 and 12/8 a long note is written in whole beats: a bar of 9/8 is a dotted half tied to a dotted quarter, one of 12/8 a
-// dotted whole. A plain whole note, two beats and two thirds, never is.
-const COMPOUND_VALUES = [{ d: 144, type: 'whole', dot: true }, ...VALUES.slice(1)];
-const THIRD_OF = { 96: 'half', 48: 'quarter', 24: 'eighth', 12: '16th' }; // what a triplet that long is three of
 const KINDS = { maj: 'major', min: 'minor', dom7: 'dominant', maj7: 'major-seventh', min7: 'minor-seventh', maj6: 'major-sixth', min6: 'minor-sixth', dim: 'diminished', dim7: 'diminished-seventh', hdim7: 'half-diminished', aug: 'augmented', sus2: 'suspended-second', sus4: 'suspended-fourth', add9: 'major' };
 
 const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -50,90 +38,6 @@ export function quartersAt(template, beat) {
         metre = metreOf(change.timeSignature);
     }
     return quarters + (beat - from) * metre.quarters;
-}
-
-/** The durations (divisions) a length is written with, longest first (`compound`: in 6/8's kind of time); a length no value fits is rounded to the grid. */
-export function valuesFor(duration, compound = false) {
-    const out = [];
-    let left = Math.round(duration);
-    for (const value of compound ? COMPOUND_VALUES : VALUES) {
-        while (left >= value.d) {
-            out.push(value);
-            left -= value.d;
-        }
-    }
-    if (left > 0 && out.length) out[out.length - 1] = { ...out.at(-1), d: out.at(-1).d + left, odd: true };
-    return out;
-}
-
-/**
- * A bar's triplets, `[{ start, length, of, missing }]` in divisions from the bar's start: where notes fall on thirds of a beat that's a
- * quarter. `cuts`: where the part's notes and rests begin and end in it. A triplet is one beat, whatever its notes are (a
- * dotted eighth, a sixteenth and an eighth too); three even notes over two beats, four or half a beat are one as well. In
- * 6/8, 9/8 and 12/8 thirds are plain eighths, and only three even notes in an eighth's time are a triplet. A pickup bar
- * (`pickup`) counts its beats back from its end, and may begin inside a triplet, `missing` its first part. `of`: the note it's
- * three of. A beat that mixes thirds with finer halves has none (valuesFor's best).
- */
-export function tripletsIn(cuts, { length, pickup = false, quarters = 1 }) {
-    const beat = quarters * DIVISIONS;
-    const early = pickup ? (beat - (length % beat)) % beat : 0; // the part of a beat missing before the pickup
-    const marks = new Set([...cuts].map((cut) => cut + early));
-    const inside = (from, span) => [...marks].filter((mark) => mark > from && mark < from + span);
-    const even = (from, span) => marks.has(from) && marks.has(from + span) && inside(from, span).length === 2 && marks.has(from + span / 3) && marks.has(from + (2 * span) / 3);
-    const third = (mark) => mark % 3 !== 0; // no half, quarter or eighth of a beat falls there
-    const found = [];
-    const end = early + length;
-    for (let from = 0; from < end;) {
-        let span = 12;
-        if (quarters !== 1) {
-            if (even(from, 12)) found.push({ start: from, length: 12 });
-        } else if (even(from, 96) || even(from, 48)) {
-            span = even(from, 96) ? 96 : 48;
-            found.push({ start: from, length: span });
-        } else {
-            span = 24;
-            const thirds = inside(from, 24).filter(third);
-            const halves = [from, from + 12].filter((half) => inside(half, 12).some(third));
-            if (marks.has(from + 12) && halves.length && halves.every((half) => even(half, 12))) found.push(...halves.map((start) => ({ start, length: 12 })));
-            else if (thirds.length && inside(from, 24).every((mark) => mark % 2 === 0)) found.push({ start: from, length: 24 });
-        }
-        from += span;
-    }
-    return found.map(({ start, length: span }) => {
-        const missing = Math.max(0, early - start);
-        return { start: start - early + missing, length: span - missing, of: THIRD_OF[span], missing };
-    });
-}
-
-/**
- * What a stretch of a bar is written with, `[{ at, d, type, dot, triplet, group }]`: split where a triplet begins or ends, its
- * own values inside one (`group`, its place in `triplets`) and valuesFor's outside (`compound`, as there).
- */
-export function piecesFor(from, to, triplets = [], compound = false) {
-    const out = [];
-    let at = from;
-    const write = (value, group) => {
-        out.push({ at, ...value, group });
-        at += value.d;
-    };
-    while (at < to) {
-        const group = triplets.findIndex(({ start, length }) => at >= start && at < start + length);
-        if (group < 0) {
-            const next = Math.min(to, ...triplets.map(({ start }) => start).filter((start) => start > at));
-            for (const value of valuesFor(next - at, compound)) write(value, null);
-            at = next;
-            continue;
-        }
-        const { start, length, missing } = triplets[group];
-        const left = Math.min(to, start + length) - at;
-        const off = (at - start + missing) % 8;
-        // One value if one fits it, else first to the triplet's next eighth, then the longest that fits.
-        const room = TRIPLET_VALUES.some(({ d }) => d === left) || !off ? left : Math.min(left, 8 - off);
-        const value = TRIPLET_VALUES.find(({ d }) => d <= room);
-        if (value) write(value, group);
-        else at += left;
-    }
-    return out;
 }
 
 /** A part's clef, as the Staff names them: bass for a bass, treble with an 8 below for a low voice, else treble. */
@@ -168,11 +72,8 @@ function pitchXml(s) {
 }
 
 function harmonyXml(chord, key, offset) {
-    const root = spell(60 + chord.root, key);
-    const bass = chord.bass === null || chord.bass === undefined ? '' : (() => {
-        const b = spell(60 + chord.bass, key);
-        return `<bass><bass-step>${STEPS[b.letter]}</bass-step>${b.alter ? `<bass-alter>${b.alter}</bass-alter>` : ''}</bass>`;
-    })();
+    const { root, bass: b } = spellChord(chord, key);
+    const bass = b ? `<bass><bass-step>${STEPS[b.letter]}</bass-step>${b.alter ? `<bass-alter>${b.alter}</bass-alter>` : ''}</bass>` : '';
     return `<harmony><root><root-step>${STEPS[root.letter]}</root-step>${root.alter ? `<root-alter>${root.alter}</root-alter>` : ''}</root><kind>${KINDS[chord.quality] ?? 'major'}</kind>${bass}${offset ? `<offset>${offset}</offset>` : ''}</harmony>`;
 }
 
@@ -225,6 +126,11 @@ export function measuresOf(part, template, bars, { melody = false } = {}) {
     });
 }
 
+/** How each of a part's notes is written, as measuresOf counts them (js/spelling.js). */
+export function spelledPart(part, template) {
+    return spellNotes([...(part.guide?.notes ?? [])].sort((a, b) => a.beat - b.beat), template.key || 'C', { chords: template.chords });
+}
+
 /** The tempo mark for a metre: the beat's note value (a dotted quarter in 6/8) and the song's beats a minute. */
 function tempoXml(metre, tempo) {
     const unit = metre.beatType === 8 ? '<beat-unit>quarter</beat-unit><beat-unit-dot/>' : '<beat-unit>quarter</beat-unit>';
@@ -242,7 +148,7 @@ function partMeasures(part, template, bars, { first, melody }) {
     // The printed numbers (numberBars), so a download matches the singer's score; a pickup is the bar before the first.
     const pickups = bars[0]?.pickup ? 1 : 0;
     const printed = wholeBarNumbers(template, bars.length - pickups);
-    const spelled = spellLine([...(part.guide?.notes ?? [])].sort((a, b) => a.beat - b.beat).map((note) => note.pitch), key); // as measuresOf counts them
+    const spelled = spelledPart(part, template);
     return measuresOf(part, template, bars, { melody }).map(({ items, chords, triplets }, b) => {
         const bar = bars[b];
         let xml = `<measure number="${bar.pickup ? printed[0] - 1 : printed[b - pickups]}"${bar.pickup ? ' implicit="yes"' : ''}>`;
@@ -284,9 +190,10 @@ function partMeasures(part, template, bars, { first, melody }) {
 }
 
 /**
- * The rights line for a song's file. A library song (it has a licence): our arrangement under CC BY-SA
- * 4.0, credited to Stackapella, with its public-domain tune and words said as such. A person's own
- * song: their own credits only (we claim nothing in it).
+ * The rights line for a song's file. A library song: whose harmony it is as its credits say, and our
+ * edition under CC BY-SA 4.0, credited to Stackapella ("Arrangement" where every part is simply ours),
+ * with its public-domain tune and words said as such. A person's own song: their own credits only (we
+ * claim nothing in it).
  */
 export function rightsOf(template) {
     const credits = template.credits ?? {};
@@ -296,7 +203,12 @@ export function rightsOf(template) {
     const lines = [];
     if (credits.tune) lines.push(`Tune: ${credits.tune}${pd('tune')}.`); // i18n-ignore
     if (credits.words) lines.push(`Words: ${credits.words}${pd('words')}.`); // i18n-ignore
-    if (licence) lines.push('Arrangement: Stackapella (https://stackapella.com), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).'); // i18n-ignore
+    if (isLibrarySong(template)) {
+        const harmony = harmonyCredit(template);
+        const plain = !harmony || harmony.name === 'Stackapella';
+        if (!plain) lines.push(`${harmony.kind === 'harmony' ? 'Harmony' : 'Arrangement'}: ${harmony.name}.`); // i18n-ignore
+        lines.push(`${plain ? 'Arrangement' : 'This edition'}: Stackapella (https://stackapella.com), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).`); // i18n-ignore
+    }
     return lines.join(' ') || null;
 }
 
@@ -349,10 +261,12 @@ export function toMusicXML(template, { partKeys = null, rights = rightsOf(templa
     const bars = barsOf({ ...template, parts });
     const melodyKey = (template.parts.find((p) => p.melody) ?? template.parts[0]).key;
     const credits = template.credits ?? {};
+    const harmony = harmonyCredit(template);
     const creators = [
         credits.tune ? `<creator type="composer">${escape(credits.tune)}</creator>` : '',
         credits.words ? `<creator type="lyricist">${escape(credits.words)}</creator>` : '',
-        credits.arrangement ? `<creator type="arranger">${escape(credits.arrangement)}</creator>` : '',
+        // An arranger where somebody arranged it; a composer's or a book's own parts, sung as printed, are named as the harmony.
+        harmony ? `<creator type="${harmony.kind === 'harmony' && !harmony.name.includes('Stackapella') ? 'harmony' : 'arranger'}">${escape(harmony.name)}</creator>` : '',
     ].join('');
     const list = parts.map((p, i) => `<score-part id="P${i + 1}"><part-name>${escape(p.name ?? p.key)}</part-name><score-instrument id="P${i + 1}-I1"><instrument-name>${escape(p.name ?? p.key)}</instrument-name></score-instrument><midi-instrument id="P${i + 1}-I1"><midi-channel>${i + 1}</midi-channel><midi-program>53</midi-program></midi-instrument></score-part>`).join('');
     const body = parts.map((p, i) => `<part id="P${i + 1}">${partMeasures(p, template, bars, { first: i === 0, melody: p.key === melodyKey })}</part>`).join('');

@@ -37,7 +37,7 @@ export const Roll = {
         grid: { type: Number, default: 0.5 },
         editable: Boolean,
         label: { type: String, default: '' },
-        noteName: { type: Function, default: midiName },
+        noteName: { type: Function, default: (pitch) => midiName(pitch) }, // a pitch to its name, and the note when it's one's
         height: { type: Number, default: null }, // fixed rows (else fitted to the notes)
         keyOf: { type: Object, default: null }, // { tonic, minor }: the key's rows lighter (else the black keys darker)
         // The note editor: the playhead always shows and moves (dragged, by keys, or a press on the ruler: `seek`).
@@ -74,7 +74,7 @@ export const Roll = {
                         <rect :x="x(n.beat)" :y="gemY(n)" :width="barWidth(n, 6)" :height="GEM" rx="11" fill="transparent" />
                         <rect v-if="toCheck.includes(i) && !selected.includes(i)" :x="x(n.beat) - 2" :y="gemY(n) - 2" :width="barWidth(n, 6) + 4" :height="GEM + 4" rx="13" fill="none" stroke="var(--color-warn)" stroke-width="1.5" stroke-dasharray="3 2" />
                         <text v-if="toCheck.includes(i)" :x="x(n.beat) - 1" :y="gemY(n) - 3" font-size="11" class="fill-warn" aria-hidden="true">!</text>
-                        <text v-if="n.length * zoom > 26" :x="x(n.beat) + 6" :y="y(n.pitch) + ROW / 2 + 4 - (lifted(i) ? 2 : 0)" font-size="12" :fill="gemInk(front.color)" font-weight="800" translate="no">{{ (n.lyric ?? '').replace(/-$/, '') }}<tspan v-if="n.length * zoom > 60" dx="4" fill-opacity="0.65">{{ noteName(n.pitch) }}</tspan></text>
+                        <text v-if="n.length * zoom > 26" :x="x(n.beat) + 6" :y="y(n.pitch) + ROW / 2 + 4 - (lifted(i) ? 2 : 0)" font-size="12" :fill="gemInk(front.color)" font-weight="800" translate="no">{{ (n.lyric ?? '').replace(/-$/, '') }}<tspan v-if="n.length * zoom > 60" dx="4" fill-opacity="0.65">{{ noteName(n.pitch, n) }}</tspan></text>
                         <rect v-if="editable" :x="x(n.beat) + barWidth(n, 6) - 6" :y="gemY(n)" width="6" :height="GEM" fill="transparent" class="cursor-ew-resize" />
                     </g>
                 </g>

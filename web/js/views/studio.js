@@ -21,6 +21,7 @@ import { FRAMES_PER_PEAK, GUIDE_PEAKS_RATE, session } from '../stores/session.js
 import { lengthBeats, lyricLines, partsFor, slotName, templatePartName } from '../templates.js';
 import { beatsPerBar, defaultPartName, formatTime, keyLabel, PART_COLORS, transposeKey } from '../theme.js';
 import { barAt, barLines } from '../theory.js';
+import { writtenNotes } from '../spelling.js';
 import { encodeWav } from '../wav.js';
 import { ExportDialog, HeadphonesDialog, MicDialog, PartDialog, ProjectDialog, RangeDialog, TimingDialog } from '../components/dialogs.js';
 import { Icon } from '../components/icon.js';
@@ -544,7 +545,9 @@ export const StudioView = {
             if (!part) return '';
             const phrase = this.phraseList[this.practice.phrase ?? -1];
             const notes = part.guide.notes.filter((n) => !phrase || (n.beat * this.beatSeconds >= phrase.startSeconds - 0.01 && n.beat * this.beatSeconds < phrase.endSeconds));
-            return t('studio.notesOf', { name: this.nameOf(this.focusPart), notes: notes.map((n) => midiName(n.pitch + (this.project.transpose || 0))).join(', ') });
+            const transpose = this.project.transpose || 0;
+            const written = writtenNotes(part.guide.notes, this.project.key || this.project.template.key, { chords: this.project.template.chords, transpose });
+            return t('studio.notesOf', { name: this.nameOf(this.focusPart), notes: notes.map((n) => midiName(n.pitch + transpose, written.of(n))).join(', ') });
         },
         /** The desktop lyrics lane only shows when words have room. */
         /** A song's first part without a take, in order: what Record records next. */

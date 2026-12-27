@@ -4,6 +4,7 @@
 
 import { midiName } from './dsp.js';
 import { parseKey, PITCH_CLASS } from './song-key.js';
+import { LETTERS, spellChord } from './spelling.js';
 
 export { parseKey };
 
@@ -22,11 +23,11 @@ export function parsePitch(text) {
     return 12 * (Number(m[3]) + 1) + PITCH_CLASS[m[1].toUpperCase()] + shift;
 }
 
-/** A note (MIDI, rounded) named in `style` for a song in `key`; '' for off. */
-export function noteLabel(midi, style = 'letters', key = 'C') {
+/** A note (MIDI, rounded) named in `style` for a song in `key`, its letters as it's `written` there (js/spelling.js); '' for off. */
+export function noteLabel(midi, style = 'letters', key = 'C', written = null) {
     const pitch = Math.round(midi);
     if (style === 'off') return '';
-    if (style === 'letters') return midiName(pitch);
+    if (style === 'letters') return midiName(pitch, written);
     const { tonic, minor } = parseKey(key);
     if (style === 'solfege') {
         // Movable do, la-based minor: a minor key's tonic is "la", so do is three semitones above.
@@ -88,13 +89,11 @@ export function chordQuality(suffix) {
     return table.find(([re]) => re.test(s))?.[1] ?? null;
 }
 
-/** A template chord ({ root, quality, bass } as written) named for the key it's sung in: "G", "D/F♯", "Em7". */
+/** A template chord ({ root, quality, bass } as written) named for the key it's sung in, as its notes are written there (js/spelling.js): "G", "D/F♯", "Em7", "B♭" in D. */
 export function chordName(chord, transpose = 0, key = 'C') {
-    const { tonic, minor } = parseKey(key);
-    const names = (minor ? FLAT_MINOR : FLAT_MAJOR).has(tonic) ? FLATS : SHARPS;
-    const pc = (n) => names[(((n + transpose) % 12) + 12) % 12];
-    const bass = chord.bass === null || chord.bass === undefined || chord.bass === chord.root ? '' : `/${pc(chord.bass)}`;
-    return `${pc(chord.root)}${SUFFIX[chord.quality] ?? ''}${bass}`;
+    const { root, bass } = spellChord({ ...chord, root: chord.root + transpose, bass: chord.bass == null ? null : chord.bass + transpose }, key);
+    const named = ({ letter, alter }) => LETTERS[letter] + (alter > 0 ? '♯' : alter < 0 ? '♭' : '');
+    return `${named(root)}${SUFFIX[chord.quality] ?? ''}${bass ? `/${named(bass)}` : ''}`;
 }
 
 // A tuner's note names (docs/tools/competitors-tuner-metronome-range.md): letters (C D E), fixed do
@@ -122,6 +121,17 @@ export function pageNaming(among = NAMINGS) {
     const lang = String(globalThis.document?.documentElement?.lang || 'en').split('-')[0];
     const wanted = { es: 'fixed-do', de: 'german' }[lang] ?? 'letters';
     return among.includes(wanted) ? wanted : 'letters';
+}
+
+/** One of a song's notes as it's written there (js/spelling.js), as pitchName gives a pitch: { name: 'G♭', octave: 3 }. */
+export function writtenName({ letter, alter, octave }, { naming = 'letters' } = {}) {
+    const plain = [0, 2, 4, 5, 7, 9, 11][letter];
+    const own = (NAMED[naming] ?? NAMED.letters)[alter < 0 ? 1 : 0];
+    const name = own[(((plain + alter) % 12) + 12) % 12];
+    // One in the row of names is that name; C flat, E sharp and the doubles aren't: their letter's, with its sign.
+    if (Math.abs(alter) < 2 && ![0, 4, 5, 11].includes((((plain + alter) % 12) + 12) % 12)) return { name, octave };
+    if (naming === 'german') return { name: own[plain] + (alter < 0 && [2, 5].includes(letter) ? 's' : alter < 0 ? 'es' : alter > 0 ? 'is' : '') + (Math.abs(alter) > 1 ? (alter < 0 ? 'es' : 'is') : ''), octave };
+    return { name: own[plain] + (alter < 0 ? '♭' : '♯').repeat(Math.abs(alter)), octave };
 }
 
 /** A note (MIDI, rounded) as its name and octave number (middle C is C4): { name: 'F♯', octave: 3 }. */

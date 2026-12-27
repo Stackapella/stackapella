@@ -463,7 +463,7 @@ export function readMusicXML(xml) {
     // What isn't sung yet, by bar: fermatas are held in time, the others are left to the singers.
     for (const [kind, set] of Object.entries(bars)) if (set.size) notices.push({ kind, bars: barList([...set]), count: set.size });
     for (const line of lines) if (line.chordBars.length) notices.push({ kind: 'divisi', line: line.id, part: line.part, voice: line.voice, bars: barList(line.chordBars), count: line.chordBars.length });
-    const credits = { tune: text(root, 'identification creator[type="composer"]') ?? '', words: text(root, 'identification creator[type="lyricist"]') ?? '', arrangement: text(root, 'identification creator[type="arranger"]') ?? '' };
+    const credits = { tune: text(root, 'identification creator[type="composer"]') ?? '', words: text(root, 'identification creator[type="lyricist"]') ?? '', arrangement: text(root, 'identification creator[type="arranger"]') ?? text(root, 'identification creator[type="harmony"]') ?? '' };
     return {
         title: text(root, 'work > work-title') || text(root, 'movement-title') || '',
         credits,

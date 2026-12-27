@@ -8,6 +8,7 @@
 import { api } from '../../api.js';
 import { midiName } from '../../dsp.js';
 import { formatNumber, t, tk } from '../../i18n.js';
+import { writtenNotes } from '../../spelling.js';
 import { MAX_LINES, namedVoice, picksProblem, SING_AS, toTemplate } from '../../sheet-import.js';
 import { keyLabel } from '../../theme.js';
 import { Modal } from '../ui.js';
@@ -48,7 +49,7 @@ export const SheetImport = {
                         <div class="flex items-end justify-between gap-3">
                             <span class="min-w-0 flex-1">
                                 <span class="block font-semibold text-cream">{{ nameOf(line) }}</span>
-                                <span class="block text-sm text-muted" translate="no">{{ midiName(line.range.low) }} {{ t('sheet.to') }} {{ midiName(line.range.high) }} · {{ t('sheet.notes', { count: line.notes.length }) }}</span>
+                                <span class="block text-sm text-muted" translate="no">{{ nameIn(line, line.range.low) }} {{ t('sheet.to') }} {{ nameIn(line, line.range.high) }} · {{ t('sheet.notes', { count: line.notes.length }) }}</span>
                             </span>
                             <label class="label w-40 shrink-0">{{ t('sheet.singsAs') }}
                                 <select v-model="picks[line.id].as" class="input mt-1">
@@ -212,7 +213,11 @@ export const SheetImport = {
         clearTimeout(this.checkTimer);
     },
     methods: {
-        midiName,
+        /** One of a line's pitches named as its sheet writes it: its range's ends. */
+        nameIn(line, pitch) {
+            const notes = line.notes.flatMap(({ beat, pitches }) => pitches.map((one) => ({ beat, pitch: one })));
+            return midiName(pitch, writtenNotes(notes, this.score.key, { chords: this.score.chords }).at(pitch));
+        },
         async check() {
             const key = this.draftKey;
             try {

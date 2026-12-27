@@ -126,7 +126,7 @@ final class LandingStage
                     continue;
                 }
                 $open ??= ['beat' => $beat, 'text' => ''];
-                $open['text'] .= rtrim($lyric, '-');
+                $open['text'] .= str_ends_with($lyric, '-') ? substr($lyric, 0, -1) : $lyric;
                 if (! str_ends_with($lyric, '-')) {
                     $words[] = $open;
                     $open = null;

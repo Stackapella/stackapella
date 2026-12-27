@@ -241,7 +241,7 @@ final class Landing
             ], $parts, array_keys($parts)),
             'words' => array_values(array_map(static fn (array $note): array => [
                 'beat' => (float) $note['beat'],
-                'text' => rtrim((string) $note['lyric'], '-'),
+                'text' => (string) preg_replace('/-$/', '', (string) $note['lyric']),
                 'joins' => str_ends_with((string) $note['lyric'], '-'),
                 // A new sung line starts here (the template's `br`): the strip breaks before it, never "calling From glen".
                 'br' => ($note['br'] ?? false) === true,

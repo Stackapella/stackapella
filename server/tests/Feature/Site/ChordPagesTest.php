@@ -101,6 +101,10 @@ final class ChordPagesTest extends TestCase
         $read = array_map(static fn (array $line): string => implode(' ', array_map(static fn (array $word): string => implode('', array_map(static fn (array $syl): string => (($syl['chords'] ?? []) !== [] ? '['.implode(' ', array_column($syl['chords'], 'name')).']' : '').$syl['text'], $word)), $line)), $lines);
 
         $this->assertSame(['[G]Hold on', '[G]still here', 'a [C]pickup'], $read);
+
+        // A word's own hyphen stays: sung "Star--", "span-", "gled".
+        $words = ChordPages::lines(['parts' => [['key' => 'soprano', 'melody' => true, 'guide' => ['notes' => [$note(0, 'Star--', true), $note(1, 'span-'), $note(2, 'gled')]]]]], [], static fn (array $c): string => 'G');
+        $this->assertSame('Star-spangled', implode('', array_column($words[0][0], 'text')));
     }
 
     public function test_a_checked_song_is_indexed_and_in_the_sitemap_its_own_chords_named(): void

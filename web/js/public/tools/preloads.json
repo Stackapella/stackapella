@@ -29,7 +29,8 @@
     "/js/public/tool-prefs.js",
     "/js/public/tools/share-card.js",
     "/js/dsp.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/spelling.js"
   ],
   "/js/public/tools/drone.js": [
     "/js/public/tools/drone.js",
@@ -44,6 +45,7 @@
     "/js/public/tools/kit.js",
     "/js/public/wake-lock.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/js/pitch-display.js",
     "/engine/clock.js",
     "/js/public/tool-prefs.js",
@@ -105,6 +107,7 @@
     "/js/public/tuner-reading.js",
     "/js/public/wake-lock.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/js/public/voices.js",
     "/js/mic-choice.js",
     "/js/pitch-display.js"
@@ -152,7 +155,8 @@
     "/js/dsp.js",
     "/js/mic-choice.js",
     "/js/listen.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/spelling.js"
   ],
   "/js/public/tools/note-frequencies.js": [
     "/js/public/tools/note-frequencies.js",
@@ -166,6 +170,7 @@
     "/js/public/voices.js",
     "/js/public/tuner-reading.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/js/pitch-display.js"
   ],
   "/js/public/tools/pitch-matching.js": [
@@ -196,6 +201,7 @@
     "/js/public/voices.js",
     "/js/public/tools/kit.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/js/pitch-display.js",
     "/engine/clock.js",
     "/js/public/tool-prefs.js",
@@ -212,7 +218,8 @@
     "/js/public/voices.js",
     "/js/public/tools/share-card.js",
     "/js/theory.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/spelling.js"
   ],
   "/js/public/tools/tap-tempo.js": [
     "/js/public/tools/tap-tempo.js",
@@ -238,6 +245,7 @@
     "/js/public/tuner-reading.js",
     "/js/mic-choice.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/js/pitch-display.js"
   ],
   "/js/public/tools/tuning-forks.js": [
@@ -249,6 +257,7 @@
     "/js/public/voices.js",
     "/js/public/tools/kit.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/engine/clock.js",
     "/js/public/tool-prefs.js",
     "/js/public/demo-player.js"
@@ -263,7 +272,8 @@
     "/js/public/tool-prefs.js",
     "/js/public/voices.js",
     "/js/public/tools/share-card.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/spelling.js"
   ],
   "/js/public/tools/vocal-range-test.js": [
     "/js/public/tools/vocal-range-test.js",
@@ -280,7 +290,8 @@
     "/js/notes.js",
     "/js/theory.js",
     "/js/mic-choice.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/spelling.js"
   ],
   "/js/public/tools/warmup-player.js": [
     "/js/public/tools/warmup-player.js",
@@ -294,6 +305,7 @@
     "/js/public/ticker.js",
     "/js/public/voices.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/js/warmup-merge.js"
   ],
   "/js/public/reference-cards.js": [
@@ -307,7 +319,8 @@
     "/js/public/staff.js",
     "/js/public/tool-layout.js",
     "/js/dsp.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/spelling.js"
   ],
   "/js/public/a-cappella-bass.js": [
     "/js/public/a-cappella-bass.js",
@@ -362,6 +375,9 @@
     "/js/musicxml.js",
     "/js/notes.js",
     "/js/staff-layout.js",
+    "/js/song-credit.js",
+    "/js/note-values.js",
+    "/js/spelling.js",
     "/js/dsp.js",
     "/js/song-key.js"
   ],
@@ -421,6 +437,8 @@
     "/js/public/flight-files.js",
     "/js/automated.js",
     "/js/pitchtrack.js",
+    "/js/note-values.js",
+    "/js/spelling.js",
     "/js/song-key.js"
   ],
   "/js/public/fly-page.js": [
@@ -570,7 +588,8 @@
     "/js/public/staff.js",
     "/js/public/tool-layout.js",
     "/js/dsp.js",
-    "/js/song-key.js"
+    "/js/song-key.js",
+    "/js/spelling.js"
   ],
   "/js/public/row-search.js": [
     "/js/public/row-search.js"
@@ -641,6 +660,7 @@
     "/js/synth.js",
     "/js/dsp.js",
     "/js/notes.js",
+    "/js/spelling.js",
     "/js/colors.js",
     "/js/pitchtrack.js",
     "/js/public/app-voices.js",
@@ -696,6 +716,7 @@
     "/js/public/ticker.js",
     "/js/public/voices.js",
     "/js/song-key.js",
+    "/js/spelling.js",
     "/js/warmup-merge.js"
   ],
   "/js/public/whistling.js": [

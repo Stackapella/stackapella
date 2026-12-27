@@ -68,7 +68,8 @@ final class SongScore
 
     /**
      * The song as the engraver reads it (js/engrave.js), and no more: its key, time, tempo, upbeat and genres (a round is
-     * written on one staff), and each part's notes with their words and breaths. In the page itself, so showing the
+     * written on one staff), its chords (its sharps and flats are written by them; their names aren't drawn), and each
+     * part's notes with their words and breaths. In the page itself, so showing the
      * score reads nothing from the API (a guest's reads are capped by network; the coordinator, 2026-11-16). Everyone
      * may see every note (Hillel's choice).
      *
@@ -78,6 +79,10 @@ final class SongScore
     public static function notes(array $data): array
     {
         $song = array_intersect_key($data, array_flip(['key', 'timeSignature', 'tempo', 'pickupBeats', 'barNumbers', 'meters', 'genre']));
+        $song['chords'] = array_values(array_map(
+            static fn (array $chord): array => array_filter(array_intersect_key($chord, array_flip(['beat', 'root', 'quality', 'bass'])), static fn (mixed $value): bool => $value !== null),
+            array_filter((array) ($data['chords'] ?? []), 'is_array'),
+        ));
         $song['parts'] = array_values(array_map(static fn (array $part): array => [
             'key' => (string) ($part['key'] ?? ''),
             ...(($part['melody'] ?? false) === true ? ['melody' => true] : []),

@@ -11,6 +11,7 @@ import { t } from '../i18n.js';
 import { rightsOf } from '../musicxml.js';
 import { goBack, navigate } from '../router.js';
 import { sheetAsk, sheetFile, sheetPart, writtenParts } from '../sheet-files.js';
+import { harmonyLine } from '../song-credit.js';
 import { songTitle } from '../song-titles.js';
 import { account, loadAccount, loadAuthConfig } from '../stores/account.js';
 import { loadTemplate, templatePartName } from '../templates.js';
@@ -60,7 +61,7 @@ export const ScoreSheetView = {
                         <h1 class="text-3xl" :style="{ fontFamily: PAPER.fontFamily, fontWeight: 400, textShadow: 'none', color: '#000' }">{{ title }}</h1>
                         <p class="mt-1 text-sm font-semibold">{{ part ? nameOf(part) : t('score.full') }}</p>
                     </header>
-                    <p class="flex items-end justify-between gap-4 text-sm"><span>{{ words }}</span><span class="text-end">{{ tune }}<br v-if="tune">{{ t('score.arranged') }}</span></p>
+                    <p class="flex items-end justify-between gap-4 text-sm"><span>{{ words }}</span><span class="max-w-[64%] text-balance text-end">{{ tune }}<br v-if="tune && harmony"><span data-score-harmony>{{ harmony }}</span></span></p>
                     <!-- The engraver's own SVG (its words escaped there), a system a block so none splits over two pages -->
                     <div ref="systems" data-score-systems></div>
                     <p v-if="rights" class="mt-4 text-center text-xs">{{ rights }}</p>
@@ -86,6 +87,9 @@ export const ScoreSheetView = {
         },
         tune() {
             return this.song.credits?.tune ? t('print.tuneBy', { name: this.song.credits.tune }) : '';
+        },
+        harmony() {
+            return harmonyLine(this.song, t);
         },
         rights() {
             return rightsOf(this.song);

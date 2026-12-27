@@ -28,7 +28,7 @@ export const Chooser = {
         way: { type: String, default: null }, // the way chosen before, when choosing again
         suggested: { type: String, default: null }, // a slot id the range check suggests
         title: { type: String, default: '' },
-        focus: { type: Object, default: null }, // the part already yours: { slot, name, range }
+        focus: { type: Object, default: null }, // the part already yours: { slot, name, range, written }
         rehearsable: Boolean, // a library song with a part: its rehearsal plan is offered (docs/rehearsal-ready-plan.md)
         bpm: { type: Number, default: null },
         phrases: { type: Number, default: 0 },
@@ -123,7 +123,7 @@ export const Chooser = {
                             <span class="gem size-4 shrink-0 rounded-full" :style="{ '--gem': paint(part.slot.color) }" aria-hidden="true"></span>
                             <span class="min-w-0 flex-1">
                                 <span class="block font-semibold text-cream" translate="no">{{ part.name }}<span v-if="part.slot.id === suggested" class="ms-2 text-xs font-semibold text-part-ink-4">{{ t('range.bestForYou') }}</span><AiVoiceLabel v-if="aiVoice.includes(part.slot.id)" tag class="ms-2 align-middle" /><NoVoiceTag v-else-if="noVoice.includes(part.slot.id)" class="ms-2 align-middle" /></span>
-                                <span class="text-sm text-subtle" data-part-words>{{ part.words }}<template v-if="part.words && part.range"> · </template></span><span class="tabular-nums text-sm text-subtle">{{ part.range ? t('sing.chooser.range', { low: midiName(part.range.low + transpose), high: midiName(part.range.high + transpose) }) : '' }}<template v-if="part.recorded"> · {{ t('sing.chooser.recorded') }}</template></span>
+                                <span class="text-sm text-subtle" data-part-words>{{ part.words }}<template v-if="part.words && part.range"> · </template></span><span class="tabular-nums text-sm text-subtle">{{ part.range ? t('sing.chooser.range', rangeOf(part)) : '' }}<template v-if="part.recorded"> · {{ t('sing.chooser.recorded') }}</template></span>
                             </span>
                             <Icon name="arrow" :size="20" class="shrink-0 text-muted" />
                         </button>
@@ -139,10 +139,14 @@ export const Chooser = {
         shownWays() {
             return this.last === 'studio' ? WAYS : WAYS.filter((w) => w !== 'studio');
         },
+        rangeOf() {
+            const name = (part, pitch) => midiName(pitch + this.transpose, part.written?.at(pitch));
+            return (part) => ({ low: name(part, part.range.low), high: name(part, part.range.high) });
+        },
         /** "B♭2–E♭3 · Tempo 90": your part's range in this key, and the tempo in words (never BPM: the coordinator's call 9). */
         facts() {
             const r = this.focus?.range;
-            const range = r ? t('sing.chooser.rangeShort', { low: midiName(r.low + this.transpose), high: midiName(r.high + this.transpose) }) : '';
+            const range = r ? t('sing.chooser.rangeShort', this.rangeOf(this.focus)) : '';
             return [range, this.bpm ? t('sing.chooser.tempo', { bpm: this.bpm }) : ''].filter(Boolean).join(' · ');
         },
         /** The whole song's picture: a line for each part (up to six), in its own colour. */

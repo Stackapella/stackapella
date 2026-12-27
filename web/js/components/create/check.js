@@ -12,6 +12,7 @@ import { keyLabel, KEYS, beatsPerBar, PART_COLORS } from '../../theme.js';
 import { Icon } from '../icon.js';
 import { parseKey } from '../../notes.js';
 import { Roll } from './roll.js';
+import { writtenNotes } from '../../spelling.js';
 import { refit } from './setup.js';
 
 const COLOR = PART_COLORS[3]; // the tune's colour (painted in the theme showing)
@@ -39,7 +40,7 @@ export const CheckStep = {
                 </div>
             </div>
             <div class="space-y-2">
-                <Roll :parts="[{ key: 'tune', color: paint(COLOR), notes: melody }]" :beats-per-bar="perBar" :pickup-beats="draft.template.pickupBeats" :end-beat="end" :zoom="44" :key-of="keyOf" :selected="selected === null ? [] : [selected]" :to-check="toCheck" :playhead="playhead" :label="t('create.check.label', { count: melody.length })" @select="(i) => pick(i)" />
+                <Roll :parts="[{ key: 'tune', color: paint(COLOR), notes: melody }]" :beats-per-bar="perBar" :pickup-beats="draft.template.pickupBeats" :end-beat="end" :zoom="44" :key-of="keyOf" :note-name="(pitch, one) => midiName(pitch, one ? written.of(one) : null)" :selected="selected === null ? [] : [selected]" :to-check="toCheck" :playhead="playhead" :label="t('create.check.label', { count: melody.length })" @select="(i) => pick(i)" />
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted" aria-hidden="true">
                     <span class="flex items-center gap-1.5"><span class="h-2.5 w-4 rounded-sm" :style="{ background: paint(COLOR) }"></span>{{ t('create.check.legendSung') }}</span>
                     <span class="flex items-center gap-1.5"><span class="h-2.5 w-4 rounded-sm border border-dashed border-warn"></span>{{ t('create.check.legendListen') }}</span>
@@ -66,12 +67,12 @@ export const CheckStep = {
 
             <div v-if="selected !== null && note" class="card space-y-4 p-5">
                 <div class="flex flex-wrap items-baseline gap-3">
-                    <p class="text-2xl font-bold text-cream" translate="no">{{ midiName(note.pitch) }}<span v-if="note.lyric" class="ms-2 text-muted">{{ note.lyric }}</span></p>
+                    <p class="text-2xl font-bold text-cream" translate="no">{{ midiName(note.pitch, written.of(note)) }}<span v-if="note.lyric" class="ms-2 text-muted">{{ note.lyric }}</span></p>
                     <p v-if="toCheck.includes(selected)" class="text-sm font-semibold text-warn">{{ t('create.check.unsure', { done: checkedCount + 1, total: checkedCount + toCheck.length }) }}</p>
                 </div>
                 <p v-if="fixHere" class="text-sm text-muted">{{ fixHere.reason === 'octave' ? t('create.check.whyOctave') : t('create.check.whyKey', { key: keyLabel(draft.template.key) }) }}</p>
                 <div class="flex flex-wrap gap-2">
-                    <button v-if="fixHere" type="button" class="btn-primary btn-sm" data-fix-it @click="fixOne"><Icon name="check" :size="16" /> {{ t('create.check.fixIt', { note: midiName(fixHere.pitch) }) }}</button>
+                    <button v-if="fixHere" type="button" class="btn-primary btn-sm" data-fix-it @click="fixOne"><Icon name="check" :size="16" /> {{ t('create.check.fixIt', { note: midiName(fixHere.pitch, written.at(fixHere.pitch)) }) }}</button>
                     <button type="button" class="btn-secondary btn-sm" @click="hear"><Icon name="play" :size="16" /> {{ t('create.check.hear') }}</button>
                     <button type="button" class="btn-secondary btn-sm" :aria-label="t('create.check.upLabel')" @click="nudge(1)"><Icon name="plus" :size="16" /> {{ t('create.check.up') }}</button>
                     <button type="button" class="btn-secondary btn-sm" :aria-label="t('create.check.downLabel')" @click="nudge(-1)"><Icon name="minus" :size="16" /> {{ t('create.check.down') }}</button>
@@ -110,6 +111,10 @@ export const CheckStep = {
         end() {
             const last = this.melody.at(-1);
             return last ? last.beat + last.length : 8;
+        },
+        /** The melody's notes as its key writes them (js/spelling.js). */
+        written() {
+            return writtenNotes(this.melody, this.draft.template.key, { chords: this.draft.template.chords });
         },
         toCheck() {
             const unsure = this.draft.unsure ?? [];
@@ -189,7 +194,7 @@ export const CheckStep = {
                 notes[j] = { ...notes[j], pitch: notes[j].pitch + step };
                 return notes;
             });
-            this.said = midiName(this.note.pitch + step);
+            this.said = midiName(this.note.pitch + step, this.written.at(this.note.pitch + step));
             this.$nextTick(() => this.hear());
         },
         split() {
@@ -226,6 +231,7 @@ export const CheckStep = {
             const before = new Map();
             const lines = new Map();
             const changes = [];
+            const written = this.written; // as the notes were
             for (const { i, fix } of list) {
                 const at = this.origin[i];
                 if (!at) continue;
@@ -236,7 +242,7 @@ export const CheckStep = {
                 notes[j] = { ...notes[j], pitch: fix.pitch, sure: true };
                 lines.set(l, notes);
                 const was = this.melody[i];
-                changes.push(`${midiName(was.pitch)} → ${midiName(fix.pitch)}${was.lyric ? ` (${was.lyric.replace(/-$/, '')})` : ''}`);
+                changes.push(`${midiName(was.pitch, written.of(was))} → ${midiName(fix.pitch, written.at(fix.pitch))}${was.lyric ? ` (${was.lyric.replace(/-$/, '')})` : ''}`);
             }
             for (const [l, notes] of lines) {
                 const fitted = refit({ ...this.draft.lines[l], notes });

@@ -54,4 +54,15 @@ final class KaraokeTest extends TestCase
         $this->assertSame(['that', 'saved'], array_column($lines[1], 'text'));
         $this->assertSame([], Karaoke::lines($this->template(), 'alto', 80, 0));
     }
+
+    public function test_a_words_own_hyphen_is_kept(): void
+    {
+        $template = ['parts' => [['key' => 'soprano', 'guide' => ['type' => 'notes', 'notes' => [
+            ['beat' => 0, 'length' => 1, 'pitch' => 62, 'lyric' => 'Star--', 'br' => true],
+            ['beat' => 1, 'length' => 1, 'pitch' => 64, 'lyric' => 'span-'],
+            ['beat' => 2, 'length' => 1, 'pitch' => 66, 'lyric' => 'gled'],
+        ]]]]];
+
+        $this->assertSame('Star-spangled', Karaoke::text(Karaoke::lines($template, 'soprano', 60, 0.0)[0]));
+    }
 }

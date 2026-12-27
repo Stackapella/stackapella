@@ -13,7 +13,8 @@
 //   homesOf(course, staff)                        where home is on it: every 1 and 5 of the key within the tune's own range, `[{ step, degree }]`, lowest first
 
 import { everyNote } from './kite-game.js';
-import { clefFor, keySignature, spell, spellLine, tonicOf } from './staff-layout.js';
+import { spell, spellNotes, tonicOf } from './spelling.js';
+import { clefFor, keySignature } from './staff-layout.js';
 
 export const LINES = [0, 2, 4, 6, 8];
 const BOTTOM_STEP = { treble: 30, treble8: 23, bass: 18 }; // E4, E3, G2 (staff-layout.js), at the pitch that sounds
@@ -45,11 +46,13 @@ export function staffOf(course) {
         const at = Math.max(0, Math.min(127, Math.floor(midi)));
         return steps[at] + (steps[at + 1] - steps[at]) * (midi - at) - base;
     };
-    // Each note as a musician writes it, by the notes beside it in its own line.
+    // Each note as a musician writes it, by the song's chords, moved to the key it's flown in, and the notes beside it in its own line.
     const signs = new Map();
+    const moved = (pc) => (pc == null ? null : pc + (course.shift ?? 0));
+    const chords = (course.chords ?? []).map((chord) => ({ ...chord, root: moved(chord.root), bass: moved(chord.bass) }));
     for (const line of [course.notes, course.forks ?? []]) {
         const notes = everyNote(line);
-        spellLine(notes.map((note) => note.midi), key).forEach((one, i) => {
+        spellNotes(notes.map(({ beat, midi }) => ({ beat, pitch: midi })), key, { chords }).forEach((one, i) => {
             if (!inKey(one)) signs.set(`${notes[i].beat}:${notes[i].midi}`, SIGNS[one.alter + 2]);
         });
     }

@@ -87,7 +87,9 @@ export function engrave(template, { glyphs = GLYPHS, widths = WIDTHS, nameOf = (
     // A round, written whole (not one of its parts on its own sheet).
     const round = options.partKeys ? null : roundOf(template);
     if (round && (options.names === undefined || options.names === true)) options = { ...options, names: false };
-    const song = { ...template, chords: [], parts: (round ? [round.lead] : template.parts).map(whole) };
+    // The chords' names aren't drawn, but its notes are written by them (F sharp over D7 in B flat).
+    options = { ...options, chordNames: false };
+    const song = { ...template, parts: (round ? [round.lead] : template.parts).map(whole) };
     // Even systems: the fewest systems the words allow, then as few bars a system as keeps that count, so the last
     // system is never two lonely bars; and it ends at the margin like the rest.
     const measure = (text) => (text ? textWidth(text, LYRIC, widths) : 0);

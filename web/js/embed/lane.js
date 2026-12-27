@@ -34,7 +34,8 @@
 import { LanePainter } from '../lane-painter.js';
 import { renderPart } from '../synth.js';
 import { hzToMidi } from '../dsp.js';
-import { pageNaming, pitchName } from '../notes.js';
+import { pageNaming, writtenName } from '../notes.js';
+import { writtenNotes } from '../spelling.js';
 import { token } from '../colors.js';
 import { trackInWorker, VOICED_CLARITY } from '../pitchtrack.js';
 import { catalogueGuides, realVoice, songTemplate } from '../public/app-voices.js';
@@ -46,9 +47,9 @@ import { expressiveTrack, renderTrack } from './take.js';
 let followers = null;
 const loadFollowers = async () => (followers ??= await import('../livevoice.js'));
 
-/** The keyboard's notes in the page's language (notes.js pageNaming): Do5 on a Spanish page, C5 on an English one. */
-const laneNoteName = (midi) => {
-    const { name, octave } = pitchName(midi, { naming: pageNaming() });
+/** The keyboard's notes as the song writes them (spelling.js), in the page's language (notes.js pageNaming): Do5 on a Spanish page, C5 on an English one. */
+const laneNoteName = (written) => (midi, note = null) => {
+    const { name, octave } = writtenName(note ? written.of(note) : written.at(midi), { naming: pageNaming() });
     return `${name}${octave}`;
 };
 
@@ -152,7 +153,7 @@ export function mount(el, { take: takeUrl = null, song: songSource = null, zoom 
                 underKeys: others.map((p) => p.key),
                 parts: Object.fromEntries(template.parts.map((p) => [p.key, p.guide.notes.filter(within)])),
             };
-            painter.set({ notes, words: notes.filter((n) => n.lyric).map((n) => ({ beat: n.beat, text: n.lyric })), beatSeconds: 60 / template.tempo, noteName: laneNoteName, gemNames: !songSource, keyboard: true, state: 'turn', secondsShown: ZOOMS[state.zoom] });
+            painter.set({ notes, words: notes.filter((n) => n.lyric).map((n) => ({ beat: n.beat, text: n.lyric })), beatSeconds: 60 / template.tempo, noteName: laneNoteName(writtenNotes(notes, template.key || 'C', { chords: template.chords })), gemNames: !songSource, keyboard: true, state: 'turn', secondsShown: ZOOMS[state.zoom] });
             colour();
             state.ready = true;
             emit('state', { playing: false, ready: true });

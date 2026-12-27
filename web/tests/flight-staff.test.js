@@ -2,7 +2,7 @@
 import { frameOf, heightIn, heightOfStep, viewOf } from '/js/flight-frame.js';
 import { homesOf, LINES, staffOf } from '/js/flight-staff.js';
 import { courseFrom, everyNote, flight } from '/js/kite-game.js';
-import { spellLine, staffLayout } from '/js/staff-layout.js';
+import { spellNotes, staffLayout } from '/js/staff-layout.js';
 import { assert, test } from './harness.js';
 
 const song = (key, notes, more = {}) => ({ key, line: 'soprano', shift: 0, forks: [], notes: notes.map((midi, beat) => ({ beat, length: 1, midi })), ...more });
@@ -28,8 +28,9 @@ test('flight staff: every note of every part in the library is where the Staff v
         const course = courseFrom(template, { shift, line: part.key });
         const staff = staffOf(course);
         const line = everyNote(course.notes);
-        const laid = staffLayout(line.map(({ beat, length, midi }) => ({ beat, length, pitch: midi })), { key: course.key, clef: staff.clef }).notes;
-        const spelled = spellLine(line.map((note) => note.midi), course.key);
+        const chords = (template.chords ?? []).map((chord) => ({ ...chord, root: chord.root + course.shift, bass: chord.bass == null ? null : chord.bass + course.shift }));
+        const laid = staffLayout(line.map(({ beat, length, midi }) => ({ beat, length, pitch: midi })), { key: course.key, clef: staff.clef, chords }).notes;
+        const spelled = spellNotes(line.map(({ beat, midi }) => ({ beat, pitch: midi })), course.key, { chords });
         line.forEach((note, i) => {
             const off = staff.stepOf(note.midi) - laid[i].position;
             assert(off === 0 || Math.abs(off) === 0.5, `${template.id} ${part.key} ${note.beat}: ${off} from its place`);

@@ -6,7 +6,7 @@
 // tests/print-score.test.js. Vocal music's style: a flag on each note (a syllable each), no beams.
 
 import { wholeBarNumbers } from './theory.js';
-import { barsOf, clefNameOf, DIVISIONS, measuresOf, metreOf } from './musicxml.js';
+import { barsOf, clefNameOf, DIVISIONS, measuresOf, metreOf, spelledPart } from './musicxml.js';
 import { chordName } from './notes.js';
 import { keySignature, staffLayout } from './staff-layout.js';
 
@@ -50,13 +50,14 @@ export function signaturePositions(key, clef) {
  * `page` the width they share (a reading line's is narrower, so its stave draws larger). `fullFirst`: the first
  * system holds its whole count of bars (and a pickup) too, set closer beside its time signature (a reading line's;
  * otherwise bars are as wide as a later system's, and the first holds one fewer). `cue`: with one part that isn't the tune,
- * the tune's staff above it, greyed (the plan's "melody small above"). Each system:
+ * the tune's staff above it, greyed (the plan's "melody small above"). `chordNames`: false draws none of the song's
+ * chords (its notes are still written by them). Each system:
  * `{ height, barNumber, left, right, bars: [{ x, width }], staves }`, a staff
  * `{ key, cue, clef, y, items, ties, triplets, chords }` (`y` its top line), an item a note or rest
  * with its `x` and, for a note, its staff `position` (0 the bottom line), `accidental`, `ledgers`,
  * `stem`, `flags`, `hollow`, `dot`, `word` and `breath`.
  */
-export function printLayout(template, { partKeys = null, cue = false, names = true, perSystem = null, page = PAGE, fill = false, most = null, measure = null, namesAfter = null, spacing = 1, fullFirst = false } = {}) {
+export function printLayout(template, { partKeys = null, cue = false, names = true, perSystem = null, page = PAGE, fill = false, most = null, measure = null, namesAfter = null, spacing = 1, fullFirst = false, chordNames = true } = {}) {
     const edge = names ? (typeof names === 'number' ? names : NAMES) : 8; // where the staves start: after the part names (a number: a narrower column, for short names), or at once (a reading line)
     // The engraver's options (js/engrave.js; the app's print leaves them off): `fill` ends a last system more than half
     // full at the margin, `most` caps a system's bars without widening them, `measure` is a word's true width,
@@ -80,17 +81,19 @@ export function printLayout(template, { partKeys = null, cue = false, names = tr
     // Each staff's bars, the notes placed on it by the Staff's own spelling (accidentals kept per bar).
     const staffBars = staves.map(({ part, cue: isCue }) => {
         const clef = clefNameOf(part);
-        const measures = measuresOf(part, template, bars, { melody: part === melody && !isCue });
+        const measures = measuresOf(part, template, bars, { melody: chordNames && part === melody && !isCue });
         const notes = [];
         measures.forEach((m, b) => m.items.forEach((item) => {
             item.bar = b;
             if (!item.rest) notes.push(item);
         }));
         // A song whose metre changes: each note's bar is known, so accidentals go by bar index (exact in any metre).
+        const written = spelledPart(part, template);
+        const spelled = notes.map((it) => written[it.note]);
         const changing = bars.some((bar) => bar.timeSignature);
         const laid = changing
-            ? staffLayout(notes.map((it) => ({ beat: it.bar * 1e6 + it.at, length: it.d, pitch: it.pitch })), { key, clef, beatsPerBar: 1e6, pickupBeats: 0 }).notes
-            : staffLayout(notes.map((it) => ({ beat: (bars[it.bar].start + it.at) / scale, length: it.d / scale, pitch: it.pitch })), { key, clef, beatsPerBar: metre.perBar, pickupBeats: template.pickupBeats ?? 0 }).notes;
+            ? staffLayout(notes.map((it) => ({ beat: it.bar * 1e6 + it.at, length: it.d, pitch: it.pitch })), { key, clef, beatsPerBar: 1e6, pickupBeats: 0, spelled }).notes
+            : staffLayout(notes.map((it) => ({ beat: (bars[it.bar].start + it.at) / scale, length: it.d / scale, pitch: it.pitch })), { key, clef, beatsPerBar: metre.perBar, pickupBeats: template.pickupBeats ?? 0, spelled }).notes;
         notes.forEach((it, i) => {
             const n = laid[i];
             Object.assign(it, { position: n.position, accidental: it.tieIn ? null : n.accidental, ledgers: n.ledgers, stem: n.position < 4 ? 'up' : 'down', name: n.name });
