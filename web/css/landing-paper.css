@@ -285,7 +285,7 @@
 /* ---------- Fly the Song: as it is, its card and its torn edges the page's ---------- */
 :root:root .lnf .fly-pitch { margin-block: var(--sec) 0; }
 
-/* ---------- choir directors, on lilac paper ---------- */
+/* ---------- choir directors, on cream paper ---------- */
 :root:root .lnf .lnf-tail .lnf-dirband { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px 72px; margin: var(--sec) var(--wide) 0; padding: clamp(32px, 4.2vw, 60px) clamp(24px, 5vw, 72px); }
 :root:root .lnf-dirband .lnf-cap { gap: 0; }
 :root:root .lnf .lnf-dirband .lnf-kick { color: var(--red); }

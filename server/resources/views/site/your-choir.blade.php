@@ -234,7 +234,7 @@
             </div>
 
             {{-- From here the page scrolls like a page, on paper: the library as one white sheet of lanes, friends at dusk,
-                 what happens to your voice on lilac, the questions under plain rules, and the night at the end. --}}
+                 what happens to your voice on cream, the questions under plain rules, and the night at the end. --}}
             <div class="yc-tail" data-yc-tail>
                 {{-- The ways in: the library's songs, each as its tune's opening in glass (never a photo on this page), and
                      (once its switch is on) a song of your own. --}}
@@ -311,7 +311,7 @@
                                 @endif
                             </ul>
                         </div>
-                        <div class="yc-facts-panel pp-sheet pp-sheet-lilac">
+                        <div class="yc-facts-panel pp-sheet">
                             <ul class="yc-facts">
                                 @foreach ((array) \Illuminate\Support\Facades\Lang::get('site.your_choir.voice.facts') as $fact)
                                     <li>{{ $fact }}</li>

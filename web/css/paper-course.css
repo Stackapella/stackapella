@@ -3,14 +3,14 @@
 
 :root.pp main.cp-vibrato.cp {
     --vi-paper: transparent; --vi-card: var(--card); --vi-card-line: var(--chip-line, #cdbda2); --vi-ink: var(--ink); --vi-body: var(--ink); --vi-muted: var(--color-muted); --vi-faint: var(--color-muted);
-    --vi-label: var(--red); --vi-line: var(--trail); --vi-lav: var(--box-4); --vi-lav-2: var(--box); --vi-lav-line: var(--dash); --vi-grid: var(--dash); --vi-dash: var(--dash); --vi-soft: var(--trail);
+    --vi-label: var(--red); --vi-line: var(--trail); --vi-lav: var(--box); --vi-lav-2: var(--box); --vi-lav-line: var(--dash); --vi-grid: var(--dash); --vi-dash: var(--dash); --vi-soft: var(--trail);
     --vi-orange: var(--trail); --vi-orange-text: var(--red); --vi-free: #f6d488; --vi-free-ink: #3a2b28; --vi-rule: var(--ink); --vi-row: var(--dash);
-    --vi-lilac: var(--c4); --vi-gold: var(--ink); --vi-ok: var(--c3); --vi-warn: var(--red); --vi-mono: Figtree, system-ui, sans-serif;
-    --vi-night: transparent; --vi-night-card: var(--card); --vi-night-deep: var(--box-4); --vi-night-ink: var(--ink); --vi-night-body: var(--ink); --vi-night-muted: var(--color-muted); --vi-night-line: var(--dash); --vi-night-grid: var(--dash); --vi-night-dash: var(--dash);
-    --trail: #e0452b; --box: var(--night-tan); --box-1: var(--l1); --box-3: var(--l3); --box-4: var(--night-violet);
+    --vi-lilac: var(--trail); --vi-gold: var(--ink); --vi-ok: var(--c3); --vi-warn: var(--red); --vi-mono: Figtree, system-ui, sans-serif;
+    --vi-night: transparent; --vi-night-card: var(--card); --vi-night-deep: var(--box); --vi-night-ink: var(--ink); --vi-night-body: var(--ink); --vi-night-muted: var(--color-muted); --vi-night-line: var(--dash); --vi-night-grid: var(--dash); --vi-night-dash: var(--dash);
+    --trail: #e0452b; --box: var(--night-tan); --box-1: var(--l1); --box-3: var(--l3);
     padding: 0; background: none; color: var(--ink);
 }
-:root.pp[data-theme$='-light'] main.cp-vibrato.cp { --box: #f3ead8; --box-1: #f3e3d0; --box-3: #dde8d8; --box-4: #e6e0f6; --trail: #d93e24; }
+:root.pp[data-theme$='-light'] main.cp-vibrato.cp { --box: #f3ead8; --box-1: #f3e3d0; --box-3: #dde8d8; --trail: #d93e24; }
 :root.pp:not([data-theme$='-light']) main.cp-vibrato.cp { --trail: #ff8a6b; }
 :root.pp main.cp-vibrato :is(.cp-vi-count, .cp-vi-facts, .cp-vi-spec, .cp-vi-tag, .cp-vi-axis, .cp-vi-secs, .cp-vi-unit-top, .cp-vi-lesson-n, .cp-vi-aim-n, .cp-vi-trace-top, .cp-vi-strip, .cp-vi-card-src, .cp-vi-verdict) { font-variant-numeric: lining-nums; }
 :root.pp .cp-vi-kick { font-size: 13px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; color: var(--red); }
@@ -95,13 +95,13 @@
 :root.pp .cp-vi-steps { gap: 8px; margin-top: 14px; }
 :root.pp .cp-vi-step { padding: 13px 16px; border: 1px solid var(--chip-line, #cdbda2); border-radius: 12px; font-size: 16.5px; line-height: 1.5; color: var(--ink); }
 :root.pp .cp-vi-step-n { display: block; width: 18px; height: auto; margin: 0; border: 0; font: 800 22px/1.1 var(--title); font-variant-numeric: lining-nums; color: var(--red); }
-:root.pp .cp-vi-step[aria-pressed='true'] { border-color: var(--c4); background: var(--box-4); box-shadow: inset 0 0 0 1px var(--c4); } :root.pp .cp-vi-step[aria-pressed='true'] .cp-vi-step-n { background: none; color: var(--red); }
+:root.pp .cp-vi-step[aria-pressed='true'] { border-color: var(--sel-line); background: var(--sel); box-shadow: inset 0 0 0 1px var(--sel-line); } :root.pp .cp-vi-step[aria-pressed='true'] .cp-vi-step-n { background: none; color: var(--red); }
 :root.pp .cp-vi-deck.pp-sheet { padding: 22px 24px 20px; color: var(--ink); }
 :root.pp .cp-vi-deck-bar { font-size: 13px; font-weight: 700; letter-spacing: .14em; } :root.pp .cp-vi-deck-bar > span:first-child { color: var(--red); } :root.pp .cp-vi-deck-h { margin-top: 2px; font-size: 30px; font-weight: 800; }
 :root.pp .cp-vi-deck-box { height: 150px; margin-top: 10px; border-radius: 12px; } :root.pp .cp-vi-deck-box :is(.cp-vi-grid-top, .cp-vi-grid-bottom) { display: none; } :root.pp .cp-vi-deck-box .cp-vi-grid { inset-inline: 0; }
 :root.pp .cp-vibrato .cp-vi-deck [data-vi-wave] { stroke-width: 4px; } :root.pp .cp-vi-deck-secs { padding-inline: 2px; }
-:root.pp .cp-vi-sliders { gap: 14px 30px; margin-top: 10px; } :root.pp .cp-vi-slider { gap: 2px; font-size: 15px; } :root.pp .cp-vi-slider output { font-weight: 700; } :root.pp .cp-vi-slider .range { --selected: #a99bff; --fill-3: rgb(255 246 224 / .3); }
-:root.pp .cp-vi-slider .range::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px var(--night), 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 6px solid #a99bff; background: #fff6e0; box-shadow: 0 0 0 2px var(--night), 0 2px 8px rgb(8 10 40 / .5); } :root.pp .cp-vi-slider .range:focus-visible { outline: 3px solid #ffd98a; outline-offset: 0; border-radius: 22px; }
+:root.pp .cp-vi-sliders { gap: 14px 30px; margin-top: 10px; } :root.pp .cp-vi-slider { gap: 2px; font-size: 15px; } :root.pp .cp-vi-slider output { font-weight: 700; } :root.pp .cp-vi-slider .range { --selected: var(--ink); --fill-3: color-mix(in srgb, var(--ink) 24%, transparent); }
+:root.pp .cp-vi-slider .range::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; border: 6px solid var(--ink); background: var(--card); box-shadow: 0 0 0 2px var(--card), 0 2px 6px rgb(58 43 40 / .3); } :root.pp .cp-vi-slider .range::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 6px solid var(--ink); background: var(--card); box-shadow: 0 0 0 2px var(--card), 0 2px 6px rgb(58 43 40 / .3); } :root.pp .cp-vi-slider .range:focus-visible { outline: 3px solid #ffd98a; outline-offset: 0; border-radius: 22px; }
 :root.pp .cp-vi-deck .cp-vi-hear { background: var(--tan); } :root.pp .cp-vi-deck-foot { margin-top: 8px; }
 :root.pp .cp-vi-verdict { font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; } :root.pp .cp-vi-verdict span { padding: 4px 12px; border-radius: 14px; background: var(--box-3); } :root.pp .cp-vi-verdict span:is([data-state='wobble'], [data-state='tremble']) { background: var(--box-1); } :root.pp .cp-vi-verdict span:is([data-state='straight'], [data-state='steered']) { background: var(--tan); }
 :root.pp .cp-vi-deck-note { font-size: 15px; } :root.pp .cp-vi-wade { gap: 28px 52px; }
@@ -127,8 +127,8 @@
 :root.pp .cp-vi-told { font-size: 15px; } :root.pp .cp-vi-told a { font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 :root.pp .cp-vi-bank { gap: 28px 36px; margin-top: 20px; } :root.pp .cp-vi-bank h3 { padding-bottom: 12px; border-bottom: 1.5px solid var(--ink); font-size: 13px; }
 :root.pp :is(.cp-vi-ticks, .cp-vi-songs) li { padding: 11px 0; border-bottom: 0; font-size: 16.5px; } :root.pp :is(.cp-vi-ticks, .cp-vi-songs) li + li { border-top: 2px dashed var(--dash); } :root.pp .cp-vi-ticks svg { color: var(--c3); } :root.pp .cp-vi-songs b { font-size: 17px; font-weight: 700; } :root.pp .cp-vi-songs span { font-size: 15px; }
-:root.pp .cp-vi-calm.pp-sheet { gap: 16px 60px; margin-top: 26px; padding: 34px 38px; } :root.pp .cp-vi-calm .cp-vi-kick { color: var(--c4); } :root.pp .cp-vi-calm-h { margin: 6px 0 8px; font-size: 34px; font-weight: 800; }
-:root.pp .cp-vi-calm-points li { border-bottom: 0; font-size: 16.5px; } :root.pp .cp-vi-calm-points li + li { border-top: 2px dashed var(--dash); } :root.pp .cp-vi-calm-points li::before { width: 8px; height: 8px; background: var(--c4); }
+:root.pp .cp-vi-calm.pp-sheet { gap: 16px 60px; margin-top: 26px; padding: 34px 38px; } :root.pp .cp-vi-calm-h { margin: 6px 0 8px; font-size: 34px; font-weight: 800; }
+:root.pp .cp-vi-calm-points li { border-bottom: 0; font-size: 16.5px; } :root.pp .cp-vi-calm-points li + li { border-top: 2px dashed var(--dash); } :root.pp .cp-vi-calm-points li::before { width: 8px; height: 8px; background: var(--red); }
 :root.pp .cp-vi-fine .cp-faq details { border-bottom: 1.5px solid var(--line); } :root.pp .cp-vi-fine .cp-faq summary { min-height: 60px; padding: 8px 4px; font-size: 18px; font-weight: 700; line-height: 1.35; } :root.pp .cp-vi-fine .cp-faq summary:hover { color: var(--em); }
 :root.pp .cp-vi-fine .cp-faq-sign { width: 36px; height: 36px; background: var(--tan); color: var(--ink); } :root.pp .cp-vi-fine .cp-faq details p { max-width: none; padding: 0 44px 20px 4px; font-size: 16.5px; line-height: 1.55; color: var(--color-muted); }
 :root.pp .cp-vi-sources { padding-block: 56px 0; } :root.pp .cp-vi-sources ol { font-size: 14px; }

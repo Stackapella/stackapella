@@ -12,14 +12,16 @@
 :root:root {
     --pa-title: 'Alegreya', 'Alegreya Fallback', 'Alegreya Fallback Android', Georgia, serif;
     --pa-red: var(--color-accent-strong); --pa-gold: #e9a93b; --pa-gold-edge: #b97a14;
-    --pa-paper: var(--color-panel); --pa-well: var(--color-raised); --pa-lilac: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel));
+    --pa-paper: var(--color-panel); --pa-well: var(--color-raised);
     --pa-halo: var(--color-ink); --pa-shadow: 0 2px 6px rgb(0 0 0 / .3); --pa-shadow-btn: 0 4px 12px rgb(0 0 0 / .28);
     --pa-dash: color-mix(in srgb, var(--color-cream) 24%, transparent);
-    --pa-sheet: none; --pa-sheet-plain: none; --pa-sheet-lilac: none; --pa-tear: none; --pa-tear-2: none; --pa-ground: none;
+    --pa-sheet: none; --pa-sheet-plain: none; --pa-tear: none; --pa-tear-2: none; --pa-ground: none;
     --pa-sheet-r: 22px; --pa-sheet-line: var(--color-edge); --pa-fill-in: 0px;
     --radius-card: 16px; --radius-stage: 20px;
-    /* Chosen, not yet, Plus: one look each, on every screen (the second pass, 2026-12-25). */
-    --selected: var(--color-accent); --selected-ink: var(--color-accent-ink); --sel-wash: var(--pa-lilac);
+    /* Chosen, not yet, Plus: one look each, on every screen (the second pass, 2026-12-25). Chosen is the other paper in a line of ink (docs/design-rules.md,
+       "Chosen"): darker paper on its own, white in a bar. Those are the two looks nobody chose; where someone chose a color, it's in that color, as here. */
+    --pa-chosen: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel)); --pa-chosen-bar: var(--pa-chosen); --pa-chosen-line: var(--color-accent); --pa-word: var(--color-accent-strong); --pa-tint: color-mix(in srgb, var(--color-accent) 13%, var(--color-panel));
+    --selected: var(--pa-chosen-line); --selected-ink: var(--color-accent-ink); --sel-wash: var(--pa-chosen);
     --pa-off-edge: color-mix(in srgb, var(--color-cream) 42%, var(--color-ink)); --pa-gold-sheet: color-mix(in srgb, var(--pa-gold) 16%, var(--color-panel)); --pa-gold-ink: var(--color-cream);
     --pa-ok: color-mix(in srgb, var(--color-good) 18%, var(--color-panel)); --pa-ok-ink: var(--color-good);
 }
@@ -28,10 +30,10 @@
     --color-cream: #3a2b28; --color-muted: #54433d; --color-subtle: #5e4d46; --color-faint: #8a7568;
     --color-good: #1e6b45; --color-warn: #865000; --color-bad: #a5281b; --color-record: #c5301f; --color-up: #1a5fb4; --color-down: #994500;
     --color-part-1: #a14301; --color-part-ink-1: #a14301; --color-part-2: #7a5a00; --color-part-ink-2: #7a5a00; --color-part-3: #00704f; --color-part-ink-3: #00704f;
-    --pa-red: #8e2414; --pa-paper: #fffcf5; --pa-well: #f6eedd; --pa-lilac: #ebe5f5; --pa-off-edge: #a8977f; --pa-unlit: #e3d8c4; --pa-gold-sheet: #f6e6c2; --pa-gold-ink: #5c3f00; --pa-ok: #dcebdd; --pa-ok-ink: #14532f; --ring: #5a3ec8; --box-edge: #7a675e; --pa-halo: #f8f1e3;
+    --pa-red: #8e2414; --pa-paper: #fffcf5; --pa-well: #f6eedd; --pa-chosen: #ebdcc1; --pa-chosen-bar: #ffffff; --pa-chosen-line: #3a2b28; --pa-word: #3a2b28; --pa-tint: #f2e9d9; --selected-ink: #fffcf5; --pa-off-edge: #a8977f; --pa-unlit: #e3d8c4; --pa-gold-sheet: #f6e6c2; --pa-gold-ink: #5c3f00; --pa-ok: #dcebdd; --pa-ok-ink: #14532f; --ring: #5a3ec8; --box-edge: #7a675e; --pa-halo: #f8f1e3;
     --pa-shadow: 0 2px 6px rgb(58 43 40 / .22); --pa-shadow-btn: 0 4px 12px rgb(58 43 40 / .28); --pa-dash: rgb(58 43 40 / .22);
-    --pa-off: #dccfb8; --pa-white: #fefaf2; --pa-plain: #f7f0e2; --pa-lilac-sheet: #ebe5f5; --primary-ink: #fff8ea;
-    --pa-sheet: url('/icons/home/sheet-white.webp'); --pa-sheet-plain: url('/icons/home/sheet.webp'); --pa-sheet-lilac: url('/icons/home/sheet-lilac.webp');
+    --pa-off: #dccfb8; --pa-white: #fefaf2; --pa-plain: #f7f0e2; --primary-ink: #fff8ea;
+    --pa-sheet: url('/icons/home/sheet-white.webp'); --pa-sheet-plain: url('/icons/home/sheet.webp');
     --pa-tear: url('/icons/home/tear-1.webp'); --pa-tear-2: url('/icons/home/tear-2.webp'); --pa-ground: image-set(url('/icons/home/paper.avif') type('image/avif'), url('/icons/home/paper.webp') type('image/webp')); --pa-sheet-r: 0px; --pa-fill-in: 6px;
 }
 :root:root[data-theme='graphite-dark'] {
@@ -40,23 +42,27 @@
     --color-good: #63d6a5; --color-warn: #ecc65a; --color-bad: #ff8f78; --color-record: #ff6b52; --color-up: #7fb9ff; --color-down: #f2a45c;
     --color-part-1: #ffab6e; --color-part-ink-1: #ffab6e; --color-part-2: #ecc65a; --color-part-ink-2: #ecc65a; --color-part-3: #63d6a5; --color-part-ink-3: #63d6a5;
     --color-part-text-1: #151617; --color-part-text-2: #151617; --color-part-text-3: #151617; --color-part-text-4: #151617;
-    --pa-red: #f6c65b; --pa-paper: #2c2e31; --pa-well: #1a1b1d; --pa-lilac: #3b374c; --pa-off-edge: #8d8e90; --pa-unlit: #3e4044; --pa-gold-sheet: #463d2c; --pa-gold-ink: #ffdf9a; --pa-ok: #24443a; --pa-ok-ink: #8ce6bf; --pa-halo: #151617; --pa-dash: rgb(255 246 224 / .24);
-    --pa-white: #222326; --pa-plain: #222326; --pa-lilac-sheet: #2d2b36; --primary: #fff6e0; --primary-ink: #3a2b28;
-    --pa-sheet: url('/icons/home/sheet-graphite.webp'); --pa-sheet-plain: var(--pa-sheet); --pa-sheet-lilac: url('/icons/home/sheet-graphite-lilac.webp');
+    --pa-red: #f6c65b; --pa-paper: #2c2e31; --pa-well: #1a1b1d; --pa-chosen: #42413e; --pa-chosen-bar: #42413e; --pa-chosen-line: #f4f1ea; --pa-word: #f4f1ea; --pa-tint: #2c2e31; --selected-ink: #222326; --pa-off-edge: #8d8e90; --pa-unlit: #3e4044; --pa-gold-sheet: #463d2c; --pa-gold-ink: #ffdf9a; --pa-ok: #24443a; --pa-ok-ink: #8ce6bf; --pa-halo: #151617; --pa-dash: rgb(255 246 224 / .24);
+    --pa-white: #222326; --pa-plain: #222326; --primary: #fff6e0; --primary-ink: #3a2b28;
+    --pa-sheet: url('/icons/home/sheet-graphite.webp'); --pa-sheet-plain: var(--pa-sheet);
     --pa-tear: url('/icons/home/tear-graphite.webp'); --pa-tear-2: var(--pa-tear); --pa-sheet-r: 0px; --pa-fill-in: 6px;
 }
 /* What opens from Fly the Song is day paper at any hour (input.css, data-paper): so are the colors these rules bring to it. */
 :root[data-paper] body > .fixed > [role='dialog'], :root[data-paper] [data-toasts] > [data-toast-tone] {
-    --pa-red: #8e2414; --pa-paper: #fffcf5; --pa-well: #f6eedd; --pa-lilac: #ebe5f5; --pa-off-edge: #a8977f; --pa-unlit: #e3d8c4; --pa-gold-sheet: #f6e6c2; --pa-gold-ink: #5c3f00; --pa-ok: #dcebdd; --pa-ok-ink: #14532f; --pa-halo: #f8f1e3; --pa-shadow: 0 2px 6px rgb(58 43 40 / .22); --pa-shadow-btn: 0 4px 12px rgb(58 43 40 / .28); --pa-dash: rgb(58 43 40 / .22); --pa-off: #dccfb8; --pa-white: #fefaf2; --pa-plain: #f7f0e2; --pa-lilac-sheet: #ebe5f5;
+    --pa-red: #8e2414; --pa-paper: #fffcf5; --pa-well: #f6eedd; --pa-chosen: #ebdcc1; --pa-chosen-bar: #ffffff; --pa-chosen-line: #3a2b28; --pa-word: #3a2b28; --pa-tint: #f2e9d9; --pa-off-edge: #a8977f; --pa-unlit: #e3d8c4; --pa-gold-sheet: #f6e6c2; --pa-gold-ink: #5c3f00; --pa-ok: #dcebdd; --pa-ok-ink: #14532f; --pa-halo: #f8f1e3; --pa-shadow: 0 2px 6px rgb(58 43 40 / .22); --pa-shadow-btn: 0 4px 12px rgb(58 43 40 / .28); --pa-dash: rgb(58 43 40 / .22); --pa-off: #dccfb8; --pa-white: #fefaf2; --pa-plain: #f7f0e2;
+}
+/* An accent someone chose on the app's own paper or dark gray: what's chosen, and the links, are in it. */
+:root:root:is([data-theme='warm-light'], [data-theme='graphite-dark'])[data-accent] {
+    --pa-chosen: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel)); --pa-chosen-bar: var(--pa-chosen); --pa-chosen-line: var(--color-accent); --pa-word: var(--color-accent-strong); --pa-tint: color-mix(in srgb, var(--color-accent) 13%, var(--color-panel)); --selected-ink: var(--color-accent-ink);
 }
 :root:root[data-theme='graphite-dark']:not([data-accent]) { --color-accent: #b3a5ff; --color-accent-strong: #cabfff; --color-accent-ink: #151617; }
 @supports (border-image-source: image-set(url('a.avif') type('image/avif'))) {
     :root:root[data-theme='warm-light'] {
-        --pa-sheet: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --pa-sheet-plain: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --pa-sheet-lilac: image-set(url('/icons/home/sheet-lilac.avif') type('image/avif'), url('/icons/home/sheet-lilac.webp') type('image/webp'));
+        --pa-sheet: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --pa-sheet-plain: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp'));
         --pa-tear: image-set(url('/icons/home/tear-1.avif') type('image/avif'), url('/icons/home/tear-1.webp') type('image/webp')); --pa-tear-2: image-set(url('/icons/home/tear-2.avif') type('image/avif'), url('/icons/home/tear-2.webp') type('image/webp'));
     }
     :root:root[data-theme='graphite-dark'] {
-        --pa-sheet: image-set(url('/icons/home/sheet-graphite.avif') type('image/avif'), url('/icons/home/sheet-graphite.webp') type('image/webp')); --pa-sheet-lilac: image-set(url('/icons/home/sheet-graphite-lilac.avif') type('image/avif'), url('/icons/home/sheet-graphite-lilac.webp') type('image/webp'));
+        --pa-sheet: image-set(url('/icons/home/sheet-graphite.avif') type('image/avif'), url('/icons/home/sheet-graphite.webp') type('image/webp'));
         --pa-tear: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp'));
     }
 }
@@ -100,7 +106,18 @@
 :root:root .btn-go:is(:hover, :focus-visible) { background-color: color-mix(in srgb, var(--color-cream) 8%, var(--color-raised)); }
 /* Not yet: a dashed outline whose words can be read. A button at work (its spinner) keeps its fill. */
 :root:root :is(.btn-primary, .btn-secondary, .pa-go, [data-turn-go]):disabled:not([aria-busy='true'], :has(.spinner)) { opacity: 1; background: transparent; box-shadow: none; outline: 1.5px dashed var(--pa-off-edge); outline-offset: -1.5px; color: var(--color-muted); }
-/* Chosen: pale lilac, a violet ring and bold words, never the dark fill, which means "do this". */
+/* Chosen: the other paper in a line of ink, and bold words, never the dark fill, which means "do this". A word that opens something is ink with a line
+   under it, on a button or a link of its own; on a card that is one whole link, only ink. */
+:root:root :is(.text-accent, .text-accent-strong, .chip-accent) { color: var(--pa-word); }
+@media (hover: hover) { :root:root .hover\:text-accent-strong:hover { color: var(--pa-word); } }
+:root:root :is(a, button):is(.text-accent, .text-accent-strong):not([class*='btn-']) { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+:root:root :is(.bg-accent\/10, .bg-accent\/15, .bg-accent\/\[0\.07\]) { background-color: var(--pa-tint); }
+:root:root [role='radio'][aria-checked='true']:is(.ring-accent, .chip) { background-color: var(--pa-chosen); --tw-ring-color: var(--pa-chosen-line); }
+:root:root li.cursor-pointer.ring-accent { border-color: var(--pa-chosen-line); background-color: var(--pa-chosen); --tw-ring-color: var(--pa-chosen-line); }
+:root:root .chip-tag.border-accent { border-color: var(--pa-chosen-line); }
+:root:root .fill-accent\/15 { fill: var(--pa-chosen); }
+:root:root [aria-pressed='true'].bg-cream { background-color: var(--pa-chosen); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); color: var(--color-cream); }
+:root:root :is([aria-checked='true'], [aria-pressed='true']).border-accent { border-color: var(--pa-chosen-line); background-color: var(--pa-chosen); box-shadow: inset 0 0 0 1px var(--pa-chosen-line); }
 :root:root .seg { padding: 4px; background-color: var(--color-raised); }
 /* Never a min-width: an option narrower than its words must show as overflow, which stacks them (controls.js fitSegments). */
 :root:root .seg-option { min-height: 40px; font-size: 15px; color: var(--color-cream); }
@@ -109,9 +126,10 @@
 /* Equal thirds while every word fits in one; a longer word ("Automático") takes the room it needs. */
 :root:root .seg.grid-cols-3:not(.seg-stack) { grid-template-columns: repeat(3, minmax(max-content, 1fr)); }
 :root:root .filter-chip { min-height: 44px; padding-inline: 16px; font-size: 15px; background-color: var(--pa-paper); box-shadow: inset 0 0 0 1px var(--color-line); }
-:root:root:has(#app) .seg-option:is([aria-checked='true'], [aria-pressed='true'], .is-on, :has(input:checked)), :root:root :is(.seg-option, .filter-chip):is([aria-checked='true'], [aria-pressed='true'], [aria-current='true'], .is-on, :has(input:checked)) { background-color: var(--pa-lilac); color: var(--color-cream); box-shadow: inset 0 0 0 2px var(--color-accent); font-weight: 700; }
+:root:root:has(#app) .seg-option:is([aria-checked='true'], [aria-pressed='true'], .is-on, :has(input:checked)), :root:root :is(.seg-option, .filter-chip):is([aria-checked='true'], [aria-pressed='true'], [aria-current='true'], .is-on, :has(input:checked)) { background-color: var(--pa-chosen); color: var(--color-cream); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); font-weight: 700; }
+:root:root:root:has(#app) :is(.seg, [data-goal]) > .seg-option:is([aria-checked='true'], [aria-pressed='true'], [aria-current='true'], .is-on, :has(input:checked)), :root:root:root :is(.seg, [data-goal]) > .seg-option:is([aria-checked='true'], [aria-pressed='true'], [aria-current='true'], .is-on, :has(input:checked)) { background-color: var(--pa-chosen-bar); }
 :root:root .radio-card { border-radius: 16px; background-color: var(--pa-paper); box-shadow: inset 0 0 0 1px var(--color-line); }
-:root:root .radio-card:is([aria-checked='true'], [aria-pressed='true'], :has(input:checked)) { background-color: var(--pa-lilac); box-shadow: inset 0 0 0 2px var(--color-accent); }
+:root:root .radio-card:is([aria-checked='true'], [aria-pressed='true'], :has(input:checked)) { background-color: var(--pa-chosen); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); }
 /* The slider's handle is a ring you move. */
 :root:root .range::-webkit-slider-runnable-track { height: 8px; }
 :root:root .range::-moz-range-track { height: 8px; }
@@ -399,9 +417,9 @@
 }
 @media (min-width: 1024px) { :root:root [data-pa-home] [data-ui='band']:has(#home-yours) > div:last-child > p.mt-3 { margin-inline-start: calc(25% + 24px); } }
 
-/* Hear yourself as a choir: a white sheet with the valley at night, the AI choir's hour (lilac is only for safety and privacy). */
+/* Hear yourself as a choir: a white sheet with the valley at night, the AI choir's hour (the AI choir's). */
 :root:root .card[data-choir-panel] { padding: 20px; }
-:root:root [data-choir-panel] > .t-section { display: inline-flex; align-items: center; height: 24px; padding-inline: 10px; border-radius: 12px; background: var(--color-accent); color: var(--color-accent-ink); font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+:root:root [data-choir-panel] > .t-section { display: inline-flex; align-items: center; height: 24px; padding-inline: 10px; border-radius: 12px; background: var(--pa-chosen); color: var(--color-cream); font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
 :root:root .card[data-choir-panel] h2 { margin-top: 8px; font-size: 1.625rem; line-height: 1.1; }
 :root:root .card[data-choir-panel] h2 ~ p { font-size: 17px; }
 :root:root [data-choir-panel] [data-ai-hide] { font-size: 15px; font-weight: 700; color: var(--color-cream); }
@@ -928,7 +946,8 @@
 :root:root [data-state='next'] > [data-lc-dot] { border: 6px solid var(--color-accent); }
 :root:root [data-lc-list] [data-end-replay] { height: 44px; margin-inline-end: -8px; padding-inline: 8px; background: none; color: var(--color-cream); font-size: 15.5px; font-weight: 700; text-decoration: underline 1.5px; text-underline-offset: 4px; }
 :root:root [data-lesson-complete] > [data-end-next] { background-color: var(--pa-white, var(--color-panel)); }
-:root:root [data-lc-ahead] > [data-lc-eyebrow] { color: var(--pa-red); }
+:root:root :is([data-lc-ahead] > [data-lc-eyebrow], [data-your-song] .t-section) { color: var(--pa-red); }
+:root:root [data-your-song] { background-color: var(--pa-white, var(--color-panel)); }
 :root:root [data-lc-ahead] > h2 { font-size: clamp(1.875rem, 8vw, 2.625rem); font-weight: 800; line-height: 1.08; }
 :root:root [data-lc-about] { font-size: 17px; }
 :root:root [data-lc-ways] { gap: 12px; }
@@ -1033,11 +1052,11 @@
 .pa-work-line { margin-top: 10px; font-size: 18px; line-height: 1.45; color: var(--color-cream); }
 .pa-rounds { display: flex; gap: 10px; }
 .pa-rounds > button { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 12px; min-height: 62px; padding: 8px 16px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-panel); text-align: start; font-size: 16.5px; line-height: 1.3; }
-.pa-rounds > button[aria-selected='true'] { border-color: transparent; background: var(--pa-lilac, var(--color-panel)); box-shadow: 0 0 0 2px var(--color-accent); }
+.pa-rounds > button[aria-selected='true'] { border-color: transparent; background: var(--pa-chosen); box-shadow: 0 0 0 2px var(--pa-chosen-line); }
 .pa-rounds > button > .text-xs { font-size: 13.5px; font-weight: 600; }
 .pa-rounds > button > :last-child { grid-column: 2; overflow-wrap: anywhere; }
 .pa-round-mark { grid-row: 1 / 3; display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--color-cream); border-radius: 50%; font-size: 13.5px; font-weight: 800; color: var(--color-cream); }
-[aria-selected='true'] > .pa-round-mark { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-ink); }
+[aria-selected='true'] > .pa-round-mark { border-color: var(--pa-chosen-line); background: var(--pa-chosen-line); color: var(--selected-ink); }
 [data-sung] > .pa-round-mark { border-color: var(--pa-gold-edge, var(--color-accent)); background: var(--pa-gold, var(--color-accent)); color: #3a2b28; }
 @media (max-width: 599.98px) { .pa-rounds { gap: 8px; } .pa-rounds > button { grid-template-columns: minmax(0, 1fr); justify-items: start; row-gap: 3px; padding: 9px 11px; font-size: 14.5px; } .pa-rounds > button > :last-child { grid-column: 1; } .pa-round-mark { grid-row: auto; } }
 
@@ -1106,7 +1125,7 @@
 :root:root [data-goal] > .filter-chip:first-of-type { border-start-start-radius: 26px; border-end-start-radius: 26px; }
 :root:root [data-goal] > .filter-chip:nth-of-type(3) { border-start-end-radius: 26px; border-end-end-radius: 26px; }
 :root:root [data-goal] > .filter-chip[aria-pressed='true'] { background: var(--color-raised); box-shadow: none; }
-:root:root [data-goal] > .filter-chip[aria-pressed='true']::before { content: ''; position: absolute; z-index: -1; inset: 4px 1px; border-radius: 22px; background: var(--pa-lilac); box-shadow: inset 0 0 0 2px var(--color-accent); }
+:root:root [data-goal] > .filter-chip[aria-pressed='true']::before { content: ''; position: absolute; z-index: -1; inset: 4px 1px; border-radius: 22px; background: var(--pa-chosen-bar); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); }
 :root:root [data-goal] > .btn-go { min-height: 44px; margin-top: 16px; }
 @media (max-width: 479.98px) { :root:root [data-goal] > .filter-chip { flex: 1 1 0; padding-inline: 8px; } }
 @media (min-width: 768px) {
@@ -1206,7 +1225,7 @@
 .pa-lines { border-top: 1px solid var(--color-line); background: transparent !important; }
 .pa-lines [aria-current] > :last-child { font-weight: 700; }
 :root:root .sing-controls .btn-pill { min-width: 154px; min-height: 56px; justify-content: center; border-radius: 28px; padding-inline: 26px; border: 0; background: var(--color-raised); font-size: 17px; font-weight: 700; color: var(--color-cream); box-shadow: none; }
-:root:root .sing-controls .btn-pill[aria-pressed='true'] { background: var(--selected); box-shadow: inset 0 0 0 2px var(--color-accent); color: var(--selected-ink); }
+:root:root .sing-controls .btn-pill[aria-pressed='true'] { background: var(--pa-chosen); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); color: var(--color-cream); }
 :root:root .sing-controls [data-disc='play'] { border: 0; width: 64px; height: 64px; background: var(--color-cream); color: var(--color-ink); box-shadow: var(--pa-shadow-btn); }
 :root:root .sing-controls .t-clock { font-family: var(--pa-title); font-size: 1.75rem; font-weight: 800; font-variant-numeric: lining-nums; }
 :root:root .sing-controls .icon-btn { background: var(--color-raised); box-shadow: none; }
@@ -1253,10 +1272,10 @@
 }
 
 /* ========== the third round of screens ========== */
-/* A switch: a dark knob in an outline while off, the violet track with a paper knob while on. */
+/* A switch: a dark knob in an outline while off, a track of ink with a paper knob while on. */
 :root:root .switch-track { background-color: var(--pa-unlit, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-cream) 60%, transparent) !important; }
 :root:root .switch-track > .switch-knob { background-color: var(--color-cream); box-shadow: none; }
-:root:root :is(.switch-track.is-on, [aria-checked='true'] > .switch-track) { background-color: var(--color-accent); box-shadow: none !important; }
+:root:root :is(.switch-track.is-on, [aria-checked='true'] > .switch-track) { background-color: var(--pa-chosen-line); box-shadow: none !important; }
 :root:root :is(.switch-track.is-on, [aria-checked='true'] > .switch-track) > .switch-knob { background-color: var(--pa-paper, var(--color-panel)); }
 /* A window is torn paper too, from a tablet up; a phone's comes up from the foot of the screen. Fly the Song's own windows (data-paper) are
    day paper at any hour, dressed in input.css: never these rules on them. */
@@ -1303,7 +1322,7 @@
 :root:root [data-now-words] { font-family: var(--pa-title); font-weight: 800; letter-spacing: -.012em; }
 :root:root [data-now-words] .text-cream\/40 { color: color-mix(in srgb, var(--color-cream) 62%, var(--color-ink)); }
 :root:root [data-next-words] { font-size: 17px; color: var(--color-cream); }
-:root:root .pa-line-now { background: var(--pa-lilac); box-shadow: inset 0 0 0 2px var(--color-accent); }
+:root:root .pa-line-now { background: var(--pa-chosen); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); }
 /* A track is a strip in its voice's color, with nothing boxed on it. Its padding stays: the playhead over them all is placed by it. */
 :root:root [data-pa-studio] [data-track] { border-color: color-mix(in srgb, var(--v) 24%, transparent); border-radius: 18px; background: var(--v-tint); }
 :root:root [data-pa-studio] [data-track][data-armed-row] { border-color: var(--color-record); box-shadow: 0 0 0 2px var(--color-record); }
@@ -1318,7 +1337,7 @@
 :root:root [data-track] [data-status].text-record { color: var(--color-record); }
 [data-status].pa-status-in { padding-inline-start: 98px; } [data-status].pa-status-out { padding-inline-start: 42px; }
 :root:root [data-track] :is([data-solo], [data-mute]) { height: 38px; min-width: 38px; padding-inline: 13px; border: 0; border-radius: 19px; background: var(--pa-paper, var(--color-panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-cream) 14%, transparent); color: var(--color-cream); font-size: 15px; }
-:root:root [data-track] :is([data-solo], [data-mute])[aria-pressed='true'] { background: var(--pa-lilac); box-shadow: inset 0 0 0 2px var(--color-accent); }
+:root:root [data-track] :is([data-solo], [data-mute])[aria-pressed='true'] { background: var(--pa-chosen); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); }
 :root:root [data-track] [data-implied-mute] { background: color-mix(in srgb, var(--color-cream) 18%, var(--pa-paper, var(--color-panel))); }
 @media (max-width: 767.98px) {
     .pa-arm { width: 40px; height: 40px; }
@@ -1614,15 +1633,15 @@
 :root:root [data-settings-side] a { display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 6px 18px; border-radius: 23px; background: transparent; font-size: 16px; color: var(--color-cream); }
 :root:root [data-settings-side] a::before { content: ''; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 4px; border-radius: 50%; background: var(--color-faint); }
 :root:root [data-settings-side] a:hover { background: color-mix(in srgb, var(--color-cream) 6%, transparent); }
-:root:root [data-settings-side] a[aria-current] { background: var(--pa-lilac); box-shadow: inset 0 0 0 2px var(--color-accent); font-weight: 700; }
-:root:root [data-settings-side] a[aria-current]::before { width: 16px; height: 16px; margin: 0; border: 4.5px solid var(--color-accent); background: var(--pa-paper); }
+:root:root [data-settings-side] a[aria-current] { background: var(--pa-chosen); box-shadow: inset 0 0 0 2px var(--pa-chosen-line); font-weight: 700; }
+:root:root [data-settings-side] a[aria-current]::before { width: 16px; height: 16px; margin: 0; border: 4.5px solid var(--pa-chosen-line); background: var(--pa-paper); }
 :root:root [data-settings-sections] { gap: 40px; }
 @media (min-width: 768px) { :root:root [data-settings-sections] { padding-top: 38px; } }
 :root:root [data-settings-sections] .card { padding: 10px 24px; overflow: visible; }
 :root:root [data-settings-sections] .card.divide-y > *, :root:root [data-settings-sections] .card > .p-5 { padding: 16px 0; }
 :root:root [data-settings-sections] .divide-y > * + * { border-top: 2px dashed var(--pa-dash); }
 :root:root [data-settings-sections] .card.divide-y > a:hover { background: color-mix(in srgb, var(--color-cream) 4%, transparent); }
-:root:root [data-settings-sections] #plan [role='meter'] { height: 8px; background: color-mix(in srgb, var(--pa-gold) 32%, var(--pa-gold-sheet)); } :root:root [data-settings-sections] #plan [role='meter'] > .bg-good { background: var(--color-accent); }
+:root:root [data-settings-sections] #plan [role='meter'] { height: 8px; background: color-mix(in srgb, var(--pa-gold) 32%, var(--pa-gold-sheet)); } :root:root [data-settings-sections] #plan [role='meter'] > .bg-good { background: var(--pa-chosen-line); }
 @media (min-width: 768px) { :root:root [data-settings-sections] #plan .items-start { flex-wrap: nowrap; align-items: center; gap: 28px; } }
 :root:root [data-free-plan] dt { flex: 1; } :root:root [data-free-plan] dd { display: flex; align-items: center; gap: 4px; } .pa-used { flex: none; box-sizing: border-box; width: 11px; height: 11px; border: 1.5px dashed var(--pa-off-edge, var(--color-line)); border-radius: 50%; } .pa-used[data-on] { border: 0; background: var(--color-cream); } .pa-used:has(+ .pa-used-words) { margin-inline-end: 5px; }
 :root:root [data-settings-sections] #plan .sm\:grid-cols-2:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
@@ -1639,7 +1658,7 @@
 :root:root [data-settings-sections] [data-profile-rows] { border: 0; border-block: 2px dashed var(--pa-dash); border-radius: 0; }
 :root:root [data-settings-sections] [data-profile-rows] > * { padding: 12px 0; }
 :root:root [data-settings-sections] #plan .font-semibold.text-cream:not(dt, span) { font: 800 1.625rem/1.1 var(--pa-title); }
-@media (max-width: 767.98px) { :root:root [data-settings-side] { padding-top: 60px; } :root:root [data-settings-side] h1 { font-size: 2.75rem; } :root:root [data-settings-sections] .card { padding: 8px 18px; } :root:root [data-settings-sections] #plan [role='meter'] { height: 8px; background: color-mix(in srgb, var(--pa-gold) 32%, var(--pa-gold-sheet)); } :root:root [data-settings-sections] #plan [role='meter'] > .bg-good { background: var(--color-accent); }
+@media (max-width: 767.98px) { :root:root [data-settings-side] { padding-top: 60px; } :root:root [data-settings-side] h1 { font-size: 2.75rem; } :root:root [data-settings-sections] .card { padding: 8px 18px; } :root:root [data-settings-sections] #plan [role='meter'] { height: 8px; background: color-mix(in srgb, var(--pa-gold) 32%, var(--pa-gold-sheet)); } :root:root [data-settings-sections] #plan [role='meter'] > .bg-good { background: var(--pa-chosen-line); }
 @media (min-width: 768px) { :root:root [data-settings-sections] #plan .items-start { flex-wrap: nowrap; align-items: center; gap: 28px; } }
 :root:root [data-free-plan] dt { flex: 1; } :root:root [data-free-plan] dd { display: flex; align-items: center; gap: 4px; } .pa-used { flex: none; box-sizing: border-box; width: 11px; height: 11px; border: 1.5px dashed var(--pa-off-edge, var(--color-line)); border-radius: 50%; } .pa-used[data-on] { border: 0; background: var(--color-cream); } .pa-used:has(+ .pa-used-words) { margin-inline-end: 5px; }
 :root:root [data-settings-sections] #plan .sm\:grid-cols-2:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }

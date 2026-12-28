@@ -5078,7 +5078,7 @@
         "done": "Listo",
         "accent": {
             "title": "Acento",
-            "hint": "Para enlaces, resaltados y el foco. Ajustado a cada tema para que se lea bien.",
+            "hint": "Para los enlaces y lo que has elegido. Ajustado a cada tema para que se lea bien.",
             "own": "El de tu tema (predeterminado)",
             "coral": "Coral",
             "amber": "Ámbar",

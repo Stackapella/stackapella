@@ -250,7 +250,7 @@ export const AdminView = {
                         <ul class="flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:px-0 md:pb-0" data-nav-groups>
                             <li v-for="g in groups" :key="g.key" class="shrink-0">
                                 <a :href="g.sections[0].path" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition" :class="group === g.key ? 'bg-(--fill-2) text-cream' : 'text-muted hover:bg-(--fill) hover:text-cream'" :aria-current="group === g.key ? 'true' : null" @click.prevent="navigate(g.sections[0].path)">
-                                    {{ t(g.label) }}<span v-if="g.count" class="min-w-5 rounded-full bg-accent px-1.5 text-center text-xs font-bold text-accent-ink tabular-nums" :aria-label="t('admin.nav.groupCount', { count: g.count })" data-group-count>{{ formatNumber(g.count) }}</span>
+                                    {{ t(g.label) }}<span v-if="g.count" class="min-w-5 rounded-full bg-cream px-1.5 text-center text-xs font-bold text-ink tabular-nums" :aria-label="t('admin.nav.groupCount', { count: g.count })" data-group-count>{{ formatNumber(g.count) }}</span>
                                 </a>
                             </li>
                         </ul>
@@ -276,7 +276,7 @@ export const AdminView = {
                     <ul class="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]" data-nav-sections>
                         <li v-for="s in shown" :key="s.name" class="shrink-0">
                             <a :href="s.path" class="inline-flex min-h-11 items-center gap-1.5 border-b-2 text-sm font-medium transition" :class="current === s.name ? 'border-accent text-cream' : 'border-transparent text-muted hover:text-cream'" :aria-current="current === s.name ? 'page' : null" @click.prevent="navigate(s.path)">
-                                {{ t(s.label) }}<span v-if="countOf(s)" class="min-w-5 rounded-full bg-accent px-1.5 text-center text-xs font-bold text-accent-ink tabular-nums" :aria-label="t(s.words, { count: countOf(s) })" data-nav-count>{{ formatNumber(countOf(s)) }}</span>
+                                {{ t(s.label) }}<span v-if="countOf(s)" class="min-w-5 rounded-full bg-cream px-1.5 text-center text-xs font-bold text-ink tabular-nums" :aria-label="t(s.words, { count: countOf(s) })" data-nav-count>{{ formatNumber(countOf(s)) }}</span>
                             </a>
                         </li>
                     </ul>

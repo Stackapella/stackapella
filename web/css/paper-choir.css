@@ -1,6 +1,6 @@
 /* The painted page of the AI choir (Hillel's drawing, 2026-12-24; docs/design-rules.md, "The painted pages"): site/your-choir, a document of its
    own like the home page, so this comes after css/your-choir.css, css/paper.css and css/paper-kit.css in one sheet. The night at its top, the
-   lanes on white paper half over it, each scene on a sheet, friends at dusk, the voice's facts on lilac, the night again at its end.
+   lanes on white paper half over it, each scene on a sheet, friends at dusk, the voice's facts on cream, the night again at its end.
    The lanes, their player and what they say are css/your-choir.css's and js/public/your-choir.js's, unchanged. */
 :root.pp .yc { --pad: var(--pp-pad); background: none; }
 :root.pp .yc :focus-visible { outline: 3px solid var(--c4); } :root.pp .yc :is(.pp-night, .s-ink, .yc-foot-wrap) :focus-visible { outline-color: #ffd98a; }

@@ -149,7 +149,7 @@
 
         {{-- Singing safely, with the exercise (the courses lead): the course's own line, and belting's daily cap. --}}
         <section class="s-wrap s-sec2 s-tool-guide" aria-labelledby="safe-h" data-lesson-safety>
-            <div class="pp-sheet pp-sheet-lilac s-lesson-safe">
+            <div class="pp-sheet s-lesson-safe">
             <h2 id="safe-h">{{ __('site.lessons.safe') }}</h2>
             <p>{{ $page['safety'] ?? __('site.lessons.safe_line') }}</p>
             @if ($page['belting'])

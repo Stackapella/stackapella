@@ -84,14 +84,14 @@ export const FlightChoice = {
         </button>`,
 };
 
-/** What a next step looks like, in lanes as the app draws music, in the voices' own colors: the tune sung and a harmony still to sing under it, one line, voices one under the other, written notes; a pair of headphones; and a lock, on the lilac of what's private. */
+/** What a next step looks like, in lanes as the app draws music, in the voices' own colors: the tune sung and a harmony still to sing under it, one line, voices one under the other, written notes; a pair of headphones; and a lock, for what's private. */
 const DRAWN = {
     rings: '<rect width="60" height="20" rx="5" fill="#f3e3d0"/><rect y="24" width="60" height="20" rx="5" fill="#efe4c8"/><path d="M9 11h9M27 8h8M44 12h7" stroke="#a14301" stroke-width="7"/><g stroke="#7a5a00" stroke-width="1.6" stroke-dasharray="2.6 2.6"><rect x="5.5" y="31.5" width="16" height="7" rx="3.5"/><rect x="24" y="28.5" width="14" height="7" rx="3.5"/><rect x="41" y="32.5" width="14" height="7" rx="3.5"/></g>',
     line: '<rect y="4" width="60" height="36" rx="5" fill="#f3e3d0"/><path d="M9 29h9M26 21h8M43 14h8" stroke="#a14301" stroke-width="7"/>',
     voices: '<g fill="#f3ead8"><rect width="60" height="13" rx="4"/><rect y="15.5" width="60" height="13" rx="4"/><rect y="31" width="60" height="13" rx="4"/></g><g stroke-width="5.5"><path d="M8 6.5h20M40 6.5h11" stroke="#a14301"/><path d="M14 22h26" stroke="#7a5a00"/><path d="M8 37.5h14M34 37.5h17" stroke="#1f5e3a"/></g>',
     learn: '<rect y="2" width="60" height="40" rx="5" fill="#f3ead8"/><path d="M5 11h50M5 18.5h50M5 26h50M5 33.5h50" stroke="#b9a88c" stroke-width="1.2"/><g fill="#3a2b28"><ellipse cx="19" cy="30" rx="4.2" ry="3.2"/><ellipse cx="40" cy="22.5" rx="4.2" ry="3.2"/></g><path d="M23 29.5V13M44 22V7" stroke="#3a2b28" stroke-width="2"/>',
     phones: '<rect width="60" height="44" rx="5" fill="#f3e3d0"/><path d="M17 27v-4a13 13 0 0 1 26 0v4" stroke="#3a2b28" stroke-width="3"/><path d="M18 27v7M42 27v7" stroke="#a14301" stroke-width="7"/>',
-    keep: '<rect width="60" height="44" rx="5" fill="#ebe5f5"/><rect x="19" y="20" width="22" height="16" rx="4" stroke="#3f28a0" stroke-width="3"/><path d="M23.5 20v-3.5a6.5 6.5 0 0 1 13 0V20" stroke="#3f28a0" stroke-width="3"/><circle cx="30" cy="28" r="2.2" fill="#3f28a0"/>',
+    keep: '<rect width="60" height="44" rx="5" fill="#ebdcc1"/><rect x="19" y="20" width="22" height="16" rx="4" stroke="#3a2b28" stroke-width="3"/><path d="M23.5 20v-3.5a6.5 6.5 0 0 1 13 0V20" stroke="#3a2b28" stroke-width="3"/><circle cx="30" cy="28" r="2.2" fill="#3a2b28"/>',
 };
 
 /**

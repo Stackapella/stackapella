@@ -28,7 +28,7 @@
 :root.pp .s-crs-card h3 { font-size: 18.5px; font-weight: 700; line-height: 1.25; }
 :root.pp .s-crs-card p { margin: 4px 0 6px; font-size: 15px; line-height: 1.45; color: var(--color-muted); }
 :root.pp .s-crs-dot { display: none; }
-:root.pp .s-crs-try { justify-content: space-between; margin: auto 0 0; padding: 0; border-top: 0; font-size: 15.5px; color: var(--cg); } :root.pp .s-crs-try svg { color: inherit; }
+:root.pp .s-crs-try { justify-content: space-between; margin: auto 0 0; padding: 0; border-top: 0; font-size: 15.5px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--cg); text-decoration-thickness: 2px; text-underline-offset: 4px; } :root.pp .s-crs-try svg { color: var(--cg); } /* the card's second link: the line and the arrow in its group's color */
 :root.pp .s-crs-soon-tag.pp-pill { width: fit-content; margin-block: auto 8px; padding: 3px 11px; border: 0; border-radius: 14px; background: var(--tan); color: var(--ink); font-size: 13.5px; font-weight: 600; line-height: 1.3; letter-spacing: 0; text-transform: none; }
 @media (max-width: 599px) { :root.pp .s-crs-card p { margin-bottom: 0; } :root.pp .s-crs-try { margin-top: -4px; } :root.pp .s-crs-soon-tag.pp-pill { margin-top: 10px; } }
 @media (min-width: 900px) {
@@ -125,7 +125,7 @@
 :root.pp :is(.s-bill, .s-cur-seg) { display: flex; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 :root.pp .s-bill label, :root.pp .s-cur-seg :is(a, strong) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 44px; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); font-size: 15px; font-weight: 600; text-shadow: none; cursor: pointer; }
 :root.pp .s-cur-seg :is(a, strong) { padding: 0; }
-:root.pp.pp body.s-arcade .s-pricehead :is(.s-bill label:has(:checked), .s-cur-seg strong) { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); color: var(--ink); }
+:root.pp.pp body.s-arcade .s-pricehead :is(.s-bill label:has(:checked), .s-cur-seg strong) { background: var(--sel); box-shadow: inset 0 0 0 2px var(--sel-line); color: var(--ink); }
 :root.pp .s-bill label:has(:focus-visible) { outline: 3px solid var(--c4); outline-offset: 3px; }
 :root.pp body.s-arcade .s-pricehead .s-bill label b, :root.pp body.s-arcade .s-pricehead .s-bill label:has(:checked) b { padding: 1px 8px; border-radius: 9px; background: #f6d488; color: #3a2b28; font-size: 12.5px; font-weight: 700; }
 :root.pp .sr-pricing .s-plans-2 { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; margin-top: -270px; } @media (max-width: 767px) { :root.pp .sr-pricing .s-plans-2 { margin-top: -118px; } }

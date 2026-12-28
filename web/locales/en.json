@@ -5154,7 +5154,7 @@
         "sending": "Sending",
         "chips": "Chips",
         "controls": "Controls",
-        "controlsHelp": "Chosen is the accent color, with a small lift. Every control is 44px tall or keeps a 44px target, and the arrow keys move a segmented choice.",
+        "controlsHelp": "What's chosen is the other paper in a line of ink. Every control is 44px tall or keeps a 44px target, and the arrow keys move a segmented choice.",
         "switchOne": "Sounds",
         "switchOneHint": "Clicks and chimes while you practice.",
         "switchTwo": "Hear the others",
@@ -9098,7 +9098,7 @@
         "done": "Done",
         "accent": {
             "title": "Accent",
-            "hint": "Used for links, highlights and focus. Tuned per theme so it stays readable.",
+            "hint": "Used for links and what's chosen. Tuned per theme so it stays readable.",
             "own": "Your theme's own (the default)",
             "coral": "Coral",
             "amber": "Amber",

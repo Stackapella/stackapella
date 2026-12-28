@@ -62,7 +62,7 @@ export const InstallCard = {
     data: () => ({ answered: false, iphone: iphone(), mac: macSafari(), installed: installed(), persisted: null, other: otherThanSafari(navigator.userAgent, navigator.maxTouchPoints ?? 0) }),
     template: `
         <section v-if="cardShown" class="card flex flex-wrap items-center gap-4 p-5" aria-labelledby="install-title" data-install data-ask :data-form="form">
-            <Icon :name="{ offer: 'download', risk: 'shield' }[form] ?? 'lock'" :size="24" class="text-part-4" />
+            <Icon :name="{ offer: 'download', risk: 'shield' }[form] ?? 'lock'" :size="24" class="text-cream" />
             <div class="min-w-52 flex-1">
                 <h2 id="install-title" class="font-semibold text-cream">{{ form === 'offer' ? t('install.title') : form === 'risk' ? (other ? t('install.riskTitleOther') : t('install.riskTitle')) : t('install.safeTitle') }}</h2>
                 <p v-if="form === 'risk'" class="text-sm text-muted">{{ t('install.risk', { what: riskWhat }) }}</p>

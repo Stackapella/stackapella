@@ -16,13 +16,13 @@
 /* Its parts: picked is ink, a panel is the wash behind the notes, Play the way in. */
 :root.pp .s-tool [data-ui='tool-hero'] [data-key-name] { font-family: var(--title); font-weight: 800; letter-spacing: 0; }
 :root.pp .s-tool [data-ui='tool-panel'] { border-radius: 12px; background: var(--box-tool); } :root.pp { --box-tool: color-mix(in srgb, var(--night-tan) 62%, var(--night-card)); } :root.pp[data-theme$='-light'] { --box-tool: #f2e8d3; }
-/* A tool is paper and ink (Hillel, 2026-12-28): chosen is the lightest paper in an ink line, on its own on the bar's tan; what sounds this moment is the red of the page's titles, gold at night. No violet but a voice's own. */
-:root.pp .s-tl { --tl-ring: var(--ink); --tl-live: var(--em); --tl-sel: color-mix(in srgb, var(--ink) 14%, var(--night-card)); --tl-on: var(--tan); --selected: var(--ink); --selected-ink: var(--card); } :root.pp[data-theme$='-light'] .s-tl { --tl-sel: #fff; }
+/* A tool is paper and ink (Hillel, 2026-12-28): chosen is what it is on every page (css/paper.css, --sel); what sounds this moment is the red of the page's titles, gold at night. No violet but a voice's own. */
+:root.pp .s-tl { --tl-ring: var(--sel-line); --tl-live: var(--em); --tl-sel: var(--sel-bar); --tl-on: var(--sel); --selected: var(--ink); --selected-ink: var(--card); }
 :root.pp .s-tool .filter-chip:not([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); }
 :root.pp .s-tool-say { margin-inline: auto; }
 /* A choice of a few (js/public/tool-layout.js) is one joined switch, the chosen part white paper in an ink line; the row as tall as it was. */
 :root.pp .s-tool :has(> [data-segment]) { gap: 4px; padding: 4px; border-radius: 26px; background: var(--tan); } :root.pp .s-tool [data-segment] { min-height: 44px; border-radius: 22px; color: var(--ink); } :root.pp .s-tool [data-segment]:not([aria-pressed='true']) { background: none; } :root.pp .s-tool [data-segment]:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
-:root.pp .s-tool :is([data-segment], .filter-chip):is([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--tl-sel, var(--sel)); box-shadow: inset 0 0 0 2px var(--tl-ring, var(--c4)); color: var(--ink); } :root.pp .s-tool [data-segment]:focus-visible { outline-offset: -4px; }
+:root.pp .s-tool :is([data-segment], .filter-chip):is([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--sel-bar); box-shadow: inset 0 0 0 2px var(--sel-line); color: var(--ink); } :root.pp .s-tool [data-segment]:focus-visible { outline-offset: -4px; }
 /* A phone on its side: the sheet as wide as the screen, for two columns (css/input.css). */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 768px) { :root.pp .s-tool-sky [data-ui='tool'] { max-width: 812px; padding: 14px 26px 18px; } }
 /* The action and Settings beside it, the same height. */

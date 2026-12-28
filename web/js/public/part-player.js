@@ -99,7 +99,7 @@ export function mountPartPlayer(el, { slug, part, url = null, startUrl = '', wor
         </div>
         <div class="pl-under">
             <p data-ui="part-bars"></p>
-            <div class="pl-view" role="group" aria-label="${attr(words.view)}" data-ui="part-view">
+            <div class="pl-view pp-switch" role="group" aria-label="${attr(words.view)}" data-ui="part-view">
                 <button type="button" class="pp-chip" data-view="lane" aria-pressed="true">${attr(words.viewLane)}</button>
                 <button type="button" class="pp-chip" data-view="sheet" aria-pressed="false">${attr(words.viewSheet)}</button>
             </div>

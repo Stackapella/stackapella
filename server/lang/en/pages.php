@@ -1782,8 +1782,8 @@ return [
                     ['How it looks', [
                         'Tap the theme button at the top of Settings, or of the home. On a bigger screen it says **Theme**.',
                         '**Mode**: **Light**, **Dark**, or **Auto**, which follows your device.',
-                        '**Color**: four sets, each with a dark and a light look. Until you choose, dark uses Stage and light uses Warm.',
-                        '**Accent**: the color of links, highlights and the focus ring. Keep your theme\'s own, pick another, or choose your own color. We keep every choice readable in your theme. **Stars and badges**, the first row of **Learning**, is on until you turn it off. Off, you see only your results, with no stars, XP, badges, weeks in a row or leaderboards, and you keep what you\'ve earned.',
+                        '**Color**: four sets, each with a dark and a light look. Until you choose, dark uses Graphite and light uses Warm.',
+                        '**Accent**: the color of links and what\'s chosen. Keep your theme\'s own, pick another, or choose your own color. We keep every choice readable in your theme. **Stars and badges**, the first row of **Learning**, is on until you turn it off. Off, you see only your results, with no stars, XP, badges, weeks in a row or leaderboards, and you keep what you\'ve earned.',
                         'Tap **Done**.',
                         ['shot' => 'settings--theme', 'alt' => 'Appearance on a phone: Mode with Light, Dark and Auto, the four themes with a light and a dark preview each, and the accents.'],
                     ]],

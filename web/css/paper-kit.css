@@ -33,20 +33,20 @@
 :root.pp body.s-arcade .btn-primary:hover { transform: translateY(-2px); }
 :root.pp :is(.s-fchip, .s-crs-chip), :root.pp .pp-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
 :root.pp:not([data-theme$='-light']) { --chip-line: rgb(255 246 224 / .34); }
-/* What is chosen, everywhere: pale lilac, a violet ring and the word itself; dark is only for the one thing to press. */
-:root.pp :is(.pp-sel, .pp-chip:is([aria-pressed='true'], [aria-current='true'])), :root.pp :is(.s-fchip, .s-crs-chip)[aria-pressed='true'] { background: var(--sel); color: var(--ink); box-shadow: inset 0 0 0 2px var(--c4); }
-/* Switches with more than one place are one piece: <div class="pp-switch"> round its buttons. */
+/* What is chosen, everywhere: darker paper in a line of ink, and the word itself; dark is only for the one thing to press. */
+:root.pp :is(.pp-sel, .pp-chip:is([aria-pressed='true'], [aria-current='true'])), :root.pp :is(.s-fchip, .s-crs-chip)[aria-pressed='true'] { background: var(--sel); color: var(--ink); box-shadow: inset 0 0 0 2px var(--sel-line); }
+/* Switches with more than one place are one piece: <div class="pp-switch"> round its buttons; the chosen one the white paper on its darker one. */
 :root.pp .pp-switch { display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: var(--tan); }
 :root.pp .pp-switch > :is(button, a) { flex: 1 1 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: none; color: var(--ink); font-size: 16px; font-weight: 600; white-space: nowrap; }
 :root.pp .pp-switch > :is(button, a):hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
-:root.pp .pp-switch > :is([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); }
+:root.pp .pp-switch > :is([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--sel-bar); box-shadow: inset 0 0 0 2px var(--sel-line); }
 /* "You are here": a lesson, a tool. Small facts are pills, 28 px; gold only for Plus and what is free. */
-:root.pp .pp-tag { display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; min-height: 24px; padding: 2px 10px; border-radius: 12px; background: #5a3ec8; color: #fff; font: 700 13px/1.2 Figtree, system-ui, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+:root.pp .pp-tag { display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; min-height: 24px; padding: 2px 10px; border-radius: 12px; background: var(--sel); color: var(--ink); font: 700 13px/1.2 Figtree, system-ui, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 :root.pp .pp-pill { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 28px; padding: 3px 11px; border-radius: 14px; background: var(--tan); color: var(--ink); font-size: 13.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; } :root.pp .pp-pill-gold { background: #f6d488; color: #3a2b28; }
 /* The small round Play that comes back down a page: an outline, filled under the pointer. The page's one player keeps the dark disc. */
 :root.pp .pp-play-o { display: grid; flex: none; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--card); color: var(--ink); transition: background-color .15s ease, color .15s ease; } :root.pp :is(.pp-play-o:hover, a:hover > .pp-play-o) { background: var(--ink); color: var(--ground); }
 :root.pp :is(.s-fbar, .s-sh-filters) .s-fchip { border: 0; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); font-size: 15px; font-weight: 600; }
-:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip:is([aria-pressed='true'], [aria-current='true'], .is-on) { background: var(--sel); color: var(--ink); box-shadow: inset 0 0 0 2px var(--c4); }
+:root.pp :is(.s-fbar, .s-sh-filters) .s-fchip:is([aria-pressed='true'], [aria-current='true'], .is-on) { background: var(--sel); color: var(--ink); box-shadow: inset 0 0 0 2px var(--sel-line); }
 :root.pp :is(.s-fbar, .s-sh-filters) .s-fchip :is(span, .s-crs-n) { font-size: inherit; font-weight: 500; color: inherit; opacity: .8; }
 :root.pp :is(.s-fbar, .s-sh-filters) .s-fchip i { width: 9px; height: 9px; }
 :root.pp .s-fbar .s-fbar-search { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--mute); color: var(--ink); }
@@ -139,7 +139,7 @@
     :root.pp .s-crumb > a:nth-of-type(3) ~ [aria-current] { flex: none; }
 }
 /* The header over a top whose words are cream in both themes: dusk, night, and a course's golden hour. */
-:root.pp body:has(.pp-top.pp-on-night, .pp-sky-night) .s-top { --ink: #f8f1e3; --em: #f6c65b; --panel: rgb(var(--night-rgb) / .72); --edge: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --card: var(--night-card); --tan: var(--night-tan); --mute: var(--night-mute); --color-muted: var(--night-mute); } /* its menus too: the night's paper under the night's letters */
+:root.pp body:has(.pp-top.pp-on-night, .pp-sky-night) .s-top { --ink: #f8f1e3; --em: #f6c65b; --panel: rgb(var(--night-rgb) / .72); --edge: rgb(255 246 224 / .28); --color-cream: #f8f1e3; --card: var(--night-card); --tan: var(--night-tan); --mute: var(--night-mute); --color-muted: var(--night-mute); --sel: var(--night-sel); --sel-bar: var(--night-sel); --sel-line: #f8f1e3; } /* its menus too: the night's paper under the night's letters */
 
 /* ---------- a list on one sheet, its cells parted by dashed lines ---------- */
 /* <div class="pp-sheet pp-sheet-white pp-cells"><ul>: as many columns as --cols, fewer on a narrow screen; a cell left out leaves no line behind it. */
@@ -402,8 +402,10 @@
 
 /* A card's own choice of a few outside the tools (a chord's Equal or Pure, a warm-up's voice): the same joined switch as a tool's. */
 :root.pp main:not(:has(.s-tool)) :has(> [data-segment]) { gap: 4px; padding: 2px; border-radius: 26px; background: var(--tan); } :root.pp.pp main [data-segment] { min-height: 44px; border-radius: 22px; color: var(--ink); } :root.pp.pp main [data-segment]:not([aria-pressed='true']) { background: none; }
-:root.pp.pp main [data-segment][aria-pressed='true'] { background: var(--tl-sel, var(--sel)); box-shadow: inset 0 0 0 2px var(--tl-ring, var(--c4)); color: var(--ink); }
+:root.pp.pp main [data-segment][aria-pressed='true'] { background: var(--sel-bar); box-shadow: inset 0 0 0 2px var(--sel-line); color: var(--ink); }
 /* A source's mark never leaves its word for the next line. */
 :root.pp main:is(.pc, .cp-vibrato) .s-cite a::before { content: '\2060['; } :root.pp main:is(.pc, .cp-vibrato) .s-cite { white-space: nowrap; }
 /* The line under a table's head runs on over its empty corner. */
 :root.pp .pp-table thead td { border-bottom: 1.5px solid var(--ink); }
+/* The singing test's page: its small words are ink, not the bass's violet. */
+:root.pp :is(.s-st-tag, .s-st-ex, .s-st-band) { color: var(--ink); } :root.pp .s-st-tag-off { color: var(--color-muted); } :root.pp .s-st-ex { text-decoration: underline; text-underline-offset: 3px; }

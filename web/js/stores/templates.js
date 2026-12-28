@@ -128,7 +128,7 @@ export async function disownMine(was, its = false, goOn = false) {
 export async function claimMine(who) {
     // Asked at each write: they may have signed out by then, or their account be gone. A browser that keeps nothing (lastHere) says who's here by this tab alone.
     const stillHere = () => !disowned.has(who) && (lastHere() ?? account.me?.id) === who;
-    if (((await db.get('meta', 'gone')) ?? []).includes(who)) return; // deleted in a tab that was closed before the browser was told (js/sync.js, isGone)
+    for (const list of ['gone', 'wereGone']) if (((await db.get('meta', list)) ?? []).includes(who)) return; // deleted in a tab that was closed before the browser was told (js/sync.js, isGone)
     const theirs = (now) => now && stillHere() && !notTheirs(now, who);
     // Put back from a backup with no one signed in: that of whoever is here now.
     for (const { id } of (await db.all('templates')).filter((r) => r.restored)) await renew(id, (now) => (now?.restored && stillHere() ? restoredTo(now, who) : undefined));

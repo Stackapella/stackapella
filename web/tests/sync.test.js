@@ -1496,6 +1496,30 @@ test('sync: the page closed as an account is deleted, the browser still says she
     }
 });
 
+test('sync: a take saved in an old tab of a deleted account\'s, once someone else is signed in and all of it was seen to: it\'s theirs who is here, never put away for good', async () => {
+    for (const how of ['by the sync', 'by the screen', 'by the screen, and the next one signs in']) { // whose the tab says it is: as it goes to the account, or in the song's row already (stores/session.js)
+        const next = how.endsWith('signs in');
+        const { bens, mac, ann, signsIn } = await twoTabs();
+        const his = sync(bens, mac, { me: () => 'ben', lastHere: () => 'ben' });
+        await ann({ lastHere: () => null }).disown('ann');
+        await signsIn('ben', his);
+        for (let i = 0; i < 2; i++) await his.run();
+        assert(!(await mac.db.get('meta', 'gone'))?.length, `${how}: all seen to`);
+        await mac.db.put('projects', project('new', how === 'by the sync' ? {} : { accountId: 'ann' }));
+        await mac.db.put('parts', part('n1', 'new', { takeId: 'n-1' }));
+        await mac.db.putAudio('n1', new Float32Array(4800).fill(0.625));
+        const old = ann({ lastHere: () => 'ben' });
+        await old.enqueue('project', 'new');
+        await old.enqueue('part', 'n1', { projectId: 'new' });
+        const cats = fakeAccount();
+        const who = next ? sync(cats, mac, { me: () => 'cat', lastHere: () => 'cat' }) : his;
+        if (next) await who.moveIn('cat');
+        for (let i = 0; i < 3; i++) await who.run();
+        assert([...(next ? cats : bens).uploads.values()].some(({ samples }) => samples?.[0] === 0.625), `${how}: in the account of who's here, with its sound: ${await mac.db.keys('meta')}`);
+        assert(!(await mac.db.keys('meta')).some((key) => /^away(Sound)?:ann:/.test(String(key))) && !(await mac.db.get('meta', 'gone')).length, `${how}: nothing left behind: ${await mac.db.keys('meta')}`);
+    }
+});
+
 test('sync: on a device that is theirs already, what is no one\'s is whose who signs in without waiting for the tabs that move songs', async () => {
     const { mac, ann } = await twoTabs();
     await mac.db.put('projects', project('new'));

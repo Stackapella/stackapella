@@ -56,12 +56,15 @@ const PAINTED = {
     'graphite-dark': { ink: '#151617', panel: '#222326', line: '#4a4c50', cream: '#f4f1ea', muted: '#c5c4c1' },
 };
 
+/** A theme's own accent as it's shown: ink on the app's own paper and dark gray (what's chosen and the links there), else the palette's. */
+const ownAccent = (theme) => PAINTED[theme]?.cream ?? ACCENT_COLOURS[theme].own;
+
 /** A theme in miniature, as wide as its card: its background, a panel with two lines of words, and a button in the accent. */
 const MiniScreen = {
     props: { theme: { type: String, required: true }, accent: { type: String, default: null }, custom: { type: Object, default: null } },
     computed: {
         s: (vm) => PAINTED[vm.theme] ?? SURFACES[vm.theme],
-        button: (vm) => (vm.custom ? vm.custom.accent : ACCENT_COLOURS[vm.theme][vm.accent ?? 'own']),
+        button: (vm) => (vm.custom ? vm.custom.accent : !vm.accent || vm.accent === 'own' ? ownAccent(vm.theme) : ACCENT_COLOURS[vm.theme][vm.accent]),
     },
     template: `
         <span class="relative block h-14 w-full overflow-hidden rounded-lg" :style="{ background: s.ink }" aria-hidden="true">
@@ -114,7 +117,7 @@ export const ThemePanel = {
     props: { wide: Boolean }, // a desktop's popover: two columns (docs/appearance-review.md)
     emits: ['done'],
     data: () => ({ system: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', said: '', trying: null }),
-    setup: () => ({ MODES, MODE_WORDS, MODE_ICONS, FAMILIES, FAMILY_WORDS, FAMILY_SAYS, ACCENT_NAMES, ACCENT_WORDS, ACCENT_COLOURS, SURFACES, appearance }),
+    setup: () => ({ MODES, MODE_WORDS, MODE_ICONS, FAMILIES, FAMILY_WORDS, FAMILY_SAYS, ACCENT_NAMES, ACCENT_WORDS, ACCENT_COLOURS, SURFACES, appearance, ownAccent }),
     template: `
         <div class="space-y-5" data-theme-panel>
           <div :class="wide ? 'grid grid-cols-2 gap-x-8 gap-y-5' : 'space-y-5'">
@@ -152,7 +155,7 @@ export const ThemePanel = {
                     <!-- The theme's own accent, a choice like the others (docs/appearance-review.md): named, selected when active. -->
                     <button type="button" role="radio" data-value="own" :aria-checked="accentShown === 'own' ? 'true' : 'false'" :tabindex="accentShown === 'own' ? 0 : -1" :aria-label="t(ACCENT_WORDS.own)"
                         class="chip tap-44 min-h-11 gap-2 ring-offset-2 ring-offset-panel sm:min-h-9" :class="accentShown === 'own' ? 'ring-2 ring-cream text-cream' : 'text-muted hover:text-cream'" @click="pickAccent('own')">
-                        <span class="size-4 shrink-0 rounded-full" :style="{ background: ACCENT_COLOURS[theme].own }" aria-hidden="true"></span>{{ t('appearance.accent.ownShort') }}<Icon v-if="accentShown === 'own'" name="check" :size="14" />
+                        <span class="size-4 shrink-0 rounded-full" :style="{ background: ownAccent(theme) }" aria-hidden="true"></span>{{ t('appearance.accent.ownShort') }}<Icon v-if="accentShown === 'own'" name="check" :size="14" />
                     </button>
                     <!-- Flat swatches (glass is for the note gems only); the chosen one ringed in the text colour with a check. -->
                     <button v-for="a in accents.filter((x) => x !== 'own')" :key="a" type="button" role="radio" :data-value="a" :aria-checked="accentShown === a ? 'true' : 'false'" :tabindex="accentShown === a ? 0 : -1" :aria-label="t(ACCENT_WORDS[a])" :title="t(ACCENT_WORDS[a])"

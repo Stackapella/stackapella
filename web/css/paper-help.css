@@ -9,7 +9,7 @@
 /* the contents, and the search over them */
 :root.pp .sr-doc .s-guide-rail .s-hsearch input.input { min-height: 48px; border: 0; border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 58%, transparent); font-size: 16px; color: var(--ink); } :root.pp .s-hsearch > svg { color: var(--ink); } :root.pp .s-hsearch-results { border-color: var(--line); background: var(--card); }
 :root.pp .sr-doc .s-guide-group { padding: 22px 12px 2px; font-size: 13px; letter-spacing: .14em; color: var(--color-muted); }
-:root.pp .sr-doc .s-guide-fold li a { min-height: 44px; padding: 2px 12px; border-radius: 10px; font-size: 15.5px; color: var(--ink); } :root.pp .sr-doc .s-guide-fold li a:hover { color: var(--em); } :root.pp .sr-doc .s-guide-fold li a[aria-current='page'] { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); color: var(--ink); }
+:root.pp .sr-doc .s-guide-fold li a { min-height: 44px; padding: 2px 12px; border-radius: 10px; font-size: 15.5px; color: var(--ink); } :root.pp .sr-doc .s-guide-fold li a:hover { color: var(--em); } :root.pp .sr-doc .s-guide-fold li a[aria-current='page'] { background: var(--sel); box-shadow: inset 0 0 0 2px var(--sel-line); color: var(--ink); }
 :root.pp .sr-doc .sr-toc { margin: 4px 0 6px 12px; padding-inline-start: 0; border-inline-start: 2px dashed var(--dash); } :root.pp .sr-doc .sr-toc li a { min-height: 44px; font-size: 14.5px; color: var(--color-muted); }
 @media (max-width: 899px) { :root.pp .pp-read .s-guide-fold { border: 0; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); } :root.pp .sr-doc .s-guide-fold li a { min-height: 44px; } }
 

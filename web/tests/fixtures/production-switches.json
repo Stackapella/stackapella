@@ -1,6 +1,6 @@
 {
     "about": "Every switch of auth.config as it stands on the live site, names and on or off only, for the mock's \"as production\" (js/api-mock.js). web/tool/production_switches.py compares it with the live site's public answer after a deploy and, with --write, brings it up to date.",
-    "read": "2026-12-26",
+    "read": "2026-12-28",
     "switches": {
         "aiOptional": true,
         "aiVoices": false,
@@ -14,8 +14,8 @@
         "comingSoon": false,
         "feedback2": true,
         "flightShares": true,
+        "flyKey": true,
         "flySong": true,
-        "flyKey": false,
         "flyWaits": true,
         "gifts": true,
         "guidedCapture": true,

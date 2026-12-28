@@ -50,11 +50,11 @@ test('painted: the eighth part is a brown, never the old magenta, and can be tol
     }
 });
 
-test('painted: the paper\'s and the night\'s words are readable on their grounds, sheets and wells', async () => {
+test('painted: the paper\'s and the night\'s words are readable on their grounds, sheets and wells, and on what\'s chosen', async () => {
     const css = await text('/css/painted.css');
     for (const name of ['warm-light', 'graphite-dark']) {
         const t = tokens(css.match(new RegExp(`\\[data-theme='${name}'\\] \\{([^}]*)\\}`))[1]);
-        for (const ground of ['ink', 'panel', 'raised', 'pa-white', 'pa-plain', 'pa-lilac-sheet', 'pa-lilac', 'pa-well'])
+        for (const ground of ['ink', 'panel', 'raised', 'pa-white', 'pa-plain', 'pa-chosen', 'pa-chosen-bar', 'pa-tint', 'pa-well'])
             for (const word of ['cream', 'muted', 'subtle', 'pa-red', 'part-ink-1', 'part-ink-2', 'part-ink-3', 'good', 'warn', 'bad'])
                 assert(contrast(t[word], t[ground]) >= 4.5, `${name}: ${word} on ${ground} is ${contrast(t[word], t[ground]).toFixed(2)} to 1`);
     }

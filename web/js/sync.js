@@ -213,7 +213,10 @@ export function createSync(deps) {
     }
 
     /** Whether that account was deleted here. The browser may still say they're who's here: the page was closed before it was told, and opens as theirs until the server answers. */
-    const isGone = async (at, who) => ((await at.get('meta', 'gone')) ?? []).includes(who);
+    const isGone = async (at, who) => {
+        for (const list of ['gone', 'wereGone']) if (((await at.get('meta', list)) ?? []).includes(who)) return true;
+        return false;
+    };
 
     /** A song says whose it is from the first time it's to go up, so that it goes to no one else however long that takes. One put back from a backup, once restoredFor is done with it. */
     async function claimed(at, project, me) {
@@ -615,6 +618,8 @@ export function createSync(deps) {
         for (const take of was ? [...now.parts, ...was.parts].map(takeOf) : []) if (await at.get('meta', soundAway(account, id, take))) heard.add(take);
         await at.put('meta', was ? { ...bothOf(now, was, heard, saved), ...(was.freed ? { freed: was.freed } : {}) } : now, key);
         if (here) for (const part of now.parts) await at.remove('parts', part.id);
+        // Saved in a tab of theirs that hadn't heard their account is deleted, after that was all seen to: it's to be freed as well (claim).
+        if (((await at.get('meta', 'wereGone')) ?? []).includes(account)) await at.put('meta', [...new Set([...((await at.get('meta', 'gone')) ?? []), account])], 'gone');
     }
 
     /**
@@ -784,7 +789,11 @@ export function createSync(deps) {
             if (over(row?.project)) await at.put('meta', { ...row, project: ended(row.project) }, key);
         }, ['meta']))));
         mendedFor = undefined; // someone may be signed in by now: what's theirs from here on goes up
-        if (!failed.length && deps.lastHere?.() !== was) await db.together(['meta'], async (at) => at.put('meta', ((await at.get('meta', 'gone')) ?? []).filter((one) => one !== was), 'gone'));
+        if (failed.length || deps.lastHere?.() === was) return;
+        await db.together(['meta'], async (at) => {
+            await at.put('meta', ((await at.get('meta', 'gone')) ?? []).filter((one) => one !== was), 'gone');
+            if (was !== DELETED) await at.put('meta', [...new Set([...((await at.get('meta', 'wereGone')) ?? []), was])], 'wereGone'); // another tab may have them still (isGone, rowsOut)
+        });
     }
 
     /**

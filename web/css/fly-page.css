@@ -157,7 +157,7 @@
 .fp-pick[hidden] { display: none; }
 .fp-pick button { min-height: 46px; padding: 0 22px; border: 2px solid color-mix(in srgb, var(--color-muted) 55%, transparent); border-radius: 999px; font-size: 16px; font-weight: 700; color: var(--color-cream); cursor: pointer; }
 .fp-pick button:hover { border-color: var(--color-muted); }
-.fp-pick button[aria-pressed='true'] { border-color: var(--fp-pick, #a78bfa); background: color-mix(in srgb, var(--fp-pick, #a78bfa) 16%, transparent); }
+.fp-pick button[aria-pressed='true'] { border-color: var(--color-cream); background: var(--sel, var(--color-raised)); }
 .fp-pick button:focus-visible { outline: 2px solid var(--color-cream); outline-offset: 3px; }
 .fp-rows { display: grid; max-width: 620px; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; }
 .fp-names { position: relative; min-width: 76px; }

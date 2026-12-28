@@ -11,11 +11,11 @@
 /* ---------- the dark's own ground, sheets and quiet letters: Graphite's dark gray in the dark look, the same as the app's (css/painted.css; Hillel,
    2026-12-26: "have it the same everywhere"), and night blue by day, where only a night painting's own band and the foot under it use them ---------- */
 :root.pp {
-    --night: #151617; --night-card: #222326; --night-well: #1a1b1d; --night-tan: #383a3e; --night-lilac: #2d2b36; --night-sel: #3b374c; --night-violet: #3b374c; --night-plus: #463d2c;
+    --night: #151617; --night-card: #222326; --night-well: #1a1b1d; --night-tan: #383a3e; --night-sel: #42413e; --night-plus: #463d2c;
     --night-mute: #c5c4c1; --night-soft: #e2e0db; --night-ink: #ece9e3; --night-halo: 16 17 18; --night-rgb: 21 22 23;
 }
 :root.pp[data-theme$='-light'] {
-    --night: #141a40; --night-card: #232b61; --night-well: #10153a; --night-tan: #333c78; --night-lilac: #2c2a6e; --night-sel: #3a3780; --night-violet: #3b3a80; --night-plus: #3b3f6b;
+    --night: #141a40; --night-card: #232b61; --night-well: #10153a; --night-tan: #333c78; --night-sel: #465091; --night-plus: #3b3f6b;
     --night-mute: #c9c4e2; --night-soft: #ddd9f0; --night-ink: #ede9f7; --night-halo: 14 18 60; --night-rgb: 20 26 64;
 }
 /* A voice's lane: its own hue at one depth, deep and quiet in the dark, pale and clear in the light, by the app's rule (css/painted.css, --v-tint;
@@ -33,10 +33,13 @@
     --ink: #f8f1e3; --mute: var(--night-mute); --ground: var(--night); --em: #f6c65b; --gi: #fff; --btn: #fff6e0; --btn-ink: #3a2b28; --btn-soft: #5e4d46;
     --card: var(--night-card); --line: rgb(255 246 224 / .28); --edge: var(--line); --panel: rgb(var(--night-rgb) / .72); --red: #f6c65b;
     --dash: rgb(255 246 224 / .24); --tan: var(--night-tan); --plus: var(--night-plus); --halo: var(--night-halo); --scheme: dark;
-    --paper: var(--night-card); --paper-white: var(--night-card); --paper-lilac: var(--night-lilac); --sel: var(--night-sel);
+    --paper: var(--night-card); --paper-white: var(--night-card);
+    /* What's chosen, everywhere, is the other paper in a line of ink (docs/design-rules.md, "Chosen"): darker paper on its own; in a joined bar, which is
+       darker paper itself, the white. By night the one lighter gray does for both. */
+    --sel: var(--night-sel); --sel-bar: var(--night-sel); --sel-line: var(--ink);
 }
 :root.pp {
-    --sheet: url('/icons/home/sheet-graphite.webp'); --sheet-white: url('/icons/home/sheet-graphite.webp'); --sheet-lilac: url('/icons/home/sheet-graphite-lilac.webp');
+    --sheet: url('/icons/home/sheet-graphite.webp'); --sheet-white: url('/icons/home/sheet-graphite.webp');
     --sheet-day: url('/icons/home/sheet.webp'); --tear-dark: url('/icons/home/tear-graphite.webp');
     --tear-1: url('/icons/home/tear-graphite.webp'); --tear-2: url('/icons/home/tear-graphite.webp');
     --ground-pic: none; --title: 'Alegreya', 'Alegreya Fallback', 'Alegreya Fallback Android', Georgia, serif;
@@ -48,22 +51,23 @@
     --ink: #3a2b28; --mute: #5e4d46; --ground: #f8f1e3; --em: #8e2414; --btn: #3a2b28; --btn-ink: #fff8ea; --btn-soft: #eaddc6;
     --card: #fffcf5; --line: rgb(58 43 40 / .28); --edge: #d9cbb2; --panel: #fffcf5; --red: #8e2414;
     --dash: rgb(58 43 40 / .22); --tan: #efe5d0; --plus: #f6e8c6; --halo: 248 241 227; --scheme: light;
-    --paper: #f7f0e2; --paper-white: #fefaf2; --paper-lilac: #ebe5f5; --sel: #ebe5f5;
+    --paper: #f7f0e2; --paper-white: #fefaf2;
+    --sel: #ebdcc1; --sel-bar: #fff; --sel-line: var(--ink);
 }
 :root.pp[data-theme$='-light'] {
-    --sheet: url('/icons/home/sheet.webp'); --sheet-white: url('/icons/home/sheet-white.webp'); --sheet-lilac: url('/icons/home/sheet-lilac.webp');
+    --sheet: url('/icons/home/sheet.webp'); --sheet-white: url('/icons/home/sheet-white.webp');
     --tear-1: url('/icons/home/tear-1.webp'); --tear-2: url('/icons/home/tear-2.webp');
     --ground-pic: url('/icons/home/paper.webp'); --tear-dark: url('/icons/home/tear-night.webp');
 }
 /* The same torn paper, lighter to fetch, where a border can take it. */
 @supports (border-image-source: image-set(url('a.avif') type('image/avif'))) {
-    :root.pp { --sheet: image-set(url('/icons/home/sheet-graphite.avif') type('image/avif'), url('/icons/home/sheet-graphite.webp') type('image/webp')); --sheet-white: var(--sheet); --sheet-lilac: image-set(url('/icons/home/sheet-graphite-lilac.avif') type('image/avif'), url('/icons/home/sheet-graphite-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp')); --tear-2: var(--tear-1); --sheet-day: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --tear-dark: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp')); }
-    :root.pp[data-theme$='-light'] { --tear-dark: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp')); --sheet: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --sheet-white: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --sheet-lilac: image-set(url('/icons/home/sheet-lilac.avif') type('image/avif'), url('/icons/home/sheet-lilac.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-1.avif') type('image/avif'), url('/icons/home/tear-1.webp') type('image/webp')); --tear-2: image-set(url('/icons/home/tear-2.avif') type('image/avif'), url('/icons/home/tear-2.webp') type('image/webp')); }
+    :root.pp { --sheet: image-set(url('/icons/home/sheet-graphite.avif') type('image/avif'), url('/icons/home/sheet-graphite.webp') type('image/webp')); --sheet-white: var(--sheet); --tear-1: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp')); --tear-2: var(--tear-1); --sheet-day: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --tear-dark: image-set(url('/icons/home/tear-graphite.avif') type('image/avif'), url('/icons/home/tear-graphite.webp') type('image/webp')); }
+    :root.pp[data-theme$='-light'] { --tear-dark: image-set(url('/icons/home/tear-night.avif') type('image/avif'), url('/icons/home/tear-night.webp') type('image/webp')); --sheet: image-set(url('/icons/home/sheet.avif') type('image/avif'), url('/icons/home/sheet.webp') type('image/webp')); --sheet-white: image-set(url('/icons/home/sheet-white.avif') type('image/avif'), url('/icons/home/sheet-white.webp') type('image/webp')); --tear-1: image-set(url('/icons/home/tear-1.avif') type('image/avif'), url('/icons/home/tear-1.webp') type('image/webp')); --tear-2: image-set(url('/icons/home/tear-2.avif') type('image/avif'), url('/icons/home/tear-2.webp') type('image/webp')); }
 }
 /* Until someone scrolls the home page, only its first screen's pictures are fetched (App\Support\Site\GamePreload sets data-far and takes it away):
    plain paper holds the places below, in the same boxes. */
-:root.pp[data-far=''] { --sheet-white: none; --sheet-lilac: none; --tear-2: none; }
-:root.pp[data-far=''][data-theme$='-light'] { --sheet-white: none; --sheet-lilac: none; --tear-2: none; }
+:root.pp[data-far=''] { --sheet-white: none; --tear-2: none; }
+:root.pp[data-far=''][data-theme$='-light'] { --sheet-white: none; --tear-2: none; }
 :root.pp[data-far][data-theme$='-light'] { --tear-dark: none; }
 /* The paintings far below too, on every page: a lazy picture is fetched from 1,250 px away, and on a short page or a slow line from 2,500. */
 :root.pp[data-far] :is(.pp-shore, .fly-pitch-pic) img { display: none; }
@@ -77,7 +81,6 @@
 }
 :root.pp .pp-sheet-white { --sheet-pic: var(--sheet-white); --sheet-fill: var(--paper-white); }
 :root.pp .pp-sheet-gold { --sheet-pic: var(--sheet); --sheet-fill: var(--paper); } :root.pp[data-theme$='-light'] .pp-sheet-gold { --sheet-pic: image-set(url('/icons/home/sheet-gold.avif') type('image/avif'), url('/icons/home/sheet-gold.webp') type('image/webp')); --sheet-fill: #f6e7c2; } /* Plus */
-:root.pp .pp-sheet-lilac { --sheet-pic: var(--sheet-lilac); --sheet-fill: var(--paper-lilac); }
 :root.pp .pp-sheet.pp-day { --sheet-pic: var(--sheet-day); color: var(--ink); } /* the day's paper in both themes */
 :root.pp .pp-tear { position: absolute; z-index: 1; left: 0; right: 0; bottom: -1px; height: 66px; background: var(--tear-1) -520px 0 / 1440px 66px repeat-x; pointer-events: none; }
 :root.pp .pp-tear-up { top: -1px; bottom: auto; background-image: var(--tear-2); background-position: 0 0; transform: scaleY(-1); }

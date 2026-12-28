@@ -291,7 +291,7 @@
                 </ul>
             </div>
         </div>
-        <div class="cp-vi-calm pp-sheet pp-sheet-lilac">
+        <div class="cp-vi-calm pp-sheet">
             <div>
                 <h3 class="cp-vi-kick">{{ $page['titles']['safety'] }}</h3>
                 <p class="cp-vi-calm-h pp-t">{{ $page['titles']['gentle'] }}</p>

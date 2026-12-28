@@ -57,7 +57,7 @@
     font: inherit; font-size: 14px; font-weight: 700; color: var(--lk-mute); white-space: nowrap; cursor: pointer;
 }
 .s-look-seg button:hover { color: var(--lk-ink); }
-.s-look-seg [aria-pressed="true"] { background: var(--lk-panel); color: var(--lk-ink); box-shadow: inset 0 0 0 1.5px var(--lk-em); }
+.s-look-seg [aria-pressed="true"] { background: var(--sel-bar, var(--lk-panel)); color: var(--lk-ink); box-shadow: inset 0 0 0 2px var(--sel-line, var(--lk-ink)); }
 .s-look-panel :is(a, button):focus-visible { outline: 2px solid var(--lk-ink); outline-offset: -2px; }
 /* A phone: the menu opens under the header from its start edge, as wide as the screen allows (the pill sits mid-bar, so
    from its own edge it ran off the screen). */

@@ -154,7 +154,7 @@ export const JustRecorded = {
                                     <p class="t-clock-of">{{ formatTime(Math.max(0, position)) }} / {{ formatTime(lengthSeconds) }}<template v-if="phraseNow !== null"> · {{ t('sing.review.phrase', { number: phraseNow + 1 }) }}</template></p>
                                 </div>
                                 <button type="button" role="switch" :aria-checked="polished ? 'true' : 'false'" class="tap-44 flex items-center gap-2 rounded-full glass-bubble py-1.5 pe-3 ps-1.5 text-sm font-semibold" :class="polished ? 'text-cream' : 'text-muted'" @click="$emit('polish', !polished)">
-                                    <span class="relative h-4 w-7 shrink-0 rounded-full transition" :class="polished ? 'bg-accent' : 'bg-line'" aria-hidden="true"><span class="absolute top-0.5 size-3 rounded-full bg-cream transition-[inset-inline-start]" :style="{ insetInlineStart: polished ? '0.875rem' : '0.125rem' }"></span></span>{{ t('polish.name') }}
+                                    <span class="relative h-4 w-7 shrink-0 rounded-full transition" :class="polished ? 'bg-(--selected)' : 'bg-line'" aria-hidden="true"><span class="absolute top-0.5 size-3 rounded-full transition-[inset-inline-start]" :class="polished ? 'bg-(--selected-ink)' : 'bg-cream'" :style="{ insetInlineStart: polished ? '0.875rem' : '0.125rem' }"></span></span>{{ t('polish.name') }}
                                 </button>
                             </div>
                             <ul class="space-y-1.5">

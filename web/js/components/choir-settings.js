@@ -217,7 +217,7 @@ export const ChoirSettings = {
                             <p class="text-[13px] text-subtle">{{ t('ownChoir.settings.youRecordingHint') }}</p>
                         </div>
                         <div class="flex min-h-11 flex-[1_1_240px] items-center gap-3">
-                            <input type="range" min="0" max="100" step="4" class="block min-w-0 flex-1 accent-[var(--color-accent)]" :value="recordingPct" :aria-label="t('ownChoir.settings.youRecording')" :aria-valuetext="recordingPct ? recordingPct + '%' : t('ownChoir.settings.off')" @change="setRecording" />
+                            <input type="range" min="0" max="100" step="4" class="block min-w-0 flex-1 accent-[var(--selected)]" :value="recordingPct" :aria-label="t('ownChoir.settings.youRecording')" :aria-valuetext="recordingPct ? recordingPct + '%' : t('ownChoir.settings.off')" @change="setRecording" />
                             <span class="min-w-10 shrink-0 text-end text-[13px] text-subtle tabular-nums" aria-hidden="true">{{ recordingPct ? recordingPct + '%' : t('ownChoir.settings.off') }}</span>
                         </div>
                     </div>
@@ -228,13 +228,13 @@ export const ChoirSettings = {
                                 <button v-if="row.invite" type="button" class="link inline-flex min-h-6 items-center font-medium" data-mix-invite @click="$emit('invite')">{{ t('ownChoir.settings.inviteFriend') }}</button></p>
                         </div>
                         <div class="flex min-h-11 flex-[1_1_240px] items-center gap-3">
-                            <input type="range" min="-12" max="6" step="1" class="block min-w-0 flex-1 accent-[var(--color-accent)]" :value="db(row.key)" :aria-label="t('ownChoir.settings.volume', { part: row.name })" :aria-valuetext="row.pct + '%'" @input="move(row.key, $event)" @change="setBalance(row.key, $event)" />
+                            <input type="range" min="-12" max="6" step="1" class="block min-w-0 flex-1 accent-[var(--selected)]" :value="db(row.key)" :aria-label="t('ownChoir.settings.volume', { part: row.name })" :aria-valuetext="row.pct + '%'" @input="move(row.key, $event)" @change="setBalance(row.key, $event)" />
                             <span class="min-w-10 shrink-0 text-end text-[13px] text-subtle tabular-nums" aria-hidden="true">{{ row.pct }}%</span>
                         </div>
                     </div>
                     <div v-if="hasLead" class="space-y-1 py-3.5" data-settings-blend>
                         <div><p class="text-base font-semibold text-cream">{{ t('ownChoir.settings.leadBlend') }}</p><p class="text-[13px] text-subtle">{{ t('ownChoir.settings.leadBlendHint') }}</p></div>
-                        <input type="range" min="0" max="1" step="0.1" class="block min-h-11 w-full accent-[var(--color-accent)]" :value="sound.leadBlend ?? 0" :aria-label="t('ownChoir.settings.leadBlend')" @change="setBlend" />
+                        <input type="range" min="0" max="1" step="0.1" class="block min-h-11 w-full accent-[var(--selected)]" :value="sound.leadBlend ?? 0" :aria-label="t('ownChoir.settings.leadBlend')" @change="setBlend" />
                         <div class="flex justify-between text-xs text-subtle"><span>{{ t('ownChoir.settings.you') }}</span><span>{{ t('ownChoir.settings.ai') }}</span></div>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 py-3.5">

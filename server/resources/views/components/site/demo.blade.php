@@ -5,7 +5,7 @@
      loads before the tap: the start loads the demo's module (`src`, under /js/public/demos/) and calls its
      mount(stage); `fit` 'content' lets a demo with its own height (the four-voice mixer) set the stage's,
      instead of 16:9; while it loads the button says so and can't be pressed again. Wired by
-     js/public/demo-slot.js. `sheet` lays the stage on a sheet of paper (css/paper-kit.css); the `note` slot is a promise on lilac paper (what the mic does
+     js/public/demo-slot.js. `sheet` lays the stage on a sheet of paper (css/paper-kit.css); the `note` slot is a promise with a lock before it (what the mic does
      with your voice): under the caption, never between the start and the stage; on a computer css/paper-for.css sets it under the start,
      with the stage beside them both. --}}
 @props(['src', 'caption', 'start', 'label', 'fit' => 'wide', 'sheet' => false, 'note' => null])
@@ -20,7 +20,7 @@
     </div>
     <figcaption class="s-demo-caption" data-demo-caption>{{ $caption }}</figcaption>
     @if ($note !== null)
-        <p class="s-note-private pp-sheet pp-sheet-lilac">{{ $note }}</p>
+        <p class="s-note-private pp-sheet">{{ $note }}</p>
     @endif
 </figure>
 <script type="module" src="/js/public/demo-slot.js"></script>

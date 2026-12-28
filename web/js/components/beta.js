@@ -54,7 +54,7 @@ export const BetaBanner = {
     props: { partName: String, song: String, songKey: { type: String, default: null }, note: String, phrase: Number, looping: Boolean, canSend: Boolean, bar: { type: Object, default: () => DEFAULT_BAR }, recording: Boolean },
     emits: ['loop', 'send', 'parts', 'tell'],
     template: `
-        <div class="border-b border-line bg-part-4/10 px-4 py-2.5 text-sm text-cream">
+        <div class="border-b border-line bg-panel px-4 py-2.5 text-sm text-cream">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span data-recording-for>{{ songKey ? t('beta.studio.recordingForKey', { part: partName, song, key: songKey }) : t('beta.studio.recordingFor', { part: partName, song }) }}</span>
                 <a v-if="!recording" href="/record" class="btn-go" @click.prevent="$emit('parts')">{{ t('beta.parts.title') }}</a>
