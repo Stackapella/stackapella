@@ -55,7 +55,8 @@ export async function knowIfOpen({ ask = loadAuthConfig, pause = (seconds) => ne
             return true;
         } catch (error) {
             console.info('Whether the game is open could not be asked', error?.message ?? error);
-            if (mayFly() || tried >= waits.length) return false;
+            // Sent and never answered (15 seconds of silence): the next would be the same, with someone watching, so Try again is theirs at once.
+            if (error?.noAnswer || mayFly() || tried >= waits.length) return false;
             await pause(waits[tried] * (1 + Math.random() / 4)); // never as long as a Retry-After may say, with someone watching: Try again is theirs
         }
     }

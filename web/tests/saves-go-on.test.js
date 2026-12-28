@@ -8,6 +8,8 @@ import { STILL_MS } from '/js/one-run.js';
 import { uploadTime } from '/js/silence.js';
 import { account } from '/js/stores/account.js';
 import { learning, loadLearning, syncLearning } from '/js/stores/learning.js';
+import { loadMine, mine } from '/js/stores/templates.js';
+import { loadTemplate } from '/js/templates.js';
 import { assert, test } from './harness.js';
 
 const until = async (holds, what) => {
@@ -104,4 +106,31 @@ test('saves go on: the course\'s progress is asked for again after a question th
     await stuck;
     assert(shows === 2 && learning.progress.lessons['from-elsewhere']?.stars === 2, `${shows} asked`);
     assert(saved.length <= 1 && saved.every((body) => body.version === 3), 'saved once, from what the account had');
+}));
+
+test('saves go on: a song of their own whose save hangs is saved by the next sync, and nothing waits for it for good', () => signedIn(async (later) => {
+    const was = api.templates;
+    const template = { ...(await loadTemplate('amazing-grace')), id: '0f8f6a52-1111-4222-8333-444455556666', version: 1 };
+    for (const key of await db.keys('templates')) await db.remove('templates', key);
+    await db.put('templates', { id: template.id, template, visibility: 'private', libraryOptIn: false, savedVersion: 0, state: 'device', pending: true, deleted: false, createdAt: 1, updatedAt: 1 });
+    const versions = [];
+    api.templates = {
+        ...was,
+        mine: async () => ({ data: [], meta: { nextCursor: null } }),
+        save: (id, body) => (versions.push(body.template.version), versions.length === 1 ? new Promise(() => {}) : Promise.resolve({ data: { id, version: body.template.version, visibility: 'private', libraryOptIn: false } })),
+    };
+    try {
+        const stuck = loadMine();
+        await until(() => versions.length === 1, 'the save begun');
+        loadMine();
+        await settle();
+        assert(versions.length === 1, 'a call meanwhile joins it');
+        later();
+        await loadMine();
+        await stuck;
+        const kept = await db.get('templates', template.id);
+        assert(versions.join() === '1,1' && kept.state === 'saved' && !kept.pending && !mine.syncing, `${versions}: ${kept.state}`);
+    } finally {
+        api.templates = was;
+    }
 }));

@@ -33,11 +33,13 @@ export async function deleteCourseTakes() {
  * accounts' other than `me`'s, with something in them that's only here (js/sync.js, songsAway), and how many are from a deleted account.
  */
 export async function deviceSummary(me = null) {
-    const [projects, takes, drafts, beta, meta] = await Promise.all([db.all('projects'), courseTakes(), db.all('templateDrafts'), db.all('betaTakes'), db.keys('meta')]);
+    const [projects, takes, drafts, beta, meta, written] = await Promise.all([db.all('projects'), courseTakes(), db.all('templateDrafts'), db.all('betaTakes'), db.keys('meta'), db.all('templates')]);
     const unsent = meta.filter((key) => String(key).startsWith('betaDraft:')); // a singer's takes recorded and not sent (js/beta-drafts.js)
     const songs = projects.filter((p) => !p.course && !p.deleted && !(p.awayFor && p.awayFor.account !== me));
-    const { songsAway, songsDeleted } = await import('./sync.js'); // not in the first load, as this file is
-    return { songs: songs.length, notBackedUp: songs.filter((p) => !(p.version > 0)).length, courseTakes: takes.keys.length, drafts: drafts.length, betaTakes: beta.length + unsent.length, away: songsAway(meta, me, projects) - songsDeleted(meta, projects), fromDeleted: songsDeleted(meta, projects) };
+    const { madeHere, songsAway, songsDeleted } = await import('./sync.js'); // not in the first load, as this file is
+    const made = madeHere(written, drafts);
+    const theirs = drafts.length - songsAway([], me, [], drafts); // another account's are among the songs put away, as Storage has them
+    return { songs: songs.length, notBackedUp: songs.filter((p) => !(p.version > 0)).length, courseTakes: takes.keys.length, drafts: theirs, betaTakes: beta.length + unsent.length, away: songsAway(meta, me, projects, made) - songsDeleted(meta, projects, me, made), fromDeleted: songsDeleted(meta, projects, me, made) };
 }
 
 /**

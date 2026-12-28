@@ -43,7 +43,7 @@ import { homeToday, resumeLesson } from '../home-today-store.js';
 import { planSteps } from '../home-today.js';
 import { lazyView } from '../lazy.js';
 import { askSeen, lazyWall } from '../asks.js';
-import { ask, dueNow, homeQuestion } from '../home-question.js';
+import { ask, dueNow, forgetOldWords, homeQuestion } from '../home-question.js';
 import { choirReady } from './choir-panel.js';
 import { chordAgainDue } from '../chord-again.js';
 import { weekStart } from '../first-week.js';
@@ -765,6 +765,7 @@ export const HomeLead = {
         /** The question this device would ask, held for the band until the rest is in (settleQuestion). */
         async pickQuestion() {
             if (this.waited && !questionLoader.loaded()) return; // the band has waited long enough: another visit
+            forgetOldWords();
             this.question = dueNow();
             if (!this.question) return;
             try {

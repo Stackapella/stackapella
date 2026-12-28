@@ -47,7 +47,7 @@ export async function shutNewsQuestion() {
     state.shut = [...state.shut.filter((other) => other !== id), id].slice(-MOST);
     local.set(KEY, JSON.stringify(state.shut));
     try {
-        await api.account.update({ newsEmails: { on: false, closed: true } });
+        await api.account.update({ newsEmails: { on: false, closed: true } }, { quietly: true });
     } catch (error) {
         console.info('That the question about news was closed was not kept with the account', error?.message ?? error);
     }

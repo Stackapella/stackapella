@@ -10,7 +10,7 @@ import { t, tk } from '../../i18n.js';
 import { navigate } from '../../router.js';
 import { exportFile } from '../../creator.js';
 import { startFromTemplate } from '../../stores/projects.js';
-import { mine } from '../../stores/templates.js';
+import { isImport, ownRecord } from '../../stores/templates.js';
 import { singerOptions, templatePartName } from '../../templates.js';
 import { keyLabel } from '../../theme.js';
 import { Field, Notice } from '../form.js';
@@ -162,8 +162,7 @@ export const SaveStep = {
     computed: {
         /** A song made from sheet music, or a change or copy of one: no template file, so it stays an import. */
         fromSheetMusic() {
-            const from = mine.list.find((r) => r.id === (this.draft.editing ?? this.draft.copiedFrom));
-            return !!(from && (from.source === 'sheet-music' || from.imported));
+            return this.draft.sheet === true || isImport(ownRecord(this.draft.editing ?? this.draft.copiedFrom));
         },
         /** What Save needs, ticked off as it's done. */
         checklist() {
@@ -194,7 +193,7 @@ export const SaveStep = {
          * it, the Plus sheet, and the choice stays on Only me.
          */
         pickVisibility(key, event) {
-            const given = mine.list.find((r) => r.id === this.draft.template?.id)?.given === true; // a song we gave: exempt
+            const given = ownRecord(this.draft.template?.id)?.given === true; // a song we gave: exempt
             if (key === 'unlisted' && teams.private && !isPlus() && !given) {
                 event.target.closest('fieldset')?.querySelectorAll('input[name=visibility]').forEach((radio, i) => (radio.checked = i === 0));
                 this.linkPlus = true;

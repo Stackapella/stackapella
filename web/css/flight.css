@@ -31,6 +31,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .fs-ring { transform: none !important; } }
 @keyframes fs-breath { 50% { transform: scale(1.045); } }
+/* That it couldn't be played: in the cover's own row of things, right under Play, so the two never touch. */
+:is(#fly, .fs-page) .fs-note { width: max-content; max-width: 100%; margin: 0 0 auto; padding: 12px 22px; font-size: 1.0625rem; font-weight: 600; text-wrap: balance; }
+.fs-watch:has(+ .fs-note:not([style*="none"])) { margin-bottom: 0; }
 :is(#fly, .fs-page) .fs-way { justify-content: center; min-height: 52px; padding: 4px 22px 4px 16px; border-radius: 26px; font-size: 1.0625rem; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .fs-plane { flex: none; }
 
@@ -40,7 +43,6 @@
 :is(#fly, .fs-page) .fs-bar .fly-hold { gap: 6px; padding: 0 6px; }
 .fs-held { pointer-events: none; }
 .fs-big { display: grid; place-items: center; width: 96px; height: 96px; border: 5px solid var(--fly-paper); border-radius: 50%; background: var(--fly-ink); color: var(--fly-on-ink); box-shadow: 0 8px 18px rgb(46 34 30 / 0.4); }
-:is(#fly, .fs-page) .fs-note { position: absolute; top: 45%; left: 50%; width: max-content; max-width: calc(100% - 32px); padding: 14px 24px; transform: translateX(-50%); font-size: 1.0625rem; font-weight: 600; }
 
 .fs-end { position: absolute; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); justify-content: center; padding: 0 16px; will-change: transform; } /* a layer of its own: between two pixels a hair of the sky shows where the torn edge's pieces meet */
 :is(#fly, .fs-page) .fs-end > .fly-sheet { display: grid; gap: 14px; max-width: 460px; padding: 50px 26px 24px; }
@@ -81,6 +83,7 @@
     .fs-watch { --ring: 104px; position: absolute; right: max(16px, env(safe-area-inset-right)); top: 10px; width: min(42%, 290px); margin: 0; }
     :is(#fly, .fs-page) .fs-play { min-height: 46px; padding-inline: 20px; font-size: 1.0625rem; }
     :is(#fly, .fs-page) .fs-way { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 48px; max-width: min(46%, 300px); font-size: 1rem; }
+    :is(#fly, .fs-page) .fs-note { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); max-width: min(46%, 400px); margin: 0; padding: 10px 18px; font-size: 1rem; } /* under the title: Play has the right side */
     .fs-end { justify-content: flex-start; bottom: max(10px, env(safe-area-inset-bottom)); padding: 0 max(16px, env(safe-area-inset-left)); }
     :is(#fly, .fs-page) .fs-end > .fly-sheet { gap: 8px; max-width: 340px; padding: 28px 16px 12px; }
     .fs-three { --star: 44px; right: auto; left: max(16px, env(safe-area-inset-left)); width: min(340px, 100% - 32px); margin-bottom: -26px; }

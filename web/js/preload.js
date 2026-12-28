@@ -424,6 +424,7 @@
         '/js/components/report-voice.js',
         '/js/singing-test/score.js',
         '/js/mic-level.js',
+        '/js/typed.js',
     ];
     // preload_list.py: learn end
     if (opens === 'lesson') for (const module of LEARN) preload(module);
@@ -580,6 +581,7 @@
         '/js/whatsnext.js',
         '/js/left-off.js',
         '/js/lesson-steps.js',
+        '/js/typed.js',
     ];
     // preload_list.py: home end
         for (const module of HOME) preload(module);
@@ -643,6 +645,7 @@
         '/js/opening.js',
         '/js/flight-world/books.js',
         '/js/stores/ideas.js',
+        '/js/typed.js',
         '/js/components/paused-note.js',
         '/js/flight-choir.js',
         '/js/mic-level.js',

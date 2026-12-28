@@ -20,7 +20,7 @@ import { leaveCreator } from '../creator-audio.js';
 import { findKey } from '../transcribe.js';
 import { parseKey } from '../notes.js';
 import { loadTemplate, repairTemplate } from '../templates.js';
-import { discardDraft, loadDraft, loadMine, mine, ownTemplate, saveDraft, saveTemplate } from '../stores/templates.js';
+import { discardDraft, draftOwner, isImport, loadDraft, loadMine, mine, ownRecord, ownTemplate, putAway, saveDraft, saveTemplate } from '../stores/templates.js';
 import { adoptTemplate } from '../stores/projects.js';
 import { withInstruments } from '../instrument-parts.js';
 import { account } from '../stores/account.js';
@@ -245,22 +245,24 @@ export const CreateView = {
                 if (this.draftId) {
                     const draft = await loadDraft(this.draftId);
                     if (!draft) {
-                        this.failed = t('create.draftGone');
+                        this.failed = (await draftOwner(this.draftId)) ? t('cloud.storage.away', { count: 1 }) : t('create.draftGone'); // another account's, or gone
                         return;
                     }
-                    this.draft = draft;
+                    // Begun before drafts said whether their song is from sheet music.
+                    const of = draft.sheet === undefined ? ownRecord(draft.editing ?? draft.copiedFrom) : null;
+                    this.draft = of ? { ...draft, sheet: isImport(of) } : draft;
                     return;
                 }
                 const query = new URLSearchParams(location.search);
                 let draft;
                 if (query.get('copy')) {
                     const song = await loadTemplate(query.get('copy'));
-                    draft = newDraft('copy', copyOf(song, t('create.copyTitle', { title: song.title })), { copiedFrom: query.get('copy') });
+                    draft = newDraft('copy', copyOf(song, t('create.copyTitle', { title: song.title })), { copiedFrom: query.get('copy'), sheet: isImport(ownRecord(query.get('copy'))) || null });
                 } else if (query.get('edit')) {
                     const own = await ownTemplate(query.get('edit'));
                     if (!own) throw new Error('not_yours');
                     const record = mine.list.find((r) => r.id === own.id);
-                    draft = newDraft('edit', structuredClone(own), { editing: own.id, visibility: record?.visibility ?? 'private', libraryOptIn: !!record?.libraryOptIn, authorship: own.licence?.words === LICENCE.other ? 'other' : own.licence?.words === LICENCE.traditional ? 'traditional' : 'mine', source: own.licence?.source ?? '' });
+                    draft = newDraft('edit', structuredClone(own), { editing: own.id, sheet: isImport(record), visibility: record?.visibility ?? 'private', libraryOptIn: !!record?.libraryOptIn, authorship: own.licence?.words === LICENCE.other ? 'other' : own.licence?.words === LICENCE.traditional ? 'traditional' : 'mine', source: own.licence?.source ?? '' });
                 } else if (query.get('draft') === 'import') {
                     const imported = JSON.parse(tabStorage.get('stackapella.import') || 'null');
                     tabStorage.remove('stackapella.import');
@@ -281,6 +283,7 @@ export const CreateView = {
                     draft = newDraft(['write', 'chords', 'hum'].includes(query.get('mode')) ? query.get('mode') : 'sing');
                     draft.template.sections = [];
                 }
+                draft.accountId = account.me?.id ?? null; // whose the song will be, whoever is signed in as it's saved
                 draft.template = repairTemplate(draft.template).template; // as a draft read from the device is
                 this.draft = draft;
                 if (draft.mode === 'harmonise') this.arrange({ style: draft.style, choices: {} });
@@ -436,7 +439,7 @@ export const CreateView = {
             this.saving = true;
             try {
                 const d = this.draft;
-                const record = await saveTemplate(this.finished, { visibility: d.authorship === 'other' ? 'private' : d.visibility, libraryOptIn: d.authorship === 'other' ? false : d.libraryOptIn, copiedFrom: d.copiedFrom ?? null });
+                const record = await saveTemplate(this.finished, { visibility: d.authorship === 'other' ? 'private' : d.visibility, libraryOptIn: d.authorship === 'other' ? false : d.libraryOptIn, copiedFrom: d.copiedFrom ?? null, editing: !!d.editing, sheet: d.sheet ?? null, whose: await draftOwner(d.id) });
                 clearTimeout(this.autosave);
                 this.dirty = false;
                 // The humming moves to the saved song before the draft (and anything kept with it) goes.
@@ -444,6 +447,11 @@ export const CreateView = {
                 await discardDraft(d.id);
                 if (d.mode === 'hum') count('hum_saved'); // a hummed tune kept as a song
                 tried('create'); // breadth: a song of your own saved (the builder, or Hum a tune)
+                if (putAway(record)) {
+                    toast(t('cloud.storage.away', { count: 1 }));
+                    navigate('/', { replace: true });
+                    return;
+                }
                 toast(record.state === 'importedPrivate' ? t('create.savedImported') : record.state === 'limit' || record.state === 'invalid' ? t('create.savedHereOnly') : t('create.saved'));
                 navigate(`/t/${record.id}`, { replace: true });
             } catch (error) {

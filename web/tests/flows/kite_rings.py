@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
+from help_shots import t  # noqa: E402
 from kite import FAKE_MIC, HEADPHONES, HUSH, PHASE, ROOT, SING, TONE  # noqa: E402
 from kite_paper import SEEN, counted  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
@@ -39,6 +40,19 @@ def pick(f, key):
     f.wait(f"{PART} === '{key}'", what=f"the {key}")
 
 
+def on_a_side(f, width, lang, name):
+    """A phone on its side: "Hear you both" and "Send to Dana" share a row, a screen reader hears the full words, and the card has nothing to scroll, or its last line alone on the smallest."""
+    got = f.js("""(() => { const c = document.querySelector('[data-kite-together]'), [hear, send] = c.querySelectorAll('.is-main > .fly-btn'), [short, full] = send.querySelectorAll('span'), of = (b) => b.getBoundingClientRect(); const again = c.querySelector('[data-kite-again]');
+        return { row: of(hear).top === of(send).top, high: [hear.offsetHeight, send.offsetHeight], short: short.innerText, hidden: short.ariaHidden, full: full.textContent, cut: short.scrollWidth > short.clientWidth, dots: getComputedStyle(short).textOverflow, hearCut: hear.scrollWidth > hear.clientWidth,
+            wide: short.clientWidth, over: c.scrollHeight - c.clientHeight, again: of(again).bottom <= Math.min(innerHeight, of(c).bottom), next: !!c.querySelector('.fly-next') }; })()""")
+    print(f"  {f.size}: on its side, {width}, {lang}, {name}: {got}")
+    assert got["row"] and max(got["high"]) <= 48 and not got["hearCut"], f"two buttons on one row: {got}"
+    assert got["short"] == t(f, "kite.with.sendTo", {"name": name}) and got["hidden"] == "true" and got["full"] == t(f, "kite.with.sendPart", {"name": name}), got
+    assert name != "Dana" or not got["cut"], f"a short name is whole: {got}"
+    assert got["dots"] == "ellipsis" and got["wide"] >= 70, f"a long name ends in dots: {got}"
+    assert got["over"] <= (0 if width > 600 else 48) and got["again"], f"the card scrolls {got['over']} px at {width}, {lang}: {got}"
+
+
 def sent_back(f):
     """Beside "Hear you both", their own part to send: one voice, one plane, with its rings, and nothing of the friend's."""
     both = f.js("[...document.querySelectorAll('[data-kite-together] .is-main > .fly-btn')].map((b) => [Object.keys(b.dataset)[0], b.disabled, b.offsetHeight, b.scrollWidth - b.clientWidth])")
@@ -55,6 +69,8 @@ def sent_back(f):
             f.shot(f"end-{width}-{lang}-{name[:4].lower()}")
             card = f.js("(() => { const c = document.querySelector('[data-kite-together]'), r = c.getBoundingClientRect(); return [[...c.querySelectorAll('.is-main > .fly-btn')].every((b) => { const q = b.getBoundingClientRect(); return q.left >= r.left && q.right <= r.right && b.scrollWidth <= b.clientWidth && b.offsetWidth <= b.parentElement.clientWidth; }), c.scrollWidth - c.clientWidth]; })()")
             assert card[0] and card[1] <= 0, f"the end card at {width}, {lang}, {name}: {card}"
+            if height < 500:
+                on_a_side(f, width, lang, name)
     # The mock has no account to save to: the project as the account would have it, so sharing goes on (kite_along.py).
     f.run(SAVED)
     f.run("sessionStorage.setItem('stackapella.mockFlightShares', '1'); const { account } = await import('/js/stores/account.js'); account.config = { ...account.config, flightShares: true }; globalThis.mockShareBody = null; document.querySelector('[data-kite-share]').click()")

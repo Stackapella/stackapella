@@ -57,38 +57,48 @@ export const PracticeSetView = {
             return this.events.find((e) => e.id === this.choice) ?? null;
         },
     },
-    async mounted() {
-        // Opened straight from its address (a reload, the lock screen bringing the app back): the switch once it's known.
-        await loadAuthConfig().catch((error) => console.warn('The config did not load for the set', error));
-        if (!account.config?.practiceSet) {
-            navigate(`/groups/${this.id}`, { replace: true });
-            return;
-        }
-        try {
-            this.group = (await api.groups.show(this.id)).data;
-        } catch (error) {
-            console.warn('The group did not load for the set', error);
-            this.failed = t(error?.code === 'offline' ? 'common.offline' : 'practiceSet.failed');
-            this.phase = 'failed';
-            return;
-        }
-        sweepSets(); // sets kept past their 14 days go
-        // The group's rehearsals and concerts to come (a group linked to Event Schedule; none otherwise, or while it's away).
-        try {
-            this.events = upcoming((await api.groups.rehearsals.list({ params: { id: this.id } })).data?.events ?? []).slice(0, 4);
-        } catch (error) {
-            console.warn('The rehearsals did not load for the set', error);
-        }
-        const asked = new URLSearchParams(location.search).get('event');
-        this.choice = this.events.some((e) => e.id === asked) ? asked : this.events[0]?.id ?? 'all';
-        await this.gather();
-        this.start();
+    mounted() {
+        this.open();
     },
     beforeUnmount() {
         if (this.url) URL.revokeObjectURL(this.url);
     },
     methods: {
         t,
+        async open() {
+            this.phase = 'loading';
+            // Opened straight from its address (a reload, the lock screen bringing the app back): the switch once it's known.
+            await loadAuthConfig().catch((error) => console.warn('The config did not load for the set', error));
+            // Back to the group only when the server says it's off: settings that couldn't be asked are said, with Try again.
+            if (!account.config) {
+                this.failed = t('common.offline');
+                this.phase = 'failed';
+                return;
+            }
+            if (!account.config.practiceSet) {
+                navigate(`/groups/${this.id}`, { replace: true });
+                return;
+            }
+            try {
+                this.group = (await api.groups.show(this.id)).data;
+            } catch (error) {
+                console.warn('The group did not load for the set', error);
+                this.failed = t(error?.code === 'offline' ? 'common.offline' : 'practiceSet.failed');
+                this.phase = 'failed';
+                return;
+            }
+            sweepSets(); // sets kept past their 14 days go
+            // The group's rehearsals and concerts to come (a group linked to Event Schedule; none otherwise, or while it's away).
+            try {
+                this.events = upcoming((await api.groups.rehearsals.list({ params: { id: this.id } })).data?.events ?? []).slice(0, 4);
+            } catch (error) {
+                console.warn('The rehearsals did not load for the set', error);
+            }
+            const asked = new URLSearchParams(location.search).get('event');
+            this.choice = this.events.some((e) => e.id === asked) ? asked : this.events[0]?.id ?? 'all';
+            await this.gather();
+            this.start();
+        },
         /** The chosen set's songs (setSongs: a rehearsal's own in its order, else all), each song's template loaded. */
         async gather() {
             this.templates ??= new Map();
@@ -200,7 +210,7 @@ export const PracticeSetView = {
         <AppScreen :title="t('practiceSet.title')" :back="'/groups/' + id" :eyebrow="group?.name ?? null" eyebrow-is-content data-ui="practice-set">
             <div class="space-y-6" data-practice-set>
                 <p v-if="phase === 'failed'" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
-                <button v-if="phase === 'failed' && songs.length" type="button" class="btn-secondary" data-set-retry @click="make">{{ t('common.tryAgain') }}</button>
+                <button v-if="phase === 'failed'" type="button" class="btn-secondary" data-set-retry @click="songs.length ? make() : open()">{{ t('common.tryAgain') }}</button>
                 <p v-if="phase === 'loading'" class="text-muted" role="status">{{ t('create.loading') }}</p>
                 <p v-if="phase === 'empty'" class="text-muted" data-set-empty>{{ t('practiceSet.empty') }}</p>
 

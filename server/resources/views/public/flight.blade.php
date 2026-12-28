@@ -62,6 +62,8 @@
                 </div>
                 {{-- The ring the plane flies through, with the main button's words under it: one button. --}}
                 <button type="button" class="fs-watch" style="display: none;" data-play data-shown="grid"><span class="fs-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.6 4.9v14.2c0 .8.9 1.3 1.6.9l11-7.1c.6-.4.6-1.3 0-1.7l-11-7.1c-.7-.5-1.6 0-1.6.8z" fill="#3a2b28"/></svg></span><span class="fly-btn fs-play">{{ __('sharing.page.flight.play') }}</span></button>
+                {{-- What went wrong, under the button that tries again. --}}
+                <p role="status" id="flight-note" class="fly-sheet fs-note" style="display: none;" data-note data-shown="block" data-failed="{{ __('sharing.page.flight.failed') }}" data-painting="{{ __('sharing.page.flight.painting') }}"></p>
                 @if ($links['sing'])
                     <a href="{{ $links['sing'] }}" class="fly-chip fs-way" data-sing>@include('public._flight-icon', ['icon' => 'pair'])<span>{{ $sing }}</span></a>
                 @elseif ($links['fly'])
@@ -87,7 +89,6 @@
                     </div>
                 </div>
             </div>
-            <p role="status" class="fly-sheet fs-note" style="display: none;" data-note data-shown="block" data-failed="{{ __('sharing.page.flight.failed') }}" data-painting="{{ __('sharing.page.flight.painting') }}"></p>
 
             {{-- Without the script, the browser's own player. --}}
             <audio controls preload="metadata" style="position: absolute; bottom: 20px; left: 16px; right: 16px; width: calc(100% - 32px);" data-audio data-shown="block">

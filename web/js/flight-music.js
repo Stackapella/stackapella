@@ -10,7 +10,7 @@ import { RUN_UP } from './flight-line.js';
 import { arrange, lineOf, openingOf } from './flight-music-score.js';
 import { ensemble } from './flight-beside.js';
 import { harmonyFor, underFor } from './flight-harmony.js';
-import { planeBehind, roundIn } from './flight-round.js';
+import { planeBehind, roundIn, wholeOf } from './flight-round.js';
 import { flightData } from './flight-share.js';
 import { keysOf } from './instruments.js';
 import { guideKey, loadRecordedGuide } from './recorded-guides.js';
@@ -181,8 +181,9 @@ export async function harmonyOf(template, flown, voices) {
     return found && (await soundOf(flown))?.sits ? found : null;
 }
 
-/** Her recording of a part, decoded, its breaths softened. */
-function herOwn(template, flown, { partKey, recording }) {
+/** Her recording of a part, decoded, its breaths softened: of the whole song, however much of it was flown (flight-round.js, onceThrough). */
+function herOwn(song, flown, { partKey, recording }) {
+    const template = wholeOf(song);
     const decoder = new OfflineAudioContext(1, 1, RATE);
     return loadRecordedGuide(recording, {
         key: guideKey(template.id, template.version, partKey, recording.id), sampleRate: RATE, decode: (bytes) => decoder.decodeAudioData(bytes),
@@ -204,9 +205,9 @@ export function underOwn(template, flown, voices) {
     const lines = phrases.map(([a, b]) => notes.filter(({ beat }) => beat >= a - 0.01 && beat < b - 0.01)).filter((line) => line.length)
         .map((line) => [line[0].beat, line.at(-1).beat + line.at(-1).length, line[0].beat + line[0].length, line.at(-1).beat].map((beat) => beat * secondsPerBeat));
     const voice = (async () => {
-        const [{ samples, sampleRate, offsetSeconds }, own] = await Promise.all([herOwn(template, flown, found), found.partKey === flown.part ? take : friend.voiceOf(found.partKey)]);
+        const [{ samples, sampleRate, offsetSeconds }, own] = await Promise.all([herOwn(template, flown, { partKey: found.of, recording: found.recording }), found.partKey === flown.part ? take : friend.voiceOf(found.partKey)]);
         const { her, why } = await handsOf().make({
-            under: { samples, sampleRate, at: offsetSeconds }, own: { samples: own.samples, sampleRate: own.sampleRate, at: own.at ?? 0 }, phrases: lines, by: UNDER,
+            under: { samples, sampleRate, at: offsetSeconds + found.after * secondsPerBeat }, own: { samples: own.samples, sampleRate: own.sampleRate, at: own.at ?? 0 }, phrases: lines, by: UNDER,
         });
         if (!her) console.info('No singer goes under this one', why);
         return her && {

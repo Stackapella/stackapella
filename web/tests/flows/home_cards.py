@@ -152,6 +152,9 @@ def journey(f):
     light_first(f)
     song = new_song(f)
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('[data-new-song]')")
+    # Once the account is in, the device's own list has been read again: what's put in it here stays.
+    f.wait("(await import('/js/stores/account.js')).account.loaded && (await import('/js/stores/templates.js')).mine.loaded", what="the account and their songs in")
+    f.js("new Promise((r) => setTimeout(r, 400))")
     f.run("""const { mine } = await import('/js/stores/templates.js'); const { loadTemplate } = await import('/js/templates.js');
         const tpl = await loadTemplate('happy-birthday');
         mine.list.push({ id: 'cards-written', state: 'device', updatedAt: Date.now() - 3600e3, template: { ...tpl, id: 'cards-written', title: 'My Birthday' } });

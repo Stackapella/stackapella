@@ -55,7 +55,7 @@ export const NameAsk = {
         skip() {
             this.gone = true;
             if (account.me) account.me = { ...account.me, nameAsked: true };
-            api.account.update({ nameAsked: true }).catch((error) => console.info('The name ask was not marked asked', error?.code ?? error));
+            api.account.update({ nameAsked: true }, { quietly: true }).catch((error) => console.info('The name ask was not marked asked', error?.code ?? error));
         },
     },
 };

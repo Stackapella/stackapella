@@ -7,7 +7,7 @@
 
 import { reactive } from 'vue';
 import { aiUse } from './ai-choice.js';
-import { keptTake } from './choir-take-state.js';
+import { keptTake, notTheirs } from './choir-take-state.js';
 import { local, session as tabStorage } from './storage.js';
 import { api, savedBy, uploadTo } from './api.js';
 import * as db from './db.js';
@@ -219,12 +219,12 @@ export async function keepHum(id, take) {
 /**
  * Whether a kept hum is the signed-in person's: hummed signed in as them, or before anyone was (it's theirs once they sign
  * in, as a guest's songs are). One kept before hums said whose (`whose` missing) is, when its song is saved to their account:
- * another account's saved songs leave the device (stores/templates.js forgetMine).
+ * another account's saved songs leave the device, or are put away (stores/templates.js forgetMine).
  */
 async function ourHum(id, kept) {
     if (kept.whose !== undefined) return kept.whose === null || kept.whose === account.me?.id;
     const song = await db.get('templates', id).catch(() => null);
-    return (song?.savedVersion ?? 0) > 0;
+    return (song?.savedVersion ?? 0) > 0 && !notTheirs(song, account.me?.id);
 }
 
 /** The kept hum for `id`, if it's this person's: `{ samples, sampleRate }`, or null. */
@@ -542,7 +542,7 @@ export async function joinWithClip(token, { partKey, clipTemplateId = null, clip
     let joined = joinBegun(token);
     if (!joined) {
         const { data: member, upload } = await api.ownChoir.invites.accept(token, { showName, wordsSha, useSavedVoice: false, parts, octave, ...(clipTemplateId ? { clipTemplateId } : {}), ...(clipTranspose ? { clipTranspose } : {}), ...(guide ? {} : { guide: false }), partKey, offsetFrames: clip.offsetFrames, sampleRate, frames: clip.frames, bytes: bytes.byteLength, sha256 });
-        joined = { member, upload, unsure: false, who: account.me?.id ?? null };
+        joined = { member, upload, asked: false, unsure: false, who: account.me?.id ?? null };
         if (upload) joinsBegun.set(token, joined);
     }
     let done = joined.member;
@@ -550,8 +550,8 @@ export async function joinWithClip(token, { partKey, clipTemplateId = null, clip
         try {
             done = await arrives('member', joined, [[joined.upload, clip.wav]], () => api.ownChoir.members.complete(joined.member.id));
         } catch (error) {
-            // Their place is gone, or the server gave up waiting for the singing: nothing to go on with.
-            if (error?.code === 'not_found' || error?.body?.status === 'failed') joinsBegun.delete(token);
+            // Their place is gone. (One that failed is kept, so that "No thanks" still frees it.)
+            if (error?.code === 'not_found') joinsBegun.delete(token);
             throw error;
         }
         joinsBegun.delete(token);
@@ -681,20 +681,24 @@ const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).pa
 
 // Sends begun and not known to have arrived, by what was sent and by whom: Send pressed again goes on with the same request, asking about it first.
 const unfinished = new Map();
-/** The server's answers that say a file didn't arrive whole: it's sent again. */
-const NOT_ARRIVED = ['upload_incomplete', 'upload_mismatch', 'upload_missing'];
+// The deletes on their way: a new request that got there first would be refused, as one song at a time.
+const goingOut = new Set();
+/** The server says a file didn't arrive whole: it's sent again. */
+const notArrived = (error) => ['upload_incomplete', 'upload_mismatch', 'upload_missing'].includes(error?.code);
+/** The server says the request is over (gone, or failed): there's nothing to send again, or to delete. */
+const isOver = (error) => error?.code === 'not_found' || ['failed', 'deleted'].includes(error?.body?.status);
 
 /**
- * The files of a send up, then its `complete`, once more if that fails. `sent.unsure`: a `complete` went, and nothing says yet that the files aren't there.
- * Then it's asked about before anything is sent again: the song may be being made, though the answer was lost.
+ * The files of a send up, then its `complete`, once more if that fails. `sent.asked`: a `complete` went. `sent.unsure`: and nothing says yet that the files
+ * aren't there, so it's asked about before anything is sent again: the song may be being made, though the answer was lost.
  */
 async function arrives(kind, sent, files, complete) {
     const ask = async () => {
-        sent.unsure = true;
+        sent.asked = sent.unsure = true;
         try {
             return await savedBy(kind, complete);
         } catch (error) {
-            if ([...NOT_ARRIVED, 'not_found'].includes(error?.code) || ['failed', 'deleted'].includes(error?.body?.status)) sent.unsure = false;
+            if (notArrived(error)) sent.unsure = false;
             throw error;
         }
     };
@@ -706,6 +710,7 @@ async function arrives(kind, sent, files, complete) {
         try {
             return await put();
         } catch (error) {
+            if (isOver(error)) throw error;
             console.info('A clip is not known to have arrived; once more', error?.message ?? error);
         }
     }
@@ -713,33 +718,57 @@ async function arrives(kind, sent, files, complete) {
         try {
             return await ask();
         } catch (error) {
-            if (!NOT_ARRIVED.includes(error?.code)) throw error;
+            if (!notArrived(error)) throw error;
         }
     }
     return put();
 }
 
 /**
- * A choir's request made and its files sent: resolves to the request, once the server names it as saved. If it can't be, the request goes, so it never sits
- * "on its way" and a new try isn't refused as one song at a time; but never one that may already be being made (a free song, or Plus's minutes, would go for
- * nothing): that one is asked about when Send is pressed again.
+ * A request that can't be finished: deleted, so it never sits "on its way" and a new try isn't refused as one song at a time. If a `complete` ever went for
+ * it, the server is asked once more first (while it takes in a whole song it can say for a moment that a file isn't there): the request, if it's being made.
+ * One that's over is only forgotten (a deleted one counts against the free song, a failed one of ours doesn't), and one nothing is known of is kept.
  */
+async function letGo(key, sent) {
+    if (sent.asked) {
+        try {
+            const queued = await savedBy('choir', () => api.ownChoir.requests.complete(sent.id));
+            unfinished.delete(key);
+            return queued;
+        } catch (error) {
+            if (isOver(error)) unfinished.delete(key);
+            if (!notArrived(error)) return null;
+        }
+    }
+    unfinished.delete(key);
+    // Not waited for here, as Send has already failed: the next request waits for it (for as long as a save may take).
+    const out = api.ownChoir.requests.delete(sent.id, { quietly: true }).catch((cleanup) => console.warn('The unsent choir request was not removed', cleanup)).finally(() => goingOut.delete(out));
+    goingOut.add(out);
+    return null;
+}
+
+/** A choir's request made and its files sent: resolves to the request, once the server names it as saved. */
 async function sendRequest(body, turnstileToken, filesOf) {
-    const key = JSON.stringify([account.me?.id ?? null, body]);
+    const who = account.me?.id ?? null;
+    const key = JSON.stringify([who, body]);
     let sent = unfinished.get(key);
     if (!sent) {
+        // Another singing of theirs that isn't known to have arrived would have this one refused: it's settled first.
+        for (const [other, kept] of [...unfinished]) if (kept.who === who) await letGo(other, kept);
+        await Promise.all(goingOut);
         const { data, upload, leadUpload } = await api.ownChoir.requests.create({ ...body, ...(turnstileToken ? { turnstileToken } : {}) });
         aiUse('choir_start'); // AI optional's measure: a choir song asked for, once a day (ai-choice.js)
-        unfinished.set(key, (sent = { id: data.id, upload, leadUpload, unsure: false }));
+        unfinished.set(key, (sent = { id: data.id, who, upload, leadUpload, asked: false, unsure: false }));
     }
     try {
         const queued = await arrives('choir', sent, filesOf(sent), () => api.ownChoir.requests.complete(sent.id));
         unfinished.delete(key);
         return queued;
     } catch (error) {
-        if (!sent.unsure) {
-            unfinished.delete(key);
-            await api.ownChoir.requests.delete(sent.id).catch((cleanup) => console.warn('The unsent choir request was not removed', cleanup));
+        if (isOver(error)) unfinished.delete(key);
+        else if (!sent.unsure) {
+            const queued = await letGo(key, sent);
+            if (queued) return queued;
         }
         throw error;
     }

@@ -12,7 +12,7 @@
 //   together(theirs, hers, phrases)            what of hers is sung at each second, for the two to begin and end each line as one
 //   beside(voice, { time, tuning, … })          her recording in the singer's time and tuning
 
-import { tuneOf } from './kite-game.js';
+import { laterThan, tuneOf } from './kite-game.js';
 
 export const STEPS = 0.6; // semitones, the most she's ever retuned: a hair flat or sharp with them, never to another key (a key is the next recording's work)
 const PIECE = 0.03; // seconds: how long one place in her recording turns into another
@@ -43,13 +43,18 @@ export function harmonyFor(template, sung, shift, voices) {
 
 /**
  * Whose recording goes under them where they sang a harmony over themselves: of that very part, so the two of them are a chord even where neither of theirs is quite on its note. `sung`: their
- * parts' keys as they were sung, null for one sung freely; the last of them somebody real sang in their key. None under the tune: the piano has it, and it's theirs to be off.
+ * parts' keys as they were sung, null for one sung freely; the last of them somebody real sang in their key. None under the tune: the piano has it, and it's theirs to be off. A round's next voice
+ * is its tune again, so where nobody sang that part her recording of the tune does, `after` beats later (`of`: the part it's a recording of).
  */
 export function underFor(template, sung, shift, voices) {
-    const tune = tuneOf(template).key;
+    const tune = tuneOf(template);
+    const by = (key) => voices.find((voice) => voice.partKey === key && (shift - voice.transpose) % 12 === 0)?.recording;
     for (const partKey of [...sung].reverse()) {
-        const recording = partKey && partKey !== tune && voices.find((voice) => voice.partKey === partKey && (shift - voice.transpose) % 12 === 0)?.recording;
-        if (recording) return { partKey, recording };
+        if (!partKey || partKey === tune.key) continue;
+        const recording = by(partKey);
+        if (recording) return { partKey, recording, of: partKey, after: 0 };
+        const later = laterThan(tune, template.parts.find(({ key }) => key === partKey));
+        if (later && by(tune.key)) return { partKey, recording: by(tune.key), of: tune.key, after: later.after };
     }
     return null;
 }

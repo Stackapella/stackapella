@@ -236,7 +236,8 @@ export const ClassJoinView = {
                         <p class="text-sm text-muted">{{ t('school.join.terms') }}</p>
                         <p v-if="schools === false" class="text-muted" role="status" data-schools-off>{{ t('school.join.off') }}</p>
                         <AccountWall v-else-if="account.loaded && !account.me" reason="school" :next="here" bare />
-                        <form v-else-if="account.me" class="space-y-4" @submit.prevent="join">
+                        <p v-else-if="!account.me" class="text-muted" role="status">{{ t('common.loading') }}</p>
+                        <form v-else class="space-y-4" @submit.prevent="join">
                             <label class="block space-y-1.5"><span class="block text-sm font-semibold text-cream">{{ t('school.join.code') }}</span>
                                 <input :value="typed" @input="typed = cleanCode($event.target.value)" required autocomplete="off" autocapitalize="characters" spellcheck="false" class="input w-full font-mono text-lg tracking-widest" :placeholder="t('school.join.placeholder')" data-join-code></label>
                             <p v-if="error" class="text-sm text-bad" role="alert" data-join-error>{{ error }}</p>

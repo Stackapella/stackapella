@@ -12,6 +12,7 @@ import { singerOptions } from '../templates.js';
 import { Icon } from './icon.js';
 import { Modal, toast } from './ui.js';
 import { Notice } from './form.js';
+import { keepsTyped } from '../typed.js';
 
 const NOTE_MAX = 300;
 const LINK = /https?:\/\/|www\.|\b[\w-]+\.(?:com|net|org|io|co|app|me)\b/i;
@@ -28,6 +29,7 @@ const ShareIdeaSheet = {
     components: { Modal, Notice },
     props: { template: { type: Object, required: true }, templateId: { type: String, required: true } },
     emits: ['close'],
+    mixins: [keepsTyped((vm) => `idea.${vm.templateId}`, ['note'])],
     data() {
         const options = singerOptions(this.template);
         return { note: '', voicing: Math.max(...options), options, rights: false, busy: false, error: null };
@@ -67,6 +69,7 @@ const ShareIdeaSheet = {
             this.error = null;
             try {
                 const answer = await api.ideas.create({ body: { templateId: this.templateId, note: this.note.trim(), voicing: this.voicing, rightsConfirmed: true } });
+                this.typedSent();
                 const idea = answer.data;
                 toast(idea.status === 'held' ? t('ideas.share.held') : t('ideas.share.done'), { seconds: 8 });
                 navigate(`/ideas/${idea.id}`);

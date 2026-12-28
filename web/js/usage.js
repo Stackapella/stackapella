@@ -318,7 +318,7 @@ export function tried(feature, { at = Date.now() } = {}) {
     set.at[feature] = localDay(at);
     if (!keepTried(set)) return; // without the record it would count on every use
     enqueue(`ft:${feature}`);
-    if (account.me && !mockWanted()) api.account.update({ tried: { [feature]: set.at[feature] } }).catch((error) => console.info('The tried feature was not kept on the account', error?.code ?? error));
+    if (account.me && !mockWanted()) api.account.update({ tried: { [feature]: set.at[feature] } }, { quietly: true }).catch((error) => console.info('The tried feature was not kept on the account', error?.code ?? error));
 }
 
 /**

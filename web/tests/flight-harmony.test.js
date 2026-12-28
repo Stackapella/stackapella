@@ -4,6 +4,7 @@ import { beside, harmonyFor, linesOf, sitsWith, STEPS, sungIn, underFor } from '
 import { follow, heardAt, tuningOf } from '/js/flight-music-follow.js';
 import { behind, voicesToJoin } from '/js/flight-music.js';
 import { player } from '/js/flight-music-play.js';
+import { onceThrough } from '/js/flight-round.js';
 import { soundtrack } from '/js/flight-replay.js';
 import { loudness } from '/js/polish.js';
 import { assert, close, test } from './harness.js';
@@ -142,6 +143,22 @@ test('harmony: over themselves she sings the very part they sang, in their key, 
     assert(who(['soprano', 'alto'], 0) === 'alto0' && who([null, 'alto'], -3) === 'alto-3' && who([null, 'alto'], 9) === 'alto-3', 'their part, their key, an octave away or not');
     assert(who(['soprano', 'alto', 'tenor'], -3) === 'tenor-3' && who(['soprano', 'alto', 'tenor'], 0) === 'alto0', 'the last one somebody sang');
     assert(who(['soprano', 'alto'], 2) === null && who(['soprano', 'soprano'], 0) === null && who(['soprano', null], 0) === null, 'another key, only the tune, or freely: nobody');
+});
+test('harmony: in a round her recording of the tune goes under their second voice, as many beats later, once through or all of it; a part sung as written comes first', async () => {
+    const tuneOnly = [{ partKey: 'soprano', transpose: -3, recording: { id: 'tune' } }];
+    for (const id of ['row-row-row', 'are-you-sleeping']) {
+        const whole = await fetch(`/templates/${id}.json`).then((r) => r.json());
+        const [tune, alto] = whole.parts.map(({ guide }) => guide.notes.filter(({ pitch }) => Number.isFinite(pitch)));
+        for (const song of [whole, onceThrough(whole)]) {
+            const found = underFor(song, [null, 'alto'], 9, tuneOnly);
+            assert(found?.partKey === 'alto' && found.of === 'soprano' && found.recording.id === 'tune' && found.after === alto[0].beat - tune[0].beat, `${id}: ${JSON.stringify(found)}`);
+            assert(underFor(song, [null, 'alto'], 0, tuneOnly) === null && underFor(song, [null], -3, tuneOnly) === null, `${id}: another key, or the tune alone`);
+        }
+        const both = underFor(whole, ['alto'], -3, [...tuneOnly, { partKey: 'alto', transpose: -3, recording: { id: 'alto' } }]);
+        assert(both.recording.id === 'alto' && both.after === 0, `${id}: ${JSON.stringify(both)}`);
+    }
+    const grace = await fetch('/templates/amazing-grace.json').then((r) => r.json());
+    assert(underFor(grace, [null, 'alto'], -3, tuneOnly) === null, 'no round: its alto is another line');
 });
 // The part's lines as written, in seconds: where each begins and ends, its first note's end and its last one's start.
 const LINES = [0, 8, 16, 24].map((beat) => [beat, beat + 7.6, beat + 1, beat + 7].map((one) => one * SPB));

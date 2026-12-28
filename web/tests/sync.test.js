@@ -2367,6 +2367,23 @@ test('sync: an account\'s deletion that broke off is finished with no one signed
     assert(!(await finishGone()).length, 'and no more');
 });
 
+test('sync: the songs a deleted account wrote are seen to with its deletion, and tried again if that breaks off', async () => {
+    const { mac, signsIn, ben } = await theSong('ann', project('p1', { version: 1, accountId: 'ann' }));
+    const asked = [];
+    let full = true;
+    const disownMine = async (was, its) => {
+        asked.push([was, its]);
+        if (full) throw new Error('No room');
+    };
+    await signsIn('ben', ben);
+    const later = sync(fakeAccount(), mac, { me: () => null, signedIn: () => false, disownMine });
+    await later.disown('ann');
+    assert(String(await mac.db.get('meta', 'gone')) === 'ann', 'noted');
+    full = false;
+    await later.finishGone();
+    assert(asked.join(' ') === 'ann,false ann,false' && !(await mac.db.get('meta', 'gone')).length, `the device is ben's by now: ${asked.join(' ')}`);
+});
+
 // ---- A deleted account's songs that were all saved: what's here is the last of them ---------------
 
 /** No one signed in, on this device. */

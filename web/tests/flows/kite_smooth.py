@@ -14,7 +14,7 @@ CARD = "document.querySelector('[data-kite-end]')"
 SHARED = "document.querySelector('[data-share-card] img, [data-share-seen] img')"
 # Every frame has a number; what happens is kept with the number of the frame it's in.
 WATCHED = """(() => {
-    const kept = window.kept = { frame: 0, over: null, saved: null, card: null, sheet: null, unseen: null, seen: null, counted: null, opened: null, files: [], sounds: [], long: [] };
+    const kept = window.kept = { frame: 0, over: null, saved: null, card: null, sheet: null, unseen: null, seen: null, counted: null, opened: null, files: [], sounds: [], long: [], copies: [], off: null };
     const tick = () => { kept.frame += 1; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     for (const kind of ['createOscillator', 'createBufferSource']) {
@@ -22,6 +22,8 @@ WATCHED = """(() => {
         // Each takes as long as on a slow phone, so a fast computer can't make them all in one frame unseen.
         BaseAudioContext.prototype[kind] = function () { kept.context = () => this.currentTime; kept.sounds.push(kept.frame); const from = performance.now(); while (performance.now() - from < 0.3); return real.call(this); };
     }
+    const copy = AudioBuffer.prototype.copyToChannel;
+    AudioBuffer.prototype.copyToChannel = function (samples, ...at) { if (samples.length > 5 * this.sampleRate) kept.copies.push(kept.frame); return copy.call(this, samples, ...at); };
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...given) { if (kept.over !== null) kept.saved ??= kept.frame; return put.apply(this, given); };
     // What the sheet shows as each frame is drawn: when it's first seen, and when its number is all of them.
@@ -39,6 +41,7 @@ WATCHED = """(() => {
         HTMLCanvasElement.prototype[kind] = function (...given) { if (this.width * this.height > 90000) kept.files.push(kept.frame); return real.apply(this, given); };
     }
     new MutationObserver(() => {
+        if (kept.off === null && document.querySelector('[data-kite]')?.dataset.kite === 'flying') kept.off = kept.frame;
         if (kept.over === null && document.querySelector('[data-kite]')?.dataset.kite === 'done') Object.assign(kept, { over: kept.frame, at: performance.now(), overAt: kept.context() });
         if (kept.card === null && document.querySelector('[data-flight-stars]')) Object.assign(kept, { card: kept.frame, waited: performance.now() - kept.at });
         if (kept.sheet === null && document.querySelector('.fly-end')?.style.clipPath) Object.assign(kept, { sheet: kept.frame, unseen: Number(document.querySelector('.fly-end').parentElement.style.opacity) === 0 });
@@ -56,6 +59,10 @@ def journey(f):
     f.run(HEADPHONES)
     lift_off(f)
     f.js(SING)
+    # The start: what plays under them is in the engine before the flight sets off, never copied with its first frame (readyAhead).
+    copies, off = f.js("[window.kept.copies, window.kept.off]")
+    print(f"  {f.name}: {len(copies)} long sounds copied, the last {off - max(copies)} frames before the flight's first")
+    assert copies and not [frame for frame in copies if abs(frame - off) <= 1], f"long sounds copied with the flight's first frame: {copies}, and it set off at {off}"
     f.wait(f"{PHASE} === 'done'", timeout=90, what="the end of the song")
     f.wait(CARD, timeout=20, what="the end card, open")
     f.js("new Promise((done) => setTimeout(done, 1500))")

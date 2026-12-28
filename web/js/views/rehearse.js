@@ -9,6 +9,7 @@ import { navigate } from '../router.js';
 import { AppScreen } from '../components/page.js';
 import { confirmAction } from '../components/confirm.js';
 import { Icon } from '../components/icon.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { loadLearning } from '../stores/learning.js';
 import { daysLeft, dayNow, isReady } from '../rehearsal-plan.js';
 import { isoDate, localDate } from '../rehearsal.js';
@@ -18,12 +19,13 @@ import { addToCalendar, planFor, planTitle, refreshPlan, removePlan, sendPlanLin
 const PASSES = 6; // a day's phrases heard, sung along and sung on your own, a few times each: for "about N minutes"
 
 export const RehearseView = {
-    components: { AppScreen, Icon },
+    components: { AppScreen, Icon, LoadingBlock },
     props: { song: { type: String, required: true }, part: { type: String, required: true } },
-    data: () => ({ plan: null, template: null, title: '', loaded: false, busy: false, date: '', changing: false }),
+    data: () => ({ plan: null, template: null, title: '', loaded: false, failed: false, busy: false, date: '', changing: false }),
     template: `
         <AppScreen :title="t('rehearse.screen')" back="/" compact measure="max-w-xl" data-rehearse>
-            <p v-if="!loaded" class="text-muted" role="status">{{ t('common.loading') }}</p>
+            <LoadingBlock v-if="failed" failed @retry="load" />
+            <p v-else-if="!loaded" class="text-muted" role="status">{{ t('common.loading') }}</p>
             <template v-else>
                 <div class="space-y-2 pt-2">
                     <h1 class="t-title text-cream" translate="no" data-rehearse-title>{{ title }}</h1>
@@ -106,15 +108,24 @@ export const RehearseView = {
             });
         },
     },
-    async created() {
-        await loadLearning();
-        this.template = await loadTemplate(this.song).catch(() => null);
-        const plan = planFor(this.song, this.part);
-        this.plan = plan ? await refreshPlan(plan) : null;
-        this.title = this.plan ? await planTitle(this.plan) : this.template ? await planTitle({ songId: this.song, partKey: this.part }) : '';
-        this.loaded = true;
+    created() {
+        this.load();
     },
     methods: {
+        async load() {
+            this.failed = false;
+            const [template] = await Promise.all([loadTemplate(this.song).catch((error) => (console.warn('The song of the plan did not load', error), null)), loadLearning()]);
+            this.template = template;
+            const plan = planFor(this.song, this.part);
+            // No plan yet, and no song to make one of: said, never a rehearsal's date asked for a song without a name.
+            if (!plan && !template) {
+                this.failed = true;
+                return;
+            }
+            this.plan = plan ? await refreshPlan(plan) : null;
+            this.title = await planTitle(this.plan ?? { songId: this.song, partKey: this.part });
+            this.loaded = true;
+        },
         async make() {
             if (!this.date) return;
             this.busy = true;

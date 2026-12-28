@@ -9,7 +9,7 @@
 
 import { AccountWall } from '../components/account-wall.js';
 import { AppScreen } from '../components/page.js';
-import { api, uploadTo } from '../api.js';
+import { api, isRefusal, uploadTo } from '../api.js';
 import { count, countShare, shareRef, tried } from '../usage.js';
 import { first } from '../funnel.js';
 import { formatDate, formatList, locale, t, tk } from '../i18n.js';
@@ -23,6 +23,7 @@ import { PausedNote } from '../components/paused-note.js';
 import { learnGroupSong } from '../group-songs.js';
 import { loadMine, mine } from '../stores/templates.js';
 import { listTemplates, loadTemplate, templatePartName } from '../templates.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { EmptyState, Field } from '../components/form.js';
 import { Icon, Logo } from '../components/icon.js';
 import { paint, paintInk, plainInk } from '../colors.js';
@@ -37,6 +38,7 @@ import { daysUntil, isoDate, rehearsalDates } from '../rehearsal.js';
 import { songTitle } from '../song-titles.js';
 import { day as planDay, offerDue, offerShown, PlanPanel, PlanSheet, plansLine, plansOn } from '../components/choir-plan.js';
 import { loadPrices } from '../stores/plan.js';
+import { keepsTyped } from '../typed.js';
 
 const STATUS = {
     none: { tone: 'text-muted', label: tk('groups.status.none') },
@@ -115,7 +117,7 @@ const AdultCheck = {
 };
 
 export const GroupsView = {
-    components: { AccountWall, Frame, EmptyState, Field, Icon, Modal, AdultCheck, PlusMoment },
+    components: { AccountWall, Frame, EmptyState, Field, Icon, LoadingBlock, Modal, AdultCheck, PlusMoment },
     data: () => ({ refusedPlus: false, groups: null, failed: null, making: false, setCode: new URLSearchParams(location.search).get('set'), setSongs: null, wantStart: new URLSearchParams(location.search).get('start') === '1', fromSet: new URLSearchParams(location.search).get('from') === 'set', shareAfter: new URLSearchParams(location.search).get('share'), here: location.pathname + location.search, name: '', adult: false, busy: false, error: null }),
     setup: () => ({ account, navigate, teams, formatList }),
     template: `
@@ -123,7 +125,7 @@ export const GroupsView = {
             <template #aside><button v-if="account.me" type="button" class="btn-primary btn-sm" :aria-label="t('groups.start')" @click="making = true"><Icon name="plus" :size="16" class="max-[374.98px]:hidden" /> <span class="sm:hidden">{{ t('groups.startShort') }}</span><span class="max-sm:hidden">{{ t('groups.start') }}</span></button></template>
             <!-- The wall keeps the address, so ?start=1 (the directors' pages link here to start one) opens the start sheet after sign-up. -->
             <AccountWall v-if="account.loaded && !account.me" :reason="wantStart ? 'groupsStart' : 'groups'" :next="here" />
-            <p v-else-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
+            <LoadingBlock v-else-if="failed" failed :line="failed" @retry="load" />
             <p v-else-if="!groups" class="text-muted" role="status">{{ t('create.loading') }}</p>
             <EmptyState v-else-if="!groups.length" icon="list" :title="t('groups.none')" :body="t('groups.noneHint')">
                 <button type="button" class="btn-primary" @click="making = true">{{ t('groups.start') }}</button>
@@ -234,6 +236,7 @@ export const GroupsView = {
             }
         },
         async load() {
+            this.failed = null;
             try {
                 this.groups = (await api.groups.list()).data;
             } catch (error) {
@@ -266,14 +269,16 @@ export const GroupsView = {
 };
 
 export const GroupView = {
-    components: { AccountWall, Frame, Field, Icon, Modal, PausedNote, PlanPanel, PlanSheet },
+    components: { AccountWall, Frame, Field, Icon, LoadingBlock, Modal, PausedNote, PlanPanel, PlanSheet },
     props: { id: { type: String, required: true } },
-    data: () => ({ offer: null, planRefused: [], justMade: false, settingRehearsal: false, rehearsalDate: '', rehearsalWeekly: true, rehearsalError: null, asking: false, tracks: { piece: '', composer: '', voicing: '', note: '', rights: '' }, scores: [], requests: null, tracksErrors: null, tracksError: null, tracksSent: false, directorImport: null, group: null, failed: null, link: null, inviting: false, sharing: false, songs: [], pick: '', busy: false, editing: null, starting: null, renaming: false, newName: '', renameError: null, templates: {} }),
+    mixins: [keepsTyped((vm) => `tracks.${vm.id}`, ['tracks'])],
+    data: () => ({ offer: null, planRefused: [], lost: false, justMade: false, settingRehearsal: false, rehearsalDate: '', rehearsalWeekly: true, rehearsalError: null, asking: false, tracks: { piece: '', composer: '', voicing: '', note: '', rights: '' }, scores: [], requests: null, tracksErrors: null, tracksError: null, tracksSent: false, directorImport: null, group: null, failed: null, link: null, inviting: false, sharing: false, songs: [], pick: '', busy: false, editing: null, starting: null, renaming: false, newName: '', renameError: null, templates: {} }),
     setup: () => ({ account, STATUS, RIGHTS, SCORE_ACCEPT, SCORE_FILES, REQUEST_STATUS, templatePartName, formatDate, navigate, paint, paintInk, initials, PART_COLORS, songTitle }),
     template: `
         <Frame :title="group?.name ?? t('groups.title')" back="/groups" title-is-content :bare="!!group" :scene="group ? 'dusk' : ''">
             <!-- A group's address opened signed out (a link in an email, another browser): the way in, as on Choir groups. -->
             <AccountWall v-if="account.loaded && !account.me" reason="groups" :next="'/groups/' + id" />
+            <LoadingBlock v-else-if="failed && lost" failed :line="failed" @retry="open" />
             <p v-else-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
             <p v-else-if="!group" class="text-muted" role="status">{{ t('create.loading') }}</p>
             <div v-else class="space-y-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[900px]:items-start min-[900px]:gap-x-8 min-[900px]:gap-y-8 min-[900px]:space-y-0" data-pa-group>
@@ -613,21 +618,8 @@ export const GroupView = {
             return [...(this.group?.members ?? [])].sort((a, b) => (a.role === 'director' ? -1 : b.role === 'director' ? 1 : 0));
         },
     },
-    async created() {
-        await this.load();
-        const asked = new URLSearchParams(location.search);
-        const share = asked.get('share');
-        if (asked.get('made') === '1' && this.director && !this.paused) {
-            history.replaceState(history.state, '', location.pathname);
-            this.justMade = true;
-            if (!this.group.link) await this.makeLink();
-            count('grp_link_shown');
-        }
-        if (share && this.director) {
-            history.replaceState(history.state, '', location.pathname);
-            this.pick = share;
-            await this.shareSong();
-        }
+    created() {
+        this.open();
     },
     watch: {
         // The director's import is loaded once it may show, so its link opens the file picker at once (a tap's own turn).
@@ -644,7 +636,25 @@ export const GroupView = {
         },
     },
     methods: {
+        /** The group, then what its link asked for (just made, or a song to share). */
+        async open() {
+            await this.load();
+            const asked = new URLSearchParams(location.search);
+            const share = asked.get('share');
+            if (asked.get('made') === '1' && this.director && !this.paused) {
+                history.replaceState(history.state, '', location.pathname);
+                this.justMade = true;
+                if (!this.group.link) await this.makeLink();
+                count('grp_link_shown');
+            }
+            if (share && this.director) {
+                history.replaceState(history.state, '', location.pathname);
+                this.pick = share;
+                await this.shareSong();
+            }
+        },
         async load() {
+            this.failed = null;
             try {
                 this.group = (await api.groups.show(this.id)).data;
                 this.loadParts();
@@ -659,6 +669,7 @@ export const GroupView = {
                 }
             } catch (error) {
                 this.failed = refusal(error);
+                this.lost = !isRefusal(error);
             }
         },
         /** The songs the director sent us, and where each has got to (nothing for a member). */
@@ -941,6 +952,7 @@ export const GroupView = {
             try {
                 const scoreIds = this.scores.filter((s) => s.status === 'ready').map((s) => s.id);
                 await api.groups.tracks.create(this.id, { piece: f.piece.trim(), composer: trimmed(f.composer), voicing: trimmed(f.voicing), note: trimmed(f.note), rights: f.rights, rightsConfirmed: true, scoreIds });
+                this.typedSent();
                 this.tracksSent = f.piece.trim();
                 this.tracks = { piece: '', composer: '', voicing: '', note: '', rights: '' };
                 this.scores = [];
@@ -1030,14 +1042,15 @@ export const ChoirJoinView = {
     props: { token: { type: String, required: true } },
     // `back`: arrived back from this group's own link after signing up or in (?join=1, which the link's own sign-in sets), so
     // the join goes ahead at once; from anywhere else, never (the coordinator, 2026-11-08).
-    data: () => ({ group: null, problem: null, joining: false, tooYoung: false, paused: false, back: new URLSearchParams(location.search).get('join') === '1' }),
+    data: () => ({ group: null, problem: null, lost: false, joining: false, tooYoung: false, paused: false, back: new URLSearchParams(location.search).get('join') === '1' }),
     setup: () => ({ account, navigate, teams }),
     template: `
         <InviteCard :part="null" :from="group?.director.name ?? ''" :kind="group ? t('groups.joinKind', { name: group.name, count: group.members }) : ''" :lead="group && !paused && !(teams.on && group.readOnly === true) ? t('groups.joinLead', { name: group.name }) : ''" :sign-in="'/signin?next=' + encodeURIComponent('/choir/' + token + '?join=1')">
             <template v-if="problem || !group" #top>
                 <p v-if="problem" class="text-lg text-cream" role="alert">{{ problem }}</p>
                 <p v-else class="text-muted" role="status">{{ t('create.loading') }}</p>
-                <button v-if="problem" type="button" class="btn-secondary" @click="navigate('/')">{{ t('common.backToProjects') }}</button>
+                <button v-if="lost" type="button" class="btn-secondary" data-link-retry @click="load">{{ t('common.tryAgain') }}</button>
+                <button v-else-if="problem" type="button" class="btn-secondary" @click="navigate('/')">{{ t('common.backToProjects') }}</button>
             </template>
             <template v-if="group && !problem">
                 <!-- Under 18 by the account's own birth date: said plainly and kindly, never a tick to claim otherwise (groups are 18 and over). -->
@@ -1055,14 +1068,8 @@ export const ChoirJoinView = {
                 <InviteAccept v-else-if="account.loaded" :next="'/choir/' + token + '?join=1'" />
             </template>
         </InviteCard>`,
-    async created() {
-        try {
-            this.group = (await api.groups.join.show(this.token)).data;
-            if (teams.on && this.group.readOnly === true) count('grp_paused_seen');
-        } catch (error) {
-            this.problem = error?.code === 'not_found' ? t('groups.linkGone') : refusal(error);
-        }
-        this.joinOnReturn();
+    created() {
+        this.load();
     },
     watch: {
         'account.me.id'() {
@@ -1070,6 +1077,18 @@ export const ChoirJoinView = {
         },
     },
     methods: {
+        async load() {
+            this.problem = null;
+            this.lost = false;
+            try {
+                this.group = (await api.groups.join.show(this.token)).data;
+                if (teams.on && this.group.readOnly === true) count('grp_paused_seen');
+            } catch (error) {
+                this.problem = error?.code === 'not_found' ? t('groups.linkGone') : refusal(error);
+                this.lost = !isRefusal(error);
+            }
+            this.joinOnReturn();
+        },
         /** Back from this link's own sign-up or sign-in: joined at once, once, the address made plain. */
         joinOnReturn() {
             if (!this.back || !this.group || !account.me?.id || this.joining || (teams.on && this.group.readOnly === true)) return;

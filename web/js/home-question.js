@@ -7,7 +7,7 @@
 //   - it waits while another ask (js/asks.js) had the day, and for 14 days after a Not now to one;
 //   - left unanswered, it waits a week; after three tries, a Not now or an answer, 90 days, then only a question not answered.
 
-import { reactive } from 'vue';
+import { reactive, watch } from 'vue';
 import { askHold, askSeen, daysAway, readLedger, SNOOZE } from './asks.js';
 import { dayOf } from './course.js';
 import { weekStart } from './first-week.js';
@@ -17,6 +17,7 @@ import { retiredDue } from './new-here.js';
 import { account } from './stores/account.js';
 import { learning } from './stores/learning.js';
 import { count } from './usage.js';
+import { KEPT_MS, forgetTyped, keepTyped, typedIn, typedWhen, whoNow } from './typed.js';
 
 /** The first week's question ("What brought you back today?"): off until the 2026-12-13 first-week read is done, so it stays clean. */
 export const FIRST_WEEK = false;
@@ -96,6 +97,28 @@ const keep = (note) => local.set(KEY, JSON.stringify(note));
  * Home and coming back keeps both. 'gone' after a Not now.
  */
 export const homeQuestion = reactive({ key: null, state: null, text: '', email: '', canReply: false });
+let typedAt = 0;
+// Through a reload too, under the question it answers (never the email: js/typed.js).
+watch(() => homeQuestion.text, (text) => {
+    const form = `homeQuestion.${homeQuestion.key}`;
+    if (text && text === typedIn(form)?.text) typedAt = typedWhen(form); // put back, not typed
+    else {
+        typedAt = Date.now();
+        if (homeQuestion.key) keepTyped(form, { text });
+    }
+}, { flush: 'sync' });
+// Whoever is here next never sees the last one's words.
+watch(whoNow, (now, was) => {
+    if (was) return Object.assign(homeQuestion, { text: '', email: '' });
+    if (homeQuestion.state !== 'ask') return;
+    const form = `homeQuestion.${homeQuestion.key}`; // only now it's known who was here all along
+    if (homeQuestion.text) keepTyped(form, { text: homeQuestion.text });
+    else homeQuestion.text = typedIn(form)?.text ?? '';
+}, { flush: 'sync' });
+/** Home opens: words typed too long ago are gone, as after a reload. */
+export function forgetOldWords(now = Date.now()) {
+    if (homeQuestion.state === 'ask' && now - typedAt >= KEPT_MS) Object.assign(homeQuestion, { text: '', email: '' });
+}
 
 /** Which question Home would ask now (the one already up this visit, else by the rules), or null. The course must be in. */
 export function dueNow(now = Date.now()) {
@@ -108,7 +131,8 @@ export function dueNow(now = Date.now()) {
 
 /** Home asks `key` from here on this visit. */
 export function ask(key) {
-    if (!homeQuestion.state) Object.assign(homeQuestion, { key, state: 'ask' });
+    if (homeQuestion.state) return;
+    Object.assign(homeQuestion, { key, state: 'ask', text: typedIn(`homeQuestion.${key}`)?.text ?? '' });
 }
 
 /** While it's on Home, Home's own asks (install, reminders) wait: one ask at a time. */
@@ -128,7 +152,8 @@ export function seen(now = Date.now()) {
 export function notNow(now = Date.now()) {
     seen(now);
     keep(withEnd(readNote(), homeQuestion.key, { now }));
-    Object.assign(homeQuestion, { key: null, state: 'gone', text: '', email: '' });
+    Object.assign(homeQuestion, { text: '', email: '' }); // before the key: what's kept goes with them
+    Object.assign(homeQuestion, { key: null, state: 'gone' });
 }
 
 /** Sent: thanked here for the rest of the visit. */
@@ -136,4 +161,5 @@ export function sent({ canReply = false, now = Date.now() } = {}) {
     seen(now);
     keep(withEnd(readNote(), homeQuestion.key, { now, sent: true }));
     Object.assign(homeQuestion, { state: 'sent', text: '', email: '', canReply });
+    forgetTyped(`homeQuestion.${homeQuestion.key}`);
 }

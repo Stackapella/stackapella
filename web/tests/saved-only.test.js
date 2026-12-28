@@ -34,9 +34,9 @@ test('saved only: a choir clip the server does not say it has is not sent, so wh
     };
     const clip = { templateId: 'amazing-grace', partKey: 'soprano', samples: new Float32Array(4800).fill(0.1), sampleRate: 48000, startSeconds: 0 };
     try {
-        assert((await caught(sendClip(clip))).error?.code === 'upload_pending' && gone.join() === 'r1', `gone: ${gone}`);
+        assert((await caught(sendClip(clip))).error?.code === 'upload_pending' && !gone.length, `a failed request is only forgotten, never deleted: ${gone}`);
         status = 'queued';
-        assert((await sendClip(clip)).status === 'queued' && gone.length === 1, 'and one it has is');
+        assert((await sendClip(clip)).status === 'queued' && !gone.length, 'and one it has is');
     } finally {
         api.ownChoir.requests = was;
         useTransport(mockFetch);
@@ -63,7 +63,11 @@ async function choirServer(answers, uploads, run) {
             if (answer.startsWith('upload_')) throw new ApiError({ status: 409, code: answer });
             return { data: { id: 'r1', status: answer } };
         },
-        delete: async () => void seen.push('delete'),
+        delete: async () => {
+            seen.push('delete');
+            await new Promise((resolve) => setTimeout(resolve, 30)); // a create that doesn't wait for it would be refused
+            seen.push('deleted');
+        },
     };
     try {
         await run(seen);
@@ -95,9 +99,13 @@ for (const [name, send, clip] of [['a clip', sendClip, tune], ['the held notes',
             assert((await send(clip(0.4))).status === 'queued', 'sent');
             assert(seen.join() === 'create,upload,complete:lost,complete:upload_incomplete,upload,complete:queued', seen.join());
         });
-        await choirServer(['lost', 'upload_incomplete'], [true, false], async (seen) => {
+        await choirServer(['lost', 'upload_incomplete', 'upload_incomplete'], [true, false], async (seen) => {
             assert((await caught(send(clip(0.5)))).error, 'it says so');
-            assert(seen.join() === 'create,upload,complete:lost,complete:upload_incomplete,upload,delete', seen.join());
+            assert(seen.join() === 'create,upload,complete:lost,complete:upload_incomplete,upload,complete:upload_incomplete,delete', seen.join());
+        });
+        // "Not there" said while the server was still taking it in: asked once more before the request would go.
+        await choirServer(['lost', 'upload_incomplete', 'queued'], [true, false], async (seen) => {
+            assert((await send(clip(0.7))).status === 'queued' && !seen.includes('delete'), seen.join());
         });
         await choirServer([], [false, false], async (seen) => {
             assert((await caught(send(clip(0.6)))).error, 'it says so');
@@ -105,6 +113,27 @@ for (const [name, send, clip] of [['a clip', sendClip, tune], ['the held notes',
         });
     });
 }
+
+test('saved only: a song that failed on the server is never deleted by Send, so a free song given back stays given back', () =>
+    choirServer(['lost', 'lost', 'failed', 'queued'], [], async (seen) => {
+        await caught(sendClip(tune(0.3)));
+        assert((await caught(sendClip(tune(0.3)))).error, 'it says so');
+        assert((await sendClip(tune(0.3))).status === 'queued', 'and the next Send is a new song');
+        assert(seen.join() === 'create,upload,complete:lost,complete:lost,complete:failed,create,upload,complete:queued', seen.join());
+    }));
+
+test('saved only: a new singing settles the one before it, which goes only if the server says it never came', async () => {
+    await choirServer(['lost', 'lost', 'upload_incomplete', 'queued'], [], async (seen) => {
+        await caught(sendClip(tune(0.3)));
+        assert((await sendClip(tune(0.4))).status === 'queued', 'sent');
+        assert(seen.slice(4).join() === 'complete:upload_incomplete,delete,deleted,create,upload,complete:queued', seen.join());
+    });
+    await choirServer(['lost', 'lost', 'rendering', 'queued'], [], async (seen) => {
+        await caught(sendClip(tune(0.3)));
+        await sendClip(tune(0.4));
+        assert(!seen.includes('delete'), seen.join());
+    });
+});
 
 /** A friend's invite, used once: `accept` answers the first time only. */
 async function joinServer(answers, uploads, run) {
@@ -145,7 +174,7 @@ test("saved only: a friend whose singing didn't arrive sends the same singing ag
         assert(seen.join() === 'accept,upload,upload,upload,complete:waiting_minutes', seen.join());
     }));
 
-test('saved only: "No thanks" after a joining that did not finish leaves the choir, and one the server gave up on is over', async () => {
+test('saved only: "No thanks" after a joining that did not finish leaves the choir, one the server gave up on too', async () => {
     await joinServer([], [false, false], async (seen) => {
         await caught(joinWithClip('tok-c', joining));
         await leaveBegun('tok-c');
@@ -153,7 +182,9 @@ test('saved only: "No thanks" after a joining that did not finish leaves the cho
         await leaveBegun('tok-c');
         assert(seen.filter((x) => x.startsWith('leave')).length === 1, 'left once');
     });
-    await joinServer(['failed', 'failed'], [], async () => {
-        assert((await caught(joinWithClip('tok-d', joining))).error?.code === 'upload_pending' && !joinBegun('tok-d'), 'nothing to go on with');
+    await joinServer(['failed'], [], async (seen) => {
+        assert((await caught(joinWithClip('tok-d', joining))).error?.code === 'upload_pending' && joinBegun('tok-d'), 'their place is still held');
+        await leaveBegun('tok-d');
+        assert(seen.join() === 'accept,upload,complete:failed,leave:m1', seen.join());
     });
 });

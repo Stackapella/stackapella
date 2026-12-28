@@ -10,6 +10,7 @@ import { goBack, navigate } from '../router.js';
 import { account } from '../stores/account.js';
 import { learning, loadLearning } from '../stores/learning.js';
 import { changeSchedule, keepWords, loadReminder, needsInstall, pushSupported, turnOffHere, turnOn } from '../reminders.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { Notice } from '../components/form.js';
 import { Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
@@ -21,7 +22,7 @@ const TIMES = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).
 const GOAL_DAYS = { 2: [2, 5], 3: [1, 3, 5], 5: [1, 2, 3, 4, 5] };
 
 export const RemindersView = {
-    components: { AccountWall, AppScreen, Notice, Logo, Switch },
+    components: { AccountWall, AppScreen, LoadingBlock, Notice, Logo, Switch },
     data: () => ({ reminder: null, days: [1, 3, 5], time: '18:30', busy: false, notice: null, failed: false }),
     setup: () => ({ account, navigate, goBack, TIMES, supported: pushSupported(), install: needsInstall() }),
     template: `
@@ -31,7 +32,7 @@ export const RemindersView = {
                 <Notice v-else-if="install" tone="info">{{ t('reminders.install') }}</Notice>
                 <Notice v-else-if="!supported" tone="info">{{ t('reminders.unsupported') }}</Notice>
                 <p v-else-if="!reminder && !failed" class="text-muted" role="status">{{ t('settings.loading') }}</p>
-                <Notice v-else-if="failed" tone="bad">{{ failed === 'offline' ? t('common.offline') : t('reminders.notLoaded') }}</Notice>
+                <LoadingBlock v-else-if="failed" failed :line="failed === 'offline' ? t('common.offline') : t('reminders.notLoaded')" @retry="load" />
                 <template v-else>
                     <!-- 111.png: one switch, the days as seven buttons with quick picks, the time, and when the next one comes. Changes save as you make them. -->
                     <section class="card overflow-hidden" data-reminders>
@@ -98,6 +99,7 @@ export const RemindersView = {
     },
     methods: {
         async load() {
+            this.failed = false;
             try {
                 await loadLearning();
                 this.reminder = await loadReminder();

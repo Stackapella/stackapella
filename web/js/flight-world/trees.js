@@ -307,7 +307,8 @@ ${BENT}
 attribute vec3 aAt; attribute vec3 aSize; attribute vec3 aTint; attribute vec2 aLean; attribute float aWalls;
 varying vec2 vUv; varying vec3 vTint; varying vec2 vCell; varying float vSeed; varying float vKind;
 varying float vAmong; // 1 where it stands in a wood
-void card() { vUv = uv; vTint = aTint; vKind = floor(aSize.z); vAmong = step(0.1, fract(aSize.z)) * step(fract(aSize.z), 0.4); vCell = vec2(mod(vKind, ${ACROSS.toFixed(1)}), ${(DOWN - 1).toFixed(1)} - floor(vKind / ${ACROSS.toFixed(1)})); vSeed = fract(aAt.x * 0.37 + aAt.z * 0.11); }
+varying vec2 vBig; // how wide and tall it is
+void card() { vUv = uv; vBig = aSize.xy; vTint = aTint; vKind = floor(aSize.z); vAmong = step(0.1, fract(aSize.z)) * step(fract(aSize.z), 0.4); vCell = vec2(mod(vKind, ${ACROSS.toFixed(1)}), ${(DOWN - 1).toFixed(1)} - floor(vKind / ${ACROSS.toFixed(1)})); vSeed = fract(aAt.x * 0.37 + aAt.z * 0.11); }
 `;
 const is = (...kinds) => kinds.map((kind) => `abs(vKind - ${at(kind).toFixed(1)}) < 0.5`).join(' || ');
 
@@ -344,9 +345,18 @@ void main() {
 }`,
         fragmentShader: /* glsl */ `
 uniform sampler2D uSheet; uniform float uSnow; uniform vec3 uRim, uGrass, uGrassShade, uDry;
-varying vec2 vUv; varying vec3 vTint; varying vec2 vCell; varying float vSeed; varying vec3 vWorld; varying float vDist; varying vec3 vRight, vToward; varying float vKind, vGust, vWoke, vFoot;
+varying vec2 vUv, vBig; varying vec3 vTint; varying vec2 vCell; varying float vSeed; varying vec3 vWorld; varying float vDist; varying vec3 vRight, vToward; varying float vKind, vGust, vWoke, vFoot;
 ${PAINT}
 ${HAND}
+// One leaf to a cell, and in some none, each with its own lean about the way they all hang there: how much of it is here, and its own number. 'thin' for needles.
+vec2 leafAt(vec2 q, float thin, float hang) {
+    vec2 id = floor(q), o = fract(q) - 0.5;
+    float r = hash1(id + 3.7), turn = hang + (hash1(id + 9.2) - 0.5) * mix(1.9, 1.0, thin), c = cos(turn), s = sin(turn);
+    o -= (vec2(r, fract(r * 7.7)) - 0.5) * 0.36;
+    o = vec2(c * o.x - s * o.y, s * o.x + c * o.y);
+    float wide = mix(0.27, 0.15, thin) * step(0.12, fract(r * 5.1)) * (1.0 - pow(min(abs(o.y) / 0.48, 1.0), 2.0)), soft = max(0.03, fwidth(q.y) * 0.8);
+    return vec2(smoothstep(-soft, soft, wide - abs(o.x)) * step(abs(o.y), 0.48), fract(r * 13.3));
+}
 void main() {
     vec2 uv = (vCell + clamp(vUv, 0.012, 0.988)) / vec2(${ACROSS.toFixed(1)}, ${DOWN.toFixed(1)});
     vec2 px = fwidth(uv) * vec2(textureSize(uSheet, 0));
@@ -358,6 +368,18 @@ void main() {
     // Small in the distance, a crown keeps its body. Grass has no hem: it thins into the meadow it stands in.
     vec4 rag = nz(vWorld.xy * vec2(0.31, 0.23) + vWorld.zz * vec2(0.17, 0.29));
     float torn = min(1.0, close) * (rag.b - 0.5) * 0.22;
+    // And over those masses the leaves themselves, a few hundred more touches of the brush: without them what stood close by was one flat shape with a few blots.
+    float leaf1 = clamp(0.032 * vBig.y, 0.1, 0.36), room = leaf1 / max(fwidth(vUv.y) * vBig.y, 1e-4); // a leaf's own room, and in pixels: smaller than a few it's a speckle
+    float nigh = low || reeds || ${is('bare', 'bare2', 'barecopse')} ? 0.0 : smoothstep(4.5, 8.5, room) * (1.0 - 0.8 * uSnow); // (a fir's boughs with snow on them are drawn already)
+    vec2 big = vec2(0.5), small = vec2(0.5);
+    if (nigh > 0.0) {
+        float thin = ${is('pine', 'pine2', 'scots', 'cypress', 'firs', 'larch', 'willow')} ? 1.0 : 0.0;
+        vec2 q = (vUv - vec2(0.5, 0.0)) * vBig / leaf1;
+        q += (rag.rg - 0.5) * 0.8;
+        float hang = (rag.r - 0.5) * 3.0 * (1.0 - thin);
+        big = leafAt(q * vec2(0.62, 0.55), thin, hang); small = leafAt(mat2(0.88, 0.47, -0.47, 0.88) * q * vec2(1.07, 0.93) + 0.37, thin, hang + 0.5);
+        torn -= nigh * (max(big.x, small.x) - 0.5) * 0.3;
+    }
     if (s.a * (1.0 + lod * 0.22) < 0.46 - 0.06 * min(1.0, close) + torn + (low || reeds ? 0.0 : (1.0 - smoothstep(0.0, 0.11, vFoot)) * 1.2 * smoothstep(0.35, 0.7, rag.r)) + (low ? (1.0 - smoothstep(0.02, 0.42, vUv.y)) * 1.3 * nz(vWorld.xz * vec2(0.9, 0.7) + vUv.x * 0.8).b : 0.0) + (reeds ? (1.0 - smoothstep(0.02, 0.26, vUv.y)) * 1.2 * nz(vWorld.xz * 0.7 + vUv.x * 1.1).b : 0.0)) discard;
     vec3 t = s.rgb / max(s.a, 0.01);
     vec2 f = t.rg * 2.0 - 1.0;
@@ -413,8 +435,10 @@ void main() {
     c = mix(mix(c, vec3(dot(c, vec3(0.33, 0.45, 0.22))), 0.16 * (1.0 - uSnow)), c * vec3(1.03, 1.02, 0.97), vWoke);
     if (!low) c = mix(c, c * 0.8, (1.0 - smoothstep(0.0, 0.2, vUv.y)) * 0.7);
     // A willow at dusk has the two washes it has by night, down its strands: paler where the low sun is, and violet away from it.
-    float setting = uDusk * (1.0 - uNight) * (1.0 - smoothstep(60.0, 170.0, vDist));
-    if (setting > 0.01 && ${is('willow')}) {
+    // And so has any tree or bush close by, in clumps.
+    bool strands = ${is('willow')};
+    float setting = uDusk * (1.0 - uNight) * (strands ? 1.0 - smoothstep(60.0, 170.0, vDist) : 0.8 * nigh);
+    if (setting > 0.01) {
         float lit2 = smoothstep(0.16, 0.44, (vUv.x * 2.0 - 1.0) * sign(dot(vRight, uLight)) * 0.32 + (open - 0.55) * 0.7 * leafy + 0.14 + (w.r - 0.5) * 0.95 + (w.b - 0.5) * 0.2);
         c = mix(c, c * mix(vec3(0.66, 0.62, 0.80), vec3(1.20, 1.12, 0.98), lit2), 0.85 * setting);
     }
@@ -429,6 +453,18 @@ void main() {
         vec3 deepest = mix(vec3(0.115, 0.12, 0.30), airAt(vWorld.xz - cameraPosition.xz) * 0.5, 0.4), moonlit = deepest * 1.3 + vec3(0.12, 0.17, 0.20);
         vec3 dusky = mix(deepest * (0.86 + 0.28 * open), moonlit, side) * (0.9 + 0.2 * w.g);
         c = mix(c, mix(dusky, c * 1.3 + dusky * 0.5, 0.25), near);
+    }
+    if (nigh > 0.0) {
+        // Clumps first, round and lit on the side the light is; then each leaf lighter or deeper than the wash it lies on, most of them light where the clump is and few in its hollows.
+        float sun = sign(dot(vRight, uLight));
+        vec2 on = vUv * vec2(1.0, 0.9) + vSeed;
+        float mass = nz(on).r, clump = smoothstep(-0.16, 0.16, mass - nz(on + vec2(0.035 * sun, 0.05)).r + (open - 0.55) * 0.25 + d * 0.08);
+        float full = smoothstep(0.3, 0.7, dot(c, vec3(0.3, 0.5, 0.2))); // in the sun they're all but one tone: a dark one there is a spot
+        vec3 pale = c * mix(vec3(1.50, 1.42, 1.12), vec3(1.05, 1.03, 1.14), full) + 0.03, dark = c * mix(vec3(0.54, 0.61, 0.76), vec3(0.70, 0.78, 0.72), full);
+        c = mix(c, mix(mix(c, dark, mix(0.6, 0.45, full)), mix(c, pale, mix(0.45, 0.3, full)), clump), nigh * leafy);
+        vec2 gets = smoothstep(0.0, 1.0, 0.12 + 0.72 * clump + (0.5 - vec2(big.y, small.y)) * mix(2.4, 1.3, full));
+        c = mix(c, mix(dark, pale, gets.x), big.x * 0.65 * nigh * leafy);
+        c = mix(c, mix(dark, pale, gets.y), small.x * 0.85 * nigh * leafy);
     }
     gl_FragColor = vec4(mix(inAir(ripe(c), vWorld, vDist), airAt(vWorld.xz - cameraPosition.xz), 0.45 * smoothstep(420.0, 560.0, vDist)), low && uNight < 0.3 ? 1.0 : ${LEAVES}); // (paper.js: a soft edge)
 }`,

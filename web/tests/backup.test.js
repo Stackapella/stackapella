@@ -185,3 +185,30 @@ test('backup: a file that is not one, or from a newer app, is refused', async ()
     const newer = zip([{ name: 'stackapella-backup.json', bytes: new TextEncoder().encode(JSON.stringify({ app: 'stackapella', kind: 'backup', format: 99, records: {} })) }]);
     assert((await codeOf(readBackup(new Uint8Array(await newer.arrayBuffer())))) === 'newer_backup', 'a newer format');
 });
+
+test('backup: a song of one\'s own from another account\'s backup is a new song of whoever restores it, once; another account\'s that waits here is neither kept in a backup nor replaced', async () => {
+    const was = account.me;
+    const song = (id, title, more = {}) => ({ id, template: { id, title, version: 2 }, visibility: 'private', savedVersion: 2, pending: false, state: 'saved', deleted: false, updatedAt: 500, ...more });
+    try {
+        await fresh('stackapella-backup-a');
+        account.me = { id: 'ann', name: 'Ann' };
+        for (const record of [song('hers', 'Hers', { accountId: 'ann' }), song('waits', 'From the file', { accountId: 'ann' }), song('bens', "Ben's", { accountId: 'ben' })]) await db.put('templates', record);
+        const blob = await makeBackup();
+        await fresh('stackapella-backup-b');
+        account.me = { id: 'ben', name: 'Ben' };
+        const waiting = song('waits', 'Waits for Ann', { accountId: 'ann', pending: true, updatedAt: 100 });
+        await db.put('templates', waiting);
+        for (const time of [1, 2]) {
+            await restoreBackup(await readBackup(new Uint8Array(await blob.arrayBuffer())));
+            const [back, ...more] = (await db.all('templates')).filter((record) => record.id !== 'waits');
+            assert(!more.length && back.template.title === 'Hers' && back.id !== 'hers' && back.template.id === back.id && !back.accountId && back.savedVersion === 0 && back.pending, `time ${time}: ${JSON.stringify([back, ...more])}`);
+            assert(JSON.stringify(await db.get('templates', 'waits')) === JSON.stringify(waiting), 'what waits here stays');
+        }
+        account.me = { id: 'ann', name: 'Ann' };
+        await restoreBackup(await readBackup(new Uint8Array(await blob.arrayBuffer())));
+        assert((await db.get('templates', 'waits')).template.title === 'From the file', 'her own is as in the file');
+    } finally {
+        account.me = was;
+        db.useDatabase('stackapella');
+    }
+});

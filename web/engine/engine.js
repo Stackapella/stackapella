@@ -454,6 +454,13 @@ export class Engine {
 
     setPart(id, samples, sampleRate, mix) {
         this.addPart(id, this.toBuffer(samples, sampleRate), mix, 0);
+        this.parts.get(id).of = sourceOf(samples);
+    }
+
+    /** Whether part `id` is a copy of just these samples already. */
+    holds(id, samples, sampleRate) {
+        const { of, buffer } = this.parts.get(id) ?? {};
+        return of?.whole.deref() === samples.buffer && of.at === samples.byteOffset && of.length === samples.length && buffer.sampleRate === sampleRate;
     }
 
     /**
@@ -463,7 +470,7 @@ export class Engine {
      */
     replaceBuffer(id, samples, sampleRate) {
         const part = this.parts.get(id);
-        if (part) part.buffer = this.toBuffer(samples, sampleRate);
+        if (part) Object.assign(part, { buffer: this.toBuffer(samples, sampleRate), of: sourceOf(samples) });
         return !!part;
     }
 
@@ -1066,6 +1073,9 @@ function monoBuffer(samples, sampleRate) {
     return buffer;
 }
 
+/** Which samples a part's buffer is a copy of, never keeping them. */
+const sourceOf = (samples) => ({ whole: new WeakRef(samples.buffer), at: samples.byteOffset, length: samples.length });
+
 const TURN = 2 ** 19; // samples copied at a time: about 11 seconds
 /** A long recording put together a turn of the page at a time, so what moves as it ends (the fireworks of Fly the Song) isn't held up; the last turn is over before what's done with it begins. */
 export async function joinInTurns(chunks) {
@@ -1084,7 +1094,7 @@ export async function joinInTurns(chunks) {
     return samples;
 }
 /** The page's next turn: a message, which a page out of sight still gets at once, as a timer doesn't. */
-const aTurn = () => new Promise((resolve) => {
+export const aTurn = () => new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {
         port1.close();

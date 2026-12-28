@@ -5,7 +5,7 @@
 import { reactive } from 'vue';
 import { api } from '../api.js';
 import { account, loadAccount, selfHosted } from './account.js';
-import { mine } from './templates.js';
+import { mine, ownRecord } from './templates.js';
 import { hasTake } from '../practice.js';
 import { teams } from '../teams.js';
 import { count, openedAs } from '../usage.js';
@@ -208,7 +208,7 @@ export function ownSong(project, choirSongs = account.config?.partLimit?.choirSo
     const id = project.template?.id;
     if (!id) return true;
     if (choirSongs.includes(id)) return false;
-    const own = mine.list.find((m) => m.id === id) ?? mine.drafts.find((m) => m.id === id);
+    const own = ownRecord(id) ?? mine.drafts.find((m) => m.id === id);
     return !!own && !own.given;
 }
 

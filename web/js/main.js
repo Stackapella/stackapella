@@ -12,7 +12,7 @@ import './words-mic.js'; // its preview address (?wordsmic=1), read as the app s
 import './note-names.js'; // every note name by the person's naming (C4, Do4, H3): dsp.js midiName asks it
 import { navigate, route } from './router.js';
 import { liveSession, mayReload, sessionBusy } from './stores/session-live.js';
-import { toast, Toasts } from './components/ui.js';
+import { dismissSaidBy, toast, Toasts } from './components/ui.js';
 import { watchPlan } from './stores/plan.js';
 import { LaunchCredit } from './components/credit.js';
 import { NewVersion } from './components/version.js';
@@ -215,6 +215,11 @@ watchVersion();
 apiEvents.anotherAccount = () => {
     lookWhosHere().then((another) => another && !sessionBusy() && navigate('/')).catch((error) => console.warn('Who is signed in was not found out', error));
 };
+// A change they pressed has no answer yet (js/api.js PRESSED): said once, until the answer comes. It may have gone through, so the way on is to look, not to press again.
+apiEvents.unanswered = (none) => {
+    if (none) toast(t('common.noAnswerYet'), { seconds: Infinity, saidBy: 'no-answer-yet', actions: [{ label: t('common.reload'), run: async () => (await mayReload()) && location.reload() }] });
+    else dismissSaidBy('no-answer-yet');
+};
 apiEvents.ageUnconfirmed = () => {
     if (account.me) account.me = { ...account.me, birthGiven: false }; // When were you born? asks
 };
@@ -375,7 +380,7 @@ watch([() => account.me?.locale, () => locale.live.join()], ([theirs]) => {
     // Every account made before languages says 'en': only another language is taken from it, and never over ?lang=.
     const asked = new URLSearchParams(location.search).get('lang');
     if (!mine && !asked && theirs !== 'en' && theirs !== locale.lang && isLive(theirs)) chooseLanguage(theirs).catch((error) => console.warn('The account\'s language did not load', error));
-    else if (mine && mine !== theirs && isLive(mine)) api.account.update({ locale: mine }).catch((error) => console.warn('The language was not saved to the account', error));
+    else if (mine && mine !== theirs && isLive(mine)) api.account.update({ locale: mine }, { quietly: true }).catch((error) => console.warn('The language was not saved to the account', error));
 }, { immediate: true });
 
 // Signed in on a device that hasn't chosen a look: the one chosen on another device.

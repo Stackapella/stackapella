@@ -1012,6 +1012,22 @@ export function building(scene, U, { pond = false, wild = false, castle = false,
                 for (const f of [1, -1]) s.face([[a * half, arch(a), f], [b * half, arch(b), f], [b * half, up(b) + 0.45, f], [a * half, up(a) + 0.45, f]]);
                 s.dress(0xcbb899, PLAIN, 0.6).face([[a * half, up(a), 1], [b * half, up(b), 1], [b * half, up(b), -1], [a * half, up(a), -1]]);
             }
+            // Its walls run on down into the bank, and its road into the grass: where the bank's low, they ended over it in a straight upright cut.
+            for (const e of [-1, 1]) {
+                const ground = (d) => Math.min(...[-1, 1].map((f) => lay.height(x + e * d, beat - f / BEAT))) - lay.water(beat);
+                let [d, top] = [half, up(1) + 0.45];
+                while (top > ground(d) - 0.35 && d < half + 6) [d, top] = [d + 0.5, top - 0.32];
+                if (d === half) continue;
+                const road = Math.max(ground(d) - 0.04, top - 0.45);
+                const ends = [[half, up(1) + 0.45, up(1)], [d, top, road]];
+                if (e < 0) ends.reverse();
+                const [[a, wallA, roadA], [b, wallB, roadB]] = ends;
+                s.dress(0xddcaa8, PLAIN, 0.6);
+                for (const f of [1, -1]) s.face([[e * a, -1.5, f], [e * b, -1.5, f], [e * b, wallB, f], [e * a, wallA, f]]);
+                const first = s.color.length;
+                s.dress(0xcbb899, PLAIN, 0.6).face([[e * a, roadA, 1], [e * b, roadB, 1], [e * b, roadB, -1], [e * a, roadA, -1]]);
+                for (let i = first; i < s.color.length; i += 3) if (Math.abs(s.position[i] - x) > half + 0.01) w.grassColor.forEach((v, k) => { s.color[i + k] = v; });
+            }
         },
     };
 

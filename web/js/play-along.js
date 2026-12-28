@@ -37,7 +37,7 @@ export function setPlay(instrument, { leftHanded = prefs.play?.leftHanded ?? fal
     const next = INSTRUMENTS.includes(instrument) ? { instrument, leftHanded: !!leftHanded, since: before ? prefs.play.since ?? localDay() : localDay() } : null;
     prefs.play = next;
     if ((next?.instrument ?? null) !== before) count(next ? `pa_on:${next.instrument}` : 'pa_off');
-    if (account.me && !mockWanted()) api.account.update({ play: next && { instrument: next.instrument, leftHanded: next.leftHanded } }).catch((error) => console.info('I play was not kept on the account', error?.code ?? error));
+    if (account.me && !mockWanted()) api.account.update({ play: next && { instrument: next.instrument, leftHanded: next.leftHanded } }, { quietly: true }).catch((error) => console.info('I play was not kept on the account', error?.code ?? error));
     return next;
 }
 

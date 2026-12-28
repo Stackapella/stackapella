@@ -5,6 +5,7 @@
 import { ApiError, api } from '../api.js';
 import { t, tk } from '../i18n.js';
 import { Modal, toast } from './ui.js';
+import { keepsTyped } from '../typed.js';
 
 // The likely reasons first: a recording made without someone's OK, then content.
 const REASONS = {
@@ -20,6 +21,7 @@ export const ReportVoice = {
     // One of `guideId` (a song part's real voice) or `clipSlot` (a course clip's); `who` is its credit line.
     props: { guideId: { type: String, default: null }, clipSlot: { type: String, default: null }, who: { type: String, default: '' } },
     emits: ['close'],
+    mixins: [keepsTyped((vm) => `report.voice.${vm.guideId ?? vm.clipSlot}`, ['note'])],
     data: () => ({ reason: 'personal', note: '', website: '', busy: false }),
     setup: () => ({ REASONS }),
     template: `
@@ -45,6 +47,7 @@ export const ReportVoice = {
             const which = this.guideId ? { guideId: this.guideId } : { clipSlot: this.clipSlot };
             try {
                 await api.reports.create({ ...which, reason: this.reason, note: this.note.trim(), website: this.website });
+                this.typedSent();
                 toast(t('voices.report.thanks'));
                 this.$emit('close');
             } catch (error) {

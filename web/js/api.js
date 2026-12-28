@@ -13,7 +13,7 @@
 
 import { mockWanted } from './api-mode.js';
 import { lastOnTheLine, onTheLine } from './request-line.js';
-import { bodyOf, QUIET, sendFile, silence } from './silence.js';
+import { bodyOf, QUIET, sendFile, silence, uploadTime } from './silence.js';
 
 /** The app's version, sent as X-App-Version; the server answers 426 when it's too old. */
 export const APP_VERSION = '2026.10.26';
@@ -351,6 +351,9 @@ export class ApiError extends Error {
     }
 }
 
+/** The server's own no (a 4xx), which asking again won't change; not a line that failed, a busy server or a broken one, which is to try again. */
+export const isRefusal = (error) => error?.status >= 400 && error.status < 500 && ![408, 419, 429].includes(error.status);
+
 /**
  * The statuses by which the server says it has a recording: the file arrived whole and was checked. A 2xx alone doesn't say so: a `complete` while another
  * is still checking the file answers 200 `uploading`, and one that never arrived can be `failed` or gone an hour later. A recording leaves this device
@@ -440,15 +443,48 @@ const NO_ONES = /^(auth\.(?!signout)|(counts|live|admin)\.)|^account\.email\.(co
 /** What changes who is signed in here, or their sign-in cookie: sent once every other request has its answer, whose cookies would come after its own (js/request-line.js). */
 const CHANGES_WHO = /^(auth\.(signin|signout(\.everywhere)?|register|verify|verifyCode|link\.open|password\.reset)|account\.(delete|password\.update|email\.revert))$/;
 /**
- * What the app sends again by itself, and the server takes twice as once: by its change id (sync.js, stores/learning.js), its own id (a take, a score) or
- * its state (a delete, a `complete`). A singer's take asked for twice (beta.submissions.create) is a second, empty row that's never completed. Only these end
- * without an answer, and only in a run that asks again (askedIn): any other change, the same ones pressed by someone too (Restore, Delete), may have been
+ * What the app sends again by itself, and the server takes twice as once: by its change id (sync.js, stores/learning.js), its own id (a take, a score), its
+ * version (a song of their own) or its state (a delete, a `complete`). A singer's take asked for twice (beta.submissions.create) is a second, empty row that's never completed. Only these end
+ * without an answer, and only where it's asked again (askedIn): any other change, the same ones pressed by someone too (Restore, Delete), may have been
  * done, and saying it failed would have it done twice, or not at all.
  */
-const SAME_TWICE = /^(projects\.(save|delete|restore)|parts\.(save|delete)|takes\.(create|complete|delete)|scores\.create|account\.learning\.update|beta\.submissions\.(create|complete))$/;
+const SAME_TWICE = /^(projects\.(save|delete|restore)|parts\.(save|delete)|takes\.(create|complete|delete)|scores\.create|account\.learning\.update|templates\.(save|update|delete)|beta\.submissions\.(create|complete))$/;
 /** The questions our server waits on others for, by its own code: Event Schedule (three tries of 10 s), Stripe (connect, payment). And admin's, whose reads grow with the counts. */
 const OUTSIDE = /^(admin\.|eventSchedule\.(schedules|types)\.list$|groups\.(eventSchedule\.members|rehearsals\.list)$|coaches\.slots$|coach\.connect\.show$)/;
-const patience = (operation, method, run) => (method === 'GET' ? (OUTSIDE.test(operation) ? QUIET.outside : QUIET.question) : run && SAME_TWICE.test(operation) ? QUIET.save : Infinity);
+/** A question that's sent as a POST, with a whole song in it, which the server reads through: it changes nothing, and has a save's time. */
+const ASKS = /^templates\.check$/;
+/** `quietly`: sent by the app itself, and the same if it's done twice (a choice, a delete), so it ends as the saves do. */
+const patience = (operation, method, run, quietly) => (method === 'GET' ? (OUTSIDE.test(operation) ? QUIET.outside : QUIET.question) : quietly || ASKS.test(operation) || (run && SAME_TWICE.test(operation)) ? QUIET.save : Infinity);
+
+/**
+ * A change someone pressed is never ended by the app, and never called failed: it may have gone through. After `after` ms without an answer the app says so,
+ * once however many there are, with Reload (main.js), until the answer comes. If the connection itself gives up after that, the line stays and the button
+ * stays off (call() doesn't come back): "couldn't reach Stackapella, try again" would have it done twice. The tests shorten it.
+ */
+export const PRESSED = { after: 10_000 };
+/** What the app sends without anyone waiting for it, or asks again by itself; and a sign-out, which has words and a limit of its own. */
+const BY_ITSELF = /^(counts\.|live\.|singingTests\.|scores\.|takes\.(create|complete)$|projects\.save$|parts\.save$|account\.learning\.update$|beta\.submissions\.|ownChoir\.requests\.(seen|hold)$|reminders\.devices\.|harmonies\.open$|notifications\.read$|billing\.store\.sync$|boards\.scores\.submit$|boards\.challenges\.accept$|account\.(back\.create|partEmail\.update)$|flightVideos\.claim$|boards\.ghost\.update$|templates\.check$|auth\.signout)|\.complete$/;
+const GAVE_UP = [502, 504, 520, 522, 524]; // nginx's (60 s) and the CDN's
+const unanswered = new Set();
+/** Watches one pressed change: `sent()` as it goes, `over()` with its answer, `lost()` if there'll be none: whether the line was said. */
+function pressedChange() {
+    const one = {};
+    let timer = null;
+    return {
+        sent() {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                unanswered.add(one);
+                apiEvents.unanswered?.(true); // a second one takes the first line's place
+            }, PRESSED.after);
+        },
+        over() {
+            clearTimeout(timer);
+            if (unanswered.delete(one) && !unanswered.size) apiEvents.unanswered?.(false);
+        },
+        lost: () => (clearTimeout(timer), unanswered.has(one)),
+    };
+}
 
 /** `send(signal)`, a question of its own: it ends when it's silent, or with `signal`. */
 async function asked(send, signal) {
@@ -475,7 +511,7 @@ export function askedIn(run, ask) {
 
 const saysWhose = (operation, method) => SAYS_WHOSE.test(operation) || (method !== 'GET' && !NO_ONES.test(operation));
 
-export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null, first = null, leaving = null, still = null } = {}) {
+export async function call(operation, { params = {}, query = {}, body = undefined, headers: given = {}, origin = null, first = null, leaving = null, still = null, quietly = false } = {}) {
     const [method, pattern] = OPERATIONS[operation] ?? [];
     if (!method) {
         throw new Error(`No such operation: ${operation}`);
@@ -493,11 +529,18 @@ export async function call(operation, { params = {}, query = {}, body = undefine
     const search = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== '')).toString();
     const url = search ? `${path}?${search}` : path;
     const run = askedBy;
-    const quiet = silence(patience(operation, method, run)).follow(run?.signal);
+    // What a save sends has to go up first, and its run hears so: else a large one on a slow line would look as if the run stood still.
+    const usual = patience(operation, method, run, quietly);
+    const time = usual === QUIET.save ? uploadTime(new Blob([sent ?? '']).size) : usual;
+    const quiet = silence(time).follow(run?.signal);
     const heard = () => (quiet.heard(), run?.heard());
+    // `quietly`: this one the app sends by itself, though someone may press the same.
+    const pressed = method === 'GET' || run || quietly || BY_ITSELF.test(operation) ? null : pressedChange();
     // Sent, and watched from then on (it may have waited for its place in line).
     const go = (how) => {
         quiet.follow(how.signal).begin();
+        run?.heard(time === usual ? 0 : time - usual);
+        pressed?.sent();
         return quiet.within(send(method, how.crossOrigin ? new URL(url, origin).href : url, sent, operation, extra, how.keepalive === undefined ? { ...how, signal: quiet.signal } : how));
     };
     const out = operation.startsWith('auth.signout'); // sent though the page is closed
@@ -514,8 +557,14 @@ export async function call(operation, { params = {}, query = {}, body = undefine
     try {
         const response = await (origin ? go({ crossOrigin: true }) : CHANGES_WHO.test(operation) ? lastOnTheLine(() => inLine({ keepalive: out }), { first, leaving: out ? leaving ?? (() => {}) : null }) : onTheLine((signal) => inLine({ signal })));
         heard();
-        return await quiet.within(read(response, operation, heard));
+        const answer = await quiet.within(read(response, operation, heard));
+        pressed?.over();
+        return answer;
     } catch (error) {
+        // The line stands: it may have gone through. A gateway that gave up waiting (its page, not our answer) knows no more than a lost connection does.
+        // (Not one that was ended for a sign-out: that's over.)
+        if ((error?.code === 'offline' || (GAVE_UP.includes(error?.status) && error.body === null)) && !quiet.signal.aborted && pressed?.lost()) return new Promise(() => {});
+        pressed?.over();
         if (quiet.out) throw new ApiError({ status: 0, code: 'offline', operation, noAnswer: true });
         throw error;
     } finally {
@@ -524,7 +573,7 @@ export async function call(operation, { params = {}, query = {}, body = undefine
 }
 
 /** What the app does about an answer whatever the screen: an app too old for the API says so once. */
-export const apiEvents = { outdated: null, ageUnconfirmed: null, anotherAccount: null };
+export const apiEvents = { outdated: null, ageUnconfirmed: null, anotherAccount: null, unanswered: null };
 
 /** Sends the request; no connection at all is an ApiError with the code `offline`. */
 async function send(method, url, body, operation, extra = {}, { crossOrigin = false, signal = undefined, keepalive = false } = {}) {
@@ -744,7 +793,7 @@ export const api = {
     },
     account: {
         show: () => call('account.show'),
-        update: (fields) => call('account.update', { body: fields }),
+        update: (fields, { quietly = false } = {}) => call('account.update', { body: fields, quietly }),
         // A return, counted once a day for the account wherever it signs in (ai-backend, 2026-12-01): { day, step, how, song }.
         back: (body) => call('account.back.create', { body }),
         // "Email me when my next part is ready" (docs/first-song-plan.md): `ask` is the tap; `sung` after any part; { song, sung, next }.
@@ -992,7 +1041,7 @@ export const api = {
             download: (id) => call('ownChoir.requests.download', { params: { id } }),
             sound: (id, sound) => call('ownChoir.requests.sound', { params: { id }, body: { sound } }),
             remake: (id, sung) => call('ownChoir.requests.remake', { params: { id }, body: { sung } }),
-            delete: (id) => call('ownChoir.requests.delete', { params: { id } }),
+            delete: (id, { quietly = false } = {}) => call('ownChoir.requests.delete', { params: { id }, quietly }),
         },
         // A choir with friends: the owner invites (a link shown once), a friend joins by it, either one ends it.
         invites: {

@@ -3,6 +3,7 @@
 // Sing it, which starts that song on that part. Signed in, it's accepted first, which connects two
 // adults on each other's friends' boards (the server never connects anyone under 18).
 
+import { LoadingBlock } from '../components/screen-loading.js';
 import { call } from '../api.js';
 import { formatNumber, t } from '../i18n.js';
 import { goBack, navigate } from '../router.js';
@@ -12,12 +13,14 @@ import { loadTemplate, templatePartName } from '../templates.js';
 import { count } from '../usage.js';
 
 export const ChallengeView = {
+    components: { LoadingBlock },
     props: { token: { type: String, required: true } },
-    data: () => ({ challenge: null, template: null, failed: null, busy: false }),
+    data: () => ({ challenge: null, template: null, failed: null, lost: false, busy: false }),
     setup: () => ({ formatNumber }),
     template: `
         <main class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-4 py-10" data-challenge>
-            <p v-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
+            <LoadingBlock v-if="lost" failed @retry="load" />
+            <p v-else-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
             <p v-else-if="!challenge || !template" class="text-muted" role="status">{{ t('boards.loading') }}</p>
             <template v-else>
                 <p class="eyebrow-step" style="--step-c: var(--color-accent)">{{ hasScore ? t('boards.challenge.eyebrow') : t('boards.challenge.eyebrowSerious') }}</p>
@@ -50,18 +53,23 @@ export const ChallengeView = {
             return this.challenge.by ? t('boards.challenge.from', { ...values, name: this.challenge.by }) : t('boards.challenge.fromSomeone', values);
         },
     },
-    async created() {
-        try {
-            await loadAccount().catch(() => null); // signed in or not, the challenge shows
-            this.challenge = (await call('boards.challenges.show', { params: { token: this.token } })).data;
-            this.template = await loadTemplate(this.challenge.templateId);
-            if (!this.part) throw new Error('no such part');
-        } catch (error) {
-            console.warn('The challenge did not open', error);
-            this.failed = error?.code === 'not_found' ? t('boards.challenge.gone') : t('boards.challenge.failed');
-        }
+    created() {
+        this.load();
     },
     methods: {
+        async load() {
+            this.lost = false;
+            try {
+                // Signed in or not, the challenge shows: both asked at once.
+                this.challenge = (await Promise.all([call('boards.challenges.show', { params: { token: this.token } }), loadAccount()]))[0].data;
+                this.template = await loadTemplate(this.challenge.templateId);
+                if (!this.part) throw new Error('no such part');
+            } catch (error) {
+                console.warn('The challenge did not open', error);
+                if (error?.code === 'not_found') this.failed = t('boards.challenge.gone');
+                else this.lost = true; // it didn't load: "couldn't be made" is for the one who makes it
+            }
+        },
         /** Not now: back where the link was opened from (Home when opened cold), never the intro again. */
         later() {
             goBack('/');
@@ -71,7 +79,7 @@ export const ChallengeView = {
             this.busy = true;
             try {
                 if (account.me) {
-                    await call('boards.challenges.accept', { params: { token: this.token } }).catch((error) => console.warn('The challenge was not accepted', error));
+                    call('boards.challenges.accept', { params: { token: this.token } }).catch((error) => console.warn('The challenge was not accepted', error));
                     count('challenge_accepted');
                 }
                 const project = await startFromTemplate(this.template, { focusKey: this.challenge.partKey });

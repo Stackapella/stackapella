@@ -977,9 +977,18 @@ export const OwnChoirView = {
         /** Where things stand, and which page to show: the terms, the song, or why it can't open (each in its own words). */
         async load() {
             this.state = 'loading';
-            await loadAuthConfig().catch((error) => console.warn('The settings did not load', error));
-            // Who's signed in, once known (a fresh page asks at start): never "sign in" to someone who is.
-            if (!account.loaded) await loadAccount().catch((error) => console.warn('The account was not checked', error));
+            // Asked at once, so a dead line is said after one wait, not one for each. Who's signed in, once known (a fresh page asks at start): never "sign in" to someone who is.
+            await Promise.all([
+                loadAuthConfig().catch((error) => console.warn('The settings did not load', error)),
+                account.loaded ? null : loadAccount().catch((error) => console.warn('The account was not checked', error)),
+                loadCatalogue().catch((error) => console.warn('The catalogue did not load', error)),
+            ]);
+            // "Not open to you" is only ever the server's answer.
+            if (!account.config) {
+                this.state = 'off';
+                this.offReason = 'offline';
+                return;
+            }
             if (!account.me) {
                 this.state = 'off';
                 // A fresh page offline can't tell who's signed in: it says it's offline, never "sign in".
@@ -994,7 +1003,6 @@ export const OwnChoirView = {
                 this.offReason = 'aiOff';
                 return;
             }
-            await loadCatalogue().catch((error) => console.warn('The catalogue did not load', error));
             // One of their own songs (not the catalogue's) needs own_choir_songs as well.
             // Theirs only when it's one of their own saved songs; a song neither in the library nor theirs (a hidden or
             // withdrawn library song, a link that reached it anyway) never opens here.
@@ -1034,7 +1042,7 @@ export const OwnChoirView = {
             } catch (error) {
                 console.warn('The terms did not load', error);
                 this.state = 'off';
-                this.offReason = navigator.onLine === false ? 'offline' : 'unavailable';
+                this.offReason = navigator.onLine === false || error?.code === 'offline' ? 'offline' : 'unavailable';
                 return;
             }
             this.state = 'ready';

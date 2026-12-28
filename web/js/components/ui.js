@@ -131,7 +131,7 @@ export function toast(message, { actions = [], tone = 'info', seconds = 6, saidB
     if (saidBy) dismissSaidBy(saidBy);
     toasts.list.push({ id, message, actions, tone, seconds, saidBy, settling: !!saidBy, until: Date.now() + seconds * 1000 });
     if (saidBy) setTimeout(() => toasts.list.forEach((item) => item.id === id && (item.settling = false)), SETTLE_MS);
-    setTimeout(() => dismissToast(id), seconds * 1000);
+    if (Number.isFinite(seconds)) setTimeout(() => dismissToast(id), seconds * 1000); // Infinity: until whoever said it takes it back (dismissSaidBy)
 }
 
 export function dismissToast(id) {
@@ -223,7 +223,7 @@ export const Toasts = {
                 <button v-for="action in quiet(item) ? [] : item.actions" :key="action.label" type="button" class="font-semibold text-accent-strong hover:underline"
                     @click="action.run(); dismissToast(item.id)">{{ action.label }}</button>
                 <!-- With an Undo: a bar runs down the time left (78.png) -->
-                <span v-if="item.actions.length && !quiet(item)" v-countdown="(item.until - Date.now()) / 1000" class="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent" aria-hidden="true"></span>
+                <span v-if="item.actions.length && Number.isFinite(item.until) && !quiet(item)" v-countdown="(item.until - Date.now()) / 1000" class="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent" aria-hidden="true"></span>
             </div>
         </div>`,
 };

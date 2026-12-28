@@ -6,7 +6,9 @@ import * as db from '/js/db.js';
 import { useTransport } from '/js/api.js';
 import { mockFetch, mockWanted } from '/js/api-mock.js';
 import { account } from '/js/stores/account.js';
-import { discardDraft, loadDraft, loadMine, mine, ownTemplate, saveDraft, saveTemplate, deleteTemplate } from '/js/stores/templates.js';
+import { deleteTemplate, discardDraft, disownMine, forgetMine, loadDraft, loadMine, mine, ownTemplate, saveDraft, saveTemplate, setVisibility } from '/js/stores/templates.js';
+import { songsAway, songsDeleted } from '/js/sync.js';
+import { DELETED } from '/js/choir-take-state.js';
 import { loadTemplate, validateTemplate } from '/js/templates.js';
 import { assert, test } from './harness.js';
 
@@ -135,11 +137,17 @@ async function withAccount(name, body) {
     db.useDatabase(name);
     const was = account.me;
     account.me = { id: 'ac1', name: 'Ada' };
-    const server = { songs: new Map(), gone: new Set(), asked: [], holdDelete: null };
+    const server = { songs: new Map(), gone: new Set(), asked: [], holdDelete: null, during: null };
     const json = (status, answer) => new Response(status === 204 ? null : JSON.stringify(answer), { status, headers: { 'Content-Type': 'application/json' } });
     useTransport(async (url, { method = 'GET', body: sent } = {}) => {
         const id = decodeURIComponent(url.split('/api/templates/')[1]?.split('?')[0] ?? '');
         server.asked.push(`${method} ${id}`);
+        // What the person does while this request is out: it's asked once, and the answer is what the account says after.
+        const during = server.during?.on === `${method} ${id === 'mine' ? id : 'song'}` ? server.during : null;
+        if (during) {
+            server.during = null;
+            await during.does();
+        }
         if (id === 'mine') return json(200, { data: [...server.songs.values()].map(({ template, ...item }) => item), meta: { nextCursor: null } });
         if (method === 'DELETE') {
             await server.holdDelete;
@@ -198,6 +206,231 @@ test('creator: undone after the account deleted it, the song comes back as a new
     await loadMine();
     assert(id !== copy.id && mine.list.length === 1 && mine.list[0].id === id && mine.list[0].state === 'saved', JSON.stringify(mine.list.map((r) => [r.id, r.state])));
     assert(server.songs.size === 1 && server.songs.get(id)?.template.title === 'Mine' && (await ownTemplate(id)).id === id, 'and on the account');
+}));
+
+test('creator: undone after a deletion whose answer was lost, the song comes back with its hum; still there, it stays as it is', () => withAccount('stackapella-test-undo-lost', async (server) => {
+    const copy = copyOf(await (await fetch('/templates/amazing-grace.json')).json(), 'Hummed');
+    await saveTemplate(copy);
+    await db.put('audio', { hum: true }, `hum:${copy.id}`);
+    // Its time over, asked to go, and the request never got there: undone, it's as it was.
+    const first = await deleteTemplate(copy.id);
+    await undoOver(copy.id);
+    await first();
+    await loadMine();
+    assert(mine.list[0]?.id === copy.id && !(await db.get('templates', copy.id)).askedToGo, 'as it was');
+    // The account did it, and the answer was lost.
+    const second = await deleteTemplate(copy.id);
+    await undoOver(copy.id);
+    server.songs.delete(copy.id);
+    server.gone.add(copy.id);
+    await second();
+    await loadMine();
+    const [back] = mine.list;
+    assert(mine.list.length === 1 && back.id !== copy.id && back.state === 'saved' && server.songs.has(back.id), JSON.stringify(mine.list.map((r) => [r.id, r.state])));
+    for (const end = Date.now() + 5000; await db.get('audio', `hum:${copy.id}`); await new Promise((resolve) => setTimeout(resolve, 10))) if (Date.now() > end) break;
+    assert((await db.get('audio', `hum:${back.id}`))?.hum && !(await db.get('audio', `hum:${copy.id}`)), 'its hum with it');
+}));
+
+test('creator: an Undo tapped once another account is here never puts the song in that one', () => withAccount('stackapella-test-undo-other', async (server) => {
+    const copy = copyOf(await (await fetch('/templates/amazing-grace.json')).json(), "Ada's");
+    await saveTemplate(copy);
+    const undo = await deleteTemplate(copy.id);
+    await db.remove('templates', copy.id); // forgetMine, as the next one signs in
+    account.me = { id: 'ac2', name: 'Bo' };
+    server.asked.length = 0;
+    const back = await undo();
+    const [kept] = await db.all('templates');
+    assert(back === null && !mine.list.length && kept?.accountId === 'ac1' && !server.asked.some((one) => one.startsWith('PUT')), `it waits for Ada: ${server.asked}`);
+}));
+
+test('creator: deleted on one device and changed on another, the song comes back as a new one, once, and its old id still leads to it', () => withAccount('stackapella-test-changed-here', async (server) => {
+    const copy = copyOf(await (await fetch('/templates/amazing-grace.json')).json(), 'Mine');
+    await saveTemplate(copy);
+    server.songs.delete(copy.id); // the other device
+    server.gone.add(copy.id);
+    await saveTemplate({ ...copy, title: 'Mine, changed' });
+    assert(!mine.list.some((r) => r.state === 'invalid'), 'nothing alarming');
+    await loadMine();
+    await loadMine();
+    const [back] = mine.list;
+    assert(mine.list.length === 1 && back.id !== copy.id && back.state === 'saved' && server.songs.size === 1 && server.songs.get(back.id).template.title === 'Mine, changed', JSON.stringify(mine.list.map((r) => [r.id, r.state])));
+    // A page or a draft that still says the old id: the same song, saved to once more, and no second one.
+    assert((await ownTemplate(copy.id)).id === back.id, 'found by its old id');
+    await saveTemplate({ ...copy, title: 'Mine, from a draft' });
+    await loadMine();
+    assert(mine.list.length === 1 && server.songs.size === 1 && server.songs.get(back.id).template.title === 'Mine, from a draft' && server.songs.get(back.id).version === back.template.version + 1, JSON.stringify([...server.songs.values()].map((one) => [one.id, one.version])));
+    // Not changed here, it goes from here too.
+    server.songs.delete(back.id);
+    await loadMine();
+    assert(!mine.list.length, 'gone');
+}));
+
+test('creator: another account signs in while a sync brings a song back: it waits on the device for its own', () => withAccount('stackapella-test-undo-switch', async (server) => {
+    const copy = copyOf(await (await fetch('/templates/amazing-grace.json')).json(), "Ada's");
+    await saveTemplate(copy);
+    const undo = await deleteTemplate(copy.id);
+    await undoOver(copy.id);
+    let answer;
+    server.holdDelete = new Promise((resolve) => (answer = resolve));
+    const syncing = loadMine();
+    while (!server.asked.some((one) => one.startsWith('DELETE'))) await new Promise((resolve) => setTimeout(resolve, 5));
+    await undo();
+    account.me = { id: 'ac2', name: 'Bo' };
+    server.asked.length = 0;
+    answer();
+    await syncing;
+    await loadMine();
+    const [kept] = await db.all('templates');
+    assert(!server.asked.some((one) => one.startsWith('PUT')) && !server.songs.size && kept?.accountId === 'ac1' && kept.pending && !mine.list.length, `${server.asked} ${kept?.accountId}`);
+    account.me = { id: 'ac1', name: 'Ada' };
+    await loadMine();
+    assert(server.songs.size === 1 && mine.list.length === 1 && mine.list[0].state === 'saved', 'and goes to it');
+}));
+
+/** One of Ada's songs, saved to her account, as `change` leaves its record on the device. */
+async function adasSong(title, change = {}) {
+    const copy = copyOf(await (await fetch('/templates/amazing-grace.json')).json(), title);
+    await saveTemplate(copy);
+    await db.put('templates', { ...(await db.get('templates', copy.id)), ...change });
+    return copy;
+}
+/** An edit that reaches the device and no further: another tab's, saved as the line is gone. */
+const editHere = async (id, title) => {
+    const now = await db.get('templates', id);
+    await db.put('templates', { ...now, template: { ...now.template, title, version: now.savedVersion >= now.template.version ? now.template.version + 1 : now.template.version }, pending: true, updatedAt: Date.now() });
+};
+const titles = (server) => JSON.stringify([mine.list.map((r) => [r.template.title, r.state, r.pending]), [...server.songs.values()].map((one) => [one.template.title, one.version])]);
+const isOnly = (server, title) => mine.list.length === 1 && mine.list[0].template.title === title && !mine.list[0].pending && server.songs.size === 1 && [...server.songs.values()][0].template.title === title;
+
+for (const [what, setUp, on] of [
+    ['one from before songs said whose they are, as the account lists its songs', async () => adasSong('Mine', { accountId: undefined }), 'GET mine'],
+    ['one the account says more of (its state), as it lists its songs', async () => adasSong('Mine', { state: 'offline' }), 'GET mine'],
+    ['one put back by an Undo, as the account lists its songs', async () => adasSong('Mine', { askedToGo: true }), 'GET mine'],
+    ['one gone from the account with a change that waits', async (server) => {
+        const copy = await adasSong('Mine');
+        await editHere(copy.id, 'Mine, changed');
+        server.songs.delete(copy.id);
+        server.gone.add(copy.id);
+        return copy;
+    }, 'GET mine'],
+    ['one gone from the account with nothing that waits', async (server) => {
+        const copy = await adasSong('Mine');
+        server.songs.delete(copy.id);
+        server.gone.add(copy.id);
+        return copy;
+    }, 'GET mine'],
+    ['one with a newer version on the account, as that comes down', async (server) => {
+        const copy = await adasSong('Mine');
+        const there = server.songs.get(copy.id);
+        server.songs.set(copy.id, { ...there, version: 2, template: { ...there.template, version: 2, title: 'From the other device' } });
+        return copy;
+    }, 'GET song'],
+    ['one that waits, as it goes up', async () => {
+        const copy = await adasSong('Mine');
+        await editHere(copy.id, 'Mine, changed');
+        return copy;
+    }, 'PUT song'],
+    ['another song, as a deletion goes', async (server) => {
+        const [copy, other] = [await adasSong('Mine'), await adasSong('Another')];
+        await deleteTemplate(other.id);
+        await undoOver(other.id);
+        return copy;
+    }, 'DELETE song'],
+]) {
+    test(`creator: a song edited in the middle of a sync keeps the edit, here and on the account: ${what}`, () => withAccount('stackapella-test-edit-meanwhile', async (server) => {
+        const copy = await setUp(server);
+        let done = false;
+        server.during = { on, does: async () => ((done = true), editHere(copy.id, 'Edited meanwhile')) };
+        await loadMine();
+        assert(done, 'edited in the middle of it');
+        assert(mine.list.some((r) => r.template.title === 'Edited meanwhile'), `here: ${titles(server)}`);
+        await loadMine();
+        await loadMine();
+        assert(isOnly(server, 'Edited meanwhile'), titles(server));
+    }));
+}
+
+test('creator: a song deleted while its first save is on its way is deleted on the account too, and Undo keeps it', () => withAccount('stackapella-test-deleted-meanwhile', async (server) => {
+    for (const undone of [false, true]) {
+        const copy = copyOf(await (await fetch('/templates/amazing-grace.json')).json(), 'Mine');
+        let undo;
+        server.during = { on: 'PUT song', does: async () => (undo = await deleteTemplate(copy.id)) };
+        await saveTemplate(copy);
+        assert(!mine.list.length && server.songs.size === 1, `gone here: ${titles(server)}`);
+        if (undone) assert((await undo()) === copy.id, 'back');
+        else await undoOver(copy.id);
+        await loadMine();
+        assert(undone ? isOnly(server, 'Mine') : !server.songs.size && !(await db.all('templates')).length, `undone ${undone}: ${titles(server)}`);
+    }
+}));
+
+test('creator: a song that waits for its account is put away while someone else is signed in, and is there again when its own is back', () => withAccount('stackapella-test-put-away', async (server) => {
+    const [waits, saved] = [await adasSong("Ada's, changed", { accountId: undefined }), await adasSong("Ada's, saved")];
+    await editHere(waits.id, "Ada's, changed here");
+    await db.put('templates', { ...(await db.get('templates', waits.id)), id: 'no-ones', template: { ...waits, id: 'no-ones', title: "No one's" }, savedVersion: 0 });
+    const theirs = server.songs;
+    account.me = { id: 'ac2', name: 'Bo' };
+    server.songs = new Map();
+    server.asked.length = 0;
+    await forgetMine('ac1'); // as js/sync.js moveIn does
+    const kept = await db.get('templates', waits.id);
+    assert(kept?.accountId === 'ac1' && kept.template.title === "Ada's, changed here" && !(await db.get('templates', saved.id)), 'put away, and what is safe in the account is off the device');
+    assert(mine.list.map((r) => r.id).join() === 'no-ones' && (await ownTemplate(waits.id)) === null && songsAway([], 'ac2', [], await db.all('templates')) === 1, `not shown, and counted: ${mine.list.map((r) => r.template.title)}`);
+    const file = await saveTemplate({ ...waits, title: 'A file of the same id' });
+    assert(file.id !== waits.id && !file.was, 'a song of its own');
+    await deleteTemplate(file.id);
+    server.asked.length = 0;
+    assert((await setVisibility(waits.id, 'unlisted')) === null && (await deleteTemplate(waits.id)) === null, 'not to be changed');
+    await loadMine();
+    assert(JSON.stringify(await db.get('templates', waits.id)) === JSON.stringify(kept) && server.asked.filter((one) => one.startsWith('PUT')).join() === 'PUT no-ones', `never sent: ${server.asked}`);
+    account.me = null; // signing out alone moves nothing
+    for (const end = Date.now() + 5000; !mine.list.some((r) => r.id === waits.id) && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 5));
+    assert(mine.list.some((r) => r.id === waits.id), 'shown with no one signed in');
+    server.songs = theirs;
+    account.me = { id: 'ac1', name: 'Ada' };
+    await forgetMine('ac2');
+    await loadMine();
+    assert(server.songs.get(waits.id)?.template.title === "Ada's, changed here" && mine.list.length === 2 && mine.list.every((r) => r.state === 'saved'), titles(server));
+}));
+
+test('creator: once its account is deleted, a song that never reached it is no one\'s again, and goes to the next one who signs in', () => withAccount('stackapella-test-disowned', async (server) => {
+    const [never, changed, saved] = [await adasSong('Never there', { savedVersion: 0, pending: true }), await adasSong('Changed'), await adasSong('Saved')];
+    await editHere(changed.id, 'Changed here');
+    await db.put('templates', { ...(await db.get('templates', never.id)), id: 'bos', accountId: 'ac2' });
+    for (const id of server.songs.keys()) server.gone.add(id);
+    server.gone.delete(never.id);
+    server.songs.clear();
+    await disownMine('ac1', true);
+    assert((await db.get('templates', 'bos'))?.accountId === 'ac2', 'another account\'s is as it was');
+    account.me = { id: 'ac2', name: 'Bo' };
+    await forgetMine('ac1');
+    await db.remove('templates', 'bos');
+    await loadMine();
+    assert(mine.list.map((r) => r.template.title).sort().join() === 'Changed here,Never there' && mine.list.every((r) => r.state === 'saved' && r.accountId === 'ac2'), JSON.stringify(mine.list.map((r) => [r.template.title, r.state, r.accountId])));
+    assert(!(await db.get('templates', saved.id)) && (await ownTemplate(changed.id))?.title === 'Changed here', 'the one it had is a new song, found by its old id');
+}));
+
+test('creator: a deleted account\'s song that was all saved stays on the device: put away while someone is signed in, shown while no one is, and no one\'s once that is decided', () => withAccount('stackapella-test-kept-deleted', async (server) => {
+    const saved = await adasSong('Saved', { accountId: undefined }); // from before songs said whose they are
+    server.gone.add(saved.id);
+    server.songs.clear();
+    for (const time of [1, 2]) await disownMine('ac1', time === 1); // twice, as the app does (stores/cloud.js, accountDeleted)
+    for (const me of ['ac2', 'ac3']) {
+        account.me = null;
+        await loadMine();
+        for (const end = Date.now() + 5000; !mine.list.length && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 5));
+        assert(mine.list.length === 1 && mine.list[0].template.title === 'Saved' && mine.list[0].accountId === DELETED && (await ownTemplate(saved.id))?.title === 'Saved', `shown before ${me}: ${titles(server)}`);
+        account.me = { id: me, name: 'Bo' };
+        await forgetMine('ac1');
+        await disownMine(DELETED);
+        await loadMine();
+        const made = await db.all('templates');
+        assert(!mine.list.length && made.length === 1 && !server.songs.size && (await ownTemplate(saved.id)) === null, `put away for ${me}: ${titles(server)}`);
+        assert(songsDeleted([], [], me, made) === 1 && songsAway([], me, [], made) === 1 && songsDeleted([], [], null, made) === 0, 'counted');
+    }
+    await disownMine(DELETED, false, true); // SAVED_GO_ON
+    await loadMine();
+    assert(isOnly(server, 'Saved') && !server.songs.has(saved.id) && mine.list[0].accountId === 'ac3', `theirs who is here: ${titles(server)}`);
 }));
 
 test('creator: undone while the deletion is on its way, the song comes back too; an import only with its confirmed rights', () => withAccount('stackapella-test-undo-meanwhile', async (server) => {

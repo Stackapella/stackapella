@@ -1,4 +1,4 @@
-// What a ring caught rings (js/flight-chimes.js): a tone that goes with what the piano is really playing, never the note sung nor the next, hardly ever the same bar twice, and hardly
+// What a ring caught rings (js/flight-chimes.js): the alto's next note, or a tone that goes with what the piano is really playing, never the note sung nor the next, hardly ever the same bar twice, and hardly
 // ever none. The songs are flown by somebody who catches every ring, as a music judge measured it on 2026-12-27: 1,325 chimes a half step from the music, and 30% the same as the last.
 import { CHIME_TOP, chimesOf, everyChime } from '/js/flight-chimes.js';
 import { arrange } from '/js/flight-music-score.js';
@@ -76,6 +76,48 @@ test('chimes: Row\'s "life is but a" rings with the G7 under it, never a C over 
         if (music.chords.findLast(({ from }) => from <= beat * course.secondsPerBeat).tones.includes(pitch(11 + course.shift))) over.push(pitch(midi - course.shift));
     });
     assert(over.length >= 6 && !over.includes(0), `over the G7: ${over}`);
+});
+
+test('chimes: caught in order they are the alto\'s own line where it moves, but for what the rules leave out', async () => {
+    for (const [id, least] of [['twinkle-twinkle-little-star', 0.8], ['amazing-grace', 0.7], ['row-row-row', 0.7]]) {
+        const template = await free(id);
+        for (const shift of [0, -3]) {
+            const course = courseFrom(template, { shift });
+            const music = musicOf(template, course);
+            const chimes = chimesOf(course);
+            const alto = template.parts.find(({ key }) => key === 'alto').guide.notes.filter((note) => Number.isFinite(note.pitch));
+            let [moves, own, before] = [0, 0, null];
+            const ups = new Set();
+            flyWell(course, ({ type, beat }) => {
+                if (type !== 'catch') return;
+                const at = beat * course.secondsPerBeat;
+                const midi = chimes.ring(beat, [music])[0]?.midi ?? null;
+                const its = alto.findLast((note) => note.beat <= beat + 0.12 / course.secondsPerBeat && note.beat + note.length > beat);
+                if (!its || its.pitch === before) return;
+                before = its.pitch;
+                moves++;
+                const wanted = its.pitch + shift;
+                if (midi !== null && pitch(midi) === pitch(wanted)) {
+                    own++;
+                    return void ups.add(midi - wanted);
+                }
+                const clashes = music.notes.some(({ pitch: other, from, to }) => from < at + 0.3 && to > at - 0.03 && half(other, wanted));
+                assert(clashes || nearOf(course, beat).includes(pitch(wanted)), `${id} in ${shift}: ${wanted} could have rung at ${beat.toFixed(1)}, not ${midi}`);
+            });
+            assert(own >= least * moves, `${id} in ${shift}: ${own} of ${moves}`);
+            assert(ups.size === 1 && [12, 24, 36].includes([...ups][0]), `${id}: all of it as far up, ${[...ups]}`);
+        }
+    }
+});
+
+test('chimes: the other part is never one that is sung beside the flight, and under another part it is the tune', async () => {
+    const template = await free('amazing-grace');
+    const line = (key) => template.parts.find((part) => part.key === key).guide.notes.filter((note) => Number.isFinite(note.pitch)).map(({ beat, length, pitch: midi }) => ({ beat, length, midi }));
+    const same = (course, key) => JSON.stringify(course.second) === JSON.stringify(line(key));
+    assert(same(courseFrom(template), 'alto') && same(courseFrom(template, { line: 'alto' }), 'soprano'), 'alone');
+    assert(same(courseFrom(template, { beside: line('alto') }), 'tenor'), 'an alto beside it');
+    assert(same(courseFrom(template, { line: 'alto', beside: line('soprano') }), 'tenor'), 'the tune beside it');
+    assert(courseFrom({ ...template, parts: template.parts.slice(0, 1) }).second.length === 0, 'a song of one part');
 });
 
 test('chimes: with no music there to say, they go by the song\'s chords and by a voice beside it; with none of those it is silence', async () => {

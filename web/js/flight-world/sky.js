@@ -219,7 +219,7 @@ void main() {
         float streak = nz(vec2(q.x * 0.03 + q.y * 0.012, q.y * 0.16 + 0.1)).r * nz(vec2(q.x * 0.1, q.y * 0.3)).g;
         c = mix(c, mix(uCloudLit, uGlow, pow(s, 6.0) * 0.6), clamp(smoothstep(0.34 - 0.06 * max(uStreaks - 1.0, 0.0), 0.62, streak) * 0.42 * uStreaks, 0.0, 0.8) * smoothstep(0.1, 0.3, d.y) * (1.0 - smoothstep(0.17, 0.29, d.y)) * (1.0 - body));
     }
-    if (over > 0.01) c = northern(c, d, over);
+    if (over > 0.01) c = mix(northern(c, d, over), c, uSunUp * (1.0 - smoothstep(0.0011, 0.006, off))); // the sun shines through it, warm: under a jade light it was a pale green moon
     if (uRain > 0.01 || uBow > 0.01) {
         // A shower walking over the plain: a slate cloud, and the rain let down from it in slanting veils.
         float az = atan(d.x, -d.z) - uRainAt;

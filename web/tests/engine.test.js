@@ -41,6 +41,18 @@ test('engine: calibration over loopback finds a zero round trip', async () => {
     close(result.lagFrames, 0, 0.01, 'lag');
 });
 
+test('engine: a part knows which samples it is a copy of: those, a view of the same stretch, and no others', async () => {
+    const sr = engine.sampleRate;
+    const all = new Float32Array(1000).fill(0.1);
+    engine.setPart('known', all.subarray(100, 600), sr, mix);
+    assert(engine.holds('known', all.subarray(100, 600), sr), 'the same stretch, seen again');
+    assert(!engine.holds('known', all, sr) && !engine.holds('known', all.subarray(101, 601), sr) && !engine.holds('known', all.slice(100, 600), sr) && !engine.holds('known', all.subarray(100, 600), sr / 2), 'another stretch, another recording, another rate');
+    engine.replaceBuffer('known', all, sr);
+    assert(engine.holds('known', all, sr), 'the new one');
+    engine.removePart('known');
+    assert(!engine.holds('known', all, sr), 'a part that is gone holds nothing');
+});
+
 test('engine: a take recorded over two parts equals their mix, sample for sample', async () => {
     const sr = engine.sampleRate;
     const a = harmonyPart(sr, { notes: [60, 65], bpm: 120 });

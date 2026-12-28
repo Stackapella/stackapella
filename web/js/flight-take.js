@@ -23,7 +23,7 @@ import { scoreTake } from './scoring.js';
 import { local, session as tab } from './storage.js';
 import { takeDeleted } from './stores/cloud.js';
 import { deleteProject, loadProjects, projects, saveProject, startFromTemplate } from './stores/projects.js';
-import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, holdRecording, offerVoices, openSession, savePractice, session, setDrone, setScreen, startRecording, stillUnsaved, takeIdOf, takeOf, templatePart, updatePart, waitingPart } from './stores/session.js';
+import { addMySlot, clearTakeOf, closeSession, finishRecording, followGuide, holdRecording, offerVoices, openSession, readyAhead, savePractice, session, setDrone, setScreen, startRecording, stillUnsaved, takeIdOf, takeOf, templatePart, updatePart, waitingPart } from './stores/session.js';
 import { loadTemplate } from './templates.js';
 
 let micError = null;
@@ -284,8 +284,12 @@ export async function startFlight(slot, { speaker, chords = true, firstNote = fa
         session.patching = { partId: slot.id, plan: null }; // as a line sung again in Sing: finishRecording hands it back and saves nothing
         session.position = line.seconds;
     }
+    await readyFlight(slot, { speaker, firstNote, octave, seconds: line?.seconds ?? goesOn?.seconds ?? 0 });
     await startRecording({ fromStart: !line && !goesOn, quiet: !!speaker, countIn: true, firstNote, octave, goesOn, mend: cuts && ((samples, rate, from) => (cuts.length ? mend(samples, rate, cuts, from) : samples)) });
 }
+
+/** What `startFlight` needs made and in the engine, a turn of the page at a time: called while the plane is still on the grass, so the first frame of the flight isn't held up by it. */
+export const readyFlight = (slot, { speaker, firstNote = false, octave = 0, seconds = 0 }) => readyAhead({ cue: speaker || firstNote ? { slot, octave, seconds } : null });
 
 let keeping = null; // settled once the recording just stopped is held or kept, with nothing of it: leaving waits for it (leaveFlight)
 function waitedFor(job) {

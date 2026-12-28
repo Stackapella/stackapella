@@ -16,7 +16,7 @@
 // createSync() takes its dependencies, so tests/sync.test.js runs it against a fake account.
 
 import { isSaved } from './api.js';
-import { DELETED, isChoirTake, keptTake } from './choir-take-state.js';
+import { DELETED, isChoirTake, keptTake, notTheirs } from './choir-take-state.js';
 import { keptFrom, keptKey } from './kept-takes.js';
 import { oneRun } from './one-run.js';
 import { uploadTime } from './silence.js';
@@ -429,7 +429,7 @@ export function createSync(deps) {
             if (owner !== LEAVING + me) {
                 await forget(owner, step);
                 await step(() => {}, ['meta']);
-                await more?.();
+                await more?.(owner.replace(LEAVING, ''));
             }
             mendedFor = undefined;
             shared.restUntil = 0;
@@ -444,7 +444,7 @@ export function createSync(deps) {
             may = [LEAVING + me];
             await setConflicts([]);
         }
-        if (SAVED_GO_ON) await disown(DELETED); // those that waited until that was decided
+        if (SAVED_GO_ON) await disown(DELETED); // those put away before that
         await restoredFor(me, step);
         await takeBack(me, step); // before it's said to be theirs: no run of theirs has brought the same song down by then
         await step(async (at) => {
@@ -702,7 +702,8 @@ export function createSync(deps) {
             if ((await at.get('meta', 'owner')) === was) await at.put('meta', LEAVING + was, 'owner');
             await at.put('meta', [...new Set([...((await at.get('meta', 'gone')) ?? []), was])], 'gone');
         }).catch((error) => console.warn('No room to say whose account is gone', error));
-        const failed = await each((await db.all('projects')).map(({ id }) => id), async (id) => {
+        const failed = await each(['made here'], () => deps.disownMine?.(was, its, SAVED_GO_ON)); // the songs they wrote (stores/templates.js)
+        failed.push(...(await each((await db.all('projects')).map(({ id }) => id), async (id) => {
             const project = await db.get('projects', id);
             if (project?.awayFor?.account === was) return carryAway(id); // on its way: all of it out first, and then as the others there
             if (!project || project.awayFor || (!project.accountId && !project.shared)) return;
@@ -731,7 +732,7 @@ export function createSync(deps) {
                 for (const part of parts) await at.put('parts', stay ? stayed(part, was) : noOnes(part));
             });
             await carryAway(id); // if it's marked
-        });
+        })));
         const away = `${AWAY}${was}:`;
         failed.push(...(await each((await db.keys('meta')).map(String).filter((key) => key.startsWith(away)).map((key) => key.slice(away.length)), (id) => free(was, id))));
         // Their songs as friends have them, here or put away: gone for good, whatever was sung in them (lastOf).
@@ -919,16 +920,24 @@ const soundAway = (account, id, take) => `awaySound:${account}:${id}:${take}`;
 const pause = () => new Promise((resolve) => setTimeout(resolve, 10_000));
 const PLACES = ['projects', 'parts', 'audio', 'outbox', 'meta']; // everywhere a song is
 
-/** How many songs on this device are those of accounts other than `me`'s: of meta's `keys`, and of the device's `songs` those still on their way out. */
-export const songsAway = (keys, me, songs = []) => new Set([
+/**
+ * How many songs on this device are those of accounts other than `me`'s: of meta's `keys`, of the device's `songs` those still on their way out, and of the
+ * songs written here (`made`: madeHere) those that wait for theirs.
+ */
+export const songsAway = (keys, me, songs = [], made = []) => new Set([
     ...keys.map(String).filter((key) => key.startsWith(AWAY) && !key.startsWith(`${AWAY}${me}:`)).map((key) => key.slice(AWAY.length)),
     ...songs.filter(({ awayFor }) => awayFor && awayFor.account !== me).map(({ id, awayFor }) => `${awayFor.account}:${id}`),
+    ...made.filter((song) => !song.deleted && notTheirs(song, me)).map(({ id }) => `made:${id}`),
 ]).size;
 
-/** How many of those (songsAway) are deleted accounts', and wait until no one is signed in. */
-export const songsDeleted = (keys, songs = []) => new Set([
+/** The songs written on this device and the drafts of songs (stores/templates.js), as songsAway counts them: a draft of a song that's here is that one song. */
+export const madeHere = (written, drafts) => [...written, ...drafts.map(({ id, editing, accountId }) => ({ id: editing ?? id, accountId }))];
+
+/** How many of those (songsAway) are deleted accounts', and wait until no one is signed in. (Those `made` here are away only from someone, `me`.) */
+export const songsDeleted = (keys, songs = [], me = null, made = []) => new Set([
     ...keys.map(String).filter((key) => key.startsWith(`${AWAY}${DELETED}:`)).map((key) => key.slice(AWAY.length)),
     ...songs.filter(({ awayFor }) => awayFor?.account === DELETED).map(({ id }) => `${DELETED}:${id}`),
+    ...made.filter((song) => !song.deleted && song.accountId === DELETED && notTheirs(song, me)).map(({ id }) => `made:${id}`),
 ]).size;
 
 /** How many songs of `me`'s are here and not all back from where they were put away: there was no room. */
@@ -1043,9 +1052,9 @@ const NO_ONES = { accountId: null, version: 0, ownVersion: null, readOnly: null,
 const noOnes = (part) => ({ ...part, createdBy: null, version: 0, ownVersion: null, syncedTakeId: null, sungBy: null, comes: null, keptTakes: part.keptTakes?.map((kept) => ({ ...kept, by: null, synced: false })) }); // no account has the earlier ones now either
 
 /**
- * What becomes of a deleted account's songs that were all saved, whose last recordings are now the ones here, is Hillel's to decide. Until then they wait:
- * they show while no one is signed in, and are put away, whole, while someone is. True: they go to the next one who signs in, as those do with something in
- * them that never went up, and the ones that wait by then with them.
+ * A deleted account's songs that were all saved, whose last recordings are now the ones here, stay put away on the device (Hillel, 2026-12-27): they show
+ * while no one is signed in, and are put away, whole, while someone is. The songs they wrote go by it too (stores/templates.js, disownMine). True would
+ * have them go to the next one who signs in, as those do with something in them that never went up, and the ones that wait by then with them.
  */
 const SAVED_GO_ON = false;
 /** Whether a song of the deleted account `was` waits so. */

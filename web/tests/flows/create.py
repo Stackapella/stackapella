@@ -169,6 +169,18 @@ def journey(f):
     f.wait_text(t(f, "template.learn"))
     f.wait_text("My Grace")
     f.shot("template")
+    # Deleted on another device and changed here, it came back under a new id while its page is open (stores/templates.js `was`):
+    # the page goes on at the new address, with nothing said; its old address leads there too.
+    old = f.js("location.pathname")
+    f.run("""const db = await import('/js/db.js'); const { setVisibility } = await import('/js/stores/templates.js');
+        const id = location.pathname.split('/')[2]; const record = await db.get('templates', id); const now = crypto.randomUUID();
+        await db.put('templates', { ...record, id: now, template: { ...record.template, id: now }, was: [id] }); await db.remove('templates', id);
+        window.nowId = now; await setVisibility(now, 'private');""")
+    f.wait("location.pathname === '/t/' + window.nowId", what="the new address")
+    f.wait_text("My Grace")
+    f.go(old, "document.querySelector('#app header')")
+    f.wait(f"location.pathname.startsWith('/t/') && location.pathname !== {old!r}", what="the old address leads to it")
+    f.wait_text("My Grace")
     # In Your songs on the home (written by you), never in the library; and the draft has gone.
     f.go("/", "document.querySelector('#app header')")
     f.wait("document.querySelector('section[aria-labelledby=band-projects] [data-kind=written]')?.innerText.includes('My Grace')", what="the written song in Your songs")
@@ -223,6 +235,26 @@ def journey(f):
     f.shot("song-page")
     f.run("document.querySelector('#pick-heading').closest('section').querySelector('button.btn-primary').click()")
     f.wait("location.pathname.endsWith('/sing')", what="a project from the copy")
+
+    # A copy begun as one person and saved once somebody else is signed in (a device people share): it says whose it is, goes Home, and isn't
+    # in their songs or drafts (stores/templates.js, putAway). Signed in to the mock's account: under another id its own songs stay as they are.
+    f.go("/?api=mock&scenario=&as=", "document.querySelector('#app header')")
+    who = "(await import('/js/stores/account.js')).account"
+    f.wait(f"{who}.me", what="the account")
+    f.run(f"const account = {who}; account.me = {{ ...account.me, id: 'ann' }}; (await import('/js/router.js')).navigate('/create?copy=amazing-grace');")
+    f.wait("location.pathname.startsWith('/create/')", what="the copy's draft")
+    f.wait_text(t(f, "create.edit.title"))
+    f.click(t(f, "create.frame.next", {"step": ""}).strip(), "button")
+    f.click(t(f, "create.frame.next", {"step": ""}).strip(), "button")
+    f.click(t(f, "create.save.traditional"), "label")
+    before = f.js(f"{STORE}.mine.list.length")
+    f.run(f"const account = {who}; account.me = {{ ...account.me, id: 'ben' }};")
+    f.click_t("create.save.save")
+    f.wait_text(t(f, "cloud.storage.away", {"count": 1}))
+    f.wait("location.pathname === '/'", what="Home")
+    f.shot("another-accounts")
+    kept = f.js("(async () => (await (await import('/js/db.js')).all('templates')).filter((r) => r.accountId === 'ann').length)()")
+    assert kept == 1 and f.js(f"{STORE}.mine.list.length") == before, f"kept for ann ({kept}), and not listed for ben"
 
 
 if __name__ == "__main__":

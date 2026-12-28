@@ -10,6 +10,7 @@ import { api, ApiError } from '../api.js';
 import { aiOn } from '../ai-choice.js';
 import { formatDate, t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { AppScreen } from '../components/page.js';
 import { Notice } from '../components/form.js';
 import { confirmAction } from '../components/confirm.js';
@@ -49,7 +50,7 @@ const REFUSED = {
 const day = (time) => (time ? formatDate(time, { month: 'short', day: 'numeric' }) : '');
 
 export const VoicesView = {
-    components: { AccountWall, Agreement, Notice, AppScreen },
+    components: { AccountWall, Agreement, LoadingBlock, Notice, AppScreen },
     data: () => ({ state: 'loading', agreement: null, wanted: null, skills: [], claims: [], kind: 'all', skill: '', credit: 'name', busy: null, refusal: null, refusalCode: null, invited: null }), // invited: their beta.me, when we asked them to sing
     setup: () => ({ KINDS, KIND_WORDS, EXPLAINER, account, day, navigate }),
     template: `
@@ -67,6 +68,7 @@ export const VoicesView = {
                 </ul>
             </section>
             <p v-if="state === 'loading'" class="text-muted" role="status">{{ t('common.loading') }}</p>
+            <LoadingBlock v-else-if="state === 'failed'" failed @retry="load" />
             <!-- Off (an old link, a shared take's "see how it goes"): calm, and what to do now, never a dead end. -->
             <div v-else-if="state === 'off'" class="card space-y-3 p-5" role="status" data-voices-off>
                 <p class="text-cream">{{ t('voices.off') }}</p>
@@ -174,16 +176,20 @@ export const VoicesView = {
         },
         async load() {
             this.refusal = null;
-            const config = await loadAuthConfig().catch(() => null);
-            if (!config?.lendVoice || !aiOn()) return (this.state = 'off'); // AI features off: Lend your voice is hidden (ai-choice.js)
-            await loadAccount();
+            this.state = 'loading';
+            const [config] = await Promise.all([loadAuthConfig().catch(() => null), loadAccount()]);
+            if (!config) return (this.state = 'failed'); // "not open" is only ever the server's answer
+            if (!config.lendVoice || !aiOn()) return (this.state = 'off'); // AI features off: Lend your voice is hidden (ai-choice.js)
             if (!account.me) return (this.state = 'signedOut');
             let me = null;
             try {
                 me = (await api.beta.me.show()).data;
             } catch (error) {
-                // Not a beta singer yet (403 not_beta_singer, or none at all): the way in. Anything else is said in the log.
-                if (!(error instanceof ApiError && (error.status === 404 || error.code === 'not_beta_singer'))) console.warn('beta.me failed', error);
+                // Not a beta singer yet (403 not_beta_singer, or none at all): the way in. Anything else isn't known: someone who lends already is never asked to join.
+                if (!(error instanceof ApiError && (error.status === 404 || error.code === 'not_beta_singer'))) {
+                    console.warn('beta.me failed', error);
+                    return (this.state = 'failed');
+                }
             }
             this.invited = me && !me.volunteer ? me : null;
             if (!me || (this.invited && !me.lends)) {

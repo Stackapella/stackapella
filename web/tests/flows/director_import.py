@@ -93,6 +93,23 @@ def journey(f):
     assert melody == ["alto"], f"the director's tune: {melody}"
     f.shot("made")
 
+    # A check that never comes back says so, with Try again: no edit needed to go on.
+    f.go(GROUP, "document.querySelector('[data-ask-tracks]')")
+    f.run(SWITCH_ON)
+    f.run("""const { api } = await import('/js/api.js'); const { QUIET } = await import('/js/silence.js'); const { useTransport } = await import('/js/api.js');
+        const { mockFetch } = await import('/js/api-mock.js');
+        QUIET.save = 300;
+        useTransport((url, init) => init.operation === 'templates.check' && !window.lineBack ? new Promise(() => {}) : mockFetch(url, init));""")
+    f.wait("document.querySelector('[data-make-tracks]')", what="Make tracks")
+    open_score(f, "editors/finale-amazing-grace.musicxml")
+    f.wait("document.querySelectorAll('[data-sheet-line]').length === 1", what="the hymn's line")
+    f.run("const s = document.querySelector('[data-sheet-line] select'); s.value = 'soprano'; s.dispatchEvent(new Event('change'));")
+    f.wait("document.querySelector('[data-sheet-check-failed] button')", what="Try again")
+    f.run("document.querySelector('[data-sheet-check-failed]').scrollIntoView({ block: 'center' })")
+    f.shot("check-failed")
+    f.run("window.lineBack = true; document.querySelector('[data-sheet-check-failed] button').click()")
+    f.wait("!document.querySelector('[data-sheet-check-failed]') && document.querySelector('[data-sheet-advice], [data-sheet-check-problems]')", what="checked after all")
+
     # A problem from the check stops the song, with its bar.
     f.go(GROUP, "document.querySelector('[data-ask-tracks]')")
     f.run(SWITCH_ON)

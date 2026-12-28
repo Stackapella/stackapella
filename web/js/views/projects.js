@@ -56,7 +56,7 @@ import { ThemeSwitch } from '../components/theme-switch.js';
 import { local, session as tabStorage } from '../storage.js';
 import { workoutPicked } from '../home-today.js';
 import { homeToday } from '../home-today-store.js';
-import { deleteTemplate, discardDraft, loadMine, mine, saveTemplate } from '../stores/templates.js';
+import { deleteTemplate, discardDraft, loadMine, mine, ownRecord, saveTemplate } from '../stores/templates.js';
 import { count, tried } from '../usage.js';
 import { lastLooked, lookedNow, newsPick } from '../song-news.js';
 import { leftProject, loadShared } from '../stores/cloud.js';
@@ -562,7 +562,7 @@ export const ProjectsView = {
             for (const p of [...projects.list].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
                 if (!p.template?.id || p.course || p.beta || p.idea || p.shared || p.choir || p.readOnly || !p.yourParts?.length || p.id === songThread.song?.project) continue;
                 if (tuneKept(p) && !lineSung(p)) continue;
-                const parts = this.templates.find((s) => s.id === p.template.id)?.parts ?? mine.list.find((r) => r.id === p.template.id)?.template?.parts;
+                const parts = this.templates.find((s) => s.id === p.template.id)?.parts ?? ownRecord(p.template.id)?.template?.parts;
                 if (!parts?.length) continue;
                 const pick = nextPart({ parts, sung: p.yourParts, range: learning.progress.range ?? null, transpose: p.transpose ?? 0 });
                 if (!pick) continue;

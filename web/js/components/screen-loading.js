@@ -57,16 +57,16 @@ export function screenLoading({ title = null, home = false } = {}) {
 
 /**
  * Loading inside a screen whose frame is already up (a course's page, a lesson): a quiet skeleton and a spinner at once,
- * "Still loading" after a few seconds, and, once it has `failed`, what happened and Try again (emits retry).
+ * "Still loading" after a few seconds, and, once it has `failed`, what happened (`line`, or the usual words) and Try again (emits retry).
  */
 export const LoadingBlock = {
-    props: { failed: Boolean },
+    props: { failed: Boolean, line: { type: String, default: null } },
     emits: ['retry'],
     data: () => ({ slow: false }),
     template: `
         <div class="space-y-4" :aria-busy="failed ? null : 'true'" data-loading-block>
             <template v-if="failed">
-                <p class="text-cream" role="alert">{{ t('common.loadFailed') }}</p>
+                <p class="text-cream" role="alert">{{ line ?? t('common.loadFailed') }}</p>
                 <button type="button" class="btn-secondary" @click="$emit('retry')">{{ t('common.tryAgain') }}</button>
             </template>
             <template v-else>

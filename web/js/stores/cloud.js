@@ -72,6 +72,7 @@ const syncer = () => (made ??= import('../sync.js').then(({ createSync }) => cre
     upload: sendFile,
     askedIn,
     loadTake,
+    disownMine: async (...said) => (await templatesStore()).disownMine(...said),
     openSong: (id) => songOpen(id),
     onState: (state) => Object.assign(cloud, state),
     onChange: cloudChanged,
@@ -182,6 +183,12 @@ export function startSync() {
 let movedIn = Promise.resolve();
 /** Once the device's songs are those of whoever is signed in. */
 export const movedInNow = () => movedIn;
+const MOVED_WITHIN = 8_000; // how long a deletion, or the songs you wrote, wait for songs that are changing hands
+/** The same, for what goes on without them when that takes long or fails. */
+export function movedInSoon() {
+    const moved = movedIn.catch((error) => console.info('The songs did not all move', error?.message ?? error));
+    return Promise.race([moved, new Promise((resolve) => setTimeout(resolve, MOVED_WITHIN))]);
+}
 let here = null; // who was signed in last in this tab
 /**
  * The device is `me`'s from here on: the last account's songs leave it first, what's left on it without an account's moves into theirs, and their own that
@@ -190,7 +197,7 @@ let here = null; // who was signed in last in this tab
 async function moveIn(me, kept) {
     let others = true;
     try {
-        others = await (await syncer()).moveIn(me, async () => (await templatesStore()).forgetMine(), kept);
+        others = await (await syncer()).moveIn(me, async (was) => (await templatesStore()).forgetMine(was), kept);
     } finally {
         if (others) listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }])); // however far it got
     }
@@ -214,15 +221,13 @@ export async function signedInSync() {
     await Promise.all([run(), syncLearning(), templatesStore().then((store) => store.loadMine())]);
 }
 
-const MOVED_WITHIN = 8_000; // how long a deletion waits for songs that are changing hands
 /** This account was deleted (Settings, the age question): its songs are the device's own again, or wait here (js/sync.js, waitHere). */
 export async function accountDeleted(id) {
     if (id && !mockWanted()) {
         const { disown } = await syncer();
         await disown(id); // at once: the page may be closed any moment
         // The songs may still be coming back after someone else's visit: what came since is seen to as well, unless that takes long (sync.js, claim, goes on with it).
-        const moved = movedInNow().catch((error) => console.info('The songs did not all move', error?.message ?? error));
-        await Promise.race([moved, new Promise((resolve) => setTimeout(resolve, MOVED_WITHIN))]);
+        await movedInSoon();
         await disown(id);
     }
     if (id) cloudChanged([{ kind: 'account', id }]);

@@ -27,6 +27,7 @@ import { Field, Notice } from '../components/form.js';
 import { Switch } from '../components/controls.js';
 import { Icon } from '../components/icon.js';
 import { AppScreen } from '../components/page.js';
+import { keepsTyped } from '../typed.js';
 
 // What it's about, and the support category each is sent as (contract/api.md support.create).
 const TOPICS = {
@@ -51,6 +52,7 @@ const deviceWords = (kind, family) => [t(DEVICES[kind]), BROWSER_NAMES[family]].
 
 export const ContactView = {
     components: { Field, Switch, Icon, Notice, AppScreen, TurnstileBox },
+    mixins: [keepsTyped('contact', ['message'])],
     data() {
         const q = readContact(location.search);
         return {
@@ -304,6 +306,7 @@ export const ContactView = {
                     ...(this.turnstile ? { turnstileToken: this.turnstile } : {}),
                 };
                 const { data } = await api.support.create({ body });
+                this.typedSent();
                 this.sent = { id: data?.id ?? null };
                 // The sent card replaces the form, which had focus: it takes it, and is announced (role=status).
                 this.$nextTick(() => this.$refs.sent?.focus());

@@ -39,7 +39,7 @@ import { rememberSettings, saveProject, shownTitle } from '../stores/projects.js
 import { api } from '../api.js';
 import * as db from '../db.js';
 import { syncNow } from '../stores/cloud.js';
-import { loadMine, mine } from '../stores/templates.js';
+import { isImport, loadMine, mine, ownRecord } from '../stores/templates.js';
 import { staysOnDevice } from '../sync.js';
 import { toast, Waveform } from '../components/ui.js';
 import { VoiceNote } from '../components/voice-note.js';
@@ -578,8 +578,7 @@ export const StudioView = {
         /** A song made from sheet music stays with its singer and their choir groups: no share link or invites (the account refuses them). */
         fromSheetMusic() {
             const id = this.project.template?.id;
-            const record = id ? mine.list.find((r) => r.id === id) : null;
-            return !!(record && (record.source === 'sheet-music' || record.imported));
+            return isImport(ownRecord(id));
         },
         togetherLabel() {
             const names = [...new Set(this.parts.filter((p) => p.createdBy && p.createdBy.id !== account.me?.id).map((p) => p.createdBy.name))];
@@ -681,7 +680,7 @@ export const StudioView = {
         },
         librarySong() {
             const id = this.project?.template?.id;
-            return !!id && !this.project.beta && !this.choirRequest && !mine.list.some((m) => m.id === id) && !mine.drafts.some((m) => m.id === id);
+            return !!id && !this.project.beta && !this.choirRequest && !ownRecord(id) && !mine.drafts.some((m) => m.id === id);
         },
         exportName() {
             const arranger = this.project.template?.credits?.arrangement?.replace(/\s*\(draft\)$/, '');

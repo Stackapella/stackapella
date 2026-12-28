@@ -329,7 +329,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         return (s - Math.floor(s)) * 2 - 1;
     };
     // Everything behind the flight: the sky and its hours, the land and its water, the weather, the sunrise and the paper.
-    const world = yield* flightWorldSteps(scene, U, { course, world: worldName, seed: flight, phone, still, afar, lights, filmed, red: canyon !== null, arches: !friends.length, rock: canyon, ledges: canyon === 'ledges', opening, ending: sunup, aspect: (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight), picture: { width: canvas.clientWidth || window.innerWidth, height: canvas.clientHeight || window.innerHeight, ...room?.() }, renderer, BEAT, UNIT, made: disposables });
+    const world = yield* flightWorldSteps(scene, U, { course, world: worldName, seed: flight, phone, still, afar, lights, filmed, red: canyon !== null, arches: !friends.length, rock: canyon, ledges: canyon === 'ledges', opening, ending: sunup, aspect: (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight), turns: touch && !afar, picture: { width: canvas.clientWidth || window.innerWidth, height: canvas.clientHeight || window.innerHeight, ...room?.() }, renderer, BEAT, UNIT, made: disposables });
     yield;
     const { height: ground, floor, scatter } = world;
 

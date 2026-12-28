@@ -9,6 +9,7 @@ import { api } from '../api.js';
 import { AppScreen } from '../components/page.js';
 import { Modal } from '../components/ui.js';
 import { AccountWall } from '../components/account-wall.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { Icon } from '../components/icon.js';
 import { PlusMoment } from '../components/plus-moment.js';
 import { SetPlayer } from '../components/set-player.js';
@@ -56,7 +57,7 @@ export function awayAccess(list, { plus, freeSong }) {
 }
 
 export const PractiseAwayView = {
-    components: { AccountWall, AppScreen, Icon, Modal, PlusMoment, SetPlayer },
+    components: { AccountWall, AppScreen, Icon, LoadingBlock, Modal, PlusMoment, SetPlayer },
     setup: () => ({ MOST_SONGS }),
     data: () => ({ list: [], titles: {}, templates: {}, phase: 'loading', failed: null, progress: 0, url: null, starts: [], total: 0, startAt: 0, lastIndex: 0, kind: 'louder', songs: [], confirmed: false, sizeMb: 0, plusFor: null, claiming: false, picking: null, adding: false, library: [], pick: '' }),
     computed: {
@@ -69,24 +70,8 @@ export const PractiseAwayView = {
             return this.list.find((s) => this.access.open.includes(s.templateId) && !s.partKey && this.templates[s.templateId]) ?? null;
         },
     },
-    async mounted() {
-        await Promise.all([loadAuthConfig(), loadAccount()]).catch((error) => console.warn('The account did not load for Practise away', error));
-        if (!account.config?.practiceSet) {
-            navigate('/', { replace: true });
-            return;
-        }
-        // Opened from a song's sheet (?song=): that song first on the list, and the address made plain.
-        const asked = new URLSearchParams(location.search).get('song');
-        this.list = asked ? withSong(readList(), asked) : readList();
-        keepList(this.list);
-        if (asked) history.replaceState(history.state, '', '/away');
-        if (!account.me) {
-            this.phase = 'wall';
-            return;
-        }
-        await loadBilling().catch((error) => console.warn('The plan did not load for Practise away', error));
-        sweepSets();
-        await this.gather();
+    mounted() {
+        this.open();
     },
     beforeUnmount() {
         if (this.url) URL.revokeObjectURL(this.url);
@@ -107,6 +92,31 @@ export const PractiseAwayView = {
         },
     },
     methods: {
+        async open() {
+            this.phase = 'loading';
+            await Promise.all([loadAuthConfig(), loadAccount()]).catch((error) => console.warn('The account did not load for Practise away', error));
+            // Home only when the server says it's off: settings that couldn't be asked are said, with Try again.
+            if (!account.config) {
+                this.phase = 'lost';
+                return;
+            }
+            if (!account.config.practiceSet) {
+                navigate('/', { replace: true });
+                return;
+            }
+            // Opened from a song's sheet (?song=): that song first on the list, and the address made plain.
+            const asked = new URLSearchParams(location.search).get('song');
+            this.list = asked ? withSong(readList(), asked) : readList();
+            keepList(this.list);
+            if (asked) history.replaceState(history.state, '', '/away');
+            if (!account.me) {
+                this.phase = 'wall';
+                return;
+            }
+            await loadBilling().catch((error) => console.warn('The plan did not load for Practise away', error));
+            sweepSets();
+            await this.gather();
+        },
         /** A song's part under its title (the one list: the UX check, 2026-11-30), as the player says it; else none yet. */
         partLine(entry) {
             const song = this.songs.find((x) => x.templateId === entry.templateId);
@@ -121,8 +131,8 @@ export const PractiseAwayView = {
         /** Each song on the list loaded (its title, its parts), then the set made from the ones that may play. */
         async gather() {
             this.phase = 'loading';
-            for (const s of this.list) {
-                if (this.templates[s.templateId]) continue;
+            await Promise.all(this.list.map(async (s) => {
+                if (this.templates[s.templateId]) return;
                 try {
                     const template = markRaw(await loadTemplate(s.templateId));
                     this.templates = { ...this.templates, [s.templateId]: template };
@@ -130,7 +140,7 @@ export const PractiseAwayView = {
                 } catch (error) {
                     console.warn('A song did not load for Practise away', s.templateId, error);
                 }
-            }
+            }));
             this.start();
         },
         start() {
@@ -273,6 +283,7 @@ export const PractiseAwayView = {
             <div class="space-y-6" data-practise-away :data-away-phase="phase">
                 <p class="t-lead">{{ t('practiseAway.lead') }}</p>
                 <AccountWall v-if="phase === 'wall'" reason="songs" next="/away" />
+                <LoadingBlock v-if="phase === 'lost'" failed data-away-lost @retry="open" />
                 <p v-if="phase === 'loading'" class="text-muted" role="status">{{ t('create.loading') }}</p>
                 <!-- Nothing yet (the UX review's item 16): Add a song, here, from the library (the group's Share a song's picker). -->
                 <div v-if="phase === 'empty'" class="space-y-3" data-away-empty>

@@ -6,6 +6,7 @@ import { heardMusic, mayHarmonize, PRAISE, praiseFor, starsFor, tellsRight, told
 import { courseFrom, everyNote, flight, result, step } from '/js/kite-game.js';
 import { victoryOf } from '/js/flight-victory.js';
 import { assert, test } from './harness.js';
+import { flown as made, SINGERS } from './made-singers.js';
 
 const song = (id) => fetch(`/templates/${id}.json`).then((r) => r.json());
 
@@ -89,8 +90,19 @@ test('praise: nothing heard is said as that, and a harmony comes from two stars 
     assert(!unheard(heardMusic({ stars: 0, rings: 24, tune: 0.4, longest: 1 })), 'nor is one with the music in its mic called silent');
     const [one, two, three] = [6, 14, 24].map((stars) => ({ stars, rings: 24, tune: null, longest: 0 }));
     assert(!mayHarmonize(one) && mayHarmonize(two) && mayHarmonize(three), 'one star, two, three');
-    assert(!mayHarmonize({ ...three, tune: 0.49 }) && mayHarmonize({ ...three, tune: 0.5 }), 'every ring wide open and under half of it in tune: a voice over themselves waits');
+    assert(!mayHarmonize({ ...three, tune: 0.74 }) && mayHarmonize({ ...three, tune: 0.75 }) && !mayHarmonize({ ...one, tune: 0.9 }), 'every ring wide open and under three quarters of it in tune: a voice over themselves waits');
     assert(wavers(0) && wavers(0.49) && !wavers(0.5) && !wavers(null) && !wavers(undefined), 'half; and never said of what is not known');
+});
+
+test('praise: a voice over themselves is offered to every good singer and to few middling ones', async () => {
+    const offered = { good: 0, middling: 0 };
+    for (const id of ['twinkle-twinkle-little-star', 'amazing-grace', 'michael-row']) {
+        const course = { ...courseFrom(await song(id)), open: 2 };
+        for (const who of Object.keys(offered)) for (let seed = 1; seed <= 8; seed++) {
+            offered[who] += mayHarmonize(made(course, SINGERS[who], seed));
+        }
+    }
+    assert(offered.good === 24 && offered.middling <= 12, JSON.stringify(offered)); // a middling singer's two takes are some 77 cents off their interval, a good one's 19
 });
 
 test('praise: only what is known and good to hear is told', () => {

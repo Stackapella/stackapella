@@ -142,7 +142,7 @@ function toAccount(fields) {
                 const appearance = waiting;
                 waiting = null;
                 try {
-                    account.me = (await api.account.update({ appearance })).data;
+                    account.me = (await api.account.update({ appearance }, { quietly: true })).data;
                     if ('rewards' in appearance && (rewardsNow.kept?.on ?? appearance.rewards) === appearance.rewards) keepRewards({ on: appearance.rewards, sent: true });
                     if (!waiting) {
                         local.remove(UNSENT); // confirmed, with nothing newer behind it

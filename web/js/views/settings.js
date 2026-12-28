@@ -47,6 +47,7 @@ import { contactPath } from '../feedback.js';
 import { badgeOffered, loadBilling, plan, setBadge } from '../stores/plan.js';
 import { EarlyAccessRow, earlyOffered } from '../components/early-access.js';
 import { EMAILED_AT, EmailedNote } from '../components/emailed-note.js';
+import { forgetTyped, keepTyped, typedIn } from '../typed.js';
 
 const AVATAR_BYTES = 2 * 1024 * 1024;
 const AVATAR_SIDE = 3000;
@@ -667,6 +668,11 @@ export const SettingsView = {
         'account.me'(now, before) {
             if (now && (!before || now.id !== before.id)) this.reset();
         },
+        'profile.bio'(now) {
+            if (typeof now !== 'string') return;
+            if (now === (account.me?.bio ?? '')) forgetTyped('bio');
+            else keepTyped('bio', { bio: now });
+        },
         profile(now) {
             if (now) this.$nextTick(() => this.watchSections());
             if (now) this.showEmailed();
@@ -675,6 +681,7 @@ export const SettingsView = {
     unmounted() {
         clearTimeout(this.handleTimer);
         clearTimeout(this.exportTimer);
+        if (!this.bioSent) forgetTyped('bio'); // left without saving it
         this.sections?.disconnect();
     },
     methods: {
@@ -718,7 +725,7 @@ export const SettingsView = {
             } catch (error) {
                 console.warn('The language choice could not be remembered for the site', error);
             }
-            const saved = account.me ? api.account.update({ locale: lang }).catch((error) => console.warn('The language was not saved to the account', error)) : Promise.resolve();
+            const saved = account.me ? api.account.update({ locale: lang }, { quietly: true }).catch((error) => console.warn('The language was not saved to the account', error)) : Promise.resolve();
             saved.then(() => loadCatalogue({ fresh: true })).catch((error) => console.warn('The songs were not listed again in the new language', error));
         },
         async downloadBackup() {
@@ -814,6 +821,8 @@ export const SettingsView = {
             const from = this.profileFrom;
             this.profile = fresh && keepEdits && shown && from ? Object.fromEntries(Object.entries(fresh).map(([key, value]) => [key, shown[key] !== from[key] ? shown[key] : value])) : fresh;
             this.profileFrom = fresh && { ...fresh }; // a copy: typing changes the form, never this
+            const bio = fresh && typedIn('bio')?.bio; // typed and not saved, before a reload (js/typed.js)
+            if (typeof bio === 'string') this.profile.bio = bio;
         },
         /** Runs a section's change, keeping its refusal by the section. */
         async run(section, request) {
@@ -894,7 +903,12 @@ export const SettingsView = {
             const p = this.profile;
             const changed = Object.fromEntries(Object.entries({ name: p.name.trim(), handle: p.handle.trim() || null, bio: p.bio.trim() || null, xHandle: p.xHandle.trim() || null, blueskyHandle: p.blueskyHandle.trim() || null }).filter(([key, value]) => value !== (account.me[key] ?? null)));
             if (!Object.keys(changed).length) return;
-            if (await this.run('profile', () => api.account.update(changed))) toast(t('settings.saved'));
+            this.bioSent = true;
+            if (await this.run('profile', () => api.account.update(changed))) {
+                this.bioSent = false;
+                forgetTyped('bio');
+                toast(t('settings.saved'));
+            }
         },
         /** A photo: checked here first (2 MB, 3000 pixels a side), then made square by the server. */
         async avatar(event) {

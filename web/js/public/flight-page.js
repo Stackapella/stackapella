@@ -348,7 +348,10 @@ function setUp(root) {
         card(controls, false);
         card(cover, true);
         note.textContent = note.dataset.failed;
-        card(note, error?.name !== 'NotAllowedError'); // the browser wants another tap: the button is there
+        const wrong = error?.name !== 'NotAllowedError'; // the browser wants another tap: the button is there
+        card(note, wrong);
+        if (wrong) find('play').setAttribute('aria-describedby', note.id);
+        find('play').focus({ preventScroll: true }); // what had it is gone: a screen reader hears Play, and what went wrong
     };
     /** From a tap, or after one that let the sound begin later (`open`). */
     function start() {
@@ -356,6 +359,7 @@ function setUp(root) {
         if (letSheetGo()) show(end, false);
         told.remove();
         [cover, end, note].forEach((el) => card(el, false));
+        find('play').removeAttribute('aria-describedby');
         card(controls, true);
         stirs = !!scene;
         phase = 'playing';

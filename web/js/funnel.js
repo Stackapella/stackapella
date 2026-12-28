@@ -250,7 +250,7 @@ export async function shareFirstDay(me = account.me, at = Date.now()) {
     if (!Object.keys(fields).length || firstDaySent === me.id) return;
     firstDaySent = me.id;
     try {
-        const answer = (await api.account.update(fields))?.data;
+        const answer = (await api.account.update(fields, { quietly: true }))?.data;
         if (!adoptFirstDay(answer?.firstDay, at) && account.me?.id === me.id) {
             if (fields.firstDay) account.me.firstDay = answer?.firstDay ?? fields.firstDay;
             if (fields.timezone) account.me.timezone = answer?.timezone ?? fields.timezone;

@@ -28,6 +28,7 @@ import { renderPart } from '../synth.js';
 import { droneNotes } from '../drone.js';
 import { lengthBeats, lyricLines, partsFor, phrases as templatePhrases } from '../templates.js';
 import { beatsPerBar, defaultPartName, PART_COLORS, transposeKey } from '../theme.js';
+import { aTurn } from '../../engine/engine.js';
 import { barAt } from '../bars.js';
 import { dismissSaidBy, toast } from '../components/ui.js';
 import { earn, learning, practised } from './learning.js';
@@ -96,6 +97,7 @@ const kept = {
     guides: new Map(), // slot id -> rendered guide samples
     guideRates: new Map(), // slot id -> the sample rate its guide was rendered at (a render in progress mixes two)
     guidesKey: null,
+    cue: null, // the starting note of the take to come, made ahead: `{ key, samples }` (readyAhead)
     rung: null, // the tempo ladder's next speed, rendered ahead ({ id, speed, ready, result })
     guidesReady: null,
     guidesRate: null,
@@ -312,6 +314,7 @@ export function closeSession() {
     kept.samples = new Map();
     kept.guides = new Map();
     kept.guideRates = new Map();
+    kept.cue = null;
     kept.guidesKey = null;
     kept.flightVoices = null; // the flight's, never Sing's
     kept.rung = null;
@@ -492,20 +495,72 @@ async function readyNow() {
         if (!stillOpen(id)) return false;
         applyRoom();
         [...engine.parts.keys()].forEach((id) => engine.removePart(id));
-        for (const part of session.parts) {
-            const samples = kept.samples.get(part.id);
-            if (samples) engine.setPart(part.id, engineSamples(part, samples), part.sampleRate, voiceMix(part.id));
-            const guide = kept.guides.get(part.id);
-            // At its own rate: a render still going keeps each guide as it's done, before kept.guidesRate is set (it was
-            // null mid-render, and an AudioBuffer of rate 0 threw; frontend2's finish-line audit, 2026-11-13).
-            if (guide) engine.setPart(guideId(part.id), guide, kept.guideRates.get(part.id) ?? kept.guidesRate ?? engine.sampleRate, voiceMix(guideId(part.id)));
-        }
-        if (kept.backing) engine.setPart(BACKING, kept.backing, kept.guidesRate ?? engine.sampleRate, voiceMix(BACKING));
-        if (kept.drone) engine.setPart(DRONE, kept.drone, kept.guidesRate ?? engine.sampleRate, voiceMix(DRONE));
+        for (const [id, samples, sampleRate] of soundsNow()) engine.setPart(id, samples, sampleRate, voiceMix(id));
         engine.projectId = loaded;
     }
     syncMix();
     return true;
+}
+
+/** All the engine plays of the open project, `[id, samples, sampleRate]`, each made only when it's asked for. */
+function* soundsNow() {
+    for (const part of session.parts) {
+        const samples = kept.samples.get(part.id);
+        if (samples) yield [part.id, engineSamples(part, samples), part.sampleRate];
+        const guide = kept.guides.get(part.id);
+        // At its own rate: a render still going keeps each guide as it's done, before kept.guidesRate is set (it was
+        // null mid-render, and an AudioBuffer of rate 0 threw; frontend2's finish-line audit, 2026-11-13).
+        if (guide) yield [guideId(part.id), guide, kept.guideRates.get(part.id) ?? kept.guidesRate ?? engine.sampleRate];
+    }
+    if (kept.backing) yield [BACKING, kept.backing, kept.guidesRate ?? engine.sampleRate];
+    if (kept.drone) yield [DRONE, kept.drone, kept.guidesRate ?? engine.sampleRate];
+}
+
+/**
+ * What `ready()` and a recording's start would do in one go, done before it a turn of the page at a time, so a picture that moves isn't held up (Fly the
+ * Song's first frame): each sound the engine hasn't got yet put into it, and with `cue`, `{ slot, octave, seconds }`, the starting note of a take from there made.
+ * Nothing sounds and nothing is recorded. What changes later (the key, a voice arrived, the mic's rate) is made then, as without this; called again, only that is.
+ */
+export async function readyAhead({ cue = null } = {}) {
+    const id = session.openedId;
+    if (!session.isTemplate || !engine.unlocked || polishedNow() || kept.earlierComing) return;
+    const mayStill = () => stillOpen(id) && !session.playing && !session.recording && !polishedNow() && kept.guidesKey === guidesKey(engine.sampleRate);
+    await prepareGuides(engine.sampleRate);
+    const focus = session.practice?.focus;
+    while (focus && session.guideVoices[focus]?.loading && kept.arrival && stillOpen(id)) await kept.arrival;
+    if (!stillOpen(id)) return;
+    await Promise.all(session.parts.map(softenTake));
+    /** The next sound the engine hasn't got; what it has and is no longer wanted is let go first, so there's never more of them at once than `ready()` has. */
+    const nextOne = () => {
+        const held = new Set();
+        let next = null;
+        for (const sound of soundsNow()) {
+            if (engine.holds(...sound)) held.add(sound[0]);
+            else next ??= sound;
+        }
+        for (const one of [...engine.parts.keys()]) if (!held.has(one)) engine.removePart(one);
+        return next;
+    };
+    while (mayStill() && engine.projectId !== `${id}:${session.guidesVersion}`) {
+        engine.projectId = null; // only part of it is in: whoever plays meanwhile loads it whole
+        if (nextOne()) {
+            await aTurn();
+            const next = mayStill() && nextOne(); // looked for again: it may have changed, or been put in by another
+            if (next) engine.setPart(...next, voiceMix(next[0]));
+            continue;
+        }
+        applyRoom();
+        engine.projectId = `${id}:${session.guidesVersion}`;
+    }
+    if (!cue) return;
+    await aTurn();
+    if (mayStill()) startCue(barAtSeconds(cue.seconds).oneBar, cue.slot, cue.octave, { from: cue.seconds, ahead: true });
+}
+
+/** The bar a recording from `seconds` counts in with, and what beats it has: 2/4 counts four, over two bars. */
+function barAtSeconds(seconds) {
+    const perBar = beatsPerBar(barAt(metreSong(), Math.round(seconds / session.beatSeconds)).timeSignature);
+    return { perBar, oneBar: perBar === 2 ? 4 : perBar };
 }
 
 /**
@@ -1358,20 +1413,25 @@ export function climb(startFrame) {
 }
 
 /** The focus part's note where it's about to be sung (the selected phrase's first, or the next from here), or null. */
-function noteHere(slot = session.focusPart) {
+function noteHere(slot = session.focusPart, position = session.position) {
     const part = slot && templatePart(slot);
     if (!part?.guide?.notes?.length) return null;
     const phrase = session.phraseList[session.practice.phrase ?? -1];
-    const from = phrase ? phrase.startSeconds : Math.max(0, session.position - 0.01);
+    const from = phrase ? phrase.startSeconds : Math.max(0, position - 0.01);
     return part.guide.notes.find((n) => n.beat * session.beatSeconds >= from - 0.01) ?? part.guide.notes[0];
 }
 
-/** The starting note for a count-in of `beats`, of the part recorded: held until a beat before the singing, as samples for the engine's `cue`. */
-function startCue(beats, slot, octave = 0) {
-    const note = noteHere(slot);
+/** The starting note for a count-in of `beats`, of the part recorded: held until a beat before the singing, as samples for the engine's `cue`. `ahead`: only made, for the take that comes (readyAhead). */
+function startCue(beats, slot, octave = 0, { from, ahead = false } = {}) {
+    const note = noteHere(slot, from);
     const seconds = (beats - 1) * session.beatSeconds - 0.05;
     if (!note || seconds < 0.3) return null;
-    return { samples: renderPart([{ beat: 0, length: seconds, pitch: note.pitch }], { bpm: 60, sampleRate: engine.sampleRate, transpose: (session.project.transpose || 0) + octave }), sampleRate: engine.sampleRate };
+    const { sampleRate } = engine;
+    const transpose = (session.project.transpose || 0) + octave;
+    const key = [note.pitch, seconds, transpose, sampleRate].join();
+    const samples = kept.cue?.key === key ? kept.cue.samples : renderPart([{ beat: 0, length: seconds, pitch: note.pitch }], { bpm: 60, sampleRate, transpose });
+    kept.cue = ahead ? { key, samples } : null;
+    return { samples, sampleRate };
 }
 
 /** Plays the focus part's first note (of the selected phrase, or of the part). */
@@ -1583,9 +1643,7 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
     session.live = { ...(target ? { name: target.name, color: target.color } : freshLook()), peaks: new Float32Array(Math.ceil((600 * engine.sampleRate) / FRAMES_PER_PEAK)), count: 0 };
     session.recordFrom = session.position;
     // The metre where recording starts: one bar of it counts in.
-    const fromBeat = Math.round(session.recordFrom / session.beatSeconds);
-    const bar = barAt(metreSong(), fromBeat);
-    const perBar = beatsPerBar(bar.timeSignature);
+    const { perBar, oneBar } = barAtSeconds(session.recordFrom);
     // The choir's 30 seconds sung without headphones (Hillel): at least a bar's count-in, heard with the starting note, then
     // nothing plays while they sing (the coordinator's fix, 2026-12-19: no backing reaching the mic).
     const silent = quiet || (!!session.project.choir?.noHeadphones && !session.project.choir.requestId);
@@ -1597,7 +1655,6 @@ export async function startRecording({ fromStart = false, quiet = false, countIn
         takeBegun();
     }
     const counted = session.project.countInBars || silent || clipTake() || countIn;
-    const oneBar = perBar === 2 ? 4 : perBar;
     // Without headphones: the starting note under the count-in, ending a beat before they sing (the engine's `cue`), so they
     // start in tune with no backing reaching the mic.
     const cue = silent || firstNote ? startCue(oneBar, target, octave) : null;

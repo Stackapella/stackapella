@@ -66,6 +66,33 @@ def on_its_side(f, *names):
         f.run("await new Promise((r) => setTimeout(r, 400))")
 
 
+def told_clear(f):
+    """What went wrong stands clear of Play, the title and the way on, whole on the screen, at every size, by day and by night, and in Spanish."""
+    spanish = json.loads((SERVER / "lang/es/sharing.json").read_text())
+    said = {"en": f.js("document.querySelector('[data-note]').textContent"), "es": spanish["Couldn't play this. Try again."]}
+    assert said["en"] == "Couldn't play this. Try again.", said
+    sizes = ((390, 844), (320, 568), (844, 390), (667, 375), (568, 320)) if f.size == "phone" else ((1440, 900), (1280, 640), (820, 1180))
+    try:
+        for width, height in sizes:
+            f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": f.size == "phone"})
+            for lang, words in said.items():
+                for scheme in ("light", "dark"):
+                    f.scheme(scheme)
+                    f.run(f"document.querySelector('[data-note]').textContent = {json.dumps(words)}; scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400))")
+                    got = f.js("""(() => { const of = (name) => document.querySelector(name)?.getBoundingClientRect(), note = of('[data-note]'), bar = of('.s-top');
+                        const near = ['.fs-ring', '.fs-play', '.fs-name', '[data-cover] .fs-way'].filter((name) => { const r = of(name); return r?.width && note.left < r.right + 4 && r.left < note.right + 4 && note.top < r.bottom + 4 && r.top < note.bottom + 4; });
+                        const look = getComputedStyle(document.querySelector('[data-note]')); const el = document.querySelector('[data-note]');
+                        return { near, whole: note.top >= bar.bottom && note.left >= 0 && note.right <= innerWidth && note.bottom <= innerHeight && el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth, ink: look.color, paper: look.backgroundColor, box: [note.left, note.top, note.right, note.bottom].map(Math.round) }; })()""")
+                    assert got["near"] == [] and got["whole"], f"{width} x {height}, {lang}, {scheme}: what went wrong touches something, or isn't whole: {got}"
+                    assert got["ink"] == "rgb(58, 43, 40)" and got["paper"].startswith("rgb(25"), f"dark words on their own paper, by day and by night: {got}"
+                f.shot(f"told-{width}-{lang}")
+    finally:
+        width, height, mobile = SIZES[f.size]
+        f.chrome.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": mobile})
+        f.scheme("")
+        f.run(f"document.querySelector('[data-note]').textContent = {json.dumps(said['en'])}; await new Promise((r) => setTimeout(r, 400))")
+
+
 def moves(f, times=4):
     """Whether the sky moves by itself: `times` looks at its upper half, over the plane's own card and words, no two the same."""
     seen = []
@@ -245,6 +272,8 @@ def journey(f):
         f.wait(f"{PHASE} === 'ready' && ({SHOWN})('note') && ({SHOWN})('play')", timeout=20, what="that it couldn't be played, and Play again")
         f.no_sideways("a voice that won't load")
         f.shot("no-voice")
+        told_clear(f)
+        assert f.js("document.activeElement.hasAttribute('data-play') && document.activeElement.getAttribute('aria-describedby') === document.querySelector('[data-note]').id"), "the focus isn't on Play, with what went wrong"
         f.chrome.send("Network.setBlockedURLs", {"urls": []})
         f.run("document.querySelector('[data-play]').click()")
         f.wait(f"{PHASE} === 'playing' && {AT} > 0.5 && !({SHOWN})('note')", timeout=20, what="the voice, once the line is back")

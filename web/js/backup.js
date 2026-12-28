@@ -11,6 +11,7 @@ import { notTheirs } from './choir-take-state.js';
 import { mergeProgress } from './course.js';
 import { friendNamed, putBackIn, staysOnDevice, sungHere } from './sync.js';
 import { account } from './stores/account.js';
+import { restoredSong } from './stores/templates.js';
 import { unzip, zip } from './zip.js';
 
 const FORMAT = 1;
@@ -37,7 +38,8 @@ export function backupName(at = new Date()) {
 export async function makeBackup(at = new Date()) {
     const records = {};
     for (const name of RECORDS) records[name] = (await db.all(name)).filter((r) => !r.deleted);
-    records.projects = records.projects.filter((p) => !notTheirs(p, account.me?.id)); // another account's song or AI choir take isn't theirs to keep
+    // Another account's song, draft or AI choir take isn't theirs to keep.
+    for (const name of RECORDS) records[name] = records[name].filter((song) => !notTheirs(song, account.me?.id));
     const projectIds = new Set(records.projects.map((p) => p.id));
     records.parts = (await db.all('parts')).filter((p) => projectIds.has(p.projectId));
     const learningKeys = await db.keys('learning');
@@ -114,8 +116,17 @@ export async function restoreBackup({ index, audio }) {
         await db.put('parts', audio.has(part.id) && !shared ? { ...one, syncedTakeId: null, takeRefused: null, takeWaiting: null, backFor: null } : one);
         if (audio.has(part.id)) await db.put('audio', audio.get(part.id), part.id);
     }
-    for (const name of ['templates', 'templateDrafts']) {
-        for (const record of records[name] ?? []) if (record?.id && newer(record, await db.get(name, record.id))) await db.put(name, record);
+    const written = await db.all('templates');
+    for (const record of records.templates ?? []) {
+        const here = written.find((song) => song.id === record?.id || song.was?.includes(record?.id));
+        // Another account's that waits here stays as it is, and so does one that came back under a new id since.
+        if (!record?.id || (here && (here.id !== record.id || notTheirs(here, account.me?.id))) || !newer(record, here)) continue;
+        await db.put('templates', restoredSong(record));
+    }
+    for (const record of records.templateDrafts ?? []) {
+        const here = record?.id && (await db.get('templateDrafts', record.id));
+        if (!record?.id || (here && notTheirs(here, account.me?.id)) || !newer(record, here)) continue;
+        await db.put('templateDrafts', { ...record, accountId: account.me?.id ?? null }); // whoever restores it goes on with it
     }
     let lessons = 0;
     for (const [key, value] of records.learning ?? []) {

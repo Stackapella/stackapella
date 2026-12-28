@@ -84,6 +84,7 @@ const SHELL = [
     '/js/api.js',
     '/js/request-line.js',
     '/js/silence.js',
+    '/js/typed.js',
     '/js/one-run.js',
     '/js/api-mock.js',
     '/js/api-mode.js',

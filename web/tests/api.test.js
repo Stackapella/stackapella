@@ -1,7 +1,7 @@
 // The contract from the app's side (docs/parallel-agents-plan.md, "Testing the contract from both
 // sides"): api.js has every operation, the examples pass their schemas, the templates pass
 // template.json, and the rules (headers, CSRF, errors) hold, against the mock and a fake server.
-import { api, ApiError, APP_VERSION, call, decodePeaks8, functionFor, OPERATIONS, tellAccount, useTransport } from '/js/api.js';
+import { api, ApiError, APP_VERSION, call, decodePeaks8, functionFor, isRefusal, OPERATIONS, tellAccount, useTransport } from '/js/api.js';
 import { ADMIN_OPERATIONS } from '/js/admin/operations.js'; // adds the admin's to OPERATIONS and api
 import { account } from '/js/stores/account.js';
 import { loadContract, mockFetch, parseContract, productionKeys, useScenario } from '/js/api-mock.js';
@@ -293,3 +293,9 @@ test('api: every api.<name>(…) the app calls exists, and a plain one is given 
     assert(!missing.length, `wrong api calls: ${[...new Set(missing)].join('; ')}`);
 });
 
+
+test("api: a refusal is the server's own no, and a line that failed, a busy server or a broken one is not", () => {
+    for (const status of [401, 403, 404, 409, 410, 422]) assert(isRefusal(new ApiError({ status, code: 'x' })), `${status}`);
+    for (const status of [0, 408, 419, 429, 500, 503]) assert(!isRefusal(new ApiError({ status, code: 'x' })), `${status}`);
+    assert(!isRefusal(new Error('no such part')) && !isRefusal(null), 'nothing of the server\'s');
+});

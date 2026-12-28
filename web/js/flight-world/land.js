@@ -375,6 +375,14 @@ void main() {
         vec3 rock = uRock * (0.68 + 0.46 * smoothstep(0.25, 0.75, face)) * (0.82 + 0.34 * bed);
         rock = mix(rock, rock * mix(vec3(1.12, 0.86, 0.74), vec3(0.9, 0.8, 0.86), step(0.5, fract(vWorld.y * 0.16 + bed * 1.4))), uStrata * 0.8);
         rock *= mix(vec3(0.6, 0.58, 0.72), vec3(1.0), smoothstep(0.18, 0.34, crack));
+        if (steep > 0.01 && vDist < 70.0) {
+            // Close by, one of those beds fills the picture's side, and red rock in the sun was a flat patch of orange: there it's a sun-bleached stone in beds a foot or a yard thick, each its own wash.
+            vec4 grit = nz(vec2((p.x + p.y) * 0.075, vWorld.y * 0.13));
+            float lies = vWorld.y * 0.85 + (p.x - p.y) * 0.06 + (grit.r - 0.5) * 1.5, own = hash1(vec2(floor(lies), 5.3)), seam = abs(fract(lies) - 0.5) * 2.0;
+            vec3 stone = mix(vec3(dot(rock, vec3(0.36, 0.44, 0.20))) * vec3(1.10, 1.0, 0.88), rock, 0.10 + 0.22 * own) * (0.84 + 0.24 * own + 0.2 * (grit.b - 0.5));
+            stone *= 1.0 - 0.3 * smoothstep(0.78, 0.97, seam) * smoothstep(0.3, 0.6, grit.g);
+            rock = mix(rock, stone, 1.0 - smoothstep(22.0, 70.0, vDist));
+        }
         // Grass on its ledges, which tilt as the beds do and end raggedly: laid level, they'd be bars.
         float ledge = smoothstep(0.56, 0.74, nz(vec2((p.x + p.y) * 0.021 + (m.g - 0.5) * 0.12, vWorld.y * 0.075 + (p.x - p.y) * 0.011 + (m.r - 0.5) * 0.3)).r + (fine - 0.5) * 0.14);
         steep *= 1.0 - 0.75 * ledge * (1.0 - smoothstep(0.3, 0.8, vShore.w));

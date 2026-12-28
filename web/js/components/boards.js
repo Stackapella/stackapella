@@ -23,6 +23,7 @@ import { PITCH_DETECTOR_VERSION } from '../pitchtrack.js';
 import { boardName, byInitials, showsInitials } from './initials.js';
 import { dailyFor } from '../daily-pick.js';
 import { hadArcade } from '../stores/appearance.js';
+import { keepsTyped } from '../typed.js';
 
 const ASKED = 'stackapella.boards.asked'; // the worldwide question, asked once on this device
 const OUTPUT = { speakers: 'speaker', wired: 'wired', bluetooth: 'bluetooth' };
@@ -125,6 +126,7 @@ export const ReportName = {
     components: { Modal },
     props: { entry: { type: Object, required: true }, partName: { type: String, required: true } },
     emits: ['close'],
+    mixins: [keepsTyped((vm) => `report.name.${vm.entry.id}`, ['note'])],
     data: () => ({ reason: 'offensive', note: '', website: '', busy: false }),
     setup: () => ({ REASONS, boardName }),
     template: `
@@ -148,6 +150,7 @@ export const ReportName = {
             this.busy = true;
             try {
                 await call('reports.create', { body: { boardEntryId: this.entry.id, reason: this.reason, note: this.note.trim(), website: this.website } });
+                this.typedSent();
                 toast(t('boards.report.thanks'));
                 this.$emit('close');
             } catch (error) {

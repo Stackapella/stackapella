@@ -5,7 +5,7 @@
 // 30 seconds, on the part the invite names) or, with a saved voice, "Agree and use my saved voice". Signed out: a free
 // account or Sign in, coming back here. Every refusal in its own words; never a browser dialog.
 
-import { api } from '../api.js';
+import { api, isRefusal } from '../api.js';
 import { aiOn } from '../ai-choice.js';
 import { AiOffNotice } from '../components/ai-off.js';
 import { t } from '../i18n.js';
@@ -89,7 +89,8 @@ export const ChoirTogetherJoinView = {
                 this.invite = (await api.ownChoir.invites.show(this.token)).data;
             } catch (error) {
                 console.warn('The invite did not open', error);
-                this.state = navigator.onLine === false || error?.code === 'offline' ? 'offline' : 'closed';
+                // "No longer open" is only ever the server's answer: a line that failed, a busy or a broken server is to try again.
+                this.state = isRefusal(error) ? 'closed' : 'offline';
                 return;
             }
             if (this.invite.status !== 'open') {
@@ -99,6 +100,10 @@ export const ChoirTogetherJoinView = {
             loadTemplate(this.invite.templateId).then((template) => (this.template = template), () => {});
             await loadAuthConfig().catch((error) => console.warn('The settings did not load', error));
             if (!account.loaded) await loadAccount().catch((error) => console.warn('The account was not checked', error));
+            if (!account.config) {
+                this.state = 'offline';
+                return;
+            }
             if (!account.me) {
                 this.state = 'signedOut';
                 return;

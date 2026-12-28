@@ -16,7 +16,7 @@
 
 import { fly, packLine, ringLetters, unpackLine } from './flight-line.js';
 import { starsFor } from './flight-star.js';
-import { courseFlown, flight, tuneOf } from './kite-game.js';
+import { courseFlown, flight, laterThan, tuneOf } from './kite-game.js';
 
 /** The rounds it's offered in: each to be listened to first. (The server takes any song that is one, App\Support\Sharing\Flight.) */
 export const ROUNDS = ['row-row-row'];
@@ -32,11 +32,9 @@ const nextIn = (template, tune) => allIn(template, tune).find(({ octave }) => oc
 /** Every part that has the tune's notes some beats later, in its octave or another, the first to come in first. */
 function allIn(template, tune) {
     const mine = sungIn(tune);
-    return template.parts.filter((part) => part !== tune).map((part) => {
-        const theirs = sungIn(part);
-        const [after, octave] = theirs.length === mine.length && mine.length ? [theirs[0].beat - mine[0].beat, theirs[0].pitch - mine[0].pitch] : [0, 0];
-        const same = after > 0 && octave % 12 === 0 && theirs.every((note, i) => note.pitch - mine[i].pitch === octave && Math.abs(note.beat - mine[i].beat - after) < 0.01);
-        return same ? { part: part.key, after, octave, ends: mine.at(-1).beat + mine.at(-1).length } : null;
+    return template.parts.map((part) => {
+        const later = laterThan(tune, part);
+        return later && { part: part.key, ...later, ends: mine.at(-1).beat + mine.at(-1).length };
     }).filter(Boolean).sort((a, b) => a.after - b.after);
 }
 

@@ -15,6 +15,7 @@ import { EmptyState, Field, Notice, StatusChip } from '../components/form.js';
 import { AppScreen } from '../components/page.js';
 import { Modal, toast } from '../components/ui.js';
 import { KINDS, RULES } from '../notice-words.js';
+import { keepsTyped } from '../typed.js';
 
 export const DRAFT = true; // the lawyer hasn't given the final words yet
 
@@ -39,6 +40,7 @@ export const NoticeCard = {
         token: { type: String, default: null }, // the private link's, when it came by email
     },
     emits: ['changed'],
+    mixins: [keepsTyped((vm) => `notice.${vm.notice.id}`, ['text'])],
     data: () => ({ asking: false, text: '', busy: false, error: null }),
     setup: () => ({ KINDS, RULES, RULE_PAGES, STATE_CHIPS, APPEAL_MAX, DRAFT, formatDate }),
     computed: {
@@ -101,6 +103,7 @@ export const NoticeCard = {
             this.error = null;
             try {
                 const { data } = await api.notices.appeal(this.token ?? this.notice.id, this.text.trim());
+                this.typedSent();
                 this.asking = false;
                 this.text = '';
                 toast(t('notices.review.sent'));

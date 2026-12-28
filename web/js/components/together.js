@@ -20,7 +20,7 @@ import { teams } from '../teams.js';
 import { PausedNote } from './paused-note.js';
 import { PlusMoment } from './plus-moment.js';
 import { PrivatePlus, privateRefusal } from './private-plus.js';
-import { mine } from '../stores/templates.js';
+import { ownRecord } from '../stores/templates.js';
 import { changed, leftProject, syncNow } from '../stores/cloud.js';
 import { storedProject } from '../stores/projects.js';
 import { Icon } from './icon.js';
@@ -143,7 +143,7 @@ export const TogetherSheet = {
          */
         privateSong() {
             const id = this.project.template?.id;
-            const own = teams.private && id ? mine.list.find((r) => r.id === id) : null;
+            const own = teams.private && ownRecord(id);
             return !!own && own.visibility !== 'public' && own.given !== true;
         },
         /** Back to this song with this sheet open: after making an account, and once Plus is on. */

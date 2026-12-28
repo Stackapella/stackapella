@@ -2327,6 +2327,7 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; box-shadow: 0 2px 
 @media (max-width: 340px) and (min-height: 501px) and (max-height: 620px) { .fly-made { gap: 10px; & > div { gap: 10px; } } .fly-made-seen { width: 88px; border-radius: 12px; } } /* the smallest upright: what sends it is in sight under it */
 @media (max-height: 500px) { .fly-made { flex-direction: row; } .fly-made-seen { width: 96px; border-radius: 12px; } }
 :is(#fly, .fly-pair.is-with) { flex-wrap: wrap; } :is(#fly, .fly-pair.is-with) > .fly-btn.fly-btn { flex: 1 1 auto; min-width: 0; white-space: normal; text-wrap: balance; } /* longer names, of one weight; a friend's own on two lines where it's long */
+:is(#fly, .fly-pair.is-with.is-brief) { flex-wrap: nowrap; } :is(#fly, .fly-pair.is-with.is-brief) > .fly-btn.fly-btn { white-space: nowrap; &:first-child { flex-shrink: 0; } } /* on a phone's side both on one row: a long name ends in dots */
 :is(#fly, .fly-foot) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 2px; font-size: 0.875rem; line-height: 1.35; color: var(--fly-soft); text-align: start; }
 @media (min-width: 561px) and (min-height: 640px) { :is(#fly, .fly-end) > .fly-foot { margin-top: 6px; } } /* one line in 44 px has air of its own */
 :is(#fly, .fly-foot-words) { flex: 1; min-width: 0; text-wrap: pretty; }
@@ -2358,6 +2359,7 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; box-shadow: 0 2px 
 :is(#fly, .fly-end.is-tight) .fly-next-ways { flex: 1 1 auto; }
 :is(#fly, .fly-end.is-tight) .fly-next-ways > .fly-btn { flex: 1 1 auto; }
 :is(#fly, .fly-end.is-tight) .fly-foot { font-size: 0.8125rem; }
+:is(#fly, .fly-end.is-tight) .fly-foot-words .fly-link { padding-block: 22px 6px; margin-block: -22px -6px; } /* the card's own edge is 6 px under it: a guest's line of three in Spanish scrolled the card by 3 */
 /* On a phone on its side the whole card is in sight: each number with its word beside it, and the song they just sang isn't named again (a screen reader still hears it). */
 @media (max-height: 500px) {
     :is(#fly, .fly-end.is-tight) { gap: 5px; }
@@ -2365,6 +2367,7 @@ button:is(#fly, .fly-chip.fly-headphones) { min-height: 46px; box-shadow: 0 2px 
     :is(#fly, .fly-end.is-tight) .fly-told > div { flex: 1 1 auto; flex-flow: row-reverse wrap-reverse; place-content: center; align-items: baseline; gap: 0 4px; } /* a longer word goes under its number */
     :is(#fly, .fly-end.is-tight) .fly-told dd { font-size: 1rem; }
     :is(#fly, .fly-end.is-tight) .fly-told dt { font-size: 0.8125rem; }
+    :is(#fly, .fly-end.is-tight) .fly-foot[data-kite-stays] { margin-block: -2px; line-height: 1.2; } /* a friend's long name takes it to three lines */
     :is(#fly, .fly-end.is-tight) .fly-title + .fly-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 :is(#fly, .fly-end.is-tight) .fly-foot.is-asked { flex-wrap: wrap; padding-bottom: 8px; }

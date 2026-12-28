@@ -5,7 +5,7 @@
 // A link that's been used, taken back or run out says so kindly. A shared private arrangement needs the joiner's own
 // Plus (plus_private, Hillel 2026-11-17): the Plus sheet before Join (and on Join), with the way back here.
 
-import { api } from '../api.js';
+import { api, isRefusal } from '../api.js';
 import { t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
 import { account } from '../stores/account.js';
@@ -28,7 +28,7 @@ const GONE = {
 export const JoinView = {
     components: { InviteAccept, InviteCard, PausedNote, PrivatePlus },
     props: { token: { type: String, required: true } },
-    data: () => ({ invite: null, problem: null, joining: false, paused: false, plusSheet: false }),
+    data: () => ({ invite: null, problem: null, lost: false, joining: false, paused: false, plusSheet: false }),
     setup: () => ({ account, navigate }),
     template: `
         <PrivatePlus v-if="plusSheet" kind="join" :name="invite?.owner.name ?? ''" :next="'/join/' + token" @close="plusSheet = false" />
@@ -36,7 +36,8 @@ export const JoinView = {
             <template v-if="problem || !invite" #top>
                 <p v-if="problem" class="text-lg text-cream" role="alert">{{ problem }}</p>
                 <p v-else class="text-muted" role="status">{{ t('create.loading') }}</p>
-                <button v-if="problem" type="button" class="btn-secondary" @click="navigate('/')">{{ t('common.backToProjects') }}</button>
+                <button v-if="lost" type="button" class="btn-secondary" data-link-retry @click="load">{{ t('common.tryAgain') }}</button>
+                <button v-else-if="problem" type="button" class="btn-secondary" @click="navigate('/')">{{ t('common.backToProjects') }}</button>
             </template>
             <template v-if="invite && !problem">
                 <!-- The song is paused (its starter's Plus ended; teaming up is Plus): calm, nothing to buy, try again later. -->
@@ -58,15 +59,21 @@ export const JoinView = {
             return this.invite.partName ? t('join.leadPart', { owner: this.invite.owner.name, title, part: this.invite.partName }) : t('join.lead', { owner: this.invite.owner.name, title });
         },
     },
-    async created() {
-        try {
-            this.invite = (await api.invites.show(this.token)).data;
-            if (this.needsPlus()) this.plusSheet = true;
-        } catch (error) {
-            this.problem = GONE[error?.code] ? t(GONE[error.code]) : error?.code === 'offline' ? t('common.offline') : t('join.failed');
-        }
+    created() {
+        this.load();
     },
     methods: {
+        async load() {
+            this.problem = null;
+            this.lost = false;
+            try {
+                this.invite = (await api.invites.show(this.token)).data;
+                if (this.needsPlus()) this.plusSheet = true;
+            } catch (error) {
+                this.problem = GONE[error?.code] ? t(GONE[error.code]) : error?.code === 'offline' ? t('common.offline') : t('join.failed');
+                this.lost = !isRefusal(error); // the invite may be fine: asked for again
+            }
+        },
         /** Joining this one needs the person's own Plus, and they haven't it (a guest makes an account first). */
         needsPlus() {
             return teams.private && this.invite?.plusNeeded === true && !!account.me && !isPlus();

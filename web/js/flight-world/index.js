@@ -20,6 +20,7 @@
 //                                  `gently` while it's being looked at
 //   world.dispose(but)             everything let go, `but` a Set of what's kept a while longer (the scene's brushes)
 //
+// `turns`: a screen that may be turned while it's flown, a phone's or a tablet's.
 // `flightWorldSteps` is the same as a generator that stops for breath between pieces, so a phone can make a world behind the start card
 // without freezing it (kite-watercolor.js): a new piece here wants a `yield` after it. `made` gathers what's to be disposed of, so a
 // world given up half made is let go too.
@@ -82,7 +83,7 @@ const LEAVES = 0.264; // of the dawn: when the plane is back for its landing, as
 const SETTLES = 0.6; // of its way down: from here it turns to how it lies
 
 /** `course.song`: `{ id, genre }`, for its world; `world` names one outright; `seed` is this flight's own number, for a land of its own (wander.js); left out, it's the song's, the same every time. `afar`, for a film: what you fly through is seen from the first; `lights`, for a film too: the northern lights over its night, whatever its number (northern.js); `red`: it goes down the Red Canyon wherever there's room for one, whatever its number; `arches`: with the rings in its ribs, which there aren't yet beside a friend; `ledges`: and the notes' ledges (ledges.js). */
-export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, seed: flight = null, world = worldFor(song, flight), phone = false, still = false, afar = false, lights = false, filmed = false, red = false, arches = true, rock = null, ledges = false, aspect = 16 / 9, picture = null, opening: named = null, ending = null, BEAT, UNIT, made: disposables = [] }) {
+export function* flightWorldSteps(scene, U, { renderer, course, song = course.song, seed: flight = null, world = worldFor(song, flight), phone = false, still = false, afar = false, lights = false, filmed = false, red = false, arches = true, rock = null, ledges = false, aspect = 16 / 9, turns = false, picture = null, opening: named = null, ending = null, BEAT, UNIT, made: disposables = [] }) {
     yield* mixNoise();
     const keep = (thing) => {
         disposables.push(thing);
@@ -166,13 +167,15 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const seen = { ...lay, height: (x, beat) => lay.height(x, beat) - (eye === null ? 0 : lay.walls(x, beat) * unrisen(-beat * BEAT, eye)) }; // what runs over the land goes by the ground as it's seen (`rises`, lay.js)
     const grow = growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phone, keep, clear, forest: nature.forest, whole: !!bookOf(seed).whole });
     yield;
-    const works = building(scene, U, { pond: garden, wild: !!kind.wild, castle: !!nature.castle, prosper: world !== 'prairie', whole: !!bookOf(seed).whole, aspect, morning, today, lay, course, BEAT, UNIT, pigments, phone, afar, keep, taken, clear, grow });
+    // A phone or a tablet may be turned on the way: from the ninth book the place to come home to is made for it upright, which is in the picture on its side too.
+    const held = bookOf(seed).ground && turns ? Math.min(aspect, 1 / aspect) : aspect;
+    const works = building(scene, U, { pond: garden, wild: !!kind.wild, castle: !!nature.castle, prosper: world !== 'prairie', whole: !!bookOf(seed).whole, aspect: held, morning, today, lay, course, BEAT, UNIT, pigments, phone, afar, keep, taken, clear, grow });
     lay.all.forEach((leg) => {
         const [start, stop] = leg.phrase && leg.place !== 'dawn' ? leg.phrase : [leg.start, leg.stop];
         works.raise({ ...leg, start, stop }, dice(leg.seed), bookOf(seed).whole ? openTo(stage, { build: leg.build, start, stop }) : leg.build);
     });
     const home = works.settle();
-    const point = bookOf(seed).ground && !home ? pointOf({ lay, course, aspect, turn: morning.az * 0.47, taken, clear, BEAT }) : null; // or a point of grass to land on
+    const point = bookOf(seed).ground && !home ? pointOf({ lay, course, aspect: held, turn: morning.az * 0.47, taken, clear, BEAT }) : null; // or a point of grass to land on
     const far = scenery(scene, U, { song, passes: lay.passes, aspect, beats: course.beats, snow, still, keep, away: bookOf(seed).whole ? greatSkies(stage) : [] }); // the song's own place, beyond the hills
     yield;
     const words = picture && bookOf(seed).whole ? wordsWay(course, picture, BEAT) : null;
@@ -202,7 +205,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     }
     grow.open(wonder.sights);
     const landing = landingOn({ lay, clear, grow, home, point, whole: !!bookOf(seed).whole, turn: morning.az * 0.47, pair: !arches, BEAT });
-    yield* landing.uncover({ course, aspect });
+    yield* landing.uncover({ course, aspect: held });
+    if (held !== aspect) yield* landing.uncover({ course, aspect });
     const trees = grow.build();
     yield;
     const falls = greatFalls(scene, U, { lay, course, roll, BEAT, keep });
@@ -420,6 +424,16 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         }
         return place.to;
     }
+    /** Where it comes down, or lies: with the screen turned since, and that out of the picture or nowhere, another place that's in it. */
+    function stillSeen(camera) {
+        if (comes.aspect === camera.aspect) return comes.to;
+        comes.aspect = camera.aspect;
+        const eye = camera.position;
+        const edge = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect - RESTS / 2;
+        if (comes.to && Math.abs((comes.to.x - eye.x) / (eye.z - comes.to.z) - Math.tan(morning.az * 0.47)) < edge) return comes.to;
+        place = null;
+        return (comes.to = placeFor(camera));
+    }
     /** The meadow makes room for the planes that will lie at `spots`, `{ x, z, size }` each (meadow.js): while it's night, before they come. From the eighth book. */
     function lie(spots) {
         if (bookOf(seed).whole) U.uLain.value.forEach((lain, i) => (spots[i] ? lain.set(spots[i].x, spots[i].z, spots[i].size, 0) : lain.set(0, 0, 0, 0)));
@@ -430,7 +444,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     function rests(camera, size) {
         const until = performance.now() + 1;
         let looks = 24; // some browsers' clocks tell only whole milliseconds
-        const to = comes ? comes.to : placeFor(camera, () => --looks <= 0 || performance.now() >= until);
+        const to = comes ? stillSeen(camera) : placeFor(camera, () => --looks <= 0 || performance.now() >= until);
         return to && { x: to.x, y: to.y, z: to.z, size: (comes?.size ?? size) * mostAt(to, camera, comes?.size ?? size), house: !!home };
     }
     /** How far to one side of the view is just out of the picture, as a slope: a wide screen's edge is far off, and it would be there from one frame to the next. */
@@ -439,8 +453,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     function homeward(plane, camera, dawn, card = 0) {
         // Over the sea, or with no dry ground in the picture, on past the end into the light, and away: it never hangs there.
         if (dawn < 1) homeAt = U.uTime.value;
-        comes ??= { to: placeFor(camera), size: plane.scale.x, wing: U.uWing.value };
-        if (comes.to) return glideTo(comes.to, plane, camera, still ? 1 : (dawn - LEAVES) / 0.56, card);
+        comes ??= { to: placeFor(camera), aspect: camera.aspect, size: plane.scale.x, wing: U.uWing.value };
+        if (stillSeen(camera)) return glideTo(comes.to, plane, camera, still ? 1 : (dawn - LEAVES) / 0.56, card);
         const past = still ? 0 : 0.5 * (1 - Math.exp(-(U.uTime.value - homeAt) * 0.16));
         const k = still ? 0.72 : (dawn - 0.4) / 0.6 + past;
         const goes = ease((past - 0.1) / 0.2);

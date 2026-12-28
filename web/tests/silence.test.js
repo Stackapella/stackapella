@@ -1,14 +1,23 @@
 // No endless waits (js/silence.js, js/one-run.js, js/api.js; docs/decisions.md, 2026-12-27): a request that's never answered ends, one that's slow but
 // still coming doesn't, and work that goes one run at a time never stands still for good.
 import '/js/admin/operations.js'; // adds the admin's to api, for the test of its reads
-import { api, ApiError, askedIn, serverReachable, uploadTo, useTransport } from '/js/api.js';
+import { api, apiEvents, ApiError, askedIn, PRESSED, serverReachable, uploadTo, useTransport } from '/js/api.js';
 import { mockFetch } from '/js/api-mock.js';
 import { t } from '/js/i18n.js';
 import { STILL_MS, oneRun } from '/js/one-run.js';
 import { QUIET, bodyOf, fetchFile, silence, uploadTime } from '/js/silence.js';
+import * as db from '/js/db.js';
+import { account } from '/js/stores/account.js';
+import { setAppearance } from '/js/stores/appearance.js';
+import { saveTemplate } from '/js/stores/templates.js';
+import { loadTemplate } from '/js/templates.js';
 import { assert, test } from './harness.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Once `so()` holds, or 5 s have gone. */
+const until = async (so) => {
+    for (const end = performance.now() + 5000; !so() && performance.now() < end; ) await wait(2);
+};
 const never = () => new Promise(() => {});
 const caught = (promise) => promise.then((value) => ({ value }), (error) => ({ error }));
 /** Whether it's over within `ms`. */
@@ -114,6 +123,35 @@ test('no endless waits: what the server waits on others for, and an admin\'s rea
     for (const name of Object.keys(asked)) assert((await over(ends[name], 1)) === (name === 'plain'), `${name} after a question's time`);
     for (const name of Object.keys(asked)) assert((await ends[name]).error?.noAnswer, `${name} ends too`);
 }, { outside: 1500 }));
+
+test('no endless waits: a whole song to look through has a save\'s time, and a large one the time it takes to go up', () => short(async () => {
+    useTransport(never);
+    const check = caught(api.templates.check({ id: 'x' }));
+    const large = caught(api.templates.check({ id: 'x'.repeat(1_000_000) }));
+    await wait(250);
+    assert(!(await over(check, 1)), 'longer than a question');
+    assert((await check).error?.noAnswer, 'and it ends, so the import can say so');
+    await wait(200);
+    assert(!(await over(large, 1)), 'a megabyte is still going up');
+}));
+
+test('no endless waits: a run is told how long what it sends takes to go up, at each time it is sent', async () => {
+    const more = [];
+    const run = { signal: new AbortController().signal, heard: (ms = 0) => more.push(Math.round(ms)) };
+    const answers = [new Response('', { status: 419 }), new Response('{}'), new Response('{"data":{}}')];
+    try {
+        useTransport(async () => answers.shift());
+        await askedIn(run, () => api.projects.save('p', { title: 'שלום'.repeat(25_000) })); // 200,000 bytes in 100,000 letters
+        const up = Math.round(uploadTime(200_000) - uploadTime(0));
+        assert(more.filter((ms) => Math.abs(ms - up) < 20).length === 2, `${more}, wanted ${up} twice`);
+        more.length = 0;
+        useTransport(async () => new Response('{"data":{}}'));
+        await askedIn(run, () => api.account.learning.show());
+        assert(more.length && more.every((ms) => ms === 0), String(more));
+    } finally {
+        useTransport(mockFetch);
+    }
+});
 
 test('no endless waits: "does the server answer" is told no', () => short(async () => {
     const real = window.fetch;
@@ -273,3 +311,139 @@ test('one run: signs of life keep it, a late answer after its end is not heard, 
     assert(!(await a).error && !heard.includes('too late') && heard.at(-1) === 'a done', heard.join());
     assert(QUIET.outside > 60_000 && STILL_MS > QUIET.save * 2 && STILL_MS < 10 * 60_000, 'longer than any one limit, short enough to matter');
 });
+
+/** `work(said)` with a short wait before "No answer yet": `said` is what the app was told, in order. */
+async function pressing(work) {
+    const usual = { after: PRESSED.after, unanswered: apiEvents.unanswered };
+    const said = [];
+    Object.assign(PRESSED, { after: 80 });
+    apiEvents.unanswered = (none) => said.push(none);
+    try {
+        await work(said);
+    } finally {
+        PRESSED.after = usual.after;
+        apiEvents.unanswered = usual.unanswered;
+        useTransport(mockFetch);
+    }
+}
+
+test('no answer yet: a pressed change without an answer is said, waited for, and the line goes with its answer', () => pressing(async (said) => {
+    let answer;
+    useTransport(() => new Promise((resolve) => (answer = () => resolve(new Response(null, { status: 204 })))));
+    const sending = caught(api.support.create({}));
+    await wait(30);
+    assert(!said.length, 'not at once');
+    await wait(120);
+    assert(said.join() === 'true' && !(await over(sending, 1)), `said once, and still waited for: ${said}`);
+    answer();
+    assert(!(await sending).error && said.join() === 'true,false', `its answer is heard and the line goes: ${said}`);
+    // One that's quick, and a question, say nothing.
+    said.length = 0;
+    useTransport(async () => new Response(null, { status: 204 }));
+    await api.support.create({});
+    await wait(120);
+    assert(!said.length, String(said));
+}));
+
+test('no answer yet: two of them share the line, which goes with the last answer', () => pressing(async (said) => {
+    const answers = [];
+    useTransport(() => new Promise((resolve) => answers.push(() => resolve(new Response(null, { status: 204 })))));
+    const both = [caught(api.support.create({})), caught(api.account.update({ displayName: 'A' }))];
+    await wait(150);
+    answers[0]();
+    await both[0];
+    assert(!said.includes(false), 'one is still out');
+    answers[1]();
+    await both[1];
+    assert(said.at(-1) === false && said.filter((none) => !none).length === 1, String(said));
+}));
+
+test('no answer yet: a refusal after the line is still heard, and what the app sends by itself never says it', () => pressing(async (said) => {
+    let refuse;
+    useTransport(() => new Promise((resolve) => (refuse = () => resolve(new Response('{"code":"rate_limited"}', { status: 429 })))));
+    const sending = caught(api.support.create({}));
+    await wait(150);
+    refuse();
+    assert((await sending).error?.code === 'rate_limited' && said.join() === 'true,false', String(said));
+    said.length = 0;
+    useTransport(never);
+    // (Each ends after its own time, maybe while a later test runs: `caught`.)
+    caught(api.account.update({ tried: {} }, { quietly: true }));
+    caught(api.takes.complete('t'));
+    caught(api.counts.create({}));
+    caught(api.account.partEmail.sung({}));
+    caught(api.flightVideos.claim('t'));
+    caught(api.boards.ghost.update({ params: { template: 'a', part: 'b' } }));
+    caught(api.templates.check({}));
+    caught(askedIn({ signal: new AbortController().signal, heard: () => {} }, () => api.projects.save('p', {})));
+    await wait(150);
+    assert(!said.length, String(said));
+}));
+
+test('no answer yet: a song of their own is safe on the device, so its save says nothing and ends', () => short(() => pressing(async (said) => {
+    db.useDatabase('stackapella-test-own-song');
+    const was = account.me;
+    account.me = { id: 'u1' };
+    try {
+        for (const key of await db.keys('templates')) await db.remove('templates', key);
+        useTransport(never);
+        const template = { ...(await loadTemplate('amazing-grace')), id: '0f8f6a52-1111-4222-8333-444455556667', version: 1 };
+        const record = await saveTemplate(template);
+        assert(record.state === 'offline' && record.pending && !said.length, `${record.state} ${said}`);
+    } finally {
+        account.me = was;
+        db.useDatabase('stackapella-test');
+    }
+})));
+
+test('no answer yet: a look that is never answered does not hold up the next one', () => short(() => pressing(async (said) => {
+    const was = account.me;
+    account.me = { id: 'u1' };
+    const before = localStorage.getItem('stackapella.appearance');
+    const sent = [];
+    try {
+        useTransport((url, init) => (sent.push(JSON.parse(init.body).appearance), sent.length === 1 ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify({ data: { id: 'u1' } }), { status: 200 }))));
+        setAppearance({ mode: 'light' });
+        await wait(600);
+        setAppearance({ mode: 'dark' });
+        await wait(100);
+        assert(sent.length === 2 && sent[1].mode === 'dark' && !said.length, JSON.stringify([sent, said]));
+    } finally {
+        account.me = was;
+        if (before === null) localStorage.removeItem('stackapella.appearance');
+        else localStorage.setItem('stackapella.appearance', before);
+        localStorage.removeItem('stackapella.appearanceUnsent');
+    }
+})));
+
+// Last: these two are never answered, so their line stays for good.
+test('no answer yet: a line that fails after it was said never calls the change failed; one that fails before does', () => pressing(async (said) => {
+    let fail;
+    useTransport(() => new Promise((_, reject) => (fail = () => reject(new TypeError('gone')))));
+    const early = caught(api.support.create({}));
+    await until(() => fail); // on its way: on a busy machine that takes longer than a fixed wait
+    fail();
+    assert((await early).error?.code === 'offline' && !said.length, 'before the line: an ordinary failure');
+    const late = caught(api.support.create({}));
+    await wait(150);
+    fail();
+    assert(!(await over(late, 60)) && said.join() === 'true', `it may have gone through, so the button stays off: ${said}`);
+}));
+
+test('no answer yet: a gateway that gave up after the line knows no more than a lost connection; our own refusal is an answer', () => pressing(async (said) => {
+    let answer;
+    const held = () => useTransport(() => new Promise((resolve) => (answer = (body, status) => resolve(new Response(body, { status })))));
+    held();
+    const early = caught(api.support.create({}));
+    await until(() => answer);
+    answer('<html>504</html>', 504);
+    assert((await early).error?.status === 504 && !said.length, 'before the line: an ordinary failure');
+    const ours = caught(api.support.create({}));
+    await wait(150);
+    answer('{"code":"mail_down"}', 502);
+    assert((await ours).error?.code === 'mail_down', 'our own words are heard');
+    const late = caught(api.support.create({}));
+    await wait(150);
+    answer('<html>504</html>', 504);
+    assert(!(await over(late, 60)) && said.at(-1) === true, String(said));
+}));

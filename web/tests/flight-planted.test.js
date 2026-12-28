@@ -222,7 +222,7 @@ test('flight planted: from the ninth book the plane always has somewhere to come
         const turn = morning.az * 0.47;
         // From as near as the eye stands in the shortest song, to as far as in the widest.
         let beside = null; // where two come down there together
-        const at = [14, 18.3, 25].map((back) => {
+        const seenFrom = (back, aspect) => {
             const eye = { x: lay.path(course.beats + 1), y: frameOf(course).middle + 3.6, z: -(course.beats + 1) * BEAT + back };
             const search = landingOn({ lay, clear, grow, home, point, whole: true, turn, BEAT }).search({ position: eye, aspect }, false);
             let step = search.next();
@@ -232,15 +232,17 @@ test('flight planted: from the ninth book the plane always has somewhere to come
                 beside = restingPair({ at: step.value, house: false, size, eye, yaw: Math.tan(turn), left: -edge, right: edge, hand: 1, shore: lay.shore, clear: (x, beat, r) => Math.hypot(x - point.x, point.z + beat * BEAT) > 7 && clear(x, beat, r), height: lay.height, BEAT });
             }
             return step.value;
-        });
-        return { lay, home, point, at, beside };
+        };
+        const [onSide, at] = [1 / aspect, aspect].map((held) => [14, 18.3, 25].map((back) => seenFrom(back, held)));
+        return { lay, home, point, at, onSide, beside };
     };
     for (const id of FREE) {
         const course = courseFrom(await (await fetch(`/templates/${id}.json`)).json());
         for (let chance = 1; chance <= 60; chance++) {
             const aspect = chance % 4 ? PHONE : SMALL;
-            const { lay, home, point, at, beside } = land(course, chance, aspect);
+            const { lay, home, point, at, onSide, beside } = land(course, chance, aspect);
             assert(at.every(Boolean), `${id} ${chance}: nowhere to land`);
+            assert(onSide.every(Boolean), `${id} ${chance}: and nowhere with the phone turned on its side`);
             found[home ? 'house' : point ? 'point' : 'bank'] += 1;
             if (!point) continue;
             assert(beside?.shrink === 1 && [beside.own, beside.its].every(({ x, z }) => lay.shore(x, -z / BEAT) > 0.8), `${id} ${chance}: and room for a friend's by it, no smaller`);

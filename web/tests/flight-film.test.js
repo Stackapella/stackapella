@@ -124,6 +124,43 @@ test('flight: at the end the plane is down, or away into the light and gone: who
     }
 });
 
+// 2026-12-28: a flight begun with the phone on its side had its grass far to the right, and held upright there was no plane in the picture.
+test('flight: a phone turned on the way or at the end, either way round, still has the plane down in the picture', async () => {
+    const course = courseFrom(await (await fetch('/templates/michael-row.json')).json());
+    const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');
+    const [SIDE, UP] = [['844px', '390px'], ['390px', '844px']];
+    // The first has a point of grass, the second a bank of its own.
+    for (const chance of [1, 39]) for (const [begun, sung, then] of [[SIDE, UP, SIDE], [UP, SIDE, UP], [SIDE, SIDE, UP]]) {
+        const sky = document.createElement('canvas');
+        const hold = ([width, height]) => Object.assign(sky.style, { width, height });
+        Object.assign(sky.style, { position: 'fixed', left: '-1000px', top: '0' });
+        hold(begun);
+        document.body.append(sky);
+        let scene = null;
+        try {
+            scene = await watercolorSceneSoon(sky, course, { phone: true, sunrise: true, flight: 8 * 2 ** 32 + chance }, { signal: new AbortController().signal });
+            const state = flight(course, { octave: 0 });
+            for (let beat = course.beats - 1; beat < course.beats; beat += 0.1) scene.update(state, beat, 0.05);
+            hold(sung);
+            scene.resize();
+            state.done = true;
+            scene.finish(state);
+            for (let ended = 0; ended < 40 && !scene.rested(); ended += 0.05) scene.update(state, course.beats + 1, 0.05);
+            for (const now of [sung, then, sung]) {
+                hold(now);
+                scene.resize();
+                for (let i = 0; i < 3; i++) scene.update(state, course.beats + 1, 0.05);
+                const { left, right } = scene.inSight().plane;
+                assert(scene.drawn().plane && scene.rested() && left + right > 0 && left + right < 2, `${chance}, begun ${begun}, held ${now}: ${((left + right) / 2).toFixed(2)} across`);
+            }
+        } finally {
+            putAway(sky);
+            scene?.dispose();
+            sky.remove();
+        }
+    }
+});
+
 test('flight: opened again at its end, it has its ending, its last ring caught or not', async () => {
     const course = courseFrom(await (await fetch('/templates/amazing-grace.json')).json());
     const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');

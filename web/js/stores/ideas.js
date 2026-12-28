@@ -7,19 +7,21 @@ import { reactive } from 'vue';
 import { api } from '../api.js';
 import { loadAuthConfig } from './account.js';
 
-export const ideas = reactive({ open: null }); // null until the settings are in; then true or false
+export const ideas = reactive({ open: null, failed: false }); // open: null until the settings are in, then true or false; failed: they couldn't be asked
 
 let asking = null;
 
 /** Whether Ideas is open, from auth.config (a failed load, offline say, is asked again later). */
 export function ideasOpen() {
+    ideas.failed = false;
     asking ??= loadAuthConfig()
         .then((config) => (ideas.open = config?.ideas === true))
         .catch((error) => {
             console.info('Ideas could not be checked', error?.message ?? error);
-            asking = null;
+            ideas.failed = true;
             return false;
-        });
+        })
+        .finally(() => (asking = null)); // the settings themselves are kept (loadAuthConfig)
     return asking;
 }
 

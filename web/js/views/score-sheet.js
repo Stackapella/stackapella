@@ -116,22 +116,29 @@ export const ScoreSheetView = {
         },
         async load() {
             this.state = 'loading';
-            await loadAccount().catch(() => {});
+            // Asked at once: the account, and the settings a guest needs or the song a singer here before does.
+            const early = account.me ? loadTemplate(this.id).then((song) => ({ song }), (error) => ({ error })) : null;
+            const [, config] = await Promise.all([loadAccount(), account.me ? null : loadAuthConfig().catch(() => null)]);
             // A guest: the invitation, and back here once there's an account. Nothing is read or made before it, except
             // for a song withheld where they are (auth.config's list, public): that is said first, as no account would
             // open it here (the coordinator, 2026-11-17). Its refusal gives the line, with the year it opens here.
             if (!account.me) {
-                const config = await loadAuthConfig().catch(() => null);
+                if (!config && !account.config) {
+                    this.state = 'failed'; // whether it's withheld here isn't known, and no account can be made on this line
+                    return;
+                }
                 // The public list decides; the song's own refusal only adds the year it opens here. Any other answer (a slow or
                 // failed request, a copy kept on this device) still says it isn't here, never an invitation (score_sheet's flake).
-                if (withheldSongs(config).has(this.id)) {
+                if (withheldSongs(config ?? account.config).has(this.id)) {
                     this.notHere = (await loadTemplate(this.id).then(() => null, (error) => notHereLine(error))) || t('templates.notHere');
                 }
                 this.state = this.notHere ? 'withheld' : 'guest';
                 return;
             }
             try {
-                this.song = await loadTemplate(this.id);
+                const asked = await early;
+                if (asked?.error) throw asked.error;
+                this.song = asked?.song ?? (await loadTemplate(this.id));
             } catch (error) {
                 // Withheld where the singer is (docs/geo-rights-plan.md): no score and no file, and why.
                 this.notHere = notHereLine(error) ?? '';

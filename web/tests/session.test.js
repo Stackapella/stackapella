@@ -3,7 +3,7 @@ import { useDatabase } from '/js/db.js';
 import { loadTemplate } from '/js/templates.js';
 import { loadProjects, notesSeconds, openProject, startFromTemplate } from '/js/stores/projects.js';
 import { closeSession, dropPart, levels, listenThenRepeat, openSession, practise, selectPhrase, session, setMode, stopPlayback, updatePart } from '/js/stores/session.js';
-import { guideId } from '/js/practice.js';
+import { DRONE, guideId } from '/js/practice.js';
 import { assert, close, test } from './harness.js';
 import { useTransport } from '/js/api.js';
 import { mockFetch } from '/js/api-mock.js';
@@ -355,6 +355,89 @@ test('session: your part plays its real voice from the first note; the others st
     } finally {
         catalogue.list = [];
         closeSession();
+        useDatabase('stackapella-test');
+    }
+});
+
+test('session: made ready ahead of a take (readyAhead), all that is heard is as it would have been, and copied once', async () => {
+    await freshDatabase();
+    const { engine, unlock } = await import('/js/audio.js');
+    const { dropRecording, ready, readyAhead, setDrone, startRecording } = await import('/js/stores/session.js');
+    const setPart = engine.setPart;
+    const play = engine.play;
+    let copied = [];
+    let beside = []; // of another song, or an older one of the same, still there as one is put in: more memory than it takes
+    let cue = null;
+    try {
+        const project = await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 4 });
+        await openSession(project.id);
+        await unlock();
+        engine.setLoopback(true); // the recorder needs no mic
+        engine.setPart = function (id, ...rest) {
+            copied.push(id);
+            beside.push(...[...engine.parts.keys()].filter((one) => one === id || (one !== DRONE && !session.parts.some((part) => one === guideId(part.id)))));
+            return setPart.call(this, id, ...rest);
+        };
+        engine.play = function (how) {
+            cue = how.cue;
+            return play.call(this, how);
+        };
+        const slot = session.parts[1];
+        const alike = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+        const sounds = () => [...engine.parts].map(([id, { buffer, offsetSeconds, mix }]) => [id, offsetSeconds, JSON.stringify(mix), buffer.sampleRate, buffer.getChannelData(0)]).sort(([a], [b]) => (a < b ? -1 : 1));
+        /** What of the sounds isn't the same, for the message; '' when all of it is. */
+        const other = (a, b) => (a.length !== b.length ? `${a.length} and ${b.length} sounds` : a.flatMap(([id, at, mix, rate, samples], i) => [id !== b[i][0] && 'id', at !== b[i][1] && `at ${at} and ${b[i][1]}`, mix !== b[i][2] && `mix ${mix} and ${b[i][2]}`, rate !== b[i][3] && 'rate', !alike(samples, b[i][4]) && 'samples'].filter(Boolean)).join('; '));
+        /** The starting note a take of `slot` gets, sung `octave` half steps away. */
+        const noteOf = async (octave) => {
+            session.rerecordId = slot.id;
+            await startRecording({ fromStart: true, countIn: true, firstNote: true, octave });
+            await dropRecording();
+            return cue.samples;
+        };
+        const [low, high] = [await noteOf(0), await noteOf(12)];
+        engine.projectId = null;
+        await ready();
+        const whole = sounds();
+        assert(whole.length === 4 && !alike(low, high), `${whole.length} sounds, two different notes`);
+
+        for (const id of [...engine.parts.keys()]) engine.removePart(id);
+        engine.projectId = null;
+        copied = [];
+        await Promise.all([readyAhead({ cue: { slot, octave: 0, seconds: 0 } }), readyAhead()]); // two at once put nothing in twice
+        assert(copied.length === 4 && new Set(copied).size === 4, `copied: ${copied}`);
+        await ready();
+        assert(copied.length === 4 && other(sounds(), whole) === '', `the same, and not copied again: ${copied}, ${other(sounds(), whole)}`);
+        assert(alike(await noteOf(0), low), 'the starting note made ahead is the one there would have been');
+        await readyAhead({ cue: { slot, octave: 0, seconds: 0 } });
+        assert(alike(await noteOf(12), high), 'made ahead for another octave, it is not used');
+
+        // Changed between: only what's new is put in.
+        copied = [];
+        await setDrone('chord');
+        await readyAhead();
+        await ready();
+        assert(copied.length === 1 && engine.parts.size === 5, `with the drone: ${copied}`);
+
+        // The song closed while it's under way: nothing of it is put into the next one, and that one has all of its own.
+        engine.projectId = null;
+        for (const id of [...engine.parts.keys()]) engine.removePart(id);
+        await readyAhead();
+        engine.projectId = null;
+        engine.removePart(guideId(session.parts[0].id));
+        const under = readyAhead();
+        beside = [];
+        const next = await startFromTemplate(await loadTemplate('amazing-grace'), { singers: 2 });
+        await openSession(next.id);
+        await under;
+        await readyAhead();
+        await ready();
+        assert([...engine.parts.keys()].every((id) => session.parts.some((part) => id === guideId(part.id))) && engine.parts.size === session.parts.length, `the next song's own: ${[...engine.parts.keys()]}`);
+        assert(beside.length === 0, `the last song's sounds let go of first: ${beside}`);
+    } finally {
+        delete engine.setPart;
+        delete engine.play;
+        await closeSession();
+        engine.setLoopback(false);
         useDatabase('stackapella-test');
     }
 });

@@ -26,7 +26,10 @@ export const EarlyView = {
     template: `
         <InviteCard :from="t('invite.founder')" :kind="t('invite.earlyAccess')" :lead="t(WORDS[kind].lead)" sign-in="/signin">
             <template v-if="failed || !status || status !== 'open'" #top>
-                <p v-if="failed" class="text-lg text-cream" role="alert">{{ t('early.failed') }}</p>
+                <template v-if="failed">
+                    <p class="text-lg text-cream" role="alert">{{ t('early.failed') }}</p>
+                    <button type="button" class="btn-secondary" data-link-retry @click="load">{{ t('common.tryAgain') }}</button>
+                </template>
                 <p v-else-if="!status" class="text-muted" role="status">{{ t('create.loading') }}</p>
                 <template v-else>
                     <h1 class="text-2xl font-bold tracking-tight text-cream">{{ t(WORDS[kind].closedTitle) }}</h1>
@@ -46,12 +49,18 @@ export const EarlyView = {
                 </div>
             </template>
         </InviteCard>`,
-    async created() {
-        try {
-            this.status = (await (this.kind === 'invite' ? api.inviteLink.show(this.code) : api.earlyAccess.show(this.code))).data.status;
-        } catch (error) {
-            console.warn('The early-access link did not open', error);
-            this.failed = true;
-        }
+    created() {
+        this.load();
+    },
+    methods: {
+        async load() {
+            this.failed = false;
+            try {
+                this.status = (await (this.kind === 'invite' ? api.inviteLink.show(this.code) : api.earlyAccess.show(this.code))).data.status;
+            } catch (error) {
+                console.warn('The early-access link did not open', error);
+                this.failed = true;
+            }
+        },
     },
 };

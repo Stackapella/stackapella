@@ -41,7 +41,7 @@ def person(f, as_="member", first=30, away=1, sung=(0, 3, 9), note=None, asks=No
         await db.put('learning', {{ ...emptyProgress(), startedAt: ago({first}), home: 57, range: {{ low: 50, high: 67 }}, lessons, practice, xp: {{ total: 300, days: {{}} }} }}, 'progress');
         await db.get('learning', 'progress');
         localStorage.setItem('stackapella.funnel', JSON.stringify({{ ...JSON.parse(localStorage.getItem('stackapella.funnel') || '{{}}'), arrived: dayOf(ago({first})) }}));
-        localStorage.setItem('stackapella.lastVisit', dayOf(ago({away}))); sessionStorage.removeItem('stackapella.daysAway');
+        localStorage.setItem('stackapella.lastVisit', dayOf(ago({away}))); sessionStorage.removeItem('stackapella.daysAway'); sessionStorage.removeItem('stackapella.typed');
         localStorage.setItem('stackapella.weekSongAsked', '1');
         const at = (o) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'object' && v && 'ago' in v ? (v.as === 'day' ? dayOf(ago(v.ago)) : v.as === 'date' ? new Date(ago(v.ago)).toDateString() : ago(v.ago)) : v]));
         const note = at({json.dumps(note)}), asks = at({json.dumps(asks)});

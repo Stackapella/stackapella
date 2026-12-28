@@ -7,12 +7,14 @@
 import { ApiError, api } from '../api.js';
 import { t, tk } from '../i18n.js';
 import { navigate } from '../router.js';
-import { account } from '../stores/account.js';
+import { account, loadAuthConfig } from '../stores/account.js';
 import { AccountWall } from '../components/account-wall.js';
 import { AppScreen } from '../components/page.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { EmptyState, Field } from '../components/form.js';
 import { Icon } from '../components/icon.js';
 import { Modal, toast } from '../components/ui.js';
+import { keepsTyped } from '../typed.js';
 
 /** Whether this account sees song requests: the switch on, or staff previewing it. */
 export const requestsOpen = () => !!(account.config?.songRequests || account.me?.songRequests || account.me?.staff);
@@ -68,6 +70,8 @@ const AskSheet = {
     components: { Field, Modal, RequestRow },
     props: { title: { type: String, default: '' } },
     emits: ['close', 'asked', 'vote'],
+    // Opened for another song (its title comes with it), what was typed for the last one isn't this one's.
+    mixins: [keepsTyped('songRequest', ['fields'], { fits: (vm, kept) => !vm.title || kept.fields?.title === vm.title })],
     data() {
         return { fields: { title: this.title, writer: '', why: '' }, like: [], busy: false, errors: null, timer: null };
     },
@@ -137,6 +141,7 @@ const AskSheet = {
                 // The same song asked for already: the server voted for it instead.
                 // Asked before by someone else: the server voted for it instead (it's not yours).
                 toast(answer.data.mine ? t('requests.ask.sent', { title: answer.data.title }) : t('requests.ask.voted', { title: answer.data.title }));
+                this.typedSent();
                 this.$emit('asked', answer.data);
             } catch (error) {
                 if (error instanceof ApiError && error.code === 'validation_failed') this.errors = error.errors ?? {};
@@ -153,6 +158,7 @@ const ReportRequest = {
     components: { Modal },
     props: { request: { type: Object, required: true } },
     emits: ['close'],
+    mixins: [keepsTyped((vm) => `report.request.${vm.request.id}`, ['note'])],
     data: () => ({ reason: 'spam', note: '', busy: false }),
     setup: () => ({ REASONS }),
     template: `
@@ -175,6 +181,7 @@ const ReportRequest = {
             this.busy = true;
             try {
                 await api.reports.create({ requestId: this.request.id, reason: this.reason, note: this.note.trim(), website: '' });
+                this.typedSent();
                 toast(t('requests.report.thanks'));
                 this.$emit('close');
             } catch (error) {
@@ -188,15 +195,17 @@ const ReportRequest = {
 };
 
 export const RequestsView = {
-    components: { AccountWall, AskSheet, EmptyState, Icon, AppScreen, ReportRequest, RequestRow },
-    data: () => ({ list: null, cursor: null, failed: false, busy: false, sort: 'wanted', yours: false, asking: false, askTitle: '', reporting: null, walled: false }),
+    components: { AccountWall, AskSheet, EmptyState, Icon, AppScreen, LoadingBlock, ReportRequest, RequestRow },
+    data: () => ({ list: null, cursor: null, failed: false, unasked: false, busy: false, sort: 'wanted', yours: false, asking: false, askTitle: '', reporting: null, walled: false }),
     setup: () => ({ SORTS, account }),
     template: `
         <AppScreen :title="t('requests.title')" back="/" measure="" data-requests>
             <!-- From 900 px (Hillel's width design): the list at left; the lead, Request a song and the sort at right. A phone
                  keeps this order: lead and Request, the sort, the list. -->
             <div class="mt-4 space-y-6 app-split min-[900px]:gap-y-6 min-[900px]:space-y-0">
-                <EmptyState v-if="!open" class="min-[900px]:col-span-2" icon="info" :title="t('requests.closed')" :body="t('requests.closedHint')" />
+                <!-- Whether requests are open isn't known yet, or couldn't be asked: never "aren't open yet", which only the server's answer says. -->
+                <LoadingBlock v-if="!open && !account.config" class="min-[900px]:col-span-2" :failed="unasked" @retry="know" />
+                <EmptyState v-else-if="!open" class="min-[900px]:col-span-2" icon="info" :title="t('requests.closed')" :body="t('requests.closedHint')" />
                 <template v-else>
                     <div class="flex flex-wrap items-start justify-between gap-3 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:flex-col">
                         <p class="max-w-prose text-muted">{{ t('requests.intro') }}</p>
@@ -236,10 +245,21 @@ export const RequestsView = {
     },
     created() {
         const q = new URLSearchParams(location.search);
+        this.know();
         if (this.open) this.load();
         if (q.get('ask') !== null) this.ask(q.get('title') ?? '');
     },
     methods: {
+        /** Whether requests are open here (the list loads once they are, `open` above). */
+        async know() {
+            this.unasked = false;
+            try {
+                await loadAuthConfig();
+            } catch (error) {
+                console.info('Whether requests are open could not be asked', error?.message ?? error);
+                this.unasked = true;
+            }
+        },
         async load() {
             this.failed = false;
             this.list = null;

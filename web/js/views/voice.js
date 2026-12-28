@@ -21,6 +21,7 @@ import { CourseStats } from '../components/home.js';
 import { AppScreen } from '../components/page.js';
 import { SingingTestCard, lastTest } from '../components/singing-test-card.js';
 import { singingTestOn } from '../singing-test/store.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { Icon, Logo } from '../components/icon.js';
 import { PartBadge } from '../components/painted.js';
 import { rewards } from '../stores/appearance.js';
@@ -372,7 +373,7 @@ const HistoryChart = {
 };
 
 export const VoiceView = {
-    components: { AppScreen, BadgesCard, CourseStats, ChangeRange, Icon, Logo, RangeDialog, RangeKeyboard, HistoryChart, RangeBand, SingingTestCard },
+    components: { AppScreen, BadgesCard, CourseStats, ChangeRange, Icon, LoadingBlock, Logo, RangeDialog, RangeKeyboard, HistoryChart, RangeBand, SingingTestCard },
     data: () => ({ history: null, failed: false, titles: {}, measuring: false, changing: false }),
     setup: () => ({ learning, account, navigate, goBack, SUITS, FIND, SAMPLE, formatDate, rewards }),
     template: `
@@ -440,7 +441,7 @@ export const VoiceView = {
                             </ul>
                         </template>
                     </template>
-                    <p v-else-if="signedIn && failed" class="text-sm text-muted">{{ failed === 'offline' ? t('common.offline') : t('voice.history.notLoaded') }}</p>
+                    <LoadingBlock v-else-if="signedIn && failed" failed :line="failed === 'offline' ? t('common.offline') : t('voice.history.notLoaded')" @retry="loadHistory" />
                     <!-- Loading until the account is known too: a signed-in singer never sees the signed-out sample first. -->
                     <p v-else-if="signedIn || !account.loaded" class="text-sm text-muted" role="status">{{ t('settings.loading') }}</p>
                     <template v-else>
@@ -539,6 +540,7 @@ export const VoiceView = {
             if (event.target?.open) count('prog_all_open');
         },
         async loadHistory() {
+            this.failed = false;
             try {
                 // Every page of the history (Brief F: the chart read only the first hundred): the first draws at once, the
                 // rest follow, newest first as the server sends them.

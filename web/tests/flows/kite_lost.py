@@ -124,10 +124,11 @@ def taken(f, what, stands, back=True, shot=False, same=False):
     f.run("window.bare = 0; window.lostAt = performance.now(); " + LOSE)
     f.run("await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
     assert f.js(f"{STANDS}?.dataset.flightStandIn") == stands, f"{what}: in its place, {f.js(STANDS + '?.dataset.flightStandIn')}"
+    if in_air := f.js(PHASE) == "flying":  # read before the picture below, which on a busy computer can take longer than the painting takes to come back
+        f.told = f.js("document.querySelector('[data-kite-lost] p')?.getBoundingClientRect().toJSON()")
     dark = black(f)
     assert dark < 0.02, f"{what}: {dark:.0%} of the screen is black"
-    if f.js(PHASE) == "flying":
-        f.told = f.js("document.querySelector('[data-kite-lost] p')?.getBoundingClientRect().toJSON()")
+    if in_air:
         assert f.told and f.told["bottom"] <= f.js("innerHeight") and f.told["left"] >= 0, f"{what}: what's told of it, {f.told}"
         assert not f.js("!!document.querySelector('[data-flight-way] canvas')"), f"{what}: a chart over the painting"
     if shot:

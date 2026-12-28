@@ -77,6 +77,14 @@ export const pathX = (beat) => Math.sin(beat * 0.16) * 2.4 + Math.sin(beat * 0.0
 /** The song's tune: its melody part (a barbershop song's lead, Deep River's alto), else its first. */
 export const tuneOf = (template) => template.parts.find((part) => part.melody) ?? template.parts[0];
 
+/** How `part` has `tune`'s own notes some beats later, as a voice of a round has them: `{ after, octave }`, `octave` semitones up or down; null when it's another line, or no later. */
+export function laterThan(tune, part) {
+    const [mine, theirs] = [tune, part].map((one) => (one?.guide?.notes ?? []).filter(({ pitch }) => Number.isFinite(pitch)));
+    if (part === tune || !mine.length || theirs.length !== mine.length) return null;
+    const [after, octave] = [theirs[0].beat - mine[0].beat, theirs[0].pitch - mine[0].pitch];
+    return after > 0 && octave % 12 === 0 && theirs.every((note, i) => note.pitch - mine[i].pitch === octave && Math.abs(note.beat - mine[i].beat - after) < 0.01) ? { after, octave } : null;
+}
+
 /** The line a flight follows: the part named by `key`, else the tune. */
 const lineOf = (template, key) => (key && template.parts.find((part) => part.key === key)) || tuneOf(template);
 
@@ -223,6 +231,18 @@ function callsOf(tune, secondsPerBeat) {
 }
 
 /**
+ * The part of the song its chimes play as rings are caught (flight-chimes.js), in the flight's key: the alto under the tune, or the first other part there is; the tune over any other part.
+ * Never one that's sung `beside` it: that would be its echo.
+ */
+function secondLine(template, flown, shift, beside) {
+    const tune = tuneOf(template);
+    const notesOf = (part) => (part.guide?.notes ?? []).filter((note) => Number.isFinite(note.pitch)).map((note) => ({ beat: note.beat, length: note.length, midi: note.pitch + shift }));
+    const parts = [...(flown === tune ? [] : [tune]), ...template.parts.filter(({ key }) => key === 'alto'), ...template.parts].filter((part, i, all) => part !== flown && all.indexOf(part) === i);
+    const sung = (notes) => notes.filter((note) => beside.some((other) => Math.abs(other.beat - note.beat) < 0.01 && (other.midi - note.midi) % 12 === 0)).length > notes.length / 2;
+    return parts.map(notesOf).find((notes) => notes.length && !sung(notes)) ?? [];
+}
+
+/**
  * The flight for a song: its tune's notes (or `line`'s, the part a flight is of) moved by `shift` semitones, the sky's
  * span, the song's length and tempo, its phrases and rests, `tolerance` (WINDS), and with `harmony` the forks (true, or the part
  * they led to when it was flown before). Only the
@@ -286,6 +306,7 @@ export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harm
         calls: callsOf(tuneOf(template), secondsPerBeat),
         forks,
         ...(beside.length ? { beside } : {}),
+        second: secondLine(template, flown, shift, beside),
         part: part?.key ?? null,
         line: flown.key, // the part flown, and the key it's sung in: the staff's (flight-staff.js)
         key: transposeKey(template.key, shift),

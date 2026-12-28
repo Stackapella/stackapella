@@ -122,6 +122,11 @@ test('fly song: a server that stays busy (429) or fails (500), and no network, a
     }
 });
 
+test('fly song: a server that takes the question and never answers is asked once: Try again is said then, not after four such waits', async () => {
+    const { known, asked, waits } = await asking(refused(0, { noAnswer: true }));
+    assert(known === false && asked === 1 && !waits.length, JSON.stringify({ known, asked, waits }));
+});
+
 test('fly song: closed is the server\'s own answer, taken at once', async () => {
     const { known, asked, open } = await asking({ flySong: false });
     assert(known && !open && asked === 1, JSON.stringify({ known, open, asked }));

@@ -24,6 +24,7 @@ import { loadDrafts } from '../beta-drafts.js';
 import { discard, loadOutbox, outbox, sendAll } from '../beta-outbox.js';
 import { ClipNote, ClipRows, ClipScreen, ClipStart, loadNote, onItsWay } from '../components/beta-clip.js';
 import { AiLicenceCard, AiLicenceTerms } from '../components/ai-licence.js';
+import { keepsTyped } from '../typed.js';
 
 // How a part is to be sung (its style: the part's own, else the song's), said on its card.
 const STYLE_WORDS = { straight: tk('beta.parts.style.straight'), free: tk('beta.parts.style.free'), vibrato: tk('beta.parts.style.vibrato') };
@@ -71,6 +72,7 @@ export const TellUs = {
     components: { Modal, Field, Notice },
     props: { context: { type: Object, default: () => ({}) } }, // { templateId, partKey, beat }
     emits: ['close'],
+    mixins: [keepsTyped('tellUs', ['text'])],
     data: () => ({ text: '', busy: false, error: null }),
     template: `
         <Modal :title="t('beta.tell.title')" @close="$emit('close')">
@@ -95,6 +97,7 @@ export const TellUs = {
             this.busy = true;
             try {
                 await api.beta.feedback.create({ text: this.text.trim(), ...this.context });
+                this.typedSent();
                 toast(t('beta.tell.sent'));
                 this.$emit('close');
             } catch (error) {
@@ -598,12 +601,18 @@ export const BetaView = {
         async start() {
             this.step = 'loading';
             this.acceptError = null;
-            await loadAccount({ fresh: true });
             loadAuthConfig().catch((error) => console.info('The switches did not load', error?.message ?? error));
             const token = tabStorage.get('stackapella.invite');
+            // Asked with the account, not after it, so a dead line is said after one wait.
+            const early = (ask) => ask().then((answer) => ({ answer }), (error) => ({ error }));
+            const [invited, mine] = await Promise.all([token ? early(() => api.beta.invite.show(token)) : null, !token && account.me ? early(() => api.beta.me.show()) : null, loadAccount({ fresh: true })]);
+            const said = ({ answer, error }) => {
+                if (error) throw error;
+                return answer.data;
+            };
             if (token) {
                 try {
-                    this.invite = (await api.beta.invite.show(token)).data;
+                    this.invite = said(invited);
                     keepBar(this.invite);
                 } catch (error) {
                     if (!(error instanceof ApiError && error.code === 'invite_not_found')) {
@@ -630,7 +639,7 @@ export const BetaView = {
                 return;
             }
             try {
-                this.me = (await api.beta.me.show()).data;
+                this.me = said(mine ?? (await early(() => api.beta.me.show())));
                 keepBar(this.me);
             } catch (error) {
                 this.handle(error, { retry: true });

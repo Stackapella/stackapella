@@ -1,7 +1,8 @@
 // What a ring caught rings (docs/kite-game-plan.md): one soft stroke of the winning sound's own bar, a tone of the chord that's played just then, high over the tune. It goes by
 // what really sounds, the piano's own notes in the singer's own time (`sounds`, flight-music.js): never a half step from any of them, nor from the voice, never the pitch being
-// sung or the next, so a mic can't take it for the singer. It climbs with the rings caught and comes down again, as a tune does, and never strikes the same bar twice
-// where there's another. On a speaker there's none while a mic is open: that's the view's to say. Pure, and nothing here changes a score.
+// sung or the next, so a mic can't take it for the singer. Where another part of the song (`course.second`, the alto under a tune) comes to a new note
+// it's that note, so all the rings together are a music box's second tune. While that part stays, or its note can't be had, it climbs with the rings caught and comes down again,
+// and never strikes the same bar twice where there's another. On a speaker there's none while a mic is open: that's the view's to say. Pure, and nothing here changes a score.
 //
 //   const chimes = chimesOf(course)          a flight's: it counts the rings as they ring
 //   chimes.ring(beat, sounds, way)           `[{ midi, after }]`, `after` in seconds; none where nothing would go
@@ -33,6 +34,14 @@ function homeOf(course, kind = FIVE) {
     return kind[String(last.quality).startsWith('min') ? 'minor' : 'major'].map((step) => pc(last.root + course.shift + step));
 }
 
+/** Another part of the song (`course.second`, kite-game.js) as the bars play it: an octave or more up, all of it by the same, so its line is its own; what would be a whistle is an octave under that. */
+function secondOf(course) {
+    const line = course.second ?? [];
+    if (!line.length) return [];
+    const up = 12 * Math.ceil((lowestOf(course) - Math.min(...line.map(({ midi }) => midi))) / 12);
+    return line.map((note) => ({ ...note, midi: note.midi + up - (note.midi + up > highestOf(course) ? 12 : 0) }));
+}
+
 /** What sounds where the music isn't there to say: the song's chords, held (the pad under a flight). */
 function padOf(course) {
     const { secondsPerBeat: spb } = course;
@@ -47,11 +56,14 @@ export function chimesOf(course) {
     const besides = (course.beside ?? []).map(({ midi, beat, length }) => ({ pitch: midi, from: beat * spb, to: (beat + length) * spb }));
     const home = homeOf(course);
     const pad = padOf(course);
+    const second = secondOf(course);
+    /** Its note at `beat`: the one that sounds, or begins in a moment. */
+    const partAt = (beat) => second.findLast((note) => note.beat <= beat + AHEAD / spb && note.beat + note.length > beat)?.midi ?? null;
     let caught = 0;
     let rung = []; // the last two
 
     /** The tones that go with what sounds from `beat` for `long` seconds: the chord's own, then others as they're needed, until there's one that will do (`fits`). */
-    function tonesAt(beat, sounds, fits, long = RINGS) {
+    function tonesAt(beat, sounds, fits, long = RINGS, only = null) {
         const at = beat * spb;
         const all = sounds?.some(({ chords }) => chords?.length) ? sounds : [...(sounds ?? []), pad];
         const { chords } = all.find((one) => one.chords?.length) ?? pad;
@@ -64,6 +76,7 @@ export function chimesOf(course) {
         const bars = Array.from({ length: top - low + 1 }, (_, i) => low + i).filter((midi) => !never.has(pc(midi)));
         const clear = (tones, against) => bars.filter((midi) => tones.includes(pc(midi)) && !against.some((pitch) => half(pitch, midi)));
         const [damped, held] = DAMPED.map(heard);
+        if (only !== null) return !chord.length ? [] : clear([pc(only)], [...held, ...voice]).filter((midi) => midi === only);
         const could = [];
         for (const [tones, against] of [[chord, [...damped, ...voice]], [chord, [...held, ...voice]], [home, [...held, ...voice]], [[...chord, ...home, ...held.map(pc)], held]]) {
             could.push(...clear(tones, against).filter((midi) => !could.includes(midi)));
@@ -72,18 +85,23 @@ export function chimesOf(course) {
         return could.sort((a, b) => a - b);
     }
     /** The nearest to where the climb has come that hasn't just rung. */
-    function next(could) {
+    function next(could, soon) {
         const way = mod(caught, 2 * CLIMB);
         const wanted = low + 2 + ((top - low - 2) * Math.min(way, 2 * CLIMB - way)) / CLIMB;
-        const far = (midi) => Math.abs(midi - wanted) + (midi === rung.at(-1) ? 99 : midi === rung.at(-2) ? 6 : 0);
+        const far = (midi) => Math.abs(midi - wanted) + (midi === rung.at(-1) ? 99 : midi === soon ? 20 : midi === rung.at(-2) ? 6 : 0);
         return could.reduce((best, midi) => (far(midi) < far(best) ? midi : best));
     }
 
     return {
         ring(beat, sounds = null, way = 0) {
-            const could = tonesAt(beat, sounds, (midi) => midi !== rung.at(-1), RINGS + (way ? 2 * APART : 0));
-            if (!could.length) return [];
-            const usual = next(could);
+            const long = RINGS + (way ? 2 * APART : 0);
+            const part = partAt(beat);
+            // The other part's own note where it has come to a new one; while it stays, or can't be had, another that goes with it, and not the one it comes to next.
+            const its = part !== null && part !== rung.at(-1) && tonesAt(beat, sounds, () => false, long, part).includes(part);
+            const soon = partAt(course.notes[noteAt(course, beat) + 1]?.beat ?? Infinity);
+            const could = its && !way ? [] : tonesAt(beat, sounds, (midi) => midi !== rung.at(-1) && midi !== soon, long);
+            if (!its && !could.length) return [];
+            const usual = its ? part : next(could, soon);
             caught++;
             rung = [...rung.slice(-1), usual];
             if (!way) return [{ midi: usual, after: 0 }];

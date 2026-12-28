@@ -87,7 +87,7 @@ export async function syncDeviceAi() {
     const choice = deviceChoice();
     if (!aiOptional() || !me || me.aiFeatures !== null || !('aiFeatures' in choice)) return;
     const { api } = await import('./api.js');
-    await api.account.update(choice);
+    await api.account.update(choice, { quietly: true });
     account.me = { ...account.me, aiFeatures: choice.aiFeatures, aiFeaturesSource: choice.aiFeaturesSource ?? 'settings' };
 }
 

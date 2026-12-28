@@ -20,7 +20,7 @@ import { harmonyLine } from '../song-credit.js';
 import { lengthBeats, partsFor, singerOptions, templatePartName, validateTemplate } from '../templates.js';
 import { formatTime, keyLabel } from '../theme.js';
 import { newSinger, startFromTemplate } from '../stores/projects.js';
-import { deleteTemplate, loadMine, mine, ownTemplate, saveTemplate, setVisibility } from '../stores/templates.js';
+import { deleteTemplate, isImport, loadMine, ownRecord, ownTemplate, putAway, saveTemplate, setVisibility } from '../stores/templates.js';
 import { ownChoirSongsOn } from '../own-choir-state.js';
 import { knownRange, learning, loadLearning, pickRange } from '../stores/learning.js';
 import { account } from '../stores/account.js';
@@ -28,6 +28,7 @@ import { confirmAction, UNDO_SECONDS } from '../components/confirm.js';
 import { paint, paintText } from '../colors.js';
 import { PART_COLORS } from '../theme.js';
 import { Field } from '../components/form.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { Icon } from '../components/icon.js';
 import { SongLanes } from '../components/lanes.js';
 import { PartBadge, voiceOf } from '../components/painted.js';
@@ -69,7 +70,7 @@ const BOARD_GRANTS = new Set(['free', 'plus', 'month', 'kept', 'beta', 'admin', 
 export const hasBoards = ({ own, grant, visibility, boards = null }) => (own ? visibility === 'public' : typeof boards === 'boolean' ? boards : BOARD_GRANTS.has(grant));
 
 export const TemplateView = {
-    components: { AccountWall, Field, Icon, AppScreen, PartBadge, SongLanes, PartBoard, ShareIdea, PrivateNote, PrivatePlus },
+    components: { AccountWall, Field, Icon, AppScreen, LoadingBlock, PartBadge, SongLanes, PartBoard, ShareIdea, PrivateNote, PrivatePlus },
     props: { id: { type: String, required: true } },
     data: () => ({ painting: undefined, openBoard: null, directed: null, template: null, grant: null, boards: null, missing: false, failed: false, plusNeeded: false, plusSheet: '', singers: 4, picked: null, player: null, playingPart: null, starting: false, changing: false, details: { description: '', words: '', tune: '' }, backingUp: false }),
     setup: () => ({ ownChoirSongsOn, STATES, DIFFICULTY, account, signInTo, signUpFor, keyLabel, midiName, templatePartName, singerOptions, formatTime, goBack, paint, voiceOf, PART_COLORS, rewards, songTitle }),
@@ -86,7 +87,7 @@ export const TemplateView = {
             </div>
             <p v-else-if="missing" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ t('template.missing') }}</span></p>
             <PrivateNote v-else-if="plusNeeded" />
-            <p v-else-if="failed" class="alert-inline text-[15px]" style="--alert-c: var(--color-bad)" role="alert"><span>{{ failed }}</span></p>
+            <LoadingBlock v-else-if="failed" failed :line="failed" @retry="load" />
             <p v-else-if="!template" class="text-muted" role="status">{{ t('create.loading') }}</p>
             <!-- From 900 px (Hillel's width design; he agreed for this screen, 2026-11-11): the part picker at left,
                  60%, with the song's picture, its line, facts and credits (and a choir song's sharing) at right, placed by the
@@ -225,7 +226,7 @@ export const TemplateView = {
             return hasBoards({ own: this.grant === 'own', grant: this.grant, visibility: this.record?.visibility, boards: this.boards });
         },
         record() {
-            return mine.list.find((r) => r.id === this.id) ?? null;
+            return ownRecord(this.id);
         },
         /** Your own song, shared while you have no Plus (plus_private): read-only, kept, the Plus sheet. */
         ownPlusNeeded() {
@@ -235,7 +236,7 @@ export const TemplateView = {
             return this.template?.licence?.words === LICENCE.other;
         },
         imported() {
-            return !!(this.record?.source === 'sheet-music' || this.record?.imported);
+            return isImport(this.record);
         },
         /** Your own imported song, signed in, once your groups are known: it reaches your choir only through a group. */
         choirSong() {
@@ -291,6 +292,13 @@ export const TemplateView = {
         canShare: () => typeof navigator.share === 'function',
     },
     watch: {
+        /** Deleted on another device and changed here, it came back as a new song: the page goes on as that one's. */
+        'record.id': {
+            handler(id) {
+                if (id && id !== this.id) navigate('/t/' + id + location.search, { replace: true });
+            },
+            immediate: true,
+        },
         groupsWanted(wanted) {
             if (wanted && this.directed === null) this.loadGroups();
         },
@@ -309,42 +317,50 @@ export const TemplateView = {
             immediate: true,
         },
     },
-    async created() {
+    created() {
         loadLearning();
         paintingOf(this.id).then((its) => (this.painting = its && { ...paintedImage(its), credit: its.credit }));
-        try {
-            await loadMine();
-            const own = await ownTemplate(this.id);
-            const shown = own ? null : (await api.templates.show(this.id)).data;
-            this.template = own ?? validateTemplate(shown.template);
-            this.grant = own ? 'own' : shown.grant;
-            // Your own song, shared while you have no Plus (plus_private): the Plus sheet as it opens; it stays yours to hear.
-            if (this.ownPlusNeeded) this.plusSheet = 'own';
-            this.boards = own ? null : shown.boards ?? null;
-            this.singers = Math.max(...singerOptions(this.template));
-            // "See the leaderboard" from a take (components/boards.js): that part, its leaderboard open.
-            const asked = new URLSearchParams(location.search);
-            this.cameFor = asked.get('part');
-            if (asked.get('board') === '1') this.openBoard = this.cameFor;
-            this.pickBest();
-        } catch (error) {
-            // Signed out, a shared private arrangement by its link (plus_private) asks for an account first, as a private song does.
-            if (error?.code === 'not_found' || error?.status === 404 || (error?.code === 'account_required' && !account.me)) this.missing = true;
-            else if (privateRefusal(error)) {
-                // Someone's shared private arrangement, without this account's own Plus: the Plus sheet, never an error.
-                this.plusNeeded = true;
-                this.plusSheet = 'other';
-            } else {
-                console.warn('The template did not load', error);
-                this.failed = error?.code === 'offline' ? t('common.offline') : t('template.failed');
-            }
-        }
-        this.$nextTick(markUsable); // the song, or why not: a first visit may fetch the rest of the app now (js/first-screen.js)
+        this.load();
     },
     unmounted() {
         this.player?.stop();
     },
     methods: {
+        async load() {
+            this.failed = false;
+            try {
+                // One that isn't theirs on this device is asked for while their own songs are brought level, not after.
+                const early = (await ownTemplate(this.id)) ? null : api.templates.show(this.id).then(({ data }) => ({ data }), (error) => ({ error }));
+                await loadMine();
+                const own = await ownTemplate(this.id);
+                const answer = own ? null : await (early ?? api.templates.show(this.id));
+                if (answer?.error) throw answer.error;
+                const shown = answer?.data ?? null;
+                this.template = own ?? validateTemplate(shown.template);
+                this.grant = own ? 'own' : shown.grant;
+                // Your own song, shared while you have no Plus (plus_private): the Plus sheet as it opens; it stays yours to hear.
+                if (this.ownPlusNeeded) this.plusSheet = 'own';
+                this.boards = own ? null : shown.boards ?? null;
+                this.singers = Math.max(...singerOptions(this.template));
+                // "See the leaderboard" from a take (components/boards.js): that part, its leaderboard open.
+                const asked = new URLSearchParams(location.search);
+                this.cameFor = asked.get('part');
+                if (asked.get('board') === '1') this.openBoard = this.cameFor;
+                this.pickBest();
+            } catch (error) {
+                // Signed out, a shared private arrangement by its link (plus_private) asks for an account first, as a private song does.
+                if (error?.code === 'not_found' || error?.status === 404 || (error?.code === 'account_required' && !account.me)) this.missing = true;
+                else if (privateRefusal(error)) {
+                    // Someone's shared private arrangement, without this account's own Plus: the Plus sheet, never an error.
+                    this.plusNeeded = true;
+                    this.plusSheet = 'other';
+                } else {
+                    console.warn('The template did not load', error);
+                    this.failed = error?.code === 'offline' ? t('common.offline') : t('template.failed');
+                }
+            }
+            this.$nextTick(markUsable); // the song, or why not: a first visit may fetch the rest of the app now (js/first-screen.js)
+        },
         /** One of a part's pitches named as the song writes it: its range's ends. */
         nameIn(part, pitch) {
             return midiName(pitch, writtenNotes(part.guide?.notes ?? [], this.template.key, { chords: this.template.chords }).at(pitch));
@@ -429,7 +445,12 @@ export const TemplateView = {
             try {
                 const d = this.details;
                 const template = { ...this.template, description: d.description.trim(), credits: { ...this.template.credits, words: d.words.trim(), tune: d.tune.trim() } };
-                await saveTemplate(template);
+                const record = await saveTemplate(template, { editing: true, sheet: this.record ? this.imported : null, whose: this.record?.accountId ?? null });
+                if (putAway(record)) {
+                    toast(t('cloud.storage.away', { count: 1 }));
+                    navigate('/', { replace: true });
+                    return;
+                }
                 this.template = template;
             } catch (error) {
                 console.warn('The template was not backed up', error);
@@ -495,7 +516,7 @@ export const TemplateView = {
             // An Undo while it's on screen, once the store hands one back (deleteSong's pattern).
             const undo = await deleteTemplate(this.id);
             const title = this.template.title;
-            toast(t('template.deleted', { title }), undo ? { seconds: UNDO_SECONDS, actions: [{ label: t('common.undo'), run: async () => navigate('/t/' + (await undo())) }] } : {});
+            toast(t('template.deleted', { title }), undo ? { seconds: UNDO_SECONDS, actions: [{ label: t('common.undo'), run: async () => { const id = await undo(); if (id) navigate('/t/' + id); } }] } : {});
             navigate('/', { replace: true });
         },
     },

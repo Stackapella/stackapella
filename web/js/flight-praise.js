@@ -6,7 +6,7 @@
 //   praiseFor(result, ...)    one line, fitted to how it went, never the one said last time
 //   toldOf(result)            the three things known: rings, how much was in tune (and, when that went up, from what), the longest note held
 //   unheard(result)           nothing was heard: said so, with what helps, and nothing asked of them but to fly again
-//   mayHarmonize(result)      whether the harmony is offered next
+//   mayHarmonize(result)      whether a voice over their own is offered next
 //
 // The rings give the stars. Singing in tune and holding a note only ever add to them: nobody loses a star by letting go early, by a note too quick to have a
 // ring of its own, or by a mic nothing could be heard well in. Never sent or compared with anyone's; only the share in tune is kept, on the device
@@ -47,7 +47,9 @@ export const astray = (tune) => tune !== null && tune < ASTRAY;
 export const wavers = (tune) => (tune ?? 1) < KIND;
 
 const HARMONY = 2; // stars, at the least: a harmony is a step on for who has the tune, never what to do about a hard flight
-export const mayHarmonize = (result) => starsFor(result) >= HARMONY && !wavers(result.tune);
+const CLEAR = 0.75; // of what was sung in tune, at the least, for a voice over their own. Under it the two are some 80 cents off their interval, and a real singer softly under them mends 3 of those: the first voice is off as well (measured 2026-12-28)
+/** Whether singing over themselves, or one voice more, is what's offered next. What isn't known is never held against them. */
+export const mayHarmonize = (result) => starsFor(result) >= HARMONY && (result.tune ?? 1) >= CLEAR;
 
 /** The line for this flight: a word key, not `last` where there's another. `random` 0 to 1. One `better` than the last of this song is told so, but for every ring. With little of it in tune (`astray`) it's that they flew, whatever the stars: never what wasn't so, and never a word about it. */
 export function praiseFor(result, { last = null, random = Math.random() } = {}) {

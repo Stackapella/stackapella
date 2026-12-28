@@ -82,7 +82,10 @@ export const SheetImport = {
                 <section v-if="director && draft" class="space-y-2" data-sheet-proposals aria-live="polite">
                     <h3 class="text-sm font-semibold text-cream">{{ t('sheet.proposals.title') }}</h3>
                     <p v-if="!checkedNow && !checkFailed" class="text-sm text-muted">{{ t('sheet.proposals.checking') }}</p>
-                    <p v-else-if="checkFailed" class="text-sm text-muted">{{ t('sheet.proposals.failed') }}</p>
+                    <div v-else-if="checkFailed" class="flex flex-wrap items-center gap-3" data-sheet-check-failed>
+                        <p class="text-sm text-muted">{{ t('sheet.proposals.failed') }}</p>
+                        <button type="button" class="btn-secondary btn-sm min-h-11" @click="checkFailed = false; check()">{{ t('common.tryAgain') }}</button>
+                    </div>
                     <template v-else>
                         <div v-if="checkedNow.problems.length" class="space-y-1" data-sheet-check-problems>
                             <p class="text-sm font-semibold text-warn">{{ t('sheet.proposals.problems') }}</p>

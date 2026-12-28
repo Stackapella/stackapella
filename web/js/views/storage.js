@@ -13,13 +13,14 @@ import * as db from '../db.js';
 import { cloud, movedInNow, syncNow } from '../stores/cloud.js';
 import { loadProjects, projects, shownTitle } from '../stores/projects.js';
 import { formatBytes, SyncStatus } from '../components/cloud.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { EmptyState, Notice } from '../components/form.js';
 import { AppScreen } from '../components/page.js';
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { confirmAction, deleteSong } from '../components/confirm.js';
 import { courseTakes, deleteCourseTakes } from '../device.js';
-import { songsAway, songsDeleted, songsWaiting } from '../sync.js';
+import { madeHere, songsAway, songsDeleted, songsWaiting } from '../sync.js';
 
 /** What a refused restore means, in words. */
 function restoreRefusal(error, usage) {
@@ -33,7 +34,7 @@ function restoreRefusal(error, usage) {
 }
 
 export const StorageView = {
-    components: { AccountWall, AppScreen, EmptyState, Notice, Icon, Logo, SyncStatus },
+    components: { AccountWall, AppScreen, EmptyState, LoadingBlock, Notice, Icon, Logo, SyncStatus },
     data: () => ({ usage: null, bin: null, failed: false, busy: null, notice: null, editable: [], openSong: null, kept: null, away: 0, gone: 0, waiting: 0 }),
     setup: () => ({ account, cloud, projects, navigate, goBack, formatBytes, formatDate, shownTitle, selfHosted }),
     template: `
@@ -41,7 +42,7 @@ export const StorageView = {
 
                 <!-- The real limit first (88.png): the songs as slots, then the space split by song, then the sync line -->
                 <section v-if="account.me" class="card space-y-5 p-5 md:p-6" data-storage-hero>
-                    <p v-if="!usage && failed" class="text-sm text-muted">{{ failed === 'offline' ? t('common.offline') : t('cloud.storage.notLoaded') }}</p>
+                    <LoadingBlock v-if="!usage && failed" failed :line="failed === 'offline' ? t('common.offline') : t('cloud.storage.notLoaded')" @retry="load" />
                     <p v-else-if="!usage" class="text-sm text-muted" role="status">{{ t('settings.loading') }}</p>
                     <template v-else>
                         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -200,9 +201,10 @@ export const StorageView = {
         async countAway() {
             const me = account.me?.id ?? null;
             await movedInNow(); // the last one's songs may be on their way out
-            const [keys, songs] = await Promise.all([db.keys('meta'), db.all('projects')]);
-            this.gone = songsDeleted(keys, songs);
-            this.away = songsAway(keys, me, songs) - this.gone;
+            const [keys, songs, written, drafts] = await Promise.all([db.keys('meta'), db.all('projects'), db.all('templates'), db.all('templateDrafts')]);
+            const made = madeHere(written, drafts);
+            this.gone = songsDeleted(keys, songs, me, made);
+            this.away = songsAway(keys, me, songs, made) - this.gone;
             this.waiting = me ? songsWaiting(keys, me, songs) : 0;
         },
         async load() {

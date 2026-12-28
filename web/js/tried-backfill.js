@@ -61,5 +61,5 @@ export function mergeWithAccount() {
     addTried(theirs);
     const ours = triedSet().at;
     const missing = Object.fromEntries(Object.entries(ours).filter(([f]) => TRIED.includes(f) && !theirs[f]));
-    if (Object.keys(missing).length) api.account.update({ tried: missing }).catch((error) => console.info('The tried set was not merged up', error?.code ?? error));
+    if (Object.keys(missing).length) api.account.update({ tried: missing }, { quietly: true }).catch((error) => console.info('The tried set was not merged up', error?.code ?? error));
 }

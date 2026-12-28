@@ -18,10 +18,12 @@ import { validateTemplate } from '../templates.js';
 import { playTemplate } from '../creator-audio.js';
 import { paint } from '../colors.js';
 import { PART_COLORS } from '../theme.js';
+import { LoadingBlock } from '../components/screen-loading.js';
 import { EmptyState, Notice } from '../components/form.js';
 import { Icon } from '../components/icon.js';
 import { Modal, toast } from '../components/ui.js';
 import { confirmAction } from '../components/confirm.js';
+import { keepsTyped } from '../typed.js';
 
 const TABS = { open: tk('ideas.tabs.open'), complete: tk('ideas.tabs.complete'), mine: tk('ideas.tabs.mine') };
 const NEEDS = { soprano: tk('parts.soprano'), alto: tk('parts.alto'), tenor: tk('parts.tenor'), bass: tk('parts.bass') };
@@ -69,13 +71,14 @@ const IdeaCard = {
 };
 
 export const IdeasView = {
-    components: { Frame, IdeaCard, EmptyState, Icon },
+    components: { Frame, IdeaCard, EmptyState, Icon, LoadingBlock },
     data: () => ({ tab: 'open', needs: null, list: null, cursor: null, failed: null, busy: false }),
     setup: () => ({ TABS, NEEDS, ideas, account }),
     template: `
         <Frame :title="t('ideas.title')" wide>
             <p class="text-muted">{{ t('ideas.intro') }}</p>
-            <p v-if="ideas.open === null" class="text-muted" role="status">{{ t('ideas.loading') }}</p>
+            <LoadingBlock v-if="ideas.open === null && ideas.failed" failed @retry="start" />
+            <p v-else-if="ideas.open === null" class="text-muted" role="status">{{ t('ideas.loading') }}</p>
             <EmptyState v-else-if="ideas.open === false" icon="info" :title="t('ideas.closed')" :body="t('ideas.closedHint')" />
             <template v-else>
                 <!-- From 900 px the tabs and the part filter share one row, and the cards go two across. -->
@@ -88,7 +91,7 @@ export const IdeasView = {
                     <button v-for="(label, key) in NEEDS" :key="key" type="button" class="filter-chip" :aria-pressed="needs === key ? 'true' : 'false'" @click="need(key)">{{ t(label) }}</button>
                 </div>
                 </div>
-                <p v-if="failed" class="text-sm text-bad" role="alert">{{ failed }}</p>
+                <LoadingBlock v-if="failed" failed :line="failed" @retry="load" />
                 <p v-else-if="list === null" class="text-muted" role="status">{{ t('ideas.loading') }}</p>
                 <p v-else-if="!list.length" class="text-muted" data-ideas-empty>{{ tab === 'mine' ? t('ideas.emptyMine') : needs ? t('ideas.emptyNeeds', { part: t(NEEDS[needs]) }) : t('ideas.empty') }}</p>
                 <div v-else class="space-y-3 min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:items-start min-[900px]:gap-3 min-[900px]:space-y-0" data-ideas-list>
@@ -97,10 +100,13 @@ export const IdeasView = {
                 <button v-if="cursor" type="button" class="btn-secondary w-full" :disabled="busy" @click="more">{{ t('ideas.more') }}</button>
             </template>
         </Frame>`,
-    async created() {
-        if (await ideasOpen()) this.load();
+    created() {
+        this.start();
     },
     methods: {
+        async start() {
+            if (await ideasOpen()) this.load();
+        },
         choose(tab) {
             this.tab = tab;
             this.needs = null;
@@ -156,6 +162,7 @@ const ReportIdea = {
     components: { Modal },
     props: { idea: { type: Object, required: true } },
     emits: ['close'],
+    mixins: [keepsTyped((vm) => `report.idea.${vm.idea.id}`, ['note'])],
     data: () => ({ reason: 'copyright', note: '', website: '', busy: false }),
     setup: () => ({ REASONS }),
     template: `
@@ -178,6 +185,7 @@ const ReportIdea = {
             this.busy = true;
             try {
                 await call('reports.create', { body: { ideaId: this.idea.id, reason: this.reason, note: this.note.trim(), website: this.website } });
+                this.typedSent();
                 toast(t('ideas.report.thanks'));
                 this.$emit('close');
             } catch (error) {
@@ -190,13 +198,13 @@ const ReportIdea = {
 };
 
 export const IdeaView = {
-    components: { Frame, EmptyState, Icon, Notice, ReportIdea },
+    components: { Frame, EmptyState, Icon, LoadingBlock, Notice, ReportIdea },
     props: { id: { type: String, required: true } },
     data: () => ({ idea: null, missing: false, failed: null, player: null, hearing: false, playingVoice: null, reporting: false, starting: null }),
     setup: () => ({ account, partColor, midiName }),
     template: `
         <Frame :title="idea ? idea.title : t('ideas.title')" back="/ideas">
-            <p v-if="failed" class="text-bad" role="alert">{{ failed }}</p>
+            <LoadingBlock v-if="failed" failed :line="failed" @retry="load" />
             <EmptyState v-else-if="missing" icon="info" :title="t('ideas.gone')" :body="t('ideas.goneHint')">
                 <a href="/ideas" class="btn-primary" @click.prevent="navigate('/ideas')">{{ t('ideas.seeAll') }}</a>
             </EmptyState>
@@ -276,6 +284,7 @@ export const IdeaView = {
             return this.idea.parts.find((p) => p.key === key)?.name ?? key;
         },
         async load() {
+            this.failed = null;
             try {
                 this.idea = await showIdea(this.id);
             } catch (error) {
