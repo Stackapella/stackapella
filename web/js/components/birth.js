@@ -130,7 +130,10 @@ export const BirthHost = {
             this.notAdult = false;
             resolve?.(ok);
         },
-        /** Under 13: the account just made goes, and the app works on without one. */
+        /**
+         * Under 13: the account just made goes, and the app works on without one. Meant so: what it has goes at once, and what isn't on this device isn't
+         * brought down or named first, as Settings does (docs/decisions.md, 2026-12-28): there the data has to go.
+         */
         async remove() {
             this.busy = true;
             const who = account.me?.id;

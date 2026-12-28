@@ -94,12 +94,14 @@ def net(f, **what):
 
 
 def synced(f, what):
-    """Runs the sync until nothing waits, and nothing is to be looked at again (a take still being made ready is)."""
+    """Runs the sync until nothing waits, and nothing is to be looked at again (a take still being made ready is), on a device that's theirs by now, with
+    every recording's sound in its place. While the last one's songs leave, what's made here leaves the lists for a moment too, with what waits of it, and
+    its sound comes back after its row: read then, it's all saved, and not all there (2026-12-28)."""
     end = time.time() + 90
     while True:
         f.run(f"await {CLOUD}.syncNow()")
-        left = f.js(f"(async () => ({{ out: (await {DB}.all('outbox')).map((e) => e.key), again: (await {DB}.get('meta', 'recheck')) ?? [] }}))()")
-        if not left["out"] and not left["again"]:
+        left = f.js(f"(async () => ({{ out: (await {DB}.all('outbox')).map((e) => e.key), again: (await {DB}.get('meta', 'recheck')) ?? [], theirs: (await {DB}.get('meta', 'owner')) === {ACCOUNT}.account.me?.id, silent: (await Promise.all((await {DB}.all('parts')).filter((p) => p.frames > 0 && p.takeId).map(async (p) => ((await {DB}.get('audio', p.id)) ? null : p.id)))).filter(Boolean) }}))()")
+        if left["theirs"] and not left["out"] and not left["again"] and not left["silent"]:
             return
         assert time.time() < end, f"{what}: {left}"
         time.sleep(1)
@@ -454,10 +456,11 @@ def two_tabs(phone, mac, email, hers, refused=None):
     mac.run(f"void {CLOUD}.syncNow();")
     mac.wait("window.__net.held > 0", timeout=60, what="her new song on its way")
     tab = second_tab(mac)
-    # Not in the app: opened there first, this tab would send her songs up itself while she's still signed in.
+    # Not in the app: opened there first, this tab would send her songs up itself while she's still signed in. She signs out herself, noted as the app does
+    # (stores/account.js, signedOutHere): what's saved leaves the device.
     tab.chrome.goto(tab.base + "/js/api-mode.js")
     tab.run(f"""const {{ api }} = await import('/js/api.js');
-        await api.auth.signout(); await api.auth.signin({{ email: {json.dumps(email)}, password: {json.dumps(PASSWORD)} }});""")
+        const {{ data }} = await api.account.show(); await api.auth.signout(); localStorage.setItem('stackapella.signedOutHere', data.id); await api.auth.signin({{ email: {json.dumps(email)}, password: {json.dumps(PASSWORD)} }});""")
     tab.go("/")
     tab.run(HAND)
     tab.wait(f"(await {DB}.get('meta', 'owner')) === {ACCOUNT}.account.me?.id && {ACCOUNT}.account.me.email === {json.dumps(email)}", timeout=30, what="the device is the other's")
@@ -491,7 +494,7 @@ def two_tabs(phone, mac, email, hers, refused=None):
     mac.go("/robots.txt")  # the first tab is closed, as far as the app goes
     tab.chrome.goto(tab.base + "/js/api-mode.js")
     tab.run(f"""const {{ api }} = await import('/js/api.js');
-        await api.auth.signout(); await api.auth.signin({{ email: {json.dumps(hers)}, password: {json.dumps(PASSWORD)} }});""")
+        const {{ data }} = await api.account.show(); await api.auth.signout(); localStorage.setItem('stackapella.signedOutHere', data.id); await api.auth.signin({{ email: {json.dumps(hers)}, password: {json.dumps(PASSWORD)} }});""")
     tab.go("/")
     tab.run(HAND)
     tab.wait(f"(await {DB}.get('meta', 'owner')) === {ACCOUNT}.account.me?.id && {ACCOUNT}.account.me.email === {json.dumps(hers)}", timeout=30, what="she's back")

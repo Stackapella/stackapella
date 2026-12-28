@@ -396,7 +396,7 @@ export function mountQuiz(root, { words = {}, choices = [], levels = null, modes
             const pc = Number(key.dataset.pc);
             const on = lit.has(pc);
             key.dataset.lit = on ? 'true' : '';
-            key.style.background = on ? '#b9a6f2' : ''; // violet, light enough for a dark name in either theme
+            key.style.background = on ? '#e3c48f' : ''; // the tools' tan, light enough for a dark name in either theme
             if (key.dataset.white) key.textContent = on ? NAMES[pc % 12] : '';
         }
     }

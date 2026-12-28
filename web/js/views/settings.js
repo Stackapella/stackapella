@@ -127,6 +127,7 @@ export const SettingsView = {
         exportState: null,
         confirmDelete: false,
         deleting: false, // it's taking more than a moment
+        left: null, // before the account is deleted: { songs, unknown }, its songs that aren't all on this device, as they've been told
         deleteText: '',
         deletePassword: '',
         busy: null, // which section is saving
@@ -510,7 +511,7 @@ export const SettingsView = {
                 <p v-if="selfHosted()" class="t-hint text-center" data-credit><span translate="no">{{ t('settings.credit') }}</span> · <a href="https://stackapella.com" class="link-quiet" rel="noopener" translate="no">{{ CREDIT_SITE }}</a></p>
                     </div>
                 </div>
-            <Modal v-if="confirmDelete" :title="t('settings.delete.title')" :dismissable="busy !== 'delete'" @close="confirmDelete = false">
+            <Modal v-if="confirmDelete" :title="t('settings.delete.title')" :dismissable="busy !== 'delete'" @close="closeDelete">
                 <form class="space-y-4" @submit.prevent="deleteAccount">
                     <p class="font-semibold break-words text-cream" data-delete-whose>{{ t('settings.delete.whose', { account: account.me?.email ?? account.me?.name }) }}</p>
                     <p class="text-cream">{{ t('settings.delete.body') }}</p>
@@ -522,10 +523,18 @@ export const SettingsView = {
                         <input :id="f.id" v-model="deleteText" class="input" autocomplete="off" required :aria-describedby="f.describedby" />
                     </Field>
                     <Notice v-if="notice.delete" tone="bad">{{ notice.delete }} <button v-if="needsSignIn.delete" type="button" class="link" @click="signInAgain()">{{ t('settings.signInAgain') }}</button></Notice>
-                    <p class="text-sm text-muted" role="status" data-deleting>{{ deleting ? t('settings.delete.working') : '' }}</p>
+                    <Notice v-if="left" tone="warn" data-delete-left>
+                        <template v-if="left.songs.length">
+                            <p>{{ t('settings.delete.left', { count: left.songs.length }) }}</p>
+                            <ul class="mt-2 max-h-40 list-disc overflow-y-auto ps-5"><li v-for="song in left.songs" :key="song.id" class="break-words" :translate="song.title.trim() ? 'no' : null">{{ song.title.trim() || t('project.untitled') }}</li></ul>
+                        </template>
+                        <p v-else>{{ t('settings.delete.unknown') }}</p>
+                        <button type="button" class="link mt-2" :disabled="!!busy" @click="bringSongs">{{ t('common.tryAgain') }}</button>
+                    </Notice>
+                    <p class="text-sm text-muted" role="status" data-deleting>{{ !deleting ? '' : busy === 'bring' ? t('settings.delete.bringing') : t('settings.delete.working') }}</p>
                     <div class="flex justify-end gap-3">
-                        <button type="button" class="btn-secondary" :disabled="busy === 'delete'" @click="confirmDelete = false">{{ t('common.cancel') }}</button>
-                        <button type="submit" class="btn-danger" :disabled="busy === 'delete' || deleteText.trim().toLowerCase() !== t('settings.delete.word').toLowerCase()">{{ t('settings.delete.confirm') }}</button>
+                        <button type="button" class="btn-secondary" :disabled="busy === 'delete'" @click="closeDelete">{{ t('common.cancel') }}</button>
+                        <button type="submit" class="btn-danger" :disabled="['bring', 'delete'].includes(busy) || deleteText.trim().toLowerCase() !== t('settings.delete.word').toLowerCase()">{{ t('settings.delete.confirm') }}</button>
                     </div>
                 </form>
             </Modal>
@@ -679,6 +688,7 @@ export const SettingsView = {
         },
     },
     unmounted() {
+        this.bringing = null;
         clearTimeout(this.handleTimer);
         clearTimeout(this.exportTimer);
         if (!this.bioSent) forgetTyped('bio'); // left without saving it
@@ -1043,9 +1053,36 @@ export const SettingsView = {
                 this.busy = null;
             }
         },
+        closeDelete() {
+            this.confirmDelete = false;
+            this.left = null;
+            this.bringing = null; // called off: nothing is deleted once they're here
+            this.deleting = false;
+            if (this.busy === 'bring') this.busy = null;
+        },
+        /** The server's copies go with the account, so its songs that aren't all on this device come down first. Those that can't are said (`left`). Whether they're all here. */
+        async bringSongs() {
+            const mine = (this.bringing = {});
+            this.busy = 'bring';
+            const slow = setTimeout(() => this.bringing === mine && (this.deleting = true), 1000);
+            const left = await import('../stores/cloud.js').then((m) => m.bringAllHere()).then((songs) => ({ songs }), (error) => {
+                if (['unauthenticated', 'another_account'].includes(error?.code)) return { songs: [] }; // nor will the account be deleted: its refusal says why
+                // Offline too: the next request may get through, and would take with it what nobody was told of.
+                console.warn('Which songs are on this device could not be checked', error);
+                return { songs: [], unknown: true };
+            });
+            clearTimeout(slow);
+            if (this.bringing !== mine) return false;
+            this.deleting = false;
+            this.busy = null;
+            this.left = left.songs.length || left.unknown ? left : null;
+            return !this.left;
+        },
         async deleteAccount() {
-            if (this.busy === 'delete') return;
+            if (['bring', 'delete'].includes(this.busy)) return;
             const who = account.me?.id;
+            if (!this.left && !(await this.bringSongs())) return; // told of them, Delete my account goes on
+            if (account.me?.id !== who) return; // someone else signed in meanwhile: never theirs
             const slow = setTimeout(() => (this.deleting = true), 1000);
             const answer = await this.run('delete', async () => {
                 await api.account.delete({ password: this.deletePassword || null });
@@ -1058,7 +1095,7 @@ export const SettingsView = {
             this.deleting = false;
             if (this.errors.password) this.errors = { ...this.errors, deletePassword: this.errors.password };
             if (answer) {
-                this.confirmDelete = false;
+                this.closeDelete();
                 // Someone else may be here by now: it wasn't their account. Home, as they see it: what's filled in here is the last one's.
                 if (await accountGone(who)) toast(t('settings.delete.done'), { seconds: 12 });
                 navigate('/');

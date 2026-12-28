@@ -402,7 +402,7 @@
 
 /* A card's own choice of a few outside the tools (a chord's Equal or Pure, a warm-up's voice): the same joined switch as a tool's. */
 :root.pp main:not(:has(.s-tool)) :has(> [data-segment]) { gap: 4px; padding: 2px; border-radius: 26px; background: var(--tan); } :root.pp.pp main [data-segment] { min-height: 44px; border-radius: 22px; color: var(--ink); } :root.pp.pp main [data-segment]:not([aria-pressed='true']) { background: none; }
-:root.pp.pp main [data-segment][aria-pressed='true'] { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); color: var(--ink); }
+:root.pp.pp main [data-segment][aria-pressed='true'] { background: var(--tl-sel, var(--sel)); box-shadow: inset 0 0 0 2px var(--tl-ring, var(--c4)); color: var(--ink); }
 /* A source's mark never leaves its word for the next line. */
 :root.pp main:is(.pc, .cp-vibrato) .s-cite a::before { content: '\2060['; } :root.pp main:is(.pc, .cp-vibrato) .s-cite { white-space: nowrap; }
 /* The line under a table's head runs on over its empty corner. */

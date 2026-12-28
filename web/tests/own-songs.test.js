@@ -7,7 +7,7 @@ import { useTransport } from '/js/api.js';
 import { makeBackup, readBackup, restoreBackup } from '/js/backup.js';
 import { copyOf } from '/js/creator.js';
 import { account } from '/js/stores/account.js';
-import { deleteTemplate, disownMine, forgetMine, isImport, loadDraft, loadMine, mine, ownRecord, draftOwner, putAway, saveDraft, saveTemplate, setVisibility } from '/js/stores/templates.js';
+import { claimMine, deleteTemplate, disownMine, forgetMine, isImport, loadDraft, loadMine, mine, ownRecord, draftOwner, putAway, saveDraft, saveTemplate, setVisibility } from '/js/stores/templates.js';
 import { notTheirs } from '/js/choir-take-state.js';
 import { deviceSummary } from '/js/device.js';
 import { madeHere, songsAway } from '/js/sync.js';
@@ -795,6 +795,51 @@ test('own songs: a draft is whose it was begun as, however often it saves itself
     await fresh(`${DEVICE}-2`);
     await restoreBackup(await readBackup(file));
     assert((await draftOwner('draft')) === 'ben', 'his who put it back');
+}));
+
+test('own songs: a saved one is put away, not taken off, as someone else signs in after a sign-out nobody asked for; her account says what becomes of it once she\'s back', withHers('saved', async (it) => {
+    const { id } = await it.now();
+    account.me = null; // the session just ended
+    await forgetMine(ANN.id, false);
+    account.me = { ...ANN, id: 'ben', name: 'Ben' };
+    await loadMine();
+    assert((await db.get('templates', id))?.accountId === ANN.id && !mine.list.some((one) => one.id === id), 'here, and hidden from him');
+    account.me = { ...ANN };
+    await it.sync();
+    assert(mine.list.some((one) => one.id === id), 'back with her');
+    it.deleteThere();
+    await it.sync();
+    assert(!(await db.get('templates', id)), 'deleted there meanwhile: gone here');
+}));
+
+test('own songs: one written with no one signed in, and a draft, are whose who signs in next also if they sign out at once', withHers('saved', async (it) => {
+    account.me = null;
+    const song = copyOf(it.grace, 'Written signed out');
+    await saveTemplate(song);
+    await saveDraft({ id: 'draft', template: song, accountId: null });
+    await claimMine('ben');
+    assert(!(await db.get('templates', song.id)).accountId && !(await draftOwner('draft')), 'signed out by then: still no one\'s');
+    account.me = { ...ANN, id: 'ben', name: 'Ben' };
+    await claimMine('ben'); // as the device becomes his (js/sync.js, moveIn); then he signs out
+    assert((await db.get('templates', song.id)).accountId === 'ben' && (await draftOwner('draft')) === 'ben', 'his');
+    account.me = { ...ANN };
+    await claimMine('ben');
+    await loadMine();
+    assert(!mine.list.some(({ id }) => id === song.id) && !mine.drafts.length && ![...it.server.songs.values()].some((one) => one.template.title === 'Written signed out'), 'not whoever comes after him');
+}));
+
+test('own songs: her account deleted and the page closed before the browser was told: opened again as hers, nothing of what\'s no one\'s goes back to her', withHers('saved', async (it) => {
+    account.me = null;
+    const song = copyOf(it.grace, 'Written signed out');
+    await saveTemplate(song);
+    await saveDraft({ id: 'draft', template: song, accountId: null });
+    await db.put('meta', [ANN.id], 'gone');
+    account.me = { ...ANN }; // as the browser has it, until the server answers
+    await claimMine(ANN.id);
+    assert(!(await db.get('templates', song.id)).accountId && !(await draftOwner('draft')), 'hers again');
+    account.me = { ...ANN, id: 'ben', name: 'Ben' };
+    await claimMine('ben');
+    assert((await db.get('templates', song.id)).accountId === 'ben' && (await draftOwner('draft')) === 'ben', 'the next one\'s');
 }));
 
 test('own songs: her drafts follow her songs: out of the list and not opened once Ben is here, out of his backup, and there again when she is back; one begun signed out is hers from her first sync', withHers('saved', async (it) => {

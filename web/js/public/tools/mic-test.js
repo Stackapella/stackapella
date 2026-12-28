@@ -409,7 +409,7 @@ export function mountMicTest(root, { words = {}, next = [], open = listen, env =
             top = Math.max(top, p);
             return p;
         });
-        const played = token('--tl-ring', '#5a3ec8');
+        const played = token('--tl-ring', '#3a2b28');
         const rest = token('--color-muted', '#888');
         peaks.forEach((p, i) => {
             const h = Math.max(ratio * 2, (p / top) * height * 0.9);

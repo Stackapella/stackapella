@@ -10,7 +10,7 @@ import { mockWanted } from '../api-mode.js';
 import { encodeWav } from '../wav.js';
 import { inTurn } from '../request-line.js';
 import { fetchFile, sendFile } from '../silence.js';
-import { account, lastHere, loadAccount } from './account.js';
+import { account, lastHere, loadAccount, signedOutHere } from './account.js';
 import { syncLearning } from './learning.js';
 import { templatesStore } from '../lazy-stores.js';
 import { DELETED } from '../choir-take-state.js';
@@ -37,6 +37,13 @@ async function loadTake(url, sampleRate, how = {}) {
     const decoded = await new OfflineAudioContext(1, 1, sampleRate).decodeAudioData(await response.arrayBuffer());
     return decoded.getChannelData(0);
 }
+
+let movedAt = 0; // when a recording last moved, up or down
+/** `how` of a file's request, with that noted. */
+const moving = (how = {}) => ({ ...how, heard: (...said) => {
+    movedAt = Date.now();
+    how.heard?.(...said);
+} });
 
 let songOpen = () => false;
 /** Where the sync hears whether a song is open, or has a take that isn't saved yet (stores/session.js): it's never given another id then. */
@@ -67,12 +74,14 @@ const syncer = () => (made ??= import('../sync.js').then(({ createSync }) => cre
     uuid: () => crypto.randomUUID(),
     alone: inTurn,
     lastHere,
+    signedOutHere,
     sha256: async (blob) => hex(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())),
     encode: (samples, sampleRate) => encodeWav([samples], sampleRate),
-    upload: sendFile,
+    upload: (url, init, how) => sendFile(url, init, moving(how)),
     askedIn,
-    loadTake,
+    loadTake: (url, sampleRate, how) => loadTake(url, sampleRate, moving(how)),
     disownMine: async (...said) => (await templatesStore()).disownMine(...said),
+    claimMine: async (me) => (await templatesStore()).claimMine(me).catch((error) => console.warn('Songs written here are no one\'s until the next sync', error)),
     openSong: (id) => songOpen(id),
     onState: (state) => Object.assign(cloud, state),
     onChange: cloudChanged,
@@ -197,7 +206,7 @@ let here = null; // who was signed in last in this tab
 async function moveIn(me, kept) {
     let others = true;
     try {
-        others = await (await syncer()).moveIn(me, async (was) => (await templatesStore()).forgetMine(was), kept);
+        others = await (await syncer()).moveIn(me, async (was) => (await templatesStore()).forgetMine(was, signedOutHere(was)), kept);
     } finally {
         if (others) listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }])); // however far it got
     }
@@ -212,13 +221,51 @@ export async function signedInSync() {
     const last = here;
     here = account.me.id;
     const me = here;
-    const kept = lastHere() ?? me; // another's only where there's no room to write this one down (stores/account.js)
-    const next = () => moveIn(me, kept);
+    const kept = lastHere(); // another's, or no one's, only where there's no room to write this one down (stores/account.js)
+    const claims = syncer().then((sync) => sync.claimHere(me)).catch((error) => console.warn('What was no one\'s here is not theirs yet', error));
+    const next = () => claims.then(() => moveIn(me, kept));
     movedIn = movedIn.then(next, next); // one after another: two of them at once would each undo what the other does
     await movedIn;
     // The last one's songs left in another tab, where someone else signed in: they're still in this one's lists.
     if (last && last !== here) listeners.forEach((listener) => listener([{ kind: 'project', id: null, removed: true }]));
     await Promise.all([run(), syncLearning(), templatesStore().then((store) => store.loadMine())]);
+}
+
+const STILL_FOR = 60_000; // a deletion waits for songs as long as they come down, however long: with no recording moving for this long, what isn't here is said
+/**
+ * Before this account is deleted, whose recordings the server deletes with it: those that aren't on this device come down first. Resolves to the songs that
+ * aren't all here even so (js/sync.js, notHere). Not known again at the end, as the line went, they're those of the first look.
+ */
+export async function bringAllHere() {
+    if (!account.me || mockWanted()) return [];
+    const sync = await syncer();
+    const left = async () => sync.notHere((await friendsSongs()).filter(({ project }) => !project.binnedAt));
+    const missing = await left();
+    if (!missing.length) return missing;
+    const come = async () => {
+        await movedInSoon(); // another account's may still be on their way out
+        await sync.lookAgain(missing.filter(({ shared }) => !shared).map(({ id }) => id));
+        await syncNow();
+        if (missing.some(({ shared }) => shared)) await loadShared();
+    };
+    const coming = come().catch((error) => console.warn('Not every song came down', error));
+    movedAt = Date.now();
+    let timer;
+    const still = new Promise((resolve) => {
+        const look = () => {
+            const left = movedAt + STILL_FOR - Date.now();
+            if (left > 0) timer = setTimeout(look, left);
+            else resolve();
+        };
+        look();
+    });
+    await Promise.race([coming, still]);
+    clearTimeout(timer);
+    return left().catch((error) => {
+        if (['unauthenticated', 'another_account'].includes(error?.code)) throw error;
+        console.warn('What came down could not be checked', error);
+        return missing;
+    });
 }
 
 /** This account was deleted (Settings, the age question): its songs are the device's own again, or wait here (js/sync.js, waitHere). */
@@ -274,12 +321,8 @@ async function markRemoved(project, reason) {
     listeners.forEach((listener) => listener([{ kind: 'project', id: project.id }]));
 }
 
-/**
- * The projects friends share with this person (projects.shared), kept on the device. One no longer
- * shared (they left, were removed, or the owner binned it) stays here to listen to, marked.
- */
-export async function loadShared() {
-    if (!account.me || mockWanted()) return;
+/** The projects friends share with this person, as projects.shared gives them: every page. */
+async function friendsSongs() {
     const items = [];
     let cursor = null;
     do {
@@ -287,6 +330,16 @@ export async function loadShared() {
         items.push(...page.data);
         cursor = page.meta?.nextCursor ?? null;
     } while (cursor);
+    return items;
+}
+
+/**
+ * The projects friends share with this person (projects.shared), kept on the device. One no longer
+ * shared (they left, were removed, or the owner binned it) stays here to listen to, marked.
+ */
+export async function loadShared() {
+    if (!account.me || mockWanted()) return;
+    const items = await friendsSongs();
     for (const item of items) {
         await keepShared(item, { role: item.role, owner: item.owner });
         await ensureTemplate(item.project.id).catch((error) => console.warn('A shared project\'s song did not load', error));

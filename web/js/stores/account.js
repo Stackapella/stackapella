@@ -46,6 +46,12 @@ watch(() => account.me?.id, (id, was) => {
     if (was) import('../own-choir.js').then((m) => m.forgetAllHere({ now: id ?? null })).catch((error) => console.warn('Choir parts not cleared', error));
 });
 
+// Who signed out on this device themselves, the last one who did: their account was there to answer it. A session that ended says nothing of that: the account
+// may have been deleted on another device, and the songs here be the last of it (js/sync.js, forget).
+const LEFT = 'stackapella.signedOutHere';
+export const signedOutHere = (id) => !!id && local.get(LEFT) === id;
+watch(() => account.me?.id, (id) => id && signedOutHere(id) && local.remove(LEFT)); // here again: the next time counts
+
 let loading = null;
 
 /** Loads the signed-in account once (again with `fresh`); signed out leaves `me` null. */
@@ -153,12 +159,14 @@ export async function signOut({ everywhere = false, still = null } = {}) {
     const quiet = () => import('../reminders.js').then((r) => r.turnOffHere()).catch((error) => console.warn('Reminders not stopped', error));
     const first = still ? null : quiet; // one that may be dropped as too late leaves them on: they stop once it's done (the device's own token is enough)
     let done = everywhere;
+    let answered = true;
     const me = account.me?.id;
     const leaving = () => sayLeaving(everywhere, me);
     await (everywhere ? api.auth.signout.everywhere : api.auth.signout)({ first, leaving, still }).catch((error) => {
         if (!(error instanceof ApiError) || error.status !== 401) throw error;
-        done = false;
+        done = answered = false;
     });
+    if (me && answered) local.set(LEFT, me);
     if (account.me?.id !== me) return done; // someone else signed in meanwhile: what's here is theirs
     if (still) await quiet();
     // Hear yourself as a choir's parts kept here are the singer's: they go with the sign-out (the security review).

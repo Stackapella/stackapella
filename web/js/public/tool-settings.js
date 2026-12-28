@@ -236,7 +236,7 @@ export function actionsRow(box, { label = '', hint = '', buttons }) {
     return { ...row, buttons: [...line.children], say(text) { under(text); row.body.querySelector('.s-ts-say')?.setAttribute('aria-live', 'polite'); } };
 }
 
-/** A stretch of notes on a small piano from `from` to `to` (MIDI, both a C), a violet bar under its keys, each C named. */
+/** A stretch of notes on a small piano from `from` to `to` (MIDI, both a C), a bar under its keys, each C named. */
 export function rangeBar(container, { from = 36, to = 84, name = String } = {}) {
     const box = document.createElement('div');
     box.className = 's-ts-range';

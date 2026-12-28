@@ -2,6 +2,7 @@
 the rest after it. There the picture is hung for the new key, with no word due and nothing said, the plane is carried up, and from the next line on the rings are caught. Watched again it moves at
 the same moment. A guest's flight, whole, in Twinkle
 and in Row, Row, Row Your Boat, whose lines are so short that two of them say it. Stopped after the move and gone on with, the note to begin on is in their key too. With the switch off nothing moves.
+After such a flight a guest is asked for an account; after "Not now", and for somebody signed in straight away, the card offers headphones, where they'd hear the key, till that was asked on this device; and never a harmony.
 """
 import sys
 from pathlib import Path
@@ -33,7 +34,7 @@ def fly(f, on, song=SONG):
     f.go(f"/fly-the-song?song={song}&land=77&waits=0", f"{PHASE} === 'ready'")
     f.wait("getComputedStyle(document.querySelector('[data-kite-intro]')).opacity === '1'", what="the start")
     f.js(FIND)
-    f.run("document.querySelector('[data-kite-start-button]').click()")
+    f.run("(document.querySelector('[data-kite-alone]') ?? document.querySelector('[data-kite-start-button]')).click()")  # a song flown before: on their own, not over that flight
     listen_on(f, "speakers")
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="the note to hum")
     f.run(TONE)
@@ -49,6 +50,21 @@ def caught(f):
     assert not f.js("!!document.querySelector('[data-kite-end] [data-kite-fly-line]')"), "no line to fly again: those missed were sung right, in another key"
     print(f"  {f.name}: {rings[0]} of {rings[1]} rings; the card leads to {f.js(NEXT)}")
     return rings
+
+
+def offers(f, first, why):
+    """What the card leads to, by the row's own mark (none: nothing but its buttons); and never a harmony, after a flight whose key moved."""
+    found = f.js("[...document.querySelectorAll('[data-kite-end] [data-fly-next]')].map((row) => row.outerHTML)")
+    assert len(found) == (1 if first else 0) and (not first or first in found[0]), f"{why}: {f.js(NEXT)}"
+    assert not f.js("!!document.querySelector('[data-kite-end] :is([data-kite-fly-part], [data-kite-fly-alone], [data-kite-first-round], [data-kite-song])')"), f"no harmony, {why}"
+
+
+def row_whole(f):
+    """Row, Row, Row Your Boat, a fourth low to its end; what was caught."""
+    fly(f, True, ROW)
+    moves_once(f)
+    f.wait(f"{PHASE} === 'done'", timeout=120, what="the end of the round")
+    return caught(f)
 
 
 def moves_once(f):
@@ -83,19 +99,30 @@ def journey(f):
     print(f"  {f.name}: {move}, on its way {[round(one[1]) for one in way]}")
     rings = caught(f)
     assert rings[0] >= 18, f"caught again from the next line on: {rings}"
+    offers(f, "data-kite-invite", "a guest: an account first")
     f.shot("end")
+    f.run("document.querySelector('[data-kite-invite-later]').click()")
+    f.wait("document.querySelector('[data-kite-end] [data-kite-try-phones]')", timeout=10, what="headphones, after Not now")
+    offers(f, "data-kite-try-phones", "a guest, after Not now")
+    f.shot("not-now")
     f.run("document.querySelector('[data-kite-watch]').click()")
     f.wait(f"{PHASE} === 'watching' && {MOVES}.length === 1", timeout=60, what="the same move, watched")
     again = f.js(f"{MOVES}[0]")
     assert again["by"] == move["by"] and abs(again["from"] - move["from"]) < 0.05, f"at the same moment: {move}, {again}"
     f.shot("watched")
-    fly(f, True, ROW)
-    moves_once(f)
-    f.wait(f"{PHASE} === 'done'", timeout=120, what="the end of the round")
-    rings = caught(f)
+    # Signed in, on the same device.
+    f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
+    rings = row_whole(f)
     left = f.js(f"(({{ since, to }}) => game.course().notes.filter(({{ beat }}) => beat >= to - 0.01).length)({MOVES}[0])")
     assert rings[0] >= left - 1 and left >= 8, f"caught from the third line on, where {left} were left: {rings}"
+    offers(f, "data-kite-try-phones", "signed in: straight away, since it was only looked at before")
     f.shot("row")
+    # Asked: the question comes, and it isn't offered on this device again.
+    f.run("document.querySelector('[data-kite-try-phones]').click()")
+    f.wait("document.querySelector('[data-kite-route-choice=speakers]')", timeout=30, what="how are you listening?")
+    row_whole(f)
+    offers(f, None, "asked once on this device: nothing but Fly again and Another song")
+    f.shot("nothing-more")
     # Stopped in the line after the move, and gone on with.
     fly(f, True, "amazing-grace")
     move = moves_once(f)

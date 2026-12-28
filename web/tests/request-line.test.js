@@ -146,6 +146,33 @@ test('the line: behind a sign-in with no answer, one time for all the waiting, a
     assert(String(seen) === 'in,out', String(seen));
 });
 
+test('the line: that someone signed out here themselves is kept once their account has answered it, not when it says no one was signed in, and not once they are back', async () => {
+    const { account, signedOutHere, signOut } = await import('/js/stores/account.js');
+    const { me } = account;
+    let status = 204;
+    useTransport(() => Promise.resolve(status === 204 ? new Response(null, { status }) : new Response(JSON.stringify({ code: 'unauthenticated' }), { status })));
+    const signsIn = async (id) => {
+        account.me = { id, name: id };
+        await wait(20);
+    };
+    try {
+        await signsIn('ann-1');
+        await signOut();
+        assert(signedOutHere('ann-1') && !signedOutHere('ben-1') && !signedOutHere(null), 'signed out herself');
+        await signsIn('ben-1');
+        assert(signedOutHere('ann-1'), 'still, as someone else signs in: her songs leave then');
+        await signsIn('ann-1');
+        assert(!signedOutHere('ann-1'), 'back');
+        status = 401; // the session had ended, or the account is gone
+        await signOut();
+        assert(account.me === null && !signedOutHere('ann-1'), 'signed out already');
+    } finally {
+        localStorage.removeItem('stackapella.signedOutHere');
+        account.me = me;
+        useTransport((...args) => fetch(...args));
+    }
+});
+
 test('the line: signed out already, by another tab, a sign-out is done and no error; everywhere is said only when it was', async () => {
     const { account, signOut } = await import('/js/stores/account.js');
     const { me } = account;

@@ -144,6 +144,7 @@ const PLAIN = { fontFamily: UI, letterSpacing: '0', textTransform: 'none', textS
 const WELL = { high: tk('kite.next.wellHigh'), low: tk('kite.next.wellLow'), leaps: tk('kite.next.wellLeaps'), long: tk('kite.next.wellLong') }; // the same to somebody who did well: an invitation
 const ADVICE = { high: tk('kite.next.lineHigh'), low: tk('kite.next.lineLow'), leaps: tk('kite.next.lineLeaps'), long: tk('kite.next.lineLong') }; // what to do, on the line offered again
 const DRESS = { hud: '#fffaf0', hudShadow: '0 1px 8px rgba(40, 30, 60, 0.7)', card: CARD, pill: { ...PLAIN, background: PAPER, color: INK, borderRadius: '999px', boxShadow: '0 4px 9px rgba(50, 30, 40, 0.22)' }, heading: HEADING, second: SECOND, red: { ...SECOND, color: RED }, words: INK, now: RED, line: 'rgba(59, 44, 42, 0.45)', font: UI };
+const PHONES_ASKED = 'stackapella.flight.phonesAsked'; // headphones were asked about once after a flight, on this device
 const SKY = 'calc(max(12px, env(safe-area-inset-top)) + 56px)'; // under Back: where a card opens, clear of the plane
 // A layer of its own, wherever it comes to rest: between two pixels a hair of the sky shows where the torn edge's pieces meet.
 const END_SIDE = { top: '50%', translate: '0 calc(-50% + 20px)', willChange: 'transform' };
@@ -217,7 +218,7 @@ export const KiteView = {
         // `painting`: a world is being made behind the card; `drawn`: there's a picture on the canvas; `lost`: the phone took it away;
         // `take`: the flight's take (null while it's being kept, false when it couldn't be); `kept`: a flight cut short, its take kept; `stumbled`: one that couldn't start; `why`: what stopped the drawing.
         // `known`: who sang this song's parts for real is known (knowKeys); `sheet`: the page's own paper is still under it (washIn); `fade`: how long the canvas takes to come; `settled`: the start card is coming, and `shown`, it's all there; `carded`: the end card may be there (cardSoon); `low`: a phone on its side.
-        const ui = reactive({ done: 0, badges: [], held: null, quietLine: false, noSound: false, micHeld: false, hers: false, round: false, behind: 'band', behindBusy: false, tasting: null, bare: false, listening: false, sungInto: null, keepLater: keptForLater(), said: null, go: null, easier: null, phonesAsked: false, picking: false, heard: false, noMic: null, blocked: false, elsewhere: false, told: false, unheard: false, locked: null, known: false, sheet: !!globalThis.stackapellaPaper?.sheet(), fade: 0.7, settled: false, shown: false, carded: false, folded: false, opening: false, low: innerHeight < 500, short: innerHeight >= 500 && innerHeight < 640, wide: innerWidth >= 700 && innerHeight >= 500, tiny: innerHeight < 350, removing: null, deleted: false, linked: false, still: null, painting: false, asking: null, choir: false, drawn: false, lost: false, notBack: false, kept: false, stumbled: false, why: null, canvas: 0, pace: null, land: null, phase: 'loading', count: null, result: null, title: '', y: null, through: 0, rings: '', error: null, tone: 0, tip: null, found: null, newBest: false, shared: false, forks: 0, boost: null, take: null, project: null, level: 0, switching: false, micFailed: false, canWatch: false, watch: null, sharing: null, friend: null, gone: false, paused: null, note: null, written: false, way: null, mine: null, joining: false, line: null, layers: null, plusLayer: null, straight: false });
+        const ui = reactive({ done: 0, badges: [], held: null, quietLine: false, noSound: false, micHeld: false, hers: false, round: false, behind: 'band', behindBusy: false, tasting: null, bare: false, listening: false, sungInto: null, keepLater: keptForLater(), said: null, go: null, easier: null, phonesAsked: false, phonesEver: local.get(PHONES_ASKED) === '1', picking: false, heard: false, noMic: null, blocked: false, elsewhere: false, told: false, unheard: false, locked: null, known: false, sheet: !!globalThis.stackapellaPaper?.sheet(), fade: 0.7, settled: false, shown: false, carded: false, folded: false, opening: false, low: innerHeight < 500, short: innerHeight >= 500 && innerHeight < 640, wide: innerWidth >= 700 && innerHeight >= 500, tiny: innerHeight < 350, removing: null, deleted: false, linked: false, still: null, painting: false, asking: null, choir: false, drawn: false, lost: false, notBack: false, kept: false, stumbled: false, why: null, canvas: 0, pace: null, land: null, phase: 'loading', count: null, result: null, title: '', y: null, through: 0, rings: '', error: null, tone: 0, tip: null, found: null, newBest: false, shared: false, forks: 0, boost: null, take: null, project: null, level: 0, switching: false, micFailed: false, canWatch: false, watch: null, sharing: null, friend: null, gone: false, paused: null, note: null, written: false, way: null, mine: null, joining: false, line: null, layers: null, plusLayer: null, straight: false });
         // `straight`: on the way from an end card's button to that very flight, so the start card, there while it's painted, says it and asks nothing.
         // `friend`: the shared flight being sung with ({ name }, null when they can't be named); `gone`: a link to one that isn't there any more; `paused`: to one that's only to watch now ({ id, name, song, part }); `note`: what's
         // being sung, by name, at the right edge ({ name, top }).
@@ -950,9 +951,11 @@ export const KiteView = {
             led = true;
             return onSpeaker() ? tryHeadphones() : play();
         }
-        /** The same song once more, on headphones: the question they answer first, then it's flown. Asked once a visit: whoever has none gets the next thing that helps. */
+        /** The same song once more, on headphones: the question they answer first, then it's flown. Asked once a visit (once on this device after a flight whose key moved): whoever has none gets the next thing that helps. */
         function tryHeadphones() {
             ui.phonesAsked = true;
+            ui.phonesEver = true;
+            local.set(PHONES_ASKED, '1');
             silence();
             askListening();
         }
@@ -3512,12 +3515,15 @@ export const KiteView = {
             const lead = leadNext();
             const withThem = lead && !(onSpeaker() && ui.phonesAsked) && { name: onSpeaker() ? t('kite.next.phones') : lead.name ? t('kite.next.with', lead) : t('kite.next.withSinger'), what: lead.name ? t('kite.next.withHow', lead) : t('kite.next.withSingerHow'), label: onSpeaker() ? t('kite.next.otherGo') : t('kite.next.withGo'), drawn: onSpeaker() ? 'phones' : 'voices', off: !!picker.busy, attrs: { 'data-kite-lead': '' }, go: singWithLead };
             if (withThem && wavers(ui.result.tune)) return [withThem];
-            if (ui.result.praise?.won === 1 || off) {
-                if (onSpeaker() && !ui.phonesAsked) return [{ name: t('kite.next.phones'), what: ui.take === false ? t('kite.next.phonesHow') : t('kite.next.phonesOver'), label: t('kite.next.otherGo'), drawn: 'phones', attrs: { 'data-kite-try-phones': '' }, go: tryHeadphones }];
+            const low = ui.result.praise?.won === 1 || off;
+            const phones = onSpeaker() && !ui.phonesAsked && { name: t('kite.next.phones'), what: ui.take === false ? t('kite.next.phonesHow') : t('kite.next.phonesOver'), label: t('kite.next.otherGo'), drawn: 'phones', attrs: { 'data-kite-try-phones': '' }, go: tryHeadphones };
+            if (low) {
+                if (phones) return [phones];
                 if (again) return [again];
                 if (ui.easier) return [{ name: t('kite.next.easier', { song: flownTitle(ui.easier) }), what: t('kite.next.easierHow'), label: t('kite.next.easierGo'), drawn: 'line', off: !!picker.busy, attrs: { 'data-kite-easier': ui.easier.id }, go: flyEasier }];
             }
             if (inviteNow()) return [{ is: 'keep' }];
+            if (phones && ui.result.moved && !ui.phonesEver) return [phones]; // to hear the key they lost
             if (again) return [again];
             const sung = said && mayHarmonize(ui.result) && firstRound(picker.songs, song.id, record.best);
             if (sung) return [{ name: t('kite.next.firstRound'), what: t('kite.next.firstRoundHow', { song: flownTitle(sung) }), label: t('kite.next.easierGo'), drawn: 'rings', off: !!picker.busy, attrs: { 'data-kite-first-round': sung.id }, go: () => flyOther(sung) }];
@@ -3526,6 +3532,7 @@ export const KiteView = {
             if (said) return [said];
             if (withThem) return [withThem];
             if (alone) return [{ name: t('kite.next.partAlone', { part: partSaid(alone) }), what: t('kite.next.partAloneHow'), label: t('kite.end.flyPart', { part: partSaid(alone) }), drawn: 'rings', off: !!picker.busy, attrs: { 'data-kite-fly-alone': alone }, go: () => flyPart(alone, { alone: true }) }];
+            if (ui.result.moved) return []; // the tune isn't theirs yet, so no harmony to learn: Fly again and Another song are the way on
             return [{ name: learn ? t('kite.next.learn', { part: partSaid(learn) }) : t('kite.next.learnAny'), what: null, label: t('kite.next.learnGo'), drawn: 'learn', href: learn ? partUrl() : songUrl(), target: siteLinkTarget(), attrs: { 'data-kite-song': '' }, go: () => count('kite_song') }];
         }
         const moreVoice = () => ({ name: isPlus() ? t('kite.next.voice') : ui.layers.voices > 2 ? t('kite.next.fourth') : t('kite.next.third'), what: isPlus() ? t('kite.next.voiceHow') : t('kite.next.upToFour'), label: t('kite.next.voiceGo'), drawn: 'voices', plus: !isPlus(), off: !ui.canWatch, attrs: { 'data-kite-add-voice': '' }, go: addVoice });

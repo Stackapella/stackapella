@@ -12,7 +12,7 @@ import { oneRun } from '../one-run.js';
 import { mockWanted } from '../api-mode.js';
 import { repairTemplate, validateTemplate } from '../templates.js';
 import { DELETED, notTheirs } from '../choir-take-state.js';
-import { account } from './account.js';
+import { account, lastHere } from './account.js';
 import { movedInSoon } from './cloud.js';
 
 /**
@@ -74,17 +74,17 @@ async function hereNow() {
 
 /**
  * Another account signed in on this device: the templates the last one (`was`) had on its account go
- * (they're on its account still). One with anything that waits to go is put away: it stays, says whose it is, and is seen
+ * (they're on its account still), where the person signed out here themselves (`safeThere`: js/sync.js, signedOutHere). Else, and with anything that waits to go, one is put away: it stays, says whose it is, and is seen
  * again when that account is back. One that nobody was signed in to have (claimed) stays as it is. An import among them stays on this device
  * only: the right to use it was confirmed by whoever was here, not by who is next.
  */
-export async function forgetMine(was = null) {
+export async function forgetMine(was = null, safeThere = true) {
     const all = await db.all('templates');
     const sheets = sheetSongs(all);
     for (const { id } of all) {
         await write(id, (now) => {
             if (!now || now.restored) return undefined; // (one put back from a backup is whoever's signs in next: restoredSong)
-            if (now.savedVersion > 0 && !onlyHere(now)) return null;
+            if (now.savedVersion > 0 && !onlyHere(now) && safeThere) return null;
             if (now.savedVersion > 0) return now.accountId || !was ? undefined : { ...now, accountId: was };
             return now.accountId || !sheets(now) ? undefined : passedOn(now, true);
         });
@@ -119,6 +119,21 @@ export async function disownMine(was, its = false, goOn = false) {
         await writeDraft(id, (now) => now && { ...now, accountId: null });
     }
     await readDevice();
+}
+
+/**
+ * What was made here with no one signed in is `who`'s from now on, whether it can go up yet or not (no line, no room in their account): as the device becomes
+ * theirs (js/sync.js, moveIn), so also if they sign out again at once, and with each sync.
+ */
+export async function claimMine(who) {
+    // Asked at each write: they may have signed out by then, or their account be gone. A browser that keeps nothing (lastHere) says who's here by this tab alone.
+    const stillHere = () => !disowned.has(who) && (lastHere() ?? account.me?.id) === who;
+    if (((await db.get('meta', 'gone')) ?? []).includes(who)) return; // deleted in a tab that was closed before the browser was told (js/sync.js, isGone)
+    const theirs = (now) => now && stillHere() && !notTheirs(now, who);
+    // Put back from a backup with no one signed in: that of whoever is here now.
+    for (const { id } of (await db.all('templates')).filter((r) => r.restored)) await renew(id, (now) => (now?.restored && stillHere() ? restoredTo(now, who) : undefined));
+    for (const { id } of (await db.all('templates')).filter((r) => claimed(r, who) !== r)) await write(id, (now) => (theirs(now) ? claimed(now, who) : undefined));
+    for (const { id } of (await db.all('templateDrafts')).filter((draft) => !draft.accountId)) await writeDraft(id, (now) => (theirs(now) && !now.accountId ? { ...now, accountId: who } : now));
 }
 
 const disowned = new Set(); // accounts deleted in this tab: an Undo still on screen never gives a song back to one
@@ -544,12 +559,7 @@ const syncMine = oneRun(async (run, who) => {
     };
     mine.syncing = true;
     try {
-        // Put back from a backup with no one signed in: that of whoever is here now.
-        for (const { id } of (await db.all('templates')).filter((r) => r.restored)) await renew(id, (now) => (now?.restored ? restoredTo(now, who) : undefined));
-        // What was made with no one signed in is theirs from now on, whether it can go up yet or not (no line, no room in their account).
-        const theirs = (now) => (now && !notTheirs(now, who) && account.me?.id === who ? now : null);
-        for (const { id } of (await db.all('templates')).filter((r) => claimed(r, who) !== r)) await write(id, (now) => (theirs(now) ? claimed(now, who) : undefined));
-        for (const { id } of (await db.all('templateDrafts')).filter((draft) => !draft.accountId)) await writeDraft(id, (now) => (theirs(now) && !now.accountId ? { ...now, accountId: who } : now));
+        await claimMine(who);
         const local = new Map((await db.all('templates')).filter((r) => !notTheirs(r, who)).map((r) => [r.id, r]));
         for (const { id } of [...local.values()].filter((r) => r.deleted && !undoOpen(r))) {
             if (!(await db.get('templates', id))?.deleted) continue; // put back since

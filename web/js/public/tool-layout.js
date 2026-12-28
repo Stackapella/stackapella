@@ -53,8 +53,8 @@ const SHELL = `
     </div>
     <div class="relative min-h-[6.5rem] flex-1 overflow-hidden rounded-[20px] bg-raised md:h-36 md:flex-none [@media(max-height:640px)]:min-h-16" data-ui="tool-panel"></div>
   </section>
-  <dialog class="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[88svh] w-full max-w-[30rem] overflow-y-auto rounded-t-[24px] bg-panel p-0 text-start text-cream shadow-2xl backdrop:bg-black/50 md:inset-0 md:m-auto md:h-fit md:max-h-[85svh] md:max-w-[40rem] md:rounded-[24px]" data-ui="tool-sheet">
-    <div class="sticky top-0 z-10 rounded-t-[24px] border-b border-line bg-panel pt-2">
+  <dialog class="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[88svh] w-full max-w-[30rem] flex-col overflow-hidden rounded-t-[24px] open:flex bg-panel p-0 text-start text-cream shadow-2xl backdrop:bg-black/50 md:inset-0 md:m-auto md:h-fit md:max-h-[85svh] md:max-w-[40rem] md:rounded-[24px]" data-ui="tool-sheet">
+    <div class="flex-none border-b border-line pt-2">
       <div class="mx-auto h-1 w-9 rounded-full bg-line md:hidden" aria-hidden="true"></div>
       <div class="grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 px-5 py-2.5">
         <button type="button" class="col-start-1 min-h-11 justify-self-start px-1 text-base font-semibold text-muted hover:text-cream" data-sheet-reset hidden></button>
