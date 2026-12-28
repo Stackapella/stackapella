@@ -2019,7 +2019,8 @@ export const KiteView = {
                 try {
                     if (waits) waits = waitsFor(aloft.line, !aloft.inVain); // it has waited for nothing yet on this recording's clock
                     // From the song's start again, but not because they asked for it: what was sung is kept, should nobody sing now.
-                    const start = aloft.heard && !aloft.over ? { beat: 0, sings: course.notes[0].beat } : null;
+                    // A line flown by itself begins at the line, each time round and after a pause: from the song's start they'd wait for all that comes before it.
+                    const start = aloft.heard && !aloft.over && !course.only ? { beat: 0, sings: course.notes[0].beat } : null;
                     const from = aloft.line ?? start;
                     Object.assign(aloft, { inVain: false, silence: null, over: false });
                     await startFlight(aloft.slot, { ...aloft.options, goesOn: from && inSeconds(course, from), cuts: waits?.cuts });

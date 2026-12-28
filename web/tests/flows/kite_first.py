@@ -1,5 +1,5 @@
 """A first flight of Fly the Song (docs/fly-easy-plan.md) by someone who has never sung in the app: the game opens on its easy first song, the rings
-wide open and the tune softly under them on headphones. Sung a tone and a half flat, the first line's rings are caught; the second line, sung
+wide open and the tune softly under them on headphones. Sung over a tone flat, the first line's rings are caught; the second line, sung
 wrong, is offered again by its words, flown alone from a bar before it, three times round, and nothing of that is kept. The next song is offered by name, and is what the game
 opens on from then on, the rings as the last flight left them. On a speaker the tune is never heard. Once
 a real voice has sung it in some key, a flight near that key is flown in it, with that singer's name at the end.
@@ -30,6 +30,22 @@ def sing(f, off):
         return n; })()""".replace("OFF", off))
 
 
+# Of a line's goes: every number of their counts (`counted`), what was said (`told`), how many seconds from a go's name to its count's first number (`waited`), and the longest a count stood with no frame drawn (`still`).
+COUNTS = """window.counted = []; window.told = []; window.waited = []; window.still = 0; let drawn = performance.now(), named = null;
+    requestAnimationFrame(function each(now) { if (document.querySelector('[data-kite-count]')) still = Math.max(still, now - drawn); drawn = now; requestAnimationFrame(each); });
+    new MutationObserver(() => {
+        const said = document.querySelector('[data-flight-said]')?.textContent; if (said && said !== told.at(-1)) { told.push(said); named = performance.now(); }
+        const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (!n || n === counted.at(-1)) return;
+        counted.push(n); if (named !== null) waited.push((performance.now() - named) / 1000); named = null;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })"""
+
+
+def soon(f, go):
+    """The way back to the line and no more: on 2026-12-28 a second go began at the song's start, eighteen seconds of empty sky before its count, and nothing here said so."""
+    waited = f.js("waited")
+    assert len(waited) == go and waited[-1] < waited[0] + 4, f"go {go} is counted in as soon as the first was: {[round(one, 1) for one in waited]} s"
+
+
 def lift_off(f, press="[data-kite-start-button]"):
     f.run(f"document.querySelector('{press}').click()")
     f.wait(f"{PHASE} === 'tone'", timeout=60, what="sing any note")
@@ -57,13 +73,13 @@ def journey(f):
     touched(f, "the start")
     f.shot("start")
 
-    # The first line a tone and a half flat, the second a long way off.
+    # The first lines over a tone flat (at a tone and a half they'd be as far off as can be told, and the first of them offered), the second half a long way off.
     phrases = f.js("(async () => { const { openSong } = await import('/js/flight-songs.js'); const { template } = await openSong(%r); return template.sections.flatMap((s) => s.phrases); })()" % first)
     turn = phrases[len(phrases) // 2][0]
     lift_off(f)
     tune = f.js(HEARD)
     assert tune["heard"] and tune["on"] and 0.1 < tune["level"] <= 0.43, f"the tune softly under them: {tune}"
-    sing(f, f"(beat) => (beat < {turn} ? -1.5 : 5)")
+    sing(f, f"(beat) => (beat < {turn} ? -1.3 : 5)")
     f.wait(f"Number({ROOT}.dataset.kiteThrough) >= 5", timeout=30, what="rings caught, sung flat")
     f.shot("flat-and-caught")
     f.wait(f"{PHASE} === 'done'", timeout=90, what="the end")
@@ -96,9 +112,9 @@ def journey(f):
         assert f.js("document.querySelector('[data-kite-result]').textContent") == result, "the flight's own card"
 
     # Three goes by themselves: the tune under the first, softer under the second, gone from the last. Better than the time before is said, and nothing else is.
-    f.run("""window.counted = []; window.told = []; window.goes = []; window.caught = 0; const root = document.querySelector('[data-kite]');
-        new MutationObserver(() => { const n = document.querySelector('[data-kite-count]')?.dataset.kiteCount; if (n && n !== counted.at(-1)) counted.push(n);
-            const said = document.querySelector('[data-flight-said]')?.textContent; if (said && said !== told.at(-1)) told.push(said);
+    f.run(COUNTS)
+    f.run("""window.goes = []; window.caught = 0; const root = document.querySelector('[data-kite]');
+        new MutationObserver(() => {
             const now = root.dataset.kiteRingStates.split('t').length - 1; if (now < caught) goes.push(caught); caught = now; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })""")
     f.run("document.querySelector('[data-kite-fly-line]').click()")
     f.wait(f"{PHASE} === 'flying' && {start} > 0 && told.length === 1", timeout=60, what="the first go's count-in")
@@ -107,25 +123,32 @@ def journey(f):
     line = [beat for state, beat in zip(now, beats) if state == "a"]
     had = sum(state in "to" for state, beat in zip(states, beats) if beat in line)
     assert 4 <= len(line) < len(beats) and min(line) >= turn, f"only that line's rings: {now}"
-    f.shot("line-1")
     loud = [f.js(HEARD)]
     begun = [f.js(start)]
+
+    def counted_in(go):
+        """Counted in as soon as the first go was, and pictured only then: a picture stops the page for a moment, and a number of the count could be gone by."""
+        f.wait(f"counted.length >= {4 * go} && !document.querySelector('[data-kite-count]')", timeout=30, what=f"go {go} counted in")
+        soon(f, go)
+        f.shot(f"line-{go}")
+
     for miss in (2, 3):  # begun late: worse the second time
         sing(f, f"(beat) => (beat >= {line[miss]} && beat <= {max(line)} ? 0 : null)")
+        counted_in(len(begun))
         f.wait(f"!document.querySelector('[data-flight-said]') && Number({ROOT}.dataset.kiteThrough) >= 1", timeout=30, what="its rings, and how far it has come")
         f.shot(f"line-{len(begun)}-sung")
         f.wait(f"{start} > {begun[-1] + 1} && told.length === {len(begun) + 1} && goes.length === {len(begun)}", timeout=60, what="round again by itself, counted in")
         f.no_sideways("a line's next go")
         begun.append(f.js(start))
-        f.shot(f"line-{len(begun)}")
         loud.append(f.js(HEARD))
     assert all(one["heard"] for one in loud[:2]) and abs(loud[1]["level"] - loud[0]["level"] / 2) < 0.01 and not loud[2]["heard"], f"softer, then gone: {loud}"
     sing(f, f"(beat) => (beat >= {line[1]} && beat <= {max(line)} ? 0 : null)")
+    counted_in(3)
     f.wait("document.querySelector('[data-kite-line]')", timeout=60, what="how the line went")
     goes = [*f.js("goes"), f.js("caught")]
     more = goes[0] - had
     assert f.js("told") == ["Go 1 of 3", f"{more} more ring{'s' if more > 1 else ''}!", "Go 3 of 3"] and goes[1] <= goes[0] <= goes[2], f"better is said, and nothing else: {f.js('told')} for {goes} after {had}"
-    assert f.js("counted.join(' ')").split() == [str(n % 4 + 1) for n in range(12)], f"a musician's count, three times: {f.js('counted')}"
+    assert f.js("counted.join(' ')").split() == [str(n % 4 + 1) for n in range(12)], f"a musician's count, three times: {f.js('counted')}, with no frame drawn for {f.js('Math.round(still)')} ms at the most"
     assert f.js("document.querySelector('[data-kite-line-result]').textContent") == f"Your best go: {max(goes)} of {len(line)} rings", goes
     assert f.js("document.querySelector('[data-kite-line-more]').textContent") == f"{max(goes) - had} more than in your flight!"
     assert f.js("[...document.querySelectorAll('[data-kite-line] button')].map((b) => b.textContent.trim())") == ["Now fly the whole song", "Back to your flight"]
