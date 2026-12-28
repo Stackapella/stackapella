@@ -1,7 +1,9 @@
 // Where the plane comes down at the sunrise (docs/fly-worlds-plan.md): on the grass by its own little house, or on the bank where there's none (home.js
 // has the places). From the eighth book nothing is drawn over it there: what would grow before it is left out as the land is planted.
 //
-//   const land = landingOn({ lay, clear, grow, home, whole, turn, pair, BEAT })
+//   const point = pointOf({ lay, course, aspect, turn, taken, clear, BEAT })
+//       from the ninth book, where there's no house, before anything is sown: with no bank in the picture either, a low point of grass comes out into the water. `{ x, z }`, its middle; or null
+//   const land = landingOn({ lay, clear, grow, home, point, whole, turn, pair, BEAT })
 //       grow: what grows there (trees.js); home: what `homeOf` gave, or null; whole: from the eighth book; turn: how far the eye is turned;
 //       pair: whether a friend's comes down with it
 //   land.uncover({ course, aspect })     before the trees are made: leaves out what would cover it, as it comes down and as it lies, and a friend's by it; a generator, as a phone makes a world a piece at a time
@@ -12,16 +14,40 @@
 // Pure, no pictures.
 
 import { frameOf } from '../flight-frame.js';
-import { banksFor, grassBy, outlineOf, RESTS, wallsSeen, wayHome } from './home.js';
+import { bankIn, banksFor, grassBy, liesOn, outlineOf, RESTS, wallsSeen, wayHome } from './home.js';
 import { LENS } from './passes.js';
 
 const OUT = [2.7, 6.8]; // how far from its door it comes down, to the right and toward you
 const WINGSPAN = 2.2; // and to each side of it there's dry ground
 const BACK = [15.5, 19, 23]; // how far back the eye stands at the last (kite-watercolor.js, `finish`): by how large the screen is, and how wide the song
 const BACK_OF_TWO = [...BACK, 27.5, 32]; // and with a second part, whose notes make the picture taller
+const STANDS = [14, 15.5, 17, 19, 21, 23, 25, 27.5, 30, 32]; // and anywhere between, for whether there's a bank to be seen
 const DOWN = [0.62, 0.68, 0.74, 0.8, 0.86, 0.92]; // the last of its way, low over the grass (index.js, `glideTo`)
 const APART = 1.24; // how far from it a friend's lies, of its size (flight-pair.js)
 const [ASIDE, ABOVE] = [0.6, 0.1]; // of its size, what's kept open round it: half its width to each side, for what sways, and for a friend's by it
+
+/** The point of grass: how far it is from the eye, where it's tried, and how large it is; and what joins it to the bank. */
+const POINT = { far: [50, 46, 54, 43, 58], r: 9, h: 0.85, joins: { r: 11, h: 1.4, long: 0.6, step: 9 } };
+
+/** Where the eye is about to stand at the last, `back` from the song's end. */
+const eyeOf = ({ lay, course, BEAT }, back) => ({ x: lay.path(course.beats + 1), y: frameOf(course).middle + 3.6, z: -(course.beats + 1) * BEAT + back });
+
+export function pointOf({ lay, course, aspect, turn, taken, clear, BEAT }) {
+    if (lay.sea) return null;
+    if (STANDS.every((back) => bankIn({ lay, eye: eyeOf({ lay, course, BEAT }, back), aspect, turn, BEAT }))) return null;
+    const eye = eyeOf({ lay, course, BEAT }, BACK[1]);
+    const wide = aspect > 1.2;
+    const across = wide ? 0.24 : 0.25 * aspect; // right of the middle: on a wide screen clear of the end card, on an upright one with room for all of it
+    const spots = POINT.far.map((far) => ({ x: eye.x + Math.tan(across + turn) * far, z: eye.z - far }));
+    const { x, z } = spots.find((spot) => !clear(spot.x, -spot.z / BEAT, 5)) ?? spots[0];
+    // Out from the bank, as far as that is: past the picture's edge nobody sees whether it's joined.
+    const { step, ...joins } = POINT.joins;
+    const edge = eye.x + (eye.z - z) * Math.tan(turn + (wide ? 0.75 : 0.45 * aspect + 0.12));
+    for (let on = x + step; on < edge && lay.shore(on, -z / BEAT + 1) < 2; on += step) lay.knoll({ x: on, beat: -z / BEAT + 1, ...joins });
+    lay.knoll({ x, beat: -z / BEAT, r: POINT.r, h: POINT.h, level: true });
+    taken(x, -z / BEAT, 5); // by the plane alone
+    return { x, z };
+}
 
 /** All of a search that stops for breath, at once. */
 function all(search) {
@@ -30,7 +56,7 @@ function all(search) {
     return step.value;
 }
 
-export function landingOn({ lay, clear, grow, home, whole, turn, pair = false, BEAT }) {
+export function landingOn({ lay, clear, grow, home, point = null, whole, turn, pair = false, BEAT }) {
     const large = (eye, { y, z }) => (home ? 5 * Math.max(1, (eye.z - z) / 61) : RESTS * Math.hypot(eye.z - z, eye.y - y));
     function sight(eye, lies) {
         const size = large(eye, lies);
@@ -66,6 +92,8 @@ export function landingOn({ lay, clear, grow, home, whole, turn, pair = false, B
             if (spot) return grassAt(eye, spot.x, spot.z, grown);
         }
         if (home) return nearer(eye, aspect, grown) ?? { x: home.x, y: home.y + 0.8, z: home.z, leans: 0 };
+        // The point's own middle, wherever on the screen the picture shows it.
+        if (point && Math.abs(Math.atan2(point.x - eye.x, eye.z - point.z) - turn) < (aspect > 1.2 ? 0.5 : 0.37 * aspect)) return liesOn({ lay, eye, x: point.x, z: point.z, BEAT });
         // A bank's place as `banksFor` asks of it, near enough to how it will lie.
         const covered = (from, x, ground, z) => {
             const size = large(from, { y: ground, z });
@@ -78,7 +106,7 @@ export function landingOn({ lay, clear, grow, home, whole, turn, pair = false, B
         if (!whole) return;
         for (const back of pair ? BACK_OF_TWO : BACK) {
             yield;
-            const eye = { x: lay.path(course.beats + 1), y: frameOf(course).middle + 3.6, z: -(course.beats + 1) * BEAT + back };
+            const eye = eyeOf({ lay, course, BEAT }, back);
             const lies = all(search({ position: eye, aspect }, false));
             if (!lies) return;
             const seen = sight(eye, lies);

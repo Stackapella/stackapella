@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off, touched  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, WHOLE_ONLY, lift_off, touched  # noqa: E402
 from kite_watch import FIND  # noqa: E402
 from kite_paper import no_seams  # noqa: E402
 from share_looks import paper_sheet  # noqa: E402
@@ -48,6 +48,7 @@ def buys(f):
 
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": WHOLE_ONLY})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": PICTURES})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": "window.handed = []; navigator.share = async (what) => void window.handed.push(what);"})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")

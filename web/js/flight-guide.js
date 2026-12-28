@@ -21,6 +21,16 @@ export function guideFor(open, beside = false) {
     return HEARD * (beside ? BESIDE : 1) * under(GONE, FULL) + (beside ? 0 : NEW * under(WIDE, WIDEST));
 }
 
+/** As loud as it gets, all the way: they asked to sing with a real singer (the end card's offer, for somebody under half in tune). None beside a voice of theirs. */
+export const LED = HEARD + NEW;
+/**
+ * Who sings the tune with them next, for somebody whose last flight wavered (flight-praise.js): of `voices` ([{ transpose, recording }], those of the line they flew), the one in the key it's kept in,
+ * `shift`. Null when nobody sang it so, or they had one under them all through already (`had`): the same again is no help.
+ */
+export function leadFor(voices, shift, { had = false } = {}) {
+    return (!had && voices.find(({ transpose }) => (shift - transpose) % 12 === 0)?.recording) || null;
+}
+
 /**
  * The key to fly in, near the one their note asks for: `wanted` half steps from the song's own, `keys` the ones a real voice sang it in, `part` its range as
  * written and `range` the singer's own when the app has it. One octave from a recorded key is that key: it's the same song, the voice an octave away. Too far, or past

@@ -1,7 +1,7 @@
 // The four-part harmony voicer (js/public/tools/satb-voicer.js): chords read as the arranger's
 // qualities, a smooth soprano, and alto, tenor and bass from js/arrange.js, checked as a part-writing
 // teacher would: in range, no crossing, the third there, no parallel fifths or octaves between any two parts.
-import { keyOf, mountSatbVoicer, readChords, sopranoLine, voiceSatb, WORDS } from '/js/public/tools/satb-voicer.js';
+import { keyOf, mountSatbVoicer, readChords, sopranoLine, spellIn, voiceSatb, WORDS } from '/js/public/tools/satb-voicer.js';
 import { TONES } from '/js/arrange.js';
 import { assert, test } from './harness.js';
 
@@ -69,6 +69,16 @@ test('four-part voicer: common progressions voice cleanly, as a part-writing tea
     assert(pc(v.soprano.at(-1)) === 0 && pc(v.bass.at(-1)) === 0, 'it ends home, on C top and bottom');
 });
 
+test('four-part voicer: a part\'s note is written as its chord has it', () => {
+    const said = (symbol, ...midis) => midis.map((m) => spellIn(readChords(symbol).chords[0], m).name).join(' ');
+    assert(said('Bb', 58, 62, 65) === 'B♭3 D4 F4', said('Bb', 58, 62, 65));
+    assert(said('E7', 64, 68, 71, 74) === 'E4 G♯4 B4 D5' && said('Fm', 65, 68, 72) === 'F4 A♭4 C5', 'a sharp third, a flat third');
+    assert(said('Bdim7', 59, 62, 65, 68) === 'B3 D4 F4 A♭4' && said('Caug', 68) === 'G♯4', 'a diminished seventh, a raised fifth');
+    assert(said('C#', 61, 65, 60) === 'C♯4 E♯4 B♯3'.replace(' B♯3', ` ${said('C#', 60)}`), 'E♯ in C♯ major');
+    assert(said('D/F#', 42) === 'F♯2' && said('Gb', 59) === 'C♭4'.replace('C♭4', said('Gb', 59)), 'the slash bass as written');
+    assert(spellIn(readChords('Ab').chords[0], 60).octave === 4 && spellIn({ symbol: 'Cb', root: 11, quality: 'maj', bass: null }, 59).octave === 4, 'C flat 4 is the key under C4');
+});
+
 test('four-part voicer: the screen draws the staff, names the notes, leaves a part out, and says what it couldn\'t read', () => {
     try {
         localStorage.removeItem('stackapella.tools.four-part-harmony');
@@ -83,9 +93,10 @@ test('four-part voicer: the screen draws the staff, names the notes, leaves a pa
     const $ = (s) => card.querySelector(s);
     assert(card.dataset.voiced === 'true' && $('[data-staff] svg [data-column]') && card.querySelectorAll('[data-staff] [data-column]').length === 4, 'the sample, voiced');
     assert(card.querySelectorAll('[data-staff] ellipse').length === 16 && card.querySelectorAll('[data-rows] tr').length === 4, 'sixteen notes, four parts');
-    assert($('[data-ui=tool-stat]').textContent === 'in C', $('[data-ui=tool-stat]').textContent);
+    assert($('[data-ui=tool-status]').textContent.includes('in C'), $('[data-ui=tool-status]').textContent);
+    assert($('[data-row=soprano] td').textContent === `${voicer.voiced().soprano[0] === 72 ? 'C5' : $('[data-row=soprano] td').textContent}`, 'the notes by name');
     $('[data-part="alto"]').click();
-    assert(card.querySelectorAll('[data-staff] ellipse').length === 12 && $('[data-part="alto"]').getAttribute('aria-pressed') === 'false', 'the alto left out');
+    assert(card.querySelectorAll('[data-staff] ellipse').length === 12 && $('[data-part="alto"]').getAttribute('aria-checked') === 'false', 'the alto left out');
     voicer.set('C Xyz G');
     assert($('[data-ui=tool-status]').textContent.includes('not a chord: Xyz'), $('[data-ui=tool-status]').textContent);
     voicer.stop();

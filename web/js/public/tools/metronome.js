@@ -7,7 +7,7 @@
 // beat, the accent taller, numbered, with a dot a subdivision under each, lighting as they play (tap
 // one: accent, normal, silent). Over the pinned Start sit the time (TIME − 4/4 +) and the subdivisions
 // with their names under the notes; the status pill shows only while playing ("● Playing · Bar 3 ·
-// Beat 1 of 4", the count-in). The bar is Start / Stop and More, whose sheet holds the metre's note value, the sound and three
+// Beat 1 of 4", the count-in). The bar is Start / Stop and Settings, whose sheet holds the metre's note value, the sound and three
 // volumes, a count-in, the speed trainer, silent bars, a timer, groupings for odd metres, a soft
 // full-screen pulse, presets on this device, and tempos up to 400. Space, T and the arrows work too.
 //
@@ -17,7 +17,7 @@
 // wake-lock.js. The words come from the page (its view translates them).
 //
 //   import { mountMetronome, WORDS } from '/js/public/tools/metronome.js';
-//   const metronome = mountMetronome(el, { words, keySlot });   // words: every key in WORDS; keySlot: the brand row's [data-tool-key]
+//   const metronome = mountMetronome(el, { words });   // words: every key in WORDS
 //
 // `metronome.stop()` stops it; `metronome.playing` says whether it's going.
 
@@ -25,8 +25,9 @@ import { heardTime } from '../../../engine/clock.js';
 import { clickSound, CLICK_SOUNDS } from '../click-sounds.js';
 import { ticker } from '../ticker.js';
 import { toolPrefs } from '../tool-prefs.js';
-import { segmented, stepper, toolLayout } from '../tool-layout.js';
+import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
 import { sound } from '../tones.js';
+import { slider, barRow, selectRow, switchRow } from '../tool-settings.js';
 import { audio, reducedMotion } from '../voices.js';
 import { keepAwake } from '../wake-lock.js';
 import { unlock } from '../demo-player.js';
@@ -38,17 +39,29 @@ import {
 export const WORDS = [
     'play', 'stop', 'tap', 'tempo', 'bpm', 'slower', 'faster', 'markings', 'beats', 'subdivision', 'subNone', 'subEighths', 'subTriplets',
     'subSixteenths', 'beatDot', 'accent', 'normal', 'silent', 'more', 'done', 'sound', 'woodblock', 'click', 'beep', 'soft', 'cowbell',
-    'volume', 'volAccent', 'volBeat', 'volSub', 'countIn', 'off', 'oneBar', 'twoBars', 'counting', 'trainer', 'trainerAdd', 'trainerEvery',
-    'trainerMax', 'silentBars', 'silentPlay', 'silentMute', 'timer', 'timerMinutes', 'timeUp', 'timeLeft', 'grouping', 'visual', 'visualDots',
-    'visualPulse', 'presets', 'presetName', 'save', 'remove', 'extend', 'fewerBeats', 'moreBeats', 'playing', 'beatOf', 'bar',
+    'volume', 'volAccent', 'volBeat', 'volSub', 'countIn', 'countInHint', 'off', 'oneBar', 'bars', 'counting', 'trainer', 'trainerSay', 'trainerAdd', 'trainerEvery',
+    'trainerMax', 'silentBars', 'silentSay', 'silentPlay', 'silentMute', 'timer', 'timerHint', 'timerMinutes', 'timeUp', 'timeLeft', 'grouping', 'groupingHint',
+    'visualPulse', 'visualHint', 'presets', 'presetsHint', 'presetName', 'save', 'remove', 'extend', 'extendHint', 'percent', 'tempoOf', 'fewerBeats', 'moreBeats', 'playing', 'beatOf', 'bar',
     'time', 'beatsPerBar', 'tapBeat', 'subNoneShort', 'subEighthsShort', 'subTripletsShort', 'subSixteenthsShort', 'settingsTitle', 'reset',
 ];
 
 const PRESETS = 'stackapella.tools.metronome.presets';
-const SUB_SIGNS = { none: '♩', eighths: '♫', triplets: '♫³', sixteenths: '♬' }; // i18n-ignore: note symbols
+// The subdivisions' notes, drawn, so they look the same on every device: stems, heads and beams on a 24 px high line.
+const head = (x, top) => `<ellipse cx="${x}" cy="19" rx="3.9" ry="2.9" transform="rotate(-20 ${x} 19)"/><path d="M${x + 3.4} 18.5V${top}" stroke="currentColor" stroke-width="1.7"/>`;
+const notes = (xs, width, over = '', top = 4) => `<svg viewBox="0 0 ${width} 24" height="22" fill="currentColor" aria-hidden="true">${xs.map((x) => head(x, top)).join('')}${over}</svg>`;
+const beam = (a, b, y) => `<path d="M${a + 2.5} ${y}h${b - a + 1.7}v3.2h-${(b - a + 1.7).toFixed(1)}z"/>`;
+const SUB_NOTES = {
+    none: notes([5], 13),
+    eighths: notes([5, 16], 24, beam(5, 16, 3)),
+    triplets: notes([5, 14, 23], 31, `${beam(5, 23, 9)}<text x="17.4" y="7" text-anchor="middle" font-size="8.5" font-weight="800">3</text>`, 10),
+    sixteenths: notes([5, 13, 21, 29], 37, `${beam(5, 29, 3)}${beam(5, 29, 7.6)}`),
+};
 const SUB_WORDS = { none: 'subNone', eighths: 'subEighths', triplets: 'subTriplets', sixteenths: 'subSixteenths' };
 const SUB_SHORT = { none: 'subNoneShort', eighths: 'subEighthsShort', triplets: 'subTripletsShort', sixteenths: 'subSixteenthsShort' };
-const SCALE = [40, 120, 240]; // the slider's marks (Hillel's design)
+const SCALE = [40, 80, 120, 160, 200, 240, 280]; // the slider's marks
+const SCALE_WIDE = [40, 100, 200, 300, 400]; // with the tempos up to 400
+// How long until it stops by itself, in minutes: the steps the timer takes (0 is off).
+const MINUTES = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120, 180, 240, 300, 600];
 const DEFAULTS = {
     bpm: TEMPO.standard, beats: 4, unit: 4, subdivision: 'none', accents: defaultAccents(4), groups: null, sound: 'woodblock',
     volumes: { accent: 1, beat: 1, sub: 0.8 }, countIn: 0, trainer: { on: false, add: 5, every: 4, max: 160 },
@@ -99,81 +112,43 @@ function mend(s) {
     return s;
 }
 
-// The hero: the tempo, minus and plus either side, its Italian name under it.
+// The hero: the tempo, minus and plus either side, what it counts and its Italian name under it.
 const HERO = `
 <div class="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2">
-  <button type="button" class="grid size-14 shrink-0 place-items-center rounded-full bg-raised text-3xl font-bold text-cream hover:bg-panel disabled:opacity-35 [@media(max-height:640px)]:size-12" data-nudge="-1" data-ui="metronome-slower">−</button>
+  <button type="button" class="s-tl-nudge" data-nudge="-1" data-ui="metronome-slower">−</button>
   <label class="block min-w-0">
     <span class="sr-only" data-w="tempo"></span>
     <input type="number" inputmode="numeric" class="w-full min-w-0 border-0 bg-transparent p-0 text-center text-[clamp(5rem,26vw,8.5rem)] font-black leading-[0.9] tracking-[-0.04em] tabular-nums text-cream outline-none focus-visible:rounded-2xl focus-visible:ring-2 focus-visible:ring-[var(--ring)] [@media(max-height:640px)]:text-[3.75rem]" data-bpm data-ui="metronome-bpm">
   </label>
-  <button type="button" class="grid size-14 shrink-0 place-items-center rounded-full bg-raised text-3xl font-bold text-cream hover:bg-panel disabled:opacity-35 [@media(max-height:640px)]:size-12" data-nudge="1" data-ui="metronome-faster">+</button>
+  <button type="button" class="s-tl-nudge" data-nudge="1" data-ui="metronome-faster">+</button>
 </div>
-<p class="text-base text-muted [@media(max-height:640px)]:text-sm"><span data-w="bpm"></span> <span class="text-muted" aria-hidden="true">·</span> <button type="button" class="min-h-11 font-medium text-cream underline decoration-line decoration-dotted underline-offset-4" aria-expanded="false" translate="no" data-marking data-ui="metronome-marking"></button></p>
+<p class="text-base text-muted"><span data-w="bpm"></span>, <button type="button" class="min-h-11 font-bold text-cream underline decoration-dotted underline-offset-4 [@media(max-height:640px)]:min-h-8" aria-expanded="false" translate="no" data-marking data-ui="metronome-marking"></button></p>
 <div class="mt-1 flex flex-wrap justify-center gap-1.5" role="group" data-markings data-ui="metronome-markings" hidden></div>`;
 
-// The readout: the slider and Tap.
+// The readout: the slider and its marks.
 const READOUT = `
-<div class="flex items-start gap-3.5">
-  <span class="grid min-w-0 flex-1">
-    <input type="range" class="range" step="1" data-slider data-ui="metronome-slider">
-    <span class="relative -mt-1.5 block h-4 text-[0.6875rem] tabular-nums text-muted" aria-hidden="true" data-scale></span>
-  </span>
-  <button type="button" class="min-h-12 shrink-0 rounded-full border border-line px-5 text-base font-semibold text-cream hover:bg-raised active:bg-raised" data-tap data-ui="metronome-tap"></button>
+<div>
+  <input type="range" class="range" step="1" data-slider data-ui="metronome-slider">
+  <span class="relative -mt-1 block h-5 text-sm tabular-nums text-muted [@media(max-height:640px)]:hidden" aria-hidden="true" data-scale></span>
+</div>`;
+
+// Over Start: the time beside Tap, then the subdivisions, each with its note drawn.
+const CONTROLS = `
+<div class="grid gap-3 [@media(max-height:640px)]:gap-2">
+  <div class="flex items-stretch gap-2.5"><span class="contents" data-beats-slot></span><button type="button" class="s-tl-second min-w-0 flex-1" data-tap data-ui="metronome-tap"></button></div>
+  <div data-subdivision-slot></div>
 </div>`;
 
 // The panel: the bar's beat lights, as big as the panel allows.
-const PANEL = `<div class="absolute inset-0 flex items-stretch gap-2 px-3.5 pb-3.5 pt-[1.125rem]" role="group" data-dots data-ui="metronome-dots"></div>`;
+const PANEL = `<div class="absolute inset-0 flex items-stretch gap-2 p-3.5 [@media(max-height:640px)]:p-2" role="group" data-dots data-ui="metronome-dots"></div>`;
 
-// More's sheet.
-const SHEET = `
-<label class="block"><span class="label" data-w="beats"></span><select class="input mt-2" data-metre data-ui="metronome-beats"></select></label>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <label class="block"><span class="label" data-w="sound"></span><select class="input mt-2" data-sound data-ui="metronome-sound"></select></label>
-      <div><p class="label" data-w="countIn"></p><span class="seg mt-2" role="group" data-countins></span></div>
-    </div>
-    <fieldset><legend class="label" data-w="volume"></legend>
-      <div class="mt-1 grid gap-2 sm:grid-cols-3">
-        <label class="block text-sm text-muted"><span data-w="volAccent"></span><input type="range" class="range" min="0" max="100" data-volume="accent"></label>
-        <label class="block text-sm text-muted"><span data-w="volBeat"></span><input type="range" class="range" min="0" max="100" data-volume="beat"></label>
-        <label class="block text-sm text-muted"><span data-w="volSub"></span><input type="range" class="range" min="0" max="100" data-volume="sub"></label>
-      </div>
-    </fieldset>
-    <div data-grouping-field hidden><p class="label" data-w="grouping"></p><div class="mt-2 flex flex-wrap gap-1.5" role="group" data-groupings></div></div>
-    <fieldset>
-      <label class="check-row"><input type="checkbox" class="checkbox" data-toggle="trainer" data-ui="metronome-trainer"><span class="label" data-w="trainer"></span></label>
-      <div class="mt-2 grid grid-cols-3 gap-2">
-        <label class="block text-sm text-muted"><span data-w="trainerAdd"></span><input type="number" inputmode="numeric" min="1" max="50" class="input mt-1" data-field="trainer.add"></label>
-        <label class="block text-sm text-muted"><span data-w="trainerEvery"></span><input type="number" inputmode="numeric" min="1" max="64" class="input mt-1" data-field="trainer.every"></label>
-        <label class="block text-sm text-muted"><span data-w="trainerMax"></span><input type="number" inputmode="numeric" min="20" max="400" class="input mt-1" data-field="trainer.max"></label>
-      </div>
-    </fieldset>
-    <fieldset>
-      <label class="check-row"><input type="checkbox" class="checkbox" data-toggle="silent" data-ui="metronome-silent"><span class="label" data-w="silentBars"></span></label>
-      <div class="mt-2 grid grid-cols-2 gap-2">
-        <label class="block text-sm text-muted"><span data-w="silentPlay"></span><input type="number" inputmode="numeric" min="1" max="32" class="input mt-1" data-field="silent.play"></label>
-        <label class="block text-sm text-muted"><span data-w="silentMute"></span><input type="number" inputmode="numeric" min="1" max="32" class="input mt-1" data-field="silent.mute"></label>
-      </div>
-    </fieldset>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <label class="block"><span class="label" data-w="timer"></span><span class="mt-2 flex items-center gap-2"><input type="number" inputmode="numeric" min="0" max="600" class="input w-24" data-field="minutes" data-ui="metronome-timer"><span class="text-sm text-muted" data-w="timerMinutes"></span></span></label>
-      <div><p class="label" data-w="visual"></p><span class="seg mt-2" role="group"><button type="button" class="seg-option" data-pulse="0"></button><button type="button" class="seg-option" data-pulse="1"></button></span></div>
-    </div>
-    <label class="check-row"><input type="checkbox" class="checkbox" data-toggle="extended"><span class="text-sm text-cream" data-w="extend"></span></label>
-    <div>
-      <p class="label" data-w="presets"></p>
-      <form class="mt-2 flex gap-2" data-preset-form><label class="block grow"><span class="sr-only" data-w="presetName"></span><input class="input" maxlength="40" data-preset-name></label><button type="submit" class="btn-secondary" data-w="save"></button></form>
-      <ul class="mt-2 flex flex-wrap gap-1.5" data-presets></ul>
-    </div>
-`;
-
-export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } = {}) {
+export function mountMetronome(root, { words = {}, bpm = null } = {}) {
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(root, { keySlot, more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(root, { more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.hero.innerHTML = HERO;
     ui.readout.innerHTML = READOUT;
     ui.panel.innerHTML = PANEL;
-    ui.sheet.innerHTML = SHEET;
+    ui.controls.innerHTML = CONTROLS;
     ui.primary.dataset.play = '';
     const $ = (sel) => root.querySelector(sel);
     const card = ui.element;
@@ -206,20 +181,8 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
     $('[data-nudge="-1"]').setAttribute('aria-label', w('slower'));
     $('[data-nudge="1"]').setAttribute('aria-label', w('faster'));
     $('[data-slider]').setAttribute('aria-label', w('tempo'));
-    $('[data-dots]').setAttribute('aria-label', w('beats'));
     $('[data-markings]').setAttribute('aria-label', w('markings'));
-    $('[data-pulse="0"]').textContent = w('visualDots');
-    $('[data-pulse="1"]').textContent = w('visualPulse');
-    for (const unit of [4, 8]) {
-        const group = document.createElement('optgroup');
-        group.label = `/${unit}`;
-        for (let n = BEATS.min; n <= BEATS.max; n++) group.append(new Option(`${n}/${unit}`, `${n}/${unit}`));
-        $('[data-metre]').append(group);
-    }
-    // Over Start: the time, then the subdivisions with their names under the notes (Hillel's design).
-    // A frame too narrow for both on one row (a small embed) puts the subdivisions under the time.
-    ui.controls.innerHTML = '<div class="flex flex-wrap items-center justify-center gap-2.5"><span class="shrink-0" data-beats-slot></span><span class="min-w-[11rem] flex-1" data-subdivision-slot></span></div>';
-    const subdivisions = segmented($('[data-subdivision-slot]'), Object.keys(SUBDIVISIONS).map((key) => ({ key, label: SUB_SIGNS[key], name: w(SUB_WORDS[key]), caption: w(SUB_SHORT[key]) })), {
+    const subdivisions = segmented($('[data-subdivision-slot]'), Object.keys(SUBDIVISIONS).map((key) => ({ key, icon: SUB_NOTES[key], name: w(SUB_WORDS[key]), caption: w(SUB_SHORT[key]) })), {
         current: settings.subdivision,
         label: w('subdivision'),
         pick: (key) => {
@@ -236,33 +199,154 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
         higher: w('moreBeats'),
         step: (by) => setMetre(settings.beats + by, settings.unit),
     });
-    metre.element.classList.replace('h-11', 'h-14');
     // The slider's scale: its marks where they fall on the slider.
-    const placeScale = () => $('[data-scale]').replaceChildren(...SCALE.filter((n) => n <= top()).map((n) => {
+    const placeScale = () => $('[data-scale]').replaceChildren(...(settings.extended ? SCALE_WIDE : SCALE).map((n) => {
         const mark = document.createElement('span');
         mark.className = 'absolute -translate-x-1/2';
         mark.style.left = `calc(11px + (100% - 22px) * ${(n - TEMPO.min) / (top() - TEMPO.min)})`;
         mark.textContent = String(n);
         return mark;
     }));
-    $('[data-sound]').append(...CLICK_SOUNDS.map((k) => new Option(w(k), k)));
     const chip = (label, data) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'filter-chip';
+        b.className = 's-ts-pill';
         b.textContent = label;
         Object.assign(b.dataset, data);
         return b;
     };
-    $('[data-markings]').append(...MARKINGS.map((m) => chip(`${m.name} ${m.jump}`, { jump: m.jump })));
-    $('[data-countins]').append(...[[0, 'off'], [1, 'oneBar'], [2, 'twoBars']].map(([n, key]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'seg-option';
-        b.textContent = w(key);
-        b.dataset.countin = n;
+    $('[data-markings]').append(...MARKINGS.map((m) => {
+        const b = chip(`${m.name} ${m.jump}`, { jump: m.jump });
+        b.classList.add('px-3.5!');
         return b;
     }));
+
+    // ---- Settings ----
+
+    const sheet = ui.sheet;
+    const bars = (n) => (n === 1 ? w('oneBar') : fill(w('bars'), { n }));
+    const metrePick = selectRow(sheet, {
+        label: w('beats'),
+        attr: 'metre',
+        hook: 'metronome-beats',
+        options: [4, 8].map((unit) => ({ group: `/${unit}`, options: Array.from({ length: BEATS.max - BEATS.min + 1 }, (_, i) => [`${BEATS.min + i}/${unit}`, `${BEATS.min + i}/${unit}`]) })),
+        pick: (value) => {
+            const [beats, unit] = value.split('/').map(Number);
+            setMetre(beats, unit);
+        },
+    });
+    // How an odd time falls into groups (2+2+3), when it can fall more than one way.
+    const grouping = sheetRow(sheet, { label: w('grouping'), hint: w('groupingHint') });
+    grouping.element.dataset.groupingField = '';
+    grouping.body.innerHTML = '<div class="s-ts-pills" role="group" data-groupings></div>';
+    grouping.body.firstElementChild.setAttribute('aria-label', w('grouping'));
+    const soundPick = selectRow(sheet, {
+        label: w('sound'),
+        attr: 'sound',
+        hook: 'metronome-sound',
+        options: CLICK_SOUNDS.map((k) => [k, w(k)]),
+        pick: (value) => {
+            settings.sound = value;
+            save();
+            if (!clock) {
+                unlock();
+                sound(soundsNow().accent, { level: settings.volumes.accent });
+            }
+        },
+    });
+    const countIns = barRow(sheet, {
+        label: w('countIn'),
+        hint: w('countInHint'),
+        attr: 'countin',
+        items: [['0', w('off')], ['1', bars(1)], ['2', bars(2)]].map(([key, label]) => ({ key, label })),
+        pick: (key) => {
+            settings.countIn = Number(key);
+            save();
+        },
+    });
+    const volume = sheetRow(sheet, { label: w('volume') });
+    const volumes = Object.fromEntries([['accent', 'volAccent'], ['beat', 'volBeat'], ['sub', 'volSub']].map(([key, word]) => [key, slider(volume.body, {
+        label: w(word),
+        line: true,
+        attr: 'volume',
+        key,
+        say: (n) => fill(w('percent'), { n }),
+        input: (n) => {
+            settings.volumes[key] = n / 100;
+            save();
+        },
+    })]));
+    /** A number a row steps through: its value and limits read from `settings` when it's shown. */
+    const steps = [];
+    const field = (box, { name, caption = '', by = 1, min, max, get, put, say }) => {
+        const one = stepper(box, {
+            label: caption,
+            name: caption || w('timer'),
+            lower: words.steps?.down ?? '',
+            higher: words.steps?.up ?? '',
+            hook: 'metronome-field',
+            step: (way) => {
+                put(typeof by === 'function' ? by(get(), way) : clamp((way > 0 ? Math.floor(get() / by) + 1 : Math.ceil(get() / by) - 1) * by, min, max));
+                save();
+                renderMore();
+            },
+        });
+        one.element.dataset.field = name;
+        steps.push(() => one.set(say(get()), { atLow: get() <= min, atHigh: get() >= max }));
+    };
+    const flip = (key) => (on) => {
+        settings[key].on = on;
+        save();
+        renderMore();
+    };
+    const trainer = switchRow(sheet, { label: w('trainer'), attr: 'toggle', hook: 'metronome-trainer', flip: flip('trainer') });
+    trainer.button.dataset.toggle = 'trainer';
+    for (const [key, word, by, min, max, say] of [['add', 'trainerAdd', 1, 1, 50, (n) => fill(w('tempoOf'), { n })], ['every', 'trainerEvery', 1, 1, 64, bars], ['max', 'trainerMax', 5, 20, TEMPO.extended, (n) => fill(w('tempoOf'), { n })]]) {
+        field(trainer.body, { name: `trainer.${key}`, caption: w(word), by, min, max, say, get: () => settings.trainer[key], put: (n) => { settings.trainer[key] = n; } });
+    }
+    const silent = switchRow(sheet, { label: w('silentBars'), hook: 'metronome-silent', attr: 'toggle', flip: flip('silent') });
+    silent.button.dataset.toggle = 'silent';
+    for (const [key, word] of [['play', 'silentPlay'], ['mute', 'silentMute']]) {
+        field(silent.body, { name: `silent.${key}`, caption: w(word), min: 1, max: 32, say: bars, get: () => settings.silent[key], put: (n) => { settings.silent[key] = n; } });
+    }
+    const pulsing = switchRow(sheet, {
+        label: w('visualPulse'),
+        hint: w('visualHint'),
+        attr: 'pulse',
+        flip: (on) => {
+            settings.pulse = on;
+            save();
+        },
+    });
+    const extended = switchRow(sheet, {
+        label: w('extend'),
+        hint: w('extendHint'),
+        attr: 'toggle',
+        flip: (on) => {
+            settings.extended = on;
+            settings.bpm = Math.min(settings.bpm, top());
+            save();
+            renderTempo();
+        },
+    });
+    extended.button.dataset.toggle = 'extended';
+    const timer = sheetRow(sheet, { label: w('timer'), hint: w('timerHint') });
+    timer.element.dataset.beside = '';
+    field(timer.side, {
+        name: 'minutes',
+        min: 0,
+        max: MINUTES.at(-1),
+        by: (now, way) => (way > 0 ? MINUTES.find((n) => n > now) : MINUTES.findLast((n) => n < now)) ?? now,
+        get: () => settings.minutes,
+        put: (n) => { settings.minutes = n; },
+        say: (n) => (n ? fill(w('timerMinutes'), { n }) : w('off')),
+    });
+    const kept = sheetRow(sheet, { label: w('presets'), hint: w('presetsHint') });
+    kept.body.innerHTML = `<form class="flex gap-2" data-preset-form><input class="input min-w-0 flex-1" maxlength="40" data-preset-name><button type="submit" class="btn-secondary min-h-12 rounded-full px-5"></button></form>
+      <ul class="mt-3 flex flex-wrap gap-2 empty:hidden" data-presets></ul>`;
+    kept.body.querySelector('[data-preset-name]').placeholder = w('presetName');
+    kept.body.querySelector('[data-preset-name]').setAttribute('aria-label', w('presetName'));
+    kept.body.querySelector('button').textContent = w('save');
 
     const top = () => (settings.extended ? TEMPO.extended : TEMPO.max);
     const save = () => prefs.save();
@@ -284,8 +368,8 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
     }
 
     function renderBar() {
-        // A tall bar a beat (the accent taller, a silent one an outline), its number, and a dot for each
-        // note of its subdivision under it; the gaps narrow as the beats grow.
+        // A tall bar a beat, told apart at a glance: the accent full and dark, a normal one lower and gray, a silent one a
+        // short dashed outline. Under it its number and a dot for each note of its subdivision; the gaps narrow as the beats grow.
         const per = SUBDIVISIONS[settings.subdivision] ?? 1;
         $('[data-dots]').style.gap = settings.beats > 8 ? '0.25rem' : '0.5rem';
         $('[data-dots]').replaceChildren(...settings.accents.map((accent, i) => {
@@ -293,33 +377,21 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
             b.type = 'button';
             b.dataset.dot = i;
             b.dataset.accent = accent;
+            b.className = 's-mt-beat';
             b.setAttribute('aria-label', fill(w('beatDot'), { n: i + 1, state: w(accent) }));
-            b.className = 'flex h-full min-w-0 flex-1 flex-col justify-end gap-2.5 rounded-xl';
-            const bar = document.createElement('span');
-            bar.dataset.bar = '';
-            bar.className = `block rounded-xl transition-[background-color,height] duration-[60ms,160ms] ${accent === 'accent' ? 'bg-cream/25' : accent === 'normal' ? 'bg-cream/12' : 'border-2 border-line'}`;
-            bar.style.height = accent === 'accent' ? '100%' : '70%';
-            const foot = document.createElement('span');
-            foot.className = 'grid justify-items-center gap-1.5';
-            const n = document.createElement('span');
-            n.className = 'text-sm font-semibold tabular-nums text-muted';
-            n.textContent = String(i + 1);
-            const subs = document.createElement('span');
-            subs.className = 'flex h-1 gap-[3px]';
-            subs.append(...Array.from({ length: per }, () => Object.assign(document.createElement('span'), { className: 'size-1 rounded-full bg-line' })));
-            foot.append(n, subs);
-            b.append(bar, foot);
+            b.innerHTML = '<span class="s-mt-room"><span class="s-mt-bar" data-bar></span></span><span class="s-mt-n"></span><span class="s-mt-subs" aria-hidden="true"></span>';
+            b.children[1].textContent = String(i + 1);
+            b.children[2].append(...Array.from({ length: per }, () => document.createElement('i')));
             return b;
         }));
         lit = -1;
-        $('[data-metre]').value = `${settings.beats}/${settings.unit}`;
+        metrePick.set(`${settings.beats}/${settings.unit}`);
         subdivisions.set(settings.subdivision);
         metre.set(`${settings.beats}/${settings.unit}`, { atLow: settings.beats <= BEATS.min, atHigh: settings.beats >= BEATS.max });
-        // The hint gives way on a narrow phone; the bars still answer a tap.
-        const hint = Object.assign(document.createElement('span'), { className: 'max-[359px]:hidden', textContent: w('tapBeat') });
-        ui.setLabel(fill(w('beatsPerBar'), { n: settings.beats }), hint);
+        renderStatus();
+        $('[data-dots]').setAttribute('aria-label', fill(w('beatsPerBar'), { n: settings.beats }));
         const options = groupingsOf(settings.beats, settings.unit);
-        $('[data-grouping-field]').hidden = options.length < 2;
+        grouping.element.hidden = options.length < 2;
         const current = (settings.groups ?? defaultGroups(settings.beats, settings.unit)).join('+');
         $('[data-groupings]').replaceChildren(...options.map((g) => {
             const b = chip(g.join('+'), { groups: g.join('+') });
@@ -329,22 +401,21 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
     }
 
     function renderMore() {
-        $('[data-sound]').value = settings.sound;
-        for (const b of root.querySelectorAll('[data-countin]')) b.setAttribute('aria-pressed', String(Number(b.dataset.countin) === settings.countIn));
-        for (const input of root.querySelectorAll('[data-volume]')) {
-            input.value = String(Math.round(settings.volumes[input.dataset.volume] * 100));
-            input.style.setProperty('--p', `${input.value}%`);
-        }
-        for (const input of root.querySelectorAll('[data-toggle]')) input.checked = Boolean(input.dataset.toggle === 'extended' ? settings.extended : settings[input.dataset.toggle].on);
-        for (const input of root.querySelectorAll('[data-field]')) {
-            const [a, b] = input.dataset.field.split('.');
-            if (document.activeElement !== input) input.value = String(b ? settings[a][b] : settings[a]);
-        }
-        for (const b of root.querySelectorAll('[data-pulse]')) b.setAttribute('aria-pressed', String((b.dataset.pulse === '1') === settings.pulse));
+        soundPick.set(settings.sound);
+        countIns.set(String(settings.countIn));
+        for (const [key, one] of Object.entries(volumes)) one.set(Math.round(settings.volumes[key] * 100));
+        trainer.set(settings.trainer.on);
+        trainer.say(fill(w('trainerSay'), { add: settings.trainer.add, every: bars(settings.trainer.every), max: settings.trainer.max }));
+        silent.set(settings.silent.on);
+        silent.say(fill(w('silentSay'), { play: bars(settings.silent.play), mute: bars(settings.silent.mute) }));
+        extended.set(settings.extended);
+        pulsing.set(settings.pulse);
+        for (const show of steps) show();
         $('[data-presets]').replaceChildren(...presets.map((p, i) => {
             const li = document.createElement('li');
-            li.className = 'flex items-center gap-1';
+            li.className = 'flex items-center';
             const use = chip(`${p.name} · ${p.bpm}`, { preset: i });
+            use.classList.add('px-4!');
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'grid size-11 place-items-center rounded-full text-muted hover:text-cream';
@@ -369,12 +440,19 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
         return fill(w('timeLeft'), { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
     }
 
-    /** The pill: what's sounding now (the count-in, the beat), the timer's end, or how to start. */
+    /** The bar's own line: what's sounding now (the count-in, the beat, the time left), the timer's end, or what a tap does. In its place, so nothing moves when it starts. */
     function renderStatus(beat = null) {
-        if (clock && beat?.countIn) ui.setStatus({ tone: 'warn', text: w('counting'), hint: String(beat.beat + 1) });
-        else if (clock) ui.setStatus({ tone: 'good', text: w('playing'), hint: beat ? [fill(w('bar'), { n: beat.bar + 1 }), fill(w('beatOf'), { n: beat.beat + 1, total: settings.beats }), timeLeft(beat)].filter(Boolean).join(' · ') : '' });
-        else if (ended) ui.setStatus({ tone: 'muted', text: w('timeUp') });
-        else ui.setStatus({}); // idle: no pill (Hillel's design)
+        const line = document.createElement('span');
+        line.dataset.metronomeStatus = '';
+        if (clock) line.className = 'font-bold text-cream';
+        if (clock && beat?.countIn) line.textContent = `${w('counting')} · ${beat.beat + 1}`;
+        else if (clock) line.textContent = beat ? [fill(w('bar'), { n: beat.bar + 1 }), fill(w('beatOf'), { n: beat.beat + 1, total: settings.beats }), timeLeft(beat)].filter(Boolean).join(' · ') : w('playing');
+        else if (ended) line.textContent = w('timeUp');
+        else {
+            line.className = 'max-[374px]:hidden'; // it gives way on a narrow phone; the bars still answer a tap
+            line.textContent = w('tapBeat');
+        }
+        ui.setLabel(fill(w('beatsPerBar'), { n: settings.beats }), line);
     }
 
     function renderAll() {
@@ -453,7 +531,6 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
         const dot = dots[lit];
         if (dot && beat.sounded) {
             dot.dataset.lit = 'true';
-            dot.firstElementChild.classList.add(dot.dataset.accent === 'accent' ? 'bg-accent!' : 'bg-cream!');
         }
         renderStatus(beat);
         if (settings.trainer.on && !beat.countIn && beat.bpm !== Number($('[data-bpm]').value) && document.activeElement !== $('[data-bpm]')) $('[data-bpm]').value = String(beat.bpm);
@@ -463,7 +540,6 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
     function unlight(dot) {
         if (!dot) return;
         delete dot.dataset.lit;
-        dot.firstElementChild?.classList.remove('bg-accent!', 'bg-cream!');
     }
 
     // A soft full-screen pulse (an option): a faint wash over the page, never a hard flash.
@@ -550,45 +626,6 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
     $('[data-bpm]').addEventListener('change', (event) => setTempo(Number(event.target.value)));
     $('[data-bpm]').addEventListener('blur', renderTempo);
     $('[data-slider]').addEventListener('input', (event) => setTempo(Number(event.target.value)));
-    $('[data-metre]').addEventListener('change', (event) => {
-        const [beats, unit] = event.target.value.split('/').map(Number);
-        setMetre(beats, unit);
-    });
-    $('[data-sound]').addEventListener('change', (event) => {
-        settings.sound = event.target.value;
-        save();
-        if (!clock) {
-            unlock();
-            sound(soundsNow().accent, { level: settings.volumes.accent });
-        }
-    });
-    for (const input of root.querySelectorAll('[data-volume]')) {
-        input.addEventListener('input', () => {
-            settings.volumes[input.dataset.volume] = Number(input.value) / 100;
-            input.style.setProperty('--p', `${input.value}%`);
-            save();
-        });
-    }
-    for (const input of root.querySelectorAll('[data-toggle]')) {
-        input.addEventListener('change', () => {
-            if (input.dataset.toggle === 'extended') {
-                settings.extended = input.checked;
-                settings.bpm = Math.min(settings.bpm, top());
-                renderTempo();
-            } else settings[input.dataset.toggle].on = input.checked;
-            save();
-        });
-    }
-    for (const input of root.querySelectorAll('[data-field]')) {
-        input.addEventListener('change', () => {
-            const [a, b] = input.dataset.field.split('.');
-            const value = clamp(Math.round(Number(input.value) || 0), Number(input.min), Number(input.max));
-            if (b) settings[a][b] = value;
-            else settings[a] = value;
-            input.value = String(value);
-            save();
-        });
-    }
     $('[data-preset-form]').addEventListener('submit', (event) => {
         event.preventDefault();
         const name = $('[data-preset-name]').value.trim() || `${settings.bpm} ${settings.beats}/${settings.unit}`;
@@ -611,18 +648,10 @@ export function mountMetronome(root, { words = {}, keySlot = null, bpm = null } 
             setTempo(Number(b.dataset.jump));
             $('[data-markings]').hidden = true;
             $('[data-marking]').setAttribute('aria-expanded', 'false');
-        } else if (b.dataset.countin !== undefined) {
-            settings.countIn = Number(b.dataset.countin);
-            save();
-            renderMore();
         } else if (b.dataset.groups) {
             settings.groups = b.dataset.groups.split('+').map(Number);
             save();
             renderBar();
-        } else if (b.dataset.pulse !== undefined) {
-            settings.pulse = b.dataset.pulse === '1';
-            save();
-            renderMore();
         } else if (b.dataset.preset !== undefined) {
             const p = presets[Number(b.dataset.preset)];
             if (!p) return;

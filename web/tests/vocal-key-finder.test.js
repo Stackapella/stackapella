@@ -42,27 +42,28 @@ test('key finder: the screen answers in one line for singer and guitarist, from 
     assert(JSON.stringify(savedRange()) === '{"low":48,"high":69}', 'the saved range');
     const words = { ...Object.fromEntries(WORDS.map((k) => [k, `[${k}]`])), guitar: 'capo :n, :shape shapes', guitarOpen: 'no capo, :key', range: ':low to :high', shiftDown: ':n down', play: 'Hear it in :key' };
     const el = document.createElement('div');
-    const slot = document.createElement('div');
-    document.body.append(slot, el);
-    const finder = mountKeyFinder(el, { words, keySlot: slot, songs: [{ name: 'Amazing Grace', key: 'G', low: 62, high: 76 }] });
+    document.body.append(el);
+    const finder = mountKeyFinder(el, { words, songs: [{ name: 'Amazing Grace', key: 'G', low: 62, high: 76 }] });
     const card = el.querySelector('[data-ui=tool]');
     const $ = (s) => card.querySelector(s);
     assert($('[data-voice-pick]').value === 'yours' && $('[data-voice-pick] option').textContent.includes('[yourRange]'), 'your range first');
     const voice = (v) => { $('[data-voice-pick]').value = v; $('[data-voice-pick]').dispatchEvent(new Event('change')); };
     assert($('[data-answer]').textContent === 'G' && $('[data-shift]').textContent.includes('[octaveDown]'), $('[data-shift]').textContent);
     assert($('[data-guitar]').textContent === 'no capo, G', $('[data-guitar]').textContent);
-    assert($('[data-ui=tool-status]').dataset.tone === 'good' && card.querySelectorAll('[data-strip] button').length === 12, 'fits, and the strip');
+    assert($('[data-says]').dataset.tone === 'good' && card.querySelectorAll('[data-strip] button').length === 12, 'fits, and the strip');
+    // The song, an octave down (D3 to E4), drawn inside the voice's own stretch.
+    const [you, song] = [...card.querySelectorAll('[data-drawn] .s-tl-span')].map((b) => { const s = parseFloat(b.style.getPropertyValue('--start')); return [s, s + parseFloat(b.style.getPropertyValue('--width'))]; });
+    assert(song[0] > you[0] && song[1] < you[1], `the song inside the voice: ${song} in ${you}`);
     voice('mezzo');
     assert($('[data-answer]').textContent === 'G' && $('[data-shift]').textContent === '[asWritten]', 'a mezzo sings it as written');
     voice('alto');
     assert($('[data-answer]').textContent === 'F' && $('[data-shift]').textContent === '2 down' && $('[data-guitar]').textContent === 'capo 1, E shapes', `${$('[data-answer]').textContent} ${$('[data-shift]').textContent} ${$('[data-guitar]').textContent}`);
-    slot.querySelector('[data-step="1"]').click();
-    assert(slot.querySelector('[data-step-value]').textContent === 'A♭', 'the song key moves');
+    $('[data-ui=key-song-key] [data-step="1"]').click();
+    assert($('[data-ui=key-song-key] [data-step-value]').textContent === 'A♭', 'the song key moves');
     $('[data-strip] [data-strip="0"]').click();
     assert($('[data-ui=tool-primary]').textContent.includes('Hear it in'), 'Play names the key');
     finder.stop();
     el.remove();
-    slot.remove();
     try {
         localStorage.removeItem(RANGE_STORE);
     } catch (error) {

@@ -17,22 +17,27 @@
     <p class="mx-auto mt-6 max-w-xl text-sm text-muted">Text below the tool, to show the page keeps its own keys.</p>
     <script type="module">
         import { mountMetronome } from '/js/public/tools/metronome.js';
-        const words = {
-            play: 'Start', stop: 'Stop', tap: 'Tap', tempo: 'Tempo', bpm: 'BPM', slower: 'Slower', faster: 'Faster', markings: 'Tempo markings',
-            beats: 'Beats', subdivision: 'Subdivision', subNone: 'None', subEighths: 'Eighths', subTriplets: 'Triplets', subSixteenths: 'Sixteenths',
-            beatDot: 'Beat :n: :state', accent: 'Accent', normal: 'Normal', silent: 'Silent', more: 'More', done: 'Done', sound: 'Sound',
-            woodblock: 'Woodblock', click: 'Click', beep: 'Beep', soft: 'Soft wood', cowbell: 'Cowbell', volume: 'Volume', volAccent: 'Accent',
-            volBeat: 'Beat', volSub: 'Subdivision', countIn: 'Count-in', off: 'Off', oneBar: '1 bar', twoBars: '2 bars', counting: 'Count-in',
-            trainer: 'Speed trainer', trainerAdd: 'Add (BPM)', trainerEvery: 'Every (bars)', trainerMax: 'Up to (BPM)', silentBars: 'Silent bars',
-            silentPlay: 'Play (bars)', silentMute: 'Mute (bars)', timer: 'Timer', timerMinutes: 'minutes (0 is off)', timeUp: "Time's up", timeLeft: ':time left',
-            grouping: 'Grouping', visual: 'Visual', visualDots: 'Beat dots', visualPulse: 'Soft full-screen pulse', presets: 'Presets',
-            presetName: 'Preset name', save: 'Save', remove: 'Remove :name', extend: 'Tempos up to 400',
-            fewerBeats: 'Fewer beats', moreBeats: 'More beats', playing: 'Playing', beatOf: 'Beat :n of :total', bar: 'Bar :n',
-            time: 'Time', beatsPerBar: ':n beats per bar', tapBeat: 'Tap a beat to accent or mute',
-            subNoneShort: 'Quarter', subEighthsShort: '8ths', subTripletsShort: 'Triplet', subSixteenthsShort: '16ths',
-            settingsTitle: 'Metronome settings', reset: 'Reset',
+        const words = { // the page's own (server/lang/en/site.php)
+            steps: {"down": "Less", "up": "More"},
+            a4: {"label": "Tuning of A4", "hz": ":hz Hz", "lower": "Lower A4", "higher": "Raise A4", "own": "Your own pitch", "names": {"415": "Baroque pitch", "430": "Classical-era pitch", "432": "Alternative pitch", "440": "Standard concert pitch", "442": "Orchestra pitch", "443": "Orchestra pitch, a touch higher", "466": "High baroque pitch"}},
+            play: "Start", stop: "Stop", tap: "Tap the tempo", tempo: "Tempo", bpm: "beats per minute", slower: "Slower", faster: "Faster",
+            markings: "Tempo markings", beats: "Time signature", subdivision: "Subdivision", subNone: "None", subEighths: "Eighths",
+            subTriplets: "Triplets", subSixteenths: "Sixteenths", beatDot: "Beat :n: :state", accent: "Accent", normal: "Normal", silent: "Silent",
+            more: "Settings", done: "Done", sound: "Sound", woodblock: "Woodblock", click: "Click", beep: "Beep", soft: "Soft wood",
+            cowbell: "Cowbell", volume: "Volume", volAccent: "Accent", volBeat: "Beat", volSub: "Subdivision", percent: ":n%", tempoOf: ":n BPM",
+            countIn: "Count-in", countInHint: "A bar or two of clicks before you start", off: "Off", oneBar: "1 bar", bars: ":n bars",
+            counting: "Count-in", trainer: "Speed trainer", trainerSay: "Adds :add BPM every :every, up to :max", trainerAdd: "Add",
+            trainerEvery: "Every", trainerMax: "Up to", silentBars: "Silent bars", silentSay: "Plays :play, then :mute of silence",
+            silentPlay: "Play", silentMute: "Mute", timer: "Stop after", timerHint: "It stops by itself", timerMinutes: ":n min", timeUp: "Time's up",
+            timeLeft: ":time left", grouping: "Grouping", groupingHint: "How the bar falls into twos and threes",
+            visualPulse: "Soft full-screen pulse", visualHint: "The whole screen glows gently on the beat", presets: "Presets",
+            presetsHint: "Save this setup to use again", presetName: "Name this setup", save: "Save", remove: "Remove :name",
+            extend: "Tempos up to 400", extendHint: "For very fast practice", fewerBeats: "Fewer beats", moreBeats: "More beats", playing: "Playing",
+            beatOf: "Beat :n of :total", bar: "Bar :n", time: "Time", beatsPerBar: ":n beats per bar", tapBeat: "Tap one: accent, normal, silent",
+            subNoneShort: "Quarter", subEighthsShort: "8ths", subTripletsShort: "Triplet", subSixteenthsShort: "16ths",
+            settingsTitle: "Metronome settings", reset: "Reset",
         };
-        window.__metronome = mountMetronome(document.querySelector('#metronome'), { words, keySlot: document.querySelector('[data-tool-key]') });
+        window.__metronome = mountMetronome(document.querySelector('#metronome'), { words });
     </script>
 </body>
 </html>

@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, ROOT, SING, WHOLE_ONLY, lift_off  # noqa: E402
 from kite_saved import END, small  # noqa: E402
 from kite_watch import FIND, TAP, WATCH  # noqa: E402
 
@@ -72,6 +72,7 @@ def end(f, what, state):
 
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": WHOLE_ONLY})
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": TAP})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     # Theirs already, as for a second flight: the song flown is their own copy, with Vue's objects in it (a choir couldn't be asked for from one, 2026-12-23).

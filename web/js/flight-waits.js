@@ -32,6 +32,7 @@ const STEADY = 1; // semitones a held note wanders at the most: talking glides f
 const NEARLY = 2; // semitones from the line's own note
 const UNDER = 12; // dB under how they've been singing: that isn't them
 const STRANGE = 12; // steps of a pitch where nobody sings that make it no quiet room,
+const LASTS = 6; // steps in a row that are more than a click of the count
 const CROWDED = 0.15; // and the share of that time that makes it one with somebody else in it: the song doesn't wait there, as it never used to
 const MUDDLED = 30; // steps, half a second, of a pitch that's no note of theirs while it waits: it can't tell them from the room there, and flies on
 const BLURRED = 8; // and at a line with no rest before it, in a room that isn't quiet
@@ -102,6 +103,7 @@ export function waiter(course, { from: begins = 0, level = null, patient = true 
     let least = level === null ? -Infinity : level - UNDER; // and under what it isn't them
     let strange = 0; // steps of a pitch that was nobody's singing,
     let nobody = 0; // and all the steps there were for one
+    let passing = 0; // those of them in a row
     let doubted = 0; // of a voice that has begun, those on no note of theirs
     let before = null; // the reading before this one
     let prompt = true; // they came into the last line about as it began, or haven't had one
@@ -193,8 +195,11 @@ export function waiter(course, { from: begins = 0, level = null, patient = true 
         if (since !== null || (!free && now > (line.last ? line.last.end + TRAILS : -Infinity) && now < line.at - 0.3)) {
             nobody += 1;
             if (midi !== null && !own && since !== null) others += 1;
-            if (midi !== null && !own && inside) doubted += 1;
-            else if (midi !== null && !own) strange += 1;
+            passing = midi !== null && !own ? passing + 1 : 0;
+            // In the count the clicks out of the speaker have a pitch as well, a few steps each: there only what goes on for longer is somebody.
+            const odd = line.last || since !== null || passing > LASTS ? Number(passing > 0) : passing === LASTS ? LASTS : 0;
+            if (inside) doubted += odd;
+            else strange += odd;
         }
         before = midi;
         if (midi !== null && (fresh || moved(midi) !== false) && (!line.last || now >= line.last.at + GAP)) inside += 1;

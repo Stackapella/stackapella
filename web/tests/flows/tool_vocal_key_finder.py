@@ -14,7 +14,7 @@ Q = lambda s: f"{TOOL}.querySelector('{s}')"  # noqa: E731
 
 
 def journey(f):
-    ready = "window.__finder && document.querySelector('header [data-tool-key] [data-step]')"
+    ready = "window.__finder && document.querySelector('[data-ui=key-song-key] [data-step]')"
     f.go("/tests/vocal-key-finder-demo.html?range=48-69", ready)
     f.run("localStorage.removeItem('stackapella.tools.vocal-key-finder')")
     f.go("/tests/vocal-key-finder-demo.html?range=48-69", ready)

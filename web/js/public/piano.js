@@ -87,3 +87,47 @@ export function keyboard(container, { low, high, mark = [], shade = [], names = 
 
 /** Every note from `low` to `high` (MIDI), for a keyboard's shade. */
 export const span = (low, high) => Array.from({ length: Math.max(0, high - low + 1) }, (_, i) => low + i);
+
+/** Where a stretch of notes stands along a keyboard from `from` to `to` (white keys at both ends): `(low, high) => { start, width }`, in percent. */
+export function across(from, to) {
+    // A note's place in white keys: a black key half way over the two beside it.
+    const place = (midi) => Math.floor(midi / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][((midi % 12) + 12) % 12];
+    const first = place(from);
+    const all = place(to) - first + 1;
+    const at = (whites) => Math.max(0, Math.min(100, (100 * whites) / all));
+    return (low, high) => {
+        const start = at(place(low) - first);
+        return { start, width: at(place(high) - first + 1) - start };
+    };
+}
+
+/** A bar along a keyboard (css .s-tl-span) and its words: `set(low, high, words)` puts it there; `where` is across()'s. */
+export function spanBar(container, where) {
+    const element = document.createElement('div');
+    element.className = 's-tl-span';
+    const words = document.createElement('span');
+    element.append(document.createElement('i'), words);
+    container.append(element);
+    return {
+        element,
+        set(low, high, text = '') {
+            const { start, width } = where(low, high);
+            element.style.setProperty('--start', `${start}%`);
+            element.style.setProperty('--width', `${width}%`);
+            words.textContent = text;
+        },
+    };
+}
+
+/** The Cs named along a keyboard, each under its key. */
+export function cNames(container, where, from, to, name) {
+    container.classList.add('s-tl-cs');
+    const cs = [];
+    for (let c = Math.ceil(from / 12) * 12; c <= to; c += 12) {
+        const label = Object.assign(document.createElement('span'), { textContent: name(c) });
+        const { start, width } = where(c, c);
+        label.style.setProperty('--at', `${start + width / 2}%`);
+        cs.push(label);
+    }
+    container.replaceChildren(...cs);
+}

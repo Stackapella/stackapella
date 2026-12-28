@@ -1,5 +1,7 @@
 // The night's farewell (js/flight-world/wonders/farewell.js).
+import * as THREE from 'three';
 import { alongWith, APART, farewellFor, greatest, programme, scattered, seenRising, sendOff, SKYFUL, STARRY } from '/js/flight-world/wonders/farewell.js';
+import { finale } from '/js/flight-world/wonders/finale.js';
 import { dice } from '/js/flight-world/worlds.js';
 import { assert, test } from './harness.js';
 
@@ -107,4 +109,27 @@ test("flight farewell: a quiet song's rings are a star each, strewn unevenly, an
     assert(!scattered([], dice(1)).length && scattered(rings(1), dice(1)).length === 1 && scattered(rings(300), dice(1)).length <= STARRY, 'none, one, or a long song');
     const two = scattered(['theirs', 'mine', 'met', 'theirs', 'mine'].map((voice, i) => ({ u: i / 5, voice })), dice(3));
     assert(Math.min(two[0].y, two[3].y) > Math.max(two[1].y, two[4].y) && two[2].big, 'two singers each have their own part of the sky');
+});
+
+test('farewell: with less motion there is one painted sky, great ones of three kinds and clear of one another, all in the picture, and fewer for less', () => {
+    const [lanes, inks] = [() => new THREE.Vector4(), () => new THREE.Color()].map((one) => [0, 0, 0].map(one));
+    const U = { uFlash: { value: new THREE.Color() }, uBurst: { value: lanes }, uBurstInk: { value: inks }, uDawn: { value: 0 }, uNoise: { value: null }, uNight: { value: 1 } };
+    const sky = (share, aspect) => {
+        const scene = new THREE.Scene();
+        const show = finale(scene, U, { kind: 'fireworks', phone: true, still: true, roll: () => 0.4, keep: (x) => x });
+        const rings = Array.from({ length: 12 }, (_, i) => ({ at: i, px: 0, py: 0.1, r: 0.2, size: 1, paints: [0xffc659, 0xf2673f] }));
+        show.begin({ rings, share, seconds: 6, center: new THREE.Vector3(), right: new THREE.Vector3(1, 0, 0), up: new THREE.Vector3(0, 1, 0), tall: 1, aspect });
+        show.update(0);
+        const { geometry, visible } = scene.children[0];
+        const { aAt, aOwn } = geometry.attributes;
+        return { visible, all: Array.from({ length: geometry.instanceCount }, (_, i) => ({ x: aAt.getX(i), y: aAt.getY(i), r: aAt.getZ(i), when: aOwn.getX(i), hand: aOwn.getW(i) })) };
+    };
+    for (const aspect of [0.46, 1.6]) {
+        const { visible, all } = sky(1, aspect);
+        assert(visible && all.length === 4 && all.every(({ when }) => when === 0), `there at once: ${all.length}`);
+        assert(new Set(all.map(({ hand }) => hand.toFixed(1))).size === 3, 'a flower, a willow and a ring');
+        assert(all.every(({ x, y }) => Math.abs(x) < aspect && y > 0 && y < 1), 'their middles in the picture');
+        all.forEach((a, i) => all.slice(0, i).forEach((b) => assert(Math.hypot(a.x - b.x, a.y - b.y) > 0.6 * Math.max(a.r, b.r), `${i} on another at ${aspect}`)));
+    }
+    assert(sky(0.1, 0.46).all.length === 1 && sky(0.5, 0.46).all.length === 2, 'and fewer for less');
 });

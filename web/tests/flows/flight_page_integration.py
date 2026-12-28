@@ -87,8 +87,10 @@ def before_the_picture(f, page):
     f.go(page + "?early=1", f"{PHASE} === 'ready' && ({SHOWN})('play')")
     assert not f.js("document.querySelector('[data-flight]').hasAttribute('data-drawn')"), "its picture was there before Play could be pressed"
     f.run(HEARD)
-    f.run("document.querySelector('[data-play]').click()")
-    assert f.js(PHASE) == "opening" and f.js("document.activeElement.hasAttribute('data-waits')"), "Play is answered at once, and a screen reader told of the wait"
+    # Pressed before the page's own script has come, the tap is kept and answered as it does (82d5306aa): what's looked at is the very moment it's answered.
+    answered = f.js(f"(async () => {{ const root = document.querySelector('[data-flight]'); const said = new Promise((done) => new MutationObserver(() => done([{PHASE}, document.querySelector('[data-waits]')?.checkVisibility() ?? false])).observe(root, {{ attributeFilter: ['data-flight'] }})); document.querySelector('[data-play]').click(); return Promise.race([said, new Promise((r) => setTimeout(() => r(['never answered', false]), 3000))]); }})()")
+    assert answered == ["opening", True], f"Play is answered at once, and a screen reader told of the wait: {answered}"
+    assert f.js(f"{PHASE} !== 'opening' || document.activeElement.hasAttribute('data-waits')"), "a screen reader isn't told of the wait"
     f.run("await new Promise((r) => setTimeout(r, 900))")
     if f.js(PHASE) == "opening":
         assert f.js(AT) == 0 and not f.js(f"({SHOWN})('cover')"), "a sound before its picture, or the card still over it"

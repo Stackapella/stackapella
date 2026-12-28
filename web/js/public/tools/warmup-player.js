@@ -7,7 +7,7 @@
 // lighting each note as it sounds, with the exercise's one line on how to do it. Sing along has the guide
 // sing with you; Hear it, then sing (the workout's way) plays each round, then leaves it to you with the
 // notes still lighting. The exercise's "stop if" line sits under its instruction, seen before you sing.
-// Behind More: the way, the times through and how far it climbs.
+// In Settings: the way, the times through and how far it climbs.
 //
 // A thin wrapper: the warm-ups are the courses lead's list (course/warmups.json), each one's notes read
 // from its course step (loadWarmup; never a copy), cleaned and climbed by js/warmup.js (warmupFromExercise, warmupRounds); the voice from
@@ -17,7 +17,7 @@
 //
 //   import { loadWarmup, mountWarmupPlayer, WORDS } from '/js/public/tools/warmup-player.js';
 //   const warmup = await loadWarmup('lip-trills');           // course/warmups.json's entry and its course step
-//   const player = mountWarmupPlayer(el, { words, keySlot, warmup });
+//   const player = mountWarmupPlayer(el, { words, warmup });
 //
 // The list is the courses lead's (course/warmups.json in the content repo: each entry's name, instruction and
 // "stop if" line, its sound, bounds, tempo and climb, pointing at a course step for its notes; the course
@@ -137,7 +137,7 @@ const PANEL = `
   <div class="my-auto w-full shrink-0" data-ui="warmup-keyboard" data-keyboard></div>
 </div>`;
 
-export function mountWarmupPlayer(root, { words = {}, keySlot = null, warmup: given } = {}) {
+export function mountWarmupPlayer(root, { words = {}, warmup: given } = {}) {
     const w = (key) => words[key] ?? '';
     const { entry } = given;
     const slug = entry.id;
@@ -145,7 +145,7 @@ export function mountWarmupPlayer(root, { words = {}, keySlot = null, warmup: gi
     const climbMax = entry.climb?.max ?? 4;
     const instruction = said(entry.instruction);
     const stopIf = said(entry.stop);
-    const ui = toolLayout(root, { keySlot, more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(root, { more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.hero.innerHTML = HERO;
     ui.panel.innerHTML = PANEL;
     // The layout's desktop panel is a fixed 10rem, for a trace; the instruction, stop line and keys need their own height.
@@ -157,7 +157,7 @@ export function mountWarmupPlayer(root, { words = {}, keySlot = null, warmup: gi
     const text = (selector, value) => ($(selector).textContent = value ?? '');
     text('[data-how-to]', instruction);
     $('[data-how-to]').hidden = !instruction;
-    // When to stop, seen before anyone sings (the courses lead: most never open More); in the page's ink, AA in every theme.
+    // When to stop, seen before anyone sings (the courses lead: most never open Settings); in the page's ink, AA in every theme.
     text('[data-stop-line]', stopIf);
     $('[data-stop-line]').hidden = !stopIf;
 
@@ -195,7 +195,7 @@ export function mountWarmupPlayer(root, { words = {}, keySlot = null, warmup: gi
         restart();
     } });
 
-    // More: the way it's sung, the times through, and when to stop.
+    // Settings: the way it's sung, the times through, and when to stop.
     const wayRow = sheetRow(ui.sheet, { label: w('way') });
     const ways = segmented(wayRow.body, [{ key: 'along', label: w('along') }, { key: 'echo', label: w('echo') }], { current: settings.way, label: w('way'), pick: (key) => {
         settings.way = key;

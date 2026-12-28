@@ -2,12 +2,12 @@
 // docs/tools/competitors-transposer-satb.md, section 2), on the tools' one layout (js/public/tool-layout.js):
 // type chords ("C Am F G7 C") and get four singable parts, soprano, alto, tenor and bass, voiced as the
 // app's own arranger voices a song for a choir: voices that hold or move by step, no parallel fifths or
-// octaves, the third there, the leading tone and the seventh resolving, each part in its range. The modes
-// slot is the chords; the hero is the grand staff, the chord names over their columns (the one sounding
-// lit); the pill says it's voiced, or what it couldn't read; the readout is the four parts, each a tap to
-// leave it out (hear one part alone, or sing it yourself); the panel names every part's notes; Play is
-// pinned. Behind More: the arranger's styles (Simple keeps every root in the bass, as a chord symbol
-// means; Warm lets the bass take a first inversion for a smoother line; Bright lifts the alto and tenor),
+// octaves, the third there, the leading tone and the seventh resolving, each part in its range. The setup
+// is the chords, with Share beside them; the main thing is the grand staff, one color a part, over the parts' own table,
+// a column of the table under the same chord's column of the staff (the one sounding lit in both), each part's name a
+// checkbox to leave it out (hear one part alone, or sing it yourself); the pill says the key and that it's voiced, or
+// what it couldn't read; Play is the action. In Settings: the arranger's styles (Simple keeps every root in the bass, as
+// a chord symbol means; Warm lets the bass take a first inversion for a smoother line; Bright lifts the alto and tenor),
 // the tempo, and copying the parts.
 //
 // A thin wrapper: the chords read by notes.js parseChordSymbol() and chordQuality() (the arranger's
@@ -19,23 +19,25 @@
 // The words come from the page (:n, :chord, :key and :bar are filled in here), set as text.
 //
 //   import { mountSatbVoicer, WORDS } from '/js/public/tools/satb-voicer.js';
-//   const voicer = mountSatbVoicer(el, { words, keySlot });
+//   const voicer = mountSatbVoicer(el, { words });
 //
 // The handle: set(text), voiced(), play(), stop() and element. readChords(), keyOf() and voiceSatb() are pure.
 
 import { arrange, STYLES, TONES } from '../../arrange.js';
 import { midiToHz } from '../../dsp.js';
-import { chordQuality, parseChordSymbol, pitchName } from '../../notes.js';
+import { chordQuality, parseChordSymbol } from '../../notes.js';
 import { grandStaff } from '../staff.js';
-import { segmented, sheetRow, toolLayout } from '../tool-layout.js';
+import { toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
+import { actionsRow, barRow, sliderRow } from '../tool-settings.js';
 import { audio, voice } from '../voices.js';
 import { partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
 
 /** The words a page passes, each translated. */
 export const WORDS = [
-    'chords', 'placeholder', 'idleHint', 'voiced', 'voicedHint', 'unknown', 'parallels', 'inKey', 'parts', 'soprano', 'alto', 'tenor', 'bass',
-    'partOn', 'play', 'stop', 'settings', 'settingsTitle', 'reset', 'done', 'style', 'simple', 'warm', 'bright', 'tempo', 'slower', 'faster', 'bpm', 'copy', 'copied',
+    'chords', 'placeholder', 'idleHint', 'voicedHint', 'unknown', 'parallels', 'inKey', 'hear', 'soprano', 'alto', 'tenor', 'bass',
+    'partOn', 'play', 'playSome', 'stop', 'settings', 'settingsTitle', 'reset', 'done', 'style', 'simple', 'warm', 'bright', 'simpleSays', 'warmSays', 'brightSays',
+    'tempo', 'slower', 'faster', 'bpm', 'copy', 'copied',
     'staffLabel', 'sample', 'share', 'shareText', 'cardTitle', 'cardChallenge', 'cardTagline', 'cardSite', 'cardSaved',
 ];
 
@@ -48,6 +50,26 @@ const SOPRANO = { low: 62, high: 77, home: 67 }; // D4 to F5, around G4 (where a
 const BEATS = 2; // each chord held two beats
 const fill = (text, values) => String(text ?? '').replace(/:(\w+)/g, (match, k) => (k in values ? String(values[k]) : match));
 const pc = (n) => ((n % 12) + 12) % 12;
+
+const LETTERS = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B, as pitch classes
+const LETTER_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B']; // i18n-ignore: note names
+const DEGREES = { 0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 4, 9: 5, 10: 6, 11: 6 }; // letters above the root, by semitones above it
+
+/**
+ * A part's note written as its chord has it (B♭ in a B♭ chord, never A♯): `{ midi, letter, octave, accidental, name }`,
+ * letter 0 to 6 from C (staff.js's spelled note).
+ */
+export function spellIn(chord, midi) {
+    const [, root, bass = ''] = /^([A-G])[^/]*(?:\/([A-G]))?/.exec(chord.symbol) ?? [];
+    const above = pc(midi - chord.root);
+    const slash = bass && pc(midi) === chord.bass;
+    const steps = above === 9 && chord.quality === 'dim7' ? 6 : DEGREES[above] ?? 0;
+    const letter = slash ? LETTER_NAMES.indexOf(bass) : (LETTER_NAMES.indexOf(root) + steps) % 7;
+    const accidental = pc(midi - LETTERS[letter] + 6) - 6;
+    const octave = Math.floor((midi - accidental) / 12) - 1;
+    const sign = { 1: '♯', 2: '♯♯', '-1': '♭', '-2': '♭♭' }[accidental] ?? '';
+    return { midi, letter, octave, accidental, name: `${LETTER_NAMES[letter]}${sign}${octave}` };
+}
 
 /** Typed chords ("C | Am F | G7 C", commas too) as `{ chords, unknown }`: each chord `{ symbol, root, quality, bass }`. */
 export function readChords(text) {
@@ -150,43 +172,29 @@ const DEFAULTS = { text: '', style: 'simple', tempo: 72 };
 const VALID = { style: (v) => STYLES.includes(v), tempo: (v) => Number.isInteger(v) && v >= 40 && v <= 160 };
 
 const INPUT = `
-<label class="block"><span class="sr-only" data-w="chords"></span>
-  <input type="text" class="input w-full text-center font-bold" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" data-ui="satb-chords" data-chords>
-</label>`;
-
-const HERO = `<div class="overflow-x-auto pb-1 text-cream [&>svg]:mx-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-ui="satb-staff" data-staff></div>`;
-
-// The parts, each a tap to leave it out; under them, Share the parts once they're voiced (docs/improvement-log.md, row 5).
-const READOUT = `
-<div class="grid grid-cols-4 gap-1.5" role="group" data-ui="satb-parts" data-part-toggles></div>
-<p class="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1"><button type="button" class="btn-secondary btn-sm" data-share data-ui="satb-share" data-w="share"></button><span class="text-sm text-good" aria-live="polite" data-share-said></span></p>`;
-
-const PANEL = `
-<div class="absolute inset-0 overflow-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-  <table class="border-separate border-spacing-x-3 border-spacing-y-1 text-start text-[0.9375rem] tabular-nums" translate="no" data-ui="satb-table">
-    <thead><tr data-head></tr></thead>
-    <tbody data-rows></tbody>
-  </table>
+<div class="s-4p-setup">
+  <label><span class="sr-only" data-w="chords"></span><input type="text" class="input" translate="no" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" data-ui="satb-chords" data-chords></label>
+  <button type="button" class="s-tl-second" data-share data-ui="satb-share" data-w="share"></button>
 </div>`;
 
-/** More: Hillel's settings sheet (tool-layout.js sheetRow), a hairline row each. */
-function buildSheet(ui, w) {
-    sheetRow(ui.sheet, { label: w('style') }).body.dataset.styles = '';
-    const tempo = sheetRow(ui.sheet, { label: w('tempo') });
-    tempo.side.innerHTML = '<span class="tabular-nums text-cream" data-tempo-value></span>';
-    tempo.body.innerHTML = '<input type="range" class="range w-full" min="40" max="160" step="2" data-tempo>';
-    tempo.body.querySelector('[data-tempo]').setAttribute('aria-label', w('tempo')); // the row's label is beside it, not for it
-    sheetRow(ui.sheet).body.innerHTML = '<button type="button" class="btn-secondary btn-sm" data-copy data-w="copy"></button>';
-}
+// The staff over the parts' table, in one box that slides sideways together when there are many chords.
+const HERO = `
+<div class="s-4p" data-scroller>
+  <div class="s-4p-staff" data-ui="satb-staff" data-staff></div>
+  <table translate="no" data-ui="satb-table">
+    <thead><tr data-head></tr></thead>
+    <tbody data-ui="satb-parts" data-rows></tbody>
+  </table>
+</div>
+<p class="text-sm text-good empty:hidden" aria-live="polite" data-share-said></p>`;
 
-export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = null } = {}) {
+const STEMS = { soprano: 'up', alto: 'down', tenor: 'up', bass: 'down' };
+
+export function mountSatbVoicer(root, { words = {}, onShared = null } = {}) {
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(root, { keySlot, more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(root, { more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.modes.innerHTML = INPUT;
     ui.hero.innerHTML = HERO;
-    ui.readout.innerHTML = READOUT;
-    ui.panel.innerHTML = PANEL;
-    buildSheet(ui, w);
     const card = ui.element;
     card.dataset.tool = 'satb-voicer';
     const $ = (selector) => card.querySelector(selector);
@@ -205,25 +213,20 @@ export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = n
     let lit = -1;
     let raf = 0;
 
-    $('[data-part-toggles]').append(...PARTS.map((part) => {
-        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'filter-chip justify-center', textContent: w(part) });
-        b.dataset.part = part;
-        b.setAttribute('aria-label', fill(w('partOn'), { part: w(part) }));
-        return b;
-    }));
-    const styles = segmented($('[data-styles]'), STYLES.map((key) => ({ key, label: w(key) })), { current: settings.style, label: w('style'), pick: (key) => {
+    const styles = barRow(ui.sheet, { label: w('style'), items: STYLES.map((key) => ({ key, label: w(key) })), current: settings.style, attr: 'style', pick: (key) => {
         settings.style = key;
-        styles.set(key);
         prefs.save();
         compute();
     } });
-    $('[data-tempo]').value = String(settings.tempo);
+    const tempo = sliderRow(ui.sheet, { label: w('tempo'), min: 40, max: 160, step: 2, value: settings.tempo, attr: 'tempo', low: w('slower'), high: w('faster'), say: (n) => fill(w('bpm'), { n }), input: (n) => {
+        settings.tempo = n;
+        prefs.save();
+        stop();
+        render();
+    } });
+    const copying = actionsRow(ui.sheet, { buttons: [{ label: w('copy'), icon: 'copy', hook: 'copy', press: copy }] });
 
-    const noteName = (midi) => {
-        if (midi === null) return '–';
-        const { name, octave } = pitchName(midi);
-        return `${name}${octave}`;
-    };
+    const noteName = (midi, i) => (midi === null ? '–' : spellIn(read.chords[i], midi).name);
 
     /** The key the chords are in ("C", "Am"), or nothing before they're voiced. */
     function keyText() {
@@ -240,34 +243,57 @@ export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = n
     function render() {
         card.dataset.voiced = String(!!parts);
         const names = read.chords.map((c) => c.symbol);
-        // The staff: each chord's four notes in a column, its name over it.
-        // Soprano and alto on the treble staff, tenor and bass on the bass staff, as a choir's score has them.
         const shown = PARTS.filter((p) => on[p]);
-        const columns = parts ? read.chords.map((_, i) => shown.map((p) => parts[p][i]).filter((n) => n !== null)) : [];
+        // The columns: the staff's stand over the table's, sharing out the width there is; past that, both slide together.
+        const width = $('[data-scroller]').clientWidth || 340;
+        const first = width < 330 ? 96 : 112;
+        const each = Math.max(39, ...names.map((n) => 14 + n.length * 9), names.length ? Math.floor((width - first) / names.length) : 0);
+        // The staff's lines closer or further apart, as the screen has room.
+        const fits = (query) => matchMedia(query).matches;
+        const gap = fits('(max-width: 767px) and (max-height: 640px)') ? 5 : fits('(max-width: 767px) and (min-height: 800px)') ? 9 : fits('(min-width: 768px) and (max-height: 800px)') ? 6 : 7;
+        // Soprano and alto on the treble staff, tenor and bass on the bass staff, as a choir's score has them.
+        const columns = parts ? read.chords.map((chord, i) => shown.filter((p) => parts[p][i] !== null).map((p) => ({ ...spellIn(chord, parts[p][i]), part: p, stem: STEMS[p] }))) : [];
         const upper = shown.filter((p) => p === 'soprano' || p === 'alto').length;
-        $('[data-staff]').replaceChildren(grandStaff(columns, { names, upper, label: fill(w('staffLabel'), { n: columns.length }) }));
-        // The parts by name, chord by chord.
-        const head = [Object.assign(document.createElement('th'), { className: 'text-start text-xs font-bold tracking-[0.08em] text-muted uppercase', textContent: '' }), ...names.map((n) => Object.assign(document.createElement('th'), { className: 'text-start font-bold text-cream', textContent: n }))];
-        $('[data-head]').replaceChildren(...head);
-        $('[data-rows]').replaceChildren(...(parts ? PARTS.map((p) => {
+        $('[data-staff]').replaceChildren(grandStaff(columns, { upper, gap, lead: first + each / 2, column: each, width: first + each * Math.max(1, names.length), label: fill(w('staffLabel'), { n: columns.length }) }));
+        // The parts by name, chord by chord: the name is the part's checkbox.
+        const cell = (tag, textContent, i) => {
+            const el = Object.assign(document.createElement(tag), { textContent });
+            if (i !== undefined) el.dataset.column = i;
+            return el;
+        };
+        const table = $('[data-ui=satb-table]');
+        table.style.width = `${first + each * Math.max(1, names.length)}px`;
+        table.style.setProperty('--first', `${first}px`);
+        const focused = document.activeElement?.dataset?.part;
+        $('[data-head]').replaceChildren(cell('th', w('hear')), ...names.map((n, i) => cell('th', n, i)));
+        $('[data-rows]').replaceChildren(...PARTS.map((p) => {
             const tr = document.createElement('tr');
-            tr.dataset.part = p;
-            tr.className = on[p] ? 'text-cream' : 'text-muted opacity-50';
-            tr.append(Object.assign(document.createElement('th'), { scope: 'row', className: 'text-start text-xs font-bold tracking-[0.08em] text-muted uppercase', textContent: w(p) }),
-                ...parts[p].map((n) => Object.assign(document.createElement('td'), { textContent: noteName(n) })));
+            tr.dataset.row = p;
+            const head = document.createElement('th');
+            head.scope = 'row';
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.part = p;
+            b.setAttribute('role', 'checkbox');
+            b.setAttribute('aria-checked', String(on[p]));
+            b.setAttribute('aria-label', fill(w('partOn'), { part: w(p) }));
+            b.append(Object.assign(document.createElement('span'), { className: 's-ts-tick' }), w(p));
+            head.append(b);
+            tr.append(head, ...(parts ? parts[p].map((n, i) => cell('td', noteName(n, i), i)) : [cell('td', '')]));
             return tr;
-        }) : []));
-        for (const b of $('[data-part-toggles]').children) b.setAttribute('aria-pressed', String(on[b.dataset.part]));
+        }));
+        if (focused) $(`[data-part="${focused}"]`)?.focus({ preventScroll: true });
         if (!settings.text.trim()) ui.setStatus({ hint: w('idleHint') });
         else if (read.unknown.length) ui.setStatus({ tone: 'warn', text: fill(w('unknown'), { chord: read.unknown[0] }) });
-        else if (parts?.warnings.length) ui.setStatus({ tone: 'muted', text: w('voiced'), hint: fill(w('parallels'), { bar: parts.warnings[0] + 1 }) });
-        else if (parts) ui.setStatus({ tone: 'good', text: w('voiced'), hint: w('voicedHint') });
+        else if (parts) ui.setStatus({ tone: parts.warnings.length ? 'muted' : 'good', text: fill(w('inKey'), { key: keyText() }), hint: parts.warnings.length ? fill(w('parallels'), { bar: parts.warnings[0] + 1 }) : w('voicedHint') });
         else ui.setStatus({ hint: w('idleHint') });
-        ui.setLabel(w('parts'), parts ? fill(w('inKey'), { key: keyText() }) : '');
-        ui.setPrimary({ label: sounding.length ? w('stop') : w('play'), active: sounding.length > 0 });
+        const playing = sounding.length > 0;
+        ui.setPrimary({ label: w(playing ? 'stop' : shown.length < PARTS.length ? 'playSome' : 'play'), active: playing });
         ui.primary.disabled = !parts;
+        copying.buttons[0].disabled = !parts;
         $('[data-share]').hidden = !parts || read.unknown.length > 0;
-        text('[data-tempo-value]', fill(w('bpm'), { n: settings.tempo }));
+        styles.say(w(`${settings.style}Says`));
+        lit = null;
         light(-1);
     }
 
@@ -275,7 +301,7 @@ export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = n
     function light(i) {
         if (i === lit) return;
         lit = i;
-        for (const g of $('[data-staff]').querySelectorAll('[data-column]')) g.setAttribute('fill', Number(g.dataset.column) === i ? 'var(--primary)' : 'currentColor');
+        for (const el of $('[data-scroller]').querySelectorAll('[data-column]')) el.toggleAttribute('data-lit', Number(el.dataset.column) === i);
     }
 
     function stop() {
@@ -319,14 +345,14 @@ export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = n
         return length;
     }
 
-    // More's Reset: the style and tempo back to their defaults; the chords typed stay.
+    // Settings' Reset: the style and tempo back to their defaults; the chords typed stay.
     ui.onReset(() => {
         const kept = settings.text;
         prefs.reset();
         settings.text = kept;
         prefs.save();
         styles.set(settings.style);
-        $('[data-tempo]').value = String(settings.tempo);
+        tempo.set(settings.tempo);
         compute();
     });
     $('[data-chords]').addEventListener('input', (event) => {
@@ -334,18 +360,12 @@ export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = n
         prefs.save();
         compute();
     });
-    $('[data-part-toggles]').addEventListener('click', (event) => {
+    $('[data-rows]').addEventListener('click', (event) => {
         const b = event.target.closest('[data-part]');
         if (!b) return;
         on[b.dataset.part] = !on[b.dataset.part];
         // Never all four off: the last one stays.
         if (!Object.values(on).some(Boolean)) on[b.dataset.part] = true;
-        stop();
-        render();
-    });
-    $('[data-tempo]').addEventListener('input', (event) => {
-        settings.tempo = Number(event.target.value);
-        prefs.save();
         stop();
         render();
     });
@@ -375,22 +395,30 @@ export function mountSatbVoicer(root, { words = {}, keySlot = null, onShared = n
         if (done) onShared?.('four-part-harmony', done);
         button.disabled = false;
     });
-    $('[data-copy]').addEventListener('click', async () => {
+    async function copy() {
         if (!parts) return;
         const lines = [['', ...read.chords.map((c) => c.symbol)], ...PARTS.map((p) => [w(p), ...parts[p].map(noteName)])].map((cells) => cells.join('\t'));
         try {
             await navigator.clipboard.writeText(lines.join('\n'));
-            text('[data-copy]', w('copied'));
+            copying.say(w('copied'));
         } catch (error) {
             console.warn('The parts were not copied', error);
         }
-    });
+    }
     ui.onPrimary(() => {
         if (!sounding.length) return play();
         stop();
         render();
     });
     compute();
+    // The columns share out the width there is: again when it changes (a phone turned).
+    let drawnAt = $('[data-scroller]').clientWidth;
+    const watch = new ResizeObserver(() => {
+        if ($('[data-scroller]').clientWidth === drawnAt) return;
+        drawnAt = $('[data-scroller]').clientWidth;
+        render();
+    });
+    watch.observe($('[data-scroller]'));
     return {
         set(value) {
             $('[data-chords]').value = value;

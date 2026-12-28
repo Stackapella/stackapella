@@ -54,7 +54,7 @@ export async function embedFrame(stage, { src, mount, words = {}, credit = '', a
     if (credit) stage.append(link);
     try {
         const module = await import(src);
-        return module[mount](tool, { words, keySlot: null });
+        return module[mount](tool, { words });
     } catch (error) {
         console.error('The embedded tool could not load', error);
         return null;

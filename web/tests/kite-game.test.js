@@ -2,10 +2,10 @@
 // melody as its rings, the tune sung on its beats catching every one, silence sinking the plane inside a phrase but never
 // in a breath between phrases, streamers that a miss thins and a near miss keeps, the kind "a little high", harmony forks
 // after a first flight, and a catch chime that never sounds the note being sung.
-import { countInBeats, countNow, courseFlown, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, keyFromNote, marksAt, midiAt, octaveFor, octaveFrom, tuneOf, MAX_STREAMERS, reachFrom, result, ringBeat, startsAway, step, STEADY, WAY_SECONDS, wayTo, WINDS } from '/js/kite-game.js';
+import { countInBeats, countNow, courseFlown, courseFrom, DRIFT, flight, GONE_SECONDS, everyNote, inBreath, isCaught, isNews, keyFromNote, marksAt, midiAt, octaveFor, octaveFrom, tuneOf, MAX_STREAMERS, reachFrom, result, ringBeat, startsAway, step, STEADY, WAY_SECONDS, wayTo, WINDS } from '/js/kite-game.js';
 import { FREE_SONGS } from '/js/templates.js';
 import { assert, test } from './harness.js';
-import { flown, SINGERS } from './made-singers.js';
+import { flown, SINGERS, singing } from './made-singers.js';
 
 const grace = () => fetch('/templates/amazing-grace.json').then((r) => r.json());
 const FPS = 60;
@@ -264,6 +264,40 @@ test('flight: every ring can be sung right on, quick or sliding, in the free son
         }
     }
     assert(all > 300 && lucky / all < 0.1, `by luck: ${lucky} of ${all}`);
+});
+
+test("flight: a quick note's ring is told as soon as enough of it was sung, once, and counted when it always was", async () => {
+    const ids = (await (await fetch('/tests/templates.json')).json()).filter((id) => ['oy-chanukah', 'the-twelve-days-of-christmas', 'wade-in-the-water', 'deck-the-halls'].includes(id)); // the ones with the most quick notes
+    let [told, rings] = [0, 0];
+    for (const id of ids) {
+        const song = await (await fetch(`/tests/templates/${id}.json`)).json();
+        for (const [rules, late] of [[1, 0.15], [2, 0.15], [3, 0.15], [3, 0.3]]) {
+            const course = courseFrom(song, { rules });
+            const state = flight(course);
+            const sing = singing(course, { ...SINGERS.good, late }, 5);
+            const at = new Map();
+            for (let seconds = -course.countIn * course.secondsPerBeat; !state.done; seconds += 1 / FPS) {
+                step(state, course, { beat: seconds / course.secondsPerBeat, midi: seconds < 0 ? null : sing(seconds), dt: 1 / FPS });
+                for (const event of state.events) {
+                    const { index, fork } = event;
+                    if (!isNews(event) || fork) continue;
+                    assert(!at.has(index), `${id}: ring ${index} told twice`);
+                    at.set(index, seconds);
+                    const ring = state.rings[index];
+                    assert(isCaught(ring), `${id}: ring ${index} told, and not shown`);
+                    if (ring.state === 'through') continue;
+                    const counted = result(state).stars;
+                    assert(counted === state.rings.filter(({ state: is }) => is === 'through').length && !ring.right, `${id}: ring ${index} counted early`);
+                    const { beat, length } = course.notes[index];
+                    if (seconds < (beat + length) * course.secondsPerBeat) told += 1;
+                }
+                state.events.length = 0;
+            }
+            assert(at.size === result(state).stars && state.rings.every((ring) => !ring.told || ring.state === 'through'), `${id}, rules ${rules}: ${at.size} told, ${result(state).stars} counted`);
+            rings += at.size;
+        }
+    }
+    assert(rings > 200 && told > 20, `told before its note was over: ${told} of ${rings}`);
 });
 
 test('flight: a real vibrato is steady (its centre is judged); the boost comes on long held notes, found from the song', async () => {

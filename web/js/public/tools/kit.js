@@ -1,11 +1,9 @@
 // What the free tools share inside tool-layout.js's frame (js/public/tools/<tool>.js, docs/tools-plan.md): pressing and
-// holding a button, a group of choices and a row of chips for More's settings sheet (its hairline rows, tool-layout's
-// sheetRow), a switch, settings kept on the device (the shared tool-prefs.js store), the display following the sound,
+// holding a button, settings kept on the device (the shared tool-prefs.js store), the display following the sound,
 // the device's media controls, keeping the screen on, and filling in words. UI only: every sound is the shared modules'
 // (voices.js, tones.js), on the audio clock. Framework-free, safe on a public page (tool/public_imports_check.py).
 
 import { heardTime } from '../../../engine/clock.js';
-import { sheetRow } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
 import { audio } from '../voices.js';
 
@@ -58,105 +56,9 @@ export function press(button, { down, up = () => {} }) {
 }
 
 /**
- * A group of buttons, one chosen (aria-pressed): `attr` is their data- attribute, `pick(value)` hears a
- * change. Returns `{ value, set(value) }`; the chosen value starts as the server rendered it.
- */
-export function choice(root, attr, pick = () => {}) {
-    const key = attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-    const buttons = [...root.querySelectorAll(`[data-${attr}]`)];
-    const state = {
-        value: buttons.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset[key] ?? null,
-        set(value) {
-            state.value = value;
-            buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
-        },
-    };
-    buttons.forEach((b) => b.addEventListener('click', () => {
-        if (state.value === b.dataset[key]) return;
-        state.set(b.dataset[key]);
-        pick(b.dataset[key]);
-    }));
-    return state;
-}
-
-/**
- * A row of More's settings sheet holding chips: the label (and a one-line hint) at its head, then one filter-chip per
- * option (data-<attr>, aria-pressed; `attr` in camelCase, as dataset names it).
- */
-export function chips(box, attr, label, options, hint = '') {
-    box.replaceChildren();
-    const { element, body } = sheetRow(box, { label, hint });
-    const name = element.querySelector('[data-row-label]');
-    name.id = `${attr}-l`;
-    const row = document.createElement('div');
-    row.className = 'flex flex-wrap gap-1.5';
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-labelledby', name.id);
-    // An array of [value, words] pairs keeps its order (an object's number-like keys would be sorted).
-    row.append(...(Array.isArray(options) ? options : Object.entries(options)).map(([value, text]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'filter-chip';
-        b.dataset[attr] = value;
-        b.setAttribute('aria-pressed', 'false');
-        b.textContent = text;
-        return b;
-    }));
-    body.append(row);
-}
-
-/**
- * A chip row kept on one line (Hillel: never one chip left alone on a second line, the tuner's A4 presets): a narrow
- * phone scrolls it sideways, faded at the edge while there's more.
- */
-export function oneRow(group) {
-    group.className = 'flex gap-1.5 overflow-x-auto [scrollbar-width:none] data-[overflow]:[mask-image:linear-gradient(to_right,black_85%,transparent)]';
-    for (const child of group.children) child.classList.add('shrink-0');
-    const fade = () => group.toggleAttribute('data-overflow', group.scrollWidth > group.clientWidth + 1);
-    new ResizeObserver(fade).observe(group);
-    group.addEventListener('scroll', () => group.toggleAttribute('data-overflow', group.scrollLeft + group.clientWidth < group.scrollWidth - 1));
-    return group;
-}
-
-/** A switch in More's sheet (the site's switch-track on a role="switch" button). */
-export function switchRow(box, hook, label, hint = '') {
-    // A settings row: the label (and hint) at the left, the switch at the right; tapping the words flips it too.
-    box.replaceChildren();
-    const { element, side } = sheetRow(box, { label, hint });
-    side.innerHTML = '<button type="button" role="switch" aria-checked="false" class="s-tool-switch"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span></button>';
-    side.classList.add('shrink-0'); // the switch keeps its width; the words wrap instead
-    element.querySelector('[data-row-head]')?.classList.replace('items-start', 'items-center');
-    const b = side.firstElementChild;
-    b.dataset[hook] = '';
-    b.setAttribute('aria-label', label);
-    const words = element.querySelector('[data-row-label]')?.parentElement;
-    if (words) {
-        words.classList.add('cursor-pointer');
-        words.addEventListener('click', () => b.click());
-    }
-    return b;
-}
-
-/** A switch (role="switch", the site's switch-track): `flip(on)` hears it. Returns `{ on }`. */
-export function toggle(button, flip = () => {}) {
-    const state = {
-        on: button.getAttribute('aria-checked') === 'true',
-        set(on) {
-            state.on = Boolean(on);
-            button.setAttribute('aria-checked', String(state.on));
-        },
-    };
-    button.addEventListener('click', () => {
-        state.set(!state.on);
-        flip(state.on);
-    });
-    return state;
-}
-
-/**
  * A tool's settings, kept on this device through the shared store (tool-prefs.js: stackapella.tools.<tool>, cleaned
  * against `defaults`, a value from the link kept for the visit). `value` is the settings; `save(change)` merges a
- * change in and keeps it; `reset()` puts the defaults back and forgets (More's Reset). Works without storage.
+ * change in and keeps it; `reset()` puts the defaults back and forgets (Settings' Reset). Works without storage.
  */
 export function remember(tool, defaults, valid = {}) {
     const prefs = toolPrefs(tool, { defaults, valid });

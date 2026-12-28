@@ -291,7 +291,13 @@ final class SitePages
     {
         $module = self::TOOL_MODULES[$slug] ?? '/js/public/tools/'.$slug.'.js';
 
-        return [...(array) Lang::get('site.tools.pages.'.$slug), 'slug' => $slug, 'mount' => self::TOOL_MOUNTS[$slug] ?? null,
+        $page = (array) Lang::get('site.tools.pages.'.$slug);
+        if (isset($page['card'])) {
+            // What the tools' words share (the pitch of A4's row) goes with its own.
+            $page['card'] = [...(array) Lang::get('site.tools.shared'), ...(array) $page['card']];
+        }
+
+        return [...$page, 'slug' => $slug, 'mount' => self::TOOL_MOUNTS[$slug] ?? null,
             'module' => $module, 'own_header' => in_array($slug, self::TOOL_OWN_HEADER, true),
             // Its module's whole import graph, for the head's modulepreload links (ToolPreloads).
             'preloads' => ToolPreloads::for($module)];

@@ -43,19 +43,19 @@ test('chord transposer: the screen moves the chart, says the keys and the capo, 
     }
     const words = { ...Object.fromEntries(WORDS.map((k) => [k, `[${k}]`])), chordsFound: ':n chords', guitar: 'capo :n, :shape shapes', guitarOpen: 'no capo, :key', shiftUp: ':n up', shiftDown: ':n down' };
     const el = document.createElement('div');
-    const slot = document.createElement('div');
-    document.body.append(slot, el);
-    const t = mountChordTransposer(el, { words, keySlot: slot });
+    document.body.append(el);
+    const t = mountChordTransposer(el, { words });
     const card = el.querySelector('[data-ui=tool]');
     const $ = (s) => card.querySelector(s);
     assert($('[data-ui=tool-primary]').disabled, 'nothing to copy yet');
     t.set('G C D\nAmazing grace');
-    assert($('[data-ui=tool-status]').textContent.includes('3 chords') && $('[data-keys]').textContent === 'G', $('[data-keys]').textContent);
-    slot.querySelector('[data-step="1"]').click();
-    slot.querySelector('[data-step="1"]').click();
-    slot.querySelector('[data-step="1"]').click();
+    assert($('[data-found]').textContent === '3 chords' && $('[data-key-from]').textContent === 'G' && $('[data-to]').hidden, $('[data-key-from]').textContent);
+    $('[data-ui=transposer-shift] [data-step="1"]').click();
+    $('[data-ui=transposer-shift] [data-step="1"]').click();
+    $('[data-ui=transposer-shift] [data-step="1"]').click();
     assert(card.dataset.view === 'output' && $('[data-output]').textContent === 'Bb Eb F\nAmazing grace', `B flat, with flats: ${$('[data-output]').textContent}`);
-    assert($('[data-keys]').textContent === 'G → Bb' && $('[data-shift]').textContent === '3 up' && $('[data-capo]').textContent === 'capo 1, A shapes', `${$('[data-keys]').textContent} ${$('[data-capo]').textContent}`);
+    assert([...card.querySelectorAll('[data-output] b')].map((b) => b.textContent).join() === 'Bb,Eb,F', 'its chords in color, its words not');
+    assert($('[data-key-from]').textContent === 'G' && $('[data-key-to]').textContent === 'Bb' && $('[data-shift]').textContent === '3 up' && $('[data-capo]').textContent === 'capo 1, A shapes', `${$('[data-keys]').textContent} ${$('[data-capo]').textContent}`);
     $('[data-spelling=sharps]').click();
     assert($('[data-output]').textContent.startsWith('A# D# F'), 'sharps when asked');
     const to = $('[data-to-key]');
@@ -64,5 +64,4 @@ test('chord transposer: the screen moves the chart, says the keys and the capo, 
     assert(card.dataset.shift === '-3', `to E: the nearer way, down 3 (${card.dataset.shift})`);
     t.stop();
     el.remove();
-    slot.remove();
 });

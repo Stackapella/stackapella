@@ -1,183 +1,179 @@
 // The pitch pipe (/tools/pitch-pipe), on the tools' one layout (tool-layout.js; docs/design-rules.md, "Free tools
-// share one layout"). No key control in the brand row: A4 is assumed 440 and set under More, as the tuner's (Hillel:
-// "assume 440, move it behind the more button"), with an "A4 = 442" chip under the status only when it isn't. The hero is
-// the round pipe, thirteen notes C to C, the note last sounded named in its middle; the status pill says what's
-// sounding and its Hz; over the bar sit the octave (OCTAVE − C4 +) and the Chord button (that note's chord, press and
-// hold to keep it); the primary sounds the note again ("Sound B♭4"), for giving the pitch. A quick tap gives a
-// two-second note; a press held keeps it sounding until it's let go (or slides off, or the page is hidden). More's
-// sheet holds your songs with their keys (a set list kept on this device), the sound, louder for a room, the chord's
-// kind and tuning, the reference A, sharps or flats, and keeping a note sounding until it's tapped again. On a
-// computer, the keys A to K play it as a piano's do.
+// share one layout"). The setup row holds the octave and the key you're singing in (All notes to start with; pick one and
+// its key note is ready to sound, its own notes bright, the others stepped back). The hero is the round pipe, the twelve
+// notes going clockwise from C, and in its middle the button that sounds the note again, for giving the pitch: its name, its
+// Hz. Over it the status says what a press does, or which chord is sounding. The bar's action is that note's chord, press
+// and hold to keep it. A quick tap gives a two-second note; a press held keeps it sounding until it's let go (or slides
+// off, or the page is hidden). A4 is assumed 440 and set in Settings, with an "A4 = 442" chip only when it isn't. Settings
+// holds your songs with their keys (a set list kept on this device), the sound, louder for a room, keeping a note sounding
+// until it's tapped again, the chord's kind and tuning, A4 and sharps or flats. On a computer, the keys A to K play it as
+// a piano's do (K the next C up).
 // UI and state only: the sound is voices.js's, the frequencies dsp.js's, the chord's tuning just.js's.
 //
-//   mountPitchPipe(el, { words, keySlot })   // words: every key in WORDS; returns { stop() }
+//   mountPitchPipe(el, { words })   // words: every key in WORDS; returns { stop() }
 
 import { midiToHz } from '../../dsp.js';
 import { chordTones, pureOffset } from '../../just.js';
 import { pitchName } from '../../notes.js';
-import { stepper, toolLayout } from '../tool-layout.js';
+import { iconSvg, sheetRow, stepper, toolLayout } from '../tool-layout.js';
+import { a4Row, barRow, computerRow, switchRow } from '../tool-settings.js';
 import { REFERENCE } from '../tuner-reading.js';
 import { chord, voice, warmAudio } from '../voices.js';
-import { atClock, chips, choice, fill, num, onHidden, oneRow, press, remember, switchRow, toggle, unlock } from './kit.js';
+import { atClock, fill, num, onHidden, press, remember, unlock } from './kit.js';
 
 /** The words the page passes (lang site.tools.pages.pitch-pipe.card). */
 export const WORDS = [
-    'notes', 'spoken', 'sharps', 'spoken_sharps', 'flats', 'spoken_flats', 'note_label', 'notes_label', 'idle', 'sounding', 'hz',
-    'octave', 'octave_name', 'lower', 'higher', 'more', 'done', 'sound_note', 'chord_label', 'chords_named', 'sound', 'timbres', 'ref_label', 'reference',
-    'louder', 'kind', 'kinds', 'tuning_kind', 'tunings', 'tuning', 'spelling', 'spellings', 'latch', 'keys', 'songs', 'songs_hint',
-    'song_name', 'song_save', 'song_play', 'song_remove', 'songs_empty',
+    'notes', 'spoken', 'sharps', 'spoken_sharps', 'flats', 'spoken_flats', 'note_label', 'notes_label', 'idle', 'in_key', 'sounding', 'hz',
+    'octave', 'octave_name', 'lower', 'higher', 'key', 'any_key', 'major_keys', 'minor_keys', 'more', 'done', 'sound_note', 'sound_it', 'chord_label', 'chords_named',
+    'chords_play', 'sound', 'timbres', 'reference', 'louder', 'louder_hint', 'kind', 'kinds', 'tuning_kind', 'tunings', 'tunings_say', 'spelling', 'spellings',
+    'latch', 'latch_hint', 'computer', 'keys_play', 'keys_range', 'keys_down', 'keys_up', 'songs', 'songs_hint', 'song_name', 'song_save', 'song_play', 'song_remove',
     'settingsTitle', 'reset',
 ];
 
 // Everything the pitch pipe can be set to, in one place.
 export const PIPE = {
-    timbre: 'reed', // or 'triangle' (Soft) or 'oo' (Voice): chips in More
+    timbre: 'reed', // or 'triangle' (Soft) or 'oo' (Voice)
     timbres: ['reed', 'triangle', 'oo'],
     level: 0.2,
-    louder: 0.34, // the louder level in More, for a room
+    louder: 0.34, // the louder level, for a room
     chordSum: 0.5, // a chord's voices together, well under clipping
     attack: 0.025, // fades in and out in about 100 ms: no click
     release: 0.03,
     tap: 2, // seconds a quick tap sounds
     hold: 0.3, // a press longer than this is a hold: the note stops when it's let go
     octave: 4, // the pipe's lowest C is C4, as a real pipe's
-    octaves: [2, 5], // how far the octave stepper goes
+    octaves: [2, 6], // how far the octave stepper goes
     reference: 440,
-    referenceRange: [REFERENCE.low, REFERENCE.high], // the A4 stepper's ends, the tuner's own
-    references: REFERENCE.presets, // the usual A4s, the same list as the tuner and the note chart
-    kind: 'major', // the chord the primary plays
+    kind: 'major', // the chord the bar's action plays
     kinds: { major: 'maj', minor: 'min', seventh: 'dom7' }, // just.js's qualities (dom7's seventh is 7:4)
     tuning: 'pure', // the chord's other notes tuned pure over the note, or 'equal'
-    keys: 'awsedftgyhujk', // the computer keys for the thirteen notes
+    keys: 'awsedftgyhujk', // the computer keys, C to the next C up
     spelling: 'common', // black keys as keys are usually named (B♭, E♭, F♯); or 'sharps' or 'flats'
     spellings: { common: ['notes', 'spoken'], sharps: ['sharps', 'spoken_sharps'], flats: ['flats', 'spoken_flats'] },
     songs: 40, // songs kept, at most
 };
 
-// Under the status: what isn't the default (A4 other than 440), a chip that opens More.
+// A key's name and its seven notes: a major key's, or a natural minor's.
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+// Which way a key writes its black notes: with flats, or (the others) with sharps.
+const FLAT_KEYS = { major: [5, 10, 3, 8, 1], minor: [2, 7, 0, 5, 10, 3] };
+
+/** A key as it's kept ('9-minor'), read: { root, mode, notes }, or null for every note. */
+export function pipeKey(text) {
+    const [, root, mode] = /^(\d{1,2})-(major|minor)$/.exec(text ?? '') ?? [];
+    if (!mode || Number(root) > 11) return null;
+    return { root: Number(root), mode, notes: SCALES[mode].map((n) => (n + Number(root)) % 12), flats: FLAT_KEYS[mode].includes(Number(root)) };
+}
+
+const CONTROLS = '<div class="s-tl-setup"><span class="contents" data-octave-slot></span><select class="s-tl-pick min-w-0 flex-1" data-pipe-key></select></div>';
+
+// Under the status: what isn't the default (A4 other than 440), a chip that opens Settings.
 const READOUT = '<div class="flex flex-wrap items-center justify-center gap-1.5 empty:hidden" data-ui="pipe-summary"></div>';
 
 const HERO = `
 <div class="s-pipe" role="group" data-pipe-ring>
-  <p class="s-pipe-mid" aria-hidden="true" translate="no"><b data-pipe-name></b></p>
+  <button type="button" class="s-pipe-mid" data-pipe-again><b translate="no" data-pipe-name></b><span class="s-pipe-hz" translate="no" data-pipe-hz></span><span class="s-pipe-say">${iconSvg('sound', 18)}<span data-pipe-say></span></span></button>
 </div>`;
 
-const SHEET = `
-<div class="grid gap-2">
-  <p class="label" id="pipe-songs-l" data-w="songs"></p>
-  <p class="help" data-w="songs_hint"></p>
-  <ul class="s-pipe-list" aria-labelledby="pipe-songs-l" data-song-list></ul>
-  <p class="help" data-songs-empty data-w="songs_empty"></p>
-  <form class="s-pipe-add" data-song-form>
-    <input class="input" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" data-song-name>
-    <button type="submit" class="btn-secondary" data-song-save></button>
-  </form>
-</div>
-<div data-chips="timbre"></div>
-<div data-switch="louder"></div>
-<div data-chips="kind"></div>
-<div data-chips="tuning"></div>
-<div data-chips="ref"></div>
-<div data-chips="spelling"></div>
-<div data-switch="latch"></div>
-<p class="help" data-w="keys"></p>`;
+const SONGS = `
+<ul class="s-pipe-list empty:hidden" data-song-list></ul>
+<form class="s-pipe-add" data-song-form>
+  <input class="input" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" data-song-name>
+  <button type="submit" class="btn-secondary min-h-12 rounded-full px-5" data-song-save></button>
+</form>`;
 
-export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
+export function mountPitchPipe(el, { words = {} } = {}) {
     warmAudio(); // the sound's AudioContext made while the page is idle, so the first tap only resumes it (voices.js)
     const config = { ...PIPE };
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(el, { keySlot, more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(el, { more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.element.dataset.tool = 'pitch-pipe';
+    ui.modes.innerHTML = CONTROLS;
     ui.hero.innerHTML = HERO;
     ui.readout.innerHTML = READOUT;
-    ui.sheet.innerHTML = SHEET;
     const $ = (sel) => el.querySelector(sel);
-    for (const node of el.querySelectorAll('[data-w]')) node.textContent = w(node.dataset.w);
-    chips($('[data-chips=timbre]'), 'timbre', w('sound'), Object.fromEntries(config.timbres.map((t) => [t, words.timbres?.[t] ?? t])));
-    chips($('[data-chips=kind]'), 'kind', w('kind'), words.kinds ?? {});
-    chips($('[data-chips=tuning]'), 'tuning', w('tuning_kind'), words.tunings ?? {});
-    chips($('[data-chips=ref]'), 'ref', w('tuning'), Object.fromEntries(config.references.map((hz) => [hz, String(hz)])));
-    oneRow($('[data-chips=ref] [role=group]'));
-    chips($('[data-chips=spelling]'), 'spelling', w('spelling'), words.spellings ?? {});
-    const louderSwitch = switchRow($('[data-switch=louder]'), 'louder', w('louder'));
-    const latchSwitch = switchRow($('[data-switch=latch]'), 'latch', w('latch'));
-    const songName = $('[data-song-name]');
-    songName.placeholder = w('song_name');
-    songName.setAttribute('aria-label', w('song_name'));
 
-    // The ring: thirteen notes, C at the top going clockwise.
+    // The ring: twelve notes, C at the top going clockwise; and, on a computer's K, the next C up (no button of its own).
     const ring = $('[data-pipe-ring]');
     ring.setAttribute('aria-label', w('notes_label'));
     const keys = Array.from({ length: 13 }, (_, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 's-tool-pick s-pipe-key';
+        b.className = 's-pipe-key';
         b.dataset.note = String(i);
         b.style.setProperty('--i', String(i));
         b.setAttribute('aria-pressed', 'false');
         return b;
     });
+    const top = keys.pop();
     ring.prepend(...keys);
-    const name = $('[data-pipe-name]');
+    const again = $('[data-pipe-again]');
+    const chordButton = ui.primary;
+    chordButton.dataset.chord = '';
 
     const saved = remember('pitch-pipe', {
         octave: config.octave, ref: String(config.reference), timbre: config.timbre, kind: config.kind, tuning: config.tuning,
-        louder: false, latch: false, spelling: config.spelling, songs: [],
-    });
+        louder: false, latch: false, spelling: config.spelling, songs: [], key: '',
+    }, { key: (v) => v === '' || pipeKey(v) !== null });
     const set = saved.value;
     let last = keys[0]; // the note the chord builds on
-    let heard = false; // a note has sounded, so the middle names it
     let sounding = null; // { button, voices, cancel }
 
-    const choices = {
-        timbre: choice(el, 'timbre', (v) => saved.save({ timbre: v })),
-        kind: choice(el, 'kind', (v) => keep({ kind: v })),
-        tuning: choice(el, 'tuning', (v) => keep({ tuning: v })),
-        ref: choice(el, 'ref', (v) => keep({ ref: v })),
-        spelling: choice(el, 'spelling', (v) => keep({ spelling: v })),
-    };
-    const switches = {
-        louder: toggle(louderSwitch, (on) => saved.save({ louder: on })),
-        latch: toggle(latchSwitch, (on) => {
-            saved.save({ latch: on });
-            if (!on) quiet();
+    // ---- Settings: your songs first, then the sound, the chord, the pitch and the names ----
+
+    const sheet = ui.sheet;
+    const songsRow = sheetRow(sheet, { label: w('songs'), hint: w('songs_hint') });
+    songsRow.element.classList.add('s-ts-panel');
+    songsRow.body.innerHTML = SONGS;
+    const songList = $('[data-song-list]');
+    songList.setAttribute('aria-label', w('songs'));
+    const songName = $('[data-song-name]');
+    songName.placeholder = w('song_name');
+    songName.setAttribute('aria-label', w('song_name'));
+    const list = (map, keysOf) => keysOf.map((key) => ({ key, label: map?.[key] ?? key }));
+    const rows = {
+        timbre: barRow(sheet, { label: w('sound'), attr: 'timbre', items: list(words.timbres, config.timbres), pick: (v) => keep({ timbre: v }) }),
+        louder: switchRow(sheet, { label: w('louder'), hint: w('louder_hint'), attr: 'louder', flip: (on) => keep({ louder: on }) }),
+        latch: switchRow(sheet, {
+            label: w('latch'),
+            hint: w('latch_hint'),
+            attr: 'latch',
+            flip: (on) => {
+                keep({ latch: on });
+                if (!on) quiet();
+            },
         }),
+        kind: barRow(sheet, { label: w('kind'), attr: 'kind', items: list(words.kinds, Object.keys(config.kinds)), pick: (v) => keep({ kind: v }) }),
+        tuning: barRow(sheet, { label: w('tuning_kind'), attr: 'tuning', items: list(words.tunings, ['pure', 'equal']), pick: (v) => keep({ tuning: v }) }),
+        ref: a4Row(sheet, { words: words.a4, reference: REFERENCE, value: Number(set.ref), hook: 'pipe-reference', pick: (hz) => keep({ ref: String(hz) }) }),
+        spelling: barRow(sheet, { label: w('spelling'), attr: 'spelling', items: list(words.spellings, Object.keys(config.spellings)), pick: (v) => keep({ spelling: v }) }),
     };
-    Object.entries(choices).forEach(([k, c]) => c.set(set[k]));
-    Object.entries(switches).forEach(([k, s]) => s.set(set[k]));
-    // More's Reset: every setting back to its default; your saved songs stay (they're yours, not a setting).
+    // Its keys on a computer (a phone has none: css/input.css hides the row there).
+    computerRow(sheet, { label: w('computer'), keys: [[w('keys_range'), w('keys_play')], ['Z', w('keys_down')], ['X', w('keys_up')]] });
+    // Reset: every setting back to its default; your saved songs stay (they're yours, not a setting).
     ui.onReset(() => {
         quiet();
         const songs = set.songs;
         saved.reset();
         saved.save({ songs });
-        Object.entries(choices).forEach(([k, c]) => c.set(set[k]));
-        Object.entries(switches).forEach(([k, s]) => s.set(set[k]));
         render();
     });
 
-    // The reference A in More, its stepper beside the usual ones; the octave and the Chord button over the bar.
-    const refRow = $('[data-chips=ref] [role=group]');
-    const a4Slot = document.createElement('span');
-    a4Slot.className = 'shrink-0';
-    refRow.prepend(a4Slot);
-    refRow.classList.add('items-center');
-    const a4 = stepper(a4Slot, {
-        hook: 'pipe-reference',
-        label: w('ref_label'),
-        name: w('tuning'),
-        lower: w('lower'),
-        higher: w('higher'),
-        step: (by) => keep({ ref: String(Math.min(config.referenceRange[1], Math.max(config.referenceRange[0], reference() + by))) }),
-    });
-    ui.controls.innerHTML = '<div class="flex items-center gap-2.5"><span class="shrink-0" data-octave-slot></span><button type="button" class="btn-secondary min-h-11 min-w-0 flex-1" aria-pressed="false" data-chord></button></div>';
-    const chordButton = $('[data-chord]');
     const octave = stepper($('[data-octave-slot]'), {
         label: w('octave'),
         name: w('octave_name'),
         lower: w('lower'),
         higher: w('higher'),
         step: (by) => toOctave(set.octave + by),
+    });
+    // The key you're in: its key note is the one ready to sound.
+    const keyPick = $('[data-pipe-key]');
+    keyPick.setAttribute('aria-label', w('key'));
+    keyPick.addEventListener('change', () => {
+        quiet();
+        const key = pipeKey(keyPick.value);
+        if (key) last = keys[key.root];
+        keep({ key: keyPick.value });
     });
     // The octave the pipe sounds in, kept on this device: the stepper, Z and X on a computer, and a saved song's own.
     function toOctave(n) {
@@ -188,14 +184,18 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
 
     const midiOf = (key) => 12 * (set.octave + 1) + Number(key.dataset.note);
     const reference = () => Number(set.ref);
+    const keyOf = () => pipeKey(set.key);
     const level = () => (set.louder ? config.louder : config.level);
     // A note's name in the chosen spelling, written or spoken, by its pitch class.
-    const named = (pc, spoken = false) => {
-        const [written, said] = config.spellings[set.spelling] ?? config.spellings.common;
+    // In a key, as that key writes it, unless sharps or flats were asked for.
+    const named = (pc, spoken = false, key = keyOf()) => {
+        const own = set.spelling === 'common' && key ? (key.flats ? 'flats' : 'sharps') : set.spelling;
+        const [written, said] = config.spellings[own] ?? config.spellings.common;
         return (words[spoken ? said : written] ?? [])[((pc % 12) + 12) % 12] ?? '';
     };
     const spell = (midi) => `${named(midi)}${pitchName(midi).octave}`;
-    const chordName = () => fill(words.chords_named?.[set.kind] ?? '', { note: named(Number(last.dataset.note)) });
+    const chordName = (wordsFor = words.chords_named) => fill(wordsFor?.[set.kind] ?? '', { note: named(Number(last.dataset.note)) });
+    const keyName = (key) => fill(words.chords_named?.[key.mode] ?? '', { note: named(key.root, false, key) });
 
     // The chord on the last note, close above it: each note's frequency, tuned pure over it or equal.
     function chordOf(root) {
@@ -208,35 +208,59 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
         render();
     }
 
+    /** The key picker's names follow the spelling asked for. */
+    let namesFor = '';
+    function renderKeys() {
+        if (namesFor !== set.spelling) {
+            namesFor = set.spelling;
+            const group = (mode, label) => {
+                const g = Object.assign(document.createElement('optgroup'), { label });
+                g.append(...keys.map((_, root) => new Option(keyName(pipeKey(`${root}-${mode}`)), `${root}-${mode}`)));
+                return g;
+            };
+            keyPick.replaceChildren(new Option(w('any_key'), ''), group('major', w('major_keys')), group('minor', w('minor_keys')));
+        }
+        keyPick.value = set.key;
+    }
+
     function render() {
         const button = sounding?.button ?? null;
-        const note = button === chordButton ? last : button === ui.primary ? last : button;
+        const key = keyOf();
+        const lit = button === top ? keys[0] : button;
+        const ready = button ?? null;
         keys.forEach((k) => {
-            k.textContent = named(Number(k.dataset.note));
-            k.setAttribute('aria-label', fill(w('note_label'), { note: named(Number(k.dataset.note), true), octave: pitchName(midiOf(k)).octave }));
-            k.setAttribute('aria-pressed', String(k === button));
+            const pc = Number(k.dataset.note);
+            k.textContent = named(pc);
+            k.setAttribute('aria-label', fill(w('note_label'), { note: named(pc, true), octave: pitchName(midiOf(k)).octave }));
+            k.setAttribute('aria-pressed', String(k === lit));
+            k.dataset.outside = String(Boolean(key) && !key.notes.includes(pc));
+            k.toggleAttribute('data-last', ready === null || ready === again || ready === chordButton ? k === (last === top ? keys[0] : last) : false);
         });
-        name.textContent = note || heard ? spell(midiOf(note ?? last)) : '';
+        $('[data-pipe-name]').textContent = spell(midiOf(last));
+        $('[data-pipe-hz]').textContent = fill(w('hz'), { hz: num(midiToHz(midiOf(last), reference()), 2) });
+        $('[data-pipe-say]').textContent = w(button && button !== chordButton ? 'sounding' : 'sound_it');
+        again.setAttribute('aria-label', fill(w('sound_note'), { note: spell(midiOf(last)) }));
+        again.setAttribute('aria-pressed', String(button === again));
         if (button === chordButton) ui.setStatus({ tone: 'good', text: chordName(), hint: w('sounding') });
-        else if (note) ui.setStatus({ tone: 'good', text: fill(w('hz'), { hz: num(midiToHz(midiOf(note), reference()), 2) }), hint: w('sounding') });
-        else ui.setStatus({ hint: w('idle') });
-        ui.setPrimary({ label: fill(w('sound_note'), { note: spell(midiOf(last)) }), active: button === ui.primary });
-        chordButton.textContent = chordName();
-        chordButton.setAttribute('aria-pressed', String(button === chordButton));
+        else ui.setStatus({ hint: key ? fill(w('in_key'), { key: keyName(key) }) : w('idle') });
+        ui.setPrimary({ label: chordName(words.chords_play), active: button === chordButton, icon: 'sound', quiet: true });
         chordButton.setAttribute('aria-label', fill(w('chord_label'), { chord: chordName() }));
-        choices.ref.set(set.ref);
-        a4.set(set.ref, { atLow: reference() <= config.referenceRange[0], atHigh: reference() >= config.referenceRange[1] });
+        for (const k of ['timbre', 'louder', 'latch', 'kind', 'tuning', 'spelling']) rows[k].set(set[k]);
+        rows.tuning.say(words.tunings_say?.[set.tuning] ?? '');
+        rows.ref.set(reference());
         const summary = $('[data-ui=pipe-summary]');
         if (reference() === config.reference) summary.replaceChildren();
         else if (!summary.firstElementChild) {
             const b = document.createElement('button');
             b.type = 'button';
-            b.className = 'filter-chip';
+            b.className = 's-tl-fact';
+            b.dataset.changed = 'true';
             b.addEventListener('click', () => ui.openSheet(true));
             summary.replaceChildren(b);
         }
-        if (summary.firstElementChild) summary.firstElementChild.textContent = fill(w('reference'), { hz: set.ref });
+        if (summary.firstElementChild) summary.firstElementChild.textContent = fill(w('reference'), { hz: fill(w('hz'), { hz: set.ref }) });
         octave.set(`${named(0)}${set.octave}`, { atLow: set.octave <= config.octaves[0], atHigh: set.octave >= config.octaves[1] });
+        renderKeys();
         $('[data-song-save]').textContent = fill(w('song_save'), { note: named(Number(last.dataset.note)) });
         songs();
     }
@@ -256,9 +280,9 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
 
     function sound(button) {
         unlock();
-        const again = sounding?.button === button;
+        const twice = sounding?.button === button;
         quiet();
-        if (again && set.latch) {
+        if (twice && set.latch) {
             sounding = null;
             render();
             return; // tapped again: stopped
@@ -269,8 +293,7 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
             const notes = chordOf(midiOf(last));
             voices = chord(notes, { ...shape, level: Math.min(level(), config.chordSum / notes.length) });
         } else {
-            if (button !== ui.primary) last = button;
-            heard = true;
+            if (button !== again) last = button;
             voices = [voice(midiToHz(midiOf(last), reference()), { ...shape, level: level() })];
         }
         sounding = { button, voices };
@@ -282,27 +305,23 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
         quiet(held >= config.hold ? 0 : config.tap - held);
     }
 
-    [...keys, chordButton, ui.primary].forEach((b) => press(b, { down: () => sound(b), up: (held) => letGo(b, held) }));
+    [...keys, chordButton, again].forEach((b) => press(b, { down: () => sound(b), up: (held) => letGo(b, held) }));
 
     // The set list: each song a button that sounds its key (as a tap), and one to remove it.
     const kept = () => (Array.isArray(set.songs) ? set.songs : []).filter((s) => typeof s?.name === 'string' && Number.isInteger(s?.pc));
     function songs() {
         const list = kept();
-        $('[data-songs-empty]').hidden = list.length > 0;
-        $('[data-song-list]').replaceChildren(...list.map((song, i) => {
+        songList.replaceChildren(...list.map((song, i) => {
             const row = document.createElement('li');
             const play = document.createElement('button');
             play.type = 'button';
-            play.className = 's-tool-pick s-pipe-song';
+            play.className = 's-ts-pill s-pipe-song';
             // A song keeps its octave too (the tools review, 2026-11-14: a men's group got its note an octave high).
             const kept8 = Number.isInteger(song.octave) ? song.octave : null;
             play.textContent = fill(w('song_play'), { song: song.name, note: `${named(song.pc)}${kept8 ?? ''}` });
             play.addEventListener('click', () => {
-                // Past the stepper's top, a top C is the thirteenth key an octave below.
-                const top = kept8 !== null && kept8 > config.octaves[1] && song.pc === 0;
-                const want = top ? kept8 - 1 : kept8;
-                if (want !== null && want !== set.octave) toOctave(want);
-                const key = keys[top ? 12 : song.pc];
+                if (kept8 !== null && kept8 !== set.octave) toOctave(kept8);
+                const key = keys[song.pc];
                 sound(key);
                 letGo(key, 0);
             });
@@ -328,7 +347,7 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
             songName.focus();
             return;
         }
-        // The note's octave goes with it (the thirteenth key, the top C, is the next octave's C).
+        // The note's octave goes with it (a computer's K, the next C up, is the next octave's).
         const note = Number(last.dataset.note);
         saved.save({ songs: [...kept(), { name: title, pc: note % 12, octave: set.octave + Math.floor(note / 12) }].slice(-config.songs) });
         songName.value = '';
@@ -346,7 +365,7 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
             toOctave(set.octave + (typed === 'z' ? -1 : 1));
             return;
         }
-        const key = keys[config.keys.indexOf(typed)];
+        const key = [...keys, top][config.keys.indexOf(typed)];
         if (!key || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
         if (event.type === 'keydown' && !event.repeat && !down.has(key)) {
             down.set(key, performance.now());
@@ -359,6 +378,7 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKey);
 
+    last = keys[keyOf()?.root ?? 0];
     render();
     const off = onHidden(() => {
         sounding = null;
@@ -370,7 +390,6 @@ export function mountPitchPipe(el, { words = {}, keySlot = null } = {}) {
             quiet();
             off();
             octave.destroy();
-            a4.destroy();
             document.removeEventListener('keydown', onKey);
             document.removeEventListener('keyup', onKey);
         },

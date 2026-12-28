@@ -18,18 +18,25 @@
     <script type="module">
         import { mountKeyFinder } from '/js/public/tools/vocal-key-finder.js';
         import { RANGE_STORE } from '/js/public/saved-range.js';
-        const words = {
-            songKey: 'Song key', lower: 'Lower', higher: 'Higher', modes: 'The song is', major: 'Major', minor: 'Minor',
-            yourVoice: 'Your voice', yourRange: 'Your range, :low to :high', theSong: 'The song', lowest: 'Lowest', highest: 'Highest',
-            pickSong: 'Pick a song', learnIt: 'Learn it in Stackapella', ownNotes: 'My own song: set its notes', bass: 'Bass', baritone: 'Baritone', tenor: 'Tenor', alto: 'Alto', mezzo: 'Mezzo', soprano: 'Soprano',
-            singIt: 'Sing it in', asWritten: 'Same key', shiftUp: ':n semitones up', shiftDown: ':n semitones down', octaveDown: 'an octave lower than written', octaveUp: 'an octave higher than written',
-            fits: 'Fits your voice', fitsHint: 'Every note in reach', stretch: 'A stretch', stretchTop: 'the top is :n over', stretchBottom: 'the bottom is :n under',
-            tooFar: 'Out of reach', tooFarHint: 'This song spans more than your range', guitar: 'Guitar: capo :n, play :shape shapes', guitarOpen: 'Guitar: no capo, :key is open chords',
-            range: ':low to :high', allKeys: 'All 12 keys', keyFits: 'fits', keyStretch: 'a stretch', keyNo: 'out of reach',
-            play: 'Hear it in :key', stop: 'Stop', settings: 'More', settingsTitle: 'Settings', reset: 'Reset', done: 'Done',
-            topOnce: 'The top note is only once (let it go 2 over)', noCapo: 'No guitar line', copy: 'Copy the answer', copied: 'Copied',
-            copyText: 'Sing it in :key (:shift). :guitar',
-            share: 'Share my key', shareText: 'I sing it in :key (:shift). Find yours:', cardTitle: 'My key for this song', cardTitleSong: 'My key for :name', cardChallenge: "What's your key?", cardTagline: 'Harmony, made by you.', cardSite: 'stackapella.com', cardSaved: 'Card saved, and the line copied',
+        const words = { // the page's own (server/lang/en/site.php)
+            steps: {"down": "Less", "up": "More"},
+            a4: {"label": "Tuning of A4", "hz": ":hz Hz", "lower": "Lower A4", "higher": "Raise A4", "own": "Your own pitch", "names": {"415": "Baroque pitch", "430": "Classical-era pitch", "432": "Alternative pitch", "440": "Standard concert pitch", "442": "Orchestra pitch", "443": "Orchestra pitch, a touch higher", "466": "High baroque pitch"}},
+            songKey: "Song key", lower: "Lower", higher: "Higher", modes: "The song is", major: "Major", minor: "Minor", yourVoice: "Your voice",
+            yourRange: "Your range, :low to :high", theSong: "The song", lowest: "Lowest", highest: "Highest", pickSong: "Pick a song",
+            learnIt: "Learn it in Stackapella", ownNotes: "My own song", bass: "Bass", baritone: "Baritone", tenor: "Tenor", alto: "Alto",
+            mezzo: "Mezzo", soprano: "Soprano", singIt: "Sing it in", asWritten: "Same key", shiftUp: ":n semitones up", shiftUpOne: "1 semitone up",
+            shiftDown: ":n semitones down", shiftDownOne: "1 semitone down", octaveDown: "an octave lower", octaveUp: "an octave higher",
+            fits: "Fits your voice", fitsHint: "Every note is in reach", stretch: "A stretch", stretchTop: "the top is :n over",
+            stretchBottom: "the bottom is :n under", tooFar: "Out of reach", tooFarHint: "This song spans more than your range",
+            guitar: "Guitar: capo :n, play :shape shapes", guitarOpen: "Guitar: no capo, :key is open chords", range: ":low to :high",
+            voiceSpan: ":name, :low to :high", yourSpan: "You, :low to :high", songSpan: "This song, :low to :high", allKeys: "All 12 keys",
+            keyTap: "Tap one to try it", keyFits: "fits", keyStretch: "a stretch", keyNo: "out of reach", play: "Hear it in :key", stop: "Stop",
+            settings: "Settings", settingsTitle: "Key finder settings", reset: "Reset", done: "Done", topOnce: "Allow a brief top note",
+            topOnceHint: "If the highest note comes only once, it can go 2 semitones over", noCapo: "Hide the guitar line",
+            noCapoHint: "Leaves out the capo and chord tip", copy: "Copy the answer", copied: "Copied", copyText: "Sing it in :key (:shift). :guitar",
+            share: "Share my key", shareText: "I sing it in :key (:shift). Find yours:", cardTitle: "My key for this song",
+            cardTitleSong: "My key for :name", cardChallenge: "What's your key?", cardTagline: "Harmony, made by you.", cardSite: "stackapella.com",
+            cardSaved: "Card saved, and the line copied",
         };
         const q = new URLSearchParams(location.search).get('range');
         if (q) {
@@ -38,7 +45,7 @@
         }
         // Public-domain melodies, as a page passes its own list (their key, lowest and highest note).
         const songs = [{ name: 'Amazing Grace (in G)', key: 'G', low: 62, high: 76, href: '/songs/amazing-grace' }, { name: 'Auld Lang Syne (in F)', key: 'F', low: 60, high: 74 }];
-        window.__finder = mountKeyFinder(document.querySelector('#finder'), { words, keySlot: document.querySelector('[data-tool-key]'), songs, onShared: (tool, done) => (window.__shared = [...(window.__shared ?? []), [tool, done]]) });
+        window.__finder = mountKeyFinder(document.querySelector('#finder'), { words, songs, onShared: (tool, done) => (window.__shared = [...(window.__shared ?? []), [tool, done]]) });
     </script>
 </body>
 </html>

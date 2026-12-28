@@ -68,7 +68,7 @@ final class ToolFrameTest extends TestCase
                 continue;
             }
             $bar = substr($body, (int) strpos($body, '<div class="s-wrap s-tbrand'));
-            $bar = substr($bar, 0, (int) strpos($bar, '</div>', (int) strpos($bar, 's-tbrand-end')) + 6);
+            $bar = substr($bar, 0, (int) strpos($bar, '</div>') + 6);
             $this->assertStringNotContainsString('data-theme-menu-button', $bar, "{$path}: no theme button in the tool bar");
             $this->assertStringNotContainsString('data-theme-toggle', $bar, "{$path}: no theme button in the tool bar");
         }

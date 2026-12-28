@@ -21,6 +21,9 @@ WAYS = {
     "hard": ("(i) => (i % 6 === 0 ? 0.6 : i % 2 ? 5.5 : -5.5)", 1),
 }
 
+# The stars' top, the card's top and foot, the screen's height, what of the card is out of sight, and how tall it is.
+PLACE = f"(() => {{ const c = {CARD}, s = {STARS}.getBoundingClientRect(), r = c.getBoundingClientRect(); return [s.top, r.top, r.bottom, innerHeight, c.scrollHeight - c.clientHeight, r.height]; }})()"
+
 
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
@@ -39,12 +42,20 @@ def journey(f):
         won = f.js(f"Number({STARS}.dataset.flightStars)")
         line = f.js("document.querySelector('[data-kite-praise]').textContent")
         told = f.js("Object.fromEntries([...document.querySelectorAll('[data-told]')].map((e) => [e.dataset.told, e.querySelector('dd').textContent]))")
-        box = f.js(f"(() => {{ const c = {CARD}, s = {STARS}.getBoundingClientRect(), r = c.getBoundingClientRect(); return [s.top, r.top, r.bottom, innerHeight, c.scrollHeight - c.clientHeight, r.height]; }})()")
+        box = f.js(PLACE)
         print(f"  {f.name}: {way}: {won} stars, {line!r}, {told}, card {round(box[5])} px")
         f.no_sideways(f"{way}: the card")
         f.shot(f"{way}-end")
         assert won == stars, f"{way}: {won} stars, {told}"
         assert line not in said[-1:], f"the same line twice: {line}"
+        if f.size == "phone":
+            # Opened halfway first (js/flight-half-card.js): all that's said, the stars and the two buttons are in the picture; a key has the rest.
+            main = f.js(f"{CARD}.querySelector('.is-main').getBoundingClientRect().bottom")
+            assert box[0] >= 0 and main <= box[3] < box[2], f"{way}: the card's first half: {box}, {main}"
+            f.wait(f"{CARD}.parentElement.parentElement.style.touchAction === 'none'", timeout=8, what=f"{way}: the card, open halfway")
+            f.js("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })), 1")
+            f.wait(f"!{CARD}.parentElement.style.transform && !{CARD}.parentElement.getAnimations().length", timeout=4, what=f"{way}: the rest of the card")
+            box = f.js(PLACE)
         assert box[0] >= 0 and box[2] <= box[3] and box[4] <= 1, f"{way}: the card's place: {box}"
         spoken = f.js(f"{CARD}.getAttribute('aria-label')")
         assert spoken.startswith(f"{line} {won} star") and all(much in spoken for much in told.values()), f"{way}: said to a screen reader: {spoken}"

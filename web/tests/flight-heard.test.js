@@ -15,13 +15,13 @@ const courseOf = async (id, part) => courseFrom((templates[id] ??= await (await 
 const caught = (state) => ringLetters(state.rings).split('').flatMap((ring, i) => (ring === 'c' ? [i] : []));
 
 /**
- * A flight whose singer sings `sings(beat)` (a pitch, or null) till the beat `falls` of the song, and then no more. `taps`: the beats they stop it at themself. Each pause is gone on
+ * A flight whose singer sings `sings(beat)` (a pitch, or null) till the beat `falls` of the song, and then no more. `taps`: the beats they stop it at themself. `loudness(midi)`: how loud each reading is, dBFS, and `level` their hum. Each pause is gone on
  * with. `enters(line)`: how they come in after a pause (`line` null: before any), or null: silent from the beat `quiet` on, and in again
  * at the beat `from`, `by` seconds after the song is there; from then on it's for the song to wait for them. Gives the pauses, `[{ how, line, had }]`, the rings at the end and what the end card would say.
  */
-function flying(course, { sings, falls = Infinity, waiting, taps = [], enters = () => null }) {
+function flying(course, { sings, loudness = null, level = null, falls = Infinity, waiting, taps = [], enters = () => null }) {
     const spb = course.secondsPerBeat;
-    const begin = (line, patient) => (waiting ? waiter(course, { from: line ? line.sings * spb : 0, level: null, patient }) : null);
+    const begin = (line, patient) => (waiting ? waiter(course, { from: line ? line.sings * spb : 0, level, patient }) : null);
     let [state, ear, line, heard, asked, silence] = [flight(course), flightLine(course), null, false, false, null];
     const lines = linesUnheard(course);
     const pauses = [];
@@ -29,6 +29,7 @@ function flying(course, { sings, falls = Infinity, waiting, taps = [], enters = 
     let waits = begin(null, true);
     let steps = pacer();
     let gone = false; // they've stopped singing
+    let vain = false; // the pause before was a wait's, and nobody had come
     let to = -Infinity; // heard up to there already
     const waitedAt = []; // the first beat the song stood still at for them after each pause
     for (let round = 0; round < 40 && !state.done; round += 1) {
@@ -46,14 +47,14 @@ function flying(course, { sings, falls = Infinity, waiting, taps = [], enters = 
                 const own = behind === null ? there : (at - behind) / spb;
                 const midi = gone || (comes && own >= comes.quiet && own < comes.from - 0.01) || (behind !== null && own < comes.from - 0.01) ? null : sings(own);
                 if (!waits && !asked && !heard) quiet ??= lines.hear(at / spb, midi !== null);
-                for (const one of waits ? waits.hear(at, midi) : [{ at, midi }]) if (one.at >= to + STEP / 2) step(state, course, { beat: one.at / spb, midi: ear.hear(one.at, one.midi), dt: STEP });
+                for (const one of waits ? waits.hear(at, midi, loudness?.(midi) ?? null) : [{ at, midi }]) if (one.at >= to + STEP / 2) step(state, course, { beat: one.at / spb, midi: ear.hear(one.at, one.midi), dt: STEP });
                 held = waits ? waits.cuts.reduce((sum, { seconds }) => sum + seconds, 0) : 0;
             }
             if (line && waits?.waiting) waitedAt[pauses.length] ??= waits.at / spb; // the first place
             heard ||= wasHeard(state);
             if ((waits?.unheard ?? null) !== null && waits.unheard !== silence) [silence, quiet] = [waits.unheard, waits.unheard / spb];
             const waited = waits?.waiting ? waits.at / spb : null;
-            if (quiet !== null) how = whenSilent({ heard, asked, waited: !!waits });
+            if (quiet !== null) how = whenSilent({ heard, asked, waited: !!waits, again: vain && !!line && Math.abs(quiet - line.sings) < 0.01 });
             if (how) {
                 asked ||= how === 'unheard';
                 if (!line || quiet >= line.sings - 0.01) line = lineAt(course, quiet, { state, waited: how === 'pause' ? quiet : null });
@@ -75,7 +76,8 @@ function flying(course, { sings, falls = Infinity, waiting, taps = [], enters = 
             state.from = line.sings;
         } else [steps, ear] = [pacer(), flightLine(course)];
         assert(JSON.stringify(caught(state)) === JSON.stringify(had), `a ring was taken away by going on: ${had} then ${caught(state)}, on from ${JSON.stringify(line)}`);
-        waits = begin(line, how === 'tap');
+        vain = how === 'pause';
+        waits = begin(line, how === 'tap' || heard);
         silence = null;
     }
     const done = { ...result(state), heard };
@@ -225,6 +227,30 @@ test('flight heard: silent after a pause in the middle of a note, it is an ordin
         const [tap, wait] = f.pauses;
         assert(tap.how === 'tap' && tap.had.includes(i) && f.rings.join() === tap.had.join() && !f.unheard, `note ${i}: ${JSON.stringify(f.pauses)}, ${f.rings}`);
         assert(!wait || (wait.how === 'pause' && wait.line.sings === tap.line.sings), `note ${i}: on from ${JSON.stringify(wait?.line)} after ${JSON.stringify(tap.line)}`);
+    }
+});
+
+test('flight heard: silent for a whole wait, then gone on with and late: waited for at that very word once more, and no ring is lost by it', async () => {
+    let rounds = 0;
+    const enters = (line) => {
+        rounds = line ? rounds + 1 : 0;
+        return rounds === 0 ? null : rounds === 1 ? { quiet: line.sings - 0.01, from: Infinity, by: 0 } : { quiet: Infinity, from: line.sings, by: 1.5 };
+    };
+    await cutOff(() => enters, ({ f, lost, course, said }) => {
+        const last = linesOf(course).at(-1);
+        if (f.pauses[0].line?.sings >= last - 0.01 || f.pauses.length < 2) return; // in the last line the end says it
+        assert(f.pauses.map(({ how }) => how).join() === 'tap,pause' && lost.length === 0, `${lost} lost: ${said}`);
+        assert(Math.abs(f.waitedAt[2] - f.pauses[1].line.sings) < 0.01, `not waited for again: ${f.waitedAt}, ${said}`);
+    }, 4);
+});
+
+test('flight heard: silent for good, it stops for them once, waits where they went on from once more, and flies to its end', async () => {
+    for (const [, id, part] of FLIGHTS) {
+        const course = await courseOf(id, part);
+        const falls = course.notes[3].beat + course.notes[3].length;
+        const f = flying(course, { sings: onTune(course), waiting: true, falls });
+        assert(f.pauses.map(({ how }) => how).join() === 'pause' && Math.abs(f.waitedAt[1] - f.pauses[0].line.sings) < 0.01, `${id}: ${JSON.stringify(f.pauses)}, waited at ${f.waitedAt}`);
+        assert(f.done && !f.unheard && f.pauses[0].had.join() === f.rings.join(), `${id}: ${f.rings}`);
     }
 });
 

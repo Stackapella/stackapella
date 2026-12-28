@@ -28,7 +28,7 @@ test('flight pace: a phone that keeps up is left alone, and one slow moment is n
 
 test('flight pace: a slow phone steps down until it keeps up, and stays there', () => {
     assert(play(pace(), 60, (tier) => vsync([0.03, 0.015, 0.01, 0.008][tier])) === '0 1', 'one step was enough');
-    assert(play(pace(), 60, (tier) => vsync([0.06, 0.045, 0.03, 0.015][tier])) === '0 1 2 3', 'as far as it goes');
+    assert(play(pace(), 60, (tier) => vsync([0.06, 0.045, 0.03, 0.015][tier])) === '0 2 3', 'as far as it goes');
     assert(play(pace(), 120, () => 0.1).endsWith(String(TIERS - 1)), 'and no further');
     // Hot after two minutes: it steps down then, and once.
     assert(play(pace(), 240, (tier, t) => vsync(t < 120 ? 0.012 : [0.024, 0.014][tier] ?? 0.01)) === '0 1', 'a phone that heats up');
@@ -36,6 +36,22 @@ test('flight pace: a slow phone steps down until it keeps up, and stays there', 
     let n = 0;
     const edge = play(pace(), 120, (tier) => (tier ? 1 / 60 : ++n % 2 ? 1 / 60 : 1 / 30));
     assert(edge === '0 1', `on the edge: ${edge}`);
+});
+
+test('flight pace: a phone plainly too slow is smooth again in about two seconds, whenever it is, and one bad second is still let go', () => {
+    for (const from of [0, 30]) {
+        const p = pace();
+        let late = 0;
+        let last = null;
+        play(p, from + 20, (tier, t) => {
+            const each = vsync(t < from ? 0.01 : [0.048, 0.034, 0.014, 0.01][tier]);
+            if (each > 0.02) [late, last] = [late + each, t];
+            return each;
+        });
+        assert(p.tier === 2 && last < from + (from ? 2.4 : 1.6), `slow from ${from} s: tier ${p.tier}, ${late.toFixed(2)} s of late frames, the last at ${last?.toFixed(2)}`);
+    }
+    // Whenever it falls in a look.
+    for (const each of [0.034, 0.05, 0.1, 0.2]) for (const long of [0.5, 1]) for (let at = 9; at < 9.8; at += 0.05) assert(play(pace(), 14, (tier, t) => (t > at && t < at + long ? each : 1 / 60)) === '0', `${long} s of ${each} from ${at.toFixed(2)}`);
 });
 
 test('flight pace: a screen held at 30 a second keeps its whole picture', () => {
@@ -113,4 +129,41 @@ test('flight ears: what was sung a moment ago is still there to read, on the aud
     assert(gone[2] === null && heard.reach() > 1.3, `further back than it keeps: ${heard.reach()}`);
     heard.close();
     assert(heard.reading(0) === null, 'closed');
+});
+
+test('flight ears: a voice at -57 dB is read once a soft hum has said how softly they sing, and not before one is asked for', async () => {
+    const context = new OfflineAudioContext(1, 48000 * 3, 48000);
+    const osc = context.createOscillator();
+    osc.frequency.value = 220;
+    const inputBus = context.createGain();
+    // A second of nothing, a hum at -43 dB, and the song at -57.
+    const at = (dB) => Math.SQRT2 * 10 ** (dB / 20);
+    inputBus.gain.setValueAtTime(0, 0);
+    inputBus.gain.setValueAtTime(at(-43), 1);
+    inputBus.gain.setValueAtTime(at(-57), 2);
+    osc.connect(inputBus);
+    osc.start();
+    const engine = { ctx: context, inputBus, mic: { analyser: { fftSize: 2048 } } };
+    const heard = ears(engine);
+    const read = {};
+    const from = (seconds, does) => context.suspend(seconds).then(() => {
+        heard.listen();
+        does();
+        return context.resume();
+    });
+    from(0.2, () => heard.awaits());
+    for (let i = 3; i < 10; i++) from(i / 10, () => heard.reading(0));
+    from(1.6, () => (read.hum = heard.reading(0)));
+    from(1.8, () => heard.hums(read.hum.loudness));
+    from(2.5, () => (read.song = heard.reading(0)));
+    from(2.7, () => {
+        heard.hums(null);
+        read.unknown = heard.reading(0);
+    });
+    await context.startRendering();
+    close(read.hum.loudness, -43, 0.5);
+    close(read.song.midi ?? 0, 57, 0.1);
+    close(read.song.loudness, -57, 0.5);
+    assert(read.unknown.midi === null && read.unknown.hz === 0, "with no hum to go by, the limit is a take's");
+    heard.close();
 });

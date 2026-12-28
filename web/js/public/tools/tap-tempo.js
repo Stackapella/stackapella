@@ -1,19 +1,18 @@
 // The tap tempo tool, /tools/tap-tempo (docs/tools-plan.md, batch 3; the review in
 // docs/tools/competitors-tap-tempo-mic-test-pitch-memory.md, section 1), on the tools' one layout
-// (js/public/tool-layout.js): tap along to a song and read its tempo. The hero is the number, huge; the
-// pill says its Italian name and how steady the taps are; the panel is one big pad (Space, Enter or T
-// tap; Escape starts again); the brand row's key control is the time (half or double); "Play in
-// metronome" is pinned. The reading is the metronome's own (js/public/metronome-beats.js tap() and
-// tapReading(), the median gap, so one fumbled tap doesn't move it), kept over the last 32 taps for a
-// finer number; a 2-second pause starts a new count, and the number fades to say so. Behind More: what
-// each tap is (a beat, or a bar of 2, 3 or 4), a decimal, a click on each tap, ms per beat and per
-// eighth, copy, start again; the options stay on this device (tool-prefs.js), nothing is sent. The
-// words come from the page (:n, :bpm, :beat,
-// :eighth and :name are filled in here), set as text, never markup. Hooks for the arcade skin: data-ui
-// on the bpm and the tap-pad, data-phase and data-steadiness on the tool.
+// (js/public/tool-layout.js): tap along to a song and read its tempo. The main thing is one big pad (Space, Enter or T
+// tap; Escape starts again), and the tempo shows on it, huge, where the word Tap was; eight marks under it fill as you
+// tap, and the pill says its Italian name and how steady the taps are. Then "Counted too slow or too fast?": Half, As
+// tapped or Double; "Play in metronome" opens ours at that tempo. The reading is the metronome's own
+// (js/public/metronome-beats.js tap() and tapReading(), the median gap, so one fumbled tap doesn't move it), kept over the
+// last 32 taps for a finer number; a 2-second pause starts a new count, and the number fades to say so. In Settings: what
+// each tap is (half a beat, a beat, or a bar of 2, 3 or 4), a decimal, a click on each tap, ms per beat and per eighth,
+// copy, start over; the options stay on this device (tool-prefs.js), nothing is sent. The words come from the page (:n,
+// :bpm, :beat, :eighth and :name are filled in here), set as text, never markup. Hooks for the arcade skin: data-ui on
+// the bpm and the tap-pad, data-phase and data-steadiness on the tool.
 //
 //   import { mountTapTempo, WORDS } from '/js/public/tools/tap-tempo.js';
-//   const tool = mountTapTempo(el, { words, keySlot, metronome: '/tools/metronome' });
+//   const tool = mountTapTempo(el, { words, metronome: '/tools/metronome' });
 //
 // The handle: tap(seconds), reset(), reading() and stop(). Tests tap with their own clock.
 
@@ -21,70 +20,99 @@ import { markingOf, TAP, tap, tapReading, tapTempo, TEMPO } from '../metronome-b
 import { clickSound } from '../click-sounds.js';
 import { sound } from '../tones.js';
 import { audio } from '../voices.js';
-import { sheetRow, stepper, toolLayout } from '../tool-layout.js';
+import { segmented, toolLayout } from '../tool-layout.js';
+import { actionsRow, selectRow, switchRow } from '../tool-settings.js';
 import { toolPrefs } from '../tool-prefs.js';
 
 /** The words a page passes, each translated. */
-export const WORDS = ['bpm', 'time', 'halve', 'double', 'tap', 'tapHint', 'idleHint', 'padLabel', 'startAgain', 'taps', 'steady', 'fair', 'uneven',
-    'metronome', 'more', 'settingsTitle', 'reset', 'done', 'eachTap', 'aBeat', 'aBarOf', 'decimal', 'tapSound', 'perBeat', 'copy', 'copied', 'copyText', 'clearTaps'];
+export const WORDS = ['bpm', 'counted', 'half', 'asTapped', 'twice', 'tap', 'along', 'space', 'idleHint', 'startAgain', 'taps', 'steady', 'fair', 'uneven',
+    'metronome', 'more', 'settingsTitle', 'reset', 'done', 'eachTap', 'aHalfBeat', 'aBeat', 'aBarOf', 'eachTapSay', 'decimal', 'decimalHint', 'tapSound', 'tapSoundHint',
+    'copy', 'copied', 'copyText', 'copyFirst', 'perBeat', 'clearTaps'];
 
+const PER_TAP = [0.5, 1, 2, 3, 4]; // half a beat, a beat, or a bar of 2, 3 or 4
 /** The settings, remembered on this device (js/public/tool-prefs.js): what a tap is, a decimal, a click on each tap. */
 const DEFAULTS = { perTap: 1, decimal: false, sound: false };
-const VALID = { perTap: (v) => [1, 2, 3, 4].includes(v) };
+const VALID = { perTap: (v) => PER_TAP.includes(v) };
 
 const KEEP = 32; // taps read at most, for a finer number than the metronome's quick six
-const FACTORS = [0.25, 0.5, 1, 2, 4]; // the time: a quarter, half, as tapped, double, four times
-const FACTOR_SHOWN = { 0.25: '¼×', 0.5: '½×', 1: '1×', 2: '2×', 4: '4×' };
+const FACTORS = { half: 0.5, asTapped: 1, twice: 2 };
+const MARKS = 8; // the marks under the pad: this many taps make a steady reading
 const TONES = { steady: 'good', fair: 'muted', uneven: 'warn' };
 const fill = (text, values) => String(text ?? '').replace(/:(\w+)/g, (match, k) => (k in values ? String(values[k]) : match));
 
-const BIG = 'text-[clamp(5rem,26vw,8.5rem)] font-black leading-[0.9] tracking-[-0.04em] tabular-nums text-cream transition-opacity motion-reduce:transition-none [@media(max-height:640px)]:text-[4.5rem]';
-const HERO = `<p class="flex items-baseline justify-center gap-2 pt-2 [@media(max-height:640px)]:pt-0" translate="no"><span class="${BIG}" data-ui="bpm" data-bpm>–</span><span class="text-lg font-bold text-muted" data-bpm-label></span></p>`;
+const HERO = `
+<button type="button" class="s-tap-pad" data-ui="tap-pad" data-pad>
+  <span class="s-tap-word" data-pad-word></span>
+  <span class="s-tap-number" translate="no"><b data-ui="bpm" data-bpm></b><span data-bpm-label></span></span>
+  <span class="s-tap-hint" data-pad-hint></span>
+</button>
+<div class="s-tap-under"><span class="s-tap-marks" aria-hidden="true" data-marks>${'<i></i>'.repeat(MARKS)}</span><span class="text-sm font-medium tabular-nums text-muted" data-taps></span></div>`;
 
-const PANEL = `
-<button type="button" class="absolute inset-0 flex touch-manipulation select-none flex-col items-center justify-center gap-1 text-cream transition active:scale-[0.99] active:bg-panel motion-reduce:transition-none" data-ui="tap-pad" data-pad>
-  <span class="text-4xl font-bold" data-pad-word></span>
-  <span class="text-sm text-muted" data-pad-hint></span>
-</button>`;
+const READOUT = '<h2 class="s-tap-ask" data-counted></h2><div data-time></div>';
 
-/** More: Hillel's settings sheet (tool-layout.js sheetRow), a hairline row each. */
-function buildSheet(ui, words) {
-    sheetRow(ui.sheet, { label: words.eachTap ?? '' }).side.innerHTML = '<select class="input w-auto" data-per-tap></select>';
-    sheetRow(ui.sheet).body.innerHTML = '<label class="check-row"><input type="checkbox" class="checkbox" data-decimal /> <span data-decimal-word></span></label>';
-    sheetRow(ui.sheet).body.innerHTML = '<label class="check-row"><input type="checkbox" class="checkbox" data-sound /> <span data-sound-word></span></label>';
-    sheetRow(ui.sheet).body.innerHTML = '<p class="text-sm tabular-nums text-muted" translate="no" data-per-beat></p>';
-    sheetRow(ui.sheet).body.innerHTML = '<div class="flex flex-wrap gap-2"><button type="button" class="btn-secondary btn-sm" data-copy></button><button type="button" class="btn-ghost btn-sm" data-ui="tap-clear" data-reset></button></div>';
-}
-
-export function mountTapTempo(root, { words = {}, keySlot = null, metronome = '/tools/metronome', go = (url) => location.assign(url), clock = () => performance.now() / 1000 } = {}) {
-    const ui = toolLayout(root, { keySlot, more: words.more ?? '', done: words.done ?? '', title: words.settingsTitle ?? '', reset: words.reset ?? '' });
+export function mountTapTempo(root, { words = {}, metronome = '/tools/metronome', go = (url) => location.assign(url), clock = () => performance.now() / 1000 } = {}) {
+    const ui = toolLayout(root, { more: words.more ?? '', done: words.done ?? '', title: words.settingsTitle ?? '', reset: words.reset ?? '' });
     ui.hero.innerHTML = HERO;
-    ui.panel.innerHTML = PANEL;
-    buildSheet(ui, words);
+    ui.readout.innerHTML = READOUT;
     const card = ui.element;
     card.dataset.tool = 'tap-tempo';
     const $ = (selector) => card.querySelector(selector);
     const text = (selector, value) => ($(selector).textContent = value ?? '');
+    const w = (key) => words[key] ?? '';
     let state = tapTempo();
-    let factor = 1; // the time: half, double and so on
+    let time = 'asTapped'; // or half, or twice
     const prefs = toolPrefs('tap-tempo', { defaults: DEFAULTS, valid: VALID });
-    const settings = prefs.value; // perTap: a beat, or a bar of 2, 3 or 4
+    const settings = prefs.value; // perTap: half a beat, a beat, or a bar of 2, 3 or 4
     let faded = 0; // the UI's fade after a pause (a display timer only; no sound waits on it)
     let click = null;
 
-    for (const [selector, key] of [['[data-bpm-label]', 'bpm'], ['[data-pad-word]', 'tap'], ['[data-pad-hint]', 'tapHint'],
-        ['[data-decimal-word]', 'decimal'], ['[data-sound-word]', 'tapSound'], ['[data-copy]', 'copy'], ['[data-reset]', 'clearTaps']]) text(selector, words[key]);
-    $('[data-per-tap]').append(new Option(words.aBeat ?? '', '1'), ...[2, 3, 4].map((n) => new Option(fill(words.aBarOf, { n }), String(n))));
-    const time = stepper(ui.key, { label: words.time ?? '', name: words.time ?? '', lower: words.halve ?? '', higher: words.double ?? '', step: (by) => {
-        factor = FACTORS[Math.max(0, Math.min(FACTORS.length - 1, FACTORS.indexOf(factor) + by))];
+    text('[data-bpm-label]', words.bpm);
+    text('[data-pad-word]', words.tap);
+    text('[data-counted]', words.counted);
+    text('[data-pad-hint]', words.along);
+    // Where there's a keyboard, its key too.
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) $('[data-pad-hint]').append(document.createElement('br'), w('space'));
+    const times = segmented($('[data-time]'), Object.keys(FACTORS).map((key) => ({ key, label: w(key) })), { current: time, label: w('counted'), pick: (key) => {
+        time = key;
         shown();
     } });
+
+    // ---- Settings ----
+
+    const each = selectRow(ui.sheet, {
+        label: w('eachTap'),
+        attr: 'perTap',
+        options: PER_TAP.map((n) => [String(n), n === 0.5 ? w('aHalfBeat') : n === 1 ? w('aBeat') : fill(words.aBarOf, { n })]),
+        pick: (value) => {
+            settings.perTap = Number(value) || 1;
+            prefs.save();
+            shown();
+        },
+    });
+    each.say(w('eachTapSay'));
+    const decimal = switchRow(ui.sheet, { label: w('decimal'), hint: w('decimalHint'), attr: 'decimal', flip: (on) => {
+        settings.decimal = on;
+        prefs.save();
+        shown();
+    } });
+    const clicks = switchRow(ui.sheet, { label: w('tapSound'), hint: w('tapSoundHint'), attr: 'sound', flip: (on) => {
+        settings.sound = on;
+        prefs.save();
+    } });
+    let copied = false; // the tempo shown is on the clipboard
+    const actions = actionsRow(ui.sheet, { buttons: [
+        { label: w('copy'), icon: 'copy', hook: 'copy', press: copyTempo },
+        { label: w('clearTaps'), hook: 'reset', press: () => {
+            reset();
+            ui.openSheet(false);
+        } },
+    ] });
 
     /** The tempo now, with the time and a bar's beats counted in; null under 3 taps. */
     function reading() {
         const r = tapReading(state.taps);
         if (!r) return null;
-        const bpm = Math.max(TEMPO.min / 2, Math.min(TEMPO.extended * 2, r.bpm * factor * settings.perTap));
+        const bpm = Math.max(TEMPO.min / 2, Math.min(TEMPO.extended * 2, r.bpm * FACTORS[time] * settings.perTap));
         return { ...r, bpm };
     }
 
@@ -94,30 +122,28 @@ export function mountTapTempo(root, { words = {}, keySlot = null, metronome = '/
         const r = reading();
         const n = state.taps.length;
         const paused = card.dataset.phase === 'paused';
-        text('[data-bpm]', r ? (settings.decimal ? r.bpm.toFixed(1) : String(Math.round(r.bpm))) : '–');
-        $('[data-bpm]').classList.toggle('opacity-40', paused);
-        // No reading yet: a light, muted dash, not a heavy bar.
-        for (const [on, off] of [['font-light', 'font-black'], ['text-muted', 'text-cream']]) {
-            $('[data-bpm]').classList.toggle(on, !r);
-            $('[data-bpm]').classList.toggle(off, !!r);
-        }
+        card.dataset.reading = String(Boolean(r));
+        text('[data-bpm]', r ? (settings.decimal ? r.bpm.toFixed(1) : String(Math.round(r.bpm))) : '');
         card.dataset.steadiness = r?.steadiness ?? '';
         if (r) ui.setStatus({ tone: paused ? 'muted' : TONES[r.steadiness], text: markingOf(Math.round(r.bpm)).name, hint: paused ? words.startAgain : words[r.steadiness] });
-        else ui.setStatus({ hint: paused ? words.startAgain : n ? fill(words.taps, { n }) : words.idleHint });
-        ui.setLabel(words.padLabel ?? '', n ? fill(words.taps, { n }) : '');
-        const i = FACTORS.indexOf(factor);
-        time.set(FACTOR_SHOWN[factor], { atLow: !r || i === 0, atHigh: !r || i === FACTORS.length - 1 });
+        else ui.setStatus({ hint: paused ? words.startAgain : words.idleHint });
+        [...$('[data-marks]').children].forEach((mark, i) => mark.toggleAttribute('data-on', i < n));
+        text('[data-taps]', n ? fill(words.taps, { n }) : '');
+        times.set(time);
+        for (const b of times.element.children) b.disabled = !r;
         ui.setPrimary({ label: words.metronome ?? '' });
         ui.primary.disabled = !r;
         ui.primary.dataset.href = r ? metronomeAt(r.bpm) : '';
-        text('[data-per-beat]', r ? fill(words.perBeat, { beat: Math.round(60000 / r.bpm), eighth: Math.round(30000 / r.bpm) }) : '');
-        $('[data-copy]').disabled = !r;
+        actions.buttons[0].disabled = !r;
+        actions.buttons[1].disabled = !n;
+        actions.say(!r ? w('copyFirst') : copied ? w('copied') : fill(words.perBeat, { beat: Math.round(60000 / r.bpm), eighth: Math.round(30000 / r.bpm) }));
     }
 
     /** A tap at `at` seconds (the pad, a key, or a test's clock). */
     function tapAt(at = clock()) {
         const fresh = !state.taps.length || at - state.taps.at(-1) > TAP.resetSeconds;
-        if (fresh) factor = 1;
+        if (fresh) time = 'asTapped';
+        copied = false;
         state = tap(state, at, { keep: KEEP }).state;
         card.dataset.phase = 'tapping';
         if (settings.sound) sound(click ??= clickSound('woodblock', audio().sampleRate));
@@ -133,7 +159,7 @@ export function mountTapTempo(root, { words = {}, keySlot = null, metronome = '/
     function reset() {
         clearTimeout(faded);
         state = tapTempo();
-        factor = 1;
+        time = 'asTapped';
         card.dataset.phase = 'idle';
         shown();
     }
@@ -158,46 +184,28 @@ export function mountTapTempo(root, { words = {}, keySlot = null, metronome = '/
     };
     document.addEventListener('keydown', onKey);
     ui.onPrimary(() => ui.primary.dataset.href && go(ui.primary.dataset.href));
-    // The options shown as remembered, and saved as they change.
     const showOptions = () => {
-        $('[data-per-tap]').value = String(settings.perTap);
-        $('[data-decimal]').checked = settings.decimal;
-        $('[data-sound]').checked = settings.sound;
+        each.set(String(settings.perTap));
+        decimal.set(settings.decimal);
+        clicks.set(settings.sound);
     };
-    $('[data-per-tap]').addEventListener('change', (event) => {
-        settings.perTap = Number(event.target.value) || 1;
-        prefs.save();
-        shown();
-    });
-    $('[data-decimal]').addEventListener('change', (event) => {
-        settings.decimal = event.target.checked;
-        prefs.save();
-        shown();
-    });
-    $('[data-sound]').addEventListener('change', (event) => {
-        settings.sound = event.target.checked;
-        prefs.save();
-    });
-    // More's Reset: the options back to their defaults (the taps stay).
+    // Settings' Reset: the options back to their defaults (the taps stay).
     ui.onReset(() => {
         prefs.reset();
         showOptions();
         shown();
     });
-    $('[data-reset]').addEventListener('click', () => {
-        reset();
-        ui.openSheet(false);
-    });
-    $('[data-copy]').addEventListener('click', async () => {
+    async function copyTempo() {
         const r = reading();
         if (!r) return;
         try {
             await navigator.clipboard.writeText(fill(words.copyText, { bpm: Math.round(r.bpm), name: markingOf(Math.round(r.bpm)).name }));
-            text('[data-copy]', words.copied);
+            copied = true;
+            shown();
         } catch (error) {
             console.warn('The tempo was not copied', error);
         }
-    });
+    }
     showOptions();
     reset();
     return {
@@ -207,7 +215,6 @@ export function mountTapTempo(root, { words = {}, keySlot = null, metronome = '/
         stop() {
             clearTimeout(faded);
             document.removeEventListener('keydown', onKey);
-            time.destroy();
         },
         element: card,
     };

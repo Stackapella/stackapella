@@ -1,9 +1,9 @@
 // The octave kept through a slip of the reading (js/flight-ears.js, octaveHold): what a phone's mic does to an ordinary voice, and what a voice does that must never be held.
-import { HOLD, octaveHold, STEP } from '/js/flight-ears.js';
+import { HOLD, octaveHold, STEP, voiceIn } from '/js/flight-ears.js';
 import { flightLine } from '/js/flight-line.js';
 import { courseFrom, flight, result, step } from '/js/kite-game.js';
 import { FREE_SONGS } from '/js/templates.js';
-import { assert, test } from './harness.js';
+import { assert, close, test } from './harness.js';
 import { dice, SINGERS, singing } from './made-singers.js';
 
 const heard = (readings) => {
@@ -110,4 +110,75 @@ test('flight hold: the paint of a held note names no color twice, which would le
         const twice = names.filter((name, i) => names.indexOf(name) !== i);
         assert(names.length > 20 && !twice.length, `named twice: ${twice.join()}`);
     }
+});
+
+// What counts as a voice (voiceIn). Readings made by hand: `[hz, clarity, dBFS]`, one a step.
+const A = 220;
+const note = (loudness, clarity = 0.99, hz = A) => ({ hz, clarity, loudness });
+const nothing = (loudness) => ({ hz: 0, clarity: 0, loudness });
+/** A second of the room, `before`, then a hum that swells to `level` and dies away; then `hear(reading, near, learns)` for the song. */
+function hummed(level, { room = -70, before = [] } = {}) {
+    const voice = voiceIn();
+    let at = 0;
+    const next = (reading, known, near, learns) => voice.hear(reading, (at += STEP), known, near, learns);
+    for (const reading of [...Array(60).fill(nothing(room)), ...before, ...Array(12).fill(nothing(room))]) next(reading);
+    for (let i = 0; i < 60; i++) next(note(Math.max(room, level - Math.max(0, 14 - i))));
+    return { hear: (reading, near, learns) => next(reading, level, near, learns), limit: voice.limit(level) };
+}
+
+test('flight ears: a soft voice is heard where the room is quiet, and a clear one just as it was', () => {
+    const soft = hummed(-44, { room: -80 });
+    assert(soft.hear(note(-63)) !== null && soft.hear(note(-65)) === null, `20 dB under a soft hum: ${soft.limit}`);
+    for (const [what, { limit }] of Object.entries({ 'a loud hum': hummed(-20), 'a room with a hum of its own': hummed(-44, { room: -57 }) })) assert(limit === -50, `${what}: ${limit}`);
+    const unknown = voiceIn();
+    for (let at = 0; at < 1; at += STEP) unknown.hear(nothing(-80), at, null);
+    assert(unknown.hear(note(-51), 1, null) === null && unknown.hear(note(-49), 1.1, null) !== null, 'with no hum to go by, as it was');
+    // Every reading of a clear voice, its few unclear moments among them, says what it always did.
+    const roll = dice(4);
+    const clear = hummed(-24);
+    for (let i = 0; i < 3000; i++) {
+        const reading = note(-56 + 36 * roll(), roll() < 0.03 ? 0.6 + 0.24 * roll() : 0.9 + 0.1 * roll(), roll() < 0.02 ? A / 2 : A);
+        assert((clear.hear(reading, () => note(-20)) !== null) === (reading.clarity >= 0.85 && reading.loudness > -50), `reading ${i}: ${JSON.stringify(reading)}`);
+    }
+});
+
+test('flight ears: somebody else heard before the song keeps the limit over them, and the hum itself, as it swells, is nobody else', () => {
+    const talk = Array.from({ length: 30 }, (_, i) => note(-53 - (i % 5)));
+    assert(hummed(-44, { before: talk }).limit === -50, 'a television under them');
+    assert(hummed(-44).limit <= -60, 'their hum alone');
+    assert(hummed(-44, { before: [note(-55), note(-54)] }).limit <= -60, 'a creak');
+});
+
+test('flight ears: a breathy note goes on through its unclear moments, near it and not much softer; beside somebody else it is only what is clear', () => {
+    const breathy = (ears) => Array.from({ length: 300 }, (_, i) => ears.hear(note(-30, i % 3 ? 0.72 : 0.9)) !== null);
+    const heardOf = (list) => list.slice(100).filter(Boolean).length;
+    const alone = hummed(-30);
+    assert(heardOf(breathy(alone)) === 200, 'all of it, once it is known for one');
+    assert(alone.hear(note(-30, 0.72, A * 1.2)) === null && alone.hear(note(-45, 0.72)) === null && alone.hear(note(-30, 0.6)) === null, 'nor another pitch, a tail, or a noise');
+    for (let i = 0; i < 7; i++) alone.hear(nothing(-60));
+    assert(alone.hear(note(-30, 0.72)) === null, 'and nothing begins so');
+    const beside = heardOf(breathy(hummed(-30, { before: Array(30).fill(note(-52)) })));
+    assert(beside > 60 && beside < 70, `beside a television: ${beside} of 200`);
+    const loud = heardOf(breathy(hummed(-30, { before: Array.from({ length: 30 }, (_, i) => note(-28, 0.95, 130 + 4 * i)) })));
+    assert(loud === beside, `beside somebody talking as loud as they sing: ${loud} of 200`);
+    assert(heardOf(breathy(hummed(-30, { before: Array(30).fill(note(-31, 0.95, A / 2)) }))) === 200, 'their own hum before, an octave down, is nobody else');
+});
+
+test('flight ears: the starting note out of a speaker teaches nothing of how breathy they are', () => {
+    const moments = (ears, count) => Array.from({ length: count }, (_, i) => ears.hear(note(-30, i % 3 ? 0.72 : 0.9)) !== null).filter(Boolean).length;
+    const after = (learns) => {
+        const ears = hummed(-30);
+        moments(ears, 100);
+        for (let i = 0; i < 480; i++) ears.hear(note(-40, 0.99), null, learns);
+        return moments(ears, 30);
+    };
+    assert(after(false) === 30 && after(true) < 26, `heard at once: ${after(false)}, and unlearned by the note ${after(true)} of 30`);
+});
+
+test('flight ears: a reading at half the pitch is looked at again near the note, in a noisy room; an octave they really drop is theirs', () => {
+    const noisy = hummed(-30);
+    for (let i = 0; i < 90; i++) noisy.hear(note(-30, 0.9));
+    const still = noisy.hear(note(-30, 0.9, A / 2), (low, high) => (assert(low < 57 && high > 57, `${low} to ${high}`), note(-30, 0.8)));
+    close(still, 57, 0.01);
+    close(noisy.hear(note(-30, 0.9, A / 2), () => note(-30, 0.3)), 45, 0.01);
 });

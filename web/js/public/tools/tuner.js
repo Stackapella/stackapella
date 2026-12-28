@@ -8,7 +8,7 @@
 // tune, amber out, grey paused, never colour alone); the readout is a meter from −50 to +50 cents with
 // the in-tune zone and a glowing needle, the cents big in the state's colour beside the Hz; an
 // instrument's strings light green when in tune; the panel is the last 8 seconds with how much of it
-// was in tune; the bar is Listen / Stop listening and More, whose sheet holds the reference A (a
+// was in tune; the bar is Listen / Stop listening and Settings, whose sheet holds the reference A (a
 // stepper and presets; a chip near the readout says it when it isn't 440), transposition, instrument and tuning, note names, sensitivity and the zone. Any setting that isn't
 // the default shows as a chip.
 //
@@ -19,9 +19,8 @@
 // translates them), never from here.
 //
 //   import { mountTuner, WORDS } from '/js/public/tools/tuner.js';
-//   const tuner = mountTuner(el, { words, keySlot, onError: (reason) => ... });   // words: every key in WORDS
+//   const tuner = mountTuner(el, { words, onError: (reason) => ... });   // words: every key in WORDS
 //
-// keySlot is accepted like every tool's (the brand row's [data-tool-key]); the tuner leaves it empty.
 //
 // `tuner.stop()` lets the mic go. onError(reason) hears 'denied', 'no-mic' or 'unsupported'. `open`
 // stands in for the mic in tests: a function like listen() that hands back onFrame and returns { stop }.
@@ -29,7 +28,8 @@
 import { listen, reasonOf, TRACKER_FILES } from '../live-mic.js';
 import { micRow, onPicked, savedMic, settleMic } from '../mic-pick.js';
 import { toolPrefs } from '../tool-prefs.js';
-import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
+import { segmented, sheetRow, toolLayout } from '../tool-layout.js';
+import { a4Row, barRow, selectRow, sliderRow } from '../tool-settings.js';
 import { audio, voice } from '../voices.js';
 import { keepAwake } from '../wake-lock.js';
 import { unlock } from '../demo-player.js';
@@ -42,16 +42,16 @@ export const WARM = TRACKER_FILES;
 
 /** The words a page passes, each translated (:cents, :hz, :note and :key are filled in here). */
 export const WORDS = [
-    'start', 'stop', 'listening', 'paused', 'resume', 'idleHint', 'tooQuiet', 'lastNote', 'inTune', 'hold', 'nearly',
+    'start', 'stop', 'listening', 'paused', 'resume', 'idleSing', 'idlePlay', 'idlePluck', 'idleBow', 'idleHint', 'tooQuiet', 'lastNote', 'inTune', 'hold', 'nearly',
     'sharp', 'flat', 'singDown', 'singUp', 'tuneDown', 'tuneUp', 'loosen', 'tighten',
-    'cents', 'hz', 'noMic', 'voice', 'instrument', 'modes', 'settings', 'done', 'trace', 'inTuneShare', 'traceSharp', 'traceFlat', 'lowerNote', 'higherNote',
+    'cents', 'hz', 'noMic', 'voice', 'instrument', 'modes', 'settings', 'done', 'trace', 'traceSing', 'tracePlay', 'inTuneShare', 'traceSharp', 'traceFlat', 'scaleFlat', 'scaleSharp', 'lowerNote', 'higherNote',
     'spokenInTune', 'spokenFlat', 'spokenSharp',
-    'referenceLabel', 'reference', 'lower', 'higher', 'transposition', 'concert', 'inKey',
-    'instrumentLabel', 'chromatic', 'guitar', 'bass4', 'bass5', 'ukulele', 'violin', 'viola', 'cello', 'mandolin', 'banjo',
-    'strings', 'stringHint', 'tuningLabel', 'standard', 'dropD', 'halfDown', 'dropC', 'dadgad', 'openG', 'openD', 'openE',
+    'reference', 'transposition', 'concert', 'inKey',
+    'instrumentLabel', 'instrumentHint', 'chromatic', 'guitar', 'bass4', 'bass5', 'ukulele', 'violin', 'viola', 'cello', 'mandolin', 'banjo',
+    'strings', 'stringHint', 'stringLocked', 'tuningLabel', 'standard', 'dropD', 'halfDown', 'dropC', 'dadgad', 'openG', 'openD', 'openE',
     'dStandard', 'dropCs', 'dropB', 'openC', 'openA', 'lowG', 'ukeD', 'baritone', 'hearNote', 'tapToHear', 'voiceLowHint',
     'naming', 'letters', 'fixedDo', 'german', 'sensitivity', 'sensitivityLow', 'sensitivityHigh', 'zone', 'zoneValue',
-    'settingsTitle', 'reset', 'referenceHint', 'soundingPitch', 'writtenPitch', 'sensLow', 'sensMedium', 'sensHigh', 'zoneStrict', 'zoneForgiving', 'zoneShort',
+    'settingsTitle', 'reset', 'soundingPitch', 'writtenPitch', 'sensLow', 'sensMedium', 'sensHigh', 'zoneStrict', 'zoneForgiving', 'zoneShort',
     'micLabel',
 ];
 
@@ -82,6 +82,8 @@ export const INSTRUMENTS = {
 };
 // How low and high the tracker looks: a voice from a bass's low notes to a soprano's C6; an instrument
 // from a five-string bass's B0 (31 Hz, which needs a longer window) to a flute's or violin's top.
+// The strings that are plucked, for the words before the first note; the others are bowed.
+const PLUCKED = new Set(['guitar', 'bass4', 'bass5', 'ukulele', 'mandolin', 'banjo']);
 const REACH = { voice: { minHz: 60, maxHz: 1100, window: 2048 }, instrument: { minHz: 28, maxHz: 1500, window: 4096 } };
 const SENSITIVITY = { min: -75, max: -35, standard: -60 }; // the quietest level that counts, dBFS
 const ZONE = { min: 2, max: 15 };
@@ -125,16 +127,20 @@ export function stringsOf(instrument, tuning = 'standard') {
     return INSTRUMENTS[instrument] ?? null;
 }
 
-// The hero: the note, its sharp or flat and octave, the neighbours either side.
+// The hero: before a note, what to do; then the note, its sharp or flat and octave, the neighbors either side.
 const HERO = `
-<div class="grid w-full grid-cols-[1fr_auto_1fr] items-center pt-2 [@media(max-height:640px)]:pt-0" translate="no">
+<div class="grid *:[grid-area:1/1]">
+<div class="grid content-center justify-items-center gap-1.5 px-2" data-idle>
+  <p class="s-tl-title" data-idle-title></p>
+  <p class="text-base text-balance text-muted" data-idle-line></p>
+</div>
+<div class="grid w-full grid-cols-[1fr_auto_1fr] items-center pt-2 [@media(max-height:640px)]:pt-0" translate="no" data-reading-block>
   <span class="grid justify-items-start gap-0.5 transition-opacity" data-prev-block>
     <span class="text-[1.75rem] font-bold transition-colors" data-prev data-ui="tuner-neighbours"></span>
-    <span class="text-[0.6875rem] font-semibold tracking-[0.06em] text-muted uppercase" data-w="lowerNote"></span>
+    <span class="text-[0.8125rem] font-semibold text-muted" data-w="lowerNote"></span>
   </span>
   <!-- The note is a button: a tap plays it (the tools review, 2026-11-14: a singer wants to hear the target). -->
-  <button type="button" class="flex items-end rounded-2xl leading-[0.8] transition-opacity enabled:cursor-pointer" data-hear-note data-ui="tuner-note">
-    <span class="my-8 block h-3 w-32 rounded-full bg-raised md:my-12" aria-hidden="true" data-placeholder></span>
+  <button type="button" class="flex min-h-[clamp(4.4rem,24vw,7.5rem)] items-end rounded-2xl leading-[0.8] transition-opacity enabled:cursor-pointer [@media(max-height:640px)]:min-h-[4.4rem]" data-hear-note data-ui="tuner-note">
     <span class="text-[clamp(5.5rem,30vw,9.375rem)] font-black tracking-[-0.05em] text-cream [@media(max-height:640px)]:text-[5.5rem]" data-name></span>
     <span class="mb-1 ms-1 flex flex-col items-start leading-none">
       <span class="text-[2.25rem] font-bold text-cream [@media(max-height:640px)]:text-2xl" data-acc></span>
@@ -143,80 +149,56 @@ const HERO = `
   </button>
   <span class="grid justify-items-end gap-0.5 transition-opacity" data-next-block>
     <span class="text-[1.75rem] font-bold transition-colors" data-next data-ui="tuner-neighbours"></span>
-    <span class="text-[0.6875rem] font-semibold tracking-[0.06em] text-muted uppercase" data-w="higherNote"></span>
+    <span class="text-[0.8125rem] font-semibold text-muted" data-w="higherNote"></span>
   </span>
+</div>
 </div>
 <p class="sr-only" aria-live="polite" data-live></p>`;
 
-// The readout: the meter, the cents and Hz, any non-default settings, an instrument's strings.
+// The readout: the scale (its middle the in-tune zone, the needle only once there's a note), the cents and Hz, any setting
+// that isn't its default.
 const READOUT = `
-<p class="-mt-2 text-[0.8125rem] font-medium tabular-nums text-muted" translate="no" data-idle-ref hidden></p>
-<div class="grid gap-2.5 transition-opacity" data-meter-block>
-  <div class="relative h-[4.5rem] [@media(max-height:640px)]:h-12" role="meter" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0" data-ui="tuner-meter">
-    <div class="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-raised" aria-hidden="true"></div>
-    <div class="absolute inset-y-2 -translate-x-1/2 rounded-[10px] bg-good/15 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-good)_30%,transparent)] transition-colors" style="left:50%" data-band data-ui="tuner-band"></div>
+<div class="grid gap-2 transition-opacity" data-meter-block>
+  <div class="relative h-[4.5rem] [@media(max-height:640px)]:h-11" role="meter" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0" data-ui="tuner-meter">
+    <div class="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-[var(--tl-edge)] opacity-50" aria-hidden="true"></div>
+    <div class="absolute inset-y-1 -translate-x-1/2 rounded-[10px] bg-good/20 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-good)_45%,transparent)] transition-colors" style="left:50%" data-band data-ui="tuner-band"></div>
     <div class="absolute inset-0 flex items-center justify-between" aria-hidden="true" data-ticks></div>
-    <div class="absolute inset-y-0 w-1 -translate-x-1/2 rounded-full bg-current text-muted shadow-[0_0_18px_currentColor] transition-[left,color] duration-100" style="left:50%" data-needle data-ui="tuner-needle"></div>
+    <div class="absolute inset-y-0 w-1.5 -translate-x-1/2 rounded-full bg-current text-muted transition-[left,color] duration-100" style="left:50%" data-needle data-ui="tuner-needle"></div>
   </div>
-  <div class="grid min-h-9 grid-cols-[1fr_auto_1fr] items-baseline tabular-nums">
-    <span class="justify-self-start text-[0.8125rem] font-semibold text-muted" aria-hidden="true" translate="no">−50¢ ♭</span>
-    <span class="flex items-baseline gap-2.5"><span class="text-[0.8125rem] font-semibold text-muted" aria-hidden="true" data-zero>0</span><b class="min-w-[4.5rem] text-end text-[1.75rem] font-bold empty:hidden" data-cents></b><span class="text-[0.9375rem] font-semibold text-muted empty:hidden" data-hz></span></span>
-    <span class="justify-self-end text-[0.8125rem] font-semibold text-muted" aria-hidden="true" translate="no">♯ +50¢</span>
+  <div class="grid min-h-9 grid-cols-[1fr_auto_1fr] items-baseline gap-1 tabular-nums">
+    <span class="justify-self-start text-sm font-medium whitespace-nowrap text-muted" aria-hidden="true" data-w="scaleFlat"></span>
+    <span class="flex items-baseline gap-2"><span class="text-sm font-bold text-good" aria-hidden="true" data-zero data-w="inTune"></span><b class="text-[1.625rem] font-bold empty:hidden" data-cents></b><span class="text-[0.9375rem] font-semibold whitespace-nowrap text-muted empty:hidden" data-hz></span></span>
+    <span class="justify-self-end text-sm font-medium whitespace-nowrap text-muted" aria-hidden="true" data-w="scaleSharp"></span>
   </div>
 </div>
-<div class="flex flex-wrap items-center justify-center gap-1.5 empty:hidden" data-ui="tuner-summary"></div>`;
+<div class="flex flex-wrap items-center justify-center gap-2 empty:hidden" data-ui="tuner-summary"></div>`;
 
 // Under the main card on a wide screen: an instrument's strings, each found by itself or locked by a tap.
 const EXTRA = `
 <div class="grid gap-2 text-start" data-ui="tuner-strings" hidden>
-  <span class="text-xs font-bold tracking-[0.12em] text-muted uppercase" data-strings-label></span>
-  <!-- A guitar's or a ukulele's tuning, picked right here on the first screen (the tools review: every rival shows it); the same as Settings'. -->
-  <label class="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-muted uppercase" data-tuning-quick-field hidden><span data-tuning-quick-name></span><span aria-hidden="true">·</span>
-    <select class="input min-h-11 w-auto py-1 text-sm font-semibold normal-case tracking-normal" data-tuning-quick data-ui="tuner-tuning-quick" aria-label=""></select></label>
+  <div class="flex items-center justify-between gap-3 [@media(max-height:640px)]:has-[[data-tuning-quick-field][hidden]]:hidden">
+    <span class="text-base font-bold text-cream" data-strings-label></span>
+    <!-- A guitar's or a ukulele's tuning, picked right here on the first screen (the tools review: every rival shows it); the same as Settings'. -->
+    <label class="min-w-0" data-tuning-quick-field hidden><select class="s-tl-pick" data-tuning-quick data-ui="tuner-tuning-quick"></select></label>
+  </div>
   <div class="grid gap-1.5" role="group" data-strings></div>
-  <p class="text-xs text-muted" data-string-hint></p>
+  <p class="text-sm text-muted [@media(max-height:640px)]:hidden" aria-live="polite" data-string-hint></p>
 </div>`;
 
-// The panel: the last 8 seconds, sharp at the top and flat at the bottom.
+// The panel: the last 8 seconds, sharp at the top and flat at the bottom; before there's any, what will be there.
 const PANEL = `
 <canvas class="absolute inset-0 block size-full" role="img" data-trail data-ui="tuner-trace"></canvas>
-<span class="absolute start-3.5 top-2.5 text-xs font-bold text-muted" aria-hidden="true" data-w="traceSharp"></span>
-<span class="absolute bottom-2.5 start-3.5 text-xs font-bold text-muted" aria-hidden="true" data-w="traceFlat"></span>`;
+<span class="absolute start-3.5 top-2 text-sm font-semibold text-muted" aria-hidden="true" data-w="traceSharp"></span>
+<span class="absolute bottom-2 start-3.5 text-sm font-semibold text-muted" aria-hidden="true" data-w="traceFlat"></span>
+<p class="absolute inset-0 grid place-items-center px-4 text-center text-[0.9375rem] [@media(max-height:640px)]:px-16 font-medium text-balance text-cream" aria-hidden="true"><span class="rounded-2xl bg-[var(--box-tool,var(--color-raised))] px-3 py-0.5 empty:hidden" data-trail-empty></span></p>`;
 
-/** More's sheet (Hillel's tuner settings): a row each, label and hint at the left, the control at the right or under. */
-function buildSheet(ui, w) {
-    const reference = sheetRow(ui.sheet, { label: w('referenceLabel'), hint: w('referenceHint') });
-    reference.side.dataset.referenceSide = '';
-    // All seven presets on one row (Hillel: never one left alone on a second line); a phone too narrow
-    // scrolls the row sideways, faded at the edge.
-    reference.body.innerHTML = '<div class="flex gap-1 overflow-x-auto [scrollbar-width:none] data-[overflow]:[mask-image:linear-gradient(to_right,black_85%,transparent)]" role="group" data-presets></div>';
-    const transposition = sheetRow(ui.sheet, { label: w('transposition') });
-    transposition.side.dataset.transpositionSide = '';
-    transposition.body.dataset.transpositions = '';
-    sheetRow(ui.sheet).body.innerHTML = `<div class="grid grid-cols-2 gap-3">
-      <label class="block min-w-0"><span class="label" data-w="instrumentLabel"></span><select class="input mt-2" data-instrument data-ui="tuner-instrument"></select></label>
-      <label class="block min-w-0" data-tuning-field><span class="label" data-w="tuningLabel"></span><select class="input mt-2" data-tuning data-ui="tuner-tuning"></select>
-        <span class="mt-1.5 block text-xs font-semibold tracking-[0.25em] text-muted" translate="no" data-tuning-strings></span></label>
-    </div>`;
-    sheetRow(ui.sheet, { label: w('naming') }).body.dataset.namings = '';
-    sheetRow(ui.sheet).body.innerHTML = `<div class="grid gap-5 sm:grid-cols-2">
-      <label class="block"><span class="flex items-baseline justify-between gap-2"><span class="label" data-w="sensitivity"></span><b class="text-[0.8125rem] font-semibold text-cream" data-sensitivity-value></b></span>
-        <input type="range" class="range" min="${-SENSITIVITY.max}" max="${-SENSITIVITY.min}" step="1" data-sensitivity data-ui="tuner-sensitivity">
-        <span class="flex justify-between gap-2 text-xs text-muted"><span data-w="sensitivityLow"></span><span data-w="sensitivityHigh"></span></span></label>
-      <label class="block"><span class="flex items-baseline justify-between gap-2"><span class="label" data-w="zone"></span><b class="text-[0.8125rem] font-semibold tabular-nums text-cream" data-zone-value></b></span>
-        <input type="range" class="range" min="${ZONE.min}" max="${ZONE.max}" step="1" data-zone data-ui="tuner-zone">
-        <span class="flex justify-between gap-2 text-xs text-muted"><span data-w="zoneStrict"></span><span data-w="zoneForgiving"></span></span></label>
-    </div>`;
-}
-
-export function mountTuner(root, { words = {}, keySlot = null, onError = null, onLesson = null, deviceId = '', open = listen, a4 = null, preset = null } = {}) {
+export function mountTuner(root, { words = {}, onError = null, onLesson = null, deviceId = '', open = listen, a4 = null, preset = null } = {}) {
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(root, { keySlot, more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(root, { more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.hero.innerHTML = HERO;
     ui.readout.innerHTML = READOUT;
     ui.extra.innerHTML = EXTRA;
     ui.panel.innerHTML = PANEL;
-    buildSheet(ui, w);
     ui.primary.dataset.start = '';
     const $ = (sel) => root.querySelector(sel);
     const card = ui.element;
@@ -245,7 +227,7 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
     // The mic chooser (mic-pick.js), first in the sheet: shown once the mic is allowed and there's more than one input.
     micRow(ui.sheet, sheetRow);
     for (const el of root.querySelectorAll('[data-w]')) el.textContent = w(el.dataset.w);
-    // A mic chosen in More: remembered (here and for the app, by name), and the tuner moves to it as it listens.
+    // A mic chosen in Settings: remembered (here and for the app, by name), and the tuner moves to it as it listens.
     onPicked(root.querySelector('[data-picker]'), (id) => session?.use?.(id).catch((error) => console.warn('That mic could not be opened', error)));
     const modes = segmented(ui.modes, [{ key: 'voice', label: w('voice') }, { key: 'instrument', label: w('instrument') }], {
         current: settings.mode,
@@ -258,79 +240,136 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
     // An instrument's own page (the guitar tuner, the ukulele tuner): its instrument is the point, so no Voice to switch to
     // (the tools review: tapping Voice there hid the strings).
     if (preset?.instrument && preset.instrument !== 'chromatic') ui.modes.hidden = true;
-    const reference = stepper($('[data-reference-side]'), {
-        hook: 'tuner-reference',
-        label: '', // the row says Reference pitch / Frequency of A4: the stepper says only "440 Hz"
-        name: w('referenceLabel'),
-        lower: w('lower'),
-        higher: w('higher'),
-        step: (by) => {
-            settings.reference = Math.max(REFERENCE.low, Math.min(REFERENCE.high, settings.reference + by));
-            changed();
-        },
+    // The pitch of A4 as it stands, beside the modes: a tap opens Settings at it.
+    const a4Pill = document.createElement('button');
+    a4Pill.type = 'button';
+    a4Pill.className = 's-tl-fact';
+    a4Pill.dataset.ui = 'tuner-a4';
+    a4Pill.addEventListener('click', () => {
+        ui.openSheet(true);
+        reference.element.scrollIntoView({ block: 'nearest' });
+        reference.stepper.querySelector('[data-step="1"]').focus({ preventScroll: true });
     });
+    ui.setup.append(a4Pill);
+    // On an instrument's own page the tuning stands where the modes would.
+    if (ui.modes.hidden) ui.setup.prepend($('[data-tuning-quick-field]'));
     $('[data-trail]').setAttribute('aria-label', w('trace'));
-    $('[data-string-hint]').textContent = w('stringHint');
     $('[data-ui=tuner-strings] [role=group]').setAttribute('aria-label', w('strings'));
-    // A tick every 10 cents: the centre tallest, the ends next, the rest short.
+    // A tick every 10 cents: the ends taller, the middle dashed, where the note lies.
     $('[data-ticks]').append(...Array.from({ length: 11 }, (_, i) => {
         const tick = document.createElement('span');
-        tick.className = i === 5 ? 'h-14 w-0.5 rounded-full bg-cream/80' : i === 0 || i === 10 ? 'h-9 w-0.5 rounded-full bg-line' : 'h-5 w-0.5 rounded-full bg-line/60';
+        tick.className = i === 5 ? 'h-full border-s-2 border-dashed border-good' : `w-0.5 rounded-full bg-[var(--tl-edge)] ${i === 0 || i === 10 ? 'h-9' : 'h-5 opacity-70'}`;
         return tick;
     }));
     const chip = (label, data) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'filter-chip';
+        b.className = 's-ts-pill';
         b.textContent = label;
         Object.assign(b.dataset, data);
         return b;
     };
-    $('[data-presets]').append(...REFERENCE.presets.map((hz) => {
-        const b = chip(String(hz), { preset: hz });
-        b.classList.add('shrink-0', 'px-2.5', 'tabular-nums');
-        return b;
-    }));
-    // The fade shows only when the row runs past the edge.
-    const fadePresets = () => {
-        const row = $('[data-presets]');
-        row.toggleAttribute('data-overflow', row.scrollWidth > row.clientWidth + 1);
-    };
-    ui.more.addEventListener('click', () => requestAnimationFrame(fadePresets));
-    const transpositions = segmented($('[data-transpositions]'), Object.keys(TRANSPOSITIONS).map((key) => ({ key, label: key === 'C' ? w('concert') : key })), {
-        current: settings.transposition,
+
+    // ---- Settings ----
+
+    const reference = a4Row(ui.sheet, {
+        words: words.a4,
+        reference: REFERENCE,
+        value: settings.reference,
+        attr: 'preset',
+        hook: 'tuner-reference',
+        pick: (hz) => {
+            settings.reference = hz;
+            changed();
+        },
+    });
+    const transpositions = barRow(ui.sheet, {
         label: w('transposition'),
+        items: Object.keys(TRANSPOSITIONS).map((key) => ({ key, label: key === 'C' ? w('concert') : key })),
+        current: settings.transposition,
+        attr: 'key',
         pick: (key) => {
             settings.transposition = key;
             changed();
         },
     });
-    const namings = segmented($('[data-namings]'), [{ key: 'letters', label: w('letters') }, { key: 'fixed-do', label: w('fixedDo') }, { key: 'german', label: w('german') }], {
-        current: settings.naming,
+    const instruments = selectRow(ui.sheet, {
+        label: w('instrumentLabel'),
+        attr: 'instrument',
+        hook: 'tuner-instrument',
+        options: Object.keys(INSTRUMENTS).map((key) => [key, w(key)]),
+        pick: (key) => {
+            settings.instrument = key;
+            const restart = key !== 'chromatic' && settings.mode !== 'instrument';
+            if (restart) settings.mode = 'instrument';
+            changed({ restart });
+        },
+    });
+    const retune = (key) => {
+        settings.tuning = key;
+        changed();
+    };
+    const tuningPick = selectRow(ui.sheet, { label: w('tuningLabel'), attr: 'tuning', hook: 'tuner-tuning', pick: retune });
+    $('[data-tuning-quick]').addEventListener('change', (event) => retune(event.target.value));
+    const namings = barRow(ui.sheet, {
         label: w('naming'),
+        items: [{ key: 'letters', label: w('letters') }, { key: 'fixed-do', label: w('fixedDo') }, { key: 'german', label: w('german') }],
+        current: settings.naming,
+        attr: 'naming',
         pick: (naming) => {
             settings.naming = naming;
             changed();
         },
     });
-    // The transpositions and note names keep their own handles for tests and the arcade skin.
-    for (const b of $('[data-transpositions]').querySelectorAll('[data-segment]')) b.dataset.key = b.dataset.segment;
-    for (const b of $('[data-namings]').querySelectorAll('[data-segment]')) b.dataset.naming = b.dataset.segment;
-    // Reset puts every setting back to its default; the mode stays as it is.
+    const share = (quietDb) => (-quietDb - -SENSITIVITY.max) / (SENSITIVITY.max - SENSITIVITY.min);
+    const sensitivity = sliderRow(ui.sheet, {
+        label: w('sensitivity'),
+        min: -SENSITIVITY.max,
+        max: -SENSITIVITY.min,
+        attr: 'sensitivity',
+        hook: 'tuner-sensitivity',
+        // In a word: the quietest third of the slider, the middle, the loudest.
+        say: (v) => w(share(-v) < 1 / 3 ? 'sensLow' : share(-v) < 2 / 3 ? 'sensMedium' : 'sensHigh'),
+        low: w('sensitivityLow'),
+        high: w('sensitivityHigh'),
+        input: (v) => {
+            settings.quietDb = -v;
+            changed();
+        },
+    });
+    const zone = sliderRow(ui.sheet, {
+        label: w('zone'),
+        ...ZONE,
+        attr: 'zone',
+        hook: 'tuner-zone',
+        say: (cents) => fill(w('zoneShort'), { cents }),
+        low: w('zoneStrict'),
+        high: w('zoneForgiving'),
+        input: (cents) => {
+            settings.zone = cents === TUNER.tolerance[settings.mode] ? null : cents;
+            changed();
+        },
+    });
+    // The zone as the scale will show it, small.
+    const zonePicture = document.createElement('div');
+    zonePicture.className = 's-tn-zone';
+    zonePicture.setAttribute('aria-hidden', 'true');
+    zonePicture.innerHTML = '<i></i>';
+    zone.body.append(zonePicture);
     // Reset forgets the saved settings: everything back to its default.
     ui.onReset(() => {
         const was = settings.mode;
         prefs.reset();
         changed({ restart: settings.mode !== was, keep: true });
     });
-    $('[data-instrument]').append(...Object.keys(INSTRUMENTS).map((key) => new Option(w(key), key)));
     // The tuning pickers list the instrument's own tunings, refilled when the instrument changes.
     let tuningsFor = null;
     const fillTunings = () => {
         if (tuningsFor === settings.instrument) return;
         tuningsFor = settings.instrument;
         const keys = Object.keys(tuningsOf(settings.instrument) ?? {});
-        for (const picker of [$('[data-tuning]'), $('[data-tuning-quick]')]) picker.replaceChildren(...keys.map((key) => new Option(w(key), key)));
+        tuningPick.refill(keys.map((key) => [key, w(key)]));
+        $('[data-tuning-quick]').replaceChildren(...keys.map((key) => new Option(w(key), key)));
     };
     $('[data-tuning-quick]').setAttribute('aria-label', w('tuningLabel'));
 
@@ -341,51 +380,47 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
 
     function renderSettings() {
         modes.set(settings.mode);
-        reference.set(fill(w('hz'), { hz: settings.reference }), { atLow: settings.reference <= REFERENCE.low, atHigh: settings.reference >= REFERENCE.high });
-        for (const b of root.querySelectorAll('[data-preset]')) b.setAttribute('aria-pressed', String(Number(b.dataset.preset) === settings.reference));
+        reference.set(settings.reference);
+        // On a very narrow phone the pill says only "440 Hz" (its name says the rest).
+        const [before, after] = fill(w('reference'), { hz: `|${fill(w('hz'), { hz: settings.reference })}` }).split('|');
+        a4Pill.replaceChildren(Object.assign(document.createElement('span'), { className: 'max-[359px]:hidden', textContent: before }), after);
+        a4Pill.setAttribute('aria-label', `${before}${after}`);
+        a4Pill.dataset.changed = String(settings.reference !== REFERENCE.standard);
         transpositions.set(settings.transposition);
+        transpositions.say(settings.transposition === 'C' ? w('soundingPitch') : fill(w('writtenPitch'), { key: settings.transposition, note: pitchName(60, { naming: settings.naming }).name }));
         namings.set(settings.naming);
-        $('[data-transposition-side]').textContent = w(settings.transposition === 'C' ? 'soundingPitch' : 'writtenPitch');
-        $('[data-instrument]').value = settings.instrument;
+        instruments.set(settings.instrument);
+        instruments.say(settings.instrument === 'chromatic' ? w('instrumentHint') : '');
         fillTunings();
         const tunings = tuningsOf(settings.instrument);
         const tuning = tunings && settings.tuning in tunings ? settings.tuning : 'standard';
-        $('[data-tuning]').value = tuning;
+        tuningPick.set(tuning);
         $('[data-tuning-quick]').value = tuning;
-        $('[data-tuning-field]').hidden = !tunings;
-        // The strings the instrument is tuned to, small under its tuning (E A D G B E).
-        $('[data-tuning-strings]').textContent = (stringsOf(settings.instrument, settings.tuning) ?? []).map((m) => named(m).name).join(' ');
-        const sens = $('[data-sensitivity]');
-        sens.value = String(-settings.quietDb);
-        sens.style.setProperty('--p', `${((-settings.quietDb - -SENSITIVITY.max) / (SENSITIVITY.max - SENSITIVITY.min)) * 100}%`);
-        const zone = $('[data-zone]');
-        zone.value = String(zoneOf());
-        zone.style.setProperty('--p', `${((zoneOf() - ZONE.min) / (ZONE.max - ZONE.min)) * 100}%`);
-        $('[data-zone-value]').textContent = fill(w('zoneShort'), { cents: zoneOf() });
-        // Sensitivity in a word: the quietest third of the slider, the middle, the loudest.
-        const share = (-settings.quietDb - -SENSITIVITY.max) / (SENSITIVITY.max - SENSITIVITY.min);
-        $('[data-sensitivity-value]').textContent = w(share < 1 / 3 ? 'sensLow' : share < 2 / 3 ? 'sensMedium' : 'sensHigh');
-        // The first screen's row: only what isn't the default, so a changed setting is never hidden (a
-        // reference A other than 440 included; an instrument names itself over its strings).
+        tuningPick.element.hidden = !tunings;
+        // The strings the instrument is tuned to, under its tuning (E A D G B E).
+        tuningPick.say((stringsOf(settings.instrument, settings.tuning) ?? []).map((m) => named(m).name).join('  '));
+        sensitivity.set(-settings.quietDb);
+        zone.set(zoneOf());
+        zonePicture.firstElementChild.style.width = `${zoneOf() * 2}%`;
+        // The first screen's row: only what isn't the default, so a changed setting is never hidden (the reference has its
+        // own pill; an instrument names itself over its strings).
         const summary = [];
-        if (settings.reference !== REFERENCE.standard) summary.push(fill(w('reference'), { hz: settings.reference }));
         if (settings.transposition !== 'C') summary.push(fill(w('inKey'), { key: settings.transposition }));
-        if (settings.naming !== 'letters') summary.push(w(settings.naming === 'fixed-do' ? 'fixedDo' : 'german'));
+        if (settings.naming !== DEFAULTS.naming) summary.push(w({ letters: 'letters', 'fixed-do': 'fixedDo', german: 'german' }[settings.naming]));
         if (settings.quietDb !== SENSITIVITY.standard) summary.push(`${w('sensitivity')} ${Math.round(((-settings.quietDb + SENSITIVITY.max) / (SENSITIVITY.max - SENSITIVITY.min)) * 100)}%`);
         if (settings.zone !== null) summary.push(fill(w('zoneValue'), { cents: settings.zone }));
         $('[data-ui=tuner-summary]').replaceChildren(...summary.map((text) => {
             const b = chip(text, { summary: '' });
+            b.classList.add('px-4!');
             b.addEventListener('click', () => ui.openSheet(true));
             return b;
         }));
         // The strings, for a stringed instrument: each named as the player reads it.
         const list = strings();
         $('[data-ui=tuner-strings]').hidden = !list;
-        // An instrument with tunings names itself beside its tuning picker; the others over their strings.
-        $('[data-strings-label]').textContent = tunings ? '' : w(settings.instrument);
-        $('[data-strings-label]').hidden = !!tunings;
-        $('[data-tuning-quick-field]').hidden = !tunings;
-        $('[data-tuning-quick-name]').textContent = w(tunings ? settings.instrument : 'guitar');
+        $('[data-strings-label]').textContent = w(settings.instrument);
+        $('[data-tuning-quick-field]').hidden = !list || !tunings;
+        ui.setup.toggleAttribute('data-alone', ui.modes.hidden && !tunings);
         if (`${list}` !== tunedFor) {
             tuned.clear();
             tunedFor = `${list}`;
@@ -396,7 +431,6 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
                 const n = named(midi);
                 const b = chip(`${n.name}${n.octave}`, { string: midi });
                 b.setAttribute('translate', 'no');
-                b.classList.add('min-h-11', 'justify-center', 'px-1', 'tabular-nums');
                 return b;
             }));
             // Every string on one row, a phone's six included.
@@ -419,16 +453,19 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         const midi = shown ? view.note : target;
         const note = midi !== null && midi !== undefined ? named(midi) : null;
         const [letter, acc] = note ? split(note.name) : ['', ''];
-        // Idle, a quiet bar holds the note's place (Hillel's desktop tuner), with the reference under the hint.
-        $('[data-placeholder]').hidden = Boolean(note);
+        // Before a note, words in its place: what to do, and what comes of it.
+        const picked = strings();
+        $('[data-idle]').style.visibility = note ? 'hidden' : '';
+        $('[data-reading-block]').style.visibility = note ? '' : 'hidden';
+        $('[data-idle-title]').textContent = w(settings.mode === 'voice' ? 'idleSing' : !picked ? 'idlePlay' : PLUCKED.has(settings.instrument) ? 'idlePluck' : 'idleBow');
+        $('[data-idle-line]').textContent = listening || started ? '' : w('idleHint');
+        $('[data-string-hint]').textContent = target === null ? w('stringHint') : fill(w('stringLocked'), { note: `${named(target).name}${named(target).octave}` });
         $('[data-name]').textContent = letter;
-        $('[data-idle-ref]').hidden = listening;
-        $('[data-idle-ref]').textContent = fill(w('reference'), { hz: fill(w('hz'), { hz: settings.reference }) });
         $('[data-zero]').hidden = Boolean(shown);
         $('[data-name]').classList.toggle('text-[4.5rem]', letter.length > 1); // a syllable (Sol) or a German name (Cis)
         $('[data-acc]').textContent = acc;
         $('[data-octave]').textContent = note ? String(note.octave) : '';
-        $('[data-ui=tuner-note]').style.opacity = live ? '1' : shown ? '0.5' : '0.35';
+        $('[data-ui=tuner-note]').style.opacity = live ? '1' : shown ? '0.5' : '0.6';
         $('[data-hear-note]').disabled = !note;
         // With no note yet there's nothing to press or name: a screen reader passes it by.
         if (note) $('[data-hear-note]').setAttribute('aria-label', fill(w('hearNote'), { note: `${note.name}${note.octave}` }));
@@ -448,7 +485,7 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         let status = '';
         let hint = '';
         let tone = 'muted';
-        if (!listening) [status, hint] = started ? [w('paused'), w('resume')] : ['', w('idleHint')];
+        if (!listening) [status, hint] = started ? [w('paused'), w('resume')] : ['', ''];
         else if (view?.status === 'held') [status, hint] = [w('lastNote'), w('tapToHear')];
         // Voice reads nothing under 60 Hz, so a bass's low strings stay silent there: say where to go (the tools review).
         else if (!shown) [status, hint, tone] = view?.quiet ? [w('tooQuiet'), '', 'warn'] : [w('listening'), voiced && !ui.modes.hidden ? w('voiceLowHint') : '', 'muted'];
@@ -464,22 +501,20 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         const colour = !listening || !shown ? 'text-muted' : inTune || settling ? 'text-good' : 'text-warn';
         const band = $('[data-band]');
         band.style.width = `${zoneOf() * 2}%`;
-        band.classList.toggle('bg-good/15', !(inTune && live));
-        band.classList.toggle('bg-good/25', Boolean(inTune && live));
+        band.classList.toggle('bg-good/20', !(inTune && live));
+        band.classList.toggle('bg-good/35', Boolean(inTune && live));
         const needle = $('[data-needle]');
         needle.style.left = `${50 + Math.max(-50, Math.min(50, cents))}%`;
         needle.className = needle.className.replace(/\btext-(muted|good|warn)\b/, colour);
-        needle.style.opacity = live || !shown ? '1' : '0.6';
+        needle.style.opacity = live ? '1' : shown ? '0.6' : '0'; // no needle until there's a note: idle never looks in tune
         const meter = $('[data-ui=tuner-meter]');
         meter.setAttribute('aria-valuenow', String(Math.max(-50, Math.min(50, cents))));
         meter.setAttribute('aria-valuetext', shown ? `${note.name}${note.octave} ${fill(w('cents'), { cents: signed(cents) })}` : '');
         $('[data-cents]').textContent = shown ? fill(w('cents'), { cents: signed(cents) }) : '';
-        $('[data-cents]').className = `min-w-[4.5rem] text-end text-[1.75rem] font-bold empty:hidden ${colour}`;
-        // Paused, the reading and the meter step back.
-        $('[data-meter-block]').style.opacity = listening ? '1' : '0.45';
+        $('[data-cents]').className = `text-[1.625rem] font-bold empty:hidden ${colour}`;
         $('[data-hz]').textContent = shown ? fill(w('hz'), { hz: view.hz.toFixed(1) }) : '';
         // One big action: Listen, then Stop listening (a quiet one, the reading being what matters).
-        ui.setPrimary({ label: listening ? w('stop') : w('start'), active: listening });
+        ui.setPrimary({ label: listening ? w('stop') : w('start'), active: listening, icon: 'mic' });
         for (const b of root.querySelectorAll('[data-string]')) {
             const s = Number(b.dataset.string);
             // The string being tuned: the one tapped, or else the one nearest the note heard; green once in tune.
@@ -513,6 +548,7 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
             stat.append(before, number, after.slice(pct.length));
         }
         ui.setLabel(w('trace'), stat);
+        $('[data-trail-empty]').textContent = state.trail.length ? '' : w(voiced ? 'traceSing' : 'tracePlay');
         speak(note, shown, cents, inTune);
         drawTrail(colour);
     }
@@ -552,15 +588,20 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
         const css = getComputedStyle(card);
         const token = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
         const y = (c) => height / 2 - (Math.max(-50, Math.min(50, c)) / 100) * height;
-        g.fillStyle = token('--color-good', '#3c3');
-        g.globalAlpha = 0.12;
-        g.fillRect(0, y(zoneOf()), width, y(-zoneOf()) - y(zoneOf()));
+        // The zone, green on the paper's own color (over the panel's wash alone it turned gray).
+        for (const [name, fallback, alpha] of [['--color-panel', '#fff', 1], ['--color-good', '#3c3', 0.2]]) {
+            g.fillStyle = token(name, fallback);
+            g.globalAlpha = alpha;
+            g.fillRect(0, y(zoneOf()), width, y(-zoneOf()) - y(zoneOf()));
+        }
         g.globalAlpha = 1;
         g.strokeStyle = token('--color-line', '#555');
         g.lineWidth = 1;
         g.beginPath();
-        g.moveTo(0, height / 2);
-        g.lineTo(width, height / 2);
+        if (state.trail.length) {
+            g.moveTo(0, height / 2);
+            g.lineTo(width, height / 2);
+        }
         g.stroke();
         const centre = view?.note ?? null;
         if (centre === null || !state.trail.length) return;
@@ -670,10 +711,7 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
     root.addEventListener('click', (event) => {
         const b = event.target.closest('button');
         if (!b || !root.contains(b)) return;
-        if (b.dataset.preset) {
-            settings.reference = Number(b.dataset.preset);
-            changed();
-        } else if (b.dataset.string) {
+        if (b.dataset.string) {
             const midi = Number(b.dataset.string);
             target = target === midi ? null : midi;
             if (target !== null) sound(midi);
@@ -684,27 +722,6 @@ export function mountTuner(root, { words = {}, keySlot = null, onError = null, o
             const midi = view && view.midi !== null ? view.note : target;
             if (midi !== null && midi !== undefined) sound(midi);
         }
-    });
-    $('[data-instrument]').addEventListener('change', (event) => {
-        settings.instrument = event.target.value;
-        const restart = settings.instrument !== 'chromatic' && settings.mode !== 'instrument';
-        if (restart) settings.mode = 'instrument';
-        changed({ restart });
-    });
-    for (const picker of [$('[data-tuning]'), $('[data-tuning-quick]')]) {
-        picker.addEventListener('change', (event) => {
-            settings.tuning = event.target.value;
-            changed();
-        });
-    }
-    $('[data-sensitivity]').addEventListener('input', (event) => {
-        settings.quietDb = -Number(event.target.value);
-        changed();
-    });
-    $('[data-zone]').addEventListener('input', (event) => {
-        const cents = Number(event.target.value);
-        settings.zone = cents === TUNER.tolerance[settings.mode] ? null : cents;
-        changed();
     });
     renderSettings();
     render();

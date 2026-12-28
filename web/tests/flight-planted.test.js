@@ -6,7 +6,7 @@ import { ALOFT, building, Shapes } from '/js/flight-world/build.js';
 import { numbered } from '/js/flight-world/books.js';
 import { outlineOf, wayHome } from '/js/flight-world/home.js';
 import { unrisen } from '/js/flight-world/land.js';
-import { landingOn } from '/js/flight-world/landing.js';
+import { landingOn, pointOf } from '/js/flight-world/landing.js';
 import { BEFORE, layOfTheLand } from '/js/flight-world/lay.js';
 import { landMap } from '/js/flight-world/life/landmap.js';
 import { morningFor } from '/js/flight-world/mornings.js';
@@ -17,7 +17,7 @@ import { covers, growth } from '/js/flight-world/trees.js';
 import { LENS } from '/js/flight-world/passes.js';
 import { fartherOf, wanderFor } from '/js/flight-world/wander.js';
 import { stageFor } from '/js/flight-world/wonders/moments.js';
-import { dice, journeyFor, pictureSeed, WORLDS } from '/js/flight-world/worlds.js';
+import { dice, journeyFor, pictureSeed, worldFor, WORLDS } from '/js/flight-world/worlds.js';
 import { restingPair } from '/js/flight-pair.js';
 import { FOUR_SONGS } from '/js/flight-songs.js';
 import { courseFrom } from '/js/kite-game.js';
@@ -25,6 +25,7 @@ import { assert, test } from './harness.js';
 
 const BEAT = 3.5;
 const [OVER, UNDER] = [1.2, 5]; // world units a thing's foot may be over its ground, or under it, as in the side of a hill or a castle's rock
+const FREE = ['amazing-grace', 'are-you-sleeping', 'michael-row', 'happy-birthday', 'twinkle-twinkle-little-star', 'row-row-row', 'los-pollitos-dicen']; // server/config/templates.php, `free`
 const templates = Promise.all(FOUR_SONGS.map((id) => fetch(`/templates/${id}.json`).then((r) => r.json())));
 
 /** A flight's land, as index.js lays it: `[lay, morning, today]`. */
@@ -79,7 +80,7 @@ function land(world, course, seed, sown) {
 }
 
 /** A land of the newest book on a screen of `aspect`, planted and not yet drawn: what `landingOn` asks for. */
-function planted(world, course, seed, aspect) {
+function planted(world, course, seed, aspect, sown = true) {
     const UNIT = unitOf(course);
     const [lay, morning, today] = laid(world, course, seed);
     const spots = [];
@@ -94,8 +95,9 @@ function planted(world, course, seed, aspect) {
         works.raise({ ...leg, start, stop }, dice(leg.seed), leg.build);
     }
     const home = works.settle();
-    for (const leg of lay.all) grow.sow(leg, dice(leg.seed ^ 0x2f));
-    return { lay, grow, home, clear, morning };
+    const point = home ? null : pointOf({ lay, course, aspect, turn: morning.az * 0.47, taken, clear, BEAT });
+    if (sown) for (const leg of lay.all) grow.sow(leg, dice(leg.seed ^ 0x2f));
+    return { lay, grow, home, point, clear, morning };
 }
 
 test('flight planted: nothing built stands off its ground, near or far, in any world on any flight', async () => {
@@ -180,8 +182,8 @@ test('flight planted: from the eighth book nothing that grows is over the plane 
     for (const world of ['valley', 'river', 'fair', 'spring']) for (const aspect of [0.462, 0.75, COMPUTER, 2.16]) for (const chance of [1, 2]) {
         const course = courseFrom(sent);
         const seed = numbered(chance);
-        const { lay, grow, home, clear, morning } = planted(world, course, seed, aspect);
-        const land = landingOn({ lay, clear, grow, home, whole: true, turn: morning.az * 0.47, pair: chance === 2, BEAT });
+        const { lay, grow, home, point, clear, morning } = planted(world, course, seed, aspect);
+        const land = landingOn({ lay, clear, grow, home, point, whole: true, turn: morning.az * 0.47, pair: chance === 2, BEAT });
         const eye = { x: lay.path(course.beats + 1), y: frameOf(course).middle + 3.6, z: -(course.beats + 1) * BEAT + 17.5 };
         const lies = (grown) => {
             const search = land.search({ position: eye, aspect }, grown);
@@ -209,6 +211,51 @@ test('flight planted: from the eighth book nothing that grows is over the plane 
     }
     assert(lain > 16 && was > 3, `${lain} landings, ${was} of them overgrown before`);
     assert(gone < 80, `and the land is as wooded as it was: ${gone} left out at most`);
+});
+
+test('flight planted: from the ninth book the plane always has somewhere to come home to, on a phone held upright too, but over the open sea', async () => {
+    const found = { house: 0, bank: 0, point: 0 };
+    const [PHONE, SMALL] = [390 / 844, 320 / 568];
+    const land = (course, chance, aspect, world = worldFor(course.song, numbered(chance))) => {
+        const seed = numbered(chance);
+        const { lay, grow, home, point, clear, morning } = planted(world, course, seed, aspect, false);
+        const turn = morning.az * 0.47;
+        // From as near as the eye stands in the shortest song, to as far as in the widest.
+        let beside = null; // where two come down there together
+        const at = [14, 18.3, 25].map((back) => {
+            const eye = { x: lay.path(course.beats + 1), y: frameOf(course).middle + 3.6, z: -(course.beats + 1) * BEAT + back };
+            const search = landingOn({ lay, clear, grow, home, point, whole: true, turn, BEAT }).search({ position: eye, aspect }, false);
+            let step = search.next();
+            while (!step.done) step = search.next();
+            if (point && back > 18 && back < 19) {
+                const [size, edge] = [0.09 * Math.hypot(eye.z - point.z, eye.y - step.value.y), Math.tan((LENS.tall * Math.PI) / 360) * aspect];
+                beside = restingPair({ at: step.value, house: false, size, eye, yaw: Math.tan(turn), left: -edge, right: edge, hand: 1, shore: lay.shore, clear: (x, beat, r) => Math.hypot(x - point.x, point.z + beat * BEAT) > 7 && clear(x, beat, r), height: lay.height, BEAT });
+            }
+            return step.value;
+        });
+        return { lay, home, point, at, beside };
+    };
+    for (const id of FREE) {
+        const course = courseFrom(await (await fetch(`/templates/${id}.json`)).json());
+        for (let chance = 1; chance <= 60; chance++) {
+            const aspect = chance % 4 ? PHONE : SMALL;
+            const { lay, home, point, at, beside } = land(course, chance, aspect);
+            assert(at.every(Boolean), `${id} ${chance}: nowhere to land`);
+            found[home ? 'house' : point ? 'point' : 'bank'] += 1;
+            if (!point) continue;
+            assert(beside?.shrink === 1 && [beside.own, beside.its].every(({ x, z }) => lay.shore(x, -z / BEAT) > 0.8), `${id} ${chance}: and room for a friend's by it, no smaller`);
+            for (const { x, y, z } of at) {
+                assert(x === point.x && z === point.z, `${id} ${chance}: on the middle of the point`);
+                assert(lay.shore(x, -z / BEAT) > 3 && y > lay.water(-z / BEAT) + 1, `${id} ${chance}: on dry ground, ${lay.shore(x, -z / BEAT).toFixed(1)} from the water`);
+            }
+        }
+    }
+    assert(found.house > 100 && found.bank > 10 && found.point > 50, JSON.stringify(found));
+    const sea = courseFrom((await templates)[0]);
+    for (let chance = 1; chance <= 3; chance++) {
+        const { lay, point, at } = land(sea, chance, PHONE, 'sea');
+        assert(lay.sea && !point && at.every((one) => one === null), 'over the open sea it flies on into the light');
+    }
 });
 
 test('flight planted: what covers the plane is what is drawn over it, seen from the eye', () => {

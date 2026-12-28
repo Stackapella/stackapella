@@ -18,19 +18,21 @@
     <script type="module">
         import { mountIntonationMeter } from '/js/public/tools/intonation-meter.js';
         import { audio } from '/js/public/voices.js';
-        const words = {
-            start: 'Start the drone', stop: 'Stop', settings: 'More', settingsTitle: 'Settings', reset: 'Reset', done: 'Done',
-            idleHint: 'Sing a chord tone over the drone', headphones: 'Headphones help: the mic hears your voice, not the drone.',
-            listening: 'Listening', listeningHint: 'Hold a 3rd, 5th or 7th', ringing: 'Ringing', ringingHint: 'Hold it there',
-            close: 'Close', high: 'A little high', highHint: 'Sing a hair lower', low: 'A little low', lowHint: 'Sing a hair higher',
-            notInChord: 'Not in the chord', notInChordHint: 'Find a note from the tiles',
-            root: 'Root', lower: 'Lower', higher: 'Higher', modes: 'Chord', maj: 'Major', min: 'Minor', dom7: 'Barbershop',
-            chordTones: 'Chord tones', heldFor: 'Ringing :n s', fromPure: 'cents from pure',
-            pureBelow: 'Pure sits :n cents below the piano', pureAbove: 'Pure sits :n cents above the piano', pureSame: 'Pure and piano agree here',
-            pure: 'pure', piano: 'piano', hearTone: 'Hear',
-            tone0: 'Root', tone3: 'Minor 3rd', tone4: 'Major 3rd', tone7: '5th', tone10: '7th', tone11: 'Major 7th',
-            fifthInDrone: 'The fifth in the drone', droneLevel: 'Drone level', referenceLabel: 'A4 tuning', micLabel: 'Mic',
-            denied: 'The mic is blocked', noMic: 'No mic to listen with',
+        const words = { // the page's own (server/lang/en/site.php)
+            steps: {"down": "Less", "up": "More"},
+            a4: {"label": "Tuning of A4", "hz": ":hz Hz", "lower": "Lower A4", "higher": "Raise A4", "own": "Your own pitch", "names": {"415": "Baroque pitch", "430": "Classical-era pitch", "432": "Alternative pitch", "440": "Standard concert pitch", "442": "Orchestra pitch", "443": "Orchestra pitch, a touch higher", "466": "High baroque pitch"}},
+            start: "Start the drone", stop: "Stop", settings: "Settings", settingsTitle: "Just intonation settings", reset: "Reset", done: "Done",
+            idleHint: "Sing a chord tone over the drone", idleSub: "We'll show how close you are to the pure note",
+            headphones: "Wear headphones so the mic hears you, not the drone.", listening: "Listening", listeningHint: "Hold a 3rd, 5th or 7th",
+            ringing: "Ringing", ringingHint: "Hold it there", close: "Close", high: "A little high", highHint: "Sing a hair lower",
+            low: "A little low", lowHint: "Sing a hair higher", notInChord: "Not in the chord", notInChordHint: "Find a note from the tiles",
+            root: "Root", lower: "Lower", higher: "Higher", modes: "Chord", maj: "Major", min: "Minor", dom7: "Barbershop", chordTones: "Chord tones",
+            heldFor: "Ringing :n s", against: "Pure against piano (dashed)", centsHigh: ":n¢ high", centsLow: ":n¢ low", centsPure: "Pure",
+            flatEnd: "♭ 50¢ flat", sharpEnd: "50¢ sharp ♯", samePiano: "Same as piano", belowPiano: "Below piano", abovePiano: "Above piano",
+            pureBelow: "Pure sits :n cents below the piano", pureAbove: "Pure sits :n cents above the piano", pureSame: "Pure and piano agree here",
+            pure: "Pure", piano: "Piano", hearTone: "Hear", tone0: "Root", tone3: "Minor 3rd", tone4: "Major 3rd", tone7: "5th", tone10: "7th",
+            tone11: "Major 7th", fifthInDrone: "Add the fifth to the drone", fifthHint: "A fuller sound to tune against", droneLevel: "Drone level",
+            percent: ":n%", quiet: "Quiet", loud: "Loud", micLabel: "Mic", denied: "The mic is blocked", noMic: "No mic to listen with",
         };
         const sing = Number(new URLSearchParams(location.search).get('sing'));
         const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
@@ -45,7 +47,7 @@
             return { stop: () => cancelAnimationFrame(raf), deviceId: () => '', use: async () => {} };
         };
         window.__meter = mountIntonationMeter(document.querySelector('#meter'), {
-            words, keySlot: document.querySelector('[data-tool-key]'), onLesson: () => (window.__lessons = (window.__lessons ?? 0) + 1), ...(Number.isFinite(sing) && sing > 0 ? { open: singer } : {}),
+            words, onLesson: () => (window.__lessons = (window.__lessons ?? 0) + 1), ...(Number.isFinite(sing) && sing > 0 ? { open: singer } : {}),
         });
     </script>
 </body>

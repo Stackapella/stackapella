@@ -47,8 +47,8 @@ def journey(f):
     f.run("document.querySelector('[data-falsetto-answer=\"no\"]').click(); document.querySelector('[data-ui=tool-primary]').click()")
     f.wait(f"{CARD}.dataset.step === 'result'", what="the result")
     assert f.js("document.querySelector('[data-range]').textContent") == "G2 to E4"
-    assert f.js("document.querySelector('[data-span]').textContent") == "1 octave and 9 notes (21 semitones)", f.js("document.querySelector('[data-span]').textContent")
-    assert f.js("document.querySelector('[data-type]').textContent") == "Your range fits the usual baritone range."
+    assert f.js("document.querySelector('[data-span]').textContent") == "1 octave and 9 semitones", f.js("document.querySelector('[data-span]').textContent")
+    assert f.js("document.querySelector('[data-type]').textContent") == "Closest to baritone"
     assert f.js("document.querySelector('[data-choir]').textContent") == "In a choir you would likely sing Bass or Tenor 2."
     assert f.js("document.querySelectorAll('[data-staff] ellipse').length") == 2, "both notes on the staff"
     assert f.js("JSON.stringify(window.__results)") == '[{"low":43,"high":64,"type":"baritone"}]'
@@ -77,18 +77,22 @@ def journey(f):
     assert f.js("window.__copied").endswith("Find yours: " + sent["url"]), f.js("window.__copied")
     f.shot("shared")
     f.run("document.querySelector('[data-ui=tool-more]').click()")
-    f.wait("document.querySelectorAll('[data-compare] > div').length === 6", what="every type compared")
+    f.wait("document.querySelectorAll('[data-compare] > li:not([data-type=you])').length === 6 && document.querySelector('[data-type=baritone]').hasAttribute('data-closest')", what="every type compared")
     f.run("document.querySelector('[data-save]').click()")
     f.wait("document.querySelector('[data-history] li')", what="saved")
     assert f.js("document.querySelector('[data-since]').hidden"), "the result just saved isn't compared with itself"
     f.shot("more")
     # No mic: the lowest and highest picked on the keyboard.
-    f.run("document.querySelector('[data-ui=tool-primary]').click(); document.querySelector('[data-manual]').click()")
+    f.run("document.querySelector('[data-sheet-done]').click(); document.querySelector('[data-ui=tool-primary]').click(); document.querySelector('[data-manual]').click()")
     f.wait(f"{CARD}.dataset.step === 'manual'", what="manual")
     f.run("document.querySelector('[data-key=\"48\"]').click(); document.querySelector('[data-key=\"69\"]').click()")
     f.wait(f"{CARD}.dataset.step === 'result'", what="a manual result")
     assert f.js("document.querySelector('[data-range]').textContent") == "C3 to A4"
-    assert f.js("document.querySelector('[data-type]').textContent") == "Your range fits the usual tenor range."
+    assert f.js("document.querySelector('[data-type]').textContent") == "Closest to tenor"
+    # A note a step off, moved on its own card.
+    f.run("document.querySelector('[data-ui=range-lowest] [data-step=\"-1\"]').click()")
+    assert f.js("document.querySelector('[data-range]').textContent") == "B2 to A4"
+    f.run("document.querySelector('[data-ui=range-lowest] [data-step=\"1\"]').click()")
     # Against the result saved before it (G2 to E4): what changed since then.
     since = f.js("document.querySelector('[data-since]').textContent")
     assert since.startswith("Since ") and since.endswith(" (G2 to E4): 5 semitones higher at the top, 5 semitones higher at the bottom."), since

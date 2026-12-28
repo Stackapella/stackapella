@@ -2,7 +2,7 @@
 // rings, to which singing in tune and holding a note only ever add; a warm line, never the last one said; and only what's good to hear told.
 import { paintedAt } from '/js/components/flight-stars.js';
 import { starPaint, starRow } from '/js/flight-star.js';
-import { heardMusic, mayHarmonize, PRAISE, praiseFor, starsFor, tellsRight, toldOf, unheard } from '/js/flight-praise.js';
+import { heardMusic, mayHarmonize, PRAISE, praiseFor, starsFor, tellsRight, toldOf, unheard, wavers } from '/js/flight-praise.js';
 import { courseFrom, everyNote, flight, result, step } from '/js/kite-game.js';
 import { victoryOf } from '/js/flight-victory.js';
 import { assert, test } from './harness.js';
@@ -89,6 +89,8 @@ test('praise: nothing heard is said as that, and a harmony comes from two stars 
     assert(!unheard(heardMusic({ stars: 0, rings: 24, tune: 0.4, longest: 1 })), 'nor is one with the music in its mic called silent');
     const [one, two, three] = [6, 14, 24].map((stars) => ({ stars, rings: 24, tune: null, longest: 0 }));
     assert(!mayHarmonize(one) && mayHarmonize(two) && mayHarmonize(three), 'one star, two, three');
+    assert(!mayHarmonize({ ...three, tune: 0.49 }) && mayHarmonize({ ...three, tune: 0.5 }), 'every ring wide open and under half of it in tune: a voice over themselves waits');
+    assert(wavers(0) && wavers(0.49) && !wavers(0.5) && !wavers(null) && !wavers(undefined), 'half; and never said of what is not known');
 });
 
 test('praise: only what is known and good to hear is told', () => {

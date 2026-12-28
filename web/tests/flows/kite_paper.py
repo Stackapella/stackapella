@@ -1,7 +1,7 @@
 """The end of a flight as one sheet of paper (docs/design-rules.md, "One sheet for one result"; js/flight-one-paper.js): Twinkle by the fake singer, every frame
 from the song's end looked at. The end card is there small, its own number counting and its stars filling as the rings open, and never moves while it counts; then the same
 card opens, with no jump where it's whole. Nothing else says the number. It's nobody's to press or read until it's whole, when the focus comes to it. A tap brings it at once;
-with less motion it's simply there; with nothing sung it comes at once. Watched again it does the same, and a shared flight's page has its own (flight_page_integration.py).
+with less motion it's simply there, on a phone after two or three seconds of the painted sky; with nothing sung it comes at once. Watched again it does the same, and a shared flight's page has its own (flight_page_integration.py).
 A slowed phone keeps its pace.
 """
 import sys
@@ -118,10 +118,22 @@ def no_seams(f, what, sheet="[data-kite-end]"):
     print(f"  {f.name}: {what}: no seam: {dark}, and {planted} where one is put")
 
 
-def quickly(f, what, most):
+def halfway(f, what):
+    """On a phone held upright only its first half is there, whose buttons work, till the plane is down; then all of it is, in one move."""
+    place = f"(() => {{ const card = {CARD}, box = (el) => el.getBoundingClientRect(); return {{ foot: box(card).bottom, main: box(card.querySelector('.is-main')).bottom, under: box(card.querySelector('[data-kite-ways]')).bottom, next: box([...card.children].slice([...card.children].indexOf(card.querySelector('.is-main')) + 1).find((el) => el.offsetHeight)).top, high: innerHeight }}; }})()"
+    half = f.js(place)
+    assert half["main"] < half["next"] <= half["high"] - 20 and half["high"] < half["under"], f"{what}: halfway, the buttons, and what comes next begun: {half}"
+    assert f.js("(() => { const b = document.querySelector('[data-kite-watch]').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('[data-kite-watch]') !== null; })()"), f"{what}: Watch can't be pressed"
+    no_seams(f, f"{what}, halfway")
+    f.wait(f"{CARD}.getBoundingClientRect().bottom <= innerHeight", timeout=40, what=f"{what}: the rest of the card")
+    f.wait(f"!{CARD}.parentElement.style.transform", timeout=3, what=f"{what}: at rest")
+    print(f"  {f.name}: {what}: halfway, then whole")
+
+
+def quickly(f, what, most, least=0):
     f.wait(CARD, timeout=6, what=f"{what}: the card")
     at = f.js("(window.whole ?? performance.now()) - window.ended")
-    assert at <= most, f"{what}: the card after {at:.0f} ms"
+    assert least <= at <= most, f"{what}: the card after {at:.0f} ms"
     assert f.js("document.activeElement?.hasAttribute('data-kite-end')") and f.js(f"{CARD}.parentElement.childElementCount") <= 2 and not f.js(f"{CARD}.style.clipPath"), f"{what}: whole, with the focus"
 
 
@@ -140,6 +152,8 @@ def journey(f):
     print(f"  {f.name}: the card is {f.js(CARD + '.offsetHeight')} px high")
     assert (5.2 if upright else 3) <= at <= 9, f"the card whole after {at} s"
     f.shot("half")
+    if upright:
+        halfway(f, "half of them")
     no_seams(f, "open")
 
     # Watched again: the same sheet once more, and Watch has the focus.
@@ -167,10 +181,10 @@ def journey(f):
         quickly(f, what, 9000)
         assert f.js("document.querySelector('[data-tally]').textContent") == f.js("document.querySelector('[data-tally]').parentElement.dataset.most"), f"{what}: all of them told"
 
-    # With less motion the card is simply there, all of it, and so it is with nothing sung.
+    # With less motion the card is simply there, all of it: at once beside the sky, and where it covers it after two or three seconds of a painted one. With nothing sung it's there at once.
     f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
     flown(f, HALF)
-    quickly(f, "with less motion", 500)
+    quickly(f, "with less motion", *((3200, 2300) if upright else (500,)))
     f.chrome.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": ""}]})
     flown(f, "(() => { const { c, gain } = window.fakeSinger; gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); return true; })()")
     quickly(f, "nothing sung", 700)

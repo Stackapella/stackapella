@@ -8064,7 +8064,9 @@
             "bestThen": "Récord: {caught} de {rings}. {then}",
             "takesPlace": "Tu última grabación también se guarda.",
             "takesPart": "Tu última voz de {part} también se guarda.",
-            "bestOnly": "Récord: {caught} de {rings}."
+            "bestOnly": "Récord: {caught} de {rings}.",
+            "under": "Solo tú oyes cantar a {name}.",
+            "underSinger": "Solo tú oyes cantar a otra voz."
         },
         "invite": {
             "name": "Guarda lo que has cantado",
@@ -8150,8 +8152,8 @@
             "after": "Canta después de {count}."
         },
         "height": {
-            "higher": "Más agudo",
-            "lower": "Más grave"
+            "higher": "Sube",
+            "lower": "Baja"
         },
         "praise": {
             "stars": "{count, plural, one {# estrella de 3} other {# estrellas de 3}}",
@@ -8259,7 +8261,11 @@
             "plus": "Tu primer video de un vuelo fue gratis. Con Plus, todos tus vuelos pueden ser un video, para publicarlo donde quieras.",
             "plusOnly": "Con Plus, todos tus vuelos pueden ser un video, para publicarlo donde quieras.",
             "sized": "A la medida de TikTok, Reels y Shorts, con la letra en pantalla.",
-            "linkFree": "Compartir por enlace siempre es gratis."
+            "linkFree": "Compartir por enlace siempre es gratis.",
+            "lastLine": "Tu última frase, los fuegos artificiales y el aterrizaje. Unos {time}, a la medida de TikTok, Reels y Shorts.",
+            "gettingReady": "Se está preparando en este dispositivo.",
+            "wholeSong": "La canción entera",
+            "takesShort": "Tarda unos {time}."
         },
         "with": {
             "go": "Empezar la cuenta",
@@ -8372,6 +8378,10 @@
             "line": "Ahora: vuela un verso otra vez",
             "lineGo": "Volar ese verso",
             "lineTune": "Ahora: un verso con la melodía",
+            "lineHigh": "Ahora: sube más en lo agudo",
+            "lineLow": "Ahora: baja más en lo grave",
+            "lineLeaps": "Ahora: saltos más cortos",
+            "lineLong": "Ahora: notas largas sin caer",
             "voice": "Ahora: añade otra voz",
             "third": "Ahora: añade una tercera voz",
             "fourth": "Ahora: añade una cuarta voz",
@@ -8401,7 +8411,12 @@
             "easierHow": "Fácil de cantar.",
             "easierGo": "Volarla",
             "firstRound": "Ahora: canta un canon",
-            "firstRoundHow": "{song}. La cantas y luego otra vez sobre tu voz."
+            "firstRoundHow": "{song}. La cantas y luego otra vez sobre tu voz.",
+            "with": "Ahora: cántala con {name}",
+            "withSinger": "Ahora: cántala con otra voz",
+            "withHow": "Oyes a {name} mientras cantas. Tu última grabación también se guarda.",
+            "withSingerHow": "La oyes mientras cantas. Tu última grabación también se guarda.",
+            "withGo": "Cantarla"
         },
         "air": {
             "exit": "Salir",

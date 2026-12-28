@@ -28,7 +28,8 @@ def journey(f):
     f.wait("!window.__old && window.__tuner && document.querySelector('[data-start]')", what="fresh")
     assert f.js("document.querySelector('[data-segment=voice]').getAttribute('aria-pressed')") == "true", "Voice first"
     assert f.js("document.querySelector('[data-start]').textContent") == "Listen"
-    assert f.js("document.querySelector('[data-status-hint]').textContent") == "Tap Listen, then play or sing a note"
+    assert f.js("document.querySelector('[data-idle-title]').textContent") == "Sing any note", "what to do, before it listens"
+    assert f.js("document.querySelector('[data-ui=tuner-a4]').textContent") == "A4 = 440 Hz", "the pitch it measures from"
     f.run("document.querySelector('[data-start]').click()")
     f.wait(f"{CARD}.dataset.state === 'listening' && window.__play", what="listening")
     assert f.js(STATUS) == "Listening..."
@@ -82,8 +83,7 @@ def journey(f):
     f.wait(f"{CARD}.dataset.state === 'sharp'", what="8 cents sharp for an instrument")
     assert f.js(STATUS) == "Sharp" and f.js(HINT) == "Tune a little lower ↓", f.js(STATUS) + " / " + f.js(HINT)
     assert f.js("document.querySelector('[data-ui=tool-stat]').textContent").endswith("% in tune"), "the share of the trace in tune"
-    # A4 lives in More (Hillel: assume 440): two taps up make 442, said in a chip on the first screen; a preset sets it too.
-    assert f.js("document.querySelector('[data-tool-key]').children.length") == 0, "the brand row holds no key control"
+    # A4 lives in Settings (Hillel: assume 440): two taps up make 442, said on the first screen; a preset sets it too.
     f.run("document.querySelector('[data-ui=tool-more]').click()")
     f.wait("document.querySelector('[data-ui=tool-sheet]').open", what="More open")
     # Hillel's phone checks: no segment's words wrap, and the seven presets share one row.
@@ -94,7 +94,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-ui=tuner-reference] [data-step-label]').hidden"), "A4 said once: no caption on the stepper"
     f.run("document.querySelector('[data-ui=tuner-reference] [data-step=\"1\"]').click(); document.querySelector('[data-ui=tuner-reference] [data-step=\"1\"]').click()")
     f.wait("document.querySelector('[data-ui=tuner-reference] [data-step-value]').textContent === '442 Hz'", what="A4 = 442")
-    assert "A4 = 442" in f.js("document.querySelector('[data-ui=tuner-summary]').textContent"), "the chip says it"
+    assert f.js("document.querySelector('[data-ui=tuner-a4]').textContent") == "A4 = 442 Hz", "the first screen says it"
     f.run("document.querySelector('[data-preset=\"440\"]').click()")
     f.wait("document.querySelector('[data-ui=tuner-reference] [data-step-value]').textContent === '440 Hz'", what="a preset")
     f.run("document.querySelector('[data-preset=\"442\"]').click()")

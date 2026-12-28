@@ -2,13 +2,13 @@
 // docs/tools/competitors-key-finder-intonation-frequencies.md, section 1), on the tools' one layout
 // (js/public/tool-layout.js): what key should I sing this song in? It answers both people on stage in
 // one line: "Sing it in F, 2 semitones down. Guitar: capo 1, play E shapes". Your voice is your saved
-// range (from the range test, on this device) or a voice type, picked at the top; the song is its key (the brand row's
-// key control, Major or Minor beside its notes) and its lowest and highest melody notes (each plays as it's
-// set), or a song picked from the page's list. The hero is the key to sing in, the pill whether it fits,
-// the readout the guitar line and all 12 keys at a glance (fits, a stretch, too far; a tap picks one),
-// and Play sings the new bottom and top notes and the key's chord. It fits the song in your own octave
-// first (a man singing a woman's song an octave down isn't wrong). Behind More: "the top note is only
-// once" (one stretch note doesn't drag the song down), no capo, and copying the answer.
+// range (from the range test, on this device) or a voice type; the song is one picked from the page's list, or its lowest and
+// highest melody notes (each plays as it's set), its key and Major or Minor: together the setup. The main thing is the
+// answer: the key to sing in, whether it fits, how far it moved, and the song's range drawn over your voice's on a piano.
+// Under it the guitar line and Share; Play sings the new bottom and top notes and the key's chord; the panel is all 12
+// keys at a glance (fits, a stretch, too far; a tap picks one). It fits the song in your own octave first (a man singing a
+// woman's song an octave down isn't wrong). In Settings: a brief top note (one stretch note doesn't drag the song down), no
+// guitar line, and copying the answer.
 //
 // A thin wrapper: the fit from the app's own dsp.js (suggestTranspose(), in each octave), voice types from
 // theory.js, names from notes.js, the saved range from saved-range.js, the sound from voices.js voice(),
@@ -16,7 +16,7 @@
 // the page (:key, :n, :shape, :low, :high and :name are filled in here), set as text, never markup.
 //
 //   import { mountKeyFinder, WORDS } from '/js/public/tools/vocal-key-finder.js';
-//   const finder = mountKeyFinder(el, { words, keySlot, songs: [{ name, key: 'G', low: 62, high: 76, href }] });
+//   const finder = mountKeyFinder(el, { words, songs: [{ name, key: 'G', low: 62, high: 76, href }] });
 //
 // The handle: play(), result(), stop() and element. keyFor(), keyStrip(), capoFor() and keyName() are pure.
 
@@ -26,17 +26,19 @@ import { capoFor, VOICE_TYPES } from '../../theory.js';
 import { savedRange } from '../saved-range.js';
 
 export { capoFor };
-import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
+import { across, cNames, keyboard, spanBar } from '../piano.js';
+import { segmented, stepper, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
+import { actionsRow, switchRow } from '../tool-settings.js';
 import { audio, voice } from '../voices.js';
 import { partInk, SHARE_FILES, shareCard, shareUrl } from './share-card.js';
 
 /** The words a page passes, each translated. */
 export const WORDS = [
     'songKey', 'lower', 'higher', 'modes', 'major', 'minor', 'yourVoice', 'yourRange', 'theSong', 'lowest', 'highest', 'pickSong', 'ownNotes',
-    'bass', 'baritone', 'tenor', 'alto', 'mezzo', 'soprano', 'singIt', 'asWritten', 'shiftUp', 'shiftDown', 'octaveDown', 'octaveUp',
+    'bass', 'baritone', 'tenor', 'alto', 'mezzo', 'soprano', 'singIt', 'asWritten', 'shiftUp', 'shiftUpOne', 'shiftDown', 'shiftDownOne', 'octaveDown', 'octaveUp',
     'fits', 'fitsHint', 'stretch', 'stretchTop', 'stretchBottom', 'tooFar', 'tooFarHint', 'guitar', 'guitarOpen',
-    'learnIt', 'range', 'allKeys', 'keyFits', 'keyStretch', 'keyNo', 'play', 'stop', 'settings', 'settingsTitle', 'reset', 'done', 'topOnce', 'noCapo', 'copy', 'copied', 'copyText',
+    'learnIt', 'range', 'voiceSpan', 'yourSpan', 'songSpan', 'allKeys', 'keyTap', 'keyFits', 'keyStretch', 'keyNo', 'play', 'stop', 'settings', 'settingsTitle', 'reset', 'done', 'topOnce', 'topOnceHint', 'noCapo', 'noCapoHint', 'copy', 'copied', 'copyText',
     'share', 'shareText', 'cardTitle', 'cardTitleSong', 'cardChallenge', 'cardTagline', 'cardSite', 'cardSaved',
 ];
 
@@ -114,51 +116,40 @@ const VALID = { tonic: inRange(0, 11), low: inRange(24, 96), high: inRange(24, 9
 // The song's highest note stays over its lowest.
 const clean = (s) => (s.high > s.low ? s : { ...s, low: DEFAULTS.low, high: DEFAULTS.high });
 
-const HERO = `
-<div class="grid justify-items-center gap-1 pt-1" translate="no">
-  <p class="text-base font-bold text-muted [@media(max-height:640px)]:hidden" data-w="singIt"></p>
-  <p class="text-[clamp(4rem,22vw,6.5rem)] font-black leading-none tracking-tight text-cream [@media(max-height:640px)]:text-[3.25rem]" data-ui="key-answer" data-answer></p>
-  <p class="text-sm font-semibold text-muted" data-shift></p>
+const SETUP = `
+<div class="s-kf-setup">
+  <label hidden data-song-label><span class="sr-only" data-w="pickSong"></span><select class="s-tl-pick" data-ui="key-song" data-song></select></label>
+  <label><span class="sr-only" data-w="yourVoice"></span><select class="s-tl-pick" data-ui="key-voice" data-voice-pick></select></label>
+  <div data-low-slot></div><div data-high-slot></div><div data-key-slot></div><div data-quality></div>
 </div>`;
 
-const VOICE = `
-<label class="block"><span class="sr-only" data-w="yourVoice"></span><select class="input w-full text-center font-bold" data-ui="key-voice" data-voice-pick></select></label>`;
+const HERO = `
+<section class="s-kf-answer">
+  <div class="s-kf-says" aria-live="polite">
+    <p class="s-kf-key"><small data-w="singIt"></small><b translate="no" data-ui="key-answer" data-answer></b></p>
+    <div><p class="s-kf-fit" data-ui="key-fit" data-says></p><p data-shift></p><p data-hint></p><a class="s-mic-link" hidden data-ui="key-learn" data-learn data-w="learnIt"></a></div>
+  </div>
+  <div class="s-kf-drawn" aria-hidden="true" data-drawn></div>
+</section>`;
 
 // The guitar line, and Share my key once the answer fits or is a stretch (docs/improvement-log.md, row 5): one quiet button.
 const READOUT = `
-<div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-  <p class="text-base font-bold text-cream" data-ui="key-guitar" data-guitar></p>
-  <button type="button" class="btn-secondary btn-sm" data-share data-ui="key-share" data-w="share"></button>
-  <span class="text-sm text-good" aria-live="polite" data-share-said></span>
+<div class="s-ct-line">
+  <p class="empty:hidden" data-ui="key-guitar" data-guitar></p>
+  <button type="button" class="s-ts-pill" data-share data-ui="key-share" data-w="share"></button>
+  <span class="text-good empty:hidden" aria-live="polite" data-share-said></span>
 </div>`;
 
-const PANEL = `
-<div class="absolute inset-0 grid content-start gap-3 overflow-y-auto p-3 text-start">
-  <label class="block" hidden data-song-label><span class="sr-only" data-w="pickSong"></span><select class="input" data-ui="key-song" data-song></select></label>
-  <a class="justify-self-center text-sm font-bold text-cream underline underline-offset-2" hidden data-ui="key-learn" data-learn data-w="learnIt"></a>
-  <div class="flex flex-wrap items-center justify-center gap-2"><span data-low-slot></span><span data-high-slot></span></div>
-  <div data-quality></div>
-  <div class="grid gap-1.5">
-    <p class="text-xs font-bold tracking-[0.12em] text-muted uppercase" data-w="allKeys"></p>
-    <div class="grid grid-cols-6 gap-1" role="group" data-ui="key-strip" data-strip></div>
-  </div>
-</div>`;
+const PANEL = '<div class="s-kf-strip" role="group" data-ui="key-strip" data-strip></div>';
+const DRAWN = { from: 36, to: 84 }; // C2 to C6
 
-/** More: Hillel's settings sheet (tool-layout.js sheetRow), a hairline row each. */
-function buildSheet(ui, w) {
-    sheetRow(ui.sheet).body.innerHTML = '<label class="check-row"><input type="checkbox" class="checkbox" data-top-once /> <span data-w="topOnce"></span></label>';
-    sheetRow(ui.sheet).body.innerHTML = '<label class="check-row"><input type="checkbox" class="checkbox" data-no-capo /> <span data-w="noCapo"></span></label>';
-    sheetRow(ui.sheet).body.innerHTML = '<button type="button" class="btn-secondary btn-sm" data-copy data-w="copy"></button>';
-}
-
-export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], onShared = null } = {}) {
+export function mountKeyFinder(root, { words = {}, songs = [], onShared = null } = {}) {
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(root, { keySlot, more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
-    ui.modes.innerHTML = VOICE;
+    const ui = toolLayout(root, { more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    ui.modes.innerHTML = SETUP;
     ui.hero.innerHTML = HERO;
     ui.readout.innerHTML = READOUT;
     ui.panel.innerHTML = PANEL;
-    buildSheet(ui, w);
     const card = ui.element;
     card.dataset.tool = 'vocal-key-finder';
     const $ = (selector) => card.querySelector(selector);
@@ -181,7 +172,7 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
     const singer = () => (settings.voice === 'yours' ? yours : VOICE_TYPES[settings.voice]);
     const song = () => ({ tonic: settings.tonic, minor: settings.minor, low: settings.low, high: settings.high });
 
-    const keyStep = stepper(ui.key, { hook: 'key-song-key', label: w('songKey'), name: w('songKey'), lower: w('lower'), higher: w('higher'), step: (by) => {
+    const keyStep = stepper($('[data-key-slot]'), { hook: 'key-song-key', label: w('songKey'), name: w('songKey'), lower: w('lower'), higher: w('higher'), step: (by) => {
         settings.tonic = pc(settings.tonic + by);
         changed();
     } });
@@ -209,6 +200,28 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
         $('[data-song]').append(new Option(w('ownNotes'), ''), ...songs.map((s, i) => new Option(s.name, String(i))));
     }
 
+    $('[data-strip]').setAttribute('aria-label', w('allKeys'));
+
+    // The song's notes over the voice's, on a piano.
+    const where = across(DRAWN.from, DRAWN.to);
+    const voiceBar = spanBar($('[data-drawn]'), where);
+    const songBar = spanBar($('[data-drawn]'), where);
+    songBar.element.dataset.song = '';
+    for (const className of ['s-kf-piano', '']) $('[data-drawn]').append(Object.assign(document.createElement('div'), { className }));
+    keyboard($('.s-kf-piano'), { low: DRAWN.from, high: DRAWN.to });
+    cNames($('[data-drawn]').lastElementChild, where, DRAWN.from, DRAWN.to, noteName);
+
+    // Settings.
+    const topOnce = switchRow(ui.sheet, { label: w('topOnce'), hint: w('topOnceHint'), on: settings.topOnce, attr: 'topOnce', flip: (on) => {
+        settings.topOnce = on;
+        changed();
+    } });
+    const noCapo = switchRow(ui.sheet, { label: w('noCapo'), hint: w('noCapoHint'), on: settings.noCapo, attr: 'noCapo', flip: (on) => {
+        settings.noCapo = on;
+        changed();
+    } });
+    const copying = actionsRow(ui.sheet, { buttons: [{ label: w('copy'), icon: 'copy', hook: 'copy', press: copy }] });
+
     /** The answer now: the best key, or the one picked from the strip. */
     function result() {
         const best = keyFor(singer(), song(), { topOnce: settings.topOnce });
@@ -221,9 +234,9 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
 
     function shiftWords(r) {
         const n = Math.abs(r.transpose);
-        const shift = !r.transpose ? w('asWritten') : fill(w(r.transpose > 0 ? 'shiftUp' : 'shiftDown'), { n });
+        const shift = !r.transpose ? w('asWritten') : fill(w(n === 1 ? (r.transpose > 0 ? 'shiftUpOne' : 'shiftDownOne') : r.transpose > 0 ? 'shiftUp' : 'shiftDown'), { n });
         const octave = r.octave < 0 ? w('octaveDown') : r.octave > 0 ? w('octaveUp') : '';
-        return [shift, octave].filter(Boolean).join(' · ');
+        return [shift, octave].filter(Boolean).join(', ');
     }
 
     function guitarWords(r) {
@@ -244,13 +257,16 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
         text('[data-answer]', keyName(r.tonic, settings.minor));
         text('[data-shift]', shiftWords(r));
         text('[data-guitar]', guitarWords(r));
-        $('[data-guitar]').hidden = !$('[data-guitar]').textContent;
         $('[data-share]').hidden = !(r.fits || r.over + r.under <= STRETCH);
-        if (r.fits) ui.setStatus({ tone: 'good', text: w('fits'), hint: w('fitsHint') });
-        else if (r.over + r.under <= STRETCH) {
-            const hint = [r.over && fill(w('stretchTop'), { n: r.over }), r.under && fill(w('stretchBottom'), { n: r.under })].filter(Boolean).join(', ');
-            ui.setStatus({ tone: 'muted', text: w('stretch'), hint });
-        } else ui.setStatus({ tone: 'warn', text: w('tooFar'), hint: w('tooFarHint') });
+        const near = !r.fits && r.over + r.under <= STRETCH;
+        $('[data-says]').dataset.tone = r.fits ? 'good' : near ? 'muted' : 'warn';
+        text('[data-says]', w(r.fits ? 'fits' : near ? 'stretch' : 'tooFar'));
+        text('[data-hint]', r.fits ? w('fitsHint') : !near ? w('tooFarHint') : [r.over && fill(w('stretchTop'), { n: r.over }), r.under && fill(w('stretchBottom'), { n: r.under })].filter(Boolean).join(', '));
+        const span = (low, high) => ({ low: noteName(low), high: noteName(high) });
+        const you = singer();
+        voiceBar.set(you.low, you.high, settings.voice === 'yours' ? fill(w('yourSpan'), span(you.low, you.high)) : fill(w('voiceSpan'), { name: w(settings.voice), ...span(you.low, you.high) }));
+        const moved = r.transpose + r.octave;
+        songBar.set(settings.low + moved, settings.high + moved, fill(w('songSpan'), span(settings.low + moved, settings.high + moved)));
         // The 12 keys, the song's own in the middle: each says whether it fits, and a tap sings in it.
         $('[data-strip]').replaceChildren(...keyStrip(singer(), song(), { topOnce: settings.topOnce }).map((k) => {
             const b = Object.assign(document.createElement('button'), { type: 'button', textContent: keyName(k.tonic, settings.minor) });
@@ -260,16 +276,13 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
             const on = k.tonic === r.tonic;
             b.setAttribute('aria-pressed', String(on));
             b.setAttribute('aria-label', `${keyName(k.tonic, settings.minor)}: ${w({ fits: 'keyFits', stretch: 'keyStretch', no: 'keyNo' }[k.status])}`);
-            // Fits: the green tint and ring say it; the letter stays in the page's ink, readable in every theme (AA).
-            const tone = { fits: 'bg-good/20 text-cream ring-1 ring-inset ring-good', stretch: 'bg-panel text-cream', no: 'bg-panel text-muted line-through' }[k.status];
-            b.className = `min-h-9 rounded-lg text-sm font-bold ${on ? 'bg-[var(--primary)] text-[var(--primary-ink)]' : tone}`;
             return b;
         }));
         $('[data-voice-pick]').value = settings.voice;
-        ui.setLabel(w('theSong'), fill(w('range'), { low: noteName(settings.low), high: noteName(settings.high) }));
-        ui.setPrimary({ label: sounding.length ? w('stop') : fill(w('play'), { key: keyName(r.tonic, settings.minor) }), active: sounding.length > 0 });
-        $('[data-top-once]').checked = settings.topOnce;
-        $('[data-no-capo]').checked = settings.noCapo;
+        ui.setLabel(w('allKeys'), w('keyTap'));
+        ui.setPrimary({ label: sounding.length ? w('stop') : fill(w('play'), { key: keyName(r.tonic, settings.minor) }), active: sounding.length > 0, icon: 'sound' });
+        topOnce.set(settings.topOnce);
+        noCapo.set(settings.noCapo);
     }
 
     function changed({ keep = false } = {}) {
@@ -320,8 +333,10 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
         if (!b || !card.contains(b)) return;
         if (b.dataset.strip !== undefined) {
             // A key picked from the strip: the answer becomes that key (the song stays as it is).
-            picked = { transpose: Number(b.dataset.strip), octave: Number(b.dataset.octave) };
+            const at = b.dataset.strip;
+            picked = { transpose: Number(at), octave: Number(b.dataset.octave) };
             changed({ keep: true });
+            $(`[data-strip="${at}"]`)?.focus({ preventScroll: true }); // the strip is drawn anew: the keyboard stays on the key
         }
     });
     $('[data-voice-pick]').addEventListener('change', (event) => {
@@ -339,20 +354,13 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
         modes.set(settings.minor ? 'minor' : 'major');
         changed();
     });
-    // More's Reset: the song, your voice and the options back to their defaults (your own range first again).
+    // Settings' Reset: the song, your voice and the options back to their defaults (your own range first again).
     ui.onReset(() => {
         prefs.reset();
         settings.voice = yours ? 'yours' : 'tenor';
         modes.set(settings.minor ? 'minor' : 'major');
         $('[data-song]').value = '';
-        changed();
-    });
-    $('[data-top-once]').addEventListener('change', (event) => {
-        settings.topOnce = event.target.checked;
-        changed();
-    });
-    $('[data-no-capo]').addEventListener('change', (event) => {
-        settings.noCapo = event.target.checked;
+        $('[data-learn]').hidden = true;
         changed();
     });
     // Share my key: the answer as a card made on the device (result-card.js drawAnswerCard), with the line and the tool's
@@ -380,15 +388,15 @@ export function mountKeyFinder(root, { words = {}, keySlot = null, songs = [], o
         if (done) onShared?.('vocal-key-finder', done);
         button.disabled = false;
     });
-    $('[data-copy]').addEventListener('click', async () => {
+    async function copy() {
         const r = result();
         try {
             await navigator.clipboard.writeText(fill(w('copyText'), { key: keyName(r.tonic, settings.minor), shift: shiftWords(r), guitar: guitarWords(r) }).trim());
-            text('[data-copy]', w('copied'));
+            copying.say(w('copied'));
         } catch (error) {
             console.warn('The answer was not copied', error);
         }
-    });
+    }
     ui.onPrimary(() => {
         if (!sounding.length) return play();
         stop();

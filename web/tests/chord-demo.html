@@ -18,27 +18,32 @@
     <script type="module" src="/tests/tool-frame.js"></script>
     <script type="module">
         import { mountChordTrainer } from '/js/public/tools/chord-trainer.js';
-        const words = {
-            lastTen: ':right of the last 10 right', share: 'Share it', shareText: 'I named :right of my last :total chords by ear (:level). Can you?', cardTitle: 'Chord ear training', cardScore: ':right of :total', cardLine: 'chords named by ear', cardChallenge: 'Can you hear them?',
-            cardTagline: 'Harmony, made by you.', cardSite: 'stackapella.com', cardSaved: 'Card saved, and the line copied',
-            prompt: 'Which chord?', readySub: 'Tap Play to hear a chord', play: 'Play', again: 'Play it again', next: 'Next', answers: 'Your answer',
-            right: 'Right', youSaid: 'You said :answer', yours: 'Hear yours', rightOne: 'Hear the right one',
-            level: 'Level :n · :name', levelShort: 'Level', levelDown: 'An easier level', levelUp: 'A harder level',
-            toNext: ':right of the last 10 right · :need opens Level :level', topLevel: 'Top level', goLevel: 'On to Level :n: :name', ownSet: 'Your own set',
-            statRight: ':accuracy right', statStreak: ':accuracy right · :streak in a row',
-            settings: 'Settings', settingsTitle: 'Settings', reset: 'Reset', done: 'Done', practise: 'Chords to practise', fixedRoot: 'Always start on the same note', playNotes: 'Play notes',
-            range: 'Range', from: 'From', to: 'To', needOne: 'Keep at least one to practise.',
-            results: 'Your results', heard: 'Heard', missed: 'Missed', accuracy: 'Right', keys: 'Keys: space plays, 1 to :last answer, A hears it again.', song: 'Think of :song.',
-            promptMajorMinor: 'Major or minor?',
-            maj: 'Major', min: 'Minor', dim: 'Diminished', aug: 'Augmented', dom7: 'Dominant 7th', maj7: 'Major 7th', min7: 'Minor 7th',
-            hdim7: 'Half-diminished 7th', dim7: 'Diminished 7th', together: 'Together', up: 'Up', down: 'Down',
-            level1: 'Major and minor', level2: 'Diminished and augmented', level3: 'Sevenths', level4: 'All the sevenths',
-            inversions: 'Inversions too',
+        const words = { // the page's own (server/lang/en/site.php)
+            steps: {"down": "Less", "up": "More"},
+            a4: {"label": "Tuning of A4", "hz": ":hz Hz", "lower": "Lower A4", "higher": "Raise A4", "own": "Your own pitch", "names": {"415": "Baroque pitch", "430": "Classical-era pitch", "432": "Alternative pitch", "440": "Standard concert pitch", "442": "Orchestra pitch", "443": "Orchestra pitch, a touch higher", "466": "High baroque pitch"}},
+            prompt: "Which chord?", readySub: "Tap Play to hear a chord", play: "Play", again: "Play it again", next: "Next chord",
+            answers: "Your answer", right: "Right", youSaid: "You said :answer", yours: "Hear yours", rightOne: "Hear the right one",
+            level: "Level :n: :name", levelShort: "Level", levelDown: "An easier level", levelUp: "A harder level",
+            toOpen: "Get :need of your last :of right to open Level :level", toNext: ":right of :total right. Get :need of :of to open Level :level",
+            topLevel: "Top level", goLevel: "On to Level :n: :name", ownSet: "Your own set", statRight: ":accuracy right",
+            statStreak: ":accuracy right · :streak in a row", settings: "Settings", settingsTitle: "Chord training settings", reset: "Reset",
+            done: "Done", practise: "Chords to practice", picked: ":n of :total", fixedRoot: "Always start on the same note",
+            fixedHint: "Middle C, or the nearest in your range", playNotes: "Play notes", range: "Range",
+            rangeHint: "Notes stay inside the violet bar", from: "From", to: "To", lower: "Lower", higher: "Higher",
+            needOne: "Keep at least one to practice.", results: "Your results", heard: "Heard", missed: "Missed", accuracy: "Right",
+            computer: "On a computer", keySpace: "Space", keyPlay: "play", keysTo: ":first to :last", keyAnswer: "answer", keyAgain: "hear it again",
+            song: "Think of :song.", promptMajorMinor: "Major or minor?", maj: "Major", min: "Minor", dim: "Diminished", aug: "Augmented",
+            dom7: "Dominant 7th", maj7: "Major 7th", min7: "Minor 7th", hdim7: "Half-diminished 7th", dim7: "Diminished 7th", together: "Together",
+            up: "Up", down: "Down", level1: "Major and minor", level2: "Diminished and augmented", level3: "Sevenths", level4: "All the sevenths",
+            inversions: "Include inversions", inversionsHint: "Chords can start on any of their notes", lastTen: ":right of the last 10 right",
+            share: "Share it", shareText: "I named :right of my last :total chords by ear (:level). Can you?", cardTitle: "Chord ear training",
+            cardScore: ":right of :total", cardLine: "chords named by ear", cardChallenge: "Can you hear them?", cardTagline: "Harmony, made by you.",
+            cardSite: "stackapella.com", cardSaved: "Card saved, and the line copied",
         };
         if (new URLSearchParams(location.search).has('fresh')) Object.keys(localStorage).filter((k) => k.startsWith('stackapella.tools.')).forEach((k) => localStorage.removeItem(k));
         window.__answers = [];
-        await new Promise((r) => (document.querySelector('[data-tool-key]') ? r() : requestAnimationFrame(r)));
-        window.__trainer = mountChordTrainer(document.querySelector('#trainer'), { words, keySlot: document.querySelector('[data-tool-key]'), onAnswer: (a) => window.__answers.push(a), onLesson: () => (window.__lessons = (window.__lessons ?? 0) + 1), onShared: () => (window.__shared = (window.__shared ?? 0) + 1) });
+        await new Promise((r) => (document.querySelector('header') ? r() : requestAnimationFrame(r)));
+        window.__trainer = mountChordTrainer(document.querySelector('#trainer'), { words, onAnswer: (a) => window.__answers.push(a), onLesson: () => (window.__lessons = (window.__lessons ?? 0) + 1), onShared: () => (window.__shared = (window.__shared ?? 0) + 1) });
     </script>
 </body>
 </html>

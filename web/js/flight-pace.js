@@ -6,11 +6,12 @@
 export const TIERS = 4; // 0 everything ... 3 the least
 const SETTLE = 12; // frames after a change that say nothing about it
 const LOOK = 0.75; // seconds of frames to a verdict
-const FEWEST = 20;
+const FEWEST = 16;
 const PAUSE = 0.25; // a gap this long is something else going on
 const LATE = 1.3; // the screen's own frame, times this: late
 const VERY = 2; // and times this, as the flight begins: step down at once
 const EARLY = 4; // seconds that is: later on it takes three late looks running, so a bad second is let go
+const FAR = 2.6; // and times this it's plainly too slow: two steps down at once, and later on after two such looks, not three
 const SAME = 0.93; // drawing less left the frames this much as long, or more: it isn't the drawing
 
 /** The usual frame of `frames` (seconds), its slowest tenth left out. */
@@ -36,14 +37,16 @@ export function pace({ tier = 0, screen = 1 / 60 } = {}) {
     let frames = [];
     let skip = SETTLE;
     let late = 0; // looks in a row that were late
+    let slow = 0; // and that were far too late
     let seen = 0; // seconds of frames so far
     let before = null; // the usual frame before the last step down, until it's known whether that helped
+    let from = tier; // and the tier it stepped down from
     let given = false; // a step down that changed nothing was given back: once a flight
     const go = (n) => {
         tier = n;
         frames = [];
         skip = SETTLE;
-        late = 0;
+        late = slow = 0;
         return n;
     };
     return {
@@ -68,17 +71,20 @@ export function pace({ tier = 0, screen = 1 / 60 } = {}) {
                     // The screen itself is held at this rate: what was taken away is given back, and this is its rate from now on.
                     given = true;
                     own = each;
-                    return go(tier - 1);
+                    return go(from);
                 }
             }
             if (each <= own * LATE) {
-                late = 0;
+                late = slow = 0;
                 return null;
             }
             late += 1;
-            if (tier >= TIERS - 1 || late < (seen > EARLY ? 3 : each < own * VERY ? 2 : 1)) return null;
+            const far = each >= own * FAR;
+            slow = far ? slow + 1 : 0;
+            if (tier >= TIERS - 1 || (slow < 2 && late < (seen > EARLY ? 3 : each < own * VERY ? 2 : 1))) return null;
             before = each;
-            return go(tier + 1);
+            from = tier;
+            return go(Math.min(TIERS - 1, tier + (far ? 2 : 1)));
         },
     };
 }

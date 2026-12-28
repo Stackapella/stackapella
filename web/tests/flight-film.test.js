@@ -1,6 +1,6 @@
 // A flight's video (js/flight-film.js): its cover, its length, and in the share sheet, Plus's and made on this device.
 import { songCover } from '/js/flight-cover.js';
-import { BITS, DOWN, filmSeconds, filmWorks, HOME, momentAt, nameAt, QUIET_SECONDS } from '/js/flight-film.js';
+import { BITS, bitsFor, DOWN, evenly, filmSeconds, filmWorks, HOME, momentAt, nameAt, QUIET_SECONDS, shortOf } from '/js/flight-film.js';
 import { LIGHT, lightOf } from '/js/flight-victory.js';
 import { birdsFor } from '/js/flight-birds.js';
 import { numbered } from '/js/flight-world/books.js';
@@ -97,6 +97,33 @@ test('flight film: the plane comes home as the title goes, and is down and at re
     }
 });
 
+// 2026-12-28: with nowhere to land, over the sea or a river with no dry ground in the picture, the drawing stopped with the plane on its way, and it hung there.
+test('flight: at the end the plane is down, or away into the light and gone: whoever draws it knows when, and none is left in the air', async () => {
+    const course = courseFrom(await (await fetch('/templates/row-row-row.json')).json());
+    const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');
+    for (const [world, lands] of [['sea', false], ['valley', true]]) {
+        const sky = document.createElement('canvas');
+        Object.assign(sky.style, { position: 'fixed', left: '-1000px', top: '0', width: '390px', height: '844px' });
+        document.body.append(sky);
+        let scene = null;
+        try {
+            scene = await watercolorSceneSoon(sky, course, { phone: true, sunrise: true, world, flight: 7 * 2 ** 32 + 2 }, { signal: new AbortController().signal });
+            const state = flight(course, { octave: 0 });
+            state.done = true;
+            scene.finish(state);
+            let ended = 0;
+            for (; ended < 40 && !scene.rested(); ended += 0.05) scene.update(state, course.beats + 1, 0.05);
+            const { left, right } = scene.inSight().plane;
+            assert(lands ? ended < 15 + scene.waits && right > left : ended > 15 + scene.waits && ended < 24 + scene.waits, `${world}: ${ended.toFixed(1)} s`);
+            assert(scene.drawn().plane === lands, `${world}: ${lands ? 'down, and there' : 'gone'}`);
+        } finally {
+            putAway(sky);
+            scene?.dispose();
+            sky.remove();
+        }
+    }
+});
+
 test('flight: opened again at its end, it has its ending, its last ring caught or not', async () => {
     const course = courseFrom(await (await fetch('/templates/amazing-grace.json')).json());
     const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');
@@ -120,6 +147,35 @@ test('flight: opened again at its end, it has its ending, its last ring caught o
             scene.render();
             const { left, top } = scene.inSight().plane;
             assert(Number.isFinite(left) && Number.isFinite(top), `${last}: the plane is nowhere: ${left}, ${top}`);
+        } finally {
+            putAway(sky);
+            scene?.dispose();
+            sky.remove();
+        }
+    }
+});
+
+// Michael's first new flight on an upright phone: a wide river, and its bank just out of the picture.
+test('flight: from the ninth book the plane comes down on a point of grass where there was no ground to land on, and a flight from before flies away as it did', async () => {
+    const course = courseFrom(await (await fetch('/templates/michael-row.json')).json());
+    const { putAway, watercolorSceneSoon } = await import('/js/kite-watercolor.js');
+    for (const [book, lands] of [[8, false], [9, true]]) {
+        const sky = document.createElement('canvas');
+        Object.assign(sky.style, { position: 'fixed', left: '-1000px', top: '0', width: '390px', height: '844px' });
+        document.body.append(sky);
+        let scene = null;
+        try {
+            scene = await watercolorSceneSoon(sky, course, { phone: true, sunrise: true, flight: (book - 1) * 2 ** 32 + 1 }, { signal: new AbortController().signal });
+            const state = flight(course, { octave: 0 });
+            state.done = true;
+            for (let beat = course.beats - 1; beat < course.beats + 1; beat += 0.1) scene.update(state, beat, 0.05); // the eye goes to where the song ends: it looks for its place from there
+            scene.finish(state);
+            let ended = 0;
+            for (; ended < 40 && !scene.rested(); ended += 0.05) scene.update(state, course.beats + 1, 0.05);
+            const { left, right, top, bottom } = scene.inSight().plane;
+            const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+            assert(scene.drawn().plane === lands && scene.rested(), `book ${book}: ${lands ? 'down, and there' : 'gone'}: ${ended.toFixed(1)} s`);
+            assert(!lands || (x > 0.6 && x < 0.85 && y > 0.5 && y < 0.8), `book ${book}: on the grass, right of the middle: ${x.toFixed(2)} across, ${y.toFixed(2)} down`);
         } finally {
             putAway(sky);
             scene?.dispose();
@@ -270,4 +326,61 @@ test('flight film: its first picture is the song\'s painting, its name on paper 
     } finally {
         window.stackapellaPaper = was;
     }
+});
+
+test('flight film: the short one is a last line whole and the landing, 12 to 18 seconds', () => {
+    const song = (phrases, gaps = []) => ({ beats: phrases.at(-1)[1], secondsPerBeat: 1, phrases, gaps, notes: Array.from({ length: phrases.at(-1)[1] }, (_, beat) => ({ beat, length: 1, midi: 60, lyric: 'la' })) });
+    const lines = (...ends) => ends.map((end, i) => [ends[i - 1] ?? 0, end]);
+    const starts = (course) => Math.round(shortOf(course).from + 0.3);
+    assert(starts(song(lines(6, 12, 18))) === 12, 'the last line');
+    assert(starts(song(lines(6, 12, 13))) === 6, 'too short alone: with the one before it');
+    assert(starts(song(lines(10, 20))) === 10, 'a little long: whole, never cut');
+    assert(starts(song(lines(10, 20), [[13, 14]])) === 14, 'at a breath in it, where there is one');
+    assert(starts(song(lines(10, 40))) > 30, 'very long: from a word near its end');
+    assert(shortOf(song(lines(4))).from === -0.3, 'a song of one short line is all of it');
+    for (const course of [song(lines(6, 12, 18)), song(lines(6, 12, 13)), song(lines(10, 40))]) {
+        const { seconds } = shortOf(course);
+        assert(seconds >= 12 && seconds <= 18, String(seconds));
+    }
+    const { leaves, lands, end } = shortOf(song(lines(6, 12)));
+    assert(lands > leaves && lands + end - leaves > DOWN && lands < DOWN, 'it washes to the way down, and the plane is down before the end');
+});
+
+test('flight film: a short one is under 15 MB however long it is, and never made with more than a whole one', () => {
+    for (const seconds of [12, 15, 18, 21, 24]) {
+        const { videoBitsPerSecond, audioBitsPerSecond } = bitsFor(seconds);
+        const bytes = ((videoBitsPerSecond + audioBitsPerSecond) * (seconds + 0.8)) / 8;
+        assert(bytes < 14_500_000 && videoBitsPerSecond > 4_000_000 && videoBitsPerSecond <= BITS.videoBitsPerSecond, `${seconds} s: ${bytes} bytes at ${videoBitsPerSecond}`);
+    }
+});
+
+test('flight film: a short one that stumbles is thrown away, and one that waited for the page is not', () => {
+    const film = (gaps) => {
+        const even = { seconds: 0, drawn: 0, stood: 0, last: null };
+        let at = 0;
+        const going = gaps.every((gap) => evenly(even, (at += gap)));
+        return going && evenly(even);
+    };
+    const each = (ms, count) => Array(count).fill(ms);
+    assert(film(each(33, 300)) && film([...each(33, 100), 400, ...each(33, 100)]), 'even, or one slow picture');
+    assert(!film(each(90, 100)), 'eleven pictures a second');
+    assert(!film([...each(33, 100), 900, ...each(33, 100)]), 'it stood still for most of a second');
+    const away = { seconds: 3, drawn: 90, stood: 0.05, last: null };
+    assert(evenly(away, 100000) && away.stood === 0.05, 'the page was hidden: that counts for nothing');
+});
+
+test('flight film: the short one makes itself once it may, holds nothing, and is let go for the whole one', async () => {
+    const wanted = (more) => ShareSheet.computed.shortWanted({ shortTime: '16 seconds', access: 'free', shortVideo: null, videoState: null, quiet: null, ...more });
+    assert(wanted() && !wanted({ shortTime: null }) && !wanted({ access: 'locked' }) && !wanted({ shortVideo: {} }) && !wanted({ videoState: 'filming' }) && !wanted({ quiet: {} }), 'when it is made');
+    const sheet = (done) => ({ ...ShareSheet.methods, title: 'A song', quiet: null, shortVideo: null, videoState: null, flight: { short: 16, made: { blob: null }, film: () => ({ done, stop: () => {} }) } });
+    const good = sheet(Promise.resolve(new Blob(['x'], { type: 'video/mp4' })));
+    await good.makeShort();
+    assert(good.shortVideo.url.startsWith('blob:') && good.flight.made.blob && good.quiet === null && good.videoState === null, 'made, kept with the flight, and nothing held');
+    URL.revokeObjectURL(good.shortVideo.url);
+    const slow = sheet(Promise.reject(Object.assign(new Error('slow'), { name: 'TooSlow' })));
+    await slow.makeShort();
+    assert(slow.flight.short === null && slow.videoState === null, 'too slow: not offered, with nothing said');
+    const stopped = sheet(Promise.reject(new DOMException('stopped', 'AbortError')));
+    await stopped.makeShort();
+    assert(stopped.flight.short === 16, 'stopped: still to be had');
 });

@@ -43,8 +43,11 @@ export const unheard = ({ stars, tune = null, music = false, heard = false }) =>
 /** Whether so little of what was sung was in tune (`tune`, 0 to 1; null when that isn't known) that one line with the tune is what helps, whatever the stars: rings open wide are caught a good way off their notes. */
 export const astray = (tune) => tune !== null && tune < ASTRAY;
 
+/** Whether under half of what was sung was in tune: a real singer with them is what's offered first, and a voice over themselves later. Two such voices are no chord (measured 2026-12-27: a beginner's are 1.6 half steps off their interval). */
+export const wavers = (tune) => (tune ?? 1) < KIND;
+
 const HARMONY = 2; // stars, at the least: a harmony is a step on for who has the tune, never what to do about a hard flight
-export const mayHarmonize = (result) => starsFor(result) >= HARMONY;
+export const mayHarmonize = (result) => starsFor(result) >= HARMONY && !wavers(result.tune);
 
 /** The line for this flight: a word key, not `last` where there's another. `random` 0 to 1. One `better` than the last of this song is told so, but for every ring. With little of it in tune (`astray`) it's that they flew, whatever the stars: never what wasn't so, and never a word about it. */
 export function praiseFor(result, { last = null, random = Math.random() } = {}) {

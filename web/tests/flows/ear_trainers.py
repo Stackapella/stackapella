@@ -5,7 +5,7 @@ the Theme button). The first screen: the modes, the answer hero with its pill, H
 answers in the panel, Play pinned with ⋯ beside it; Play and every answer above the fold on a 390 x 844
 phone and a 320 x 568 one. Play sings a round in the guide voice; an answer is marked by sign and word,
 with what it was (a chord's notes lit on the keyboard); a miss offers Yours and Right; the keys answer; the
-level stepper walks the ladder; the settings and results are in the sheet behind ⋯.
+level stepper walks the ladder; the settings and results are in the sheet in Settings.
 """
 import sys
 from pathlib import Path
@@ -31,11 +31,11 @@ def above_fold(f, what):
 
 def round_trip(f, page, what, first_set):
     name = page.split("-")[0]
-    f.go(f"/tests/{page}?fresh", f"{T} && document.querySelector('header [data-tool-key] [data-ui=tool-key]')")
+    f.go(f"/tests/{page}?fresh", f"{T} && document.querySelector('[data-ui=tool-setup] [data-ui=tool-key]')")
     f.no_sideways(what)
     assert visible(f) == first_set, f"{what}: {visible(f)}"
     assert f.js(f"{TOOL}.querySelectorAll('[data-ui=tool-modes] [data-mode]').length") == 3, "the ways to play it"
-    assert f.js("document.querySelector('header [data-ui=tool-key] [data-step-value]').textContent") == "1", "the level in the brand row"
+    assert f.js("document.querySelector('[data-ui=tool-setup] [data-ui=tool-key] [data-step-value]').textContent") == "1", "the level in the brand row"
     above_fold(f, what)
     f.shot(f"{name}-ready")
     f.run(f"{PLAY}.click()")
@@ -118,12 +118,12 @@ def share_moment(f, page, slug):
 
 def journey(f):
     round_trip(f, "interval-demo.html", "the interval trainer", ["M2", "M3", "P4", "P5", "P8"])
-    # The sheet behind ⋯: the tritone added (your own set), from a fixed note; then Together from the modes.
+    # The sheet in Settings: the tritone added (your own set), from a fixed note; then Together from the modes.
     f.run(f"{TOOL}.querySelector('[data-ui=tool-more]').click()")
     f.wait(f"{TOOL}.querySelector('[data-ui=tool-sheet]').open", what="the sheet")
     assert f.js(f"{TOOL}.querySelector('[data-results-rows]').children.length") >= 1, "results by answer"
-    f.run(f"{TOOL}.querySelector('[data-choose] input[value=TT]').click()")
-    f.run(f"{TOOL}.querySelector('[data-toggle=fixedRoot]').click()")
+    f.run(f"{TOOL}.querySelector('[data-choose=TT]').click()")
+    f.run(f"{TOOL}.querySelector('[data-toggle-fixed-root]').click()")
     f.shot("interval-sheet")
     f.run(f"{TOOL}.querySelector('[data-sheet-done]').click()")
     f.run(f"{TOOL}.querySelector('[data-ui=tool-modes] [data-mode=together]').click()")
@@ -135,12 +135,12 @@ def journey(f):
     assert f.js(f"{TOOL}.querySelectorAll('[data-ui=key][data-lit=true]').length") == 3 or f.size == "se", "the chord's notes lit"
     # The level stepper up twice: the sevenths join; played broken, going up.
     for _ in range(2):
-        f.run("document.querySelector('header [data-ui=tool-key] [data-step=\"1\"]').click()")
+        f.run("document.querySelector('[data-ui=tool-setup] [data-ui=tool-key] [data-step=\"1\"]').click()")
     assert len(visible(f)) == 7, visible(f)
     f.run(f"{TOOL}.querySelector('[data-ui=tool-modes] [data-mode=up]').click()")
     f.run(f"{PLAY}.click()")
     f.wait(f"{T}.current().way === 'up'", what="broken, going up")
-    assert f.js(PILL).strip() == "Which chord?", f"the question widens with the level: {f.js(PILL)}"
+    assert f.js(f"{TOOL}.querySelector('[data-hero]').textContent") == "Which chord?", "the question widens with the level"
     above_fold(f, "the chord trainer at level 3")
     f.shot("chord-level3")
     lesson_moment(f, "interval-demo.html")

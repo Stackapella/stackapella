@@ -44,6 +44,12 @@ def journey(f):
     f.run(f"{Q('[data-sheet-done]')}.click()")
     assert f.js(f"{Q('[data-chip]')}.textContent") == "A4 = 432 Hz", "the chip"
     f.shot("a432")
+    # Plus steps to the next note, quietly; the switch renames middle C.
+    f.run(f"window.__chart.stop(); {Q('[data-compare]')}.click(); window.__chart.find('C4'); {Q('[data-nudge=\"1\"]')}.click()")
+    assert f.js(f"{Q('[data-note]')}.textContent") == "C♯4", "a note up"
+    f.run(f"{Q('[data-c3]')}.click()")
+    assert f.js(f"{Q('[data-note]')}.textContent") == "C♯3", "middle C as C3"
+    f.run(f"{Q('[data-c3]')}.click()")
     f.run("window.__chart.stop()")
 
 

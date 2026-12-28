@@ -64,7 +64,10 @@ def stops(f, until, rings, what, call=False):
     f.run(f"{SIGN}.click()")
     f.wait(f"{HELD} === null && Number({ROOT}.dataset.kiteStart) > 0", timeout=20, what=f"{what}: gone on with")
     assert f.js(CAUGHT) == had, f"{what}: rings {had} were caught, and now {f.js(CAUGHT)}"
-    f.wait(f"{PHASE} === 'done' || {HELD} === 'held'", timeout=90, what=f"{what}: the end of the song")
+    # A singer who goes on means to sing: waited for there once more, six seconds, and then only listened to: it stops for them no second time.
+    f.wait(f"{HELD} === 'held' || game.waiting().cuts.some(({{ seconds }}) => seconds > 5.9)", timeout=30, what=f"{what}: waited for once more")
+    f.wait(f"{PHASE} === 'done' || {HELD} === 'held' || game.waiting().cuts.filter(({{ seconds }}) => seconds > 5.9).length > 1", timeout=90, what=f"{what}: the end of the song")
+    assert f.js(PHASE) == "done" or f.js(HELD) is not None, f"{what}: waited for a third time"
     assert f.js(HELD) is None, f"{what}: stopped a second time"
     f.wait("document.querySelector('[data-kite-end]')", timeout=60, what=f"{what}: the end card")
     f.wait("document.querySelector('[data-kite-watch]:not(:disabled)')", timeout=40, what=f"{what}: a recording to hear")

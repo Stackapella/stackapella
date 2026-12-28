@@ -272,6 +272,19 @@ test('flight moments, drawn: from the eighth book on there is never a second sun
     }
 });
 
+test('flight wonders, drawn: from the ninth book on a dolphin that leaps by night is kept as far from the words as it is large, and the flights before it leap where they did', async () => {
+    const course = courseFrom(await template);
+    for (const [seed, large] of [[7 * 2 ** 32, 2.4], [8 * 2 ** 32, 3.2]]) {
+        const { kit, U } = studio(course, 'sea', seed, null);
+        const asked = [];
+        const way = { clearest: (places, at, from) => (asked.push(at(places[0], from)), places[0]) };
+        const stage = { ...stageFor('sea', course, seed), wonders: [{ name: 'glow', beat: 12 }], moments: [] };
+        const played = wonders(kit.scene, U, { ...kit, morning: morningFor('sea', seed, true), stage, seed, way });
+        for (let beat = 13; beat < 24; beat += 0.25) played.update({ beat, dt: 0.1, camera: new THREE.PerspectiveCamera(), plane: new THREE.Object3D() });
+        assert(asked.length > 5 && asked.every(({ tall, wide }) => tall === large && wide === large), `${seed}: ${asked.length} leaps, ${asked[0]?.tall} large`);
+    }
+});
+
 test('flight wonders, drawn: from the eighth book on a balloon on its way past the words goes out like a wash, and the flights before it have theirs as they were', async () => {
     const course = courseFrom(await template);
     for (const seed of [1, numbered(0)]) {

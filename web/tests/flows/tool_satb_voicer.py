@@ -23,13 +23,16 @@ def journey(f):
     assert f.js(f"{TOOL}.querySelectorAll('[data-staff] ellipse').length") == 20, "five chords of four"
     f.shot("sample")
     f.run(f"{Q('[data-ui=tool-primary]')}.click()")
-    f.wait(f"[...{TOOL}.querySelectorAll('[data-staff] [data-column]')].some((g) => g.getAttribute('fill') === 'var(--primary)')", what="a chord lit as it sounds")
+    f.wait(f"[...{TOOL}.querySelectorAll('[data-staff] [data-column]')].some((g) => g.hasAttribute('data-lit'))", what="a chord lit as it sounds")
     f.shot("playing")
     f.run(f"{Q('[data-ui=tool-primary]')}.click()")
     f.run(f"{Q('[data-part=alto]')}.click()")
     assert f.js(f"{TOOL}.querySelectorAll('[data-staff] ellipse').length") == 15, "the alto left out"
     f.run(f"const i = {Q('[data-chords]')}; i.value = 'Am Dm E7 Am'; i.dispatchEvent(new Event('input', {{ bubbles: true }}))")
-    assert f.js(f"{Q('[data-ui=tool-stat]')}.textContent") == "In Am", f.js(f"{Q('[data-ui=tool-stat]')}.textContent")
+    assert "Key of Am" in f.js(f"{Q('[data-ui=tool-status]')}.textContent"), f.js(f"{Q('[data-ui=tool-status]')}.textContent")
+    # Each chord of the staff stands over its own column of the table.
+    off = f.js(f"""(() => {{ const t = {TOOL}; const mid = (r) => (r.left + r.right) / 2; return [...t.querySelectorAll('[data-row=bass] td')].map((td, i) => Math.abs(mid(td.getBoundingClientRect()) - mid(t.querySelector('[data-staff] [data-column="' + i + '"] [data-voice=bass] ellipse').getBoundingClientRect()))); }})()""")
+    assert max(off) < 3, f"the staff's columns over the table's: {off}"
     f.no_sideways("A minor")
     f.shot("minor")
     f.run(f"{Q('[data-ui=tool-more]')}.click()")

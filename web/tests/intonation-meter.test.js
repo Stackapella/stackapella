@@ -23,13 +23,12 @@ test('intonation meter: the screen says ringing on a pure third, and which way w
     }
     const words = { ...Object.fromEntries(WORDS.map((k) => [k, `[${k}]`])), heldFor: ':n s' };
     const el = document.createElement('div');
-    const slot = document.createElement('div');
-    document.body.append(slot, el);
+    document.body.append(el);
     let onFrame = null;
-    const meter = mountIntonationMeter(el, { words, keySlot: slot, open: async (o) => { onFrame = o.onFrame; return { stop() {}, deviceId: () => '' }; } });
+    const meter = mountIntonationMeter(el, { words, open: async (o) => { onFrame = o.onFrame; return { stop() {}, deviceId: () => '' }; } });
     const card = el.querySelector('[data-ui=tool]');
     const $ = (s) => card.querySelector(s);
-    assert(slot.querySelector('[data-step-value]').textContent === 'C3', 'the root, C3');
+    assert(el.querySelector('[data-own-key] [data-step-value]').textContent === 'C3', 'the root, C3');
     assert(card.querySelectorAll('[data-tones] button').length === 3, 'major: root, third, fifth');
     await meter.start();
     const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
@@ -44,5 +43,4 @@ test('intonation meter: the screen says ringing on a pure third, and which way w
     meter.stop();
     assert(card.dataset.live === 'false', 'off');
     el.remove();
-    slot.remove();
 });

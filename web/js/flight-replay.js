@@ -33,7 +33,7 @@ const HALL = { singer: 0.2, music: 0.36 }; // how much of each rings in the vall
 
 /**
  * A recording and the chords under it, on `ctx`: `voices` is `[{ samples, sampleRate, at, under }]`, `at` where in the song its first
- * sample is, `under` for what's played under the singer, `by` a level of its own beside the others' (1), `choir` for a part sung behind the singer, `mixed` for a shared flight's own sound (its room is in it), `ready` for one already at its level
+ * sample is, `under` for what's played under the singer, `by` a level of its own beside the others' (1), `choir` for a part sung behind the singer, `mixed` for a shared flight's own sound (its room is in it), `as` for one made to go with another, heard at whatever level that one is, `ready` for one already at its level
  * (flight-music.js, whose music is in stereo: `samples` its left, `right` its right). Each brought to its level (polish.js), the singing in a small room. `play(from, start)` (it answers each
  * voice's level; `start` on the context's clock, else at once), `behind(voices)` (all but the first voice changed, as it plays), `pause()`, `position()` for what's being heard now (seconds in the song), `stop()` for good. `into` takes the sound in
  * place of the speakers (a video being made): nothing is heard, so now is the context's own time. `fades`: from there in the song (`fadesFrom`) every voice goes, but for music that `closes`
@@ -75,6 +75,12 @@ export function soundtrack(ctx, voices, { into = null, fades = null } = {}) {
             if (first < at + GOES) gain.linearRampToValueAtTime(0, at + GOES);
         }
     };
+    const volumeOf = (voice) => {
+        if (voice.as) return volumeOf(voice.as);
+        const loudest = voice.samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+        const most = loudest ? PEAK / loudest : 1;
+        return Math.min(levelGains([{ ...voice, melody: !voice.under && !voice.choir }])[0] * LIFT * (voice.choir ? CHOIR : 1) * (voice.by ?? 1), most);
+    };
     const track = (voice) => {
         if (voice.ready) {
             const gain = ctx.createGain();
@@ -83,10 +89,8 @@ export function soundtrack(ctx, voices, { into = null, fades = null } = {}) {
             from.connect(new GainNode(ctx, { gain: voice.under ? HALL.music : HALL.singer })).connect(hallOf());
             return { gain, volume: 1, at: voice.at ?? 0, buffer: bufferOf(voice.right ? [voice.samples, voice.right] : [voice.samples], voice.sampleRate) };
         }
-        const [level] = levelGains([{ ...voice, melody: !voice.under && !voice.choir }]);
-        const loudest = voice.samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
         const gain = ctx.createGain();
-        const volume = Math.min(level * LIFT * (voice.choir ? CHOIR : 1) * (voice.by ?? 1), loudest ? PEAK / loudest : 1);
+        const volume = volumeOf(voice);
         gain.gain.value = volume;
         const from = goer(voice).reduce((node, next) => node.connect(next), gain);
         from.connect(out);

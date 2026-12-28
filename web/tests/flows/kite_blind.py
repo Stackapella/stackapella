@@ -1,5 +1,6 @@
 """Fly the Song for who can't see it (docs/design-rules.md, "Told in words, for who can't see it"), against the mock, by the keyboard alone: the focus is never lost, from how they listen to
-the end; the picture has a name; they're told when to sing before the count, and again as a held flight goes on; and nothing is spoken while there's a note to sing but the way to it.
+the end; the picture has a name; they're told when to sing before the count, and again as a held flight goes on; and nothing is spoken while there's a note to sing but the way to it, and on a
+speaker, where the mic would hear it, not that either: it's said once the line is over.
 """
 import json
 import sys
@@ -8,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HUSH, PHASE, ROOT, SING, TONE  # noqa: E402
+from kite import FAKE_MIC, HUSH, PHASE, ROOT, SING, TONE, listen_on  # noqa: E402
 
 FOCUS = "(() => { const at = document.activeElement; return at === document.body ? 'lost' : Object.keys(at.dataset).join() || at.tagName; })()"
 SPOKEN = "document.querySelector('[data-kite-said]').textContent"
@@ -61,7 +62,33 @@ def journey(f):
     assert len(told) == 1 and "rings" in told[0], f"how it went is told once, by one result: {told}"
     spoken = f.js("window.spoken")
     assert [said for said, _ in spoken] == [after_count], f"in a song with only a breath between its lines nothing else is said: {spoken}"
+    on_a_speaker(f)
+
+
+def on_a_speaker(f):
+    """A new singer three half steps low: the way up is known over the notes and said in none of them, only in the rest after the line, by a word that's over before the next."""
+    f.run("sessionStorage.removeItem('stackapella.headphones'); localStorage.removeItem('stackapella.flight.sound')")  # never asked yet
+    f.go("/fly-the-song?song=los-pollitos-dicen&land=77&waits=0", f"{PHASE} === 'ready'")
+    f.wait("getComputedStyle(document.querySelector('[data-kite-intro]')).opacity === '1'", what="the start, once more")
+    f.run("document.querySelector('[data-kite-start-button]').click()")
+    listen_on(f, "speakers")
+    f.wait(f"{PHASE} === 'tone'", timeout=60, what="the note to hum")
+    f.run(TONE)
+    f.wait(f"{PHASE} === 'flying' && Number({ROOT}.dataset.kiteStart) > 0", timeout=15, what="the count, on a speaker")
+    f.run(HUSH)
+    f.run(f"""window.heard = {{ over: [], rests: [], ways: 0 }}; const looks = () => {{ const root = {ROOT}; if (root?.dataset.kite !== 'flying') return;
+        const beat = (window.fakeSinger.c.currentTime - Number(root.dataset.kiteStart)) / Number(root.dataset.kiteSpb); const over = document.querySelector('[data-kite-hint]')?.textContent; const said = {SPOKEN};
+        if (over && !heard.over.includes(over)) heard.over.push(over); if (document.querySelector('[data-flight-way=higher]')) heard.ways += 1;
+        if (said !== heard.was) {{ heard.was = said; if (said && beat > 0) heard.rests.push([said, beat]); }} requestAnimationFrame(looks); }}; looks();""")
+    f.js(SING.replace("hz(midi)", "hz(midi - 3)"))
+    f.wait("window.heard.rests.length", timeout=60, what="the way, in a rest")
+    heard = f.js("window.heard")
+    assert heard["ways"] and not heard["over"], f"known over the notes, said over none: {heard}"
+    word, beat = heard["rests"][0]
+    notes, spb = f.js(f"JSON.parse({ROOT}.dataset.kiteNotes)"), f.js(f"Number({ROOT}.dataset.kiteSpb)")
+    left = min(note[0] for note in notes if note[0] > beat) - beat
+    assert word == t(f, "kite.height.higher") and not any(at <= beat < at + length - 0.1 for at, length, *_ in notes) and left * spb > 0.4, f"in a rest, with time to be over: {heard}, {left * spb} s left"
 
 
 if __name__ == "__main__":
-    run("kite_blind", journey, sizes=("desktop",))
+    run("kite_blind", journey)

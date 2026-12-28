@@ -33,7 +33,8 @@ final class ToolEmbedPageTest extends TestCase
             $this->assertIsArray($boot);
             $this->assertSame($tool, $boot['tool']);
             $this->assertSame(SitePages::TOOL_MOUNTS[$tool], $boot['mount']);
-            $this->assertSame((array) Lang::get('site.tools.pages.'.$tool.'.card'), $boot['words'], "{$tool}: its words from lang");
+            // The words every tool shares (its settings' A4 row), then its own.
+            $this->assertSame([...(array) Lang::get('site.tools.shared'), ...(array) Lang::get('site.tools.pages.'.$tool.'.card')], $boot['words'], "{$tool}: its words from lang");
             $this->assertSame((string) Lang::get('site.tools.index.by'), $boot['credit']);
             // No brand row, no heading: just the tool.
             $this->assertStringNotContainsString('s-tbrand', $html);

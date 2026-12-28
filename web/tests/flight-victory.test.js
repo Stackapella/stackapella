@@ -1,5 +1,6 @@
 // The sound at the end of a flight (js/flight-victory.js): the rings chime the tune's shape as they go up, its last line comes back in bells
 // over its own chords, and lands home on the great firework; fuller the more was caught, soft for a quiet song, nothing for no rings.
+import { everyChime } from '/js/flight-chimes.js';
 import { FILMED, FIRST_LIGHT, LANDING, LIGHT, READ, RISE, arrives, bellsFor, caughtOn, lastLine, playVictory, victory, victoryOf } from '/js/flight-victory.js';
 import { programme } from '/js/flight-world/wonders/farewell.js';
 import { chordAt, courseFrom } from '/js/kite-game.js';
@@ -110,7 +111,7 @@ test('victory: made a piece at a time, played it never clips, home is the top of
     const bells = bellsFor(ctx, course);
     let pieces = 1;
     while (bells.more()) pieces += 1;
-    assert(pieces > 10 && pieces < 40, `${pieces} pieces`);
+    assert(pieces > 10, `${pieces} pieces`);
     let sources = 0;
     for (const make of ['createOscillator', 'createBufferSource']) {
         const real = ctx[make].bind(ctx);
@@ -157,6 +158,34 @@ test('victory: home is as warm in every key: under a tenth of what is heard as i
         }
         assert(shrill < all / 10, `${shift}: ${((100 * shrill) / all).toFixed(0)}% from 2 to 5 kHz`);
     }
+});
+
+test('victory: a slow phone makes a bell over several frames, never the whole of one in a frame it has no time for, and it is the same bell', async () => {
+    const course = await song();
+    const make = (each) => {
+        const bells = bellsFor(new OfflineAudioContext(2, 48000, 48000), course, { rings: true });
+        const clock = performance.now;
+        let ms = 0;
+        performance.now = () => (ms += each); // a clock on which any step takes that long
+        let calls = 1;
+        try {
+            while (bells.more()) calls += 1;
+        } finally {
+            performance.now = clock;
+        }
+        return { bells, calls };
+    };
+    const [quick, slow] = [make(0), make(10)];
+    assert(slow.calls > 3 * quick.calls && slow.calls < 600, `${quick.calls} frames, and ${slow.calls}`);
+    const same = (a, b) => [0, 1].every((side) => side >= a.numberOfChannels || a.getChannelData(side).every((x, i) => x === b.getChannelData(side)[i]));
+    const midi = course.notes[0].midi;
+    const asked = bellsFor(new OfflineAudioContext(2, 48000, 48000)); // begun before its song is known
+    asked.more(0); // one half made, and another asked for
+    asked.goesWith(course, { rings: true });
+    const first = everyChime(course)[0];
+    for (const of of [slow.bells, asked]) assert(same(quick.bells.ring(first), of.ring(first)), 'a ring\'s chime');
+    assert(same(quick.bells.get('hall').buffer, slow.bells.get('hall').buffer) && same(quick.bells.get('hall').buffer, asked.get('hall').buffer), 'the room');
+    assert(asked.ring(midi) === asked.ring(midi) && asked.get('hall') === asked.get('hall'), 'and each is made once');
 });
 
 test('victory: made a few notes with each frame, it is the same sound, and each note is made before its time', async () => {

@@ -2,14 +2,14 @@
 // review's spec (docs/tools/competitors-tuner-metronome-range.md, "UX spec (range test)"). Two
 // guided steps, low then high, each retryable: a note held for about a second counts, a keyboard
 // shows the note live, and each found note is played back ("We heard G2") so an octave error is a
-// ten-second fix, never a silent one. The result: the range in notes and its span, on the keyboard
-// and a staff, the voice type it fits phrased as a guess with one honest line, and the choir part
-// that suits it. It sits on the tools' one layout (tool-layout.js, Hillel's tuner v3 look): the hero
-// is the step (its words and the live note, big), the status pill says how it's going, the panel is
-// the keyboard, the pinned bar carries the step's one action (Start, Done, Sounds right, Start again)
-// and More, whose sheet holds the overlap with every type, an optional comfortable range step, note
-// names, saving on this device and sharing as text. A manual mode serves anyone without a mic (tap
-// your lowest and highest keys).
+// ten-second fix, never a silent one. The two steps stand as two numbered cards all the way through, each filling with
+// its note, and on the result a stepper to move it. The result: the voice type it's closest to, phrased as a guess with one
+// honest line, the range in notes and its span, and the choir part that suits it. It sits on the tools' one layout
+// (tool-layout.js): the hero is the step (its words and the live note, big), the status pill says how it's going, the bar
+// carries the step's one action (Start, Done, Sounds right, Start again), and the panel is a piano with every voice type's
+// usual range along it, yours over them once it's found; under it, on the result, the range on a staff and what it means.
+// Settings holds an optional comfortable range, note names and the results saved on this device. A manual mode
+// serves anyone without a mic (tap your lowest and highest keys).
 //
 // A thin wrapper (docs/tools-plan.md, "Shared modules"): the mic and the pitch tracker from
 // live-mic.js, the held note from listen.js (the app's own Find your note, its range check's one
@@ -18,13 +18,14 @@
 // this device. The words come from the page (its view translates them).
 //
 //   import { mountRangeTest, WORDS } from '/js/public/tools/vocal-range-test.js';
-//   mountRangeTest(el, { words, keySlot, onResult: ({ low, high, type }) => ..., onError: (reason) => ... });
+//   mountRangeTest(el, { words, onResult: ({ low, high, type }) => ..., onError: (reason) => ... });
 
 import { listen, reasonOf, TRACKER_FILES } from '../live-mic.js';
 import { micRow, onPicked, savedMic, settleMic } from '../mic-pick.js';
-import { sheetRow, toolLayout } from '../tool-layout.js';
+import { iconSvg, segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
-import { isBlack, PIANO } from '../piano.js';
+import { barRow } from '../tool-settings.js';
+import { across, isBlack, PIANO, spanBar } from '../piano.js';
 import { grandStaff } from '../staff.js';
 import { audio, voice } from '../voices.js';
 import { hzToMidi, midiToHz } from '../../dsp.js';
@@ -39,12 +40,12 @@ export const WARM = [...TRACKER_FILES, ...SHARE_FILES];
 
 /** The words a page passes, each translated (:note, :low, :high, :n, :type, :part and the span's pieces are filled in here). */
 export const WORDS = [
-    'intro', 'warmUp', 'start', 'rangeValue', 'lowTitle', 'lowHow', 'highTitle', 'highHow', 'noStrain', 'listening', 'tooQuiet', 'lowest', 'highest',
+    'heroTitle', 'heroSub', 'singLow', 'singLowHow', 'singHigh', 'singHighHow', 'lowestNote', 'highestNote', 'lower', 'higher', 'warmUp', 'start', 'rangeValue', 'lowTitle', 'lowHow', 'highTitle', 'highHow', 'noStrain', 'listening', 'tooQuiet', 'lowest', 'highest',
     'done', 'again', 'heard', 'playIt', 'right', 'tryAgain', 'falsetto', 'yes', 'no', 'notSure', 'yourRange', 'span', 'spanOctaves',
-    'spanNotes', 'octave', 'octaves', 'note', 'notes', 'semitones', 'fits', 'choir', 'caveat', 'whatIs', 'whatIsAnswer',
+    'spanNotes', 'octave', 'octaves', 'note', 'notes', 'closest', 'choir', 'caveat', 'whatIs', 'whatIsAnswer',
     'bass', 'baritone', 'tenor', 'alto', 'mezzo', 'soprano', 'bassOrTenor2', 'sopranoOrAlto',
-    'more', 'compare', 'comfortTitle', 'comfortHow', 'comfortStart', 'comfortable', 'falsettoNote',
-    'options', 'naming', 'letters', 'fixedDo', 'save', 'saved', 'history', 'retake', 'share', 'shareText', 'copied',
+    'more', 'ranges', 'you', 'typeRange', 'comfortTitle', 'comfortHow', 'comfortStart', 'comfortable', 'falsettoNote',
+    'naming', 'letters', 'fixedDo', 'save', 'saved', 'history', 'retake', 'share', 'shareText', 'copied',
     'cardTitle', 'cardChallenge', 'cardTagline', 'cardSite', 'cardSaved',
     'manual', 'manualHow', 'manualLow', 'manualHigh', 'restart', 'keyboard', 'noMic', 'holding', 'settingsTitle', 'reset',
     'noFry', 'sinceLast', 'sinceSame', 'semitoneHigher', 'semitonesHigher', 'semitoneLower', 'semitonesLower', 'theSame',
@@ -65,104 +66,66 @@ const VALID = {
     history: (v) => Array.isArray(v) && v.every((h) => Number.isInteger(h?.low) && Number.isInteger(h?.high) && h.low < h.high),
 };
 
-/** A range's span in words: "1 octave and 9 notes (21 semitones)". */
+/** A range's span in words: "1 octave and 9 semitones". */
 export function spanWords(low, high, w) {
-    const semis = high - low;
-    const octaves = Math.floor(semis / 12);
-    const notes = semis % 12;
+    const octaves = Math.floor((high - low) / 12);
+    const rest = (high - low) % 12;
     const o = octaves === 1 ? w('octave') : fill(w('octaves'), { n: octaves });
-    const n = notes === 1 ? w('note') : fill(w('notes'), { n: notes });
-    const s = fill(w('semitones'), { n: semis });
-    if (!octaves) return fill(w('spanNotes'), { notes: n, semitones: s });
-    if (!notes) return fill(w('spanOctaves'), { octaves: o, semitones: s });
-    return fill(w('span'), { octaves: o, notes: n, semitones: s });
+    const n = rest === 1 ? w('note') : fill(w('notes'), { n: rest });
+    if (!octaves) return fill(w('spanNotes'), { notes: n });
+    if (!rest) return fill(w('spanOctaves'), { octaves: o });
+    return fill(w('span'), { octaves: o, notes: n });
 }
 
-// The hero: the step's words and its live reading, or the result.
+// The hero: the step's words and its live reading, or the result, over the two steps' cards.
 const HERO = `
-<section data-panel="intro">
-  <p class="mx-auto max-w-prose text-lg text-cream" data-w="intro"></p>
-  <p class="mx-auto mt-2 max-w-prose text-sm text-muted" data-w="warmUp"></p>
-</section>
-<section data-panel="sing" hidden>
-  <h3 class="text-xl font-bold text-cream" data-title></h3>
-  <p class="mx-auto mt-1 max-w-prose text-sm text-muted" data-how></p>
-  <p class="mx-auto mt-1 max-w-prose text-sm font-semibold text-warn" data-strain hidden></p>
-  <div class="mt-3 flex items-end justify-center leading-[0.8]" data-ui="range-live">
-    <span class="text-[clamp(5rem,26vw,8rem)] font-black tracking-[-0.04em] text-cream [@media(max-height:640px)]:text-[4.5rem]" translate="no" data-live-name>·</span>
-    <span class="mb-1 ms-1 text-[2.25rem] font-bold tabular-nums text-muted" translate="no" data-live-octave></span>
+<div class="s-vr">
+  <section data-panel="intro"><h2 class="s-lat-title" data-w="heroTitle"></h2><p class="s-lat-sub" data-w="heroSub"></p></section>
+  <section data-panel="manual" hidden><h2 class="s-lat-title" aria-live="polite" data-manual-status></h2><p class="s-lat-sub" data-w="manualHow"></p></section>
+  <section data-panel="result" data-ui="range-result" hidden><h2 class="s-lat-title" data-type data-ui="range-type"></h2><p class="s-lat-sub"><b translate="no" data-range></b>, <span data-span></span></p></section>
+  <ol class="s-vr-steps" data-ui="range-steps" data-steps><li data-of="low"><b data-w="singLow"></b><span data-low-says></span><div data-low-slot hidden></div></li><li data-of="high"><b data-w="singHigh"></b><span data-high-says></span><div data-high-slot hidden></div></li></ol>
+  <section data-panel="sing" hidden>
+    <h2 class="sr-only" data-title></h2>
+    <p class="s-vr-live" data-ui="range-live"><b translate="no" data-live-name>·</b><span translate="no" data-live-octave></span></p>
+    <div class="s-vr-hold" aria-hidden="true"><i data-hold></i></div>
+    <p class="s-vr-how" data-how></p>
+    <p class="s-vr-how" data-strain></p>
+  </section>
+  <section data-panel="check" hidden>
+    <h2 class="s-lat-title" data-heard data-ui="range-heard"></h2>
+    <div class="s-vr-do"><button type="button" class="s-ts-pill" data-play-found></button><button type="button" class="s-ts-pill" data-retry data-ui="range-retry" data-w="tryAgain"></button></div>
+    <div class="s-vr-falsetto" data-falsetto data-ui="range-falsetto" hidden><p data-w="falsetto"></p></div>
+  </section>
+  <p class="s-vr-how" data-warm data-w="warmUp"></p>
+  <div data-found hidden>
+    <p class="s-vr-choir" data-choir data-ui="range-choir"></p>
+    <!-- Against the last result saved on this device (the tools review, 2026-11-14: rivals sell retesting; ours kept the history but never used it). -->
+    <p class="s-vr-how" data-since data-ui="range-since" hidden></p>
+    <div class="s-vr-do"><button type="button" class="s-ts-pill" data-share data-ui="range-share" data-w="share"></button><button type="button" class="s-ts-pill" data-save data-ui="range-save"></button></div>
+    <p class="s-vr-how text-good empty:hidden" aria-live="polite" data-share-said></p>
   </div>
-  <div class="mx-auto mt-3 h-1.5 w-40 overflow-hidden rounded-full bg-raised" aria-hidden="true"><div class="h-full rounded-full bg-good transition-[width] duration-100" style="width:0%" data-hold></div></div>
-  <div class="mt-3 flex justify-center" data-step-buttons hidden><button type="button" class="btn-secondary min-h-11 rounded-full" data-again data-ui="range-again" data-w="again"></button></div>
-</section>
-<section data-panel="check" hidden>
-  <p class="text-2xl font-bold text-cream" data-heard data-ui="range-heard"></p>
-  <div class="mt-3 flex flex-wrap justify-center gap-2">
-    <button type="button" class="btn-secondary min-h-11 rounded-full" data-play-found data-w="playIt"></button>
-    <button type="button" class="btn-secondary min-h-11 rounded-full" data-retry data-ui="range-retry" data-w="tryAgain"></button>
-  </div>
-  <div class="mt-4" data-falsetto hidden>
-    <p class="text-sm font-semibold text-cream" data-w="falsetto"></p>
-    <span class="seg mt-2" role="group" data-ui="range-falsetto">
-      <button type="button" class="seg-option" data-falsetto-answer="yes" data-w="yes"></button>
-      <button type="button" class="seg-option" data-falsetto-answer="no" data-w="no"></button>
-      <button type="button" class="seg-option" data-falsetto-answer="unsure" data-w="notSure"></button>
-    </span>
-  </div>
-</section>
-<section data-panel="manual" hidden>
-  <p class="mx-auto max-w-prose text-sm text-muted" data-w="manualHow"></p>
-  <p class="mt-2 text-lg font-bold text-cream" aria-live="polite" data-manual-status></p>
-</section>
-<section data-panel="result" data-ui="range-result" hidden>
-  <p class="text-sm font-semibold text-muted" data-w="yourRange"></p>
-  <p class="text-[2.75rem] font-black leading-tight text-cream" translate="no" data-range></p>
-  <p class="mt-1 text-sm text-muted" data-span></p>
-  <!-- Against the last result saved on this device (the tools review, 2026-11-14: rivals sell retesting; ours kept the history but never used it). -->
-  <p class="mx-auto mt-1 max-w-prose text-sm text-cream" data-since data-ui="range-since" hidden></p>
-  <div class="mt-3 flex justify-center text-cream" data-staff data-ui="range-staff"></div>
-  <p class="mx-auto mt-3 max-w-prose text-lg text-balance text-cream" data-type data-ui="range-type"></p>
-  <p class="mx-auto mt-1 max-w-prose text-balance text-cream" data-choir data-ui="range-choir"></p>
-  <p class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1"><button type="button" class="btn-secondary btn-sm" data-share data-ui="range-share" data-w="share"></button><span class="text-sm text-good" aria-live="polite" data-share-said></span></p>
-  <p class="mx-auto mt-2 max-w-prose text-sm text-muted" data-w="caveat"></p>
-  <p class="mx-auto mt-2 max-w-prose text-sm text-muted" data-falsetto-note hidden></p>
-  <details class="mx-auto mt-2 max-w-prose text-sm text-muted"><summary class="cursor-pointer font-semibold text-cream" data-w="whatIs"></summary><p class="mt-1" data-w="whatIsAnswer"></p></details>
-</section>
-<p class="mt-3 text-sm text-muted"><button type="button" class="min-h-11 underline underline-offset-4 hover:text-cream" data-manual data-ui="range-manual" data-w="manual"></button></p>`;
-
-// The panel: the keyboard, with the Cs named under it.
-const PANEL = `
-<div class="absolute inset-0 flex flex-col justify-center overflow-x-hidden px-3 py-3" data-keyboard-wrap>
-  <div class="relative mx-auto flex h-24 w-full select-none sm:h-28" role="group" data-keyboard data-ui="range-keyboard"></div>
-  <div class="relative mx-auto mt-1 h-4 w-full" aria-hidden="true" data-key-labels></div>
 </div>`;
 
-// More's sheet: more about your voice, and the options.
-const SHEET = `
-<section class="grid gap-4" data-panel="more" data-ui="range-more">
-  <div><p class="label" data-w="compare"></p><div class="mt-2 grid gap-1.5" data-compare></div></div>
-  <div>
-    <p class="label" data-w="comfortTitle"></p>
-    <p class="mt-1 text-sm text-muted" data-w="comfortHow"></p>
-    <button type="button" class="btn-secondary mt-2" data-comfort data-ui="range-comfort" data-w="comfortStart"></button>
-    <p class="mt-1 text-sm text-cream" aria-live="polite" data-comfort-result></p>
-  </div>
-</section>
-<section class="grid gap-4" data-panel="options" data-ui="range-options">
-  <div><p class="label" data-w="naming"></p><span class="seg mt-2" role="group"><button type="button" class="seg-option" data-naming="letters" data-w="letters"></button><button type="button" class="seg-option" data-naming="fixed-do" data-w="fixedDo"></button></span></div>
-  <div class="flex flex-wrap gap-2" data-result-actions>
-    <button type="button" class="btn-secondary" data-save data-ui="range-save" data-w="save"></button>
-  </div>
-  <p class="text-sm text-good" aria-live="polite" data-said></p>
-  <div data-history-wrap hidden><p class="label" data-w="history"></p><ul class="mt-1 grid gap-1 text-sm text-cream" data-history></ul><p class="mt-1 text-xs text-muted" data-w="retake"></p></div>
-</section>`;
+// The panel: the keyboard, with the Cs named under it, then every voice type's usual range along it.
+const PANEL = `
+<div class="s-vr-board" data-keyboard-wrap>
+  <div class="relative flex w-full select-none" role="group" data-keyboard data-ui="range-keyboard"></div>
+  <div class="s-tl-cs" aria-hidden="true" data-key-labels></div>
+  <ul class="s-vr-types" data-compare></ul>
+</div>`;
 
-export function mountRangeTest(root, { words = {}, keySlot = null, onResult = null, onShared = null, onError = null, deviceId = '', open = listen } = {}) {
+// Under the panel, on the result: the range as music, and what it does and doesn't say.
+const ABOUT = `
+<div data-staff data-ui="range-staff"></div>
+<div><p data-w="caveat"></p><p data-falsetto-note hidden></p><details><summary data-w="whatIs"></summary><p data-w="whatIsAnswer"></p></details></div>`;
+
+export function mountRangeTest(root, { words = {}, onResult = null, onShared = null, onError = null, deviceId = '', open = listen } = {}) {
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(root, { keySlot, more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(root, { more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.hero.innerHTML = HERO;
     ui.panel.innerHTML = PANEL;
-    ui.sheet.innerHTML = SHEET;
+    const about = Object.assign(document.createElement('section'), { className: 's-vr-about', innerHTML: ABOUT, hidden: true });
+    ui.element.querySelector('[data-ui=tool-panel-block]').after(about);
     // The mic chooser (mic-pick.js), first in the sheet: shown once the mic is allowed and there's more than one input.
     micRow(ui.sheet, sheetRow);
     const $ = (sel) => root.querySelector(sel);
@@ -192,8 +155,46 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
     let ignoreUntil = 0; // while a found note plays back, the mic hears the speaker: ignored
     let tone = null; // the note playing back
 
+    // Settings: the comfortable range (optional), the notes' names, the results saved here.
+    const comfortRow = sheetRow(ui.sheet, { label: w('comfortTitle'), hint: w('comfortHow') });
+    comfortRow.element.classList.add('s-ts-panel');
+    comfortRow.element.dataset.ui = 'range-comfort-row';
+    comfortRow.side.innerHTML = `<button type="button" class="btn-secondary s-ts-action" data-comfort data-ui="range-comfort">${iconSvg('mic', 18)}<span data-w="comfortStart"></span></button>`;
+    comfortRow.body.innerHTML = '<p class="s-vr-comfort empty:hidden" aria-live="polite" data-comfort-result></p>';
+    const names = barRow(ui.sheet, { label: w('naming'), items: [{ key: 'letters', label: w('letters') }, { key: 'fixed-do', label: w('fixedDo') }], current: naming, attr: 'naming', pick: (key) => {
+        naming = key;
+        write({ naming, history });
+        render();
+    } });
+    const past = sheetRow(ui.sheet, { label: w('history'), hint: w('retake') });
+    past.body.innerHTML = '<ul class="s-vr-history" data-history></ul>';
+
     for (const el of root.querySelectorAll('[data-w]')) el.textContent = w(el.dataset.w);
-    // A mic chosen in More: remembered (here and for the app, by name), and the test moves to it as it listens.
+    // "No mic? Pick your notes": beside the keyboard's name.
+    const manualButton = Object.assign(document.createElement('button'), { type: 'button', className: 's-mic-link', textContent: w('manual') });
+    manualButton.dataset.manual = '';
+    manualButton.dataset.ui = 'range-manual';
+    for (const [hook, key] of [['[data-play-found]', 'playIt']]) {
+        $(hook).innerHTML = iconSvg('sound', 18); // our own drawing
+        $(hook).append(Object.assign(document.createElement('span'), { textContent: w(key) }));
+    }
+    const answers = segmented($('[data-falsetto]'), [['yes', 'yes'], ['no', 'no'], ['unsure', 'notSure']].map(([key, word]) => ({ key, label: w(word) })), { label: w('falsetto'), pick: (key) => {
+        falsetto = key;
+        render();
+    } });
+    for (const b of answers.element.children) b.dataset.falsettoAnswer = b.dataset.segment;
+    // The two notes found, each moved by a semitone where the ear (or the mic) was a step off.
+    const nudge = (which, by) => {
+        if (which === 'low') low = Math.max(24, Math.min(high - 1, low + by));
+        else high = Math.min(96, Math.max(low + 1, high + by));
+        voice(midiToHz(which === 'low' ? low : high), { level: 0.16, attack: 0.03 }).stop(0.7);
+        savedNow.clear();
+        render();
+        onResult?.({ low, high, type: voiceTypes({ low, high })[0].type });
+    };
+    const lowStep = stepper($('[data-low-slot]'), { hook: 'range-lowest', label: w('lowestNote'), name: w('lowestNote'), lower: w('lower'), higher: w('higher'), step: (by) => nudge('low', by) });
+    const highStep = stepper($('[data-high-slot]'), { hook: 'range-highest', label: w('highestNote'), name: w('highestNote'), lower: w('lower'), higher: w('higher'), step: (by) => nudge('high', by) });
+    // A mic chosen in Settings: remembered (here and for the app, by name), and the test moves to it as it listens.
     onPicked(root.querySelector('[data-picker]'), (id) => session?.use?.(id).catch((error) => console.warn('That mic could not be opened', error)));
     $('[data-keyboard]').setAttribute('aria-label', w('keyboard'));
     const name = (midi) => {
@@ -216,7 +217,7 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         const { from, to } = keyRange();
         const board = $('[data-keyboard]');
         const manual = step === 'manual';
-        board.style.minWidth = manual ? `${(to - from) * 14}px` : '';
+        board.style.minWidth = manual ? `${(to - from) * 18}px` : '';
         // Manual mode's keys are big enough to tap, so the strip scrolls; singing, it fits the width.
         $('[data-keyboard-wrap]').classList.toggle('overflow-x-auto', manual);
         $('[data-keyboard-wrap]').classList.toggle('overflow-x-hidden', !manual);
@@ -261,14 +262,31 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         // The Cs named under the keys, where there's room for the names.
         $('[data-key-labels]').replaceChildren(...whites.map((m, i) => (m % 12 === 0 ? [m, i] : null)).filter(Boolean).map(([m, i]) => {
             const label = document.createElement('span');
-            // Centred under its key, but never past either edge.
-            label.className = `absolute text-xs font-semibold text-muted ${i === 0 ? '' : i === whites.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`;
-            label.style.left = `${((i === 0 ? 0 : i === whites.length - 1 ? i + 1 : i + 0.5) / whites.length) * 100}%`;
+            label.style.setProperty('--at', `${((i + 0.5) / whites.length) * 100}%`);
             label.textContent = name(m);
             label.setAttribute('translate', 'no');
             return label;
         }));
         $('[data-key-labels]').style.minWidth = board.style.minWidth;
+        // Every type's usual range along the keys, the closest marked, and yours over them once it's found.
+        const where = across(from, to);
+        const found = step === 'result' ? { low: Math.min(low, high), high: Math.max(low, high) } : null;
+        const type = found && voiceTypes(found)[0].type;
+        const types = $('[data-compare]');
+        types.hidden = manual;
+        types.replaceChildren();
+        for (const [key, t] of [...(found ? [['you', found]] : []), ...Object.entries(VOICE_TYPES).reverse()]) {
+            const li = document.createElement('li');
+            const range = fill(w('typeRange'), { low: name(t.low), high: name(t.high) });
+            li.dataset.type = key;
+            if (key === type) li.dataset.closest = '';
+            li.setAttribute('aria-label', `${w(key)}: ${range}`);
+            const bar = spanBar(li, where);
+            bar.set(t.low, t.high);
+            bar.element.setAttribute('aria-hidden', 'true');
+            bar.element.lastElementChild.append(Object.assign(document.createElement('b'), { textContent: w(key) }), ` ${range}`);
+            types.append(li);
+        }
         if (pitch !== null && manual === false) {
             const wrap = $('[data-keyboard-wrap]');
             const k = board.querySelector(`[data-key="${pitch}"]`);
@@ -285,17 +303,25 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         show('check', step === 'check-low' || step === 'check-high');
         show('manual', step === 'manual');
         show('result', step === 'result');
-        // Saving and sharing need a result; the rest of More works any time.
-        $('[data-result-actions]').hidden = step !== 'result';
-        $('[data-compare]').parentElement.hidden = step !== 'result';
-        $('[data-step-buttons]').hidden = !singing;
-        $('[data-manual]').hidden = step !== 'intro' && step !== 'result';
+        const found = step === 'result';
+        for (const [selector, on] of [['[data-warm]', step === 'intro'], ['[data-found]', found], ['[data-steps]', step !== 'manual']]) $(selector).hidden = !on;
+        about.hidden = !found;
+        // The two cards: the note asked for, the one being sung, the one found (and on the result, moved).
+        const now = step.endsWith('low') ? 'low' : step.endsWith('high') ? 'high' : '';
+        for (const [which, note, how] of [['low', low, 'singLowHow'], ['high', high, 'singHighHow']]) {
+            const li = $(`[data-of=${which}]`);
+            li.toggleAttribute('data-now', which === now);
+            li.toggleAttribute('data-done', note !== null && step !== 'intro');
+            $(`[data-${which}-says]`).hidden = found;
+            $(`[data-${which}-slot]`).hidden = !found;
+            const got = note ?? (which === now ? best : null);
+            $(`[data-${which}-says]`).textContent = got === null ? w(how) : name(got);
+        }
         if (singing) {
             $('[data-title]').textContent = w(step === 'low' ? 'lowTitle' : 'highTitle');
             $('[data-how]').textContent = w(step === 'low' ? 'lowHow' : 'highHow');
             // The low step's trap is a creak or growl counted as a note (the tools review: the commonest impossible low
             // result); the high step's is strain.
-            $('[data-strain]').hidden = false;
             $('[data-strain]').textContent = w(step === 'low' ? 'noFry' : 'noStrain');
             const p = live === null ? null : pitchName(live, { naming });
             $('[data-live-name]').textContent = p ? p.name : '·';
@@ -307,22 +333,24 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         if (step === 'check-low' || step === 'check-high') {
             $('[data-heard]').textContent = fill(w('heard'), { note: name(best) });
             $('[data-falsetto]').hidden = step !== 'check-high';
-            for (const b of root.querySelectorAll('[data-falsetto-answer]')) b.setAttribute('aria-pressed', String(b.dataset.falsettoAnswer === falsetto));
+            answers.set(falsetto);
         }
         if (step === 'manual') {
             $('[data-manual-status]').textContent = low === null ? w('manualLow') : w('manualHigh');
         }
         if (!singing) ui.setStatus({});
-        for (const b of root.querySelectorAll('[data-naming]')) b.setAttribute('aria-pressed', String(b.dataset.naming === naming));
+        names.set(naming);
+        past.element.hidden = !history.length;
+        $('[data-history]').replaceChildren(...history.map((h) => Object.assign(document.createElement('li'), { textContent: `${new Date(h.at).toLocaleDateString(document.documentElement.lang || undefined)} · ${fill(w('rangeValue'), { low: name(h.low), high: name(h.high) })}` })));
+        comfortRow.body.querySelector('[data-comfort-result]').textContent = comforting ? w('listening') : comfort ? fill(w('comfortable'), { low: name(comfort.low), high: name(comfort.high) }) : '';
         if (step === 'result') renderResult();
         // The bar's one action: the step's next move.
         const action = { intro: 'start', low: 'done', high: 'done', 'check-low': 'right', 'check-high': 'right', manual: 'restart', result: 'restart' }[step];
-        ui.setPrimary({ label: w(action) });
+        ui.setPrimary({ label: w(action), icon: { start: 'mic', done: '', right: step === 'check-low' ? 'next' : '', restart: found ? 'mic' : '' }[action] });
         ui.primary.dataset.action = action;
         ui.primary.disabled = singing && best === null;
-        const stat = step === 'result' ? fill(w('rangeValue'), { low: name(Math.min(low, high)), high: name(Math.max(low, high)) })
-            : best !== null && singing ? fill(w(step === 'low' ? 'lowest' : 'highest'), { note: name(best) }) : '';
-        ui.setLabel(w('keyboard'), stat);
+        // The panel's own line: the way in without a mic, or the lowest or highest so far.
+        ui.setLabel(w(step === 'manual' ? 'keyboard' : 'ranges'), step === 'intro' || found ? manualButton : best !== null && singing ? fill(w(step === 'low' ? 'lowest' : 'highest'), { note: name(best) }) : '');
         renderKeyboard();
     }
 
@@ -353,42 +381,15 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         $('[data-staff]').replaceChildren(grandStaff([lo, hi], { label: fill(w('rangeValue'), { low: name(lo), high: name(hi) }) }));
         const ranked = voiceTypes({ low: lo, high: hi });
         const type = ranked[0].type;
-        $('[data-type]').textContent = fill(w('fits'), { type: w(type) });
+        $('[data-type]').textContent = fill(w('closest'), { type: w(type) });
+        lowStep.set(name(lo), { atLow: lo <= 24, atHigh: lo >= hi - 1 });
+        highStep.set(name(hi), { atLow: hi <= lo + 1, atHigh: hi >= 96 });
+        const kept = savedNow.size > 0;
+        $('[data-save]').textContent = w(kept ? 'saved' : 'save');
+        $('[data-save]').disabled = kept;
         $('[data-choir]').textContent = fill(w('choir'), { part: w(CHOIR_PARTS[type]) });
         $('[data-falsetto-note]').hidden = falsetto !== 'yes';
         $('[data-falsetto-note]').textContent = w('falsettoNote');
-        // Every type's usual range against yours, so a voice between two sees why.
-        const span = { from: Math.min(lo, ...Object.values(VOICE_TYPES).map((t) => t.low)) - 1, to: Math.max(hi, ...Object.values(VOICE_TYPES).map((t) => t.high)) + 1 };
-        const pct = (m) => `${((m - span.from) / (span.to - span.from)) * 100}%`;
-        $('[data-compare]').replaceChildren(...Object.entries(VOICE_TYPES).reverse().map(([key, t]) => {
-            const row = document.createElement('div');
-            row.className = 'grid grid-cols-[6rem_1fr] items-center gap-2 text-sm';
-            const label = document.createElement('span');
-            label.className = key === type ? 'font-bold text-cream' : 'text-muted';
-            label.textContent = w(key);
-            const bar = document.createElement('span');
-            bar.className = 'relative block h-4 rounded-full bg-raised';
-            bar.setAttribute('role', 'img');
-            bar.setAttribute('aria-label', `${w(key)}: ${fill(w('rangeValue'), { low: name(t.low), high: name(t.high) })}`);
-            const theirs = document.createElement('span');
-            theirs.className = 'absolute inset-y-0 rounded-full bg-line';
-            theirs.style.left = pct(t.low);
-            theirs.style.width = `calc(${pct(t.high)} - ${pct(t.low)})`;
-            const yours = document.createElement('span');
-            yours.className = 'absolute inset-y-1 rounded-full bg-good';
-            yours.style.left = pct(lo);
-            yours.style.width = `calc(${pct(hi)} - ${pct(lo)})`;
-            bar.append(theirs, yours);
-            row.append(label, bar);
-            return row;
-        }));
-        $('[data-comfort-result]').textContent = comfort ? fill(w('comfortable'), { low: name(comfort.low), high: name(comfort.high) }) : '';
-        $('[data-history-wrap]').hidden = !history.length;
-        $('[data-history]').replaceChildren(...history.map((h) => {
-            const li = document.createElement('li');
-            li.textContent = `${new Date(h.at).toLocaleDateString()} · ${fill(w('rangeValue'), { low: name(h.low), high: name(h.high) })}`;
-            return li;
-        }));
     }
 
     function feed(frame) {
@@ -436,7 +437,6 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         if (!(await ensureMic())) {
             step = 'intro';
             render();
-            $('[data-panel=intro] [data-w=warmUp]').textContent = w('noMic');
             ui.setStatus({ tone: 'warn', text: w('noMic') });
         }
     }
@@ -499,11 +499,13 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
     }
 
     // ---- Controls ----
-    $('[data-again]').addEventListener('click', () => begin(step));
     // The pinned bar's action for the step: Start, Done (the note played back), Sounds right, Start again.
     ui.onPrimary(() => {
         const action = ui.primary.dataset.action;
-        if (action === 'start') begin('low');
+        if (action === 'start') {
+            [low, high] = [null, null];
+            begin('low');
+        }
         else if (action === 'done') finishStep();
         else if (action === 'right') confirmFound();
         else restart();
@@ -536,7 +538,7 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         step = 'intro';
         render();
     }
-    $('[data-manual]').addEventListener('click', () => {
+    manualButton.addEventListener('click', () => {
         stopMic();
         low = null;
         savedNow.clear();
@@ -555,8 +557,7 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
         savedNow.add(at);
         history = [{ at, low: lo, high: hi }, ...history].slice(0, 10);
         write({ naming, history });
-        $('[data-said]').textContent = w('saved');
-        renderResult();
+        render();
     });
     // Share my range: a card made on the device (js/result-card.js drawRangeCard), shared by share-card.js with a line and
     // the tool's link (?ref=share-range, so a friend lands here and tries it). Nothing is uploaded; the page counts it (onShared).
@@ -587,22 +588,17 @@ export function mountRangeTest(root, { words = {}, keySlot = null, onResult = nu
     root.addEventListener('click', (event) => {
         const b = event.target.closest('button');
         if (!b || !root.contains(b)) return;
-        if (b.dataset.falsettoAnswer) {
-            falsetto = b.dataset.falsettoAnswer;
-            render();
-        } else if (b.dataset.naming) {
-            naming = b.dataset.naming;
-            write({ naming, history });
-            render();
-        } else if (b.dataset.key !== undefined && step === 'manual') {
+        if (b.dataset.key !== undefined && step === 'manual') {
             // Manual mode: each key plays its note; the first tap is the lowest, the second the highest.
             const m = Number(b.dataset.key);
             voice(midiToHz(m), { level: 0.16, attack: 0.03 }).stop(0.9);
             if (low === null) {
                 low = m;
                 render();
+                $(`[data-key="${m}"]`)?.focus({ preventScroll: true }); // the keys are drawn anew: the keyboard stays where it was
             } else {
-                high = m;
+                [low, high] = [Math.min(low, m), Math.max(low, m)];
+                if (low === high) high += 1;
                 finish();
             }
         }

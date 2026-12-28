@@ -4,8 +4,12 @@
 // from where she should be is a small piece left out or sung again, where her sound matches itself. Someone too far off for that isn't offered her. Pure; run in the worker.
 //
 //   harmonyFor(template, sung, shift, voices)   whose recording it is, and which part: `{ partKey, recording }`, or null
+//   underFor(template, sung, shift, voices)    whose goes under a harmony they sang over themselves
 //   harmonyKeys(template, sung, voices)         the keys there's one in
 //   sitsWith(heard, time, tuning)               whether she can go with this flight: `{ ok, why }`
+//   sungIn(levels, at)                         when a recording is sung in, breath to breath
+//   linesOf(levels, at, phrases)               where each line really begins and ends in a recording
+//   together(theirs, hers, phrases)            what of hers is sung at each second, for the two to begin and end each line as one
 //   beside(voice, { time, tuning, … })          her recording in the singer's time and tuning
 
 import { tuneOf } from './kite-game.js';
@@ -32,6 +36,19 @@ export function harmonyFor(template, sung, shift, voices) {
     for (const partKey of behindPart(template, sung)) {
         // In their very key, an octave away or not: the tuning is the only thing ever moved.
         const recording = voices.find((voice) => voice.partKey === partKey && (shift - voice.transpose) % 12 === 0)?.recording;
+        if (recording) return { partKey, recording };
+    }
+    return null;
+}
+
+/**
+ * Whose recording goes under them where they sang a harmony over themselves: of that very part, so the two of them are a chord even where neither of theirs is quite on its note. `sung`: their
+ * parts' keys as they were sung, null for one sung freely; the last of them somebody real sang in their key. None under the tune: the piano has it, and it's theirs to be off.
+ */
+export function underFor(template, sung, shift, voices) {
+    const tune = tuneOf(template).key;
+    for (const partKey of [...sung].reverse()) {
+        const recording = partKey && partKey !== tune && voices.find((voice) => voice.partKey === partKey && (shift - voice.transpose) % 12 === 0)?.recording;
         if (recording) return { partKey, recording };
     }
     return null;
@@ -137,4 +154,81 @@ export function beside({ samples, sampleRate, at = 0 }, { time, tuning, secondsP
         }
     }
     return { samples: out, sampleRate, at: start, cuts };
+}
+
+// ---- The two of them on one part (underFor). Two good singers of one line are 40 ms apart where it begins and 60 where it ends (measured on real takes, 2026-12-27), and a new one much more:
+// heard as two people, and hers the one that goes on. So she begins and ends each line with them, and is still where they breathe.
+
+const SILENT = -70; // dB: nothing under this is anybody
+const HUSH = 0.08; // seconds: a gap shorter than this is a consonant
+const NEARLY = 0.5; // and how far from where it's written a line's edge is looked for
+const APART = 0.4; // the most she's moved
+const SETTLES = 0.4; // seconds, at the least, to go over from how she came in to how she goes on
+const LETS = 0.4; // and how much longer or shorter her last note may be made: it's held, so a piece more or less isn't heard
+
+/** When there's singing in a recording whose loudness is `levels` (dB, by hundredths of a second, the first at `at`): `[[from, to]]`, in seconds. By its loudness alone: a word's first consonant and its last are part of it. */
+export function sungIn(levels, at) {
+    const sorted = [...levels].sort((a, b) => a - b);
+    const [floor, top] = [0.1, 0.9].map((share) => sorted[Math.floor(sorted.length * share)]);
+    const gate = Math.max(SILENT, top - 22, Math.min(floor + 8, top - 12)); // over the room, however noisy it is
+    const runs = [];
+    levels.forEach((level, n) => {
+        if (level <= gate) return;
+        const last = runs.at(-1);
+        if (last && n - last[1] < HUSH * 100) last[1] = n + 1;
+        else runs.push([n, n + 1]);
+    });
+    return runs.filter(([a, b]) => b - a >= 10).map((run) => run.map((n) => at + n / 100)); // a click is no singing
+}
+
+/** Where each of `phrases` (`[[from, to]]`, seconds as they're written) is really sung, by `sung` (sungIn): `[{ from, to, sang }]`; an edge is null where the line goes on into the next without a breath. */
+export function linesOf(sung, phrases) {
+    const gaps = [[-Infinity, sung[0]?.[0] ?? Infinity], ...sung.map(([, end], i) => [end, sung[i + 1]?.[0] ?? Infinity])];
+    /** The longest gap that's about where one line ends and the next begins. */
+    const between = (ends, begins) => gaps.reduce((best, gap) => {
+        const long = Math.min(gap[1], begins + NEARLY) - Math.max(gap[0], ends - NEARLY);
+        return long >= HUSH - 1e-6 && long > (best?.long ?? 0) ? { gap, long } : best;
+    }, null)?.gap;
+    const edges = phrases.map(([from], i) => between(phrases[i - 1]?.[1] ?? from - 2 * NEARLY, from));
+    const last = phrases.at(-1)?.[1];
+    edges.push(between(last, last + 2 * NEARLY));
+    return phrases.map(([from, to], i) => {
+        const loud = sung.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0);
+        const [starts, ends] = [edges[i]?.[1], edges[i + 1]?.[0]].map((edge) => (Number.isFinite(edge) ? edge : null));
+        return { from: starts, to: ends, sang: loud > 0.3 * (to - from) };
+    });
+}
+
+/**
+ * `(second) => second of hers`, by both their lines (linesOf) and `phrases` as they're written, with where the first note of each ends and the last begins: `[[from, to, over, last]]`. She begins and
+ * ends each line exactly with them. Inside it she's only as late or early as they are for that part of the song: how one of them came in, or let go, says nothing of the notes in between.
+ */
+export function together(theirs, hers, phrases) {
+    const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+    const held = (v, most) => Math.max(-most, Math.min(most, v));
+    const both = theirs.map((line, i) => (line.sang && hers[i].sang ? { line, her: hers[i], by: line.from !== null && hers[i].from !== null ? held(hers[i].from - line.from, APART) : null } : null));
+    const known = both.flatMap((one, i) => (one && one.by !== null ? [{ i, by: one.by, late: one.line.from - phrases[i][0] }] : []));
+    if (!known.length) return (second) => second;
+    const edges = [];
+    const add = (at, by) => (edges.length && at <= edges.at(-1).at ? null : edges.push({ at, by }));
+    both.forEach((one, i) => {
+        if (!one) return;
+        const near = [...known].sort((a, b) => Math.abs(a.i - i) - Math.abs(b.i - i)).slice(0, 3);
+        const [by, late] = [middle(near.map((other) => other.by)), middle(near.map((other) => other.late))];
+        const [from, to, over, last] = phrases[i];
+        if (one.by !== null) add(one.line.from, one.by);
+        add(Math.max(over + late, (one.line.from ?? from + late) + SETTLES), by);
+        if (one.line.to === null || one.her.to === null) return;
+        const goes = Math.min(last + late, one.line.to - SETTLES);
+        add(goes, by);
+        const long = one.line.to - Math.max(goes, edges.at(-1).at);
+        if (long > 0) add(one.line.to, by + held(one.her.to - one.line.to - by, LETS * long));
+    });
+    return (second) => {
+        const next = edges.findIndex(({ at }) => at > second);
+        if (next < 0) return second + edges.at(-1).by;
+        if (!next) return second + edges[0].by;
+        const [a, b] = [edges[next - 1], edges[next]];
+        return second + a.by + ((b.by - a.by) * (second - a.at)) / (b.at - a.at);
+    };
 }

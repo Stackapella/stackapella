@@ -412,6 +412,12 @@ void main() {
     // Where the song has been, the color deepens.
     c = mix(mix(c, vec3(dot(c, vec3(0.33, 0.45, 0.22))), 0.16 * (1.0 - uSnow)), c * vec3(1.03, 1.02, 0.97), vWoke);
     if (!low) c = mix(c, c * 0.8, (1.0 - smoothstep(0.0, 0.2, vUv.y)) * 0.7);
+    // A willow at dusk has the two washes it has by night, down its strands: paler where the low sun is, and violet away from it.
+    float setting = uDusk * (1.0 - uNight) * (1.0 - smoothstep(60.0, 170.0, vDist));
+    if (setting > 0.01 && ${is('willow')}) {
+        float lit2 = smoothstep(0.16, 0.44, (vUv.x * 2.0 - 1.0) * sign(dot(vRight, uLight)) * 0.32 + (open - 0.55) * 0.7 * leafy + 0.14 + (w.r - 0.5) * 0.95 + (w.b - 0.5) * 0.2);
+        c = mix(c, c * mix(vec3(0.66, 0.62, 0.80), vec3(1.20, 1.12, 0.98), lit2), 0.85 * setting);
+    }
     // By night what's near is never a black cutout: its own color is lost in a deep blue-violet, and the side toward the moon is a paler wash of the same, with a torn edge between them.
     float near = uNight * (1.0 - smoothstep(50.0, 170.0, vDist)) * (reeds ? 0.75 : low ? 0.35 : 0.9) * (1.0 - 0.7 * uSnow);
     if (near > 0.01) {

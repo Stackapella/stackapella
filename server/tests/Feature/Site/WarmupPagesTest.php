@@ -58,7 +58,7 @@ final class WarmupPagesTest extends TestCase
         $ids = Warmups::ids();
 
         // Hillel's 2026-12 design: the first warm-up's own player under the cards, its name heading it.
-        $this->assertMatchesRegularExpression('#<section class="s-wrap sx-ref-player wu-player".*?href="/warmups/'.$ids[0].'" data-ref-link>.*?data-tool="warmups-'.$ids[0].'" data-src="/js/public/tools/warmup-player.js" data-mount="mountWarmupPlayer" data-keyed>#s', $html);
+        $this->assertMatchesRegularExpression('#<section class="s-wrap sx-ref-player wu-player".*?href="/warmups/'.$ids[0].'" data-ref-link>.*?data-tool="warmups-'.$ids[0].'" data-src="/js/public/tools/warmup-player.js" data-mount="mountWarmupPlayer">#s', $html);
         $this->assertStringContainsString('<script type="module" src="/js/public/warmups-index.js"></script>', $html);
         // Each card a link, with its button (hidden until the player is ready) just before it, and the data to swap.
         foreach ($ids as $id) {

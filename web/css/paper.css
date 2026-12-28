@@ -18,10 +18,12 @@
     --night: #141a40; --night-card: #232b61; --night-well: #10153a; --night-tan: #333c78; --night-lilac: #2c2a6e; --night-sel: #3a3780; --night-violet: #3b3a80; --night-plus: #3b3f6b;
     --night-mute: #c9c4e2; --night-soft: #ddd9f0; --night-ink: #ede9f7; --night-halo: 14 18 60; --night-rgb: 20 26 64;
 }
-/* A voice's lane in the dark: its own hue, deep and quiet, by the studio's rule (css/painted.css, [data-track]; tests/lanes.test.js holds the two together). */
+/* A voice's lane: its own hue at one depth, deep and quiet in the dark, pale and clear in the light, by the app's rule (css/painted.css, --v-tint;
+   tests/lanes.test.js holds the two together). A browser that can't take a color's hue has the dark's four as written, and by day each piece's own. */
 :root.pp:not([data-theme$='-light']) { --l1: #3a240f; --l2: #302805; --l3: #0e3123; --l4: #29253e; }
 @supports (color: oklch(from red l c h)) {
     :root.pp:not([data-theme$='-light']) { --l1: oklch(from var(--c1) 0.28 min(c, 0.045) h); --l2: oklch(from var(--c2) 0.28 min(c, 0.045) h); --l3: oklch(from var(--c3) 0.28 min(c, 0.045) h); --l4: oklch(from var(--c4) 0.28 min(c, 0.045) h); }
+    :root.pp[data-theme$='-light'] { --l1: oklch(from var(--c1) 0.94 min(c, 0.035) h); --l2: oklch(from var(--c2) 0.94 min(c, 0.035) h); --l3: oklch(from var(--c3) 0.94 min(c, 0.035) h); --l4: oklch(from var(--c4) 0.94 min(c, 0.035) h); }
 }
 /* ---------- colors: the night's first, then the day's; .pp-night and .pp-day are a piece that keeps its own in both ---------- */
 :root.pp, :root.pp :is(.pp-night, .pp-on-night, .s-ink) {

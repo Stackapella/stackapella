@@ -22,22 +22,23 @@ import { waiter } from '../flight-waits.js';
 import { screenFrame } from '../flight-pace.js';
 import { harmonyKeys } from '../flight-harmony.js';
 import { flightLine, fly, heardAgain, LEAD, ringLetters, RUN_UP } from '../flight-line.js';
-import { behind, centsOf, harmonyBehind, harmonyOf, hearLater, letGo, musicUnder, roundBehind, roundOf, tuneUp, voicesOf, voicesToJoin } from '../flight-music.js';
+import { behind, centsOf, harmonyBehind, harmonyOf, hearLater, letGo, musicUnder, roundBehind, roundOf, tuneUp, underOwn, voicesOf, voicesToJoin } from '../flight-music.js';
 import { asFlown, comesIn, onceThrough, opensOnce, ROUNDS, wholeOf } from '../flight-round.js';
 import { inSeconds, lineAt, listensFrom, wayBack } from '../flight-pause.js';
 import { fadesFrom, SOON, soundtrack } from '../flight-replay.js';
 import { tasteOf } from '../flight-both.js';
-import { linesTold } from '../flight-said.js';
+import { leaning, linesTold, WORD_SECONDS } from '../flight-said.js';
 import { linesUnheard, wasHeard, whenSilent } from '../flight-unheard.js';
 import { flightBeside, flightData, flightMix, flownFrom } from '../flight-share.js';
-import { CARD_MS, comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
+import { CARD_MS, comes, endCard, goes, settles, STILL_FIRST, STIRS } from '../flight-cards.js';
 import { countLeft } from '../flight-count.js';
+import { halfCard, halfOf } from '../flight-half-card.js';
 import { onePaper } from '../flight-one-paper.js';
 import { besideBest, dropTune, keepTune } from '../flight-better.js';
-import { astray, heardMusic, mayHarmonize, praiseFor, starsFor, toldOf, unheard } from '../flight-praise.js';
+import { astray, heardMusic, mayHarmonize, praiseFor, starsFor, toldOf, unheard, wavers } from '../flight-praise.js';
 import { lifted, washed } from '../flight-wash.js';
 import { birdsAgain, birdsong } from '../flight-birds.js';
-import { filmFlight, filmSeconds, filmWorks } from '../flight-film.js';
+import { DOWN, filmFlight, filmSeconds, filmWorks, shortOf, shortWorks } from '../flight-film.js';
 import { planesFor } from '../flight-beside.js';
 import { meetFlight } from '../flight-friend.js';
 import { beforeIn, inOrder, lastStack, leaves, levelOf, linkedBy, middleOf, MOST, overOf, ownFlights, songOf, stackOf, takeBack } from '../flight-layers.js';
@@ -47,17 +48,18 @@ import { deleteFlight, endFlight, everyVoice, flightPosition, hearing, keepFligh
 import { notSavedWords } from '../components/not-saved.js';
 import { barMoved, says, toast } from '../components/ui.js';
 import { badgeHold, badgeNews } from '../game/badge-news.js';
+import { betterFor } from '../flight-advice.js';
 import { astrayLine, firstGo, lineCourse, nextGo, roughLine } from '../flight-again.js';
 import { sayFilmGiven } from '../flight-given.js';
 import { foundNote, isHum, mayCount, singsOn, spanOf, startAnyway, tip, waitOn } from '../flight-found.js';
-import { guideFor, HEARD, MOVES, nearestKey, NEIGHBOR } from '../flight-guide.js';
+import { guideFor, HEARD, leadFor, LED, MOVES, nearestKey, NEIGHBOR } from '../flight-guide.js';
 import { isNamed, micsHere } from '../flight-mics.js';
 import { openFor, openOf, stillWide } from '../flight-reach.js';
 import { backWord, PaperOpening } from '../components/paper-opening.js';
 import { markUsable } from '../first-screen.js';
 import { FlightPicker } from '../components/flight-picker.js';
 import { FlightToday } from '../components/flight-today.js';
-import { FlightHeight } from '../components/flight-height.js';
+import { FlightHeight, WAY_WORDS } from '../components/flight-height.js';
 import { FlightLead } from '../components/flight-lead.js';
 import { FlightKeepRow, keptForLater, laterNow } from '../components/flight-keep.js';
 import { FlightEarned, FlightPraise, FlightStars, readyEnd, saidOf } from '../components/flight-stars.js';
@@ -75,14 +77,14 @@ import { askedFrom, choirBehind as loadBehind, choirReady, choirRow, flightAsked
 import { chimesOf } from '../flight-chimes.js';
 import { soundsOf } from '../flight-moment-sounds.js';
 import { hertz } from '../flight-bells.js';
-import { bellsFor, LANDING, lightOf, playVictory, victoryOf } from '../flight-victory.js';
+import { bellsFor, LANDING, LIGHT, lightOf, playVictory, victoryOf } from '../flight-victory.js';
 import { burstOn, farewellFor } from '../flight-world/wonders/farewell.js';
 import { doneWithFlyNews } from '../fly-news.js';
 import { flyWaitsOn, knowIfOpen, mayFly } from '../fly-song.js';
 import { chooseLand, flownNow, landsSeen, landAsked, NEW, recordFrom } from '../flight-choice.js';
 import { accountToFly, easierSong, FIRST_SONG, firstRound, flightAsk, flightDoor, flightPath, flownTitle, fourToFly, loadSongsToFly, NEXT_SONG, opensForGuests, openSong, partFor, songNamed, STAND_IN } from '../flight-songs.js';
 import { dayOf, onDay, todayFrom, todaysSong } from '../flight-today.js';
-import { countNow, courseFlown, courseFrom, everyNote, flight, keyFromNote, keyFromRange, lastBeat, octaveFor, octaveFrom, reachFrom, result, startOf, startsAway, step, tuneOf } from '../kite-game.js';
+import { countNow, courseFlown, courseFrom, everyNote, flight, isCaught, isNews, keyFromNote, keyFromRange, lastBeat, octaveFor, octaveFrom, reachFrom, result, startOf, startsAway, step, tuneOf } from '../kite-game.js';
 import { listener, hear } from '../listen.js';
 import { nameNote } from '../note-names.js';
 import { CARD, flightFaces, flightFacesSoon, HEAD, HEADING, HEAD_WEIGHT, INK, PAPER, paperOn, RED, SECOND, titleOn, UI } from '../flight-paper.js';
@@ -112,6 +114,7 @@ const PAD_LEVEL = 0.035; // the chord pad, well under a voice: heard, but never 
 const CLICK_LEVEL = 0.1;
 const CHIME_LEVEL = 0.04; // a catch's chime, struck: its first moment some 3 dB under the music's own loudness, and gone in a quarter of a second
 const PULL_BACK_SECONDS = 15; // after the end, frames are drawn this long, for the fireworks and then the sunrise, and stop
+const FLIES_ON = 10; // but no plane is left hanging in the air: they go on till it's down or away, this much longer at the most
 const NOTE_SECONDS = 0.8; // a held note this steady this long sets the key
 const CHOOSE_SECONDS = 4; // their part is named this long before the count, so another can still be chosen
 const HUM_AFTER = 4; // no clear note this long: the hint to hum closer to the phone
@@ -119,9 +122,12 @@ const LOSSES = 4; // of one picture: a phone that takes it a fifth time hasn't t
 const SOUND_BACK = 2000; // ms the sound has to run again by itself after the page was away; else it takes a tap
 const LOST_SECONDS = 1.5; // a picture the phone took away and hasn't given back in this long is begun again on a new canvas
 const BY_ITSELF = 'by itself'; // a flight with a friend plays at its end with no tap: not one watched again, for the counts
+const JOINS = 1500; // and one of their own voices together, for a real singer to go under them: later, she's there the next time it's watched
 const LEFT_WITH = 8000; // ms a flight opened again waits, past its own sound, for what it was left with behind it
 const TELLS_BY = 2500; // ms after the last note a screen reader is told how it went, even with the take not scored yet
 const SKY_FIRST = 5.5; // seconds the fireworks and the lights have the whole of a phone, before the end card covers them
+const LAIN = 1.5; // and this long after the plane is down, or away, the rest of the card comes: it's seen where it lies first
+const WHOLE_BY = 16; // seconds after the last note's fireworks the rest comes in any case, with the plane still in the air on a slow phone: Fly again isn't kept from anyone
 const RECORDING = 300; // ms the end card waits for the flight's recording to be put together, at the most: both at once are a stop on a slow phone
 const UNFOLDS = 0.5; // and its paper is this long open before the first of its stars has its bell
 const STILL_AT = 3.8; // seconds into the fireworks a still is taken: every ring is up, and they're all open
@@ -133,6 +139,7 @@ const STORE = 'stackapella.flight';
 // The paper card and the game's lettering (flight-paper.js): the page's own look in both skins (Hillel, 2026-12-21: "lets use one look for
 // both and make it great", "eitehr way its a game afterall"; docs/design-rules.md's exception to "arcade where people play").
 const PLAIN = { fontFamily: UI, letterSpacing: '0', textTransform: 'none', textShadow: 'none' };
+const ADVICE = { high: tk('kite.next.lineHigh'), low: tk('kite.next.lineLow'), leaps: tk('kite.next.lineLeaps'), long: tk('kite.next.lineLong') }; // what to do, on the line offered again
 const DRESS = { hud: '#fffaf0', hudShadow: '0 1px 8px rgba(40, 30, 60, 0.7)', card: CARD, pill: { ...PLAIN, background: PAPER, color: INK, borderRadius: '999px', boxShadow: '0 4px 9px rgba(50, 30, 40, 0.22)' }, heading: HEADING, second: SECOND, red: { ...SECOND, color: RED }, words: INK, now: RED, line: 'rgba(59, 44, 42, 0.45)', font: UI };
 const SKY = 'calc(max(12px, env(safe-area-inset-top)) + 56px)'; // under Back: where a card opens, clear of the plane
 // A layer of its own, wherever it comes to rest: between two pixels a hair of the sky shows where the torn edge's pieces meet.
@@ -147,7 +154,7 @@ const SIDE_WIDTH = 448;
 const sideAt = () => Math.round(Math.min(96, Math.max(24, innerWidth * 0.04)));
 const SIDE_CARD = { width: `${SIDE_WIDTH}px`, maxWidth: `${SIDE_WIDTH}px`, maxHeight: 'calc(100dvh - 32px)', marginInlineStart: 'clamp(24px, 4vw, 96px)' };
 // The stars stand on the end card's top edge, over it: the card leaves them room inside (`in`, px), and has that much less of the screen's height (`over`).
-const starsOver = ({ inside, over, size, apart, air = 14 }, at = {}) => ({ size, apart, stars: { bottom: '100%', marginBottom: `-${inside}px`, zIndex: 4, ...at }, under: { paddingTop: `${inside + air}px`, maxHeight: `calc(100dvh - ${16 + over}px)` } });
+const starsOver = ({ inside, over, size, apart, air = 14 }, at = {}) => ({ size, apart, over, stars: { bottom: '100%', marginBottom: `-${inside}px`, zIndex: 4, ...at }, under: { paddingTop: `${inside + air}px`, maxHeight: `calc(100dvh - ${16 + over}px)` } });
 const ON_CARD = starsOver({ inside: 36, over: 58, size: 66, apart: 8 });
 const ON_WIDE = starsOver({ inside: 42, over: 66, size: 80, apart: 26 });
 const ON_SHORT = starsOver({ inside: 30, over: 44, size: 52, apart: 2, air: 4 }); // a small phone: clear of Back
@@ -277,6 +284,7 @@ export const KiteView = {
         let last = 0;
         let endedAt = null;
         let voices = []; // the real voices that sang this tune, by their keys (flight-take.js), once known
+        let led = false; // asked for on the end card: the next flight has a real singer's tune under it all the way (flight-guide.js, LED)
         let beyond = []; // and the keys one could sing with them in (flight-harmony.js)
         let toneState = null;
         let hummed = null; // how loud that note was, dBFS: what's far softer in the flight is somebody else (flight-waits.js)
@@ -343,7 +351,7 @@ export const KiteView = {
             return openFor({ kept: record.open, lessons });
         }
         /** How loud their part is under them as they set off: on headphones only, and nothing where it's sung freely. */
-        const tuneUnder = () => (speaker || course.free ? 0 : guideFor(openNow(), !!friend));
+        const tuneUnder = () => (speaker || course.free ? 0 : led ? LED : guideFor(openNow(), !!friend));
         /** A flight of the course now chosen: by its rings, or freely. */
         const fresh = (more) => (course.free ? freeFlight(course) : flight(course, more));
         /** The course for the friend's flight, by how it's sung with: their own, with no rings, until there's a part to follow. */
@@ -524,7 +532,7 @@ export const KiteView = {
             const small = Math.min(window.innerWidth, window.innerHeight) < 700;
             const touch = small || matchMedia('(pointer: coarse)').matches;
             // `canyon`, to look at it: the Red Canyon (flight-world/canyon.js) wherever this song has room for one, whatever its number; ?canyon=ledges with the notes' ledges, until Hillel has seen them.
-            const options = { phone: small, touch, still: still(), lite: asked.has('lite'), canyon: asked.get('canyon'), sunrise: true, flight: country, tier, screen: () => screen, card: endShare, room, friends: planesFor(flownBeside()?.planes ?? 0, flownBeside()?.order), written: await writingFor() };
+            const options = { phone: small, touch, still: still(), lite: asked.has('lite'), canyon: asked.get('canyon'), sunrise: true, flight: country, tier, screen: () => screen, card: endShare, foot: footShare, room, friends: planesFor(flownBeside()?.planes ?? 0, flownBeside()?.order), written: await writingFor() };
             stop.signal.throwIfAborted();
             ui.written = !!options.written;
             asMade = options;
@@ -581,7 +589,7 @@ export const KiteView = {
             stars = endOn(made) ?? stars;
             let turn = performance.now();
             const lasts = PULL_BACK_SECONDS + (made.waits ?? 0);
-            for (let at = 0, dt; (dt = Math.min(0.1, Math.min(lasts, (performance.now() - endedAt) / 1000) - at)) > 0.001; at += dt) {
+            for (let at = 0, dt; (dt = Math.min(0.1, Math.min(lasts + FLIES_ON, (performance.now() - endedAt) / 1000) - at)) > 0.001 && (at < lasts || !made.rested()); at += dt) {
                 made.update(state, beat, dt, others());
                 if (performance.now() - turn < 10) continue;
                 await nextTurn();
@@ -814,6 +822,7 @@ export const KiteView = {
         function knowKeys() {
             voices = [];
             beyond = [];
+            led = false;
             const chosen = template;
             const part = song.part;
             everyVoice(wholeOf(chosen)).then((found) => {
@@ -912,6 +921,17 @@ export const KiteView = {
             ui.phase = 'ready';
             redraw(stack);
             focusOn('[data-kite-start-button]');
+        }
+        /** Who may sing the tune with them next (flight-guide.js, leadFor): `{ name }`, null for one who'd rather not be named; or null when there's nobody, or it helped no more the last time. */
+        function leadNext() {
+            if (friend || !flown || flown.friend || !wavers(ui.result?.tune)) return null;
+            const recording = leadFor(voices, flown.course.shift, { had: flown.led || (!!flown.voice && guideFor(state.open) >= HEARD) });
+            return recording && { name: recording.credit?.trim().split(/\s+/)[0] || null };
+        }
+        /** The song once more with that singer under them, begun in this tap; from a speaker, headphones are asked about first. */
+        function singWithLead() {
+            led = true;
+            return onSpeaker() ? tryHeadphones() : play();
         }
         /** The same song once more, on headphones: the question they answer first, then it's flown. Asked once a visit: whoever has none gets the next thing that helps. */
         function tryHeadphones() {
@@ -1142,7 +1162,11 @@ export const KiteView = {
         const paintAll = () => {
             if (ui.phase === 'done' && ui.result?.praise) ui.result.painted = true;
         };
-        const cardNow = () => (ui.carded ? paintAll() : ending.now());
+        function cardNow(event) {
+            if (!ui.carded) return ending.now();
+            paintAll();
+            if (!event?.target?.closest?.('button, a')) cardRises(); // a button does its own
+        }
         /** The end card after the win (flight-cards.js), with the focus. */
         let cardFocus = null;
         const ending = endCard({
@@ -1164,11 +1188,65 @@ export const KiteView = {
         /** The count and the card, one sheet of paper (flight-one-paper.js): there from the song's end, small (`ui.folded`), and drawn down when the card is due. */
         let sheet = null;
         const sheetAt = ref(null);
+        /** On a phone held upright the card opens halfway first, and the plane comes home over it (flight-half-card.js): the rest once it's down, or as it's asked for. */
+        let halfway = null;
+        let risesAt = 0;
+        /** Seconds from the song's end until the plane is down. */
+        const downAt = () => DOWN - LIGHT + lightOf(course, country);
+        let laidAt = null; // when the plane was first seen down, or gone, while the card was half open
+        /** Seconds till the rest of the card may come; asked again and again while the plane's still in the air. */
+        function stillToCome() {
+            if (!scene || endedAt === null) return 0;
+            const now = performance.now();
+            const most = WHOLE_BY + (scene.waits ?? 0) - (now - endedAt) / 1000;
+            if (!scene.rested()) return most;
+            laidAt ??= now;
+            return Math.min(most, LAIN - (now - laidAt) / 1000);
+        }
+        const halves = () => !ui.side && !ui.low && !still() && !!scene && !ui.lost && (sinceEnd() ?? Infinity) < downAt();
+        /** Of the screen's height, from the foot, what the half card takes with its stars: the picture goes up by as much (kite-watercolor.js, `foot`). */
+        const footShare = () => (halfway && sheetAt.value ? (innerHeight - sheetAt.value.getBoundingClientRect().top + (ui.result?.praise ? onCard().over : 0)) / innerHeight : 0);
+        function cardOpens() {
+            const holds = halves() && halfOf(sheetAt.value?.querySelector('.fly-sheet'));
+            cardThere();
+            if (!holds) return;
+            halfway = halfCard({ wrap: sheetAt.value, rest: cardRises });
+            laidAt = null;
+            const look = () => {
+                const more = stillToCome();
+                if (more <= 0) return cardRises();
+                risesAt = setTimeout(look, 1000 * Math.max(0.05, Math.min(0.5, more))); // for the card, never audio
+            };
+            look();
+        }
+        function cardRises() {
+            clearTimeout(risesAt);
+            halfway?.rise();
+            halfway = null;
+        }
+        /** Left as it is: they've gone on. */
+        function cardLeft() {
+            clearTimeout(risesAt);
+            halfway?.leave();
+            halfway = null;
+        }
+        watch(() => ui.phase, cardLeft, { flush: 'sync' });
+        // Turned on its side there's no height for half a card: all of it is there at once.
+        watch(
+            () => ui.side || ui.low,
+            (short) => {
+                if (!short || !halfway) return;
+                clearTimeout(risesAt);
+                halfway.off();
+                halfway = null;
+            },
+            { flush: 'post' },
+        );
         async function openSheet() {
             ui.opening = true;
             await nextTick(); // whatever comes on the card with it is there before it opens
             await new Promise(requestAnimationFrame); // and laid out by the page itself, not in the same piece of work
-            sheet?.open(cardThere); // gone if a tap brought the card meanwhile
+            sheet?.open(cardOpens); // gone if a tap brought the card meanwhile
         }
         /**
          * A step a frame, the picture drawn between them: the last note's own has the fireworks and their bells to begin; then the flight's recording is put together
@@ -1190,11 +1268,11 @@ export const KiteView = {
             if (sheetAt.value && ui.folded) sheetAt.value.style.opacity = 0;
             await next();
             if (due() && ui.folded && sheetAt.value) {
-                sheet = onePaper({ wrap: sheetAt.value, caught, since, opened: (i) => scene?.opened(i) ?? null, foot: () => !ui.side && !ui.low });
+                sheet = onePaper({ wrap: sheetAt.value, caught, since, opened: (i) => scene?.opened(i) ?? null, foot: () => !ui.side && !ui.low, low: (card) => (halves() ? card.offsetHeight - (halfOf(card) ?? card.offsetHeight) : 0) });
             }
         }
         /** Where the card will cover the sky (a phone), how many seconds of the end are seen whole before it comes; 0 beside the sky, and with no ring to see go up. A tap brings it at once. */
-        const skyFirst = () => (ui.side || ui.low || still() || !ui.result?.stars ? 0 : SKY_FIRST);
+        const skyFirst = () => (ui.side || ui.low || !ui.result?.stars ? 0 : still() ? STILL_FIRST : SKY_FIRST);
         /** `won`: there are fireworks to see first, and the rings to count; else at once, and so with nothing sung. */
         function cardSoon(won = false, focus = '[data-kite-end]') {
             cardFocus = focus;
@@ -1208,7 +1286,7 @@ export const KiteView = {
             const since = sinceEnd;
             if (counts) foldSheet(caught, since);
             const toSee = () => Math.max(countLeft(caught, since()), since() === null ? 0 : skyFirst() - since());
-            ending.afterWin(counts ? toSee : null);
+            ending.afterWin(counts ? toSee : scene && skyFirst() ? () => Math.max(0, skyFirst() - (since() ?? 0)) : null); // with less motion nothing is counted: only the sky is looked at
             if (!ui.carded) focusOn('[data-kite-told]');
         }
         /** How it went, for who can't see it: said once, when the take is scored, as the music in the mic can change it; and in any case after a moment. */
@@ -1308,7 +1386,13 @@ export const KiteView = {
         /** The end: the rings caught ring the tune as their fireworks open, and it comes home. The singing's over, so on a speaker too. */
         const quiet = () => farewellFor(course.song) === 'stars';
         let bells = null; // made while the song is flown, the rings' chimes first
-        const newBells = () => bellsFor(engine.ctx, course, { quiet: quiet(), moment: momentSounds()?.end, rings: true });
+        let valley = null; // and the room they ring in while the plane's still on the grass: nothing long is left for the singing
+        function newBells() {
+            const made = valley?.ctx === engine.ctx ? valley : bellsFor(engine.ctx);
+            valley = null;
+            made.goesWith(course, { quiet: quiet(), moment: momentSounds()?.end, rings: true });
+            return made;
+        }
         let hush = null;
         let starBells = []; // when each of the end card's stars has its bell, on the audio clock
         /** The birds of this land (flight-birds.js): never on a speaker while a mic is open and the song isn't over. */
@@ -1473,6 +1557,7 @@ export const KiteView = {
             tuneUp(template, { course, octave: 0 });
             toneState = listener();
             hummed = null;
+            hearing.awaits();
             toneSpan = 0;
             steps = pacer();
             voiced = false;
@@ -1703,6 +1788,7 @@ export const KiteView = {
         /** To the start from wherever they are: a flight in the air ends as one cut short does, what was sung kept, and the mic and the sound stop. */
         function toStart() {
             const was = ui.phase;
+            led = false;
             cameBack = performance.now();
             cancelAnimationFrame(meter);
             Object.assign(picker, { open: false, failed: false });
@@ -1767,7 +1853,7 @@ export const KiteView = {
                 if (sung !== null) ui.found.starts = startsAway(course, octave, sung);
                 state = flight(course, { octave });
                 ear = flightLine(course);
-                flown = { course, octave, line: ear.line, country, part: song.part, rings: '', forks: '', speaker: !!speaker, slot: null, take: null };
+                flown = { course, octave, line: ear.line, country, part: song.part, rings: '', forks: '', speaker: !!speaker, led: led && !speaker, slot: null, take: null };
                 ui.forks = course.forks.length;
                 ui.project = opened.project.id;
                 const music = speaker ? null : await musicUnder(template, flown);
@@ -1879,6 +1965,7 @@ export const KiteView = {
         // ---- Stopped and gone on with while it's sung (flight-pause.js)
 
         const MUTED_FOR = 1200; // ms
+        const COUNTED = 0.3; // seconds before the first note that the count and the starting note are over by, on any speaker
         const IN_HAND = 400; // ms: the tap that began it, or a second one meant as the first, stops nothing
         /** The flight in the air as it set off, all it takes to go on with it: { slot, options, octave }, `line` where it goes on from (null: the start), `voices` what's sung with, on `ctx`, `kept` what's on the device of it already, `heard` whether anybody has been in it. */
         let aloft = null;
@@ -1893,7 +1980,7 @@ export const KiteView = {
         const inTurn = (job) => (work = work.then(job).catch((error) => console.error('The flight could not be stopped or gone on with', error)));
 
         function takeOff(slot, options) {
-            aloft = { slot, options, octave: state.octave, line: null, kept: null, unheard: course.free || course.only ? null : linesUnheard(course), asked: false, inVain: false, heard: false, silence: null, over: false };
+            aloft = { slot, options, octave: state.octave, line: null, kept: null, unheard: course.free || course.only ? null : linesUnheard(course), asked: false, inVain: false, again: false, heard: false, silence: null, over: false };
             broughtTo = null;
             ahead = 0;
             return startFlight(slot, options);
@@ -1910,7 +1997,7 @@ export const KiteView = {
         /** From the song's first note again, all that was sung of it let go: the way back there, and its count. */
         function flyOver() {
             if (ui.held !== 'held') return;
-            Object.assign(aloft, { line: null, inVain: false, over: true });
+            Object.assign(aloft, { line: null, inVain: false, again: false, over: true });
             tapped();
         }
         /** What they listen on, changed while it stands still: it goes on so from there, with what can be heard that way. */
@@ -1983,6 +2070,7 @@ export const KiteView = {
             state = fresh({ octave });
             ahead = 0;
             if (beside) beside = friend.setOut(flown.lifts);
+            spoken = null;
             if (line) {
                 const { at, to } = listensFrom(ear, line, course.secondsPerBeat);
                 steps = pacer(at);
@@ -2017,12 +2105,12 @@ export const KiteView = {
             await inTurn(async () => {
                 if (stopped()) return;
                 try {
-                    if (waits) waits = waitsFor(aloft.line, !aloft.inVain); // it has waited for nothing yet on this recording's clock
+                    if (waits) waits = waitsFor(aloft.line, !aloft.inVain || aloft.heard); // it has waited for nothing yet on this recording's clock. A singer who goes on means to sing: waited for there once more
                     // From the song's start again, but not because they asked for it: what was sung is kept, should nobody sing now.
                     // A line flown by itself begins at the line, each time round and after a pause: from the song's start they'd wait for all that comes before it.
                     const start = aloft.heard && !aloft.over && !course.only ? { beat: 0, sings: course.notes[0].beat } : null;
                     const from = aloft.line ?? start;
-                    Object.assign(aloft, { inVain: false, silence: null, over: false });
+                    Object.assign(aloft, { again: aloft.inVain && aloft.heard, inVain: false, silence: null, over: false });
                     await startFlight(aloft.slot, { ...aloft.options, goesOn: from && inSeconds(course, from), cuts: waits?.cuts });
                 } catch (error) {
                     console.error('The flight could not go on', error);
@@ -2099,7 +2187,10 @@ export const KiteView = {
                 if (ui.tip === 'close') ui.unheard = true;
                 scene?.rest(dt, { progress: held, voiced });
                 words.value?.ready(course, scene); // painted while they hum, so nothing's left to make in the song
-                const found = friend ? offerPart : liftoff;
+                const found = (sung) => {
+                    hearing.hums(hummed);
+                    (friend ? offerPart : liftoff)(sung);
+                };
                 if (isHum(toneState, { needs: NOTE_SECONDS, span: toneSpan })) found(toneState.note);
                 else if (startAnyway(toneState, waited)) found(null);
                 scene?.render();
@@ -2114,6 +2205,8 @@ export const KiteView = {
                 }
                 if (course.only) scene?.update(state, course.starts - course.countIn, dt, []); // in the air before its line
                 else scene?.rest(dt, { progress: 1, voiced: true });
+                if (engine.ctx && valley?.ctx !== engine.ctx) valley = bellsFor(engine.ctx);
+                valley?.more();
                 words.value?.ready(course, scene);
                 scene?.render();
                 return;
@@ -2140,8 +2233,8 @@ export const KiteView = {
                 let quietLine = null;
                 const due = aloft.line && now < aloft.line.sings * course.secondsPerBeat ? [] : steps.due(now); // before the line gone on from, nothing is asked for
                 for (const taken of due) {
-                    const heard = hearing.reading(now - taken);
-                    const said = heard?.midi ?? null;
+                    const heard = hearing.reading(now - taken, !speaker || !!aloft.line || taken > course.notes[0].beat * course.secondsPerBeat - COUNTED); // the count out of the speaker isn't them
+                    const said = spoken?.of === state && taken >= spoken.from && taken < spoken.till ? null : (heard?.midi ?? null);
                     if (!waits && !aloft.asked && !aloft.heard) quietLine ??= aloft.unheard?.hear(taken / course.secondsPerBeat, said !== null) ?? null;
                     for (const one of waits ? waits.hear(taken, said, heard?.loudness ?? null) : [{ at: taken, midi: said }]) {
                         if (aloft.line && one.at < aloft.to + STEP / 2) continue; // the start of a note sung again: they've heard that
@@ -2164,8 +2257,8 @@ export const KiteView = {
                 inFlight(beat, dt, time);
                 if (state.done) land();
                 else if (quietLine !== null) {
-                    const how = whenSilent({ heard: aloft.heard, asked: aloft.asked, waited: !!waits });
-                    if (how) aloft.inVain = !!waits; // that line isn't waited for again: they come in with its count, or only listen
+                    const how = whenSilent({ heard: aloft.heard, asked: aloft.asked, waited: !!waits, again: aloft.again && Math.abs(quietLine - aloft.line.sings) < 0.01 });
+                    if (how) aloft.inVain = !!waits; // nobody heard yet: that line isn't waited for again, and they come in with its count, or only listen
                     if (how === 'unheard') {
                         aloft.asked = true;
                         holdFlying({ quietLine });
@@ -2189,7 +2282,8 @@ export const KiteView = {
                 scene?.update(state, course.ends ?? course.beats + 1, dt, beside?.seen() ?? []);
                 stilled = ui.phase === 'done';
                 hush?.more(scene ? undefined : Infinity); // with the picture gone no other frame is coming
-                if (!scene || (endedAt !== null && time - endedAt > (PULL_BACK_SECONDS + (scene.waits ?? 0)) * 1000)) {
+                const past = endedAt === null ? 0 : (time - endedAt) / 1000 - PULL_BACK_SECONDS - (scene?.waits ?? 0); // seconds it has been long enough
+                if (!scene || past > (scene.rested() ? 0 : FLIES_ON)) {
                     cancelAnimationFrame(raf);
                     fileStill();
                 }
@@ -2205,23 +2299,28 @@ export const KiteView = {
         /** As a line begins, the tune under it is as loud as the rings are open (flight-guide.js). */
         let lineNow = -1;
         let told = null; // each line's rings, for a screen reader in the rests (flight-said.js)
+        const lean = leaning(); // and on a speaker the way to its notes, which over them the mic would hear
+        let spoken = null; // while that's said the flight (`of`, its state) doesn't listen, `from` and `till` in the take's seconds: until the next note, or where the song waits for them, and would take the word for them, as long as it lasts
         function tellRings(beat) {
             if (told?.course !== course) told = { course, ...linesTold(course) };
-            const some = told.tell(beat, ui.rings);
-            if (some !== undefined) ui.said = some && t('kite.air.rings', some);
+            const some = told.tell(beat, ui.rings, { lean: speaker ? lean : null, voiced: state.heard !== null });
+            if (some !== undefined) ui.said = some && (some.way ? t(WAY_WORDS[some.way]) : t('kite.air.rings', some));
             else if (ui.said && beat >= startOf(course) && beat < startOf(course) + 1) ui.said = null; // when to sing, said before the first word
+            if (!some?.way) return;
+            const from = sungPosition() ?? 0;
+            spoken = { of: state, from, till: waits ? from + WORD_SECONDS : some.until * course.secondsPerBeat - 0.1 };
         }
         function lineBegins(beat) {
             if (wholeOf(template) !== template && beat > course.notes.at(-1).beat + course.notes.at(-1).length - 0.5) return followTune(0); // the tune under them would begin again
             const line = course.phrases.findLastIndex(([from]) => beat >= from);
             if (line === lineNow || course.only) return;
             lineNow = line;
-            followTune(guideFor(state.open, !!friend));
+            followTune(led ? LED : guideFor(state.open, !!friend));
         }
         /** What the rules said this frame, heard and drawn: a flight being sung and one being watched alike. */
         function inFlight(beat, dt, time) {
             for (const event of state.events) {
-                if (event.type === 'catch' || event.type === 'harmony') {
+                if (isNews(event) || event.type === 'harmony') {
                     chime(beat);
                     if (ui.phase === 'flying') ringCaught(beat, time);
                 } else if (event.type === 'right') chimeAgain(beat);
@@ -2238,7 +2337,8 @@ export const KiteView = {
             shownBeat = beat;
             show(beat, time);
             scene?.update(state, Math.min(beat, lastBeat(course, state)), dt, beside?.seen() ?? []);
-            height.value?.draw({ course, state, scene, position: beat });
+            height.value?.draw({ course, state, scene, position: beat, aloud: !speaker });
+            if (speaker && ui.phase === 'flying') lean.hear(height.value?.way ?? null, dt);
         }
         /** The note being sung, by name with no octave, at the right edge, on the staff, and as high as the plane. */
         function nameIt(beat) {
@@ -2285,8 +2385,8 @@ export const KiteView = {
             // Never the count over a flight watched again; and on its way back to a line, that line's first word waits for them.
             const says = back ? (aloft.line?.beat ?? startOf(course)) - 0.001 : waiting ? sings : ui.phase === 'flying' ? beat - ahead : beat;
             words.value?.draw(course, says, { scene, line: ui.phase === 'flying' ? aloft.line : null, counts: ui.phase === 'flying' && !back });
-            ui.through = result(state).stars;
-            ui.rings = state.rings.map((ring) => ring.state[0]).join('');
+            ui.through = [...state.rings, ...state.forks].filter(isCaught).length;
+            ui.rings = state.rings.map((ring) => (isCaught(ring) ? 't' : ring.state[0])).join('');
             if (ui.phase === 'flying' && !ui.held && !course.free && !course.only) tellRings(beat);
             else if (ui.go && !ui.go.told && ui.phase === 'flying' && !ui.held && beat - ahead >= startOf(course)) {
                 ui.go.told = true; // the bar goes back to its rings
@@ -2379,12 +2479,14 @@ export const KiteView = {
             if (nth !== flights) return;
             ui.take = { project, percent: marks.percent };
             // The music was in the mic: the rings alone say how it went. Found out before the card is there, all but always; once it's there it stays as it is.
+            if (marks.music && ui.result?.line) ui.result.line.advice = null; // what was off may have been the music
             if (marks.music && ui.result?.praise && !ui.carded && !ui.result.painted) ui.result.praise = praised(heardMusic(ui.result));
         }
 
         function land() {
             windTo(null);
             if (course.only) return landLine();
+            led = false; // for that flight alone
             if (friend) return landTogether();
             stars = starsOut() ?? [];
             const done = scored(harmonyFlown());
@@ -2423,10 +2525,10 @@ export const KiteView = {
                 .finally(() => tell(nth));
         }
 
-        /** The line of this flight to offer again, in the octave it was sung in: the hardest one, short of three stars, or the one furthest off when little was in tune; or null. */
+        /** The line of this flight to offer again, in the octave it was sung in: the hardest one, short of three stars, or the one furthest off when little was in tune; or null. `advice`: the one thing to do better in it, when the flight plainly shows it (flight-advice.js). */
         const toFlyAgain = (done) => {
             const line = (astray(done.tune) && astrayLine(state, course)) || roughLine(state, course, { stars: starsFor(done) });
-            return line && { ...line, octave: state.octave };
+            return line && { ...line, octave: state.octave, advice: betterFor(course, ear.line, { octave: state.octave, ...line }) };
         };
         /**
          * That line alone (flight-again.js): the same country and key, from a bar before it, no note to hold first, and round again by itself, three goes at the
@@ -2497,7 +2599,9 @@ export const KiteView = {
         /** Back to the line's start through the same sky, as after a pause, and its count again: no card between, and no tap. */
         function goAgain() {
             ui.go = { ...goes, told: false };
-            ui.said = [goes.more ? t('kite.line.more', { count: goes.more }) : null, singAfter()].filter(Boolean).join(' ');
+            const way = speaker ? lean.way : null;
+            lean.clear();
+            ui.said = [way && `${t(WAY_WORDS[way])}.`, goes.more ? t('kite.line.more', { count: goes.more }) : null, singAfter()].filter(Boolean).join(' ');
             Object.assign(aloft.options, { guide: HEARD * goes.loud, firstNote: !goes.loud });
             holdFlying();
             goOnFlying().catch((error) => {
@@ -2546,19 +2650,32 @@ export const KiteView = {
         }
         /** A real singer's harmony there is to have behind this flight (flight-harmony.js), and, on one that was left with it, there again. */
         async function knowHarmony(again) {
-            if (again.friend || wholeOf(template) !== template) return; // she sang all of a round
+            if ((again.friend && !again.friend.own) || wholeOf(template) !== template) return; // she sang all of a round
             const song = template;
+            if (again.friend) return knowUnder(song, again);
             again.hers = await harmonyOf(song, again, await everyVoice(song));
             if (flown === again) ui.hers = !!again.hers;
             if (!again.hers || !again.harmonyFirst) return;
             const voice = await harmonyBehind(song, again);
             again.harmony = !!voice && again.harmonyFirst;
         }
+        /** One of a harmony over themselves: a real singer goes softly under it, unless they've said not. Here alone: Share and the video have only their own voices (toSend). */
+        async function knowUnder(song, again) {
+            const found = underOwn(song, again, await everyVoice(song));
+            if (!found || !(await found.voice)) return;
+            again.hers = found;
+            if (flown === again) ui.hers = true;
+        }
         /**
          * What a flight opened again was left with is behind it from the start: on a slow phone that's made some seconds after its Watch can be pressed. It's waited for a while
          * past their own sound; later than that it's heard without, this time, and it stays kept as it was left.
          */
         async function asItWasLeft(again) {
+            if (again.friend?.own) {
+                await Promise.race([again.known, wait(JOINS)]);
+                if (again.hers) again.harmony ??= true;
+                return;
+            }
             if (!again.roundFirst && !again.harmonyFirst) return;
             const long = Promise.resolve(again.heard).catch(() => null).then(() => wait(LEFT_WITH));
             await Promise.race([again.roundFirst ? again.roundKnown : again.known, long]);
@@ -2640,7 +2757,8 @@ export const KiteView = {
          * a link with both voices would need the friend's yes. It has its rings; one sung freely has none, and no link.
          */
         function toSend(again) {
-            if (!again.friend || again.friend.own) return shownAs(again);
+            if (!again.friend) return again;
+            if (again.friend.own) return { ...shownAs(again), hers: null, harmony: false }; // their own voices, and nobody else's
             if (!again.solo) {
                 const how = flightData(again);
                 again.solo = { ...flownFrom(how), speaker: again.speaker, slot: again.slot, take: again.take, friend: null, course: courseOf(how) };
@@ -2787,6 +2905,7 @@ export const KiteView = {
             ...(behindChoice() ? [{ key: 'choir', name: t('kite.choir.name') }] : []),
         ];
         const herFirst = () => flown.hers.recording.credit?.trim().split(/\s+/)[0]; // as people say it; the shared page has the whole of it
+        const sheUnder = () => !!ui.layers?.all && ui.hers && ui.behind === 'hers'; // under their own harmony: told in the place of who they sang along with, so the card is no taller
         /** Whose voices "Hear both" plays, beside it: theirs, with a real singer's by name. (In a round the line there says already that both are theirs.) */
         const hearHow = () => (herFirst() ? t('kite.next.hearWith', { name: herFirst() }) : t('kite.next.hearSinger'));
         function herName() {
@@ -2856,7 +2975,7 @@ export const KiteView = {
                 if (which === 'choir' && !choir) return;
                 const turned = (which === 'round') !== !!again.inRound;
                 Object.assign(again, { choir, harmony: which === 'hers', inRound: which === 'round' });
-                if (again.slot?.flight) keepFlight(again.slot, { ...again.slot.flight, hers: again.harmony, round: again.inRound });
+                if (again.slot?.flight && !again.friend) keepFlight(again.slot, { ...again.slot.flight, hers: again.harmony, round: again.inRound });
                 if (which === 'hers') count('flight_hers_on');
                 if (which === 'round') count('flight_round_on');
                 const voices = await behind(again);
@@ -2991,26 +3110,37 @@ export const KiteView = {
                     mix: async () => known.then(async () => flightMix({ voices: await voicesToJoin(template, again, engine.ctx), part: slot, line, fades: fadesFrom(again.course), sampleRate: engine.ctx?.sampleRate ?? 48000, choirParts: again.choir?.parts, guides: again.harmony ? [again.hers.recording.id] : [] })),
                     called: ui.friend && !ui.friend.own ? partToSend() : null, choir: !!again.choir, get seen() { return hereSeen(); }, guests: opensForGuests(picker.songs, song.id),
                     toVideo: video, film: null, filmSeconds: filmSeconds(again.course, again.country),
+                    // Its last line, made quietly once Share is open (components/share.js): how long, or null where it would come out badly. What's made is kept with the flight, so Share opened again has it.
+                    short: null, made: madeOf(again),
                 },
             };
             // Offered once this browser has shown it can (asked here, in the tap).
             const opened = ui.sharing;
             filmWorks().then((works) => {
                 if (ui.sharing !== opened) return;
-                if (works) opened.flight.film = filmOf;
+                if (works) {
+                    if (shortWorks() && (scene?.drawn().tier ?? tier) < 2) opened.flight.short = shortOf(again.course, again.country).seconds;
+                    opened.flight.film = filmOf;
+                }
                 count(works ? 'flight_film_offered' : 'flight_film_unable');
             });
             count('kite_share');
             /** The same flight as a video file, made from a tap (flight-film.js). */
-            function filmOf({ words, title, onProgress }) {
+            function filmOf({ words, title, short = false, onProgress }) {
                 return makeWay(filmFlight({
-                    course: again.course, octave: again.octave, line, country: again.country, voices: known.then(() => voicesOf(again, undefined, engine.ctx)), words, onProgress, cents: centsOf(again),
+                    course: again.course, octave: again.octave, line, country: again.country, voices: known.then(() => voicesOf(again, undefined, engine.ctx)), words, short, onProgress, cents: centsOf(again),
                     beside: known.then(() => besideIt(again) && { planes: besideIt(again).planes, order: besideIt(again).order, setOut: () => setOutWith(again) }),
                     birds: prefs.sounds ? known.then(() => birdsAgain(engine.ctx, again.course, { line, country: again.country, quiet: quiet(), alone: !besideIt(again), filmed: true })) : null,
                     title, game: t('kite.title'), credit: again.rings.length ? (n) => t('kite.end.stars', { stars: n, rings: again.rings.length }) : null, won: ui.result?.praise?.won ?? 0, quiet: quiet(),
                     label: again.choir ? t('kite.choir.name') : '', mark: again.choir ? aiMark() : null,
                 }));
             }
+        }
+        /** Where a flight's short video is kept once it's made: another behind it (their choir, a round) or in it is another video. */
+        function madeOf(again) {
+            const what = [again.slot?.id, again.friend?.stack?.length, !!again.choir, !!again.inRound, !!again.harmony, prefs.sounds].join();
+            if (flown.short?.what !== what) flown.short = { what, blob: null };
+            return flown.short;
         }
         /** A link made or stopped in the Share sheet. One with more than one of their voices is remembered with the newest, so going back stops it. */
         function linked(on, id = null) {
@@ -3214,6 +3344,7 @@ export const KiteView = {
             document.removeEventListener('keydown', ending.keyed);
             document.removeEventListener('keydown', spaced);
             ending.off();
+            cardLeft();
             sizes?.disconnect();
             placed.disconnect();
             clearTimeout(lostFor);
@@ -3247,10 +3378,11 @@ export const KiteView = {
             const rings = friend.stack.at(-1)?.flight.rings;
             return rings?.length ? starsFor({ stars: [...rings].filter((ring) => ring === 'c').length, rings: rings.length }) : null;
         };
-        /** Three ways of one weight, and the first is the one that helps most (Hillel, 2026-12-27): after one star, that flight again, and harmony last. Singing over their own last flight: a part by its rings, when one suits, or whatever sounds good; or on their own again. */
+        /** Three ways of one weight, and the first is the one that helps most (Hillel, 2026-12-27): after one star, or with under half of it in tune, that flight again, and harmony last. Singing over their own last flight: a part by its rings, when one suits, or whatever sounds good; or on their own again. */
         const overWays = () => {
             const all = [...(ui.friend.parts ? [ui.friend.round ? { key: 'rings', name: t('kite.round.sing'), how: t('kite.round.singHow') } : { key: 'rings', name: t('kite.layers.harmony'), how: t('kite.layers.harmonyHow', { part: partSaid(ui.mine.part) }) }] : []), { key: 'free', name: t('kite.layers.along'), how: t('kite.layers.alongHow') }, aloneWay()];
-            return lastWon() === 1 ? all.reverse() : all;
+            const off = ui.result?.praise && flown?.course.song.id === template.id && wavers(ui.result.tune);
+            return lastWon() === 1 || off ? all.reverse() : all;
         };
         /** What the end card says of `n` voices, 2 to 4. */
         const layerWords = (n) => Object.fromEntries(Object.entries(LAYER_WORDS[n]).map(([name, key]) => [name, t(key)]));
@@ -3278,7 +3410,8 @@ export const KiteView = {
          * heard. An array of one or none, for the card to draw.
          * The first harmony of all, after the song everyone starts on, is a round (flight-songs.js, firstRound).
          * After one star it's what helps, before an account is asked for (Hillel, 2026-12-27): headphones in place of a speaker, the hardest line, or an easier song.
-         * So it is with little in tune, whatever the stars (flight-again.js, astray).
+         * So it is with little in tune, whatever the stars (flight-again.js, astray). Under half in tune, a real singer with them comes before all of that, where one sang it in their key,
+         * and a voice over themselves waits (flight-praise.js, wavers).
          */
         function nextOn() {
             const { line, fly: part, learn, together } = ui.result;
@@ -3288,8 +3421,11 @@ export const KiteView = {
             const said = part && { name: round ? t('kite.next.round') : ui.take === false ? t('kite.next.partAlone', { part: partSaid(part) }) : t('kite.next.part', { part: partSaid(part) }), what: ui.take === false ? t('kite.next.partAloneHow') : onSpeaker() ? t('kite.layers.speakerEnd') : round ? t('kite.round.singHow') : canTaste(part, round) ? hearHow() : t('kite.next.partHow'), label: round ? t('kite.next.roundGo') : ui.take === false ? t('kite.end.flyPart', { part: partSaid(part) }) : t('kite.layers.addPart', { part: partSaid(part) }), drawn: 'rings', off: !!picker.busy || (ui.take !== false && !ui.canWatch), attrs: { 'data-kite-fly-part': '' }, go: () => flyPart(part), ...(canTaste(part, round) ? { later: ui.tasting ? t('kite.next.hearStop') : t('kite.next.hear'), laterAttrs: { 'data-kite-taste': ui.tasting ?? '', 'aria-busy': ui.tasting === 'opening' }, then: () => tasteBoth(part, round) } : {}) };
             if (['ready', 'making', 'failed'].includes(choir)) return [{ is: 'choir' }];
             const off = astray(ui.result.tune); // whatever the stars, what helps is a line with its tune under them
-            const again = line && ui.take !== false && { name: off && !onSpeaker() ? t('kite.next.lineTune') : t('kite.next.line'), what: line.words || null, label: t('kite.next.lineGo'), drawn: 'line', off: !ui.canWatch, attrs: { 'data-kite-fly-line': '' }, go: flyLine };
+            const better = line?.advice;
+            const again = line && ui.take !== false && { name: off && !onSpeaker() ? t('kite.next.lineTune') : better ? t(ADVICE[better]) : t('kite.next.line'), what: line.words || null, label: t('kite.next.lineGo'), drawn: 'line', off: !ui.canWatch, attrs: { 'data-kite-fly-line': '' }, go: flyLine };
             if (ui.result.praise?.unheard) return []; // the one thing to do is to fly again
+            const lead = leadNext();
+            if (lead && !(onSpeaker() && ui.phonesAsked)) return [{ name: onSpeaker() ? t('kite.next.phones') : lead.name ? t('kite.next.with', lead) : t('kite.next.withSinger'), what: lead.name ? t('kite.next.withHow', lead) : t('kite.next.withSingerHow'), label: onSpeaker() ? t('kite.next.otherGo') : t('kite.next.withGo'), drawn: onSpeaker() ? 'phones' : 'voices', off: !!picker.busy, attrs: { 'data-kite-lead': '' }, go: singWithLead }];
             if (ui.result.praise?.won === 1 || off) {
                 if (onSpeaker() && !ui.phonesAsked) return [{ name: t('kite.next.phones'), what: ui.take === false ? t('kite.next.phonesHow') : t('kite.next.phonesOver'), label: t('kite.next.otherGo'), drawn: 'phones', attrs: { 'data-kite-try-phones': '' }, go: tryHeadphones }];
                 if (again) return [again];
@@ -3420,7 +3556,7 @@ export const KiteView = {
             bellsLeft: () => starBells.map((at) => at - engine.ctx.currentTime),
             outTo: () => t(course.only ? 'kite.line.done' : 'kite.air.toStart'),
             song, picker, closePicker, leaveRoute, pickSong, anotherSong, lineDone, partName, partSaid,
-            play, partToSend, hereSeen, titleAt, headAt, startAt, facts, oneWay, stuck, sayHow, sayBest, askBest, signInHref, today, sayToday, pickToday, bareUnder, nameLook, startLook, toSay, aside, ASIDE, four: () => fourToFly(picker.songs, locale.lang), begin: START, titleTop: TITLE_TOP, back, inside, backWord, heardOn, kindUntold, planeTo, planeAt, leadSight, changeListening, chooseListening, pictureLost, pictureBack, reload: async () => (await mayReload()) && location.reload(), calm: still(), watchFlight, friendName, flyAlone, pausedWords, pausedPage, ways, otherWay, partsBeside, otherParts, countSaid: () => t('kite.tone.wait', { count: Array.from({ length: course.countIn }, (_, i) => formatNumber(i + 1)).join(', ') }), changePart, startPart, flyFreely, toggleWatch, tapped, holdWatch, goOnWatching, far, flyOver, behindWhat, playBehind, closeWatch, shareFlight, closeShare, linked, keepLayers, startOver, flownAddress: () => (flown?.slot ? `/fly-the-song?flown=${encodeURIComponent(flown.slot.id)}` : '/fly-the-song'), overWays, layerWords, thirdVoice, onSpeaker, savedWhere, guestHere, inviteNow, askedToKeep, inviteLater, keepShown, signUpToKeep, moreSongs, recordedWhere, sayRecorded, mustSay, newHere, askToDelete, keepIt, deleteIt, goBack, siteLinkTarget, notes,
+            play, partToSend, hereSeen, titleAt, headAt, startAt, facts, oneWay, stuck, sayHow, sayBest, askBest, signInHref, today, sayToday, pickToday, bareUnder, nameLook, startLook, toSay, aside, ASIDE, four: () => fourToFly(picker.songs, locale.lang), begin: START, titleTop: TITLE_TOP, back, inside, backWord, heardOn, kindUntold, planeTo, planeAt, leadSight, changeListening, chooseListening, pictureLost, pictureBack, reload: async () => (await mayReload()) && location.reload(), calm: still(), watchFlight, friendName, flyAlone, pausedWords, pausedPage, ways, otherWay, partsBeside, otherParts, countSaid: () => t('kite.tone.wait', { count: Array.from({ length: course.countIn }, (_, i) => formatNumber(i + 1)).join(', ') }), changePart, startPart, flyFreely, toggleWatch, tapped, holdWatch, goOnWatching, far, flyOver, behindWhat, herFirst, sheUnder, playBehind, closeWatch, shareFlight, closeShare, linked, keepLayers, startOver, flownAddress: () => (flown?.slot ? `/fly-the-song?flown=${encodeURIComponent(flown.slot.id)}` : '/fly-the-song'), overWays, layerWords, thirdVoice, onSpeaker, savedWhere, guestHere, inviteNow, askedToKeep, inviteLater, keepShown, signUpToKeep, moreSongs, recordedWhere, sayRecorded, mustSay, newHere, askToDelete, keepIt, deleteIt, goBack, siteLinkTarget, notes,
             flown: () => flown, template: () => template, choirNow, behindChoice, askChoir, askedChoir, hearChoir, choirMinutes: () => flown.choirAbout.minutes,
             start: () => start, course: () => course, goesFrom: () => aloft?.line?.sings ?? course.notes[0].beat, waiting: () => waits && { now: waits.waiting, cuts: waits.cuts }, measure: () => ({ position: film?.sound.position() ?? null, since: scene?.since() ?? null, song: film?.sound.position() ?? (engine.ctx ? flightPosition() : null), picture: scene?.drawn() ?? null, sky: state?.sky ?? null, beside: beside?.seen().map(({ y }) => y) ?? [] }), sight: () => scene?.inSight() ?? null, madeWith: () => asMade,
         };
@@ -3642,7 +3778,7 @@ export const KiteView = {
                     <p v-else id="kite-end" class="fly-title">{{ t('kite.layers.end', { song: ui.title }) }}</p>
                     <FlightEarned v-if="ui.badges.length && !ui.low" :ids="ui.badges" />
                     <p v-if="!ui.result.rings && ui.result.stars" class="fly-text" data-kite-result>{{ t('kite.with.stars', { count: ui.result.stars }) }}</p>
-                    <p v-if="ui.result.voice" class="fly-small" data-kite-voice>{{ ui.result.voice.name ? t('kite.end.voice', { name: ui.result.voice.name }) : t('kite.end.voiceUnnamed') }}</p>
+                    <p v-if="ui.result.voice && !sheUnder()" class="fly-small" data-kite-voice>{{ ui.result.voice.name ? t('kite.end.voice', { name: ui.result.voice.name }) : t('kite.end.voiceUnnamed') }}</p>
                     <!-- The flight just flown, watched and heard, or sent to someone: what more there is to choose (a choir behind it, a video) opens from these two. -->
                     <div v-if="!nothingSung()" class="fly-pair is-main">
                         <button v-if="ui.canWatch || ui.take === null" type="button" class="fly-btn" :class="{ 'is-soft': ui.result.praise?.unheard }" :disabled="!ui.canWatch" :aria-busy="!ui.canWatch" data-kite-watch @click="watchFlight"><Icon name="play" :size="20" class="shrink-0" />{{ t('kite.end.watch') }}</button>
@@ -3653,6 +3789,7 @@ export const KiteView = {
                         <div class="fly-seg" role="group" aria-labelledby="kite-end" :data-kite-layers="ui.layers.voices">
                             <button v-for="all in [true, false]" :key="all" type="button" class="flex flex-1 items-center justify-center gap-1.5" :aria-pressed="ui.layers.all === all" :disabled="!ui.canWatch" :data-kite-keep-all="all" @click="keepLayers(all)"><Icon v-if="ui.layers.all === all" name="check" :size="16" class="shrink-0" />{{ all ? layerWords(ui.layers.voices).keep : layerWords(ui.layers.voices).back }}</button>
                         </div>
+                        <p v-if="sheUnder()" class="fly-small" data-kite-under>{{ herFirst() ? t('kite.layers.under', { name: herFirst() }) : t('kite.layers.underSinger') }}</p>
                         <p v-if="!ui.layers.all && ui.layers.linked" class="fly-small" role="status" data-kite-link-stops>{{ layerWords(ui.layers.voices).stops }}</p>
                     </template>
                     <template v-for="next in nextOn()" :key="next.is ?? next.name">

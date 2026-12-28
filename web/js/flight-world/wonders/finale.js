@@ -21,6 +21,11 @@ const PLACES = {
     wide: [[-0.8, 0.44], [0.8, 0.42], [-0.5, 0.2], [0.54, 0.22], [-0.62, 0.5], [0.66, 0.5], [0, 0.2], [0.04, 0.5]],
 };
 const OPENER = { tall: 0.6, wide: 0.52 };
+/** With less motion there's one painted sky, all of it open: a great flower, a willow, a ring and a small flower, each its own size and clear of the next; the first of them for a small share. */
+const PAINTED = {
+    tall: [{ x: 0.12, y: 0.4, wide: 1.12, drops: 24, hand: 0 }, { x: -0.5, y: 0.79, wide: 0.8, drops: 20, hand: 1 }, { x: 0.52, y: 0.84, wide: 0.6, drops: 16, hand: 0.4 }, { x: -0.62, y: 0.06, wide: 0.5, drops: 14, hand: 0 }],
+    wide: [{ x: 0.06, y: 0.5, wide: 1.35, drops: 26, hand: 0 }, { x: -0.58, y: 0.66, wide: 0.95, drops: 20, hand: 1 }, { x: 0.68, y: 0.34, wide: 0.8, drops: 18, hand: 0.4 }, { x: -0.42, y: 0.16, wide: 0.55, drops: 15, hand: 0 }],
+};
 
 export function finale(scene, U, { kind, phone, still, roll, keep }) {
     const quiet = kind === 'stars';
@@ -94,7 +99,7 @@ void main() {
         paint.x = (1.0 - smoothstep(0.004, 0.017, abs(x))) * step(0.0, below) * exp(-below * 5.0) * smoothstep(0.0, 0.15, k) * (0.65 + 0.35 * grain.b);
         paint.y = paint.x;
     } else {
-        float age = uStill > 0.5 ? 0.8 : vAge;
+        float age = uStill > 0.5 ? mix(0.8, 1.3, step(0.5, vOwn.w)) : vAge; // (a willow long enough open to hang)
         float out1 = 1.0 - exp(-age * mix(mix(3.0, 2.0, step(0.5, vOwn.w)), 6.5, mine));
         p.y += (0.045 + 0.10 * step(0.5, vOwn.w)) * age * age;
         p += (grain.rg - 0.5) * 0.035 * out1; // wet edges
@@ -146,14 +151,17 @@ void main() {
             const places = PLACES[aspect < 1 ? 'tall' : 'wide'];
             const first = Math.floor(roll() * places.length);
             const size = aspect < 1 ? 0.36 : 0.5;
-            // The great ones after them, and the last over the middle of it all. Reduced motion has only the rings' own, all open in one painted sky.
-            const great = quiet || still ? [] : programme(share, seconds).map((shot, i, all) => {
+            // The great ones after them, and the last over the middle of it all.
+            const painted = (much) => PAINTED[aspect < 1 ? 'tall' : 'wide'].slice(0, Math.max(1, Math.round(much * 4))).map(({ x, y, wide, drops, hand }, i) => ({
+                at: 0, px: x * aspect, py: y, r: size * wide, paints: PAINTS[(first + i) % PAINTS.length], drops, hand, bright: i ? 0.7 : 1, flash: 0,
+            }));
+            const great = quiet ? [] : still ? painted(share) : programme(share, seconds).map((shot, i, all) => {
                 const last = i === all.length - 1;
                 const [x, y] = last ? [0, 0.46] : i ? places[(first + i * 3) % places.length] : [0, OPENER[aspect < 1 ? 'tall' : 'wide']];
                 const wide = last ? (aspect < 1 ? 1.75 : 1.55) * greatest(whole) : shot.big ? 1.3 : 0.86 + roll() * 0.24;
                 return { at: shot.at, px: last ? x : (x + (roll() - 0.5) * 0.16) * aspect, py: last ? y : y + (roll() - 0.5) * 0.1, r: size * wide, paints: last ? PAINTS[0] : PAINTS[(first + i) % PAINTS.length], drops: last ? 26 : 15 + Math.floor(roll() * 9), hand: last ? 0 : i % 4 === 2 ? 1 : i % 3 === 1 ? 0.4 : 0, bright: last ? 1.7 : shot.big ? 1.25 : 0.9, flash: last ? 0.16 : 0.1 };
             });
-            const own_ = rings.slice(0, MOST - great.length).map((ring) => ({ ...ring, drops: ring.big ? 18 : 12 + Math.floor(roll() * 4), hand: quiet ? 2 : 0.3, bright: quiet ? 0.5 * ring.size : ring.big ? 0.9 : 0.55, flash: 0.02 }));
+            const own_ = (still && !quiet ? [] : rings).slice(0, MOST - great.length).map((ring) => ({ ...ring, drops: ring.big ? 18 : 12 + Math.floor(roll() * 4), hand: quiet ? 2 : 0.3, bright: quiet ? 0.5 * ring.size : ring.big ? 0.9 : 0.55, flash: 0.02 }));
             const shots = [...own_, ...great];
             shots.forEach((shot, i) => {
                 at.setXYZ(i, shot.px, shot.py, shot.r);

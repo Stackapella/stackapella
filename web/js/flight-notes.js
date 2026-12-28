@@ -21,7 +21,7 @@ import { OVER } from './flight-world/paint.js';
 import { byRank } from './flight-next.js';
 import { hangsAt, WAITS as WAITS_AT } from './flight-hang.js';
 import { homesOf, LINES } from './flight-staff.js';
-import { level, midiAt } from './kite-game.js';
+import { isCaught, level, midiAt } from './kite-game.js';
 
 /**
  * A note's paint, the same for its ring and where it's written (Hillel, 2026-12-22: "go with violet, soft glow"): the color furthest from
@@ -356,7 +356,7 @@ void main() {
         for (const [i, dab] of dabs) {
             if (dab.x === undefined) continue;
             const gone = dab.gone ?? 0;
-            const caught = { true: state.rings[i].state === 'other', false: state.rings[i].state === 'through' };
+            const caught = { true: state.rings[i].state === 'other', false: isCaught(state.rings[i]) };
             const { heads } = about(i);
             // Of one shortened to fit, only the heads that are there fill (`fitted`).
             const [one, last] = [heads[dab.from], heads[Math.max(dab.from, Math.min(heads.length, Math.ceil(dab.to)) - 1)]];

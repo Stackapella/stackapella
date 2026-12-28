@@ -1,9 +1,11 @@
 // A real singer's harmony behind a flight heard again (js/flight-harmony.js, docs/fly-replay-plan.md "Her harmony"): whose it is, who it's offered to, and that she goes with
 // them, in time and in tune, sounding as she was recorded. All made-up voices.
-import { beside, harmonyFor, sitsWith, STEPS } from '/js/flight-harmony.js';
+import { beside, harmonyFor, linesOf, sitsWith, STEPS, sungIn, underFor } from '/js/flight-harmony.js';
 import { follow, heardAt, tuningOf } from '/js/flight-music-follow.js';
 import { behind, voicesToJoin } from '/js/flight-music.js';
 import { player } from '/js/flight-music-play.js';
+import { soundtrack } from '/js/flight-replay.js';
+import { loudness } from '/js/polish.js';
 import { assert, close, test } from './harness.js';
 
 const RATE = 24000;
@@ -131,4 +133,75 @@ test('harmony: with her behind them the piano is on the chords her part was writ
     assert((await behind({ ...flown, harmony: true })).map(({ of }) => of).join() === 'written,her', 'with her');
     assert((await behind({ ...flown, harmony: true, joined: undefined })).map(({ of }) => of).join() === 'plain,her', 'the same chords already');
     assert((await voicesToJoin(null, { ...flown, harmony: true })).length === 3, 'and she stays in a flight that is shared');
+});
+
+test('harmony: over themselves she sings the very part they sang, in their key, the last of them there is', () => {
+    const song = { parts: [{ key: 'soprano', melody: true }, { key: 'alto' }, { key: 'tenor' }] };
+    const voices = [['soprano', 0], ['alto', 0], ['alto', -3], ['tenor', -3]].map(([partKey, transpose]) => ({ partKey, transpose, recording: { id: `${partKey}${transpose}` } }));
+    const who = (sung, shift) => underFor(song, sung, shift, voices)?.recording.id ?? null;
+    assert(who(['soprano', 'alto'], 0) === 'alto0' && who([null, 'alto'], -3) === 'alto-3' && who([null, 'alto'], 9) === 'alto-3', 'their part, their key, an octave away or not');
+    assert(who(['soprano', 'alto', 'tenor'], -3) === 'tenor-3' && who(['soprano', 'alto', 'tenor'], 0) === 'alto0', 'the last one somebody sang');
+    assert(who(['soprano', 'alto'], 2) === null && who(['soprano', 'soprano'], 0) === null && who(['soprano', null], 0) === null, 'another key, only the tune, or freely: nobody');
+});
+// The part's lines as written, in seconds: where each begins and ends, its first note's end and its last one's start.
+const LINES = [0, 8, 16, 24].map((beat) => [beat, beat + 7.6, beat + 1, beat + 7].map((one) => one * SPB));
+const levelsOf = ({ samples }) => Array.from({ length: Math.floor((samples.length / RATE) * 100) }, (_, n) => {
+    const piece = samples.subarray((n * RATE) / 100, ((n + 1) * RATE) / 100);
+    return 10 * Math.log10(piece.reduce((sum, v) => sum + v * v, 0) / piece.length + 1e-12);
+});
+const goesUnder = (own, her) => player().make({ under: her, own, phrases: LINES, by: 6 }).her;
+
+test('harmony: under their own she begins and ends every line with them, late or early, and is still where they breathe or do not sing', () => {
+    // As two takes of one good singer are (measured 2026-12-27), and then as a new one's: late, a line held long, one let go early, a breath in the middle, one line not sung.
+    const theirs = voice(HERS.filter(({ beat }) => (beat < 16 || beat >= 24) && beat !== 11), (beat) => beat * SPB + [0.12, 0.05, 0, 0.16][Math.min(3, Math.floor(beat / 8))] + (beat === 7.6 ? -0.05 : beat === 31.6 ? 0.06 : beat === 15.6 ? -0.2 : 0));
+    const hers = voice(HERS, (beat) => beat * SPB + [-0.05, 0.03, 0, -0.04][Math.min(3, Math.floor(beat / 8))]);
+    const her = goesUnder(theirs, hers);
+    const placed = { samples: her.samples[0] };
+    const [own, now] = [linesOf(sungIn(levelsOf(theirs), 0), LINES), linesOf(sungIn(levelsOf(placed), her.at), LINES)];
+    for (const i of [0, 1, 3]) for (const edge of ['from', 'to']) close(now[i][edge], own[i][edge], 0.031, `line ${i + 1}, ${edge}`);
+    const loudest = (from, to) => placed.samples.subarray(Math.round((from - her.at) * RATE), Math.round((to - her.at) * RATE)).reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+    assert(!own[2].sang && loudest(16 * SPB, 23.6 * SPB) === 0, 'alone where they left a line out');
+    assert(loudest(11 * SPB + 0.12, 12 * SPB) < 1e-4, 'on through their breath');
+    assert(player().make({ under: hers, own: { ...theirs, samples: new Float32Array(theirs.samples.length) }, phrases: LINES, by: 6 }).her === null, 'under silence');
+});
+test('harmony: under a harmony of their own she is 6 dB under it however loud either was recorded, her true note in the sum, and it never goes over', async () => {
+    const wide = (i) => [1.6, -1.6, 0.8, -1.2][i % 4]; // as far off as a beginner's (2026-12-27)
+    const tune = voice(TUNE, straight);
+    for (const [theirs, hers] of [[1, 1], [0.05, 1], [1, 0.1]]) {
+        const loud = (sound, by) => ({ ...sound, samples: sound.samples.map((v) => v * by) });
+        const own = loud(voice(HERS, straight, (note, i) => wide(i)), theirs);
+        const made = goesUnder(own, loud(voice(HERS, straight), hers));
+        const her = { samples: made.samples[0], sampleRate: RATE, at: made.at, as: own };
+        const rendered = async (voices) => {
+            const ctx = new OfflineAudioContext(1, RATE * 21, RATE);
+            const { levels } = soundtrack(ctx, voices).play(0);
+            return { levels, samples: (await ctx.startRendering()).getChannelData(0) };
+        };
+        const { levels, samples } = await rendered([own, tune, her]);
+        const heard = (sound, level) => loudness([sound.samples.map((v) => v * level)], RATE);
+        const under = heard(own, levels[0]) - heard(her, levels[2]);
+        close(under, 6, 0.5, `under theirs, recorded at ${theirs} and ${hers}`);
+        const without = (await rendered([own, tune])).samples;
+        assert(samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0) < 1, 'over full scale');
+        const at = (sound, i) => {
+            const from = Math.round((straight(HERS[i].beat) + 0.15) * RATE);
+            const count = Math.round(0.35 * RATE);
+            let [re, im] = [0, 0];
+            for (let k = 0; k < count; k++) {
+                const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / count);
+                const turn = (2 * Math.PI * hz(HERS[i].midi) * k) / RATE;
+                [re, im] = [re + w * sound[from + k] * Math.cos(turn), im + w * sound[from + k] * Math.sin(turn)];
+            }
+            return Math.hypot(re, im);
+        };
+        const more = [2, 5, 8, 12, 17].map((i) => 20 * Math.log10(at(samples, i) / at(without, i)));
+        assert(more.every((db) => db > 6), `the chord's own note comes out by ${more.map((db) => db.toFixed(1))} dB`);
+    }
+});
+test('harmony: she is heard under their own voices only while they want her, and never with a friend\'s', async () => {
+    const mine = { own: true, voices: async () => ['theirs', 'music'] };
+    const flown = { friend: mine, hers: { voice: Promise.resolve('her') } };
+    assert((await behind({ ...flown, harmony: true })).join() === 'theirs,music,her' && (await behind(flown)).join() === 'theirs,music', 'their own');
+    assert((await voicesToJoin(null, { ...flown, take: 'take', hers: null, harmony: false })).join() === 'take,theirs,music', 'what a link is made of');
+    assert((await behind({ ...flown, friend: { ...mine, own: false }, harmony: true })).join() === 'theirs,music', 'a friend\'s');
 });

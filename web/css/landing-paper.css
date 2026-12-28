@@ -124,6 +124,7 @@
 :root:root .lnf-ln.lnf-v2 { --tint: var(--t2); }
 :root:root .lnf-ln.lnf-v3 { --tint: var(--t3); }
 :root:root .lnf-ln.lnf-v4 { --tint: var(--t4); }
+:root:root[data-theme$='-light'] .lnf-ln.lnf-v1 { --tint: var(--l1, var(--t1)); } :root:root[data-theme$='-light'] .lnf-ln.lnf-v2 { --tint: var(--l2, var(--t2)); } :root:root[data-theme$='-light'] .lnf-ln.lnf-v3 { --tint: var(--l3, var(--t3)); } :root:root[data-theme$='-light'] .lnf-ln.lnf-v4 { --tint: var(--l4, var(--t4)); }
 :root:root .lnf-ln::before { width: var(--lab); background: var(--tint); border-inline-end: 1px solid color-mix(in srgb, var(--c) 28%, transparent); }
 :root:root .lnf .lnf-ln[data-solo] { box-shadow: inset 0 0 0 2px var(--c); }
 :root:root .lnf-ln[data-off] { opacity: 1; }

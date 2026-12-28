@@ -40,7 +40,7 @@ import { finale } from './flight-world/wonders/finale.js';
 import { drawingsFor } from './flight-world/wonders/moments.js';
 import { dice, seedOf } from './flight-world/worlds.js';
 import { sizeFor, wordsBand } from './flight-words.js';
-import { driesAt, everyNote, inBreath, lastBeat, pathX, ringBeat } from './kite-game.js';
+import { driesAt, everyNote, inBreath, isCaught, isNews, lastBeat, pathX, ringBeat } from './kite-game.js';
 
 const hex = (h) => new THREE.Color(h);
 
@@ -297,7 +297,7 @@ export async function watercolorSceneSoon(canvas, course, options, { signal = nu
     }
 }
 
-function* sceneSteps(canvas, course, { world: worldName = undefined, flight = undefined, phone = false, touch = phone, still = false, lite = false, sunup = null, sunrise = false, afar = false, lights = false, filmed = false, canyon = null, feel: strength = undefined, opening = null, tier: startTier = 0, screen = 1 / 60, room = null, friends = [], grid = {}, written = null, held: holding = 'pick', heldBar: holdingBar = null, card = null } = {}, disposables = []) {
+function* sceneSteps(canvas, course, { world: worldName = undefined, flight = undefined, phone = false, touch = phone, still = false, lite = false, sunup = null, sunrise = false, afar = false, lights = false, filmed = false, canyon = null, feel: strength = undefined, opening = null, tier: startTier = 0, screen = 1 / 60, room = null, friends = [], grid = {}, written = null, held: holding = 'pick', heldBar: holdingBar = null, card = null, foot = null } = {}, disposables = []) {
     const easel = easelFor(canvas, lite);
     const { renderer } = easel;
     let ratio = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
@@ -689,6 +689,22 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
      * over by as much, so what was the middle of the picture is the middle of what's free. Along the camera's own middle that leaves half as much under the card.
      */
     const cardShare = () => (afar ? 0 : clamp(card?.() ?? 0, 0, 0.6));
+
+    /**
+     * And on a phone held upright, where the card stands at the foot (`foot`, asked as the morning begins: the share of the height it takes, 0 for none): how far
+     * the picture goes up for the plane to lie clear over it, in half pictures. No more than it takes, so the sky keeps its place.
+     */
+    function liftOver(s) {
+        const share = camera.aspect < 1 ? clamp(foot?.() ?? 0, 0, 0.7) : 0;
+        const at = share ? world.rests(camera, s.size) : null;
+        if (!at) return 0; // nobody lands over the sea
+        const seen = camera.clone(); // as it will look at the end of the morning, before the picture goes up
+        world.frame(seen, 1);
+        seen.updateMatrixWorld();
+        const [size, all] = s.pair ? [s.pair.at.size * s.pair.shrink, [s.pair.own, s.pair.its]] : [at.size, [at]];
+        const lowest = Math.min(...all.map(({ x, y, z }) => spot.set(x, y - 0.3 * size, z + 0.5 * size).project(seen).y));
+        return clamp(2 * share - 1 + CLEAR_OF_CARD - lowest, 0, MOST_UP);
+    }
 
     /** Where the plane is: on the way at `beat`, to the side when it follows a harmony fork. */
     const planeAt = (beat, y, lane) => new THREE.Vector3(pathX(beat) + lane * FORK_X, y, zOf(beat));
@@ -1120,7 +1136,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const side = shown.fork ? FORK_X : 0;
         const planeZ = zOf(beat);
         const place = (ahead) => mesh.position.set(pathX(beat + ahead / BEAT) + side, shown.home.y, planeZ - ahead);
-        if (ring.state === 'through' && shown.litAt === null) {
+        if (isCaught(ring) && shown.litAt === null) {
             shown.litAt = sway;
             shown.gap = planeZ - mesh.position.z;
             if (shown.dryAt !== null) {
@@ -1296,7 +1312,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
                 burst(beside[0] ? spot.lerpVectors(plane.position, beside[0].made.mesh.position, event.kind === 'light' ? 0 : 0.5) : spot.copy(plane.position));
                 own.caught();
             }
-            if (event.type !== 'catch') continue;
+            if (!isNews(event)) continue;
             const shown = event.fork ? forks[event.index] : rings[event.index];
             burst(spot.set(plane.position.x, shown.home.y, plane.position.z));
             own.caught();
@@ -1359,6 +1375,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     let ending = null;
     // Its time, in seconds: the rings go up, the great ones, and as the last of them still falls (with `sunrise`, for a sky that has one: `dawn` goes
     // 0 to 1) the camera sinks back until the hills hold the lower third, the sun comes up and the plane flies home.
+    const [CLEAR_OF_CARD, MOST_UP, LIFTS] = [0.17, 0.6, 2.4]; // half pictures of air over a card at the foot, for the plane's last turn, how far the picture goes up for it at the most, and the seconds it takes: it's there as the plane comes home
     const ENDING = { rise: RISE, light: (still ? READ : LIGHT) + world.waits, dawn: DAWN_SECONDS };
     let dawn = 0;
     /** `sung`, when two sang: `{ stars, line }`, the harmonies they held together and the line sung beside the rings (flight-together.js). */
@@ -1371,7 +1388,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         if (!bangles) return;
         const finale = world.finale();
         [[course.notes, state.rings, rings], [course.forks, state.forks, forks]].forEach(([notes, sung, shown]) => sung.forEach((ring, i) => {
-            if (ring.state !== 'through' || bangles.has(shown[i])) return;
+            if (!isCaught(ring) || bangles.has(shown[i])) return;
             const note = notes[i];
             if (!all && hold?.note === note && beat < note.beat + note.length) return;
             const line = lineOf(note.beat);
@@ -1545,7 +1562,9 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         camera.position.lerpVectors(s.from, s.eye, e);
         look.lerpVectors(s.fromLook, s.centre, 1 - (1 - e) ** 0.55); // the aim is far off: this keeps the tilt even
         camera.lookAt(look);
-        shiftLens(s.fov + (baseFov - s.fov) * e, cam.shift * (1 - e), cam.bank * (1 - e), cam.across * (1 - e) - cardShare() * e);
+        if (dawn && !still) s.up ??= liftOver(s);
+        const up = camera.aspect < 1 ? (s.up ?? 0) * smooth((s.seconds - ENDING.light) / LIFTS) : 0;
+        shiftLens(s.fov + (baseFov - s.fov) * e, cam.shift * (1 - e) + up, cam.bank * (1 - e), cam.across * (1 - e) - cardShare() * e);
         world.frame(camera, dawn);
         U.uClear.value = smooth(s.at / 0.6);
         farewell.update(s.seconds - (still ? 0 : FIRST_LIGHT));
@@ -1815,7 +1834,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         takeoff.beat = null;
         hang();
         [[rings, state.rings], [forks, state.forks]].forEach(([line, now]) => line.forEach((shown, i) => {
-            if (now[i].state === 'through') shown.litAt = -100;
+            if (isCaught(now[i])) shown.litAt = -100;
             else if (now[i].state !== 'ahead') shown.dryAt = -100;
         }));
         Object.assign(sheet, { x: 1, v: 0 });
@@ -1851,6 +1870,8 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         finish,
         /** Seconds of the ending so far, by its own clock: null before it. */
         since: () => ending?.seconds ?? null,
+        /** Whether the ending's plane is where it stays: down, or gone into the light. Whoever stops drawing waits for it. */
+        rested: () => !sunrise || world.rested(),
         /** Where the `i`th ring to go up opens, on the screen now: `{ x, y }`, 0 to 1 from the top left. Null before the end, or with no such ring. */
         opened: (i) => (ending?.opens[i] ? (spot.copy(ending.opens[i]).project(camera), { x: spot.x * 0.5 + 0.5, y: 0.5 - spot.y * 0.5 }) : null),
         resize,
@@ -1896,7 +1917,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
             keeping = null;
             setTier(n);
         },
-        drawn: () => ({ tier, ratio, cost, midi: own.height ? midiAtHeight(course, own.height.x) : null, programs: renderer.info.programs.length, ...renderer.info.memory }), // and this
+        drawn: () => ({ tier, ratio, cost, plane: plane.visible, midi: own.height ? midiAtHeight(course, own.height.x) : null, programs: renderer.info.programs.length, ...renderer.info.memory }), // and this
         dispose() {
             // One material for each program is held back for the next scene on this canvas (easelFor).
             const held = new Set();

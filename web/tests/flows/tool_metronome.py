@@ -3,7 +3,7 @@ MUSTs and SHOULDs (docs/tools/competitors-tuner-metronome-range.md): 100 BPM, An
 plus, the arrows and typing set the tempo; tap tempo; a dot tapped cycles accent, normal, silent; 7/8 offers its groupings;
 Play lights the dots as the clicks sound, on the audio clock, and stays steady (the drift check: the clicks scheduled over
 ten seconds are exactly a beat apart, and the page's main thread being busy doesn't move them); a tempo change lands
-on the next beat; More has the sound, count-in, trainer, silent bars, timer and presets; settings stay after a reload."""
+on the next beat; Settings has the sound, count-in, trainer, silent bars, timer and presets; settings stay after a reload."""
 import sys
 from pathlib import Path
 
@@ -58,7 +58,7 @@ def journey(f):
     f.wait(f"{CARD}.dataset.state === 'playing'", what="playing")
     assert f.js("navigator.audioSession.type") == "playback", "Start sets the audio session to playback"
     f.wait("document.querySelector('[data-dot][data-lit=true]')", what="a beat lights")
-    f.wait("/^· Bar \\d+ · Beat \\d of 4$/.test(document.querySelector('[data-status-hint]').textContent)", what="the bar and beat counted")
+    f.wait("/^Bar \\d+ · Beat \\d of 4$/.test(document.querySelector('[data-metronome-status]').textContent)", what="the bar and beat counted")
     assert f.js("document.querySelector('[data-ui=tool-label]').textContent") == "4 beats per bar"
     f.shot("playing")
     # A busy main thread (300 ms of work) doesn't move the clicks: they're on the audio clock.
@@ -73,13 +73,13 @@ def journey(f):
     assert abs(gaps[-1] - 60 / 121) < 1e-6, f"121 BPM by the next beats: {gaps}"
     f.run("document.querySelector('[data-ui=tool-primary]').click()")
     f.wait(f"{CARD}.dataset.state === 'stopped'", what="stopped")
-    # With the timer on, the pill counts down what's left of it.
-    f.run("const m = document.querySelector('[data-field=minutes]'); m.value = '1'; m.dispatchEvent(new Event('change', { bubbles: true })); m.dispatchEvent(new Event('input', { bubbles: true }))")
+    # With the timer on, the panel's own line counts down what's left of it.
+    f.run("document.querySelector('[data-field=minutes] [data-step=\"1\"]').click()")
     f.run("document.querySelector('[data-ui=tool-primary]').click()")
-    f.wait("/ · (0:5\\d|1:00) left$/.test(document.querySelector('[data-status-hint]').textContent)", what="the time left counted")
+    f.wait("/ · (0:5\\d|1:00) left$/.test(document.querySelector('[data-metronome-status]').textContent)", what="the time left counted")
     f.run("document.querySelector('[data-ui=tool-primary]').click()")
     f.wait(f"{CARD}.dataset.state === 'stopped'", what="stopped again")
-    f.run("const m = document.querySelector('[data-field=minutes]'); m.value = '0'; m.dispatchEvent(new Event('change', { bubbles: true })); m.dispatchEvent(new Event('input', { bubbles: true }))")
+    f.run("document.querySelector('[data-field=minutes] [data-step=\"-1\"]').click()")
     # Space plays and stops when nothing is focused.
     f.run("document.activeElement.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }))")
     f.wait(f"{CARD}.dataset.state === 'playing'", what="space plays")

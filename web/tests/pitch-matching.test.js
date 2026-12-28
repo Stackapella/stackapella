@@ -43,8 +43,7 @@ test('pitch matching: a held note is judged on the audio clock, in any octave un
     const words = Object.fromEntries(SCREEN_WORDS.map((k) => [k, `[${k}]`]));
     Object.assign(words, { score: ':n / :total', round: ':n of :total', centsFlat: ':n flat' });
     const el = document.createElement('div');
-    const slot = document.createElement('div');
-    document.body.append(slot, el);
+    document.body.append(el);
     const frames = [];
     let goal = null;
     const fake = async () => ({ target: (m) => (goal = m), since: (at) => frames.filter((f) => f.at >= at), stop() {}, deviceId: () => '', use: async () => {} });
@@ -53,10 +52,10 @@ test('pitch matching: a held note is judged on the audio clock, in any octave un
         onFrame = options.onFrame;
         return fake();
     };
-    const game = mountPitchMatching(el, { words, keySlot: slot, open, random: () => 0.5 });
+    const game = mountPitchMatching(el, { words, open, random: () => 0.5 });
     const card = el.querySelector('[data-ui=tool]');
-    slot.querySelector('[data-step="-1"]').click(); // level 1: sing straight back
-    assert(slot.querySelector('[data-step-value]').textContent === '1' && card.querySelector('[data-stage=wait]').hidden, 'no wait at level 1');
+    el.querySelector('[data-own-key] [data-step="-1"]').click(); // level 1: sing straight back
+    assert(el.querySelector('[data-own-key] [data-step-value]').textContent === '1' && card.querySelector('[data-stage=wait]').hidden, 'no wait at level 1');
     // Sings `cents` off the note (plus `octaves`), held for a second, from now on the audio clock.
     const sing = (cents, octaves = 0) => {
         const from = audio().currentTime;
@@ -76,15 +75,14 @@ test('pitch matching: a held note is judged on the audio clock, in any octave un
     assert(card.querySelector('[data-ui=tool-stat]').textContent === '1 / 1', 'scored');
     await game.next();
     sing(4, -1);
-    assert(card.dataset.verdict === 'spot' && card.querySelector('[data-sub]').textContent.includes('[octaveLower]'), card.querySelector('[data-sub]').textContent);
+    assert(card.dataset.verdict === 'spot' && card.querySelector('[data-notes]').textContent.includes('[octaveLower]'), card.querySelector('[data-sub]').textContent);
     card.querySelector('[data-strict]').click();
     await game.next();
     sing(4, -1);
     assert(card.dataset.verdict === 'off', `strict: ${card.dataset.verdict}`);
-    assert([...card.querySelectorAll('[data-dots] span')].filter((d) => /bg-(good|warn)/.test(d.className)).length === 3, 'three dots coloured');
+    assert([...card.querySelectorAll('[data-dots] li')].map((d) => d.dataset.verdict).filter(Boolean).join() === 'spot,spot,off', 'three dots on the chart');
     game.stop();
     el.remove();
-    slot.remove();
 });
 
 test('pitch matching: your own range gives notes from its middle, a little in from each end', () => {

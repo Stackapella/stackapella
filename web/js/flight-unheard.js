@@ -5,8 +5,11 @@ const A_VOICE = 0.5; // seconds sung while a note was due that are somebody, tho
 /** Whether somebody has been heard in this flight, by its rules' `state`: from then on nothing says that nobody was. */
 export const wasHeard = ({ rings = [], forks = [], sung = 0 }) => sung >= A_VOICE || [...rings, ...forks].some((ring) => ring.state === 'through');
 
-/** What a silence is, a whole line's or a whole wait's (`waited`, flight-waits.js): 'unheard', once in a flight and only before anybody was `heard`; 'pause', an ordinary one, for a singer who has stopped; or null, and the song goes on. */
-export const whenSilent = ({ heard, asked, waited }) => (heard ? (waited ? 'pause' : null) : asked ? null : 'unheard');
+/**
+ * What a silence is, a whole line's or a whole wait's (`waited`, flight-waits.js): 'unheard', once in a flight and only before anybody was `heard`; 'pause', an ordinary one, for a singer who has stopped; or null, and the
+ * song goes on. `again`: it's where they went on from after such a pause, waited for once more: then they're only listening, and it doesn't stop them a second time.
+ */
+export const whenSilent = ({ heard, asked, waited, again = false }) => (heard ? (waited && !again ? 'pause' : null) : asked ? null : 'unheard');
 
 const LEAST = 4; // rings: a shorter line may be sung past, or only listened to
 const EARLY = 0.5; // beats before its first note a voice already counts, and by which it's still the whole line that was listened to

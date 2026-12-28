@@ -11,8 +11,8 @@ from flow import run  # noqa: E402
 # (demo page, its ready check, the store's slug, a change to make, a check that it stuck, what it is)
 TOOLS = [
     ("tuner-demo.html", "window.__tuner", "tuner",
-     "document.querySelector('[data-transpositions] [data-segment=\"B♭\"]').click()",
-     "document.querySelector('[data-transpositions] [data-segment=\"B♭\"]').getAttribute('aria-pressed') === 'true'",
+     "document.querySelector('[data-key=\"B♭\"]').click()",
+     "document.querySelector('[data-key=\"B♭\"]').getAttribute('aria-pressed') === 'true'",
      "the tuner's transposition"),
     ("metronome-demo.html", "window.__metronome", "metronome",
      "(() => { const i = document.querySelector('[data-bpm]'); i.value = '133'; i.dispatchEvent(new Event('change')); })()",
@@ -27,8 +27,8 @@ TOOLS = [
      "document.querySelector('[data-spelling=\"flats\"]').getAttribute('aria-pressed') === 'true'",
      "the transposer's spelling"),
     ("satb-voicer-demo.html", "window.__voicer", "four-part-harmony",
-     "document.querySelector('[data-styles] [data-segment=\"warm\"]').click()",
-     "document.querySelector('[data-styles] [data-segment=\"warm\"]').getAttribute('aria-pressed') === 'true'",
+     "document.querySelector('[data-style=\"warm\"]').click()",
+     "document.querySelector('[data-style=\"warm\"]').getAttribute('aria-pressed') === 'true'",
      "the four-part voicer's style"),
     ("note-frequencies-demo.html", "window.__chart", "note-frequency-chart",
      "document.querySelector('[data-naming=\"fixed-do\"]').click()",

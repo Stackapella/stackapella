@@ -7,7 +7,7 @@
 // what it's made from are pure (tests/flight-victory.test.js). The bells, the bang, the crackle and the room are worked out here a piece a
 // frame while the song is flown (`bellsFor`), so the end only plays them. Everything's on the audio clock.
 
-import { bar, chimeBar, hertz, noise, room } from './flight-bells.js';
+import { barSteps, chimeSteps, hertz, noise, roomSteps } from './flight-bells.js';
 import { programme, TOGETHER } from './flight-world/wonders/farewell.js';
 import { everyChime } from './flight-chimes.js';
 import { figureOf, SUNRISE } from './flight-moment-sounds.js';
@@ -267,11 +267,14 @@ function crackle(rate, random) {
     return out;
 }
 
+const SLICE = 3; // ms of a frame for what the end is played on, and for its notes
+
 /**
- * What the end is played on, for `course` on `ctx`, and with `rings` each ring's own chime while it's flown (`ring(midi)`, a buffer; chimeBar). `more()` makes the next piece, a millisecond or two's work, and says whether there's
- * more to make: call it once a frame while the song is flown. Whatever isn't made by the end is made then.
+ * What the end is played on, for `course` on `ctx`, and with `rings` each ring's own chime while it's flown (`ring(midi)`, a buffer; chimeBar). `more()` goes on making them, one a call at most and `ms` of work, so a slow
+ * phone makes one over several frames, and says whether there's more to make: call it once a frame while the song is flown. Whatever isn't made by the end is made then.
+ * With no `course` yet it's what every song's are played in, the room first, whose node is the one thing that can't be made in steps: begun before the singing, and `goesWith(course, how)` says the rest.
  */
-export function bellsFor(ctx, course, { quiet = false, moment = null, until = null, rings = false } = {}) {
+export function bellsFor(ctx, course = null, how = {}) {
     const rate = ctx.sampleRate;
     const random = noise(); // the same every time
     const made = new Map();
@@ -281,35 +284,70 @@ export function bellsFor(ctx, course, { quiet = false, moment = null, until = nu
         return kept;
     };
     const make = {
-        left: () => room(rate, random),
-        right: () => room(rate, random),
+        left: () => roomSteps(rate, random),
+        right: () => roomSteps(rate, random),
         /** The room itself, ready to stand in: its own node, since taking the impulse in is work too. */
-        hall: () => Object.assign(ctx.createConvolver(), { normalize: false, buffer: buffer(get('left'), get('right')) }),
-        noise: () => buffer(new Float32Array(rate).map(random)),
-        crackle: () => buffer(crackle(rate, random)),
+        *hall() {
+            return Object.assign(ctx.createConvolver(), { normalize: false, buffer: buffer(get('left'), get('right')) });
+        },
+        *noise() {
+            return buffer(new Float32Array(rate).map(random));
+        },
+        *crackle() {
+            return buffer(crackle(rate, random));
+        },
     };
-    function get(what) {
-        if (!made.has(what)) made.set(what, make[what]?.() ?? buffer(bar(rate, what, random)));
-        return made.get(what);
+    function* kept(steps) {
+        return buffer(yield* steps);
     }
     const rung = new Map();
     const strike = noise(); // its own, so the end is what it is with it or without
-    function ring(midi) {
-        if (!rung.has(midi)) rung.set(midi, buffer(chimeBar(rate, midi, strike)));
-        return rung.get(midi);
+    /** What's being made: `into[key]`, by `steps`. */
+    const making = (into, key, steps) => ({ into, key, steps });
+    const thing = (what) => making(made, what, make[what]?.() ?? kept(barSteps(rate, what, random)));
+    const chime = (midi) => making(rung, midi, kept(chimeSteps(rate, midi, strike)));
+    let now = null;
+    /** A step more of it; null once it's made. */
+    function step(it) {
+        const { done, value } = it.steps.next();
+        if (done) it.into.set(it.key, value);
+        return done ? null : it;
     }
-    // Every ring caught, and half of them, ring nearly every bell another flight would.
-    const all = { rings: course.notes.map(() => ({ state: 'through' })), forks: course.forks.map(() => ({ state: 'ahead' })) };
-    const half = { ...all, rings: all.rings.map((ring, i) => (i % 3 ? { state: 'missed' } : ring)) };
-    const midis = [all, half].flatMap((state) => victoryOf(course, state, { quiet, moment, until })).filter((note) => ['chime', 'bell'].includes(note.kind)).map((note) => note.midi);
-    const wanted = [...Object.keys(make), ...new Set(midis)].map((what) => () => get(what));
-    if (rings) wanted.unshift(...everyChime(course).map((midi) => () => ring(midi))); // first: the first ring is seconds away
+    /** One that's asked for: what's half made is finished first, so each has the noise it would have had. */
+    function whole(into, key, begun) {
+        while (now && !into.has(key)) now = step(now);
+        if (!into.has(key)) for (let it = begun(key); it; it = step(it));
+        return into.get(key);
+    }
+    const get = (what) => whole(made, what, thing);
+    const ring = (midi) => whole(rung, midi, chime);
+    const unless = (into, begun) => (key) => () => (into.has(key) ? null : begun(key));
+    /** The end's bells of `course`: which they are is work of its own. */
+    function its(course, { quiet = false, moment = null, until = null }) {
+        // Every ring caught, and half of them, ring nearly every bell another flight would.
+        const all = { rings: course.notes.map(() => ({ state: 'through' })), forks: course.forks.map(() => ({ state: 'ahead' })) };
+        const half = { ...all, rings: all.rings.map((ring, i) => (i % 3 ? { state: 'missed' } : ring)) };
+        const midis = [all, half].flatMap((state) => victoryOf(course, state, { quiet, moment, until })).filter((note) => ['chime', 'bell'].includes(note.kind)).map((note) => note.midi);
+        wanted.push(...[...new Set(midis)].map(unless(made, thing)));
+        return null;
+    }
+    const wanted = Object.keys(make).map(unless(made, thing));
+    /** What it's for, once that's known: the rings' chimes come first, since the first ring is seconds away. */
+    function goesWith(course, how = {}) {
+        wanted.push(() => its(course, how));
+        if (how.rings) wanted.unshift(...everyChime(course).map(unless(rung, chime)));
+    }
+    if (course) goesWith(course, how);
     return {
+        ctx,
+        goesWith,
         get,
         ring,
-        more() {
-            wanted.shift()?.();
-            return wanted.length > 0;
+        more(ms = SLICE) {
+            const from = performance.now();
+            now ??= wanted.shift()?.() ?? null;
+            while (now && (now = step(now)) && performance.now() - from < ms);
+            return now !== null || wanted.length > 0;
         },
     };
 }
@@ -330,7 +368,7 @@ const GUARD = Float32Array.from({ length: 2001 }, (_, i) => {
 const SEATS = 9; // places from left to right
 const DRUM = [[1, 1, 0.42], [1.5, 0.45, 0.28], [1.98, 0.35, 0.2], [2.44, 0.18, 0.12]]; // a kettledrum's: [times the pitch, level, seconds to 1/e]
 
-const [SOON, SLICE] = [1, 3]; // seconds ahead a note is always made by, and ms of a frame for more of them
+const SOON = 1; // seconds ahead a note is always made by
 
 /**
  * Plays `score` on `ctx` from `start` (its clock) with `bells`, `into` a node in place of the speakers, `loud` times as loud as it's written, the rings going up `rising` times more. Returns `stop()`, for leaving early or flying again.

@@ -15,14 +15,14 @@ PRIMARY = f"{TOOL}.querySelector('[data-ui=tool-primary]')"
 
 
 def journey(f):
-    ready = "window.__game && document.querySelector('header [data-ui=tool-key]')"
+    ready = "window.__game && document.querySelector('[data-ui=tool-setup] [data-ui=tool-key]')"
     f.go("/tests/pitch-matching-demo.html?sing=-8", ready)
     # Level 2 (a 2-second wait) and a high voice, as a first visit has them.
     f.run("localStorage.removeItem('stackapella.tools.pitch-matching')")
     f.go("/tests/pitch-matching-demo.html?sing=-8", ready)
     f.no_sideways("the pitch matching game")
     assert f.js(f"{PRIMARY}.getBoundingClientRect().bottom <= innerHeight + 1"), "Play above the fold"
-    assert f.js(f"{TOOL}.querySelectorAll('[data-dots] span').length") == 10, "a round of ten"
+    assert f.js(f"{TOOL}.querySelectorAll('[data-dots] li').length") == 10, "a round of ten"
     assert f.js(f"!{TOOL}.querySelector('[data-no-headphones]').hidden"), "no headphones needed, said up front"
     f.shot("ready")
     f.run(f"{PRIMARY}.click()")
@@ -30,8 +30,8 @@ def journey(f):
     f.shot("wait")
     f.wait(f"{TOOL}.dataset.stage === 'result'", timeout=15, what="the result")
     assert f.js(f"{TOOL}.dataset.verdict") == "spot", f.js(f"{TOOL}.dataset.verdict")
-    assert f.js(f"{TOOL}.querySelector('[data-sub]').textContent") == "8 cents flat", f.js(f"{TOOL}.querySelector('[data-sub]').textContent")
-    assert f.js(f"{TOOL}.querySelector('[data-ui=tool-stat]').textContent") == "1 / 1", "scored"
+    assert f.js(f"{TOOL}.querySelector('[data-sub]').textContent") == "8¢ flat", f.js(f"{TOOL}.querySelector('[data-sub]').textContent")
+    assert f.js(f"{TOOL}.querySelector('[data-ui=tool-stat]').textContent") == "1 of 1 in tune", "scored"
     f.no_sideways("the result")
     f.shot("result")
     assert not f.js("window.__lessons"), "the lesson moment waits for a whole round, not one note"
@@ -46,13 +46,13 @@ def journey(f):
 def whole_round(f):
     """A whole round at level 1 (no wait), every note sung 8 cents flat: the lesson moment once, and a round with five or
     more right offers its card (Share my round) with the tool's link (?ref=share-pitch-matching), counted by the page."""
-    ready = "window.__game && document.querySelector('header [data-ui=tool-key]')"
+    ready = "window.__game && document.querySelector('[data-ui=tool-setup] [data-ui=tool-key]')"
     f.run("localStorage.setItem('stackapella.tools.pitch-matching', JSON.stringify({ level: 0 }))")
     f.go("/tests/pitch-matching-demo.html?sing=-8", ready)
     row = f"{TOOL}.querySelector('[data-share-row]')"
     for n in range(10):
         f.run(f"{PRIMARY}.click()")
-        f.wait(f"{TOOL}.dataset.stage === 'result' && {TOOL}.querySelector('[data-ui=tool-stat]').textContent === '{n + 1} / {n + 1}'", timeout=15, what=f"note {n + 1}")
+        f.wait(f"{TOOL}.dataset.stage === 'result' && {TOOL}.querySelector('[data-ui=tool-stat]').textContent === '{n + 1} of {n + 1} in tune'", timeout=15, what=f"note {n + 1}")
         assert f.js(f"{row}.hidden") == (n < 9), f"after note {n + 1} the share is {'hidden' if f.js(f'{row}.hidden') else 'shown'}"
     assert f.js("window.__lessons") == 1, "a round sung: the lesson moment"
     assert f.js(f"{TOOL}.querySelector('[data-share]').textContent") == "Share my round"

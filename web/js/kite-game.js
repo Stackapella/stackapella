@@ -390,8 +390,8 @@ export function flight(course, { octave = 0 } = {}) {
         offSide: 0, // over the note (1) or under it (-1)
         hint: null,
         lane: 0, // 0 on the tune, 1 on the harmony
-        rings: course.notes.map((_, i) => ({ state: isIn(course, i) ? 'ahead' : 'other', near: 0, sang: 0, closest: Infinity, centered: 0, right: false, sung: 0, onNote: 0, reach: reachOf(course, i, course.open ?? null) })),
-        forks: course.forks.map(() => ({ state: 'ahead', near: 0, sang: 0, closest: Infinity, centered: 0, right: false, sung: 0, onNote: 0, reach: reachOf(course, 0, null) })),
+        rings: course.notes.map((_, i) => ({ state: isIn(course, i) ? 'ahead' : 'other', told: false, near: 0, sang: 0, closest: Infinity, centered: 0, right: false, sung: 0, onNote: 0, reach: reachOf(course, i, course.open ?? null) })),
+        forks: course.forks.map(() => ({ state: 'ahead', told: false, near: 0, sang: 0, closest: Infinity, centered: 0, right: false, sung: 0, onNote: 0, reach: reachOf(course, 0, null) })),
         open: course.open ?? null, // how open the next ring to come into the picture is
         shown: 0, // how many have
         streamers: 0,
@@ -451,6 +451,19 @@ function sangQuick(state, course, ring, note, beat, dt) {
     return false;
 }
 
+/** Whether what the rules said is a ring to show and sound now: one just told, or just caught and not told before it. */
+export const isNews = ({ type, told }) => type === 'told' || (type === 'catch' && !told);
+
+/** Whether a ring is caught, for whatever shows or tells it: a quick one's as soon as that's certain (`told`), a moment before the rules count it. The count itself, the score and the streamers go by its `state` alone. */
+export const isCaught = (ring) => ring.state === 'through' || ring.told;
+
+/** Tells a quick note's ring the moment enough of it has been sung: nothing can lose it from there, but in a fork, where the other way may still be the one caught. */
+function tellSoon(state, course, ring, note, index) {
+    if (ring.told || !isQuick(course, note) || ring.sang < enough(note, course) || course.forks.some(({ pair }) => pair === index)) return;
+    ring.told = true;
+    state.events.push({ type: 'told', index, fork: false });
+}
+
 /** One ring judged: caught (true), or missed once its time is over (near or not). */
 function judge(state, course, ring, note, beat, dt, { fork = false, index }) {
     const end = note.beat + note.length + GRACE_BEATS;
@@ -466,7 +479,7 @@ function judge(state, course, ring, note, beat, dt, { fork = false, index }) {
         state.best = Math.max(state.best, state.streamers);
         state.score += Math.round(((fork ? 100 * HARMONY_WORTH : 100) + 25 * state.streamers) * worthOf(ring.reach, course.tolerance));
         if (state.open !== null) state.open = after(state.open, true);
-        state.events.push({ type: 'catch', index, fork });
+        state.events.push({ type: 'catch', index, fork, told: ring.told });
         return true;
     }
     if (beat >= end) {
@@ -570,7 +583,7 @@ export function step(state, course, { beat, midi, dt }) {
         if (judge(state, course, ring, note, beat, dt, { index: i })) {
             const f = course.forks.findIndex((x) => x.pair === i);
             if (f >= 0 && state.forks[f].state === 'ahead') state.forks[f].state = 'other';
-        }
+        } else tellSoon(state, course, ring, note, i);
     });
 
     const now = at === -1 ? null : course.notes[index];
@@ -649,7 +662,7 @@ export function wayTo(state, course, beat) {
     const note = course.free ? null : noteToFly(state, course, beat); // singing freely (flight-together.js), no note is the one to sing
     if (!note) return null;
     const ring = state.rings[course.notes.indexOf(note)] ?? state.forks[course.forks.indexOf(note)];
-    const caught = ring.state === 'through';
+    const caught = isCaught(ring);
     const semitones = midiAt(note, beat) - state.y;
     const out = outside(ring.reach, -semitones); // of its ring
     const off = !caught && state.heard !== null && state.offFor >= WAY_SECONDS && beat >= note.beat && out > 0;
@@ -663,13 +676,13 @@ export function wayTo(state, course, beat) {
  */
 export function marksAt(state, course, beat) {
     const end = (note) => note.beat + note.length;
-    const next = course.notes.findIndex((note, i) => state.rings[i].state === 'ahead' && beat < end(note));
+    const next = course.notes.findIndex((note, i) => state.rings[i].state === 'ahead' && !state.rings[i].told && beat < end(note));
     const shown = new Set(nowNext(course).at(beat).map(({ index }) => index));
     const marks = [];
     const add = (note, ring, fork, isNext, index) => {
         const alpha = Math.min(1, 1 - ((beat - end(note)) * course.secondsPerBeat) / GONE_SECONDS);
         if (alpha <= 0) return;
-        const kind = isNext ? 'next' : ring.state === 'through' ? 'caught' : ring.state === 'ahead' && beat < end(note) ? 'later' : 'gone';
+        const kind = isNext ? 'next' : isCaught(ring) ? 'caught' : ring.state === 'ahead' && beat < end(note) ? 'later' : 'gone';
         if (kind === 'later' && !shown.has(index)) return;
         marks.push({ note, kind, fork, alpha, reach: ring.reach });
     };

@@ -279,6 +279,26 @@ test('flight waits: with somebody else talking all the time the song flies as it
     const inTime = flownIn(inRoom(singer([0.05, 4.1, 8]), talk));
     assert(inTime.stars === inTime.rings && !inTime.waits.cuts.length, `in time: ${inTime.stars} of ${inTime.rings}`);
 });
+test('flight waits: the clicks and the starting note of the count, out of a speaker, are nobody else in the room; somebody talking is', () => {
+    // How long after they begin, 1.5 s late, the song goes on with them, with `count(at)` in the mic before the first note.
+    const believed = (count) => {
+        const waits = waiter(course(), { level: -20 });
+        for (let at = -4; at < 4; at += STEP) {
+            const midi = at < 0 ? count(at) : at >= 1.5 ? 60 : null;
+            waits.hear(at, midi, midi === null ? -60 : -25);
+            if (at >= 1.5 && !waits.waiting) return at - 1.5;
+        }
+        return Infinity;
+    };
+    const click = (at) => ((at + 4) % 1 > 0.02 && (at + 4) % 1 < 0.08 ? 78.3 : null);
+    const quiet = believed(() => null);
+    assert(quiet < 0.2 && believed(click) === quiet, `clicks: ${believed(click)}, and ${quiet} without`);
+    const note = believed((at) => click(at) ?? (at < -1 ? 60 : null));
+    assert(note === quiet, `with the starting note: ${note}`);
+    const talk = believed((at) => (at < -3.5 ? 78 + 5 * Math.sin(at * 9) : null)); // half a second of it
+    assert(talk > quiet + 0.1, `somebody talking: ${talk}`);
+});
+
 test('flight waits: a voice far softer than it hummed is waited for once, and never again', () => {
     const lines = singer([6.05, 10.1, 14.1]);
     const soft = (at) => (at > 0.1 && at < 5 ? 60 : lines(at)); // begun, and not heard: then the song goes on, and so do they

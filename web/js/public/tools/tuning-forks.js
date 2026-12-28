@@ -1,26 +1,27 @@
 // The tuning forks (/tools/tuning-forks), on the tools' one layout (tool-layout.js; docs/design-rules.md, "Free tools
-// share one layout"). The hero is one big fork to strike, A440 first, with a ring that empties as it fades; the status
-// pill says it's ringing; the readout is the shelf of forks (each pick strikes it too) and what the chosen one is
-// for; the bar's primary strikes it. A press strikes the fork and holds it ringing; let go, it rings on and fades by
-// itself, as a real one does. More's sheet holds your own fork at any Hz (with its nearest note), more forks, keeping
+// share one layout"). The hero is one big fork to strike, A440 first, with a line that empties as it fades; the status
+// pill says it's ringing; the readout is the shelf, the A forks and the C forks apart (each pick strikes it too), and what
+// the chosen one is for; the bar's primary strikes it. A press strikes the fork and holds it ringing; let go, it rings on and
+// fades by itself, as a real one does. Settings holds your own fork at any Hz (with its nearest note), more forks, keeping
 // a fork ringing until it's tapped again, several ringing together (to hear them beat), and a speaker boost for the
 // low forks. The address names the fork (?f=415), so a link opens it, your own too. Each shelf fork's Hz is in its
 // words. No key control: a fork is its own reference.
 // UI and state only: the sound is tones.js's strike, the nearest note dsp.js's, its name notes.js's.
 //
-//   mountTuningForks(el, { words, keySlot })   // words: every key in WORDS; returns { stop() }
+//   mountTuningForks(el, { words })   // words: every key in WORDS; returns { stop() }
 
 import { nearestNote } from '../../dsp.js';
 import { pitchName } from '../../notes.js';
-import { toolLayout } from '../tool-layout.js';
+import { iconSvg, sheetRow, toolLayout } from '../tool-layout.js';
+import { switchRow } from '../tool-settings.js';
 import { strike } from '../tones.js';
 import { warmAudio } from '../voices.js';
-import { atClock, fill, num, onHidden, press, remember, switchRow, toggle, unlock } from './kit.js';
+import { atClock, fill, num, onHidden, press, remember, unlock } from './kit.js';
 
 /** The words the page passes (lang site.tools.pages.tuning-forks.card). */
 export const WORDS = [
-    'shelf', 'more_forks', 'shelf_label', 'more_label', 'idle', 'ringing', 'held', 'latched', 'strike', 'strike_label', 'more', 'done',
-    'latch', 'together', 'boost', 'custom_label', 'custom_strike', 'custom_invalid', 'custom_name', 'custom_tag', 'nearest', 'sharp',
+    'shelf', 'more_forks', 'shelf_label', 'groups', 'more_label', 'idle', 'ringing', 'held', 'latched', 'strike', 'strike_label', 'stop', 'more', 'done',
+    'latch', 'latch_hint', 'together', 'together_hint', 'boost', 'boost_hint', 'custom_label', 'custom_hint', 'custom_unit', 'custom_strike', 'custom_invalid', 'custom_name', 'custom_tag', 'nearest', 'sharp',
     'flat', 'exact', 'custom_about', 'notes',
     'settingsTitle', 'reset',
 ];
@@ -38,70 +39,79 @@ export const FORKS = {
 };
 
 const HERO = `
-<button type="button" class="s-fork" data-strike>
-  <span class="s-fork-name" translate="no" data-fork-name></span>
-  <span class="s-fork-tag" data-fork-tag></span>
-  <span class="s-fork-ring" aria-hidden="true"><b></b></span>
+<button type="button" class="s-fork" aria-describedby="fork-about" data-strike>
+  <svg class="s-fork-drawn" viewBox="0 0 40 120" aria-hidden="true"><path d="M8 6v42a12 12 0 0 0 24 0V6M20 60v50" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="112" r="6" fill="currentColor"/></svg>
+  <span class="s-fork-says"><span class="s-fork-name" translate="no" data-fork-name></span><span class="s-fork-tag" data-fork-tag></span><span class="s-fork-ring" aria-hidden="true"><b></b></span></span>
 </button>`;
 
 const READOUT = `
 <div class="s-fork-shelf" role="group" data-shelf></div>
-<p class="help" data-fork-about></p>`;
+<p class="s-fork-about" id="fork-about" data-fork-about></p>`;
 
-const SHEET = `
-<div>
-  <label class="label" for="fork-hz" data-w="custom_label"></label>
-  <div class="s-fork-own mt-2">
-    <input id="fork-hz" class="input" type="number" inputmode="decimal" step="0.01" value="440" aria-describedby="fork-near" data-fork-hz>
-    <span data-own></span>
-  </div>
-  <p class="help mt-1.5" id="fork-near" aria-live="polite" data-fork-near></p>
+const OWN = `
+<div class="s-fork-own">
+  <span class="s-fork-hz"><input id="fork-hz" class="input" type="number" inputmode="decimal" step="0.01" value="440" aria-describedby="fork-near" data-fork-hz><span aria-hidden="true" data-w="custom_unit"></span></span>
+  <span data-own></span>
 </div>
-<div>
-  <p class="label" id="more-forks-l" data-w="more_label"></p>
-  <div class="s-fork-shelf mt-2" role="group" aria-labelledby="more-forks-l" data-more-shelf></div>
-</div>
-<div data-switch="latch"></div>
-<div data-switch="together"></div>
-<div data-switch="boost"></div>`;
+<p class="s-ts-say" id="fork-near" aria-live="polite" data-fork-near></p>`;
 
-export function mountTuningForks(el, { words = {}, keySlot = null, preset = null } = {}) {
+export function mountTuningForks(el, { words = {}, preset = null } = {}) {
     warmAudio(); // the sound's AudioContext made while the page is idle, so the first tap only resumes it (voices.js)
     const config = { ...FORKS };
     // A variant page's set (docs/seo-growth-plan.md, item 3: the A432 page): `{ first, shelf }`, the fork chosen
-    // first and the forks on the shelf in that order (from either list; the rest move to More). Nothing is saved.
+    // first and the forks on the shelf in that order (from either list; the rest move to Settings). Nothing is saved.
     const every = { ...(words.shelf ?? {}), ...(words.more_forks ?? {}) };
     const shelfIds = (preset?.shelf ?? []).filter((id) => id in every);
     const onShelf = shelfIds.length ? shelfIds : Object.keys(words.shelf ?? {});
     const inMore = Object.keys(every).filter((id) => !onShelf.includes(id));
     if (preset?.first && preset.first in every) config.first = preset.first;
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(el, { keySlot, more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(el, { more: w('more'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.element.dataset.tool = 'tuning-forks';
     ui.hero.innerHTML = HERO;
     ui.readout.innerHTML = READOUT;
-    ui.sheet.innerHTML = SHEET;
+    const ownRow = sheetRow(ui.sheet, { label: w('custom_label'), hint: w('custom_hint') });
+    ownRow.body.innerHTML = OWN;
+    const moreRow = sheetRow(ui.sheet, { label: w('more_label') });
+    moreRow.element.hidden = inMore.length === 0;
+    moreRow.body.className = 's-fork-more';
+    moreRow.body.dataset.moreShelf = '';
+    moreRow.body.setAttribute('role', 'group');
+    moreRow.body.setAttribute('aria-label', w('more_label'));
     const $ = (sel) => el.querySelector(sel);
     for (const node of el.querySelectorAll('[data-w]')) node.textContent = w(node.dataset.w);
     ui.primary.dataset.start = '';
     const big = $('[data-strike]');
     big.style.setProperty('--decay', `${config.decay}s`);
 
-    // The forks: the shelf's, More's, and your own (its Hz typed in), each a chip that picks it and strikes it.
-    const chip = (id, fork, label = fork.name) => {
+    // The forks: the shelf's, the rest in Settings, and your own (its Hz typed in), each a chip that picks it and strikes it.
+    const chip = (id, fork, short = '') => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 's-tool-pick s-fork-chip';
+        b.className = 's-ts-pill s-fork-chip';
         Object.assign(b.dataset, { fork: id, hz: String(fork.hz), name: fork.name, tag: fork.tag, about: fork.about });
         b.setAttribute('aria-pressed', 'false');
         b.setAttribute('translate', 'no');
-        b.textContent = label;
+        b.append(Object.assign(document.createElement('b'), { textContent: fork.name }));
+        if (short) b.append(Object.assign(document.createElement('small'), { textContent: short }));
         return b;
     };
-    $('[data-shelf]').setAttribute('aria-label', w('shelf_label'));
-    $('[data-shelf]').append(...onShelf.map((id) => chip(id, every[id])));
-    $('[data-more-shelf]').append(...inMore.map((id) => chip(id, every[id])));
-    const own = chip('custom', { hz: 440, name: '', tag: w('custom_tag'), about: '' }, w('custom_strike'));
+    // The shelf: the A forks, then the C forks, each kind under its name; a page's own short set stays in its order, on one row.
+    const shelf = $('[data-shelf]');
+    shelf.setAttribute('aria-label', w('shelf_label'));
+    const kinds = shelfIds.length ? [['', onShelf]] : ['a', 'c'].map((kind) => [words.groups?.[kind] ?? '', onShelf.filter((id) => id.startsWith(kind))]);
+    for (const [name, ids] of kinds) {
+        const row = document.createElement('div');
+        row.className = 's-fork-row';
+        row.style.setProperty('--cols', String(ids.length));
+        row.append(...ids.map((id) => chip(id, every[id], every[id].short ?? '')));
+        if (name) shelf.append(Object.assign(document.createElement('h2'), { className: 's-fork-kind', textContent: name }));
+        shelf.append(row);
+    }
+    moreRow.body.append(...inMore.map((id) => chip(id, every[id])));
+    const own = chip('custom', { hz: 440, name: '', tag: w('custom_tag'), about: '' });
+    own.innerHTML = iconSvg('sound', 18); // our own drawing
+    own.append(Object.assign(document.createElement('span'), { textContent: w('custom_strike') }));
     own.removeAttribute('translate');
     $('[data-own]').replaceWith(own);
     const chips = [...el.querySelectorAll('[data-fork]')];
@@ -112,16 +122,16 @@ export function mountTuningForks(el, { words = {}, keySlot = null, preset = null
 
     const saved = remember('tuning-forks', { latch: false, together: false, boost: false });
     const set = saved.value;
-    const switches = {
-        latch: toggle(switchRow($('[data-switch=latch]'), 'latch', w('latch')), (on) => {
+    const flips = {
+        latch: (on) => {
             saved.save({ latch: on });
             if (!on) quietAll();
-        }),
-        together: toggle(switchRow($('[data-switch=together]'), 'together', w('together')), (on) => saved.save({ together: on })),
-        boost: toggle(switchRow($('[data-switch=boost]'), 'boost', w('boost')), (on) => saved.save({ boost: on })),
+        },
+        together: (on) => saved.save({ together: on }),
+        boost: (on) => saved.save({ boost: on }),
     };
-    Object.entries(switches).forEach(([k, s]) => s.set(set[k]));
-    // More's Reset: the switches back to their defaults, and every fork quiet.
+    const switches = Object.fromEntries(Object.entries(flips).map(([key, flip]) => [key, switchRow(ui.sheet, { label: w(key), hint: w(`${key}_hint`), on: set[key], attr: key, flip })]));
+    // Settings' Reset: the switches back to their defaults, and every fork quiet.
     ui.onReset(() => {
         saved.reset();
         Object.entries(switches).forEach(([k, s]) => s.set(set[k]));
@@ -165,7 +175,8 @@ export function mountTuningForks(el, { words = {}, keySlot = null, preset = null
         else delete big.dataset.ringing;
         if (now) ui.setStatus({ tone: 'good', text: now.held ? (set.latch ? w('latched') : w('held')) : w('ringing') });
         else ui.setStatus({ hint: w('idle') });
-        ui.setPrimary({ label: fill(w('strike'), { name: chosen.dataset.name }), active: Boolean(now) });
+        const stops = Boolean(now) && set.latch; // tapped again, it stops
+        ui.setPrimary({ label: stops ? w('stop') : fill(w('strike'), { name: chosen.dataset.name }), active: stops, icon: 'sound' });
     }
 
     function choose(chip) {
@@ -174,9 +185,9 @@ export function mountTuningForks(el, { words = {}, keySlot = null, preset = null
         $('[data-fork-name]').textContent = chip.dataset.name;
         $('[data-fork-tag]').textContent = chip.dataset.tag;
         $('[data-fork-about]').textContent = chip.dataset.about;
+
         const label = fill(w('strike_label'), { name: chip.dataset.name });
         big.setAttribute('aria-label', label);
-        ui.primary.setAttribute('aria-label', label);
         const url = new URL(location.href);
         if (chip.dataset.fork === config.first) url.searchParams.delete('f');
         else url.searchParams.set('f', chip.dataset.hz);

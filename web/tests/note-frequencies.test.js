@@ -35,7 +35,7 @@ test('note frequencies: the chart picks, plays, measures two notes and shows a c
     assert($('[data-note]').textContent === 'A4' && $('[data-hz]').textContent === '440.00' && $('[data-sub]').textContent.startsWith('MIDI 69 · [tuningA]'), `${$('[data-note]').textContent} ${$('[data-hz]').textContent} ${$('[data-sub]').textContent}`);
     assert(card.querySelectorAll('[data-rows] tr').length === 108 && card.querySelectorAll('[data-rows] tr:not([hidden])').length === 49, 'every note, C2 to C6 shown');
     assert($('[data-rows] [data-midi="60"] button').textContent.includes('[middleC]') && $('[data-rows] [data-midi="40"] button').textContent.includes('[lowest]'), 'middle C and the bass\'s lowest named');
-    assert($('[data-rows] [data-midi="69"]').classList.contains('bg-[var(--primary)]'), 'A4 marked');
+    assert($('[data-rows] [data-midi="69"]').hasAttribute('data-on'), 'A4 marked');
     $('[data-pick="60"]').click();
     assert($('[data-note]').textContent === 'C4' && $('[data-hz]').textContent === '261.63', 'middle C');
     assert($('[data-ui=tool-primary]').textContent.includes('[stop]'), 'a tap plays it: Stop');

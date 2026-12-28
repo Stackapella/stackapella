@@ -17,24 +17,32 @@
     <script type="module" src="/tests/tool-frame.js"></script>
     <script type="module">
         import { mountTuner } from '/js/public/tools/tuner.js';
-        const words = {
-            start: 'Listen', stop: 'Stop listening', listening: 'Listening...', paused: 'Paused', resume: 'Tap Listen to resume',
-            idleHint: 'Tap Listen, then play or sing a note', tooQuiet: 'Too quiet, come closer', lastNote: 'Last note', inTune: 'In tune',
-            hold: 'Hold it there', nearly: 'Nearly there', sharp: 'Sharp', flat: 'Flat',
-            singDown: 'Sing a little lower ↓', singUp: 'Sing a little higher ↑', tuneDown: 'Tune a little lower ↓', tuneUp: 'Tune a little higher ↑',
-            loosen: 'Loosen slightly ↓', tighten: 'Tighten slightly ↑', cents: ':cents¢', hz: ':hz Hz', noMic: 'Mic blocked: here is how to allow it',
-            voice: 'Voice', instrument: 'Instrument', modes: 'What you tune', settings: 'More', done: 'Done', trace: 'Last 8 seconds',
-            traceSharp: '♯ sharp', traceFlat: '♭ flat', lowerNote: '← Lower', higherNote: 'Higher →', inTuneShare: ':percent% in tune',
-            spokenInTune: ':note, in tune', spokenFlat: ':note, :cents cents flat', spokenSharp: ':note, :cents cents sharp',
-            referenceLabel: 'Reference pitch', reference: 'A4 = :hz', lower: 'Lower the reference', higher: 'Raise the reference',
-            transposition: 'Transposition', concert: 'Concert', inKey: ':key instrument', instrumentLabel: 'Instrument', chromatic: 'Chromatic',
-            guitar: 'Guitar', bass4: 'Bass (4 string)', bass5: 'Bass (5 string)', ukulele: 'Ukulele', violin: 'Violin', viola: 'Viola', cello: 'Cello',
-            mandolin: 'Mandolin', banjo: 'Banjo', strings: 'Strings', stringHint: 'Auto-detecting string · tap one to hear it and lock', tuningLabel: 'Tuning',
-            standard: 'Standard', dropD: 'Drop D', halfDown: 'Half step down', dropC: 'Drop C', dadgad: 'DADGAD', openG: 'Open G', openD: 'Open D', openE: 'Open E', dStandard: 'D standard', dropCs: 'Drop C♯', dropB: 'Drop B', openC: 'Open C', openA: 'Open A', hearNote: 'Hear :note', tapToHear: 'Tap the note to hear it', voiceLowHint: 'Tuning a bass or a low string? Pick Instrument.',
-            naming: 'Note names', letters: 'C D E', fixedDo: 'Do Re Mi', german: 'German (H)', sensitivity: 'Sensitivity', sensitivityLow: 'Ignores noise',
-            sensitivityHigh: 'Catches quiet notes', zone: 'In-tune zone', zoneValue: 'In tune within ±:cents cents',
-            settingsTitle: 'Tuner settings', reset: 'Reset', referenceHint: 'Frequency of A4', soundingPitch: 'Shows sounding pitch', writtenPitch: 'Shows written pitch',
-            sensLow: 'Low', sensMedium: 'Medium', sensHigh: 'High', zoneStrict: 'Strict', zoneForgiving: 'Forgiving', zoneShort: '±:cents¢',
+        const words = { // the page's own (server/lang/en/site.php)
+            steps: {"down": "Less", "up": "More"},
+            a4: {"label": "Tuning of A4", "hz": ":hz Hz", "lower": "Lower A4", "higher": "Raise A4", "own": "Your own pitch", "names": {"415": "Baroque pitch", "430": "Classical-era pitch", "432": "Alternative pitch", "440": "Standard concert pitch", "442": "Orchestra pitch", "443": "Orchestra pitch, a touch higher", "466": "High baroque pitch"}},
+            start: "Listen", stop: "Stop listening", listening: "Listening...", paused: "Paused", resume: "Tap Listen to resume",
+            idleSing: "Sing any note", idlePlay: "Play any note", idlePluck: "Pluck any string", idleBow: "Play any string",
+            idleHint: "You'll see its name and how far off it is", tooQuiet: "Too quiet, come closer", lastNote: "Last note", inTune: "In tune",
+            hold: "Hold it there", nearly: "Nearly there", sharp: "Sharp", flat: "Flat", singDown: "Sing a little lower ↓",
+            singUp: "Sing a little higher ↑", tuneDown: "Tune a little lower ↓", tuneUp: "Tune a little higher ↑", loosen: "Loosen slightly ↓",
+            tighten: "Tighten slightly ↑", cents: ":cents¢", hz: ":hz Hz", noMic: "Mic blocked: here is how to allow it", micLabel: "Mic",
+            voice: "Voice", instrument: "Instrument", modes: "What you tune", settings: "Settings", done: "Done", trace: "Last 8 seconds",
+            traceSing: "Your pitch draws here as you sing", tracePlay: "Your pitch draws here as you play", traceSharp: "♯ sharp",
+            traceFlat: "♭ flat", scaleFlat: "♭ 50¢ flat", scaleSharp: "50¢ sharp ♯", lowerNote: "← Lower", higherNote: "Higher →",
+            inTuneShare: ":percent% in tune", spokenInTune: ":note, in tune", spokenFlat: ":note, :cents cents flat",
+            spokenSharp: ":note, :cents cents sharp", reference: "A4 = :hz", transposition: "Transposition", concert: "Concert",
+            inKey: ":key instrument", instrumentLabel: "Instrument", instrumentHint: "Chromatic hears any note", chromatic: "Chromatic",
+            guitar: "Guitar", bass4: "Bass (4 string)", bass5: "Bass (5 string)", ukulele: "Ukulele", violin: "Violin", viola: "Viola",
+            cello: "Cello", mandolin: "Mandolin", banjo: "Banjo", strings: "Strings",
+            stringHint: "It finds the string by itself. Tap one to hear it and lock on.", stringLocked: "Locked on :note. Tap it again to let go.",
+            tuningLabel: "Tuning", standard: "Standard", dropD: "Drop D", halfDown: "Half step down", dropC: "Drop C", dadgad: "DADGAD",
+            openG: "Open G", openD: "Open D", openE: "Open E", dStandard: "D standard", dropCs: "Drop C♯", dropB: "Drop B", openC: "Open C",
+            openA: "Open A", lowG: "Low G", ukeD: "D tuning", baritone: "Baritone", hearNote: "Hear :note", tapToHear: "Tap the note to hear it",
+            voiceLowHint: "Tuning a bass or a low string? Pick Instrument.", naming: "Note names", letters: "C D E", fixedDo: "Do Re Mi",
+            german: "German (H)", sensitivity: "Sensitivity", sensitivityLow: "Ignores noise", sensitivityHigh: "Catches quiet notes",
+            zone: "In-tune zone", zoneValue: "In tune within ±:cents cents", settingsTitle: "Tuner settings", reset: "Reset",
+            soundingPitch: "Shows the pitch as it sounds", writtenPitch: "When :key sounds, the tuner shows :note", sensLow: "Low",
+            sensMedium: "Medium", sensHigh: "High", zoneStrict: "Strict", zoneForgiving: "Forgiving", zoneShort: "±:cents¢",
         };
         const fake = new URLSearchParams(location.search).has('play') && (async ({ onFrame }) => {
             let at = 0;
@@ -43,7 +51,7 @@
             };
             return { stop() {} };
         });
-        window.__tuner = mountTuner(document.querySelector('#tuner'), { words, keySlot: document.querySelector('[data-tool-key]'), onLesson: () => (window.__lessons = (window.__lessons ?? 0) + 1), ...(fake ? { open: fake } : {}) });
+        window.__tuner = mountTuner(document.querySelector('#tuner'), { words, onLesson: () => (window.__lessons = (window.__lessons ?? 0) + 1), ...(fake ? { open: fake } : {}) });
     </script>
 </body>
 </html>

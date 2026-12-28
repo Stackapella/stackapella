@@ -60,9 +60,10 @@ const div = (style, ...inside) => {
  * row `[data-told=rings]` with its number `[data-tally]`, and `[data-late]`, what's written on it as it opens. `caught` rings; `since()` the picture's seconds
  * since the song's end, null with no picture any more; `opened(i)`, where ring i opens on the screen (0 to 1); `foot()`: the small sheet waits at the foot of the
  * sky, in the middle (a phone held upright), not where the card's top is.
+ * `low()`: how far down the card stays when it's open, px, where only its first half is to be seen (flight-half-card.js); 0, all of it.
  * Answers `{ open(done), off() }`: opens it by itself; `off` puts the card there whole, at once.
  */
-export function onePaper({ wrap, caught, since, opened = () => null, foot = () => false }) {
+export function onePaper({ wrap, caught, since, opened = () => null, foot = () => false, low = () => 0 }) {
     const card = wrap.querySelector('.fly-sheet');
     const told = card.querySelector('[data-told="rings"]');
     const tally = told.querySelector('[data-tally]');
@@ -131,11 +132,11 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
         const line = { x: told.offsetLeft, y: told.offsetTop, w: told.offsetWidth, h: told.offsetHeight - (best ? best.offsetHeight + 5 : 0) };
         const much = Math.min(READ / parseFloat(getComputedStyle(tally).fontSize), (w - 40) / wide);
         const head = parseFloat(getComputedStyle(card).paddingTop); // where the words begin, under the stars
-        const low = foot();
+        const atFoot = foot();
         const sheet = Math.min(h, Math.round(head + line.h * much + 20)); // how tall the small sheet is, in the card's own px
         const top = own.top - sees.top;
         if (kept?.wide !== innerWidth) kept = { top, wide: innerWidth }; // turned: from where it is now
-        size = { w, h, left: own.left - at.left, top: own.top - at.top, x: own.left - sees.left + w / 2, y: top, line, much, head, sheet, digit, apart, cups, width: sees.width, height: sees.height, little: low ? SMALLER : SMALL, waits: low ? { x: sees.width / 2, y: sees.height - 22 - sheet * SMALLER } : { x: own.left - sees.left + w / 2, y: kept.top } };
+        size = { low: low(card), w, h, left: own.left - at.left, top: own.top - at.top, x: own.left - sees.left + w / 2, y: top, line, much, head, sheet, digit, apart, cups, width: sees.width, height: sees.height, little: atFoot ? SMALLER : SMALL, waits: atFoot ? { x: sees.width / 2, y: sees.height - 22 - sheet * SMALLER } : { x: own.left - sees.left + w / 2, y: kept.top } };
         build();
     }
 
@@ -201,7 +202,7 @@ export function onePaper({ wrap, caught, since, opened = () => null, foot = () =
 
         const comes = lands(part(seconds, first - COMES, first - COMES + 2 * FADES));
         const scale = mix(little, 1, down);
-        const [dx, dy] = [(waits.x - x) * (1 - down), (waits.y - y) * (1 - down) + 10 * (1 - comes)];
+        const [dx, dy] = [(waits.x - x) * (1 - down), (waits.y - y) * (1 - down) + size.low * down + 10 * (1 - comes)];
         set(wrap, { transformOrigin: `${px(left + w / 2)} ${px(top)}`, transform: `translate(${px(dx)}, ${px(dy)}) scale(${scale})`, opacity: comes });
         pour(seconds, (cup) => ({ x: x + dx + (cup.x - x) * scale, y: y + dy + (cup.y - y) * scale }));
         if (openedAt !== null && whole && seconds > steps.at(-1).at + DRIES * 0.5) off(true);

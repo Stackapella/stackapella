@@ -89,7 +89,7 @@ export function toolPrefs(slug, { defaults, valid = {}, clean = (s) => s, versio
             saved = next;
             writeRecord(slug, { v: version, updatedAt: Date.now(), settings: next });
         },
-        /** Back to the defaults, and forgotten (More's Reset). */
+        /** Back to the defaults, and forgotten (Settings' Reset). */
         reset() {
             for (const key of Object.keys(value)) delete value[key];
             Object.assign(value, structuredClone(defaults));

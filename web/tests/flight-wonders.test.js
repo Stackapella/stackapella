@@ -35,7 +35,7 @@ test('flight wonders: the highest note calls one, or a phrase does, and two neve
         });
     }
     assert(wondersFor('valley', course(38))[0].beat === 38, 'the valley\'s mist gets up on the highest note');
-    for (const flight of [26, picked(26), numbered(26) - 2 ** 32]) assert(wondersFor('valley', course(38), bookOf(flight)).length === 0, 'and no flight from before the eighth book has it');
+    for (const flight of [26, picked(26), 6 * 2 ** 32 + 26]) assert(wondersFor('valley', course(38), bookOf(flight)).length === 0, 'and no flight from before the eighth book has it');
 });
 
 test('flight wonders: nothing built or farmed in the spirituals\' and the Jewish songs\' worlds, and only Christmas has the lights in the snow', () => {

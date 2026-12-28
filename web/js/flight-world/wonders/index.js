@@ -84,6 +84,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
     const clear = (x, beat, r) => open(x, beat, r) || lay.rises(x, beat, r);
     const spb = course.secondsPerBeat;
     const whole = !!bookOf(seed).whole;
+    const { leaps: LEAPS = 2.4 } = bookOf(seed); // how large a dolphin is by night, for the words
     const pace = BEAT / spb; // units a second the flight goes
     const high = heightsOf(course)(course.high);
     const list = [];
@@ -287,7 +288,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
             const leaps = (d) => ({ side, lead }, at) => {
                 const u = at / every + d.late / 2;
                 const up = Math.min(1, (u - Math.floor(u)) / 0.62);
-                return { x: lay.through(lay.path(at + lead) + side * d.out, 0, at + lead, 1)[0], y: lay.water(at + lead) - 0.5 + 10 * up * (1 - up), z: -(at + lead) * BEAT, tall: 2.4, wide: 2.4 };
+                return { x: lay.through(lay.path(at + lead) + side * d.out, 0, at + lead, 1)[0], y: lay.water(at + lead) - 0.5 + 10 * up * (1 - up), z: -(at + lead) * BEAT, tall: LEAPS, wide: LEAPS };
             };
             return {
                 run(t, now) {

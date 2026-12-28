@@ -51,7 +51,7 @@ def journey(f):
     assert line.startswith("Four-part harmony for "), line
 
     # The transposer: nothing to share until the chart moves; then the change, never the words.
-    f.go("/tests/chord-transposer-demo.html", "window.__transposer && document.querySelector('header [data-tool-key] [data-step]')")
+    f.go("/tests/chord-transposer-demo.html", "window.__transposer && document.querySelector('[data-ui=transposer-shift] [data-step]')")
     f.run("window.__transposer.set('G        C\\nAmazing grace, how sweet\\nD        G\\nthe sound'); window.__transposer.shift(0)")
     assert f.js("document.querySelector('[data-share]').hidden"), "no Share before the chart moves"
     f.run("window.__transposer.shift(2)")

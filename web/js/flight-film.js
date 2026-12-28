@@ -2,6 +2,7 @@
 // and ours drawn over it, and recorded with its sound by the browser's MediaRecorder. All on this device: nothing is sent, and nothing is
 // heard while it's made. It takes as long as the song. Only MP4, the one file every app takes, and only where the browser has shown it can
 // (filmWorks): some say so and never finish.
+// The one that's offered first is short (`shortOf`): the last line, the rings going up, the landing and our card. The whole song is the other.
 
 import { mp4Mark } from './ai-mark.js';
 import { planesFor } from './flight-beside.js';
@@ -16,7 +17,7 @@ import { flightFacesSoon, INK, paperOn, titleOn, UI } from './flight-paper.js';
 import { flightWords, measuring } from './flight-words.js';
 import { bestOf } from './flight-world/wonders/moments.js';
 import { worldFor } from './flight-world/worlds.js';
-import { flight, lastBeat, result } from './kite-game.js';
+import { everyNote, flight, lastBeat, result } from './kite-game.js';
 import { local } from './storage.js';
 
 const WIDTH = 1080;
@@ -33,9 +34,23 @@ const SETTLE_SECONDS = 7; // flown at a frame's own pace before a moment's pictu
 // video's top (a name, tabs, a search, a menu), never over the clef, a sign or a line; and inside what a chat cuts a tall picture to.
 const NAME = { left: 40, top: 252, row: 46, air: 8 };
 const TITLE_SECONDS = 2.6; // the song's name, from the start: gone as the first ring comes near
+/**
+ * The short one, in seconds. `into`: from the sound's first voice to the line's first word. `leaves`: after the last note, when the great fireworks have opened and are falling; then the picture
+ * washes to the plane on its way down, `landing` before it's there, and `card`: down, with our card. The rings and the sky keep the game's own time; the night after them is what's left out.
+ */
+const SHORT = { into: 0.3, leaves: 6.3, landing: 1.3, card: 1.4, title: 1.7 };
+const SHORT_LASTS = { least: 12, most: 18, whole: 21 }; // a last line is kept whole up to `whole`: one cut in the middle of its words is worse than a little longer
+const CARD_COMES = 0.45; // seconds our card takes to come: whole, and still, well before the last picture
+const EVEN = { least: 20, stood: 0.7, soon: 4 }; // pictures a second, and seconds one may stand: under that a short one isn't offered here. Known after `soon` when it's far under
+const SLOW = 'stackapella.flightShort'; // { browser, at, times }: this device couldn't make one well, kept on it only. Once may be a busy moment, twice in a row is the device
+const WHERE = 'stackapella.com/fly-the-song'; // under the game's name, on a short one's last card
+const CARD_AT = 1400; // px down, its middle: under the plane at rest and its house, and over what an app writes along the foot
 const FOOT = 560; // kept under the lowest note, so the plane, its ring and its words are over what TikTok and Reels lay along the foot
 /** Chrome gives a piece of an MP4 only at a picture whole in itself, and by itself makes one every 100: a phone that paints under 20 a second gave nothing for more than QUIET_SECONDS, and its good video was thrown away. */
 export const BITS = { videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000, videoKeyFrameIntervalDuration: 1000 };
+/** A short one is for sending: under 15 MB however long its line is, as some chat apps refuse or crush a file over 16. As many bits a second as fit in that (`seconds` long, and the little an encoder goes over), never more than a whole song's. */
+const SENT = { bytes: 14_300_000, over: 0.8 };
+export const bitsFor = (seconds) => ({ ...BITS, videoBitsPerSecond: Math.min(BITS.videoBitsPerSecond, Math.floor((8 * SENT.bytes) / (seconds + SENT.over)) - BITS.audioBitsPerSecond) });
 export const QUIET_SECONDS = 5; // a recorder that has given nothing for this long has stopped
 const READY_SECONDS = 30; // for the country to be painted and the sound to be there
 const TRIAL = { record: 0.6, answer: 3 }; // seconds
@@ -63,6 +78,48 @@ function endOf(course, country) {
     const light = lightOf(course, country, { filmed: true });
     return Math.max(DOWN + light - LIGHT + BREATH, dawn ? light + dawn + LINGER : 0);
 }
+
+/**
+ * The short video of a flight, `{ from, leaves, lands, end, seconds }`: where in the song it starts, in seconds; when after the last note the picture washes to the landing, and to where in the
+ * ending's own time; its end, from the last note; and how long it is. It starts at the song's last line: with the one before it when that's too short, at a breath in it when it's too long.
+ */
+export function shortOf(course, country = null) {
+    const spb = course.secondsPerBeat;
+    const end = SHORT.leaves + SHORT.landing + SHORT.card;
+    const lasts = (beat) => STILL_SECONDS + SHORT.into + (course.beats - beat) * spb + end;
+    const fits = (beat) => lasts(beat) >= SHORT_LASTS.least && lasts(beat) <= SHORT_LASTS.most;
+    const notes = everyNote(course.notes);
+    const lines = course.phrases.map(([from]) => from).filter((from, i, all) => notes.some(({ beat }) => beat >= from - 0.01 && beat < (all[i + 1] ?? Infinity)));
+    let start = lines.findLast((beat) => lasts(beat) >= SHORT_LASTS.least) ?? lines[0] ?? 0;
+    if (!fits(start)) {
+        const breath = course.gaps.map(([, to]) => to).find((beat) => beat > start && fits(beat));
+        if (breath !== undefined) start = breath;
+        else if (lasts(start) > SHORT_LASTS.whole) start = afterHeld(notes, (beat) => beat > start && fits(beat)) ?? start;
+    }
+    return { from: Math.max(-RUN_UP, start * spb - SHORT.into), leaves: SHORT.leaves, lands: DOWN + lightOf(course, country, { filmed: true }) - LIGHT - SHORT.landing, end, seconds: lasts(start) };
+}
+/** The word that follows the longest held note, of those that `can` be started on: the nearest to a breath there is. */
+function afterHeld(notes, can) {
+    let [best, held] = [null, 0];
+    notes.forEach(({ beat, lyric }, i) => {
+        const before = notes[i - 1];
+        if (!before || !lyric || /-$/.test(before.lyric ?? '-') || !can(beat) || before.length <= held) return;
+        [best, held] = [beat, before.length];
+    });
+    return best;
+}
+const tooSlow = () => Object.assign(new Error('This device is too slow for the short video'), { name: 'TooSlow' });
+/** How often in a row this browser has made one badly, today. */
+function slowTimes() {
+    try {
+        const slow = JSON.parse(local.get(SLOW) ?? 'null');
+        return slow?.browser === navigator.userAgent && Date.now() - slow.at < DAY ? slow.times ?? 0 : 0;
+    } catch {
+        return 0; // not ours: tried
+    }
+}
+/** Whether a short one may be tried here: not on a device that made two badly, for a day. */
+export const shortWorks = () => slowTimes() < 2;
 
 /** Whether this browser says it can make one. */
 const canFilm = () => typeof MediaRecorder === 'function' && typeof HTMLCanvasElement.prototype.captureStream === 'function' && !!filmType();
@@ -151,9 +208,10 @@ let lastOver = Promise.resolve(); // once the last one's picture and sound are l
  * of it), `title` the
  * song, `birds` the land's (flight-birds.js, birdsAgain; a promise of them, or null), `cents` how far the bells go toward the singer's tuning (or a promise of it), `game` the line under it at the start, `credit(n)` at the end (its rings, counted as they go up; null for one with none), `won` its stars, `beside` the planes flown with it (flight-beside.js; `{ planes, setOut }`, or a promise of them), `label` what must be said all through ("AI choir"), `mark` what the file says of it (ai-mark.js). Answers `canvas`, to be shown
  * while it's made, from when `seen` resolves: its first picture is on it (before that it's black); `done`, the file, or an AbortError after `stop()`, or an error once the recorder has given nothing for QUIET_SECONDS, so nobody waits on
- * one that has stopped. `over`: all it held is let go, however it ended. `onProgress` hears 0 to 1. With the page hidden it waits.
+ * one that has stopped. `short`: the last line and the landing (`shortOf`), from its own place in the song; one that can't be made well here ends in a `TooSlow` error, twice in a row, and it isn't tried again that day (`shortWorks`). `over`: all it held is let go, however it ended. `onProgress` hears 0 to 1. With the page hidden it waits.
  */
-export function filmFlight({ course, octave, line, country, voices, title, game, credit, won = 0, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside: flownWith = null, onProgress = () => {} }) {
+export function filmFlight({ course, octave, line, country, voices, title, game, credit, won = 0, label = '', mark = null, words = true, quiet = false, birds = null, cents = 0, beside: flownWith = null, short = false, onProgress = () => {} }) {
+    const cut = short ? shortOf(course, country) : null;
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
     const g = canvas.getContext('2d', { alpha: false });
     const stop = new AbortController();
@@ -167,9 +225,15 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
     let given = performance.now(); // when the recorder, or before it the painting, last got anywhere
     let patience = READY_SECONDS;
     const watch = setInterval(() => {
+        // Begun by itself, not in the tap, its sound may have to wait for the next one (an iPhone): that's no fault of the recorder's.
+        if (cut && !recording && ctx.state !== 'running') given = performance.now();
         if (!document.hidden && performance.now() - given > patience * 1000) stop.abort(new Error('The recorder gave nothing'));
     }, 500);
     lets.push(() => clearInterval(watch));
+    let recording = false;
+    const wake = () => ctx.state === 'suspended' && !document.hidden && ctx.resume();
+    addEventListener('pointerup', wake, true);
+    lets.push(() => removeEventListener('pointerup', wake, true));
     const before = lastOver;
     /** What's waited for from outside: a video stopped meanwhile lets all of its own go at once. */
     const come = (promise) => Promise.race([promise, stopped]);
@@ -195,7 +259,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         const lost = new Promise((resolve, reject) => sky.addEventListener('webglcontextlost', () => reject(new Error('The picture was lost'))));
         lost.catch(() => stop.abort(new Error('The picture was lost')));
         const paint = () => brushes.watercolorSceneSoon(sky, course, { phone: touch, touch, still: false, sunrise: true, filmed: true, afar: true, flight: country, friends: planesFor(beside?.planes ?? 0, beside?.order), room: () => ({ left: 0, right: wide * CLEAR_OF_BUTTONS, top: 40, foot: (FOOT * wide) / WIDTH }) }, { signal: stop.signal });
-        const cover = (await momentAt({ paint, sky, course, octave, line, country, beside, signal: stop.signal })) ?? (await paintedCover({ course, octave, line, title, game, width: WIDTH, height: HEIGHT, signal: stop.signal }));
+        const cover = cut ? null : (await momentAt({ paint, sky, course, octave, line, country, beside, signal: stop.signal })) ?? (await paintedCover({ course, octave, line, title, game, width: WIDTH, height: HEIGHT, signal: stop.signal }));
         given = performance.now(); // the country is painted once more for the song
         const scene = await paint();
         lets.push(() => scene.dispose());
@@ -206,18 +270,21 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         stop.signal.throwIfAborted();
 
         const out = ctx.createMediaStreamDestination();
-        const sound = soundtrack(ctx, heard, { into: out, fades: fadesFrom(course) });
+        const all = new GainNode(ctx); // a short one comes up under its first picture, and goes out with its last
+        all.connect(out);
+        const sound = soundtrack(ctx, heard, { into: all, fades: fadesFrom(course) });
         const { end: moment } = soundsOf(course, country);
-        const end = endOf(course, country);
+        const end = cut?.end ?? endOf(course, country);
         const bells = bellsFor(ctx, course, { quiet, moment, until: end });
         const air = new GainNode(ctx); // the birds', to go out with the picture
-        air.connect(out);
+        air.connect(all);
         const nest = flock && aviary(ctx, flock.buffers, { into: air });
         const state = flight(course, { octave });
         const flown = fly(state, course, line);
         const others = beside?.setOut() ?? null;
         flown.hears(heard[0]);
         scene.rest(0, {});
+        if (cut) await flyTo(stepper({ scene, course, state, flown, others, signal: stop.signal }), cut.from, course.secondsPerBeat);
         scene.render();
         const scale = WIDTH / wide;
         const sung = words && flightWords(course, { wide: measuring(), dpr: scale });
@@ -230,13 +297,14 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
             sung.paint(g, sung.look(beat, view, { counts: false }));
             g.restore();
         });
-        const draw = painter({ g, sky, cover, title, game, credit, won, opened: scene.opened, label, say, taken: scene.framed().taken().map(({ from, to, line }) => ({ from: (from * WIDTH) / wide, to: (to * WIDTH) / wide, line })) });
-        draw({ beat: -RUN_UP / course.secondsPerBeat, since: 0 });
+        const draw = painter({ g, sky, cover, title, titleFor: cut ? SHORT.title : TITLE_SECONDS, game, credit, won, opened: scene.opened, label, say, taken: scene.framed().taken().map(({ from, to, line }) => ({ from: (from * WIDTH) / wide, to: (to * WIDTH) / wide, line })) });
+        const first = { beat: (cut?.from ?? -RUN_UP) / course.secondsPerBeat, since: 0 };
+        draw(first);
         painted();
 
         const film = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
         lets.push(() => film.getTracks().forEach((track) => track.stop()));
-        const recorder = new MediaRecorder(film, { mimeType: type, ...BITS });
+        const recorder = new MediaRecorder(film, { mimeType: type, ...(cut ? bitsFor(cut.seconds) : BITS) });
         const pieces = [];
         recorder.ondataavailable = ({ data }) => {
             if (!data.size) return;
@@ -250,7 +318,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         filed.catch((error) => stop.abort(error));
         lets.push(() => recorder.state !== 'inactive' && recorder.stop());
 
-        const total = filmSeconds(course, country);
+        const total = cut?.seconds ?? filmSeconds(course, country);
         let hush = null;
         let ended = 0; // seconds since the last note
         let last = performance.now();
@@ -268,21 +336,31 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         document.addEventListener('visibilitychange', hidden);
         lets.push(() => document.removeEventListener('visibilitychange', hidden));
         let still = 0; // seconds of the first picture so far
+        const even = { seconds: 0, drawn: 0, stood: 0, last: null }; // how evenly a short one is drawn
+        const wash = { from: null, there: null }; // the picture a short one leaves, and when the landing is there under it
         recorder.start(1000);
+        recording = true;
         given = performance.now();
         patience = QUIET_SECONDS;
+        if (cut) {
+            // Heard from the first picture: what's sung just before the line comes up under it.
+            all.gain.setValueAtTime(0, ctx.currentTime);
+            all.gain.linearRampToValueAtTime(1, ctx.currentTime + STILL_SECONDS);
+            sound.play(cut.from - STILL_SECONDS);
+        }
         const flownAll = new Promise((resolve) => {
             const frame = (time) => {
                 if (stop.signal.aborted || ended > end) return;
                 requestAnimationFrame(frame);
                 const dt = Math.min(0.1, (time - last) / 1000);
                 last = time;
-                if (recorder.state === 'paused') return;
-                if (still < STILL_SECONDS) {
+                if (recorder.state === 'paused') return void (even.last = null);
+                if (cut ? sound.position() < cut.from : still < STILL_SECONDS) {
                     still += dt;
-                    if (still >= STILL_SECONDS) sound.play(-RUN_UP);
-                    return draw({ beat: -RUN_UP / course.secondsPerBeat, since: 0 });
+                    if (!cut && still >= STILL_SECONDS) sound.play(-RUN_UP);
+                    return draw(first);
                 }
+                if (cut && !evenly(even, time)) return stop.abort(tooSlow());
                 const at = sound.position();
                 const beat = at / course.secondsPerBeat;
                 if (!hush) {
@@ -293,26 +371,48 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                     nest?.follow(flock.song, at);
                     scene.update(state, Math.min(beat, lastBeat(course, state)), dt, others?.seen());
                     if (state.done) {
-                        const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: lightOf(course, country, { filmed: true }) });
-                        hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: out, cents: tuned, rising: FILMED }) : () => {};
+                        const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: cut ? cut.leaves - 0.5 : lightOf(course, country, { filmed: true }) });
+                        hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: all, cents: tuned, rising: FILMED }) : () => {};
                         // The dawn's birds, those with time to be heard; whoever is still singing at the end fades with it.
                         const over = ctx.currentTime + end;
                         air.gain.setValueAtTime(1, over - GOING);
                         air.gain.linearRampToValueAtTime(0, over - 0.2);
-                        for (const bird of flock?.dawn ?? []) if (bird.at < end - 2 * GOING) nest.sing(bird, ctx.currentTime + bird.at);
+                        if (!cut) for (const bird of flock?.dawn ?? []) if (bird.at < end - 2 * GOING) nest.sing(bird, ctx.currentTime + bird.at);
+                        if (cut) {
+                            all.gain.setValueAtTime(1, over - 0.8);
+                            all.gain.linearRampToValueAtTime(0, over);
+                        }
                     }
                 } else {
                     ended += dt;
-                    scene.update(state, course.beats + 1, dt, others?.seen());
+                    if (cut && ended >= cut.leaves) toLanding();
+                    else scene.update(state, course.beats + 1, dt, others?.seen());
                     if (ended > end) return resolve();
                 }
                 scene.render();
-                draw({ beat, since: at + RUN_UP, ended, rings: hush && { caught: result(state).stars, since: scene.since() } });
-                onProgress(Math.min(1, hush ? (total - end + ended) / total : (STILL_SECONDS + at + RUN_UP) / total));
+                draw({ beat, since: at - (cut?.from ?? -RUN_UP), ended, rings: hush && { caught: result(state).stars, since: scene.since() }, ...(cut && ended ? closing() : {}) });
+                onProgress(Math.min(1, hush ? (total - end + ended) / total : (STILL_SECONDS + at - (cut?.from ?? -RUN_UP)) / total));
             };
+            /** From the falling sparks to the plane on its way down: flown there in long strides, a few in each frame, under the picture it left. */
+            function toLanding() {
+                if (!wash.from) {
+                    wash.from = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
+                    wash.from.getContext('2d', { alpha: false }).drawImage(canvas, 0, 0);
+                }
+                const due = cut.lands + ended - cut.leaves;
+                const turn = performance.now();
+                do scene.update(state, course.beats + 1, Math.max(0, Math.min(0.1, due - scene.since())), others?.seen());
+                while (due - scene.since() > 0.001 && performance.now() - turn < 14);
+                if (due - scene.since() <= 0.001) wash.there ??= ended;
+            }
+            const closing = () => ({
+                left: wash.from && { picture: wash.from, much: wash.there === null ? 1 : Math.max(0, 1 - (ended - wash.there) / WASH_SECONDS) },
+                card: Math.min(1, Math.max(0, (ended - cut.leaves - SHORT.landing) / CARD_COMES)),
+            });
             requestAnimationFrame(frame);
         });
         await Promise.race([flownAll, stopped]);
+        if (cut && !evenly(even)) throw tooSlow();
         recorder.stop();
         await Promise.race([filed, stopped]);
         return new Blob([...pieces, ...(mark ? [mp4Mark(mark)] : [])], { type: 'video/mp4' });
@@ -327,9 +427,47 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
             }
         }
     });
-    const over = made.then(() => {}, () => {}); // `done` says what came of it
+    // Said by the making itself, whichever of the two hears of it first.
+    const slow = (error) => error?.name === 'TooSlow' && local.set(SLOW, JSON.stringify({ browser: navigator.userAgent, at: Date.now(), times: slowTimes() + 1 }));
+    const over = made.then(() => cut && local.remove(SLOW), slow).then(() => {}); // `done` says what came of it
     lastOver = over;
     return { canvas, seen, done: Promise.race([made, stopped]), over, stop: () => stop.abort() };
+}
+
+/** Flies a scene with nothing drawn or heard, a step at a time, and lets the page have its turns: `step(beat, dt)`. */
+function stepper({ scene, course, state, flown, others, signal }) {
+    const spb = course.secondsPerBeat;
+    let turn = performance.now();
+    return async (beat, dt) => {
+        flown.until(beat * spb + LEAD);
+        others?.until(beat * spb + LEAD);
+        state.events.length = 0;
+        scene.update(state, Math.min(beat, lastBeat(course, state)), dt, others?.seen());
+        if (performance.now() - turn < 12) return;
+        await new Promise((resolve) => setTimeout(resolve, 0)); // a timer for drawing, never audio
+        signal.throwIfAborted();
+        turn = performance.now();
+    };
+}
+/** From the grass to `to` seconds in the song: in long strides, till what moves has to be where it would be. */
+async function flyTo(step, to, spb) {
+    for (let at = -RUN_UP; at < to; ) {
+        const dt = Math.min(to - at, to - at > SETTLE_SECONDS ? 0.1 : 1 / 30);
+        at += dt;
+        await step(at / spb, dt);
+    }
+}
+/** Whether a short one has been drawn evenly so far, `time` one more picture (ms); with none, at its end: a film that stumbles isn't one to send. */
+export function evenly(even, time = null) {
+    if (time !== null) {
+        const since = even.last === null ? 0 : (time - even.last) / 1000; // null: the first, or the page was away
+        even.last = time;
+        even.drawn += since > 0;
+        even.seconds += since;
+        even.stood = Math.max(even.stood, since);
+    }
+    const least = time === null ? EVEN.least : even.seconds < EVEN.soon ? 0 : EVEN.least * 0.75;
+    return even.stood <= EVEN.stood && even.drawn >= least * even.seconds;
 }
 
 /**
@@ -346,24 +484,10 @@ export async function momentAt({ paint, sky, course, octave, line, country, besi
         const flown = fly(state, course, line);
         const others = beside?.setOut() ?? null;
         const spb = course.secondsPerBeat;
-        let turn = performance.now();
-        const step = async (beat, dt) => {
-            flown.until(beat * spb + LEAD);
-            others?.until(beat * spb + LEAD);
-            state.events.length = 0;
-            scene.update(state, Math.min(beat, lastBeat(course, state)), dt, others?.seen());
-            if (performance.now() - turn < 12) return;
-            await new Promise((resolve) => setTimeout(resolve, 0)); // a timer for drawing, never audio
-            signal.throwIfAborted();
-            turn = performance.now();
-        };
+        const step = stepper({ scene, course, state, flown, others, signal });
         scene.rest(0, {});
         const to = best.beat * spb;
-        for (let at = -RUN_UP; at < to; ) {
-            const dt = Math.min(to - at, to - at > SETTLE_SECONDS ? 0.1 : 1 / 30); // in long strides, till what moves has to be where it would be
-            at += dt;
-            await step(at / spb, dt);
-        }
+        await flyTo(step, to, spb);
         if (best.seconds) {
             // At the sunrise: past the last ring, through the fireworks, and as long after first light as it takes.
             for (let at = to; !state.done && at < to + 6; at += 1 / 30) await step(at / spb, 1 / 30);
@@ -395,7 +519,7 @@ async function paintedCover(flown) {
 }
 
 /** What's drawn on each frame: the sky, filling it (at the very start `cover`, if there is one, washing into it), then the words (`say`), the song's name and ours. */
-function painter({ g, sky, cover = null, title, game, credit, won, opened, label, say, taken = [] }) {
+function painter({ g, sky, cover = null, title, titleFor = TITLE_SECONDS, game, credit, won, opened, label, say, taken = [] }) {
     const cards = new Map(); // the title's, by the line under it: written once, then only laid down
     const ours = ['Stackapella', label].filter(Boolean); // a line each: side by side they'd reach the rings
     const slip = 66 + NAME.row * (ours.length - 1); // how tall
@@ -412,7 +536,19 @@ function painter({ g, sky, cover = null, title, game, credit, won, opened, label
         g.globalAlpha = 1;
     };
     let paper = null; // the end's (flight-film-paper.js)
-    return ({ beat, since, ended = 0, rings = null }) => {
+    let ourCard = null; // a short one's last picture: the game, and where it is
+    const closed = (much) => {
+        ourCard ??= (() => {
+            const card = Object.assign(document.createElement('canvas'), { width: WIDTH, height: 700 });
+            const height = titleOn(card.getContext('2d'), { title: game, line: WHERE, x: WIDTH / 2, top: 40, width: WIDTH - 60 });
+            return { card, height };
+        })();
+        const eased = much * much * (3 - 2 * much);
+        g.globalAlpha = eased;
+        g.drawImage(ourCard.card, 0, CARD_AT - ourCard.height / 2 - 40 + 26 * (1 - eased));
+        g.globalAlpha = 1;
+    };
+    return ({ beat, since, ended = 0, rings = null, left = null, card = 0 }) => {
         g.drawImage(sky, 0, 0, WIDTH, HEIGHT);
         if (cover && since < WASH_SECONDS) {
             g.globalAlpha = 1 - since / WASH_SECONDS;
@@ -422,12 +558,18 @@ function painter({ g, sky, cover = null, title, game, credit, won, opened, label
         // A moment on the cover has the picture to itself: the name and the words come as it washes away.
         const said = cover ? Math.min(1, since / WASH_SECONDS) : 1;
         if (say && !ended && (said === 1 || since > WASH_SECONDS / 2)) say(beat); // under the title while that is up
-        if (said && since < TITLE_SECONDS) titled(game, top + slip + 34, Math.min(said, TITLE_SECONDS - since));
+        if (said && since < titleFor) titled(game, top + slip + 34, Math.min(said, titleFor - since));
         // Under the fireworks and the tune in the stars; gone long before the plane comes home, so the end of the night is seen whole.
         if (rings && rings.since < SHEET_GOES) {
             paper ??= filmPaper({ said: credit, caught: rings.caught, won, title, width: PLACE.tall.width });
             paper.placed(g, { seconds: rings.since, opened, sees: { width: WIDTH, height: HEIGHT } });
         }
+        if (left?.much > 0) {
+            g.globalAlpha = left.much;
+            g.drawImage(left.picture, 0, 0);
+            g.globalAlpha = 1;
+        }
+        if (card > 0) closed(card);
         // Ours, and what must be said all through, on a slip of the same paper.
         Object.assign(g, { font: `700 38px ${UI}`, textAlign: 'center', textBaseline: 'middle' });
         const w = Math.max(...ours.map((line) => g.measureText(line).width)) + 56;

@@ -9,11 +9,21 @@ export const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 const BAR = [[1, 1, 0.62], [1.0012, 0.4, 0.8], [2, 0.08, 0.3], [2.756, 0.24, 0.2], [5.404, 0.09, 0.08], [8.933, 0.025, 0.035]];
 const BAR_SECONDS = 2.6;
 
+const AT_ONCE = 16384; // samples worked out in one go, well under a millisecond's work: what's made in steps (`barSteps`, `chimeSteps`, `roomSteps`) can stop between any two of these, and is the same samples
+/** All the steps of it, one after another. */
+function atOnce(steps) {
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    return step.value;
+}
+
 /** A bar struck once, `midi`'s own, at `rate`. `random` gives noise, -1 to 1. */
-export function bar(rate, midi, random) {
+export const bar = (rate, midi, random) => atOnce(barSteps(rate, midi, random));
+/** With `only`, that many of its first seconds as they are, and no more work than for those. */
+export function* barSteps(rate, midi, random, only = null) {
     const f = hertz(midi);
     const slower = Math.sqrt(1000 / f);
-    const out = new Float32Array(Math.round(rate * BAR_SECONDS));
+    const out = new Float32Array(Math.round(rate * (only ?? BAR_SECONDS)));
     for (const [times, level, held] of BAR) {
         if (f * times > rate * 0.42) continue;
         const w = (2 * Math.PI * f * times) / rate;
@@ -23,11 +33,15 @@ export function bar(rate, midi, random) {
         const end = Math.min(out.length, Math.round(rate * held * slower * 8));
         let one = (-Math.sin(w) / decay) * level;
         let two = (-Math.sin(2 * w) / decay ** 2) * level;
-        for (let i = 0; i < end; i++) {
-            const now = a * one + b * two;
-            out[i] += now;
-            two = one;
-            one = now;
+        for (let from = 0; from < end; from += AT_ONCE) {
+            const to = Math.min(end, from + AT_ONCE);
+            for (let i = from; i < to; i++) {
+                const now = a * one + b * two;
+                out[i] += now;
+                two = one;
+                one = now;
+            }
+            yield;
         }
     }
     const soft = Math.round(rate * 0.0016); // felt: no click
@@ -41,7 +55,7 @@ export function bar(rate, midi, random) {
         band += g * (random() - lowest - band);
         out[i] += band * 0.11 * Math.min(1, i / 20) * Math.exp(-i / (rate * 0.004));
     }
-    const fade = Math.round(rate * 0.3);
+    const fade = only === null ? Math.round(rate * 0.3) : 0;
     for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= i / fade;
     return out;
 }
@@ -49,8 +63,9 @@ export function bar(rate, midi, random) {
 const CHIME_SECONDS = 0.28; // done before the next ring of a quick song
 
 /** A ring caught, struck on that bar as `midi` (flight-chimes.js) and stopped by a soft hand; its loudest is 1. */
-export function chimeBar(rate, midi, random) {
-    const out = bar(rate, midi, random).slice(0, Math.round(rate * CHIME_SECONDS));
+export const chimeBar = (rate, midi, random) => atOnce(chimeSteps(rate, midi, random));
+export function* chimeSteps(rate, midi, random) {
+    const out = yield* barSteps(rate, midi, random, CHIME_SECONDS);
     const rings = Math.round(rate * 0.05);
     let loudest = 0;
     for (let i = 0; i < out.length; i++) {
@@ -61,7 +76,8 @@ export function chimeBar(rate, midi, random) {
 }
 
 /** One side of the room: a wide valley at night, two seconds, its high notes the first to go. */
-export function room(rate, random) {
+export const room = (rate, random) => atOnce(roomSteps(rate, random));
+export function* roomSteps(rate, random) {
     const out = new Float32Array(rate * 2);
     const first = Math.round(rate * 0.016);
     const duller = Math.exp(-1.6 / rate);
@@ -72,6 +88,7 @@ export function room(rate, random) {
     let slow = 0;
     let energy = 0;
     for (let i = first; i < out.length; i++) {
+        if (i % AT_ONCE === 0) yield;
         dark += (bright + 0.05) * (random() - dark);
         slow += 0.02 * (dark - slow);
         const v = (dark - slow) * level * Math.min(1, (i - first) / (rate * 0.02), (out.length - i) / (rate * 0.2));

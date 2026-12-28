@@ -52,7 +52,7 @@ import { bookOf } from './books.js';
 import { openingFor } from './opening.js';
 import { greatRange } from './range.js';
 import { awayPose, POSE as LIES, RESTS, wayHome } from './home.js';
-import { landingOn } from './landing.js';
+import { landingOn, pointOf } from './landing.js';
 import { AZIMUTH, GARDEN, gardenAt, morningFor } from './mornings.js';
 import { skyDome } from './sky.js';
 import { growth } from './trees.js';
@@ -161,7 +161,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const taken = (x, beat, r) => {
         for (let b = Math.floor((beat * BEAT - r) / 16); b <= Math.floor((beat * BEAT + r) / 16); b++) spots.set(b, [...(spots.get(b) ?? []), [x, beat * BEAT, r]]);
     };
-    const clear = (x, beat, r) => (spots.get(Math.floor((beat * BEAT) / 16)) ?? []).some(([a, z, s]) => Math.hypot(a - x, z - beat * BEAT) < s + r);
+    const clear = (x, beat, r, but = null) => (spots.get(Math.floor((beat * BEAT) / 16)) ?? []).some(([a, z, s]) => Math.hypot(a - x, z - beat * BEAT) < s + r && a !== but?.x);
     let eye = null; // the camera's z, once there's a picture
     const seen = { ...lay, height: (x, beat) => lay.height(x, beat) - (eye === null ? 0 : lay.walls(x, beat) * unrisen(-beat * BEAT, eye)) }; // what runs over the land goes by the ground as it's seen (`rises`, lay.js)
     const grow = growth(scene, U, { bake, lay, course, BEAT, UNIT, pigments, phone, keep, clear, forest: nature.forest, whole: !!bookOf(seed).whole });
@@ -172,6 +172,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         works.raise({ ...leg, start, stop }, dice(leg.seed), bookOf(seed).whole ? openTo(stage, { build: leg.build, start, stop }) : leg.build);
     });
     const home = works.settle();
+    const point = bookOf(seed).ground && !home ? pointOf({ lay, course, aspect, turn: morning.az * 0.47, taken, clear, BEAT }) : null; // or a point of grass to land on
     const far = scenery(scene, U, { song, passes: lay.passes, aspect, beats: course.beats, snow, still, keep, away: bookOf(seed).whole ? greatSkies(stage) : [] }); // the song's own place, beyond the hills
     yield;
     const words = picture && bookOf(seed).whole ? wordsWay(course, picture, BEAT) : null;
@@ -200,7 +201,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         yield;
     }
     grow.open(wonder.sights);
-    const landing = landingOn({ lay, clear, grow, home, whole: !!bookOf(seed).whole, turn: morning.az * 0.47, pair: !arches, BEAT });
+    const landing = landingOn({ lay, clear, grow, home, point, whole: !!bookOf(seed).whole, turn: morning.az * 0.47, pair: !arches, BEAT });
     yield* landing.uncover({ course, aspect });
     const trees = grow.build();
     yield;
@@ -403,6 +404,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     let grown = 0; // how many times its flying size it is by now, 0 till it comes: the birds come with it, and keep clear of its wings
     let lands = false; // it's coming down, and they fly on
     let comes = null;
+    let rested = false; // it lies, or it's away into the light: the last of what moves
     let leans = 0; // how it lies on a bank's slope
     let place = null; // where that is once it's been asked, `{ to, search, from, aspect }`: from where the eye stood and on what shape of screen, and `to` undefined while it's looked for
     /** Goes on looking till it's found, or till `enough` says to leave the rest for another frame. */
@@ -435,13 +437,15 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const outside = (camera) => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect + 0.2;
     /** Gives how far it has settled, 0 in the air to 1 at rest. `card`: how much of the picture's width, from the left, is under one: it's never behind it. */
     function homeward(plane, camera, dawn, card = 0) {
-        // Over the sea, on past the end, slower and slower, for as long as it's watched: it never hangs there.
+        // Over the sea, or with no dry ground in the picture, on past the end into the light, and away: it never hangs there.
         if (dawn < 1) homeAt = U.uTime.value;
         comes ??= { to: placeFor(camera), size: plane.scale.x, wing: U.uWing.value };
         if (comes.to) return glideTo(comes.to, plane, camera, still ? 1 : (dawn - LEAVES) / 0.56, card);
         const past = still ? 0 : 0.5 * (1 - Math.exp(-(U.uTime.value - homeAt) * 0.16));
         const k = still ? 0.72 : (dawn - 0.4) / 0.6 + past;
-        plane.visible = dawn > 0 && k > 0;
+        const goes = ease((past - 0.1) / 0.2);
+        rested = still || goes >= 1;
+        plane.visible = dawn > 0 && k > 0 && goes < 1;
         if (!plane.visible) return 0;
         const hand = morning.az < 0 ? 1 : -1; // in from the side away from the sun
         const side = card ? 1 : hand;
@@ -454,7 +458,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         };
         plane.position.copy(along(k, flown));
         grown = 1 + GROWS * ease(k); // or it was a speck before you'd had time to look; and then it's away into the light, and small
-        plane.scale.setScalar(comes.size * grown);
+        plane.scale.setScalar(comes.size * grown * (1 - goes));
         along(k + 0.02, ahead).sub(flown).normalize();
         plane.rotation.set(...awayPose(k, ahead.x, ahead.z, still), 'YXZ');
         return 0;
@@ -469,6 +473,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         const free = yaw + (2 * card - 1 + 0.16) * wide * camera.aspect; // a wing's length clear of the card, as a slope
         const way = wayHome({ eye, to, yaw, wide, aspect: camera.aspect, card, free });
         const now = Math.min(1, Math.max(0, k));
+        rested = now === 1;
         plane.position.copy(way(now, flown));
         way(now, ahead, 0.02).sub(flown);
         const landed = ease((now - SETTLES) / (1 - SETTLES));
@@ -489,12 +494,14 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         world, journey, opening, light, update, frame, homeward, rests, lie,
         /** How many seconds later than always the morning comes. */
         waits,
+        /** Whether the plane is down, or gone where it had nowhere to land. */
+        rested: () => rested,
         height: lay.height,
         /** The picture has another size, or the song another key (kite-watercolor.js): where the words are in it. */
         fits: (picture) => words?.fits(picture),
-        /** How far from the water a place is, under 0 in it; and whether something stands within `r` of it, or, once `rests` or `homeward` has been asked, a tree before it. */
+        /** How far from the water a place is, under 0 in it; and whether something stands within `r` of it, or, once `rests` or `homeward` has been asked, a tree before it. The point of grass is kept for the planes themselves. */
         shore: lay.shore,
-        clear: (x, beat, r) => clear(x, beat, r) || (!!place && grow.between(place.from, x, lay.height(x, beat), -beat * BEAT, r)),
+        clear: (x, beat, r) => clear(x, beat, r, point) || (!!place && grow.between(place.from, x, lay.height(x, beat), -beat * BEAT, r)),
         /** Whether a plane `size` large at `x`, `y`, `z` would have a tree over it or a wall behind it, once `rests` has been asked (landing.js). */
         hidden: (at, size) => !!place && landing.hidden(place.from, at, size),
         floor: (beat) => lay.now(beat).floor,

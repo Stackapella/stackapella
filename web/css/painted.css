@@ -65,15 +65,16 @@
 [data-part-voice='alto'] { --v: var(--color-part-2); --v-ink: var(--color-part-ink-2); --v-on: var(--color-part-text-2); }
 [data-part-voice='tenor'] { --v: var(--color-part-3); --v-ink: var(--color-part-ink-3); --v-on: var(--color-part-text-3); }
 [data-part-voice='bass'] { --v: var(--color-part-4); --v-ink: var(--color-part-ink-4); --v-on: var(--color-part-text-4); }
-/* The one tint a part has wherever it's met, a lane, a strip, a chip or a tile. In the light, a little of its color in the paper: --v-share of it (16%,
-   or as the piece says) in --v-ground. In the dark, its own hue at one depth for all eight: mixed into the gray, the soprano's orange and the alto's
-   yellow came out one olive. Light by the dark's rule is one more line under it: { --v-tint: oklch(from var(--v) 0.94 min(c, 0.035) h); }.
+/* The one tint a part has wherever it's met, a lane, a strip, a chip or a tile: its own hue at one depth for all eight, one depth in the light and one
+   in the dark. Mixed into the ground, the soprano's orange and the alto's yellow came out one olive in the dark and two browns in the light; that mix,
+   --v-share of the color in --v-ground (16% in the paper, or as the piece says), is only for a browser that can't take a color's hue.
    --v-word is the voice's color for small words on it, 4.5 to 1 in every theme. A piece that sets its own --v says .pa-own-voice, and .pa-tint to be
    filled with it (js/lane-painter.js laneTint, the same on Sing's canvas). */
 :is([data-part-voice], .pa-own-voice, .pa-tint, .pa-choir-lane, [data-pa-studio] [data-track], [data-part-tile]) { --v-tint: color-mix(in srgb, var(--v) var(--v-share, 16%), var(--v-ground, var(--pa-paper, var(--color-panel)))); --v-word: color-mix(in srgb, var(--v-ink) 84%, var(--color-cream)); }
 :is(.pa-part, .pa-choir-lane, [data-pa-studio] [data-track]) { --v-share: 15%; }
 :root:is([data-theme='warm-light'], [data-theme='stage-light']) :is([data-part-voice], [data-plain-ink]) { --v-word: var(--v-ink); } /* the four voices' own ink reads there as it is */
 @supports (color: oklch(from red l c h)) {
+    :root[data-theme$='-light'] :is([data-part-voice], .pa-own-voice, .pa-tint, .pa-choir-lane, [data-pa-studio] [data-track], [data-part-tile]) { --v-tint: oklch(from var(--v) 0.94 min(c, 0.035) h); }
     :root[data-theme$='-dark'] :is([data-part-voice], .pa-own-voice, .pa-tint, .pa-choir-lane, [data-pa-studio] [data-track], [data-part-tile]) { --v-tint: oklch(from var(--v) 0.28 min(c, 0.045) h); }
 }
 .pa-tint { background: var(--v-tint); }
@@ -1406,6 +1407,7 @@
 .pa-choir-notes { position: relative; display: block; overflow: hidden; }
 .pa-choir-notes i { position: absolute; top: calc(6px + var(--y) * (66px - var(--note) - 12px)); box-sizing: border-box; height: var(--note); padding-inline-start: 8px; overflow: hidden; border-radius: 8px; border-inline-end: 3px solid transparent; background: var(--v) padding-box; box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2); color: var(--v-on); font: 700 14.5px/var(--note) Figtree, system-ui, sans-serif; white-space: nowrap; }
 .pa-choir-lane[aria-pressed='false'] { --v-share: 5%; } :root[data-theme$='-dark'] .pa-choir-lane[aria-pressed='false'] { background: color-mix(in srgb, var(--v-tint) 40%, var(--pa-paper, var(--color-panel))); }
+@supports (color: oklch(from red l c h)) { .pa-choir-lane[aria-pressed='false'] { background: color-mix(in srgb, var(--v-tint) 40%, var(--pa-paper, var(--color-panel))); } }
 .pa-choir-lane[aria-pressed='false'] .pa-choir-notes i { opacity: .32; }
 .pa-choir-lane[aria-pressed='false'] b { text-decoration: line-through 2px; }
 .pa-choir-now { position: absolute; inset-block: 0; inset-inline-start: calc(var(--name) + var(--at) * (100% - var(--name))); width: 3px; margin-inline-start: -1.5px; background: var(--pa-red, var(--color-cream)); pointer-events: none; }

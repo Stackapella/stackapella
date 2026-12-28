@@ -15,7 +15,7 @@ Q = lambda s: f"{TOOL}.querySelector('{s}')"  # noqa: E731
 
 
 def journey(f):
-    ready = "window.__meter && document.querySelector('header [data-tool-key] [data-step]')"
+    ready = "window.__meter && document.querySelector('[data-ui=tool-setup] [data-step]')"
     f.go("/tests/intonation-meter-demo.html?sing=63.863", ready)
     f.run("localStorage.removeItem('stackapella.tools.just-intonation-tuner')")
     f.go("/tests/intonation-meter-demo.html?sing=63.863", ready)

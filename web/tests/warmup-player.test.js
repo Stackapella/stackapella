@@ -50,9 +50,8 @@ test('warm-up player: the screen shows the round, the key, the instruction and t
     }
     const words = { ...Object.fromEntries(WORDS.map((k) => [k, `[${k}]`])), round: ':n of :total', inKey: 'in :key', span: ':low to :high', timesValue: 'x:n', climbValue: ':n' };
     const el = document.createElement('div');
-    const slot = document.createElement('div');
-    document.body.append(slot, el);
-    const player = mountWarmupPlayer(el, { words, keySlot: slot, warmup: { entry, exercise: scale } });
+    document.body.append(el);
+    const player = mountWarmupPlayer(el, { words, warmup: { entry, exercise: scale } });
     const card = el.querySelector('[data-ui=tool]');
     const $ = (s) => card.querySelector(s);
     assert($('[data-round]').textContent === '1 of 9' && $('[data-key]').textContent === 'in G', `${$('[data-round]').textContent} ${$('[data-key]').textContent}`);
@@ -60,13 +59,12 @@ test('warm-up player: the screen shows the round, the key, the instruction and t
     assert(card.querySelectorAll('[data-keyboard] [data-midi]').length > 20 && $('[data-ui=tool-stat]').textContent === 'C3 to A4', $('[data-ui=tool-stat]').textContent);
     $('[data-segment=low]').click();
     assert($('[data-key]').textContent === 'in C' && JSON.parse(localStorage.getItem('stackapella.tools.warmups-test-trills')).settings.voice === 'low', 'a low voice, remembered');
-    slot.querySelector('[data-step="1"]').click();
+    el.querySelector('[data-own-key] [data-step="1"]').click();
     assert(JSON.parse(localStorage.getItem('stackapella.tools.warmups-test-trills')).settings.tempo === 76, 'the tempo, remembered');
     player.stop();
-    assert(slot.querySelector('[data-step]'), 'stopping keeps the brand row\'s tempo');
+    assert(el.querySelector('[data-own-key] [data-step]'), 'stopping keeps its tempo');
     player.destroy();
-    assert(!slot.querySelector('[data-step]'), 'destroying takes it away');
+    assert(!el.querySelector('[data-own-key] [data-step]'), 'destroying takes it away');
     el.remove();
-    slot.remove();
     localStorage.removeItem('stackapella.tools.warmups-test-trills');
 });

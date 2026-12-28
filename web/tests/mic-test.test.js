@@ -60,15 +60,17 @@ test('mic test: the screen says the level and the note, shows the next tools, an
     };
     const test = mountMicTest(el, { words, open: fake, next: [{ label: 'Range', href: '/tools/vocal-range-test' }] });
     const card = el.querySelector('[data-ui=tool]');
-    const pill = () => card.querySelector('[data-ui=tool-status]');
+    const pill = () => card.querySelector('[data-says]');
     assert(card.dataset.phase === 'idle' && card.querySelector('[data-ui=tool-primary]').textContent.includes('[start]'), 'idle');
     await test.start();
     assert(card.dataset.phase === 'listening', card.dataset.phase);
     for (let i = 0; i < 40; i++) onFrame({ at: i * 0.03, loudness: -30, midi: 57.1, clear: true, cents: 10 });
     assert(pill().textContent.includes('[good]') && pill().dataset.tone === 'good', pill().textContent);
     assert(card.querySelector('[data-ui=tool-stat]').textContent === 'A3', card.querySelector('[data-ui=tool-stat]').textContent);
-    const lit = [...card.querySelectorAll('[data-ui=mic-segment]')].filter((b) => /bg-(good|good\/60|cream|warn)(\s|$)/.test(b.className)).length;
+    const lit = [...card.querySelectorAll('[data-ui=mic-segment]')].filter((b) => b.hasAttribute('data-on')).length;
     assert(lit > 6 && lit < 24, `the meter: ${lit}`);
+    assert(card.querySelectorAll('[data-steps] > [data-ticked]').length === 2 && card.querySelector('[data-steps] > [data-now]').textContent === '[done3]', 'the mic allowed and loud enough: Record is the step now');
+    assert([...card.querySelectorAll('[data-cleanups] dd')].map((d) => d.textContent).join() === '[off],[off],[off]', 'nothing done to the voice');
     assert(!card.querySelector('[data-next]').hidden && card.querySelector('[data-next] a').getAttribute('href') === '/tools/vocal-range-test', 'the next tools');
     assert(card.querySelector('[data-ui=tool-primary]').textContent.includes('[record]'), 'Record next');
     for (let i = 40; i < 60; i++) onFrame({ at: i * 0.03, loudness: -4, midi: null, clear: false, cents: null });
@@ -84,7 +86,7 @@ test('mic test: the screen says the level and the note, shows the next tools, an
     blocked.stop();
     const busy = mountMicTest(el, { words, open: refuse('no-mic', 'NotReadableError') });
     await busy.start();
-    assert(el.querySelector('[data-ui=tool-status]').textContent.includes('[busy]') && el.querySelector('[data-problem-hint]').textContent === '[busyHint]' && el.querySelector('[data-fixes]').hidden, 'busy: close the other app');
+    assert(el.querySelector('[data-says]').textContent.includes('[busy]') && el.querySelector('[data-problem-hint]').textContent === '[busyHint]' && el.querySelector('[data-fixes]').hidden, 'busy: close the other app');
     busy.stop();
     el.remove();
 });

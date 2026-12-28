@@ -54,6 +54,8 @@
 /* A singer's own stage, once there is one: each scene's lanes. */
 :root.pp .yc-mini { gap: 4px; } :root.pp .yc-song .yc-orb { --c: inherit; } :root.pp .yc-song-tr i { height: 15px; } :root.pp .yc-song, :root.pp[data-theme] .yc-song { border: 0; border-radius: 8px; background: color-mix(in srgb, var(--c) 15%, var(--card)); box-shadow: none; } :root.pp .yc-song b { font: 800 clamp(19px, 1.7vw, 24px)/1.1 var(--title); letter-spacing: 0; }
 :root.pp .yc-mini .yc-song { grid-template-columns: 206px minmax(0, 1fr); grid-template-rows: none; gap: 12px; height: 52px; padding: 0 10px; transform: none; } :root.pp .yc-mini .yc-song b { flex-wrap: nowrap; font-size: 19px; } :root.pp .yc-mini .yc-song b .yc-orb { width: 26px; height: 26px; font-size: 12px; } :root.pp .yc-mini .yc-song:hover { box-shadow: none; }
+/* By day a lane has its voice's one tint (css/paper.css, --l1 to --l4). */
+@supports (color: oklch(from red l c h)) { :root.pp[data-theme$='-light'] .yc-v1 { --lane: var(--l1); } :root.pp[data-theme$='-light'] .yc-v2 { --lane: var(--l2); } :root.pp[data-theme$='-light'] .yc-v3 { --lane: var(--l3); } :root.pp[data-theme$='-light'] .yc-v4 { --lane: var(--l4); } :root.pp[data-theme$='-light'] :is(.yc-ln, .yc-ln::before, .yc-song) { background: var(--lane); } }
 /* the stage's own scenes, once a singer's voices are there */
 :root.pp .yc-stage > .yc-sc:not(.yc-hero, .yc-out) { padding-top: 84px; }
 

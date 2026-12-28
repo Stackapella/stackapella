@@ -15,7 +15,7 @@ Q = lambda s: f"{TOOL}.querySelector('{s}')"  # noqa: E731
 
 
 def journey(f):
-    ready = "window.__warmup && document.querySelector('header [data-tool-key] [data-step]')"
+    ready = "window.__warmup && document.querySelector('[data-ui=tool-setup] [data-step]')"
     f.go("/tests/warmup-player-demo.html", ready)
     f.run("localStorage.removeItem('stackapella.tools.warmups-oo-scale')")
     f.go("/tests/warmup-player-demo.html", ready)

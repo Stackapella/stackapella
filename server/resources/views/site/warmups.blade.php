@@ -44,7 +44,7 @@
             <div class="sx-ref-player-head" data-ref-head>
                 <h2 id="player-h"><a href="{{ $feature['url'] }}" data-ref-link>{{ $feature['name'] }}&nbsp;<span aria-hidden="true">&rarr;</span></a></h2>
             </div>
-            <div class="s-tool" data-tool="warmups-{{ $feature['slug'] }}" data-src="/js/public/tools/warmup-player.js" data-mount="mountWarmupPlayer" data-keyed>
+            <div class="s-tool" data-tool="warmups-{{ $feature['slug'] }}" data-src="/js/public/tools/warmup-player.js" data-mount="mountWarmupPlayer">
                 <script type="application/json" data-tool-words>@json($card)</script>
                 <script type="application/json" data-tool-data>@json($data)</script>
             </div>

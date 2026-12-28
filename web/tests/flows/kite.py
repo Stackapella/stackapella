@@ -37,6 +37,8 @@ HEADPHONES = "(await import('/js/audio.js')).chooseRoute('wired'); sessionStorag
 # The singer's own note before the count-in (D4: Amazing Grace starts on C4 then, a whole step under it, so its top is C5), hummed for 1.6 seconds: the count waits until it's over.
 TONE = r"""(() => { const { c, osc, gain } = window.fakeSinger; osc.frequency.cancelScheduledValues(0); gain.gain.cancelScheduledValues(0);
     osc.frequency.setValueAtTime(293.66, c.currentTime); gain.gain.setValueAtTime(0.3, c.currentTime); gain.gain.setValueAtTime(0, c.currentTime + 1.6); })()"""
+# A device that makes the short video badly: a flight's video is the whole song alone, as these flows look at it (kite_short.py looks at the short one).
+WHOLE_ONLY = "localStorage.setItem('stackapella.flightShort', JSON.stringify({ browser: navigator.userAgent, at: Date.now(), times: 2 }));"
 # Silence from now on.
 HUSH = "(() => { const { c, gain } = window.fakeSinger; gain.gain.cancelScheduledValues(0); gain.gain.setValueAtTime(0, c.currentTime); })()"
 # The melody sung on its beats from the page's own start: each note's pitch at its beat, a short breath only where the

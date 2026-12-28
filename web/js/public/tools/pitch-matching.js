@@ -3,13 +3,12 @@
 // (js/public/tool-layout.js): hear a note, hold it in your head through a silence that grows with the
 // level, then sing it back. The note stops before you sing, so a phone speaker is fine: no headphones
 // (every sing-back competitor plays while you sing). Its address is pitch-matching, the singers' and
-// teachers' term (docs/tools/seo-2.md); it says plainly it isn't a perfect-pitch test. The brand row's
-// key control is the level (the wait: none, 2, 5 or 10 seconds); Low voice | High voice are the modes;
-// the hero is a ring that fills while the sung note is held steady, with the stage or the result in its
-// middle; the pill says what to do, then how close ("Spot on · 6 cents flat"); the readout lights the
-// stages in turn (Listen, Wait, Sing now); the panel is the round, ten dots coloured as they're sung,
-// with the score. The bar is Play note, then Next. Behind More: strict octave, the mic, and what this
-// game is and isn't.
+// teachers' term (docs/tools/seo-2.md); it says plainly it isn't a perfect-pitch test. The setup is Low voice | High voice and
+// the level (the wait: none, 2, 5 or 10 seconds); the hero is the three steps, Listen, Wait and Sing now, each lit in its turn, the
+// wait counted down in its own circle and the last one's ring filling while the sung note is held steady; then how close
+// it was, in cents, on a line with the good part green, and the note heard and the note sung; the panel is the round, a dot
+// a note as high or low as it was sung, with the score; a finished round's words and Share come over it. The bar is Play
+// note, then Next. Settings: strict octave, the mic, and what this game is and isn't.
 //
 // A thin wrapper: the rounds and the judging come from pitch-matching-rounds.js (a note is judged once
 // held steady, the scoop ignored, in any octave unless strict), the landing from Perfect your pitch's
@@ -21,7 +20,7 @@
 // :total and :best are filled in here), set as text, never markup.
 //
 //   import { mountPitchMatching, WORDS } from '/js/public/tools/pitch-matching.js';
-//   const game = mountPitchMatching(el, { words, keySlot });
+//   const game = mountPitchMatching(el, { words });
 //
 // The handle: play(), again(), next(), stop() and element. `open` stands in for the mic in tests, and
 // `random` for the note picker.
@@ -29,9 +28,11 @@
 import { when } from '../demo-player.js';
 import { dart } from '../listen.js';
 import { listen, TRACKER_FILES } from '../live-mic.js';
-import { onPicked, savedMic, showPicker } from '../mic-pick.js';
+import { onPicked, PICKER_ROW, savedMic, showPicker } from '../mic-pick.js';
 import { savedRange } from '../saved-range.js';
-import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
+import { iconSvg, segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
+import { noteRow, switchRow } from '../tool-settings.js';
+import { pageNaming, pitchName } from '../../notes.js';
 import { toolPrefs } from '../tool-prefs.js';
 import { audio, hz, voice } from '../voices.js';
 import { judge, LEVELS, NOTE_SECONDS, pickNote, ROUND, SILENT_SECONDS, steadiness, VOICES } from './pitch-matching-rounds.js';
@@ -43,16 +44,16 @@ export const WARM = [...TRACKER_FILES, ...SHARE_FILES];
 /** The words a page passes, each translated. */
 export const WORDS = [
     'playNote', 'asking', 'listen', 'wait', 'singNow', 'singHint', 'holdIt', 'next', 'again', 'tryAgain', 'newRound', 'settings', 'settingsTitle', 'reset', 'done',
-    'idleHint', 'level', 'easier', 'harder', 'levelNoWait', 'levelWait', 'low', 'high', 'yours', 'voices', 'round', 'score',
+    'idleHint', 'oneNote', 'waitFor', 'fromMemory', 'level', 'easier', 'harder', 'levelNoWait', 'levelWait', 'low', 'high', 'yours', 'voices', 'round', 'score', 'greenIs', 'heardSang',
     'spot', 'close', 'nearly', 'off', 'centsFlat', 'centsSharp', 'centsOn', 'octaveLower', 'octaveHigher',
-    'noNote', 'noNoteHint', 'denied', 'noMic', 'roundDone', 'best', 'noHeadphones', 'privacy', 'honest', 'strict', 'micLabel',
+    'noNote', 'noNoteHint', 'denied', 'noMic', 'roundDone', 'best', 'noHeadphones', 'privacy', 'honest', 'strict', 'strictHint', 'micLabel',
     'share', 'shareText', 'cardTitle', 'cardScore', 'cardLine', 'cardChallenge', 'cardTagline', 'cardSite', 'cardSaved',
 ];
 
 const RIGHT = new Set(['spot', 'close']); // counts toward the score
 const SHARE_FROM = 5; // a round with at least this many right offers its card: a result worth showing, never a nudge
 const TONES = { spot: 'good', close: 'good', nearly: 'warn', off: 'warn' };
-const DOTS = { spot: 'bg-good', close: 'bg-good/60', nearly: 'bg-warn/70', off: 'bg-warn' };
+const REACH = 100; // cents the drawn line and the round's chart reach, either side
 const LEAD = 0.15; // seconds from the tap to the note, so it starts cleanly
 const fill = (text, values) => String(text ?? '').replace(/:(\w+)/g, (match, k) => (k in values ? String(values[k]) : match));
 
@@ -73,61 +74,57 @@ export function ownVoice(range) {
     return high - low >= 7 ? { low, high } : { low: range.low, high: range.high };
 }
 
-const RING = 2 * Math.PI * 54;
+const RING = 2 * Math.PI * 34;
+const step = (stage, icon) => `<li data-stage="${stage}"><span class="s-pm-circle">${stage === 'sing' ? `<svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="34" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-ring></circle></svg>` : ''}${iconSvg(icon, 28)}<b data-count></b></span><b data-w="${stage === 'sing' ? 'singNow' : stage}"></b><small data-caption></small></li>`;
 const HERO = `
-<div class="relative mx-auto grid size-56 place-items-center [@media(max-height:640px)]:size-40" data-ui="pitch-ring">
-  <svg class="absolute inset-0 size-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
-    <circle cx="60" cy="60" r="54" fill="none" stroke-width="8" class="stroke-[var(--color-raised)]"></circle>
-    <circle cx="60" cy="60" r="54" fill="none" stroke-width="8" stroke-linecap="round" class="stroke-[var(--primary)] transition-[stroke-dashoffset] duration-100 motion-reduce:transition-none" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-ring></circle>
-  </svg>
-  <div class="relative grid justify-items-center gap-1 px-6 text-center">
-    <span class="text-[2.25rem] font-black leading-none tracking-tight text-cream [@media(max-height:640px)]:text-[1.75rem]" aria-live="polite" data-centre></span>
-    <span class="text-sm font-semibold tabular-nums text-muted" data-sub></span>
+<div class="s-pm" data-ui="pitch-ring">
+  <p class="s-lat-title" aria-live="polite" data-centre></p>
+  <ol class="s-pm-steps" data-ui="pitch-stages">${step('listen', 'sound')}${step('wait', 'wait')}${step('sing', 'mic')}</ol>
+  <div class="s-pm-result" data-result hidden>
+    <p class="s-pm-cents" data-sub></p>
+    <p class="s-pm-notes" data-notes></p>
+    <div class="s-pm-line" aria-hidden="true"><i></i><b data-marker></b></div>
   </div>
 </div>`;
 
-const READOUT = `
-<ol class="flex items-center justify-center gap-2 text-sm font-bold" data-ui="pitch-stages">
-  <li class="rounded-full px-3 py-1" data-stage="listen" data-w="listen"></li>
-  <li class="rounded-full px-3 py-1" data-stage="wait" data-w="wait"></li>
-  <li class="rounded-full px-3 py-1" data-stage="sing" data-w="singNow"></li>
-</ol>`;
+const EXTRA = `
+<div class="s-pm-over" data-over hidden>
+  <p data-summary></p>
+  <div data-share-row hidden><button type="button" class="btn-secondary s-ts-action" data-ui="pitch-share" data-share data-w="share"></button><span class="text-good" aria-live="polite" data-share-said></span></div>
+</div>
+<button type="button" class="s-ts-pill s-pm-again" data-ui="pitch-again" data-again hidden>${iconSvg('sound', 18)}<span data-w="again"></span></button>`;
 
 const PANEL = `
-<div class="absolute inset-0 flex flex-col gap-3 overflow-y-auto p-4 text-sm leading-relaxed">
-  <div class="grid grid-cols-10 gap-1.5" data-ui="pitch-dots" data-dots></div>
-  <p class="font-semibold text-cream" data-level-name></p>
-  <p class="font-bold text-cream" data-summary hidden></p>
-  <p class="flex flex-wrap items-center gap-x-3 gap-y-1" data-share-row hidden><button type="button" class="btn-secondary btn-sm" data-ui="pitch-share" data-share data-w="share"></button><span class="text-sm text-good" aria-live="polite" data-share-said></span></p>
-  <div data-again-row hidden><button type="button" class="btn-secondary btn-sm" data-ui="pitch-again" data-again data-w="again"></button></div>
-  <p class="font-semibold text-cream" data-no-headphones data-w="noHeadphones"></p>
+<div class="s-pm-panel">
+  <ol class="s-pm-chart" data-ui="pitch-dots" data-dots>${Array.from({ length: ROUND }, (_, i) => `<li><i></i><span>${i + 1}</span></li>`).join('')}</ol>
+  <p data-no-headphones data-w="noHeadphones"></p>
   <p class="text-muted" data-privacy data-w="privacy"></p>
 </div>`;
 
-/** More: Hillel's settings sheet (tool-layout.js sheetRow), a hairline row each. */
-function buildSheet(ui, w) {
-    sheetRow(ui.sheet).body.innerHTML = '<label class="check-row"><input type="checkbox" class="checkbox" data-strict /> <span data-w="strict"></span></label>';
-    sheetRow(ui.sheet).body.innerHTML = '<label class="grid gap-1 text-sm" hidden data-picker-label><span class="font-semibold text-cream" data-w="micLabel"></span><select class="input" data-picker></select></label>';
-    sheetRow(ui.sheet).body.innerHTML = '<p class="text-sm text-muted" data-w="honest"></p>';
-}
-
-export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson = null, onShared = null, open = listen, random = Math.random } = {}) {
+export function mountPitchMatching(root, { words = {}, onLesson = null, onShared = null, open = listen, random = Math.random } = {}) {
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(root, { keySlot, more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
+    const ui = toolLayout(root, { more: w('settings'), done: w('done'), title: w('settingsTitle'), reset: w('reset') });
     ui.hero.innerHTML = HERO;
-    ui.readout.innerHTML = READOUT;
     ui.panel.innerHTML = PANEL;
-    buildSheet(ui, w);
+    ui.readout.innerHTML = EXTRA;
+    const prefs = toolPrefs('pitch-matching', { defaults: DEFAULTS, valid: VALID });
+    const settings = prefs.value;
+    const strict = switchRow(ui.sheet, { label: w('strict'), hint: w('strictHint'), on: settings.strict, attr: 'strict', flip: (on) => {
+        settings.strict = on;
+        prefs.save();
+    } });
+    const micRow = sheetRow(ui.sheet);
+    micRow.body.innerHTML = PICKER_ROW;
+    micRow.element.classList.add('s-lat-picker');
+    noteRow(ui.sheet, w('honest'));
     const card = ui.element;
     card.dataset.tool = 'pitch-matching';
     const $ = (selector) => card.querySelector(selector);
     const text = (selector, value) => ($(selector).textContent = value ?? '');
     for (const el of card.querySelectorAll('[data-w]')) el.textContent = w(el.dataset.w);
-    const dots = Array.from({ length: ROUND }, () => document.createElement('span'));
-    $('[data-dots]').append(...dots);
-
-    const prefs = toolPrefs('pitch-matching', { defaults: DEFAULTS, valid: VALID });
-    const settings = prefs.value;
+    const dots = [...$('[data-dots]').children];
+    const naming = pageNaming();
+    const nameOf = (midi) => { const { name, octave } = pitchName(midi, { naming }); return `${name}${octave}`; };
     // Your own range (the range test's, on this device) as a third voice; without one, Low and High.
     const own = ownVoice(savedRange());
     if (settings.range === 'yours' && !own) settings.range = 'high';
@@ -135,7 +132,7 @@ export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson 
     let stage = 'idle'; // idle, asking, listen, wait, sing, result, silent, problem
     let mic = null;
     let note = null;
-    let results = []; // a verdict per note sung this round
+    let results = []; // { verdict, cents } per note sung this round
     let session = 0; // each played note's own number, so a stale stage step is dropped
     let singFrom = null;
     let lastHeard = null;
@@ -157,59 +154,73 @@ export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson 
         mic = null;
         newRound();
     } });
-    $('[data-strict]').checked = settings.strict;
 
     const gap = () => LEVELS[settings.level].gap;
-    const right = () => results.filter((r) => RIGHT.has(r)).length;
+    const right = () => results.filter((r) => RIGHT.has(r.verdict)).length;
 
     function render() {
         card.dataset.stage = stage;
         const playing = ['listen', 'wait', 'sing', 'silent'].includes(stage);
         card.dataset.verdict = result?.verdict ?? '';
         level.set(settings.level + 1, { atLow: settings.level === 0, atHigh: settings.level === LEVELS.length - 1 });
-        text('[data-level-name]', gap() ? fill(w('levelWait'), { n: settings.level + 1, gap: gap() }) : fill(w('levelNoWait'), { n: settings.level + 1 }));
-        // The stages light in turn; the wait isn't there at level 1.
+        // The steps light in turn; the wait isn't there at level 1.
         $('[data-stage=wait]').hidden = !gap();
         for (const li of card.querySelectorAll('[data-stage]')) {
             const on = li.dataset.stage === stage;
-            li.className = `rounded-full px-3 py-1 ${on ? 'bg-[var(--primary)] text-[var(--primary-ink)]' : 'bg-raised text-muted'}`;
-            li.toggleAttribute('aria-current', on);
+            li.toggleAttribute('data-on', on);
+            if (on) li.setAttribute('aria-current', 'step');
+            else li.removeAttribute('aria-current');
         }
+        text('[data-stage=listen] [data-caption]', w('oneNote'));
+        text('[data-stage=wait] [data-caption]', fill(w('waitFor'), { n: gap() }));
+        text('[data-stage=sing] [data-caption]', w('fromMemory'));
+        text('[data-stage=wait] [data-count]', stage === 'wait' ? countdown() : '');
         dots.forEach((dot, i) => {
-            dot.className = `aspect-square rounded-full ${results[i] ? DOTS[results[i]] : i === results.length && playing ? 'bg-cream/40' : 'bg-panel'}`;
+            const r = results[i];
+            dot.dataset.verdict = r?.verdict ?? '';
+            dot.toggleAttribute('data-now', i === (stage === 'result' ? results.length - 1 : results.length));
+            if (r) dot.style.setProperty('--off', String(Math.max(-1, Math.min(1, r.cents / REACH))));
         });
-        const centre = { idle: '♪', asking: '♪', listen: w('listen'), wait: String(Math.max(1, Math.ceil(waitEnd - audio().currentTime))), sing: w('singNow'), result: w(result?.verdict), silent: w('noNote'), problem: '' }[stage];
-        text('[data-centre]', centre);
-        text('[data-sub]', stage === 'result' ? centsWords(result) : '');
+        const centre = { idle: w('idleHint'), asking: w('asking'), listen: w('listen'), wait: w('holdIt'), sing: w('singNow'), result: '', silent: w('noNote'), problem: w('idleHint') }[stage];
+        if ($('[data-centre]').textContent !== centre) text('[data-centre]', centre);
+        $('[data-centre]').hidden = stage === 'result';
+        $('[data-ui=pitch-stages]').hidden = stage === 'result';
+        $('[data-result]').hidden = stage !== 'result';
+        if (stage === 'result') {
+            const said = centsWords(result);
+            text('[data-sub]', said.charAt(0).toLocaleUpperCase() + said.slice(1));
+            const octave = result.octave ? `, ${w(result.octave < 0 ? 'octaveLower' : 'octaveHigher')}` : '';
+            text('[data-notes]', `${fill(w('heardSang'), { heard: nameOf(note), sang: nameOf(note + Math.round(result.cents / 100) + 12 * result.octave) })}${octave}`);
+            $('[data-marker]').style.setProperty('--off', String(Math.max(-1, Math.min(1, result.cents / REACH))));
+        }
         if (stage !== 'sing') ring(stage === 'result' ? 1 : 0);
-        if (stage === 'idle') ui.setStatus({ hint: w('idleHint') });
-        else if (stage === 'asking') ui.setStatus({ tone: 'muted', text: w('asking') });
-        // The ring and the stages say where the round is; the pill only says how.
-        else if (stage === 'listen') ui.setStatus({});
-        else if (stage === 'wait') ui.setStatus({ hint: w('holdIt') });
+        // The steps say where the round is; the pill only says how it went.
+        if (['idle', 'asking', 'listen', 'wait'].includes(stage)) ui.setStatus({});
         else if (stage === 'sing') ui.setStatus({ hint: w('singHint') });
-        else if (stage === 'result') ui.setStatus({ tone: TONES[result.verdict], text: w(result.verdict), hint: centsWords(result) });
-        else if (stage === 'silent') ui.setStatus({ tone: 'warn', text: w('noNote'), hint: w('noNoteHint') });
-        ui.setLabel(fill(w('round'), { n: Math.min(ROUND, results.length + (playing ? 1 : 0)) || 1, total: ROUND }), results.length ? fill(w('score'), { n: right(), total: results.length }) : '');
+        else if (stage === 'result') ui.setStatus({ tone: TONES[result.verdict], text: w(result.verdict) });
+        else if (stage === 'silent') ui.setStatus({ hint: w('noNoteHint') });
+        ui.setLabel(fill(w('round'), { n: Math.min(ROUND, results.length + (playing ? 1 : 0)) || 1, total: ROUND }), results.length ? fill(w('score'), { n: right(), total: results.length }) : w('greenIs'));
         const over = results.length >= ROUND;
-        $('[data-summary]').hidden = !over;
+        $('[data-over]').hidden = !over;
         text('[data-summary]', over ? `${fill(w('roundDone'), { n: right(), total: ROUND })} ${bestWords()}`.trim() : '');
         $('[data-share-row]').hidden = !over || right() < SHARE_FROM;
-        $('[data-again-row]').hidden = !['result', 'silent'].includes(stage);
+        $('[data-again]').hidden = stage !== 'result' || over;
         $('[data-privacy]').hidden = !!mic;
         $('[data-no-headphones]').hidden = !!mic;
         const busy = ['asking', 'listen', 'wait', 'sing'].includes(stage);
         const primary = stage === 'result' ? w(over ? 'newRound' : 'next') : stage === 'silent' ? w('tryAgain') : w('playNote');
-        ui.setPrimary({ label: stage === 'asking' ? w('asking') : busy ? w('playNote') : primary });
+        ui.setPrimary({ label: stage === 'asking' ? w('asking') : busy ? w('playNote') : primary, icon: stage === 'result' ? 'next' : 'sound' });
         ui.primary.disabled = busy;
     }
 
     function centsWords(r) {
         if (!r) return '';
         const off = Math.abs(r.cents);
-        const cents = off < 3 ? w('centsOn') : fill(w(r.cents < 0 ? 'centsFlat' : 'centsSharp'), { n: off });
-        return r.octave ? `${cents}, ${w(r.octave < 0 ? 'octaveLower' : 'octaveHigher')}` : cents;
+        return off < 3 ? w('centsOn') : fill(w(r.cents < 0 ? 'centsFlat' : 'centsSharp'), { n: off });
     }
+
+    /** The seconds left of the wait, counted down in its circle. */
+    const countdown = () => String(Math.max(1, Math.ceil(waitEnd - audio().currentTime)));
 
     function bestWords() {
         const best = settings.best[`${settings.range}${settings.level}`];
@@ -281,8 +292,8 @@ export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson 
     }
 
     function feed(frame) {
-        // The wait counts down in the ring as the readings come (each animation frame).
-        if (stage === 'wait') text('[data-centre]', String(Math.max(1, Math.ceil(waitEnd - audio().currentTime))));
+        // The wait counts down in its circle as the readings come (each animation frame).
+        if (stage === 'wait') text('[data-stage=wait] [data-count]', countdown());
         if (stage !== 'sing' || frame.at < singFrom) return;
         if (frame.clear) lastHeard = frame.at;
         const frames = mic.since(singFrom);
@@ -296,7 +307,7 @@ export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson 
         const raw = heard[heard.length >> 1] ?? 0;
         const octave = settings.strict ? 0 : Math.round(raw / 1200);
         result = { verdict: judge(cents), cents, octave };
-        results.push(result.verdict);
+        results.push({ verdict: result.verdict, cents });
         session++;
         stage = 'result';
         if (results.length >= ROUND) {
@@ -353,7 +364,7 @@ export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson 
                     sub: gap() ? fill(w('levelWait'), { n: settings.level + 1, gap: gap() }) : fill(w('levelNoWait'), { n: settings.level + 1 }),
                     challenge: w('cardChallenge'), tagline: w('cardTagline'), site: w('cardSite'),
                 },
-                marks: results.map((r) => RIGHT.has(r)),
+                marks: results.map((r) => RIGHT.has(r.verdict)),
                 color: partInk(3),
             }),
         });
@@ -366,20 +377,16 @@ export function mountPitchMatching(root, { words = {}, keySlot = null, onLesson 
         if (stage === 'silent') play({ same: true });
         else if (['idle', 'result', 'problem'].includes(stage)) next();
     });
-    // More's Reset: the level, voice and strictness back to their defaults, and the best scores forgotten.
+    // Settings' Reset: the level, voice and strictness back to their defaults, and the best scores forgotten.
     ui.onReset(() => {
         prefs.reset();
         voices.set(settings.range);
-        $('[data-strict]').checked = settings.strict;
+        strict.set(settings.strict);
         mic?.stop();
         mic = null;
         newRound();
     });
     $('[data-again]').addEventListener('click', again);
-    $('[data-strict]').addEventListener('change', (event) => {
-        settings.strict = event.target.checked;
-        prefs.save();
-    });
     onPicked($('[data-picker]'), (id) => mic?.use(id).catch((error) => console.warn('That mic could not be opened', error)));
     render();
     return {

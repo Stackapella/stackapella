@@ -43,8 +43,6 @@ export async function indexPlays(mount) {
     if (!stage || buttons.length === 0) return;
     const items = json(document.querySelector('[data-ref-plays]'));
     const featured = head?.querySelector('[data-ref-link]')?.getAttribute('href')?.split('/').pop() ?? null;
-    // The player's key control in the brand row (the warm-ups' tempo), when the stage uses it: emptied before a swap.
-    const keySlot = 'keyed' in stage.dataset ? document.querySelector('[data-tool-key]') : null;
     const mark = (slug) => {
         for (const b of buttons) b.toggleAttribute('data-on', b.dataset.refPlay === slug);
     };
@@ -61,8 +59,7 @@ export async function indexPlays(mount) {
             if (!item) return;
             if (slug !== current) {
                 handle?.stop?.();
-                keySlot?.replaceChildren();
-                handle = mount(stage, { words: { ...words, ...(item.card ?? {}) }, keySlot, ...item.data });
+                handle = mount(stage, { words: { ...words, ...(item.card ?? {}) }, ...item.data });
                 stage.toolHandle = handle;
                 heading(head, item, b.nextElementSibling?.getAttribute('href') ?? '');
                 current = slug;

@@ -29,7 +29,7 @@
         const id = new URLSearchParams(location.search).get('id') || 'oo-scale';
         const warmup = await loadWarmup(id);
         document.body.dataset.toolName = warmup.entry.name.en;
-        window.__warmup = mountWarmupPlayer(document.querySelector('#warmup'), { words, keySlot: document.querySelector('[data-tool-key]'), warmup });
+        window.__warmup = mountWarmupPlayer(document.querySelector('#warmup'), { words, warmup });
     </script>
 </body>
 </html>

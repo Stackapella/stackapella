@@ -3,8 +3,6 @@
    trail, so the tool keeps its whole screen. The tool itself is js/public/tool-layout.js, dressed by its data-ui names; its height isn't changed on a phone. */
 :root.pp .s-tbrand { position: relative; z-index: 2; border: 0; flex-wrap: wrap; } /* a long name and the key: two rows on the smallest phone */
 :root.pp .s-tbrand .s-crumb { font-size: 15px; text-shadow: 0 0 10px rgb(var(--halo) / .95); } :root.pp .s-tbrand .s-crumb :is(a, span) { color: var(--ink); } :root.pp .s-tbrand .s-crumb [aria-current] { font-weight: 700; }
-:root.pp .s-tbrand-key > * { background: var(--card); box-shadow: 0 0 0 1px var(--chip-line, #cdbda2); }
-:root.pp .s-tbrand-key button { color: var(--ink); }
 :root.pp .s-tool-sky.pp-top { padding-bottom: 0; }
 :root.pp .s-tool-sky .pp-sky { inset: calc(-1 * (var(--pp-bar) + 48px)) 0 auto; height: calc(var(--pp-bar) + 88px); }
 @media (max-width: 767px) { :root.pp .s-tool-sky .pp-sky .pp-tear { height: 40px; background-size: auto 40px; } :root.pp .s-tool-sky .s-tool { position: relative; padding-top: 28px; } :root.pp .s-tool-sky [data-ui='tool'] { min-height: calc(100svh - var(--tool-top) - 28px); } }
@@ -18,24 +16,18 @@
 /* Its parts: picked is ink, a panel is the wash behind the notes, Play the way in. */
 :root.pp .s-tool [data-ui='tool-hero'] [data-key-name] { font-family: var(--title); font-weight: 800; letter-spacing: 0; }
 :root.pp .s-tool [data-ui='tool-panel'] { border-radius: 12px; background: var(--box-tool); } :root.pp { --box-tool: var(--night-violet); } :root.pp[data-theme$='-light'] { --box-tool: #e6e0f6; }
-:root.pp .s-tool [data-ui='tool-label'] { letter-spacing: .16em; color: var(--color-muted); }
 :root.pp .s-tool .filter-chip:not([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); color: var(--ink); }
 :root.pp .s-tool-say { margin-inline: auto; }
 /* A choice of a few (js/public/tool-layout.js) is one joined switch, the chosen part lilac with a violet ring; the row as tall as it was. */
-:root.pp .s-tool :has(> [data-segment]) { gap: 4px; padding: 2px; border-radius: 26px; background: var(--tan); } :root.pp .s-tool [data-segment] { min-height: 44px; border-radius: 22px; color: var(--ink); } :root.pp .s-tool [data-segment]:not([aria-pressed='true']) { background: none; } :root.pp .s-tool [data-segment]:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
+:root.pp .s-tool :has(> [data-segment]) { gap: 4px; padding: 4px; border-radius: 26px; background: var(--tan); } :root.pp .s-tool [data-segment] { min-height: 44px; border-radius: 22px; color: var(--ink); } :root.pp .s-tool [data-segment]:not([aria-pressed='true']) { background: none; } :root.pp .s-tool [data-segment]:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
 :root.pp .s-tool :is([data-segment], .filter-chip):is([aria-pressed='true'], [aria-checked='true'], [aria-current='true']) { background: var(--sel); box-shadow: inset 0 0 0 2px var(--c4); color: var(--ink); } :root.pp .s-tool [data-segment]:focus-visible { outline-offset: -4px; }
-:root.pp .s-tool :is([data-step], [data-key-by]) { background: var(--tan); color: var(--ink); } :root.pp .s-tool [data-step-label] { font-size: 13px; letter-spacing: .04em; }
-/* More carries its word: the steps say "in More". */
-:root.pp .s-tool [data-ui='tool-bar'] { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; } :root.pp .s-tool [data-ui='tool-bar'] > * { min-height: 56px; } :root.pp .s-tool [data-ui='tool-more'] { width: auto; min-width: 48px; height: 56px; padding: 0 20px; border-radius: 28px; font-size: 16px; font-weight: 700; letter-spacing: 0; } :root.pp .s-tool [data-more-dots] { display: none; } :root.pp .s-tool [data-more-word] { display: inline; }
-:root.pp .s-tool :has(> [data-step]) { background: var(--card); box-shadow: inset 0 0 0 1px var(--chip-line, #cdbda2); }
-/* The drone's key in a ring of the game's own violet, its glow under it, minus and plus on its two sides under their label. */
-@media (min-width: 768px) {
-    :root.pp .s-tool[data-tool='drone'] [data-ui='tool-hero'] { display: grid; grid-template-columns: 54px 160px 54px; justify-content: center; align-items: center; gap: 0 46px; }
-    :root.pp .s-tool[data-tool='drone'] [data-key-label] { display: block; grid-column: 1 / -1; margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .16em; line-height: 1.5; text-transform: uppercase; color: var(--color-muted); }
-    :root.pp .s-tool[data-tool='drone'] [data-key-by] { display: grid; width: 54px; height: 54px; font-size: 24px; font-weight: 600; } :root.pp .s-tool [data-key-by]:hover { background: color-mix(in srgb, var(--tan) 86%, var(--ink)); }
-    :root.pp body:has(.s-tool[data-tool='drone'] [data-key-by]) .s-tbrand-key { display: none; }
-    :root.pp .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { display: grid; place-items: center; box-sizing: border-box; width: 160px; height: 160px; margin: 0; border-radius: 50%; background: url('/icons/fly/pitch-ring.webp') center / contain no-repeat; box-shadow: 0 14px 34px -6px rgb(90 62 200 / .42); font-size: 84px; line-height: 1; } :root.pp:lang(es) .s-tool[data-tool='drone'] [data-ui='tool-hero'] [data-key-name] { font-size: 62px; }
-}
+/* A phone on its side: the sheet as wide as the screen, for two columns (css/input.css). */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 768px) { :root.pp .s-tool-sky [data-ui='tool'] { max-width: 812px; padding: 14px 26px 18px; } }
+/* The action and Settings beside it, the same height. */
+:root.pp .s-tool [data-ui='tool-bar'] > button { font-size: 18px; } :root.pp .s-tool [data-ui='tool-bar'] > [data-ui='tool-more'] { font-size: 16.5px; font-weight: 700; }
+@media (max-width: 359px) { :root.pp .s-tool [data-ui='tool-bar'] > button { gap: 8px; padding-inline: 12px; font-size: 16px; } :root.pp .s-tool [data-ui='tool-bar'] > .btn-secondary .s-tl-icon { display: none; } } /* a long action (a chord's name in Spanish) keeps its words */
+/* The drone's key in a ring of the game's own violet. */
+:root.pp .s-drone-ring { border: 0; background: url('/icons/fly/pitch-ring.webp') center / contain no-repeat; }
 
 /* ---------- what it is, and how to use it ---------- */
 :root.pp main > :is(.s-sec, .s-sec2) { padding-top: clamp(52px, 5.6vw, 80px); } :root.pp main > .s-about.s-sec { padding-top: 48px; } :root.pp main > .s-tool-more.s-sec2 { margin-top: 62px; padding-top: 0; } :root.pp .s-tool-more .s-teyebrow { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; line-height: 1.5; text-transform: uppercase; color: var(--red); }

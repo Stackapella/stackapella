@@ -11,7 +11,7 @@ import { overNote, wordsInPicture } from '../flight-words.js';
 import { ensemble, planesFor } from '../flight-beside.js';
 import { asFlown, inAll } from '../flight-round.js';
 import { courseFlown, flight, lastBeat, result } from '../kite-game.js';
-import { comes, endCard, goes, settles, STIRS } from '../flight-cards.js';
+import { comes, endCard, goes, settles, STILL_FIRST, STIRS } from '../flight-cards.js';
 import { starRow, starsFor } from '../flight-star.js';
 import { lifted, washed } from '../flight-wash.js';
 import { asKept, follow } from './flight-follow.js';
@@ -19,6 +19,7 @@ import { flightWaits } from './flight-waits.js';
 import { countAnon } from './count.js';
 
 const END_SECONDS = 18; // the fireworks, and the sun up with all that may come with it (moments.js, 'dawn'), before the drawing stops
+const FLIES_ON = 10; // and this much longer at the most, till its plane is down or away: none is left hanging in the air
 const PATIENCE = 11000; // ms the voice waits for its picture, from the tap; then it begins without
 const STUCK = 300; // ms with no frame asked for by the browser, though the page is seen and the sound goes on
 
@@ -214,7 +215,7 @@ function setUp(root) {
     async function catchUp(made, signal) {
         const lasts = END_SECONDS + (made.waits ?? 0);
         let turn = performance.now();
-        for (let at = 0, dt; (dt = Math.min(0.1, Math.min(lasts, (performance.now() - endedAt) / 1000) - at)) > 0.001; at += dt) {
+        for (let at = 0, dt; (dt = Math.min(0.1, Math.min(lasts + FLIES_ON, (performance.now() - endedAt) / 1000) - at)) > 0.001 && (at < lasts || !made.rested()); at += dt) {
             made.update(state, course.beats + 1, dt, beside?.seen());
             if (document.hidden || performance.now() - turn < 10) continue;
             await wait(0);
@@ -249,7 +250,7 @@ function setUp(root) {
             if (state.done) finish(time);
         } else if (phase === 'done') {
             scene?.update(state, course.beats + 1, dt, beside?.seen());
-            if (!scene || time - endedAt > (END_SECONDS + (scene.waits ?? 0)) * 1000) cancelAnimationFrame(raf);
+            if (!scene || (time - endedAt) / 1000 - END_SECONDS - (scene.waits ?? 0) > (scene.rested() ? 0 : FLIES_ON)) cancelAnimationFrame(raf);
         }
         scene?.render();
     }
@@ -298,9 +299,10 @@ function setUp(root) {
         end.prepend(starRow(starsFor(went)));
         return went.stars;
     }
-    /** The end card is there from the song's end, small, and the rings are counted on it as they go up (flight-one-paper.js). Answers what's left of that; null with less motion asked for. */
+    /** The end card is there from the song's end, small, and the rings are counted on it as they go up (flight-one-paper.js). Answers what's left of that; with less motion asked for nothing is counted. */
     function countRings(caught) {
-        if (still) return null;
+        const since = () => (making ? null : scene?.since()) ?? (lit ? (performance.now() - endedAt) / 1000 : null); // by the page's own clock while the picture is away
+        if (still) return innerHeight > innerWidth ? () => Math.max(0, STILL_FIRST - (since() ?? 0)) : null; // the card covers a phone's sky: its painted fireworks are seen first
         const [{ onePaper }, { countLeft, roundNumber }] = papers;
         const line = find('stars');
         const round = roundNumber((n) => line.dataset.says.replace('#', n), caught);
@@ -309,7 +311,6 @@ function setUp(root) {
         number.append(Object.assign(document.createElement('span'), { textContent: caught }));
         number.firstChild.dataset.tally = '';
         line.replaceChildren(round.before, number, round.after);
-        const since = () => (making ? null : scene?.since()) ?? (lit ? (performance.now() - endedAt) / 1000 : null); // by the page's own clock while the picture is away
         end.inert = true;
         end.setAttribute('aria-hidden', 'true');
         show(end, true);

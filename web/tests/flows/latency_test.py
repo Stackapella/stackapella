@@ -1,7 +1,7 @@
 """The latency test for /tools (js/public/tools/latency-test.js) on the tools' one layout, in the frame
 (web/tests/latency-demo.html). Tap along first: Start, pinned, plays a steady click on the audio clock and the
 panel becomes the pad; taps 60 ms after each click come back as about 60 ms, Late, with what to do. Then the
-more exact way behind ⋯: on Bluetooth clap along (its words; a clapper is timing_clap's), on Wired the mic hears the
+more exact way in Settings: on Bluetooth clap along (its words; a clapper is timing_clap's), on Wired the mic hears the
 clicks (the app's timing check, over loopback: near zero, Tight), and the visit's two results sit side by side. Start and the pad above the fold at 390 x 844 and 320 x 568.
 """
 import sys
@@ -28,6 +28,7 @@ def journey(f):
     f.run(f"{PRIMARY}.click()")
     f.wait(f"{TOOL}.dataset.phase === 'tapping' && {L}.clickTimes().length", what="the clicks")
     assert f.js(f"{TOOL}.querySelector('[data-pad]').getBoundingClientRect().height > 60"), "the pad fills the panel"
+    assert f.js(f"{TOOL}.querySelector('[data-tapped]').textContent") == "0", "the taps, counted"
     f.shot("tapping")
     f.run(f"""for (let i = 0; i < 8; i++) {{
         const at = {L}.clickTimes()[i] + 60 + (i % 2 ? 4 : -4);
@@ -48,7 +49,7 @@ def journey(f):
     f.run(f"{TOOL}.querySelector('[data-route=bluetooth]').click()")
     f.run(f"{TOOL}.querySelector('[data-ui=tool-more]').click()")
     f.wait(f"{TOOL}.querySelector('[data-ui=tool-sheet]').open", what="the sheet")
-    assert f.js(f"{TOOL}.querySelector('[data-mic-start]').textContent") == "Start the clicks", "Bluetooth's check is clap along"
+    assert f.js(f"{TOOL}.querySelector('[data-mic-start]').textContent.trim()") == "Start the clicks", "Bluetooth's check is clap along"
     assert f.js(f"!{TOOL}.querySelector('[data-clap-tip]').hidden"), "the AirPods tip"
     f.shot("sheet-bluetooth")
     f.run(f"{TOOL}.querySelector('[data-ui=tool-sheet]').close?.()")
@@ -56,7 +57,7 @@ def journey(f):
     f.run(f"{TOOL}.querySelector('[data-route=wired]').click()")
     f.run(f"{TOOL}.querySelector('[data-ui=tool-more]').click()")
     f.wait(f"{TOOL}.querySelector('[data-ui=tool-sheet]').open", what="the sheet")
-    assert f.js(f"{TOOL}.querySelector('[data-mic-start]').textContent") == "Start listening", "wired: the click check"
+    assert f.js(f"{TOOL}.querySelector('[data-mic-start]').textContent.trim()") == "Start listening", "wired: the click check"
     f.shot("sheet")
     f.run(f"{TOOL}.querySelector('[data-mic-start]').click()")
     f.wait(f"window.__result.method === 'mic' || {TOOL}.dataset.phase === 'failed'", timeout=40, what="the mic's result")

@@ -213,3 +213,38 @@ test('bangles: in a long run the oldest of its rings join its hoop while it is s
     run(3);
     assert(was.filter(([drawn]) => drawn > 0.5).length === 1, 'and over, it is one');
 });
+
+test('bangles: when the tail of a long run swings at the eye, fewer of them are seen and not one gold cone, and all are back as it falls straight', () => {
+    const camera = new THREE.PerspectiveCamera(48, 0.5, 0.1, 100);
+    camera.position.set(0, 0, 14);
+    camera.updateMatrixWorld();
+    const U = { uNoise: { value: null }, uNight: { value: 0 }, uTime: { value: 0 }, uStill: { value: 0 } };
+    const scene = new THREE.Scene();
+    const bangles = flightBangles(U, { scene, keep: (x) => x, most: 30 });
+    const { aBack, position } = scene.children[0].geometry.attributes;
+    let long = 2.6;
+    let was = null;
+    const seen = () => Array.from({ length: bangles.count }, (_, i) => [aBack.getY(i * 4), [0, 1, 2, 3].reduce((sum, j) => sum + position.getY(i * 4 + j) / 4, 0)]);
+    const run = (seconds, to = long) => {
+        for (let t = 0; t < seconds; t += 1 / 60) {
+            long += Math.max(-0.12, Math.min(0.12, to - long));
+            bangles.update({ along: (k, into) => into.set(0, -long * k, 0), camera, dt: 1 / 60 });
+            const now = seen();
+            was?.forEach(([drawn], i) => assert(Math.abs(now[i][0] - drawn) < 0.6, `${i} came or went at once: ${drawn} to ${now[i][0]}`));
+            was = now;
+        }
+    };
+    const whole = () => seen().filter(([drawn]) => drawn > 0.5).map(([, y]) => y);
+    for (let i = 0; i < 24; i += 1) {
+        bangles.wear({ i }, 0);
+        run(0.2);
+    }
+    run(1);
+    const before = whole().length;
+    run(0.3, 0.7);
+    const heaped = whole();
+    assert(heaped.length >= 2 && heaped.length < before, `${heaped.length} of ${before} as it swings`);
+    assert(seen().at(-1)[0] === 1, 'the newest always');
+    run(3, 2.6);
+    assert(whole().length === before, `all ${before} back: ${whole().length}`);
+});

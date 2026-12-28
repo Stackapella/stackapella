@@ -56,7 +56,7 @@ test('ear rounds: voices together are one sound, about as loud as one; missed an
     assert(counts.b > counts.a * 3, JSON.stringify(counts));
 });
 
-const words = (list) => ({ ...Object.fromEntries(list.map((key) => [key, `[${key}]`])), right: 'Right', youSaid: 'You said :answer', level: 'Level :n: :name', goLevel: 'Go to level :n', song: 'Like :song', semitones: ':n semitones', toNext: ':right of :need', statRight: ':accuracy right', statStreak: ':accuracy right · :streak in a row' });
+const words = (list) => ({ ...Object.fromEntries(list.map((key) => [key, `[${key}]`])), right: 'Right', youSaid: 'You said :answer', level: 'Level :n: :name', goLevel: 'Go to level :n', song: 'Like :song', semitones: ':n semitones', toOpen: 'Get :need of :of', toNext: ':right of :total, :need of :of', statRight: ':accuracy right', statStreak: ':accuracy right · :streak in a row' });
 const mount = (fn, options) => {
     const el = document.createElement('div');
     document.body.append(el);
@@ -74,7 +74,9 @@ test('ear quiz: a round plays, one answer counts, marked by sign, Yours beside R
     assert(label(card) === 'Level 1: [level1]', label(card));
     assert(card.querySelectorAll('[data-ui=tool-modes] [data-mode]').length === 3, 'Up, Down, Together as the modes');
     assert(card.querySelector('[data-ui=tool-key] [data-step-value]').textContent === '1', 'the level as the key control');
-    assert(card.querySelector('[data-answer=P8]').classList.contains('col-span-2'), 'the odd one out across both columns');
+    assert(card.querySelector('[data-answers]').style.getPropertyValue('--cols') === '5', 'the five side by side');
+    assert(Number(card.querySelector('[data-answer=P5] .s-eq-size').style.getPropertyValue('--size')) > Number(card.querySelector('[data-answer=P4] .s-eq-size').style.getPropertyValue('--size')), 'each drawn as wide as it is');
+    assert(card.querySelector('[data-hero]').textContent === '[prompt]' && card.querySelector('[data-discs]').textContent === '1?', 'the question, over its two notes');
     assert(card.querySelector('[data-answer=P5] [data-sub]').textContent === '7 semitones', 'each tile its size');
     assert(card.querySelectorAll('[data-ui=level-segment]').length === 10, 'ten segments');
     play(card);
@@ -95,7 +97,8 @@ test('ear quiz: a round plays, one answer counts, marked by sign, Yours beside R
     card.querySelector(`[data-answer="${wrong}"]`).click();
     assert(card.querySelector(`[data-answer="${wrong}"] [data-mark]`).textContent === '✗' && card.querySelector(`[data-answer="${second.key}"] [data-mark]`).textContent === '✓', 'both marks');
     assert(pill(card).startsWith(`You said [${wrong}]`), pill(card));
-    assert(card.querySelectorAll('[data-ui=level-segment]')[1].dataset.result === 'wrong' && card.querySelectorAll('[data-ui=level-segment]')[1].className.includes('border'), 'a miss hollow, not only red');
+    assert(card.querySelectorAll('[data-ui=level-segment]')[1].dataset.result === 'wrong', 'a miss marked');
+    assert(card.querySelector('[data-level-caption]').textContent === '1 of 2, 8 of 10', card.querySelector('[data-level-caption]').textContent);
     assert(stat(card) === '50% right', stat(card));
     assert(!card.querySelector('[data-compare]').hidden, 'Yours and Right offered');
     card.querySelector('[data-yours]').click();
@@ -117,6 +120,7 @@ test('ear quiz: the measure alone, no streak; chords light a keyboard', () => {
     assert(stat(card) === '100% right', `the measure, and no streak: ${stat(card)}`);
     const lit = [...card.querySelectorAll('[data-ui=key][data-lit=true]')];
     assert(lit.length === 3, `the chord's three notes lit: ${lit.length}`);
+    assert([...card.querySelectorAll('[data-answer=min] .s-eq-steps i')].map((i) => i.textContent).join() === '3,4', 'minor drawn as 3 then 4 half steps');
     trainer.stop();
     el.remove();
 });
@@ -135,6 +139,7 @@ test('ear quiz: the next level is offered at 8 of the last 10, the key control s
     assert(trainer.score().total === 10 && trainer.score().right === 10, JSON.stringify(trainer.score()));
     assert(!card.querySelector('[data-level-up]').hidden && card.querySelector('[data-level-up]').textContent === 'Go to level 2', 'level 2 offered');
     card.querySelector('[data-level-up]').click();
+    assert(card.dataset.phase === 'idle' && !trainer.current() && !card.querySelector('[data-hero]').dataset.tone, 'the old answer is gone with the old level');
     assert(trainer.level() === 1 && [...card.querySelectorAll('[data-answer]')].filter((b) => !b.hidden).length === 4, 'level 2: plus diminished and augmented');
     card.querySelector('[data-ui=tool-key] [data-step="1"]').click();
     assert(trainer.level() === 2 && card.querySelector('[data-ui=tool-key] [data-step-value]').textContent === '3', 'the key control steps up');
@@ -150,21 +155,21 @@ test('ear quiz: the next level is offered at 8 of the last 10, the key control s
 test('ear quiz: your own set, one always stays, and the settings are kept on the device', () => {
     localStorage.removeItem('stackapella.tools.test-chords');
     let { el, trainer, card } = mount(mountChordTrainer, { words: words(CHORD_WORDS), play: () => {}, store: 'test-chords' });
-    const box = (key) => card.querySelector(`[data-choose] input[value="${key}"]`);
+    const box = (key) => card.querySelector(`[data-choose="${key}"]`);
     box('dom7').click();
     assert(label(card) === '[ownSet]' && card.querySelector('[data-ui=level-bar]').hidden, 'your own set: no ladder');
     box('maj').click();
     box('min').click();
     box('dom7').click();
-    assert(box('dom7').checked && !card.querySelector('[data-need-one]').classList.contains('hidden'), 'the last one stays, said why');
+    assert(box('dom7').getAttribute('aria-checked') === 'true' && card.textContent.includes('[needOne]'), 'the last one stays, said why');
     card.querySelector('[data-ui=tool-modes] [data-mode=up]').click();
-    card.querySelector('[data-toggle=inversions]').click();
+    card.querySelector('[data-toggle-inversions]').click();
     trainer.stop();
     el.remove();
     ({ el, trainer, card } = mount(mountChordTrainer, { words: words(CHORD_WORDS), play: () => {}, store: 'test-chords' }));
     trainer.next();
     assert(trainer.current().key === 'dom7' && trainer.current().way === 'up', JSON.stringify([trainer.current().key, trainer.current().way]));
-    assert(card.querySelector('[data-toggle=inversions]').checked, 'inversions kept');
+    assert(card.querySelector('[data-toggle-inversions]').getAttribute('aria-checked') === 'true', 'inversions kept');
     trainer.stop();
     el.remove();
     localStorage.removeItem('stackapella.tools.test-chords');
@@ -172,6 +177,6 @@ test('ear quiz: your own set, one always stays, and the settings are kept on the
 
 test('ear trainers: the words written out in full are still the quiz\'s, the intervals or chords, the styles and the levels', () => {
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    assert(same(INTERVAL_WORDS, [...QUIZ_WORDS, ...Object.keys(INTERVALS), ...DIRECTIONS, ...LEVEL_WORDS, 'semitones', 'showSemitones']), 'the interval trainer\'s words');
-    assert(same(CHORD_WORDS, [...QUIZ_WORDS, ...CHORDS, ...STYLES, ...LEVEL_WORDS, 'inversions', 'promptMajorMinor']), 'the chord trainer\'s words');
+    assert(same(INTERVAL_WORDS, [...QUIZ_WORDS, ...Object.keys(INTERVALS), ...DIRECTIONS, ...LEVEL_WORDS, 'semitones', 'showSemitones', 'semitonesHint']), 'the interval trainer\'s words');
+    assert(same(CHORD_WORDS, [...QUIZ_WORDS, ...CHORDS, ...STYLES, ...LEVEL_WORDS, 'inversions', 'inversionsHint', 'promptMajorMinor']), 'the chord trainer\'s words');
 });

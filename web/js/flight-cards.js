@@ -2,6 +2,7 @@
 // never between two frames. With less motion asked for, or nobody looking, at once.
 
 export const CARD_MS = 600; // a card settling
+export const STILL_FIRST = 2.5; // seconds a phone's sky is looked at with less motion, its fireworks painted, before the card covers it
 const WIN_FIRST = 1600; // the win has the page to itself this long (ms) before the end card settles in: the first rings are up, the plane over them
 const LATE = 3; // and this many seconds more at the most, where a slow picture is still counting its rings
 export const STIRS = 0.45; // a flight watched: how long the plane lifts its nose from the grass (s), as it does for a voice, never in one frame
@@ -44,7 +45,7 @@ export function endCard({ waited, show }) {
         /** `left()`: the seconds of the win still to be seen by the picture's own clock, where its rings are counted first (flight-count.js): slow on a slow phone. */
         afterWin(left = null) {
             clearTimeout(timer);
-            if (still()) return now();
+            if (still() && !left) return now();
             const from = performance.now();
             const wait = (seconds) => (timer = setTimeout(() => { // for the card, never audio
                 const more = left?.() ?? 0;

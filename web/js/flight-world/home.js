@@ -319,6 +319,17 @@ export function outlineOf({ x, y, z, size, leans = 0 }) {
     }));
 }
 
+/** Where its two wings touch the ground, `[x, beat]` each. */
+const wingsOn = (x, z, size, BEAT) => [-1, 1].map((wing) => [x + 0.55 * wing * size, -(z + 0.42 * size) / BEAT]);
+
+/** How it lies on the bare ground at `x`, `z`, seen from `eye`: `{ x, y, z, size, leans }`. */
+export function liesOn({ lay, eye, x, z, far = eye.z - z, BEAT }) {
+    const ground = lay.height(x, -z / BEAT);
+    const size = RESTS * Math.hypot(far, eye.y - ground);
+    const [left, right] = wingsOn(x, z, size, BEAT).map(([a, b]) => lay.height(a, b));
+    return { x, y: Math.max((left + right) / 2 + 0.12 * size, ground + 0.34), z, size, leans: Math.max(-0.3, Math.min(0.3, Math.atan2(right - left, 1.1 * size))) };
+}
+
 /**
  * With no house, where on the bank it comes down, to the right of the view and within it: `{ x, y, z, size, leans }`, or null with no dry ground there.
  * It lies on the back of its wings, 0.55 of its size to each side and 0.42 behind (flight-plane.js), and leans as the ground does. `eye` is the camera's
@@ -333,6 +344,16 @@ export function bankFor(where) {
     }
 }
 
+/** Whether there's dry ground there for `banksFor` to find, and some to spare: seen from a little nearer or further off there still is. */
+export function bankIn({ lay, eye, aspect, turn, BEAT }) {
+    const reach = (aspect > 1.2 ? 0.5 : 0.37 * aspect) - 0.015;
+    return FARS.some((far) => {
+        for (let across = 0.06; across < reach; across += 0.015) if (lay.shore(eye.x + Math.tan(across + turn) * far, (far - eye.z) / BEAT) > 2.4) return true;
+        return false;
+    });
+}
+
+const FARS = [40, 46, 54, 62, 72]; // from the eye: with dry ground at none of these, there's no bank
 export function* banksFor({ lay, clear, between = () => false, eye, aspect, turn, BEAT }) {
     const reach = aspect > 1.2 ? 0.5 : 0.37 * aspect;
     let [best, most, any] = [null, -Infinity, false];
@@ -340,10 +361,10 @@ export function* banksFor({ lay, clear, between = () => false, eye, aspect, turn
         yield;
         const [x, z] = [eye.x + Math.tan(across + turn) * far, eye.z - far];
         if (lay.shore(x, -z / BEAT) <= 1.8) continue;
-        any ||= across < reach && [40, 46, 54, 62, 72].includes(far);
+        any ||= across < reach && FARS.includes(far);
         const ground = lay.height(x, -z / BEAT);
         const size = RESTS * Math.hypot(far, eye.y - ground);
-        const wings = [-1, 1].map((wing) => [x + 0.55 * wing * size, -(z + 0.42 * size) / BEAT]);
+        const wings = wingsOn(x, z, size, BEAT);
         // The best has room for both its wings and nobody standing there, and is neither far nor near.
         const room = Math.min(0.8, ...wings.map(([a, b]) => lay.shore(a, b)));
         const good = (stands, hides) => room - (stands ? 3 : 0) - (hides ? 2 : 0) - Math.abs(far - 46) * 0.01 - across * 0.1;
@@ -354,8 +375,7 @@ export function* banksFor({ lay, clear, between = () => false, eye, aspect, turn
         const now = good(stands, between(eye, x, ground, z, 0.5 * size));
         if (now <= most) continue;
         most = now;
-        const [left, right] = wings.map(([a, b]) => lay.height(a, b));
-        best = { x, y: Math.max((left + right) / 2 + 0.12 * size, ground + 0.34), z, size, leans: Math.max(-0.3, Math.min(0.3, Math.atan2(right - left, 1.1 * size))) };
+        best = liesOn({ lay, eye, x, z, far, BEAT });
     }
     return any ? best : null;
 }

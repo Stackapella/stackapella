@@ -113,8 +113,8 @@ test('tuner: a ukulele\'s four tunings, each string the right note and Hz, picke
     instrument.value = 'ukulele';
     instrument.dispatchEvent(new Event('change'));
     const picker = el.querySelector('[data-tuning]');
-    assert(!el.querySelector('[data-tuning-field]').hidden && [...picker.options].map((o) => o.value).join() === 'standard,lowG,ukeD,baritone', 'the ukulele\'s own tunings');
-    assert(el.querySelector('[data-tuning-quick-name]').textContent === '[ukulele]', 'the first screen names the ukulele beside its tuning');
+    assert(!picker.closest('[data-ui=tool-setting]').hidden && [...picker.options].map((o) => o.value).join() === 'standard,lowG,ukeD,baritone', 'the ukulele\'s own tunings');
+    assert(el.querySelector('[data-strings-label]').textContent === '[ukulele]', 'the first screen names the ukulele beside its tuning');
     picker.value = 'lowG';
     picker.dispatchEvent(new Event('change'));
     assert(el.querySelector('[data-string]').dataset.string === '55' && el.querySelector('[data-tuning-quick]').value === 'lowG', 'low G: the G string a G3, and the first screen follows');
@@ -123,7 +123,7 @@ test('tuner: a ukulele\'s four tunings, each string the right note and Hz, picke
     assert([...picker.options].map((o) => o.value).includes('dropD') && el.querySelectorAll('[data-string]').length === 6, 'back on a guitar, its own tunings');
     instrument.value = 'violin';
     instrument.dispatchEvent(new Event('change'));
-    assert(el.querySelector('[data-tuning-field]').hidden && el.querySelector('[data-tuning-quick-field]').hidden, 'a violin has no tuning picker');
+    assert(picker.closest('[data-ui=tool-setting]').hidden && el.querySelector('[data-tuning-quick-field]').hidden, 'a violin has no tuning picker');
     tuner.stop();
     el.remove();
     localStorage.removeItem(STORE);

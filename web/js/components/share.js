@@ -76,7 +76,7 @@ function limitWords(error) {
 /** A video being made, made, or stopped: a flight's is flown again as it's recorded, on this device. `state`: 'filming', 'ready' or 'failed'; `percent` how far. */
 const VideoMade = {
     components: { Icon, Notice },
-    props: { state: { type: String, required: true }, percent: { type: Number, default: 0 }, video: { type: Object, default: null }, canShare: Boolean, fileName: { type: String, required: true }, seen: { type: String, default: null }, paper: Boolean }, // seen: a still of the flight; paper: a flight's, on the game's own
+    props: { state: { type: String, required: true }, percent: { type: Number, default: 0 }, video: { type: Object, default: null }, canShare: Boolean, free: Boolean, fileName: { type: String, required: true }, seen: { type: String, default: null }, paper: Boolean }, // free: their first one, to say so; seen: a still of the flight; paper: a flight's, on the game's own
     emits: ['stop', 'share', 'saved', 'leave', 'retry'],
     computed: {
         ways() {
@@ -104,6 +104,7 @@ const VideoMade = {
             <video :src="video.url" :poster="seen" class="fly-made-seen" controls playsinline preload="metadata" :aria-label="t('share.video.title')"></video>
             <div class="flex min-w-0 flex-1 flex-col gap-4 self-stretch">
                 <p class="flex items-center justify-center gap-2 text-[1.0625rem] font-bold text-cream" role="status"><Icon name="check" :size="22" class="shrink-0" style="color: var(--fly-green);" />{{ t('kite.video.ready') }}</p>
+                <span v-if="free" class="fly-plus is-tag self-center" data-film-free>{{ t('kite.video.first') }}</span>
                 <div class="fly-pair">
                     <button v-if="canShare" type="button" class="fly-btn" @click="$emit('share')">{{ t('share.video.share') }}</button>
                     <a :href="video.url" class="fly-btn" :class="{ 'is-line': canShare }" :download="fileName" @click="$emit('saved')">{{ t('share.video.download') }}</a>
@@ -128,7 +129,7 @@ export const ShareSheet = {
     props: { title: { type: String, default: '' }, parts: { type: Array, required: true }, flight: { type: Object, default: null } },
     emits: ['close', 'linked'], // `linked`: whether there's a link now (and its id), as one is made or stopped
     data() {
-        return { stage: this.flight?.toVideo ? 'video' : 'choose', name: this.title, by: null, copied: false, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, filming: null, step: null, error: null, harmony: null, earlier: [], looked: false, trying: null, video: null, videoState: null, look: 'dark', words: true, layout: 'strip', hd: false, endCard: true, videoPlus: null, askAlong: false, alongLater: Date.now() - Number(local.get(ALONG_LATER) ?? 0) < SNOOZE, giftOpen: giftIntended(session.project?.template?.id) };
+        return { stage: this.flight?.toVideo ? 'video' : 'choose', name: this.title, by: null, copied: false, what: 'all', partId: this.parts[0]?.id ?? null, polish: prefs.polish, filming: null, quiet: null, shortVideo: this.flight?.made?.blob ? { url: URL.createObjectURL(this.flight.made.blob), blob: this.flight.made.blob } : null, step: null, error: null, harmony: null, earlier: [], looked: false, trying: null, video: null, videoState: null, look: 'dark', words: true, layout: 'strip', hd: false, endCard: true, videoPlus: null, askAlong: false, alongLater: Date.now() - Number(local.get(ALONG_LATER) ?? 0) < SNOOZE, giftOpen: giftIntended(session.project?.template?.id) };
     },
     setup: () => ({ badgeOffered, formatDate, account, session, STEPS, VIDEO_PLUS, navigate, timeAgo, aiOn, galleryConfig }),
     template: `
@@ -192,8 +193,9 @@ export const ShareSheet = {
                     <ChoirGalleryRow v-if="galleryRequest" inline :request="galleryRequest" :song="songTitle" :consent-version="galleryConfig(account.config)?.consentVersion ?? null" :ai="aiOn()" :share="galleryShare" @changed="(item) => (galleryRequest.gallery = item)" />
                 </div>
                 <!-- One video: the flight, words and all. Nothing to choose (Hillel, 2026-12-23), and nothing here where this browser can't make it. A guest has it with no account: the file is theirs. -->
-                <FlightFilm v-if="flight.film" class="self-start" :seen="flight.seen" :time="filmTime" :access="access" :busy="!!videoState" :alone="stage === 'video'" @make="makeFilm">
-                    <VideoMade ref="film" paper :seen="flight.seen" :state="videoState" :percent="filmed" :video="video" :can-share="canShareFile" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @saved="given" @leave="videoState = null" @retry="makeFilm" />
+                <FlightFilm v-if="flight.film" class="self-start" :seen="flight.seen" :time="filmTime" :access="access" :busy="!!videoState" :alone="stage === 'video'" :short="shortTime" :percent="shortMade" :ready="!!shortVideo && access !== 'locked'" @make="makeFilm" @whole="makeFilm">
+                    <template #ready><VideoMade paper state="ready" :free="access === 'free'" :seen="flight.seen" :video="shortVideo" :can-share="canShareFile" :file-name="fileName" @share="shareVideo(shortVideo)" @saved="given(shortVideo)" /></template>
+                    <VideoMade ref="film" paper :seen="flight.seen" :state="videoState" :percent="filmed" :video="video" :can-share="canShareFile" :file-name="fileName" @stop="filming.stop()" @share="shareVideo()" @saved="given()" @leave="videoState = null" @retry="makeFilm" />
                 </FlightFilm>
                 <button v-if="stage === 'video'" type="button" class="fly-link justify-self-start" :disabled="videoState === 'filming'" data-share-back @click="stage = 'choose'">{{ account.me ? t('kite.share.backToLink') : t('common.back') }}</button>
             </div>
@@ -303,7 +305,7 @@ export const ShareSheet = {
                         <div class="h-1.5 overflow-hidden rounded-full bg-raised"><div class="h-full rounded-full bg-part-4 transition-[width]" :style="{ width: Math.round((video?.progress ?? 0) * 100) + '%' }"></div></div>
                     </div>
                     <Notice v-else-if="videoState === 'failed'" tone="bad">{{ t('share.video.failed') }}</Notice>
-                    <VideoMade v-else ref="film" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo" @leave="videoState = null" @retry="makeFilm" />
+                    <VideoMade v-else ref="film" :state="videoState" :percent="filmed" :video="video" :can-share="canShare" :file-name="fileName" @stop="filming.stop()" @share="shareVideo()" @leave="videoState = null" @retry="makeFilm" />
                 </section>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                     <button v-if="harmony.visibility === 'unlisted'" type="button" class="btn-ghost btn-sm text-bad" @click="stop">{{ t('share.stop') }}</button>
@@ -342,6 +344,13 @@ export const ShareSheet = {
             const seconds = Math.round(this.flight?.filmSeconds ?? 0);
             return seconds < 90 ? t('kite.video.seconds', { seconds }) : t('kite.video.minutes', { time: formatTime(seconds) });
         },
+        /** The short one's length in words, while it's offered: "15 seconds". */
+        shortTime() {
+            return this.flight?.film && this.flight.short ? t('kite.video.seconds', { seconds: Math.round(this.flight.short) }) : null;
+        },
+        shortMade: (vm) => Math.round((vm.quiet?.progress ?? 0) * 100),
+        /** Whether it's to be made now, with nothing asked: theirs to have, not made yet, and nothing else on its way. */
+        shortWanted: (vm) => !!vm.shortTime && vm.access !== 'locked' && !vm.shortVideo && !vm.videoState && !vm.quiet,
         /** How much of a flight's video is made, 0 to 100. */
         filmed() {
             return Math.round((this.filming?.progress ?? 0) * 100);
@@ -453,7 +462,18 @@ export const ShareSheet = {
     beforeUnmount() {
         clearTimeout(this.copiedFor);
         this.filming?.stop();
+        this.quiet?.stop();
         this.letVideoGo();
+        const { url } = this.shortVideo ?? {};
+        if (url) setTimeout(() => URL.revokeObjectURL(url), 2000); // its player goes first, with the sheet
+    },
+    watch: {
+        shortWanted: {
+            immediate: true,
+            handler(now) {
+                if (now) this.makeShort();
+            },
+        },
     },
     async created() {
         if (!account.me) return;
@@ -476,7 +496,8 @@ export const ShareSheet = {
         /** Only the video: its own panel, as beside a link, and no link made. */
         toVideo() {
             this.stage = 'video';
-            this.$nextTick(() => this.$refs.sides?.querySelector('[data-save-video]')?.focus());
+            // What there is to press: the short one's own button once it's there, else the panel it's being made in, for a screen reader.
+            this.$nextTick(() => ['[data-save-video]', '[data-short-video] :is(button, a)', '[data-short-video]'].map((what) => this.$refs.sides?.querySelector(what)).find(Boolean)?.focus());
         },
         /** An earlier link as it is: to send again, or to stop. */
         see() {
@@ -576,7 +597,11 @@ export const ShareSheet = {
             this.videoPlus = 'video_mark';
         },
         /** The video is theirs now, saved or shared: a flight's may have been the free one. */
-        given() {
+        given(video = this.video) {
+            if (video === this.shortVideo && video && !this.flight.made.given) {
+                this.flight.made.given = true; // it made itself: counted once it's wanted
+                count('flight_video');
+            }
             if (this.flight) return filmGiven(this.flight.takeId);
         },
         /** A flight's video: the first one free, then Plus's, and made here; nothing awaited before it, as its sound begins in the tap. */
@@ -585,6 +610,7 @@ export const ShareSheet = {
                 this.videoPlus = 'video_flight';
                 return;
             }
+            this.quiet?.stop(); // the short one gives way, and is made again after
             const film = this.flight.film({ words: true, title: this.titled || t('project.untitled'), onProgress: (progress) => this.filming && (this.filming.progress = progress) });
             this.filming = { progress: 0, stop: film.stop };
             this.videoState = 'filming';
@@ -600,6 +626,22 @@ export const ShareSheet = {
                 this.videoState = error?.name === 'AbortError' ? null : 'failed';
             } finally {
                 this.filming = null;
+            }
+        },
+        /** The short one, quietly while they do something else: nothing waits for it. Where it can't be made well it isn't offered, and the whole one is as it always was. */
+        async makeShort() {
+            const film = this.flight.film({ words: true, title: this.title || t('project.untitled'), short: true, onProgress: (progress) => this.quiet && (this.quiet.progress = progress) });
+            this.quiet = { progress: 0, stop: film.stop };
+            try {
+                const blob = markRaw(await film.done);
+                this.flight.made.blob = blob;
+                this.shortVideo = { url: URL.createObjectURL(blob), blob };
+            } catch (error) {
+                if (error?.name === 'AbortError') return;
+                console.info('The short video is not offered', error?.message ?? error);
+                this.flight.short = null;
+            } finally {
+                this.quiet = null;
             }
         },
         letVideoGo() {
@@ -627,17 +669,19 @@ export const ShareSheet = {
                 if (error instanceof ApiError && error.code === 'rate_limited') toast(limitWords(error));
             }
         },
-        async shareVideo() {
+        async shareVideo(video = this.video) {
             try {
-                const blob = this.video.blob ?? (await (await fetch(this.video.url)).blob());
-                const file = new File([blob], this.fileName, { type: 'video/mp4' });
-                if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: this.titled });
-                else window.open(this.video.url, '_blank', 'noopener');
-                this.given();
+                const blob = video.blob ?? (await (await fetch(video.url)).blob());
+                const files = [new File([blob], this.fileName, { type: 'video/mp4' })];
+                const link = this.flight && this.harmony?.pageUrl ? { text: this.postWords } : null; // beside a link they've made, it goes with it
+                if (link && navigator.canShare?.({ files, ...link })) await navigator.share({ files, title: this.titled, ...link });
+                else if (navigator.canShare?.({ files })) await navigator.share({ files, title: this.titled });
+                else window.open(video.url, '_blank', 'noopener');
+                this.given(video);
             } catch (error) {
                 if (error?.name === 'AbortError') return; // they closed the share menu
-                window.open(this.video.url, '_blank', 'noopener');
-                this.given();
+                window.open(video.url, '_blank', 'noopener');
+                this.given(video);
             }
         },
         /** The singer's yes (or no) to Stackapella featuring it on our own X and Bluesky. */

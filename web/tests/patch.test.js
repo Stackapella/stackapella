@@ -1,6 +1,6 @@
 // Re-sing a phrase (js/patch.js): joins at quiet points (never mid-note), loudness matched, the
 // splice sample-exact with no click at either join, and a clear difference in the room noticed.
-import { energy, FADE_SECONDS, joinPoints, matchGain, rmsDb, soundsDifferent, splice } from '/js/patch.js';
+import { energy, FADE_SECONDS, joinOn, joinPoints, matchGain, rmsDb, soundsDifferent, splice } from '/js/patch.js';
 import { assert, test } from './harness.js';
 
 const SR = 48000;
@@ -111,4 +111,22 @@ test('patch: a clearly different room is noticed; the same room is not', () => {
     assert(!soundsDifferent(take, same, SR), 'the same room');
     assert(soundsDifferent(take, noisy, SR), 'a noisier room');
     assert(energy(take, SR).frames.length === 600, 'frames of 10 ms');
+});
+
+test('patch: gone on with from the song\'s first note, its start is as loud as it was sung, however the two fall together', () => {
+    const rate = 48000;
+    // Two starts at the same time and on the same note, at any point of their waves; nothing is recorded before beat 0, so there's no room to fade over before it.
+    const note = (seconds, phase) => Float32Array.from({ length: seconds * rate }, (_, i) => (i / rate < 0.0107 ? 0 : 0.3 * Math.sin(2 * Math.PI * 293.66 * (i / rate) + phase)));
+    const ways = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12);
+    const firsts = ways.map((phase) => note(0.2, phase));
+    const seconds = ways.map((phase) => note(0.4, phase));
+    for (const [p, sung] of firsts.entries()) {
+        for (const [q, next] of seconds.entries()) {
+            const { samples, from } = joinOn({ samples: sung, sampleRate: rate, from: 0 }, { samples: next, sampleRate: rate, from: 0 }, { sings: 0 });
+            const loudest = samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+            assert(from === 0 && samples.length === next.length && loudest <= 0.3001, `${p}, ${q}: ${loudest.toFixed(3)}, sung at 0.3`);
+        }
+    }
+    const silent = joinOn({ samples: firsts[3], sampleRate: rate, from: 0 }, { samples: new Float32Array(rate), sampleRate: rate, from: 0 }, { sings: 0 });
+    assert(silent.samples.subarray(1000, 8000).every((x, i) => x === firsts[3][1000 + i]), 'and nobody in the second: the first is kept');
 });

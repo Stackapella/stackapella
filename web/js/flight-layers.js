@@ -106,6 +106,7 @@ export function ownFlights(template, stack, { but = null } = {}) {
     const beside = parts.filter((part) => part !== but);
     const under = stack.filter((part) => part !== but);
     const by = levelOf(under.length + 1); // with the one that leads
+    const heardOf = async (part) => ({ samples: takeOf(part) ?? (await db.getAudio(part.id)), sampleRate: part.sampleRate, at: part.offsetSeconds, by });
     let sounds = null;
     let music = null; // on the song's own beats, as they were all sung to it; the chords where it isn't ready
     let chords = null;
@@ -125,8 +126,10 @@ export function ownFlights(template, stack, { but = null } = {}) {
         note: noteOf(stack[0].flight),
         sungBy: sungBy(met.line),
         setOut: (lifts = met.lifts) => met.setOut(lifts, from),
+        /** The last of them that sings a part, as it's heard. */
+        voiceOf: (key) => heardOf(beside.findLast((part) => part.flight.part === key)),
         async voices(ctx) {
-            sounds ??= Promise.all(beside.map(async (part) => ({ samples: takeOf(part) ?? (await db.getAudio(part.id)), sampleRate: part.sampleRate, at: part.offsetSeconds, by })));
+            sounds ??= Promise.all(beside.map(heardOf));
             music ??= await musicUnder(template, { course: met.course, octave: parts[0].flight.octave });
             if (music) return [...(await sounds), music];
             if (chords?.sampleRate !== ctx.sampleRate) chords = { samples: await chordsFor(template, met.course, ctx.sampleRate), sampleRate: ctx.sampleRate, under: true };

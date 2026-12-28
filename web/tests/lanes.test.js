@@ -27,12 +27,17 @@ test('lanes: where a word of the first two bars has no room, a card shows a bar 
     assert(lanePages(short, { per: 2, words: 600 }).length === 1, 'and two in a computer\'s wide lane');
 });
 
-test('lanes: in the dark a part has one tint in the app, on a canvas and on the site', async () => {
-    const [app, site, canvas] = await Promise.all(['/css/painted.css', '/css/paper.css', '/js/lane-painter.js'].map(async (url) => (await fetch(url)).text()));
-    const dark = app.match(/\[data-theme\$='-dark'\] :is\(.+?\) \{ --v-tint: oklch\(from var\(--v\) (.+?) h\); \}/)?.[1];
-    assert(dark, "the app's rule");
-    for (const n of [1, 2, 3, 4]) assert(site.includes(`--l${n}: oklch(from var(--c${n}) ${dark} h)`), `the site's lane ${n}`);
-    assert(canvas.includes(`oklch(from \${color} ${dark} h)`), "the Sing lane's");
+test('lanes: a part has one tint in the light and one in the dark, in the app, on a canvas and on the site', async () => {
+    const [app, site, home, canvas] = await Promise.all(['/css/painted.css', '/css/paper.css', '/css/landing-paper.css', '/js/lane-painter.js'].map(async (url) => (await fetch(url)).text()));
+    const [light, dark] = ['light', 'dark'].map((mode) => app.match(new RegExp(`\\[data-theme\\$='-${mode}'\\] :is\\(.+?\\) \\{ --v-tint: oklch\\(from var\\(--v\\) (.+?) h\\); \\}`))?.[1]);
+    assert(light && dark && light !== dark, `the app's rule, light and dark: ${light}, ${dark}`);
+    const [day, night] = [":root.pp[data-theme$='-light'] { --l1", ":root.pp:not([data-theme$='-light']) { --l1: oklch"].map((rule) => site.split('\n').find((line) => line.includes(rule)) ?? '');
+    for (const n of [1, 2, 3, 4]) {
+        assert(day.includes(`--l${n}: oklch(from var(--c${n}) ${light} h)`), `the site's lane ${n} by day`);
+        assert(night.includes(`--l${n}: oklch(from var(--c${n}) ${dark} h)`), `the site's lane ${n} in the dark`);
+        assert(home.includes(`:root:root[data-theme$='-light'] .lnf-ln.lnf-v${n} { --tint: var(--l${n}, `), `the landing's lane ${n} by day`);
+    }
+    assert(canvas.includes(`\${light ? '${light}' : '${dark}'} h)`), "the Sing lane's");
 });
 
 test('lanes: a song full of notes shows a bar at a time', () => {

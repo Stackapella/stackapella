@@ -126,8 +126,8 @@ export const LANE_DEFAULTS = {
     barLines: [],
 };
 
-/** A part's one tint, for the row of the note now, as its lanes and strips have it (css/painted.css, --v-tint; tests/lanes.test.js holds the two together): in the light a little of its color, in the dark its own hue at one depth. */
-const laneTint = (color, light) => (light ? withAlpha(color, 0.12) : `oklch(from ${color} 0.28 min(c, 0.045) h)`);
+/** A part's one tint, for the row of the note now, as its lanes and strips have it (css/painted.css, --v-tint; tests/lanes.test.js holds the two together): its own hue at one depth. */
+const laneTint = (color, light) => `oklch(from ${color} ${light ? '0.94 min(c, 0.035)' : '0.28 min(c, 0.045)'} h)`;
 
 /** A colour a canvas can use: a CSS variable (var(--x)) read from the page, else as it is. */
 function canvasColor(value) {
@@ -220,7 +220,7 @@ export class LanePainter {
         for (const p of rows) {
             const top = mid(p) - rowH / 2;
             if (p === now) {
-                g.fillStyle = withAlpha(this.color, 0.18); // kept where the next can't be read
+                g.fillStyle = withAlpha(this.color, this.light ? 0.12 : 0.18); // kept where the next can't be read
                 g.fillStyle = laneTint(this.color, this.light);
                 g.fillRect(left, top, width - left, rowH);
             } else if (BLACK.has(((p % 12) + 12) % 12)) {

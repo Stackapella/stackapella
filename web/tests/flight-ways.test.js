@@ -83,7 +83,15 @@ test('flight share: the link has its Copy, and the video its picture, its line a
             assert(host.querySelector('[data-save-video]').textContent.includes('Plus') === plus && !!host.querySelector('[data-film-free]') === free, `${access}: ${host.innerText}`);
         });
     }
-    assert(asked.join() === 'copy,stop,send,make', asked.join());
+    // The short one makes itself: no button until it's there, and the whole song under it, one quiet line. Not theirs to have, it's the one button with Plus's mark.
+    await shown(FlightFilm, { time: '54 seconds', access: 'free', short: '16 seconds', percent: 40, onMake: () => asked.push('make'), onWhole: () => asked.push('whole') }, (host) => {
+        assert(host.querySelectorAll('button').length === 1 && host.querySelector('[role=progressbar]').getAttribute('aria-valuenow') === '40' && host.querySelector('[data-film-free]') && host.innerText.includes('16'), host.innerText);
+        host.querySelector('[data-save-whole]').click();
+    });
+    await shown(FlightFilm, { time: '54 seconds', access: 'locked', short: '16 seconds' }, (host) => {
+        assert(!host.querySelector('[role=progressbar]') && host.querySelector('[data-save-video]').textContent.includes('Plus') && host.querySelector('[data-save-whole]'), host.innerText);
+    });
+    assert(asked.join() === 'copy,stop,send,make,whole', asked.join());
 });
 
 test('flight ways: a flight\'s still has the plane under the play sign and to the left of the words, on a phone, a computer and a phone on its side', () => {

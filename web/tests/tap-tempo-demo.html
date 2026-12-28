@@ -17,14 +17,21 @@
     <script type="module" src="/tests/tool-frame.js"></script>
     <script type="module">
         import { mountTapTempo } from '/js/public/tools/tap-tempo.js';
-        const words = {
-            bpm: 'BPM', time: 'Time', halve: 'Half time', double: 'Double time', tap: 'Tap', tapHint: 'or press Space', idleHint: 'Tap along to the beat of a song', padLabel: 'Tap along',
-            startAgain: 'Tap to start again', taps: ':n taps', steady: 'Steady', fair: 'Fairly steady', uneven: 'Uneven: keep going', metronome: 'Play in metronome',
-            more: 'More', settingsTitle: 'Settings', reset: 'Reset', done: 'Done', eachTap: 'Each tap is', aBeat: 'a beat', aBarOf: 'a bar of :n', decimal: 'Show a decimal', tapSound: 'A click on each tap',
-            perBeat: ':beat ms a beat, :eighth ms an eighth', copy: 'Copy', copied: 'Copied', copyText: ':bpm BPM (:name), from stackapella.com/tools/tap-tempo', clearTaps: 'Start again',
+        const words = { // the page's own (server/lang/en/site.php)
+            steps: {"down": "Less", "up": "More"},
+            a4: {"label": "Tuning of A4", "hz": ":hz Hz", "lower": "Lower A4", "higher": "Raise A4", "own": "Your own pitch", "names": {"415": "Baroque pitch", "430": "Classical-era pitch", "432": "Alternative pitch", "440": "Standard concert pitch", "442": "Orchestra pitch", "443": "Orchestra pitch, a touch higher", "466": "High baroque pitch"}},
+            bpm: "BPM", counted: "Counted too slow or too fast?", half: "Half", asTapped: "As tapped", twice: "Double", tap: "Tap",
+            along: "along to the beat of a song", space: "or press Space", idleHint: "Three taps give a tempo, eight a steady one",
+            startAgain: "Tap to start again", taps: ":n taps", steady: "Steady", fair: "Fairly steady", uneven: "Uneven: keep going",
+            metronome: "Play in metronome", more: "Settings", settingsTitle: "Tap tempo settings", reset: "Reset", done: "Done",
+            eachTap: "Each tap is", aHalfBeat: "half a beat", aBeat: "a beat", aBarOf: "a bar of :n",
+            eachTapSay: "Half a beat for slow songs, a bar for fast ones", decimal: "Show a decimal", decimalHint: "120.4 BPM instead of 120",
+            tapSound: "Click on each tap", tapSoundHint: "Hear every tap as it lands", copy: "Copy tempo", copied: "Copied",
+            copyText: ":bpm BPM (:name), from stackapella.com/tools/tap-tempo", copyFirst: "Tap a tempo first to copy it",
+            perBeat: ":beat ms a beat, :eighth ms an eighth", clearTaps: "Start over",
         };
         window.__went = null;
-        window.__tool = mountTapTempo(document.querySelector('#tool'), { words, keySlot: document.querySelector('[data-tool-key]'), go: (url) => (window.__went = url) });
+        window.__tool = mountTapTempo(document.querySelector('#tool'), { words, go: (url) => (window.__went = url) });
     </script>
 </body>
 </html>

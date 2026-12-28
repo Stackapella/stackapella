@@ -135,17 +135,43 @@ export const FlightGuest = {
 };
 
 /**
- * The one video a flight has: its picture, what it is, and the button; `access`, whether it's theirs to make ('owned'), their free one or Plus's ('locked').
+ * A flight's video: its picture, what it is, and the button; `access`, whether it's theirs to make ('owned'), their free one or Plus's ('locked').
  * While one is made, or once it is, that's in the slot instead. `alone`: the sheet is only this, and its title says what it is.
+ * `short`: how long the short one is, in words, where it's offered: the last line and the landing, which makes itself (`percent` of it so far) and is in the slot `ready` once it's there.
+ * The whole song stands under it, as a quiet line, and asks for itself with `whole`.
  */
 export const FlightFilm = {
     components: { FlightStill },
-    props: { seen: { type: String, default: null }, time: { type: String, required: true }, access: { type: String, required: true }, busy: Boolean, alone: Boolean },
-    emits: ['make'],
+    props: { seen: { type: String, default: null }, time: { type: String, required: true }, access: { type: String, required: true }, busy: Boolean, alone: Boolean, short: { type: String, default: null }, percent: { type: Number, default: 0 }, ready: Boolean },
+    emits: ['make', 'whole'],
     methods: { t },
     template: `
         <section class="flex flex-col gap-4" :class="{ 'fly-side': !alone }" :aria-label="t('share.video.title')" data-share-film>
             <slot v-if="busy" />
+            <template v-else-if="short">
+                <div data-short-video tabindex="-1" style="outline: none;">
+                    <slot v-if="ready" name="ready" />
+                    <div v-else class="flex flex-col gap-4">
+                        <div class="flex gap-4">
+                            <FlightStill :seen="seen" :film="access === 'locked'" @click="access === 'locked' && $emit('make')" />
+                            <div class="flex min-w-0 flex-1 flex-col items-start gap-2" :class="{ 'justify-center': alone }">
+                                <span v-if="access === 'free'" class="fly-plus is-tag" data-film-free>{{ t('kite.video.first') }}</span>
+                                <h3 v-if="!alone" class="text-cream" style="font: 800 min(1.6875rem, 7vw)/1.1 var(--fly-head); text-wrap: balance;">{{ t('share.video.title') }}</h3>
+                                <p class="text-[0.9375rem] leading-[1.4] text-cream">{{ t('kite.video.lastLine', { time: short }) }}</p>
+                                <template v-if="access !== 'locked'">
+                                    <p class="fly-small">{{ t('kite.video.gettingReady') }}</p>
+                                    <div class="fly-done w-full" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="percent" :aria-label="t('kite.video.gettingReady')" data-short-making><div :style="{ width: percent + '%' }"></div></div>
+                                </template>
+                            </div>
+                        </div>
+                        <button v-if="access === 'locked'" type="button" class="fly-btn is-make" :class="{ 'is-line': !alone }" data-save-video @click="$emit('make')">{{ t('share.video.make') }}<span class="fly-plus is-by">{{ t('home.plus') }}</span></button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-2" style="border-top: var(--fly-tear);" data-whole-song>
+                    <button type="button" class="fly-link" data-save-whole @click="$emit('whole')">{{ t('kite.video.wholeSong') }}</button>
+                    <span class="fly-small">{{ t('kite.video.takesShort', { time }) }}</span>
+                </div>
+            </template>
             <template v-else>
                 <div class="flex gap-4">
                     <FlightStill :seen="seen" @click="$emit('make')" />

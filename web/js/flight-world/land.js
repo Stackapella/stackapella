@@ -262,7 +262,8 @@ void main() {
         // Laid a little ahead of it as well as under it, or the picture's foot would cut it off; far below it's small, and lost at its edges.
         vec2 q = p - uPlane.xz + vec2(uLight.x * high * 0.2, high * 0.75);
         q /= uWing; // as large as it is, coming home
-        float soft = 0.08 + 0.035 * high;
+        q += uSnow * (nz(p * 0.31).rg - 0.5) * 0.24; // on snow nothing else is as dark: there its edge wanders and is softer, or it would look cut out
+        float soft = (0.08 + 0.035 * high) * (1.0 + 0.4 * uSnow);
         float nose = q.y + 0.75, wide = clamp(nose * 0.62, 0.0, 0.95);
         float dart = (1.0 - smoothstep(wide - soft, wide + soft, abs(q.x))) * smoothstep(-soft, soft, nose) * (1.0 - smoothstep(1.5 - soft, 1.5 + soft, nose));
         shadow *= 1.0 - dart * setOut() * mix(0.85, 0.5, smoothstep(5.0, 18.0, high)) * (1.0 - smoothstep(20.0, 26.0, high)) * (1.0 - 0.7 * uNight);

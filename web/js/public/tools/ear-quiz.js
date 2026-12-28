@@ -5,20 +5,18 @@
 // rounds are the app's own listen-and-choose rounds (js/ear-rounds.js, the lessons' shape and guide voice),
 // rendered ahead and played through the free tools' shared player (js/public/tones.js) on the audio clock.
 //
-// The slots: the level as the key control in the brand row (a stepper, LEVEL 2, its − and + walking the
-// ladder); how it's played as the modes (Up, Down, Together); the hero, the answer big once it's known (the
-// tuner's note), with the status pill under it (the question, then "● Right · C4 · G4" or "You said a
-// Major 3rd"); the readout, Hillel's level bar (the last 10 answers at this level, 8 right opens the next,
-// a miss hollow, not only red) with how close it is, then "Yours" beside "Right", a song to remember it
-// by, and the next level once it's open; the panel, labelled with the level and its stat (accuracy),
-// the answers as tiles (two columns,
-// the odd one out across both), over a small keyboard lighting a chord's notes. The pinned bar: Play,
-// then Play it again, then Next; ⋯ opens the sheet (your own set, toggles, the range, results by answer,
-// the keys). Keys: 1 to 9 (then 0, - and =) answer, space plays, A hears it again. The score is for this
-// visit; settings and level are kept on this device. Nothing is sent. Hooks for the arcade skin: data-ui
-// on the answer-hero, level-bar, level-segment, answer, keyboard and key (the layout's own hooks too).
+// The slots: how it's played (Up, Down, Together) and the level are the setup; the hero is the question, with the two notes as
+// discs (the second higher, lower or level with the first) or a small keyboard, then the answer, big, in the result's color, its
+// notes in the discs or lit on the keys; the pill says "Right · C4 · G4" or "You said a Major 3rd"; the readout is the level
+// bar (the last 10 answers at this level, 8 right opens the next, a miss crossed, not only red) with how close it is, then
+// "Hear yours" beside "Hear the right one", a song to remember it by, and the next level once it's open; the panel, named by the
+// level, is the answers side by side, each drawn with its size (an interval's width, a chord's steps). The bar: Play, then Play
+// it again, then Next. Settings: your own set, the same first note, what the trainer adds, the range on a keyboard, the
+// results by answer, a computer's keys: 1 to 9 (then 0, - and =) answer, space plays, A hears it again. The score is for this
+// visit; settings and level are kept on this device. Nothing is sent. Hooks: data-ui on the answer-hero, level-bar,
+// level-segment, answer, keyboard and key (the layout's own hooks too).
 //
-//   mountQuiz(el, { words, keySlot, choices, levels, modes, round, describe, sublabel, reminder, toggles, keyboard, store })
+//   mountQuiz(el, { words, choices, levels, modes, round, describe, discs, size, steps, sublabel, reminder, toggles, keyboard, store })
 //   round({ key, mode, base, low, high, random, ...toggles }) => an ear-rounds.js round
 //
 // The handle: next(), replay(), answer(key), yours(), current(), score(), stats(), level(), setLevel(),
@@ -27,7 +25,8 @@
 import { pickKey, renderClip } from '../../ear-rounds.js';
 import { midiName } from '../../dsp.js';
 import { PIANO } from '../piano.js';
-import { segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
+import { computerRow, rangeBar, switchRow, tilesRow } from '../tool-settings.js';
+import { iconSvg, segmented, sheetRow, stepper, toolLayout } from '../tool-layout.js';
 import { toolPrefs } from '../tool-prefs.js';
 import { sound } from '../tones.js';
 import { audio } from '../voices.js';
@@ -35,8 +34,8 @@ import { partInk, shareCard, shareUrl } from './share-card.js';
 
 /** The words every trainer passes (:right, :answer, :n, :name, :need, :level, :song, :accuracy, :streak and :last are filled in here). */
 export const QUIZ_WORDS = ['prompt', 'readySub', 'play', 'again', 'next', 'answers', 'right', 'youSaid', 'yours', 'rightOne',
-    'level', 'levelShort', 'levelDown', 'levelUp', 'toNext', 'topLevel', 'goLevel', 'ownSet', 'statRight', 'statStreak',
-    'settings', 'settingsTitle', 'reset', 'done', 'practise', 'fixedRoot', 'range', 'from', 'to', 'needOne', 'results', 'heard', 'missed', 'accuracy', 'keys', 'song', 'playNotes',
+    'level', 'levelShort', 'levelDown', 'levelUp', 'toOpen', 'toNext', 'topLevel', 'goLevel', 'ownSet', 'statRight', 'statStreak',
+    'settings', 'settingsTitle', 'reset', 'done', 'practise', 'picked', 'fixedRoot', 'fixedHint', 'range', 'rangeHint', 'from', 'to', 'lower', 'higher', 'needOne', 'results', 'heard', 'missed', 'accuracy', 'computer', 'keySpace', 'keyPlay', 'keysTo', 'keyAnswer', 'keyAgain', 'song', 'playNotes',
     'lastTen', 'share', 'shareText', 'cardTitle', 'cardScore', 'cardLine', 'cardChallenge', 'cardTagline', 'cardSite', 'cardSaved'];
 
 const LOWEST = 36; // C2
@@ -78,58 +77,39 @@ export function playRound(round, samples = renderRound(round)) {
 /** The notes a round sounds, lowest first. */
 export const roundNotes = (round) => [...new Set([...round.clips[0].notes, ...(round.clips[0].voices ?? []).flat()].map((n) => round.base + n.step))].sort((a, b) => a - b);
 
-const HERO_CLASS = 'min-h-[4.5rem] text-[clamp(2.5rem,12vw,3.75rem)] font-black leading-none tracking-tight [@media(max-height:640px)]:min-h-12 [@media(max-height:640px)]:text-[2.5rem]';
-
-// The hero: the answer, big, once it's known; a quiet mark before.
-const HERO = `<p class="${HERO_CLASS} text-muted" data-ui="answer-hero" data-hero>?</p>
+// The hero: the question, then the answer, big, over the two notes as discs or a chord's keyboard.
+const HERO = `
+<div class="s-eq">
+  <div class="s-eq-discs" aria-hidden="true" data-discs hidden><b></b><b></b></div>
+  <p class="s-lat-title" data-ui="answer-hero" data-hero></p>
+  <div class="s-eq-keys" data-ui="keyboard" data-keyboard hidden><div class="relative h-full select-none" aria-hidden="true" data-keys></div></div>
+</div>
 <p class="sr-only" aria-live="polite" data-live></p>`;
 
 const READOUT = `
-<div class="grid gap-1.5 text-start" data-ui="level-bar">
-  <ol class="grid grid-cols-10 gap-1" aria-hidden="true" data-segments></ol>
-  <p class="text-xs text-muted"><span data-level-caption></span><span data-share-wrap hidden> · <button type="button" class="link -my-1 py-1 font-semibold" data-ui="quiz-share" data-share></button></span> <span class="text-good empty:hidden" aria-live="polite" data-share-said></span></p>
+<div class="s-eq-level" data-ui="level-bar">
+  <ol aria-hidden="true" data-segments></ol>
+  <p><span data-level-caption></span><span data-share-wrap hidden> · <button type="button" class="s-mic-link" data-ui="quiz-share" data-share></button></span> <span class="text-good empty:hidden" aria-live="polite" data-share-said></span></p>
 </div>
-<div class="grid justify-items-center gap-2" data-after>
-  <div class="flex flex-wrap justify-center gap-2" data-compare hidden>
-    <button type="button" class="btn-secondary btn-sm" data-yours></button>
-    <button type="button" class="btn-secondary btn-sm" data-right-one></button>
-  </div>
-  <p class="text-sm text-muted empty:hidden" data-song></p>
-  <button type="button" class="btn-primary btn-sm" data-level-up hidden></button>
+<div class="s-eq-after" data-after>
+  <div data-compare hidden><button type="button" class="s-ts-pill" data-yours></button><button type="button" class="s-ts-pill" data-right-one></button></div>
+  <p class="empty:hidden" data-song></p>
+  <button type="button" class="btn-primary s-ts-action" data-level-up hidden></button>
 </div>`;
 
-const PANEL = `
-<div class="flex h-full flex-col gap-3 p-3">
-  <div class="[@media(max-height:700px)]:hidden" data-ui="keyboard" data-keyboard hidden>
-    <div class="relative h-14 select-none" aria-hidden="true" data-keys></div>
-  </div>
-  <div class="grid grid-cols-2 gap-2" role="group" data-answers></div>
-</div>`;
+const PANEL = '<div class="s-eq-answers" role="group" data-answers></div>';
 
-/** More: Hillel's settings sheet (tool-layout.js sheetRow), a hairline row each. */
-function buildSheet(ui, words) {
-    sheetRow(ui.sheet, { label: words.practise ?? '' }).body.innerHTML = '<div class="flex flex-wrap gap-x-4 gap-y-1" data-choose></div><p class="mt-2 hidden text-sm text-warn" role="alert" data-need-one></p>';
-    sheetRow(ui.sheet).body.innerHTML = '<div class="space-y-1" data-toggles></div>';
-    sheetRow(ui.sheet, { label: words.range ?? '' }).body.innerHTML = `<div class="flex flex-wrap items-center gap-3">
-    <label class="flex items-center gap-2 text-sm text-muted"><span data-from></span><select class="input w-auto" translate="no" data-low></select></label>
-    <label class="flex items-center gap-2 text-sm text-muted"><span data-to></span><select class="input w-auto" translate="no" data-high></select></label>
-  </div>`;
-    sheetRow(ui.sheet).body.innerHTML = `<div data-results hidden>
-  <p class="mb-1 text-sm font-semibold text-cream" data-results-title></p>
-  <table class="w-full text-sm"><thead><tr class="text-muted"><th class="py-1 text-start font-semibold"></th><th class="py-1 text-end font-semibold" data-col-heard></th><th class="py-1 text-end font-semibold" data-col-missed></th><th class="py-1 text-end font-semibold" data-col-accuracy></th></tr></thead><tbody class="tabular-nums text-cream" data-results-rows></tbody></table>
-</div><p class="text-xs text-muted" data-keys-hint></p>`;
-}
+const RESULTS = `<table class="s-eq-results"><thead><tr><th></th><th data-col-heard></th><th data-col-missed></th><th data-col-accuracy></th></tr></thead><tbody data-results-rows></tbody></table>`;
 
 /** The keys open at `level` (0-based): every level's keys up to it. */
 const keysAt = (levels, level) => [...new Set(levels.slice(0, level + 1).flatMap((l) => l.keys))];
 
-export function mountQuiz(root, { words = {}, keySlot = null, choices = [], levels = null, modes = [], mode = modes[0]?.key, low = 48, high = 72, toggles = [], round, describe = () => '', sublabel = () => '', reminder = () => '', keyboard = false, store = null, random = crypto01, play = playRound, onAnswer = null, onLesson = null, onShared = null, share = null } = {}) {
+export function mountQuiz(root, { words = {}, choices = [], levels = null, modes = [], mode = modes[0]?.key, low = 48, high = 72, toggles = [], round, describe = () => '', discs = null, size = null, steps = null, sublabel = () => '', reminder = () => '', keyboard = false, store = null, random = crypto01, play = playRound, onAnswer = null, onLesson = null, onShared = null, share = null } = {}) {
     let answeredHere = 0;
-    const ui = toolLayout(root, { keySlot, more: words.settings, done: words.done, title: words.settingsTitle ?? '', reset: words.reset ?? '' });
+    const ui = toolLayout(root, { more: words.settings, done: words.done, title: words.settingsTitle ?? '', reset: words.reset ?? '' });
     ui.hero.innerHTML = HERO;
     ui.readout.innerHTML = READOUT;
     ui.panel.innerHTML = PANEL;
-    buildSheet(ui, words);
     const card = ui.element;
     card.dataset.quiz = '';
     card.dataset.phase = 'idle';
@@ -167,13 +147,15 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
     };
     const active = () => state.own ?? keysAt(ladder, state.level);
 
-    for (const [selector, key] of [['[data-yours]', 'yours'], ['[data-share]', 'share'], ['[data-right-one]', 'rightOne'], ['[data-results-title]', 'results'], ['[data-col-heard]', 'heard'],
-        ['[data-col-missed]', 'missed'], ['[data-col-accuracy]', 'accuracy'],
-        ['[data-from]', 'from'], ['[data-to]', 'to'], ['[data-need-one]', 'needOne']]) text(selector, words[key]);
+    text('[data-share]', words.share);
+    for (const [selector, key] of [['[data-yours]', 'yours'], ['[data-right-one]', 'rightOne']]) {
+        $(selector).innerHTML = iconSvg('sound', 18); // our own drawing
+        $(selector).append(make('span', '', words[key] ?? ''));
+    }
     $('[data-answers]').setAttribute('aria-label', words.answers ?? '');
     // The level bar's ten segments.
     for (let i = 0; i < UNLOCK.answers; i++) {
-        const segment = make('li', 'h-1.5 rounded-full');
+        const segment = make('li');
         segment.dataset.ui = 'level-segment';
         $('[data-segments]').append(segment);
     }
@@ -181,7 +163,7 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
     if (keyboard) {
         $('[data-keyboard]').hidden = false;
         for (let i = 0; i < 14; i++) {
-            const key = make('span', `absolute inset-y-0 flex items-end justify-center rounded-b-md border ${PIANO.edge} ${PIANO.white} pb-1 text-[10px] font-bold ${PIANO.ink}`);
+            const key = make('span', `absolute inset-y-0 flex items-end justify-center rounded-b-md border ${PIANO.edge} ${PIANO.white} pb-1 text-xs font-bold ${PIANO.ink}`);
             Object.assign(key.style, { left: `${(i * 100) / 14}%`, width: `${100 / 14}%` });
             key.dataset.ui = 'key';
             key.dataset.pc = String(WHITE[i % 7] + 12 * Math.floor(i / 7));
@@ -202,21 +184,25 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
     // The answers, a tile each; the ones not being practised are hidden.
     const buttons = new Map();
     for (const choice of choices) {
-        const button = make('button', 'relative flex min-h-14 flex-col items-center justify-center rounded-2xl bg-panel px-3 py-2 text-center text-cream transition disabled:opacity-45 [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:py-1');
+        const button = make('button');
         button.type = 'button';
         button.dataset.ui = 'answer';
         button.dataset.answer = choice.key;
-        const hint = make('span', 'absolute end-2.5 top-1.5 hidden text-[11px] text-muted sm:inline');
-        hint.dataset.hotkey = '';
-        hint.setAttribute('aria-hidden', 'true');
-        const name = make('span', 'flex items-center gap-1.5 font-bold');
-        const mark = make('span', 'empty:hidden');
+        // Its size, drawn: an interval as wide as it is, a chord as the steps between its notes.
+        const drawn = make('span', size ? 's-eq-size' : 's-eq-steps');
+        drawn.setAttribute('aria-hidden', 'true');
+        if (size) drawn.style.setProperty('--size', String(size(choice.key) / 12));
+        for (const n of steps?.(choice.key) ?? []) {
+            const part = make('i', '', String(n));
+            part.style.flexGrow = String(n);
+            drawn.append(part);
+        }
+        const mark = make('span', 's-eq-mark');
         mark.dataset.mark = '';
         mark.setAttribute('aria-hidden', 'true');
-        name.append(mark, make('span', '', choice.label));
-        const sub = make('span', 'text-xs text-muted empty:hidden');
+        const sub = make('small');
         sub.dataset.sub = '';
-        button.append(hint, name, sub);
+        button.append(mark, ...(size || steps ? [drawn] : []), make('b', '', choice.label), sub);
         button.addEventListener('click', () => answer(choice.key));
         buttons.set(choice.key, button);
         $('[data-answers]').append(button);
@@ -226,61 +212,64 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
     if (modeControl) for (const b of modeControl.element.children) b.dataset.mode = b.dataset.segment;
     const levelKey = ladder.length > 1 ? stepper(ui.key, { label: words.levelShort, name: words.levelShort, lower: words.levelDown, higher: words.levelUp, step: (by) => setLevel(state.own ? state.level : state.level + by) }) : null;
     // The sheet: your own set, the toggles, the range, the results, the keys.
-    for (const choice of choices) {
-        const label = make('label', 'check-row text-sm');
-        const box = Object.assign(document.createElement('input'), { type: 'checkbox', className: 'checkbox', value: choice.key });
-        box.addEventListener('change', () => {
+    const picks = tilesRow(ui.sheet, {
+        label: words.practise, attr: 'choose', picked: active(),
+        items: choices.map(({ key, label }) => ({ key, label })),
+        count: (n, total) => fill(words.picked, { n, total }),
+        toggle(key, on) {
             const set = new Set(active());
-            box.checked ? set.add(choice.key) : set.delete(choice.key);
-            if (!set.size) {
-                box.checked = true;
-                $('[data-need-one]').classList.remove('hidden');
-                return;
-            }
-            $('[data-need-one]').classList.add('hidden');
-            state.own = order.filter((key) => set.has(key));
+            if (on) set.add(key);
+            else set.delete(key);
+            picks.say(set.size ? '' : words.needOne ?? '');
+            if (!set.size) return false;
+            state.own = order.filter((k) => set.has(k));
             save();
+            dropAsked();
             shown();
-        });
-        label.append(box, document.createTextNode(` ${choice.label}`));
-        $('[data-choose]').append(label);
-    }
-    for (const toggle of allToggles) {
-        const label = make('label', 'check-row text-sm');
-        const box = Object.assign(document.createElement('input'), { type: 'checkbox', className: 'checkbox', checked: state.toggles[toggle.key] });
-        box.dataset.toggle = toggle.key;
-        box.addEventListener('change', () => {
-            state.toggles[toggle.key] = box.checked;
-            save();
-            shown();
-        });
-        label.append(box, document.createTextNode(` ${toggle.label ?? ''}`));
-        $('[data-toggles]').append(label);
-    }
-    for (const [select, value] of [[$('[data-low]'), state.low], [$('[data-high]'), state.high]]) {
-        for (let midi = LOWEST; midi <= HIGHEST; midi++) select.append(new Option(midiName(midi), String(midi), false, midi === value));
-    }
-    $('[data-low]').addEventListener('change', (event) => {
-        state.low = Math.min(Number(event.target.value), state.high - 12);
-        event.target.value = String(state.low);
-        save();
+            return true;
+        },
     });
-    $('[data-high]').addEventListener('change', (event) => {
-        state.high = Math.max(Number(event.target.value), state.low + 12);
-        event.target.value = String(state.high);
+    const switches = allToggles.map((toggle) => [toggle.key, switchRow(ui.sheet, { label: toggle.label, hint: toggle.key === 'fixedRoot' ? words.fixedHint : toggle.hint, on: state.toggles[toggle.key], attr: `toggle${toggle.key[0].toUpperCase()}${toggle.key.slice(1)}`, flip: (on) => {
+        state.toggles[toggle.key] = on;
         save();
-    });
+        shown();
+    } })]);
+    // The range: on a keyboard, an octave at least.
+    const range = sheetRow(ui.sheet, { label: words.range, hint: words.rangeHint });
+    const drawnRange = rangeBar(range.body, { from: LOWEST, to: HIGHEST, name: midiName });
+    const ends = make('div', 's-ts-ends-two');
+    range.body.append(ends);
+    const end = (label, hook, move) => stepper(ends, { label, name: label, lower: words.lower, higher: words.higher, hook, step: (by) => {
+        move(by);
+        save();
+        showRange();
+    } });
+    const lowEnd = end(words.from, 'range-low', (by) => { state.low = Math.max(LOWEST, Math.min(state.high - 12, state.low + by)); });
+    const highEnd = end(words.to, 'range-high', (by) => { state.high = Math.min(HIGHEST, Math.max(state.low + 12, state.high + by)); });
+    function showRange() {
+        lowEnd.set(midiName(state.low), { atLow: state.low <= LOWEST, atHigh: state.low >= state.high - 12 });
+        highEnd.set(midiName(state.high), { atLow: state.high <= state.low + 12, atHigh: state.high >= HIGHEST });
+        drawnRange.set(state.low, state.high);
+    }
+    showRange();
+    const results = sheetRow(ui.sheet, { label: words.results });
+    results.body.innerHTML = RESULTS;
+    results.element.dataset.results = '';
+    for (const [selector, key] of [['[data-col-heard]', 'heard'], ['[data-col-missed]', 'missed'], ['[data-col-accuracy]', 'accuracy']]) text(selector, words[key]);
+    const computer = computerRow(ui.sheet, { label: words.computer });
 
-    // More's Reset: the level, the way it's played, your own set, the range and the toggles back to their defaults.
+    // Settings' Reset: the level, the way it's played, your own set, the range and the toggles back to their defaults.
     ui.onReset(() => {
         prefs?.reset();
         const fresh = prefs?.value ?? defaults;
         Object.assign(state, { level: fresh.level, own: fresh.own, mode: fresh.mode, low: fresh.low, high: fresh.high, toggles: { ...fresh.toggles }, recent: [] });
         modeControl?.set(state.mode);
-        for (const box of root.querySelectorAll('[data-toggles] [data-toggle]')) box.checked = state.toggles[box.dataset.toggle];
-        $('[data-low]').value = String(state.low);
-        $('[data-high]').value = String(state.high);
+        for (const [key, row] of switches) row.set(state.toggles[key]);
+        picks.say('');
+        showRange();
         $('[data-level-up]').hidden = true;
+        if (state.answered) clear();
+        else dropAsked();
         shown();
     });
 
@@ -290,7 +279,32 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         state.recent = [];
         save();
         $('[data-level-up]').hidden = true;
+        if (state.answered) clear(); // the old answer belongs to the old set
+        else dropAsked();
         shown();
+    }
+
+    /** Back to before the first round: no question, no marks. */
+    function clear() {
+        silence();
+        card.dataset.phase = 'idle';
+        state.question = null;
+        state.answered = false;
+        for (const button of buttons.values()) {
+            delete button.dataset.result;
+            button.removeAttribute('aria-disabled');
+            button.querySelector('[data-mark]').textContent = '';
+        }
+        light([]);
+        $('[data-compare]').hidden = true;
+        $('[data-share-wrap]').hidden = true;
+        text('[data-song]', '');
+        ui.setStatus({ hint: words.readySub });
+    }
+
+    /** A question whose answer is no longer among the answers can't be answered: it's dropped. */
+    function dropAsked() {
+        if (state.question && !state.answered && !active().includes(state.question.key)) clear();
     }
 
     /** A new way to play it; asked and not answered yet, the same notes are played again that way. */
@@ -310,18 +324,22 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
     function shown() {
         const open = active();
         const phase = card.dataset.phase;
-        let n = 0;
         const visible = [];
         for (const [key, button] of buttons) {
             button.hidden = !open.includes(key);
-            button.classList.remove('col-span-2');
-            button.querySelector('[data-hotkey]').textContent = button.hidden ? '' : KEYS[n++] ?? '';
-            button.querySelector('[data-sub]').textContent = state.toggles.sublabels === false ? '' : sublabel(key) || '';
+            const n = visible.length;
+            if (!button.hidden && KEYS[n]) button.setAttribute('aria-keyshortcuts', KEYS[n]);
+            // Its size in semitones: the number to see, the word with it to hear.
+            const [, count = '', word = ''] = /^(\d*)(.*)$/.exec(state.toggles.sublabels === false ? '' : sublabel(key) || '');
+            button.querySelector('[data-sub]').replaceChildren(count, ...(word ? [make('span', count ? 'sr-only' : '', word)] : []));
             button.disabled = phase === 'idle';
             if (!button.hidden) visible.push(button);
         }
-        if (visible.length % 2) visible.at(-1).classList.add('col-span-2'); // the odd one out across both columns
-        for (const box of $('[data-choose]').querySelectorAll('input')) box.checked = open.includes(box.value);
+        // The answers side by side while they fit, then in rows (css/input.css).
+        const many = visible.length;
+        $('[data-answers]').dataset.many = String(many);
+        $('[data-answers]').style.setProperty('--cols', String(size ? (many <= 5 ? many : many === 9 || many === 10 ? 5 : 4) : many <= 4 ? 2 : 3));
+        picks.set(open);
         // The level: the key control's number, and the panel's label with its stat.
         levelKey?.set(state.own ? '·' : String(state.level + 1), { atLow: !state.own && state.level === 0, atHigh: !state.own && state.level >= ladder.length - 1 });
         const accuracy = state.total ? `${Math.round((100 * state.right) / state.total)}%` : '';
@@ -330,7 +348,6 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         // The level bar: the last 10 answers here, right filled and a miss hollow; and how close the next level is.
         [...$('[data-segments]').children].forEach((segment, i) => {
             const answered = state.recent[i];
-            segment.className = `h-1.5 rounded-full ${answered === true ? 'bg-good' : answered === false ? 'border border-bad' : 'bg-raised'}`;
             segment.dataset.result = answered === true ? 'right' : answered === false ? 'wrong' : '';
         });
         const top = state.level >= ladder.length - 1;
@@ -339,26 +356,35 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         // a card. Share it joins the caption, a link costing no height (the answers stay above the fold on a 320 x 568 phone).
         const right = state.recent.filter(Boolean).length;
         const earned = !!share && !state.own && phase === 'answered' && state.recent.length >= UNLOCK.answers && right >= UNLOCK.right;
-        const caption = top ? words.topLevel : earned ? fill(words.lastTen, { right }) : fill(words.toNext, { right, need: UNLOCK.right, level: state.level + 2, name: ladder[state.level + 1]?.label ?? '' });
+        const caption = top ? words.topLevel : earned ? fill(words.lastTen, { right }) : fill(state.recent.length ? words.toNext : words.toOpen, { right, total: state.recent.length, need: UNLOCK.right, of: UNLOCK.answers, level: state.level + 2 });
         text('[data-level-caption]', caption);
         if (earned !== !$('[data-share-wrap]').hidden) text('[data-share-said]', '');
         $('[data-share-wrap]').hidden = !earned;
-        text('[data-keys-hint]', fill(words.keys, { last: KEYS[Math.min(open.length, KEYS.length) - 1] ?? '' }));
-        ui.setPrimary({ label: phase === 'asking' ? words.again : phase === 'answered' ? words.next : words.play });
+        const last = KEYS[Math.min(open.length, KEYS.length) - 1] ?? '';
+        computer.set([[words.keySpace, words.keyPlay], [last === '1' ? '1' : fill(words.keysTo, { first: '1', last }), words.keyAnswer], ['A', words.keyAgain]]);
+        ui.setPrimary({ label: phase === 'asking' ? words.again : phase === 'answered' ? words.next : words.play, icon: phase === 'asking' ? 'sound' : phase === 'answered' ? 'next' : 'play' });
+        if (phase !== 'answered') hero();
         const rows = order.filter((key) => state.stats[key]).map((key) => {
             const { heard, missed } = state.stats[key];
             const row = make('tr');
-            row.append(make('td', 'py-1', labelOf(key)), make('td', 'py-1 text-end', String(heard)), make('td', 'py-1 text-end', String(missed)), make('td', 'py-1 text-end', `${Math.round((100 * (heard - missed)) / heard)}%`));
+            row.append(make('td', '', labelOf(key)), make('td', '', String(heard)), make('td', '', String(missed)), make('td', '', `${Math.round((100 * (heard - missed)) / heard)}%`));
             return row;
         });
         $('[data-results-rows]').replaceChildren(...rows);
-        $('[data-results]').hidden = !rows.length;
+        results.element.hidden = !rows.length;
     }
 
-    /** The hero: the answer big once it's known, in the result's colour (the pill says it in words too). */
+    const question = () => (!state.own && ladder[state.level]?.prompt) || words.prompt;
+
+    /** The hero: the question, then the answer in the result's color (the pill says it in words too), its notes in the discs. */
     function hero(answerKey = null, tone = '') {
-        $('[data-hero]').textContent = answerKey ? labelOf(answerKey) : '?';
-        $('[data-hero]').className = `${HERO_CLASS} ${tone === 'right' ? 'text-good' : tone === 'wrong' ? 'text-warn' : answerKey ? 'text-cream' : 'text-muted'}`;
+        text('[data-hero]', answerKey ? labelOf(answerKey) : question());
+        $('[data-hero]').dataset.tone = tone;
+        if (!discs) return;
+        $('[data-discs]').hidden = false;
+        $('[data-discs]').dataset.way = answerKey ? state.question.way : state.mode;
+        const names = answerKey ? discs(state.question) : ['1', '?'];
+        [...$('[data-discs]').children].forEach((disc, i) => { disc.textContent = names[i]; });
     }
 
     /** The keyboard's keys lit with `notes` (MIDI), named on the white ones; nothing lit for none. */
@@ -370,7 +396,7 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
             const pc = Number(key.dataset.pc);
             const on = lit.has(pc);
             key.dataset.lit = on ? 'true' : '';
-            key.style.background = on ? 'var(--color-accent)' : '';
+            key.style.background = on ? '#b9a6f2' : ''; // violet, light enough for a dark name in either theme
             if (key.dataset.white) key.textContent = on ? NAMES[pc % 12] : '';
         }
     }
@@ -403,7 +429,6 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         state.picked = null;
         for (const button of buttons.values()) {
             delete button.dataset.result;
-            button.classList.remove('ring-2', 'ring-good', 'ring-bad', 'opacity-45');
             button.removeAttribute('aria-disabled');
             button.querySelector('[data-mark]').textContent = '';
         }
@@ -411,9 +436,8 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         $('[data-compare]').hidden = true;
         $('[data-level-up]').hidden = true;
         light([]);
-        hero();
         card.dataset.phase = 'asking';
-        ui.setStatus({ tone: 'muted', text: (!state.own && ladder[state.level]?.prompt) || words.prompt });
+        ui.setStatus({});
         shown();
         play(state.question, state.sound ?? undefined);
     }
@@ -433,17 +457,14 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         // Shown by a mark and a word as well as colour (docs/design-rules.md): ✓ on the answer, ✗ on a wrong pick.
         const correct = buttons.get(state.question.key);
         correct.dataset.result = 'right';
-        correct.classList.add('ring-2', 'ring-good');
         correct.querySelector('[data-mark]').textContent = '✓';
         if (!right) {
             buttons.get(key).dataset.result = 'wrong';
-            buttons.get(key).classList.add('ring-2', 'ring-bad');
             buttons.get(key).querySelector('[data-mark]').textContent = '✗';
         }
         // Answered: the marks stay at full strength, the rest quieter; a tap does nothing.
         for (const button of buttons.values()) {
             button.setAttribute('aria-disabled', 'true');
-            if (!button.dataset.result) button.classList.add('opacity-45');
         }
         const notes = roundNotes(state.question);
         const said = right ? words.right : fill(words.youSaid, { answer: labelOf(key) });
@@ -517,7 +538,6 @@ export function mountQuiz(root, { words = {}, keySlot = null, choices = [], leve
         }
     };
     document.addEventListener('keydown', onKey);
-    hero();
     ui.setStatus({ hint: words.readySub });
     shown();
     return {

@@ -1,6 +1,6 @@
 // What a flight tells a screen reader (js/flight-said.js, docs/design-rules.md "Told in words, for who can't see it"): how many rings, in a rest long enough for it, never over a note.
 import { courseFrom } from '/js/kite-game.js';
-import { linesTold, restsToSpeakIn } from '/js/flight-said.js';
+import { leaning, linesTold, restsToSpeakIn } from '/js/flight-said.js';
 import { assert, test } from './harness.js';
 
 const equal = (is, wanted) => assert(is === wanted, `${is}, not ${wanted}`);
@@ -49,4 +49,49 @@ test('told: never over a note, in the real songs', async () => {
             assert((until - by) * real.secondsPerBeat >= 1.2, `${id}: over before the next word`);
         }
     }
+});
+
+/** What's said on a speaker of `course(...gaps)`, `way(beat)` the sign's and `voiced(beat)` whether they're heard: `[beat, words]`, null as it goes. */
+function onSpeaker(track, way, voiced, from = -4) {
+    const { tell } = linesTold(track);
+    const lean = leaning();
+    const heard = [];
+    for (let beat = from; beat < track.notes.at(-1).beat + 1; beat += 0.02) {
+        const some = tell(beat, 'tttmttttmmtt', { lean, voiced: voiced(beat) });
+        if (some !== undefined) heard.push([Math.round(beat * 100) / 100, some && (some.way ?? `${some.caught}/${some.of}`)]);
+        lean.hear(way(beat), 0.02);
+    }
+    return heard;
+}
+const within = (track) => (beat) => track.notes.some((note) => beat >= note.beat && beat < note.beat + note.length);
+
+test('told on a speaker: the way waits until the line is over and they have let its last note go, is said once, and that rest has nothing else', () => {
+    const track = course(4, 4);
+    const low = (beat) => (beat > 1 && beat < 2.5 ? 'higher' : null); // in the first line only
+    const heard = onSpeaker(track, low, (beat) => within(track)(beat) || (beat >= 4 && beat < 4.5)); // the last note held on
+    equal(heard.map(([, said]) => said ?? 'quiet').join(), 'higher,quiet,7/8,quiet');
+    assert(heard[0][0] >= 4.5 && heard[0][0] < 4.6, `as soon as it is quiet: ${heard[0][0]}`);
+    assert(heard[1][0] <= 8.1, 'gone as the next line begins, so the same word is told again');
+});
+test('told on a speaker: nothing for a line both too high and too low, for a slip, nor where the next word is too near', () => {
+    const track = course(0.7, 0.5);
+    const always = (beat) => (within(track)(beat) ? 'lower' : null);
+    equal(onSpeaker(track, always, within(track)).map(([, said]) => said ?? 'quiet').join(), 'lower,quiet'); // 0.7 s has room for it, 0.5 not
+    equal(onSpeaker(track, (beat) => (beat < 0 || beat > 3 ? null : beat < 1.5 ? 'lower' : 'higher'), within(track)).length, 0);
+    equal(onSpeaker(track, (beat) => (beat > 1 && beat < 1.2 ? 'lower' : null), within(track)).length, 0);
+    equal(onSpeaker(track, always, (beat) => within(track)(beat) || (beat >= 4 && beat < 4.3)).length, 0); // held on into the breath: no room is left
+});
+test('told on a speaker: a line sung again has its word again', () => {
+    const track = course(2, 2);
+    const { tell } = linesTold(track);
+    const lean = leaning();
+    const line = () => {
+        let said = null;
+        for (let beat = 0; beat < 5; beat += 0.05) {
+            said ??= tell(beat, 'ttttaaaaaaaa', { lean, voiced: beat < 4 })?.way ?? null;
+            if (beat < 4) lean.hear('higher', 0.05);
+        }
+        return said;
+    };
+    equal([line(), line()].join(), 'higher,higher');
 });

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, SING, WHOLE_ONLY, lift_off  # noqa: E402
 from share_looks import paper_sheet  # noqa: E402
 
 ACCOUNT = "const { account } = await import('/js/stores/account.js');"
@@ -39,6 +39,7 @@ def titled(f, words):
 
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": WHOLE_ONLY})
     f.go("/?api=mock&scenario=&as=admin", "document.querySelector('#app header')")
     f.go("/fly-the-song?song=twinkle-twinkle-little-star&land=77", f"{PHASE} === 'ready'")
     f.run(HEADPHONES)

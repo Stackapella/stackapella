@@ -4,12 +4,12 @@
 // at 12 ms; the card says the delay, its spread, the verdict and what to do, warns about a Bluetooth
 // headset's mic, keeps this visit's results side by side, and says plainly when nothing was heard or the
 // mic was refused.
-import { measureDelay, mountLatencyTest, summarizeTaps, tapOffset, verdictOf, WORDS } from '/js/public/tools/latency-test.js';
+import { measureDelay, mountLatencyTest, onBar, summarizeTaps, tapOffset, verdictOf, WORDS } from '/js/public/tools/latency-test.js';
 import { measureLatency } from '/js/timing-check.js';
 import { assert, test } from './harness.js';
 
 const words = Object.fromEntries(WORDS.map((key) => [key, `[${key}]`]));
-Object.assign(words, { ms: ':ms ms', plusMinus: '± :ms', browserSays: 'browser :ms' });
+Object.assign(words, { micSteps: { wired: ['a', 'b', 'c'], bluetooth: ['d', 'e', 'f'], speakers: ['g', 'h', 'i'] }, ms: ':ms ms', plusMinus: '± :ms', browserSays: 'browser :ms' });
 
 /** A stand-in device: what it "hears" is the click train, `lateMs` late (or silence). */
 function fakeDevice({ lateMs = 12, silent = false, sampleRate = 48000 } = {}) {
@@ -44,6 +44,7 @@ test('latency test: a tap answers the click it can, near the guess', () => {
     assert(tapOffset(1580, clicks, 0) === -20, 'a little early, before the second');
     assert(tapOffset(500, clicks) === null, 'before any click');
     assert(verdictOf(5) === 'tight' && verdictOf(12) === 'fine' && verdictOf(35) === 'fine' && verdictOf(60) === 'late' && verdictOf(150) === 'late' && verdictOf(260) === 'veryLate', 'the four words: singers live notice 10 ms');
+    assert(onBar(0) === 0 && onBar(10) === 0.25 && onBar(25) === 0.375 && onBar(200) === 0.75 && onBar(900) === 1, 'the bar: four equal zones, at the words\' own bounds');
 });
 
 test('latency test: the app\'s timing check finds the click train heard 12 ms late', async () => {
@@ -66,7 +67,7 @@ test('latency test: the mic check says the delay, its verdict and what to do, an
     assert(tool.querySelector('[data-route=bluetooth]').getAttribute('aria-pressed') === 'true', 'the route the page chose');
     assert(!tool.querySelector('[data-headset]').hidden, 'the headset-mic warning, for Bluetooth');
     assert(tool.querySelector('[data-ui=tool-primary]').textContent.includes('[start]'), 'tap along first, pinned');
-    assert(tool.querySelector('[data-exact]').textContent === '[clapExact]' && tool.querySelector('[data-mic-start]').textContent === '[clapStart]' && !tool.querySelector('[data-clap-tip]').hidden, 'Bluetooth\'s more exact way is clap along, with the AirPods tip');
+    assert(tool.querySelector('[data-exact]').textContent === '[clapExact]' && tool.querySelector('[data-mic-start]').textContent.trim() === '[clapStart]' && !tool.querySelector('[data-clap-tip]').hidden, 'Bluetooth\'s more exact way is clap along, with the AirPods tip');
     tool.querySelector('[data-mic-start]').click(); // the more exact way, in the sheet
     await settle(tool, 'done');
     // Claps are found to the envelope's 2 ms step.
@@ -78,7 +79,8 @@ test('latency test: the mic check says the delay, its verdict and what to do, an
     // Another pair: wired, the mic again; both side by side.
     tool.querySelector('[data-route=wired]').click();
     assert(tool.querySelector('[data-headset]').hidden, 'no headset warning for wired');
-    assert(tool.querySelector('[data-mic-start]').textContent === '[micStart]' && tool.querySelector('[data-clap-tip]').hidden, 'wired: the click check');
+    assert(tool.querySelector('[data-mic-start]').textContent.trim() === '[micStart]' && tool.querySelector('[data-clap-tip]').hidden, 'wired: the click check');
+    assert([...tool.querySelectorAll('[data-mic-steps] li')].map((li) => li.textContent).join() === 'a,b,c', 'its three steps');
     tool.querySelector('[data-mic-start]').click();
     await new Promise((r) => setTimeout(r, 50));
     await settle(tool, 'done');

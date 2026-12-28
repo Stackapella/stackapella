@@ -35,7 +35,7 @@ def journey(f):
     assert f.js("document.querySelector('[data-instrument]').value") == "ukulele", "on the ukulele"
     assert f.js("document.querySelector('[data-strings]')?.textContent.replace(/\\s+/g, ' ')") is not None
     f.shot("tuner-ukulele")
-    f.run("document.querySelector('[data-namings] [data-segment=\"fixed-do\"]').click()")
+    f.run("document.querySelector('[data-naming=\"fixed-do\"]').click()")
     after = stored(f, "tuner")
     assert after["naming"] == "fixed-do" and after["mode"] == "voice" and after["instrument"] == "chromatic", f"the preset was saved over theirs: {after}"
     # Changing the instrument makes it theirs.
@@ -65,12 +65,12 @@ def journey(f):
     f.run("document.querySelector('[data-ui=tool-modes] [data-segment=drone]').click()")
     assert stored(f, "drone")["mode"] == "drone"
 
-    # The A432 page: A432 chosen, its set on the shelf in order, the rest under More.
+    # The A432 page: A432 chosen, its set on the shelf in order, the rest in Settings.
     mount(f, "tuning-forks", {"first": "a432", "shelf": ["a432", "c256", "a440", "nope"]})
     shelf = f.js("[...document.querySelectorAll('[data-shelf] [data-fork]')].map((c) => c.dataset.fork)")
     more = f.js("[...document.querySelectorAll('[data-more-shelf] [data-fork]')].map((c) => c.dataset.fork)")
     assert shelf == ["a432", "c256", "a440"], f"the shelf: {shelf}"
-    assert sorted(more[:2]) == ["a435", "a442"], f"the rest under More: {more}"
+    assert sorted(more[:2]) == ["a435", "a442"], f"the rest in Settings: {more}"
     assert f.js("document.querySelector('[data-fork-name]').textContent") == "A432", "A432 chosen first"
     assert "f=" not in f.js("location.search.replace(/preset=[^&]*/, '')"), "the address names no fork for the page's own first"
     f.no_sideways("the A432 forks")

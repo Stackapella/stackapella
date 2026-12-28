@@ -2,12 +2,12 @@
 // docs/tools/competitors-tap-tempo-mic-test-pitch-memory.md, section 2), on the tools' one layout
 // (js/public/tool-layout.js). It answers a singer's three questions in order: is the mic allowed (and if
 // not, the two steps for this browser on this system), is it the right mic at a good level, and how do I
-// sound? The hero is a level meter with the good zone and a peak that holds; the pill says the level in
-// a word; the readout is the mic's name, a picker when there's more than one (js/public/mic-pick.js);
-// the label says the note we hear (proof the pitch tools will work); the panel is the take: Record 5 s,
-// then play it back, heard as Stackapella hears it (no call cleanup). The bar is the next step: Test my
-// mic, Record 5 s, Play my take. Behind More: the details (sample rate, channels, the room's noise) and
-// turning the mic off.
+// sound? The hero says it big (check your mic; then the level in a word, and what to do), over a level meter in three named
+// zones with a peak that holds; the readout is the mic's name, a picker when there's more than one (js/public/mic-pick.js);
+// the label says the note we hear (proof the pitch tools will work); the panel is the three steps, ticked off as they
+// happen, then the take: play it back, heard as Stackapella hears it (no call cleanup). The bar is the next step: Test my
+// mic, Record 5 s, Play my take. Settings: what the browser does to the sound (nothing: said by the mic itself once it's on),
+// the details (sample rate, channels, the room's noise) and turning the mic off.
 //
 // A thin wrapper: the mic and the app's pitch tracker come from live-mic.js, the level maths from the
 // app's own mic check (js/mic-level.js), what to say from mic-check-reading.js, playback from tones.js, the take's length on the audio clock from demo-player.js when().
@@ -16,7 +16,7 @@
 // here), set as text, never markup.
 //
 //   import { mountMicTest, WORDS } from '/js/public/tools/mic-test.js';
-//   const test = mountMicTest(el, { words, keySlot, next: [{ label, href }] });
+//   const test = mountMicTest(el, { words, next: [{ label, href }] });
 //
 // The handle: start(), record(), play(), stop() and element. `open` stands in for the mic in tests: a
 // function like listen() that hands back onFrame and returns { stop, stream, deviceId, use }.
@@ -25,7 +25,8 @@ import { when } from '../demo-player.js';
 import { listen, TRACKER_FILES } from '../live-mic.js';
 import { onPicked, preferredMic, savedMic, showPicker } from '../mic-pick.js';
 import { sound } from '../tones.js';
-import { sheetRow, toolLayout } from '../tool-layout.js';
+import { iconSvg, sheetRow, toolLayout } from '../tool-layout.js';
+import { actionsRow, noteRow } from '../tool-settings.js';
 import { audio } from '../voices.js';
 import { meterLevel, stepVoice, voiceWatch, VOICE_DBFS } from '../../mic-level.js';
 import { pitchName } from '../../notes.js';
@@ -37,11 +38,11 @@ export const WARM = TRACKER_FILES;
 /** The words a page passes, each translated. The fix steps a page has for blocked mics are optional. */
 export const WORDS = [
     'start', 'asking', 'record', 'recording', 'play', 'stopPlaying', 'recordAgain', 'settings', 'settingsTitle', 'done',
-    'idleHint', 'howItWorks', 'whatToDo', 'step1', 'step2', 'step3', 'privacy',
+    'idleHint', 'howItWorks', 'whatToDo', 'step1', 'step2', 'step3', 'done1', 'done2', 'done3', 'zoneLow', 'zoneGood', 'zoneLoud', 'privacy',
     'listening', 'listeningHint', 'good', 'goodHint', 'soft', 'softHint', 'loud', 'loudHint', 'clip', 'clipHint', 'quiet', 'quietHint', 'flat', 'flatHint',
-    'weHear', 'micLabel', 'yourTake', 'takeHint', 'recordingHint', 'noRecorder', 'noPlayback', 'headset', 'nextLabel',
+    'weHear', 'micLabel', 'yourTake', 'recordingHint', 'noRecorder', 'noPlayback', 'headset', 'nextLabel',
     'denied', 'deniedHint', 'busy', 'busyHint', 'noMic', 'noMicHint', 'unsupported', 'unsupportedHint', 'fixTitle',
-    'details', 'sampleRate', 'hz', 'channels', 'processing', 'room', 'roomQuiet', 'roomSome', 'roomNoisy', 'micOff', 'kept',
+    'details', 'sampleRate', 'hz', 'channels', 'raw', 'rawHint', 'echo', 'noise', 'gain', 'on', 'off', 'room', 'roomQuiet', 'roomSome', 'roomNoisy', 'micOff', 'micIsOff', 'kept',
 ];
 /** The fix steps a page may pass for a blocked mic (mic-check-reading.js fixKeys picks among them). */
 export const FIX_WORDS = ['fixIos', 'fixChromeAndroid', 'fixSamsungAndroid', 'fixFirefoxAndroid', 'fixChrome', 'fixEdge', 'fixFirefox', 'fixSafari', 'fixMac', 'fixWindows', 'fixOther'];
@@ -60,52 +61,61 @@ const GOOD_LINE = meterLevel(GOOD_DBFS, CEIL);
 const fill = (text, values) => String(text ?? '').replace(/:(\w+)/g, (match, k) => (k in values ? String(values[k]) : match));
 
 const HERO = `
-<div class="grid w-full gap-2 pt-2 [@media(max-height:640px)]:pt-0" data-ui="mic-meter">
-  <div class="grid h-20 grid-cols-[repeat(24,minmax(0,1fr))] items-end gap-1 [@media(max-height:640px)]:h-12" aria-hidden="true" data-segments></div>
+<div class="s-mic">
+  <div class="s-mic-says" role="status" data-says><p class="s-lat-title" data-says-title></p><p class="s-lat-sub empty:hidden" data-says-hint></p></div>
+  <div class="s-mic-meter" aria-hidden="true" data-ui="mic-meter">
+    <div class="s-mic-bars" data-segments></div>
+    <div class="s-mic-zones" style="grid-template-columns:${GOOD_LINE}fr ${LOUD_LINE - GOOD_LINE}fr ${1 - LOUD_LINE}fr"><span data-w="zoneLow"></span><span data-w="zoneGood"></span><span data-w="zoneLoud"></span></div>
+  </div>
 </div>`;
 
 const READOUT = `
-<div class="flex min-h-11 items-center justify-center gap-2 text-sm" data-ui="mic-name" data-mic-row hidden>
-  <span class="font-semibold text-muted" data-w="micLabel"></span>
-  <span class="min-w-0 truncate font-bold text-cream" data-mic-name></span>
-  <label class="min-w-0" hidden data-picker-label><span class="sr-only" data-w="micLabel"></span><select class="input w-full max-w-64 truncate" data-ui="mic-picker" data-picker></select></label>
+<div class="s-mic-name" data-ui="mic-name" data-mic-row hidden>
+  <span data-w="micLabel"></span>
+  <b class="min-w-0 truncate" data-mic-name></b>
+  <label class="min-w-0" hidden data-picker-label><span class="sr-only" data-w="micLabel"></span><select class="s-tl-pick" data-ui="mic-picker" data-picker></select></label>
 </div>`;
 
 const PANEL = `
-<div class="absolute inset-0 overflow-y-auto p-4 text-sm leading-relaxed text-cream">
-  <div class="space-y-3" data-intro>
-    <ol class="list-decimal space-y-1 ps-5"><li data-w="step1"></li><li data-w="step2"></li><li data-w="step3"></li></ol>
-    <p class="text-muted" data-w="privacy"></p>
-  </div>
-  <div class="space-y-2" data-ui="mic-fix" data-problem hidden>
-    <p class="text-cream" data-problem-hint></p>
-    <div class="space-y-1" data-fixes hidden><p class="font-semibold" data-w="fixTitle"></p><ul class="list-disc space-y-1 ps-5" data-fix-list></ul></div>
-  </div>
-  <div class="flex h-full flex-col gap-3" data-take hidden>
-    <p class="text-muted" data-take-hint></p>
-    <div class="h-2 overflow-hidden rounded-full bg-panel" data-progress hidden><div class="h-full w-full origin-left scale-x-0 bg-[var(--primary)]" data-progress-fill></div></div>
-    <div class="relative min-h-14 flex-1" data-wave-box hidden><canvas class="absolute inset-0 size-full" data-ui="take-wave" data-wave></canvas></div>
-    <div class="flex flex-wrap items-center gap-2" data-take-actions hidden><button type="button" class="btn-secondary btn-sm" data-ui="record-again" data-record-again data-w="recordAgain"></button></div>
+<div class="s-mic-panel">
+  <div data-intro>
+    <ol class="s-mic-steps" data-steps><li><span></span></li><li><span></span></li><li><span></span></li></ol>
     <p class="text-warn" data-headset hidden data-w="headset"></p>
-    <p class="text-muted" data-next hidden><span data-w="nextLabel"></span> <span data-next-links></span></p>
+    <p class="s-ts-locked text-muted" data-privacy>${iconSvg('lock', 18)}<span data-w="privacy"></span></p>
   </div>
+  <div data-ui="mic-fix" data-problem hidden>
+    <p data-problem-hint></p>
+    <div data-fixes hidden><p class="font-bold" data-w="fixTitle"></p><ul data-fix-list></ul></div>
+  </div>
+  <div class="s-mic-take" data-take hidden>
+    <p class="text-muted" data-take-hint></p>
+    <div class="s-mic-progress" data-progress hidden><i data-progress-fill></i></div>
+    <div class="s-mic-wave" data-wave-box hidden><canvas data-ui="take-wave" data-wave></canvas></div>
+    <div data-take-actions hidden><button type="button" class="btn-secondary s-ts-action" data-ui="record-again" data-record-again>${iconSvg('mic', 18)}<span data-w="recordAgain"></span></button></div>
+  </div>
+  <p class="text-muted" data-next hidden><span data-w="nextLabel"></span> <span data-next-links></span></p>
 </div>`;
 
-/** More: Hillel's settings sheet (tool-layout.js sheetRow), a hairline row each. The mic chosen is kept by
- * mic-pick.js, one choice for every listening tool and course page on this device, so there's nothing to Reset. */
-function buildSheet(ui, w) {
-    sheetRow(ui.sheet, { label: w('details') }).body.innerHTML = '<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" translate="no" data-details></dl><p class="mt-2 text-sm text-muted" data-w="processing"></p>';
-    sheetRow(ui.sheet).body.innerHTML = '<p class="text-sm text-muted" data-w="kept"></p>';
-    sheetRow(ui.sheet).body.innerHTML = '<button type="button" class="btn-secondary btn-sm" data-mic-off data-w="micOff"></button>';
-}
+/** What a browser may do to a voice before we hear it: the track's own setting, and its word. */
+const CLEANUPS = [['echoCancellation', 'echo'], ['noiseSuppression', 'noise'], ['autoGainControl', 'gain']];
 
-export function mountMicTest(root, { words = {}, keySlot = null, next = [], open = listen, env = browserOf() } = {}) {
+export function mountMicTest(root, { words = {}, next = [], open = listen, env = browserOf() } = {}) {
     const w = (key) => words[key] ?? '';
-    const ui = toolLayout(root, { keySlot, more: w('settings'), done: w('done'), title: w('settingsTitle') });
+    const ui = toolLayout(root, { more: w('settings'), done: w('done'), title: w('settingsTitle') });
     ui.hero.innerHTML = HERO;
     ui.readout.innerHTML = READOUT;
     ui.panel.innerHTML = PANEL;
-    buildSheet(ui, w);
+    // Settings. The mic chosen is kept by mic-pick.js, one choice for every listening tool and course page on this device, so there's
+    // nothing to Reset.
+    const raw = sheetRow(ui.sheet, { label: w('raw'), hint: w('rawHint') });
+    raw.body.innerHTML = '<dl class="s-mic-facts" data-cleanups></dl>';
+    const details = sheetRow(ui.sheet, { label: w('details') });
+    details.body.innerHTML = '<dl class="s-mic-details" translate="no" data-details></dl>';
+    const off = actionsRow(ui.sheet, { buttons: [{ label: w('micOff'), icon: 'mic', hook: 'micOff', press: () => {
+        stop();
+        ui.openSheet(false);
+    } }] });
+    noteRow(ui.sheet, w('kept'), { lock: true });
     const card = ui.element;
     card.dataset.tool = 'mic-test';
     const $ = (selector) => card.querySelector(selector);
@@ -114,13 +124,14 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
     const segments = Array.from({ length: SEGMENTS }, (_, i) => {
         const bar = document.createElement('span');
         bar.dataset.ui = 'mic-segment';
-        // The bars rise a little toward the loud end, like a meter's.
-        bar.style.height = `${45 + (55 * i) / (SEGMENTS - 1)}%`;
+        bar.dataset.zone = zoneOf((i + 0.5) / SEGMENTS);
+        // The bars rise toward the loud end, like a meter's.
+        bar.style.height = `${32 + (68 * i) / (SEGMENTS - 1)}%`;
         return bar;
     });
     $('[data-segments]').append(...segments);
     $('[data-next-links]').append(...next.flatMap(({ label, href }, i) => {
-        const a = Object.assign(document.createElement('a'), { href, textContent: label, className: 'font-semibold text-cream underline underline-offset-2' });
+        const a = Object.assign(document.createElement('a'), { href, textContent: label, className: 's-mic-link' });
         return i ? [document.createTextNode(' · '), a] : [a];
     }));
 
@@ -137,6 +148,8 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
     let verdict = 'listening';
     let recorder = null;
     let take = null; // Float32Array, the last take
+    let unplayable = false; // the last take couldn't be read back
+    let wasGood = false; // a good level heard since the mic opened
     let playing = null;
     let permission = null; // the permission status watched while blocked
     let playhead = 0;
@@ -154,12 +167,8 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         if (key === lit) return;
         lit = key;
         segments.forEach((bar, i) => {
-            const zone = zoneOf((i + 0.5) / SEGMENTS);
-            const on = i < count || i === held;
-            const colour = { loud: 'bg-warn', good: 'bg-good', soft: 'bg-good/60', low: 'bg-cream' }[zone];
-            // Unlit bars still show the zones, faintly, so you can see where to aim.
-            const faint = { loud: 'bg-warn/20', good: 'bg-good/20', soft: 'bg-good/10', low: 'bg-raised' }[zone];
-            bar.className = `rounded-sm transition-opacity motion-reduce:transition-none ${on ? colour : faint} ${on && i >= count ? 'opacity-60' : ''}`;
+            bar.toggleAttribute('data-on', i < count);
+            bar.toggleAttribute('data-held', i === held && i >= count);
         });
     }
 
@@ -167,33 +176,62 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         return note && lastAt !== null && lastAt - note.at <= NOTE_FRESH ? note.name : '–';
     }
 
-    /** What the pill, label and primary say, from the phase and the level. */
+    /** What the hero, label and primary say, from the phase and the level. */
     function render() {
         card.dataset.phase = phase;
         card.dataset.level = mic ? verdict : '';
         const live = ['listening', 'recording', 'recorded', 'playing'].includes(phase);
-        $('[data-intro]').hidden = phase !== 'idle' && phase !== 'asking';
+        const steps = phase === 'idle' || phase === 'asking' || phase === 'listening';
+        $('[data-intro]').hidden = !steps;
+        $('[data-privacy]').hidden = phase === 'listening' && watch.voiced >= 0.4 && next.length > 0;
+        // The three steps, ticked off as they happen.
+        const ticked = [Boolean(mic), Boolean(mic) && wasGood, false];
+        [...$('[data-steps]').children].forEach((step, i) => {
+            step.firstElementChild.textContent = w(`${mic ? 'done' : 'step'}${i + 1}`);
+            step.toggleAttribute('data-ticked', ticked[i]);
+            step.toggleAttribute('data-now', Boolean(mic) && !ticked[i] && ticked.slice(0, i).every(Boolean));
+        });
         $('[data-problem]').hidden = phase !== 'problem';
-        $('[data-take]').hidden = !live;
+        $('[data-take]').hidden = !live || steps;
         $('[data-mic-row]').hidden = !live;
         $('[data-progress]').hidden = phase !== 'recording';
         $('[data-wave-box]').hidden = !take || phase === 'recording';
         $('[data-take-actions]').hidden = !take || phase === 'recording';
         $('[data-next]').hidden = !next.length || !live || watch.voiced < 0.4;
-        text('[data-take-hint]', phase === 'recording' ? w('recordingHint') : take ? w('yourTake') : typeof MediaRecorder === 'undefined' ? w('noRecorder') : w('takeHint'));
-        $('[data-mic-off]').disabled = !mic;
-        if (phase === 'idle') ui.setStatus({ hint: w('idleHint') });
-        else if (phase === 'asking') ui.setStatus({ tone: 'muted', text: w('asking') });
-        else if (live) ui.setStatus({ tone: TONES[verdict], text: w(verdict), hint: w(`${verdict}Hint`) });
+        text('[data-take-hint]', phase === 'recording' ? w('recordingHint') : unplayable ? w('noPlayback') : w('yourTake'));
+        off.buttons[0].disabled = !mic;
+        off.say(mic ? '' : w('micIsOff'));
+        details.element.hidden = !mic;
+        if (!mic) cleanups({});
+        const noTake = typeof MediaRecorder === 'undefined';
+        if (phase === 'idle') says(w('idleHint'), '');
+        else if (phase === 'asking') says(w('asking'), '');
+        else if (live) says(w(verdict), noTake ? w('noRecorder') : w(`${verdict}Hint`), TONES[verdict]);
         ui.setLabel(live ? w('weHear') : phase === 'problem' ? w('whatToDo') : w('howItWorks'), live ? noteText() : '');
         const left = recorder ? Math.max(1, Math.ceil(TAKE_SECONDS - (audio().currentTime - recorder.began))) : TAKE_SECONDS;
         const primary = {
-            idle: { label: w('start') }, problem: { label: w('start') }, asking: { label: w('asking'), active: true },
-            listening: { label: w('record') }, recording: { label: fill(w('recording'), { n: left }), active: true },
-            recorded: { label: w('play') }, playing: { label: w('stopPlaying'), active: true },
+            idle: { label: w('start'), icon: 'mic' }, problem: { label: w('start'), icon: 'mic' }, asking: { label: w('asking'), active: true },
+            listening: { label: w('record'), icon: 'mic' }, recording: { label: fill(w('recording'), { n: left }), active: true },
+            recorded: take ? { label: w('play') } : { label: w('record'), icon: 'mic' }, playing: { label: w('stopPlaying'), active: true },
         }[phase];
         ui.setPrimary(primary);
         ui.primary.disabled = phase === 'asking' || (phase === 'listening' && typeof MediaRecorder === 'undefined');
+    }
+
+    /** The hero's words: big, with what to do under them. */
+    function says(title, hint, tone = 'muted') {
+        if ($('[data-says-title]').textContent !== title) text('[data-says-title]', title);
+        if ($('[data-says-hint]').textContent !== hint) text('[data-says-hint]', hint);
+        $('[data-says]').dataset.tone = tone;
+    }
+
+    /** What the browser does to the sound, from the open mic's own settings (we ask for none of it). */
+    function cleanups(settings) {
+        $('[data-cleanups]').replaceChildren(...CLEANUPS.map(([key, word]) => {
+            const fact = document.createElement('div');
+            fact.append(Object.assign(document.createElement('dt'), { textContent: w(word) }), Object.assign(document.createElement('dd'), { textContent: settings[key] ? w('on') : w('off') }));
+            return fact;
+        }));
     }
 
     function feed(frame) {
@@ -208,6 +246,7 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         verdict = levelWord(watch, loudest);
         if (frame.peak >= CLIP_PEAK) clipAt = frame.at;
         verdict = clipWord(verdict, frame.at, clipAt);
+        if (verdict === 'good') wasGood = true;
         if (frame.clear && frame.midi !== null) {
             const { name, octave } = pitchName(frame.midi);
             note = { name: `${name}${octave}`, at: frame.at };
@@ -239,6 +278,7 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
             watch = voiceWatch();
             noise = [];
             clipAt = -Infinity;
+            wasGood = false;
             phase = 'listening';
             await showMic();
         } catch (error) {
@@ -248,7 +288,7 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         render();
     }
 
-    /** The mic's name, and the picker when there's more than one; the details behind More. */
+    /** The mic's name, and the picker when there's more than one; the details in Settings. */
     async function showMic() {
         const track = mic?.stream?.()?.getAudioTracks?.()[0];
         const label = track?.label ?? '';
@@ -257,12 +297,13 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         $('[data-mic-name]').hidden = !$('[data-picker-label]').hidden;
         $('[data-headset]').hidden = !headsetLike(label);
         const settings = track?.getSettings?.() ?? {};
+        cleanups(settings);
         const rows = [
             [w('micLabel'), label || '–'],
             [w('sampleRate'), fill(w('hz'), { n: settings.sampleRate ?? audio().sampleRate })],
             [w('channels'), String(settings.channelCount ?? 1)],
         ];
-        $('[data-details]').replaceChildren(...rows.flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { className: 'text-muted', textContent: k }), Object.assign(document.createElement('dd'), { className: 'min-w-0 truncate font-semibold', textContent: v })]));
+        $('[data-details]').replaceChildren(...rows.flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })]));
         showRoom();
     }
 
@@ -275,8 +316,8 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         list.querySelector('[data-room-value]')?.remove();
         if (!room) return;
         list.append(
-            Object.assign(document.createElement('dt'), { className: 'text-muted', textContent: w('room') }),
-            Object.assign(document.createElement('dd'), { className: 'font-semibold', textContent: `${w({ quiet: 'roomQuiet', some: 'roomSome', noisy: 'roomNoisy' }[room])} (${Math.round(median)} dBFS)` }),
+            Object.assign(document.createElement('dt'), { textContent: w('room') }),
+            Object.assign(document.createElement('dd'), { textContent: `${w({ quiet: 'roomQuiet', some: 'roomSome', noisy: 'roomNoisy' }[room])} (${Math.round(median)} dBFS)` }),
         );
         list.lastElementChild.dataset.roomValue = '';
         list.lastElementChild.previousElementSibling.dataset.room = '';
@@ -290,7 +331,7 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         const fixes = reason === 'denied' ? fixesToShow(env, (k) => !!words[k]) : [];
         $('[data-fix-list]').replaceChildren(...fixes.map((k) => Object.assign(document.createElement('li'), { textContent: words[k] })));
         $('[data-fixes]').hidden = !fixes.length;
-        ui.setStatus({ tone: 'warn', text: w(key) });
+        says(w(key), '', 'warn');
         if (reason === 'denied') watchPermission(true);
     }
 
@@ -328,12 +369,13 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
             const blob = new Blob(chunks, { type: rec.mimeType });
             const decoded = await c.decodeAudioData(await blob.arrayBuffer());
             take = decoded.getChannelData(0).slice();
+            unplayable = false;
             phase = mic ? 'recorded' : 'idle';
         } catch (error) {
             console.warn('The take could not be played back', error);
             take = null;
-            phase = mic ? 'listening' : 'idle';
-            text('[data-take-hint]', w('noPlayback'));
+            unplayable = true;
+            phase = mic ? 'recorded' : 'idle';
         }
         render();
         drawWave(0); // once its box shows
@@ -367,7 +409,7 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
             top = Math.max(top, p);
             return p;
         });
-        const played = token('--primary', '#f6c');
+        const played = token('--tl-ring', '#5a3ec8');
         const rest = token('--color-muted', '#888');
         peaks.forEach((p, i) => {
             const h = Math.max(ratio * 2, (p / top) * height * 0.9);
@@ -430,17 +472,13 @@ export function mountMicTest(root, { words = {}, keySlot = null, next = [], open
         if (phase === 'idle' || phase === 'problem') start();
         else if (phase === 'listening') record();
         else if (phase === 'recording') stopRecording();
-        else if (phase === 'recorded') play();
+        else if (phase === 'recorded') take ? play() : record();
         else if (phase === 'playing') {
             stopPlaying();
             render();
         }
     });
     $('[data-record-again]').addEventListener('click', () => record());
-    $('[data-mic-off]').addEventListener('click', () => {
-        stop();
-        ui.openSheet(false);
-    });
     ui.more.addEventListener('click', showRoom);
     onPicked($('[data-picker]'), (id) => {
         stopRecording();

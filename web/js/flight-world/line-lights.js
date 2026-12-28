@@ -21,7 +21,7 @@
 //   gatheredAt(course, rings, beat, left)                       pure: `{ line, let }`: the line being sung, and whether its light has been let go
 
 import * as THREE from 'three';
-import { HOLD } from '../kite-game.js';
+import { HOLD, isCaught } from '../kite-game.js';
 import { CURTAINS, HANGS, inksOf, MELTS, NORTHERN, PACE, SHEETS } from './northern.js';
 import { ringLetsGo } from './lets-go.js';
 import { OVER } from './paint.js';
@@ -96,8 +96,7 @@ const startOf = (course, line) => (lines(course)[line] ? course.notes[lines(cour
 export function gatheredAt(course, rings, beat, left = null) {
     const all = lines(course);
     const line = Math.max(0, all.findLastIndex(({ from }) => beat >= from - 0.5));
-    const caught = rings[all[line].last].state === 'through';
-    if (!caught) return { line, let: false };
+    if (!isCaught(rings[all[line].last])) return { line, let: false };
     const { long, opens } = endingOf(course, line, { caught: 0 });
     return { line, let: !long || beat * course.secondsPerBeat >= Math.min(opens, left ?? Infinity) };
 }
@@ -167,7 +166,7 @@ export function lineLights(scene, U, { course, bake, keep, still = false, phone 
     /** How grand a line's is, 0 to 1: more for each line sung, and for each ring of it caught (`more`, the last one too, before it is). */
     const grandOf = (line, state, more = 0) => {
         const { rings } = all[line];
-        const share = Math.min(1, (rings.filter((i) => state.rings[i].state === 'through').length + more) / rings.length);
+        const share = Math.min(1, (rings.filter((i) => isCaught(state.rings[i])).length + more) / rings.length);
         return (0.4 + 0.6 * (all.length > 1 ? line / (all.length - 1) : 1)) * (0.45 + 0.55 * share);
     };
     // With reduced motion no gold flies out at the song's end, so its last line has its light like any other, from its catch till the one still picture.
@@ -179,7 +178,7 @@ export function lineLights(scene, U, { course, bake, keep, still = false, phone 
     /** What the singer has done since: a line's last ring caught lets its light go; before that its sheet is made ready. */
     function sung({ state, beat, dt, camera, plane, night }) {
         if (was === null || beat < was - 0.01 || beat > was + 2) { // come to in the middle, or gone back
-            seen = all.map(({ last }) => state.rings[last].state === 'through' && (beat < was || course.notes[last].beat < beat - 1)); // gone back, none of them is sung again but those whose rings are there again
+            seen = all.map(({ last }) => isCaught(state.rings[last]) && (beat < was || course.notes[last].beat < beat - 1)); // gone back, none of them is sung again but those whose rings are there again
             if (open && beat < was) open.back ??= 0; // it melts on the way back
             else if (open) shut();
         }
@@ -188,8 +187,8 @@ export function lineLights(scene, U, { course, bake, keep, still = false, phone 
         if (open?.plan && open.left === null && silent !== null && beat * spb - silent >= LETS && beat * spb < open.ending.opens) letGo(beat * spb);
         was = beat;
         all.forEach(({ last, rings, to }, line) => {
-            if (state.rings[last].state === 'ahead') seen[line] = false;
-            if (seen[line] || state.rings[last].state !== 'through') return;
+            if (state.rings[last].state === 'ahead' && !isCaught(state.rings[last])) seen[line] = false;
+            if (seen[line] || !isCaught(state.rings[last])) return;
             seen[line] = true;
             const end = line === all.length - 1;
             const plan = planned[line];

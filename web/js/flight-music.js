@@ -9,7 +9,7 @@ import { chordsFor } from './flight-replay.js';
 import { RUN_UP } from './flight-line.js';
 import { arrange, lineOf, openingOf } from './flight-music-score.js';
 import { ensemble } from './flight-beside.js';
-import { harmonyFor } from './flight-harmony.js';
+import { harmonyFor, underFor } from './flight-harmony.js';
 import { planeBehind, roundIn } from './flight-round.js';
 import { flightData } from './flight-share.js';
 import { keysOf } from './instruments.js';
@@ -27,6 +27,7 @@ const PATIENCE = 8000; // ms for the keys to come, from when the flight is over:
 const ENOUGH = 45000; // ms for all of it: three times a long song on a slow phone. Past that its worker is gone (a phone short of memory ends one without a word), and the chords play
 const READY = 2500; // ms a singer waits for it at most, their note just found; after that the chords play
 const LONG = 200; // seconds: a song longer than this is more than a phone can make in that time
+const UNDER = 6; // dB, a real singer under the same part of theirs: their own voice is the one that's heard, and hers what the chord hangs on
 const FLAT = { piano: { 36: 12 } }; // cents: the lowest C was sampled that much under its neighbors (measured, 2026-12-23), and a song's last chord stands on it
 /** Recorded keys that aren't played: their neighbors have their notes. Two of the piano's die away at once, so eight of its notes went "tock" among others that sing; two of the strings' are violas with almost no low sound of their own, and beside the cellos a chord goes thin on them. */
 export const HOLLOW = { piano: [68, 76], strings: [48, 52] };
@@ -180,20 +181,53 @@ export async function harmonyOf(template, flown, voices) {
     return found && (await soundOf(flown))?.sits ? found : null;
 }
 
+/** Her recording of a part, decoded, its breaths softened. */
+function herOwn(template, flown, { partKey, recording }) {
+    const decoder = new OfflineAudioContext(1, 1, RATE);
+    return loadRecordedGuide(recording, {
+        key: guideKey(template.id, template.version, partKey, recording.id), sampleRate: RATE, decode: (bytes) => decoder.decodeAudioData(bytes),
+        notes: template.parts.find(({ key }) => key === partKey)?.guide?.notes ?? null, secondsPerBeat: flown.course.secondsPerBeat,
+    });
+}
+const herNotes = (template, flown, partKey) => (template.parts.find(({ key }) => key === partKey)?.guide?.notes ?? []).map(({ beat, length, pitch }) => ({ beat, length, pitch: pitch + flown.course.shift }));
+
+/**
+ * A real singer under a harmony they sang over themselves (flight-harmony.js, underFor), as `harmonyOf` answers: heard only where they listen to it here, never in what's shared. She goes with that
+ * voice of theirs, line by line (flight-music-play.js, under); nothing of theirs is moved or changed. Null where nobody sang that part in their key; `voice` is null where theirs can't be followed.
+ */
+export function underOwn(template, flown, voices) {
+    const { friend, take, course } = flown;
+    const found = friend?.own && take && underFor(template, [...friend.stack.map((part) => part.flight.part), flown.part], course.shift, voices);
+    if (!found) return null;
+    const { secondsPerBeat, phrases } = course;
+    const notes = herNotes(template, flown, found.partKey).filter(({ pitch }) => Number.isFinite(pitch));
+    const lines = phrases.map(([a, b]) => notes.filter(({ beat }) => beat >= a - 0.01 && beat < b - 0.01)).filter((line) => line.length)
+        .map((line) => [line[0].beat, line.at(-1).beat + line.at(-1).length, line[0].beat + line[0].length, line.at(-1).beat].map((beat) => beat * secondsPerBeat));
+    const voice = (async () => {
+        const [{ samples, sampleRate, offsetSeconds }, own] = await Promise.all([herOwn(template, flown, found), found.partKey === flown.part ? take : friend.voiceOf(found.partKey)]);
+        const { her, why } = await handsOf().make({
+            under: { samples, sampleRate, at: offsetSeconds }, own: { samples: own.samples, sampleRate: own.sampleRate, at: own.at ?? 0 }, phrases: lines, by: UNDER,
+        });
+        if (!her) console.info('No singer goes under this one', why);
+        return her && {
+            samples: her.samples[0], sampleRate: her.sampleRate, at: her.at, as: own,
+            sounds: [{ chords: [], notes: notes.map(({ pitch, beat, length }) => ({ pitch, from: beat * secondsPerBeat, to: (beat + length) * secondsPerBeat })) }],
+        };
+    })();
+    voice.catch(() => null); // told of by whoever waits for it
+    return { ...found, voice };
+}
+
 /** That harmony, loaded and made to go with the flight, as `soundtrack` takes it; the flier stays in front. Null when it can't. Asked for once a flight. */
 export function harmonyBehind(template, flown) {
     const { partKey, recording } = flown.hers;
     flown.hers.voice ??= (async () => {
-        const decoder = new OfflineAudioContext(1, 1, RATE);
-        const { samples, sampleRate, offsetSeconds } = await loadRecordedGuide(recording, {
-            key: guideKey(template.id, template.version, partKey, recording.id), sampleRate: RATE, decode: (bytes) => decoder.decodeAudioData(bytes),
-            notes: template.parts.find(({ key }) => key === partKey)?.guide?.notes ?? null, secondsPerBeat: flown.course.secondsPerBeat,
-        });
+        const { samples, sampleRate, offsetSeconds } = await herOwn(template, flown, { partKey, recording });
         const { take, line } = flown;
         const about = jobOf(template, flown, scoreOf(template, flown), false);
         const { her, why } = await handsOf().make({
             ...about, notes: [], recording: { samples: take.samples, sampleRate: take.sampleRate, at: take.at ?? 0 }, line: { from: line.from, heard: [...line.heard] }, follows: FOLLOWS,
-            her: { samples, sampleRate, at: offsetSeconds, notes: (template.parts.find(({ key }) => key === partKey)?.guide?.notes ?? []).map(({ beat, length, pitch }) => ({ beat, length, pitch: pitch + flown.course.shift })) },
+            her: { samples, sampleRate, at: offsetSeconds, notes: herNotes(template, flown, partKey) },
         });
         if (!her) console.info('Their harmony does not go with this flight', why);
         // The piano goes over to the chords her part was written on: on one voice's plain ones it would grind with her.
@@ -272,10 +306,11 @@ const soundOf = (flown) => flown.heard?.catch(() => null) ?? null;
 
 /**
  * What plays behind the singer, as `soundtrack`, its `behind` and `flightMix` take it: 'music', with a real singer's harmony while `flown.harmony` (the piano then on the chords her part
- * was written on) or their own voice again while `flown.inRound`, or 'choir', the AI choir's voices in its place. A flight sung with others has theirs, and what was under them.
+ * was written on) or their own voice again while `flown.inRound`, or 'choir', the AI choir's voices in its place. A flight sung with others has theirs, and what was under them, with a real singer
+ * under their own (`underOwn`) while `flown.harmony`.
  */
 export async function behind(flown, which = flown.choir ? 'choir' : 'music', ctx = null) {
-    if (flown.friend) return flown.friend.voices(ctx);
+    if (flown.friend) return [...(await flown.friend.voices(ctx)), ...(flown.harmony && flown.friend.own ? [await flown.hers?.voice].filter(Boolean) : [])];
     if (which === 'choir' && flown.choir) return flown.choir.voices;
     const hers = await (flown.inRound ? flown.round?.voice : flown.harmony ? flown.hers?.voice : null);
     const music = ((hers && (await flown.joined)) || (await soundOf(flown)))?.music;

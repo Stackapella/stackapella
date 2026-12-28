@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from flow import run  # noqa: E402
 from help_shots import t  # noqa: E402
-from kite import FAKE_MIC, HEADPHONES, PHASE, SING, lift_off  # noqa: E402
+from kite import FAKE_MIC, HEADPHONES, PHASE, SING, WHOLE_ONLY, lift_off  # noqa: E402
 from kite_guest import GUEST, OPEN  # noqa: E402
 from kite_saved import END  # noqa: E402
 from share_looks import paper_sheet, words_fit  # noqa: E402
@@ -33,6 +33,7 @@ def share(f, what):
 
 def journey(f):
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": FAKE_MIC})
+    f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": WHOLE_ONLY})
     f.go("/?api=mock&scenario=&as=signedOut", "document.querySelector('#app header')")
     f.run(OPEN + "localStorage.removeItem('stackapella.flightVideoHere')")
     f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": SHEET})

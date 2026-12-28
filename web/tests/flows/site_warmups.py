@@ -31,12 +31,12 @@ def journey(f):
     assert f.js("document.querySelector('[data-ref-link]').getAttribute('href')") == f"/warmups/{ids[0]}", "the first warm-up in the player"
     f.run(f"document.querySelector('[data-ref-play=\"{ids[2]}\"]').click()")
     assert f.js("document.querySelector('[data-ref-link]').getAttribute('href')") == f"/warmups/{ids[2]}", "the player follows the card"
-    assert f.js("document.querySelectorAll('[data-tool-key] [data-step]').length") > 0 and f.js("document.querySelector('[data-tool-key]').childElementCount") == 1, "one tempo in the brand row"
+    assert f.js("document.querySelectorAll('.sx-ref-player [data-own-key] [data-step]').length") == 2, "one tempo, in the player"
     f.run(f"{Q('[data-ui=tool-primary]')}.click()")
     for i, warmup in enumerate(ids):
-        f.go(f"/warmups/{warmup}", f"{TOOL} && document.querySelector('[data-tool-bar] [data-tool-key] [data-step]')")
+        f.go(f"/warmups/{warmup}", f"{TOOL} && document.querySelector('[data-own-key] [data-step]')")
         f.run(f"localStorage.removeItem('stackapella.tools.warmups-{warmup}')")
-        f.go(f"/warmups/{warmup}", f"{TOOL} && document.querySelector('[data-tool-bar] [data-tool-key] [data-step]')")
+        f.go(f"/warmups/{warmup}", f"{TOOL} && document.querySelector('[data-own-key] [data-step]')")
         f.no_sideways(warmup)
         assert f.js("[...document.body.children].find((el) => el.tagName !== 'SCRIPT') === document.querySelector('body > header.s-top') && !!document.querySelector('body > header.s-top + [data-tool-bar]')"), f"{warmup}: the site header first, then the tool bar"
         home = f.js("document.querySelector('header.s-top .s-brand').getAttribute('href')")

@@ -91,7 +91,7 @@ export async function settleMic(mic, select) {
 }
 
 /**
- * The picker's row for a tool's More sheet: `micRow(ui.sheet)` puts it first (tool-layout.js sheetRow), hidden until
+ * The picker's row for a tool's Settings: `micRow(ui.sheet)` puts it first (tool-layout.js sheetRow), hidden until
  * showPicker shows it. Its label word is the tool's own (WORDS `micLabel`).
  */
 export function micRow(sheet, sheetRow) {

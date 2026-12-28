@@ -127,8 +127,6 @@ async function start() {
         const module = await import(src);
         const handle = module[mount](stage, {
             words,
-            // The brand row's slot for the tool's key control (the tuner's A4, the metronome's metre), if the page has one.
-            keySlot: document.querySelector('[data-tool-key]'),
             // The metronome opened from tap tempo (/tools/metronome?bpm=N) starts at that tempo.
             bpm: Number(new URLSearchParams(location.search).get('bpm')) || null,
             // A tool's result (the range test's voice type) turns the band into its next step, when the page has one.

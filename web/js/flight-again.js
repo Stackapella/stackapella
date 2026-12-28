@@ -12,6 +12,7 @@ import { wordsOf } from './flight-lyrics.js';
 const LEAST = 3; // rings: fewer is no line to practice
 const ROUGH = 0.5; // of its rings caught, or fewer, in a flight with all its stars; with fewer stars, any line that lost one
 const HEARD = 1; // second of a line sung, at the least, to say how near its notes it was
+const ALIKE = 0.05; // of what was sung: two lines as far off as each other but for this are the same, and the earlier is taken. Without it a cent here or there chose between them
 const LOUD = [1, 0.5, 0]; // the tune under each go, against a first flight's (flight-guide.js)
 const GLIDE = 1; // beats flown on past its last note
 const WHOLE = 34; // letters: a line this short is named by all its words
@@ -45,7 +46,7 @@ export function roughLine(state, course, { stars = 3 } = {}) {
     return worst && { from: worst.from, to: worst.to, words: wordsFor(course, worst.from, worst.to), caught: worst.caught };
 }
 
-/** The line of `state`'s flight whose singing was furthest from its notes, the earliest of equals; null when none was sung enough to say. */
+/** The line of `state`'s flight whose singing was furthest from its notes, the earliest of those as far off (`ALIKE`); null when none was sung enough to say. */
 export function astrayLine(state, course) {
     let worst = null;
     for (const [a, b] of course.phrases) {
@@ -55,7 +56,7 @@ export function astrayLine(state, course) {
         const rings = state.rings.slice(from, to);
         const sung = rings.reduce((sum, ring) => sum + ring.sung, 0);
         const share = sung && rings.reduce((sum, ring) => sum + ring.onNote, 0) / sung;
-        if (rings.length >= LEAST && sung >= HEARD && share < (worst?.share ?? 1)) worst = { from, to, share, caught: rings.filter((ring) => ring.state === 'through' || ring.state === 'other').length };
+        if (rings.length >= LEAST && sung >= HEARD && share < (worst ? worst.share - ALIKE : 1)) worst = { from, to, share, caught: rings.filter((ring) => ring.state === 'through' || ring.state === 'other').length };
     }
     return worst && { from: worst.from, to: worst.to, words: wordsFor(course, worst.from, worst.to), caught: worst.caught };
 }

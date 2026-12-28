@@ -22,7 +22,7 @@ def journey(f):
     f.shot("ready")
     f.run(f"{PRIMARY}.click()")
     f.wait(f"{TOOL}.dataset.phase === 'listening'", what="the mic")
-    f.wait(f"[...{TOOL}.querySelectorAll('[data-ui=mic-segment]')].some((b) => /bg-(good|good\\/60|cream|warn)(\\s|$)/.test(b.className))", what="the meter moving")
+    f.wait(f"{TOOL}.querySelector('[data-ui=mic-segment][data-on]')", what="the meter moving")
     assert f.js(f"{TOOL}.querySelector('[data-mic-name]').textContent"), "the mic's name"
     f.no_sideways("listening")
     f.shot("listening")
@@ -39,7 +39,7 @@ def journey(f):
     f.run(f"{TOOL}.querySelector('[data-ui=tool-more]').click()")
     f.wait(f"{TOOL}.querySelector('[data-ui=tool-sheet]').open", what="the sheet")
     assert f.js(f"{TOOL}.querySelectorAll('[data-details] dd').length") >= 3, "the details"
-    f.no_sideways("More")
+    f.no_sideways("Settings")
     f.shot("more")
     f.run(f"{TOOL}.querySelector('[data-mic-off]').click()")
     assert f.js(f"{TOOL}.dataset.phase") == "idle", "the mic off"

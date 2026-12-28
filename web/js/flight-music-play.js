@@ -4,7 +4,7 @@
 // add (flight-replay.js): it's the same for every sound.
 
 import { bar, bowed, noise } from './flight-bells.js';
-import { beside, sitsWith } from './flight-harmony.js';
+import { beside, linesOf, sitsWith, sungIn, together } from './flight-harmony.js';
 import { follow, heardAt, tuningOf } from './flight-music-follow.js';
 import { biquad, filter, kinder } from './flight-music-voice.js';
 import { kFilters, limit } from './polish.js';
@@ -23,6 +23,8 @@ const HERS = 7; // dB, a real singer's harmony under the voice (flight-harmony.j
 const ASIDE = 0.3; // and how far to the right she stands
 const AGAIN = 3; // dB, their own voice coming in again in a round (flight-round.js) under the first: near its equal, and the first still leads
 const BREATH = 0.12; // seconds of it before its first note: a consonant, and never the count-in
+const RESTS = 0.14; // seconds: a gap in their singing longer than this is a breath, and no consonant
+const CLEAN = 0.03; // and how quickly, under a part of theirs, she comes in and goes with them
 const LIVE = -26; // LUFS, under a flight as it's sung: what plays it sets its volume by this
 const PEAK = -3; // dB, for the voice: the room and the music are still to come on top
 const RUBATO = 0.72; // a player gives up the notes between the beats when the time is this slow
@@ -243,12 +245,57 @@ export function player() {
         return { her: { samples: sides, sampleRate, at, sounds: soundsOf(second, [], time) }, why: null };
     }
 
+    /**
+     * A real singer under the very part they sang over themselves: `under` her recording, `own` theirs (`{ samples, sampleRate, at }`), both sung to the song's beats, `phrases` that part's lines in
+     * seconds (as together has them). She begins and ends each line with them (flight-harmony.js, together), is `by` dB under them in every one, and is still where they are. Answers her as loud as she is beside
+     * their recording as it was made; `{ her: null, why }` where there's nothing of theirs to be under.
+     */
+    function under({ under: her, own, phrases, by }) {
+        const theirs = powersOf([own.samples], own.sampleRate);
+        const sung = sungIn(Array.from(theirs, lufs), own.at);
+        const lines = linesOf(sung, phrases);
+        if (!lines.some(({ sang }) => sang)) return { her: null, why: 'unsung' };
+        const sungAt = together(lines, linesOf(sungIn(Array.from(powersOf([her.samples], her.sampleRate), lufs), her.at), phrases), phrases);
+        const [from, to] = [phrases[0][0] - 1, phrases.at(-1)[1] + 1];
+        const { samples, sampleRate, at } = beside(her, { time: (second) => second, tuning: () => 0, sungAt, secondsPerBeat: 1, from, to });
+        const powers = powersOf([samples], sampleRate);
+        // Lines sung on without a breath are one, with one level. Between them, and where nothing of theirs is heard, she isn't either.
+        const heard = [];
+        lines.forEach((line, i) => {
+            if (!line.sang) return;
+            const last = heard.at(-1);
+            if (last?.open && line.from === null) Object.assign(last, { to: line.to ?? phrases[i][1], open: line.to === null });
+            else heard.push({ from: line.from ?? phrases[i][0], to: line.to ?? phrases[i][1], open: line.to === null });
+        });
+        const breaths = sung.slice(1).map(([next], i) => [sung[i][1], next]).filter(([ends, next]) => next - ends > RESTS); // in the middle of a line as well
+        const loudIn = (all, begins, line) => loudnessOf(all, (n) => begins + n / 100 >= line.from && begins + n / 100 < line.to);
+        const whole = loudnessOf(theirs) - loudnessOf(powers) - by;
+        const shape = new Float32Array(samples.length);
+        for (const line of heard) {
+            const gain = linear(Math.min(whole + 3, loudIn(theirs, own.at, line) - loudIn(powers, at, line) - by));
+            if (!Number.isFinite(gain)) continue;
+            const [begins, ends] = [(line.from - at) * sampleRate, (line.to - at) * sampleRate];
+            const fade = CLEAN * sampleRate;
+            for (let i = Math.max(0, Math.floor(begins - fade)); i < Math.min(samples.length, ends + fade); i++) {
+                shape[i] = Math.max(shape[i], gain * Math.sin((Math.PI / 2) * clamp(Math.min(i - begins + fade, ends + fade - i) / fade, 0, 1)) ** 2);
+            }
+        }
+        for (const [ends, next] of breaths) {
+            const [goes, comes] = [(ends - at) * sampleRate, (next - at) * sampleRate];
+            const fade = CLEAN * sampleRate;
+            for (let i = Math.max(0, Math.floor(goes)); i < Math.min(samples.length, comes); i++) shape[i] *= Math.cos((Math.PI / 2) * clamp(Math.min(i - goes, comes - i) / fade, 0, 1)) ** 2;
+        }
+        for (let i = 0; i < samples.length; i++) samples[i] *= shape[i];
+        return { her: { samples: [samples], sampleRate, at }, why: null };
+    }
+
     /** What's played, note by note, in the song's own seconds as `time` has them: `{ notes: [{ pitch, from, to }], chords: [{ from, tones }] }`. */
     const soundsOf = (notes, chords, time) => ({
         notes: notes.map(({ pitch, beat, length }) => ({ pitch, from: time(beat), to: time(beat + length) })), chords: chords.map(({ beat, tones }) => ({ from: time(beat), tones })),
     });
 
     function make(job) {
+        if (job.under) return under(job);
         if (job.her) return sing(job);
         if (job.round) return twice(job);
         const { notes, secondsPerBeat, sung, recording = null, rate } = job;

@@ -8036,7 +8036,9 @@
             "bestThen": "Best: {caught} of {rings}. {then}",
             "takesPlace": "Your last recording is kept too.",
             "takesPart": "Your last {part} is kept too.",
-            "bestOnly": "Best: {caught} of {rings}."
+            "bestOnly": "Best: {caught} of {rings}.",
+            "under": "Only you hear {name} sing along.",
+            "underSinger": "Only you hear a singer sing along."
         },
         "invite": {
             "name": "Keep what you sang",
@@ -8223,7 +8225,11 @@
             "plus": "Your first flight video was free. With Plus, every flight can be a video, ready to post anywhere.",
             "plusOnly": "With Plus, every flight can be a video, ready to post anywhere.",
             "sized": "Sized for TikTok, Reels and Shorts, with the words on screen.",
-            "linkFree": "Sharing by link is always free."
+            "linkFree": "Sharing by link is always free.",
+            "lastLine": "Your last line, the fireworks and the landing. About {time}, sized for TikTok, Reels and Shorts.",
+            "gettingReady": "Getting it ready on this device.",
+            "wholeSong": "The whole song",
+            "takesShort": "Takes about {time}."
         },
         "with": {
             "go": "Start the count",
@@ -8344,6 +8350,10 @@
             "line": "Next: fly one line again",
             "lineGo": "Fly that line",
             "lineTune": "Next: fly a line with the tune",
+            "lineHigh": "Next: lift the high notes",
+            "lineLow": "Next: let the low notes drop",
+            "lineLeaps": "Next: smaller jumps up",
+            "lineLong": "Next: hold the long notes up",
             "voice": "Next: add another voice",
             "third": "Next: add a third voice",
             "fourth": "Next: add a fourth voice",
@@ -8373,7 +8383,12 @@
             "easierHow": "An easy one to sing.",
             "easierGo": "Fly it",
             "firstRound": "Next: sing a round",
-            "firstRoundHow": "{song}. You sing it, then again over yourself."
+            "firstRoundHow": "{song}. You sing it, then again over yourself.",
+            "with": "Next: sing it with {name}",
+            "withSinger": "Next: sing it with a singer",
+            "withHow": "You hear {name} as you sing. Your last recording is kept too.",
+            "withSingerHow": "You hear them as you sing. Your last recording is kept too.",
+            "withGo": "Sing it"
         },
         "air": {
             "exit": "Exit",

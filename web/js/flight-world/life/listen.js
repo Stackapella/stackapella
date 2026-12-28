@@ -4,6 +4,7 @@
 // wind that crosses it all is here too: one wind, so the grass, the trees, the water and the smoke all lean together.
 
 import * as THREE from 'three';
+import { isCaught } from '../../kite-game.js';
 
 const CELLS = 512;
 const AHEAD = 9; // beats from the plane to the land its note wakes: low in the picture, beside the way, never under the next ring
@@ -63,7 +64,7 @@ export function listening(U, { course, BEAT, before, after, still, keep }) {
             if (state?.rings) {
                 notes.forEach((note, i) => {
                     if (done[i]) return;
-                    if (state.rings[i].state !== 'through' && !state.forks?.some((fork, k) => fork.state === 'through' && course.forks[k].pair === i)) return;
+                    if (!isCaught(state.rings[i]) && !state.forks?.some((fork, k) => fork.state === 'through' && course.forks[k].pair === i)) return;
                     done[i] = 1;
                     count += 1;
                     const next = notes[i + 1];

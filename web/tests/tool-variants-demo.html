@@ -37,7 +37,7 @@
             };
         }
         const module = await import(`/js/public/tools/${tool}.js`);
-        window.__tool = module[mounts[tool]](document.querySelector('#tool'), { words, keySlot: document.querySelector('[data-tool-key]'), ...(preset ? { preset } : {}) });
+        window.__tool = module[mounts[tool]](document.querySelector('#tool'), { words, ...(preset ? { preset } : {}) });
         window.__ready = true;
     </script>
 </body>

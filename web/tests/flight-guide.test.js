@@ -1,6 +1,6 @@
 // The tune under the singer (js/flight-guide.js) and a line flown again (js/flight-again.js); docs/fly-easy-plan.md.
 import { astrayLine, firstGo, lineCourse, lineWords, nextGo, roughLine, wordsFor } from '/js/flight-again.js';
-import { guideFor, HEARD, nearestKey, NEIGHBOR } from '/js/flight-guide.js';
+import { guideFor, HEARD, leadFor, LED, nearestKey, NEIGHBOR } from '/js/flight-guide.js';
 import { astray } from '/js/flight-praise.js';
 import { harmonyFor, harmonyKeys } from '/js/flight-harmony.js';
 import { nowNext } from '/js/flight-next.js';
@@ -125,6 +125,13 @@ test('flight again: with little in tune the line furthest off comes next, though
     assert(astrayLine(flown(course, () => null), course) === null, 'silence: none');
 });
 
+test('flight again: of lines as far off as each other it is always the earlier, whatever a few cents say', () => {
+    const course = { ...courseFrom(star, {}), open: 2.5 };
+    const off = (first, second) => astrayLine(flown(course, (note, i) => note.midi - (i > 3 ? second : first)), course).from;
+    assert([[1.5, 1.5], [1.48, 1.5], [1.5, 1.48], [1.46, 1.5], [5, 1.5], [1.49, 5]].every(([a, b]) => off(a, b) === 0), 'as far off');
+    assert(off(1.3, 5) === 4 && off(5, 1.3) === 0, 'and the one that is really further');
+});
+
 test('flight again: three goes at the most, the tune softer and then gone, and only a better one is told', () => {
     const how = (caught, more = {}) => ({ caught, rings: 7, sung: true, alone: false, ...more });
     const first = firstGo({ caught: 2 });
@@ -139,4 +146,11 @@ test('flight again: three goes at the most, the tune softer and then gone, and o
     assert(!all.over && all.at === 2 && all.of === 2 && all.loud === 0, 'every ring with the tune: once more without it');
     assert(nextGo(all, how(7, { alone: true })).over && nextGo(first, how(7, { alone: true })).over, 'every ring by themselves: done');
     assert(nextGo(first, how(0, { sung: false })).over, 'nobody singing: it doesn\'t go round for nobody');
+});
+
+test('flight guide: who wavered is offered a real singer in the key they flew, as loud as the tune ever is, and not twice running', () => {
+    const voices = [{ transpose: 0, recording: { id: 'a' } }, { transpose: -3, recording: { id: 'b' } }];
+    assert(leadFor(voices, 0).id === 'a' && leadFor(voices, -3).id === 'b' && leadFor(voices, 9).id === 'b', 'in their key, an octave away or not');
+    assert(leadFor(voices, 2) === null && leadFor([], 0) === null && leadFor(voices, 0, { had: true }) === null, 'nobody in it, nobody at all, or had already');
+    assert([null, 1, 1.5, 2, 2.5, 4].every((open) => guideFor(open) <= LED) && LED < 0.5, `${LED}`);
 });

@@ -1,13 +1,12 @@
-// The free tools' one layout (js/public/tool-layout.js): the slots a tool fills, the key control in the
-// page's brand row (or at the tool's own top), the modes, the status pill, the label and stat, the
-// primary action and the More sheet.
+// The free tools' one layout (js/public/tool-layout.js): the slots a tool fills, the setup row (the modes and the key
+// control), the status pill, the label and stat, the primary action and the settings sheet.
 import { segmented, stepper, toolLayout } from '/js/public/tool-layout.js';
 import { assert, test } from './harness.js';
 
-test('tool layout: every slot is there, the status pill says the state, the primary action and More work', () => {
+test('tool layout: every slot is there, the status pill says the state, the primary action and Settings work', () => {
     const el = document.createElement('div');
     document.body.append(el);
-    const ui = toolLayout(el, { more: 'More', done: 'Done' });
+    const ui = toolLayout(el, { more: 'Settings', done: 'Done' });
     for (const slot of ['element', 'key', 'modes', 'hero', 'readout', 'panel', 'sheet', 'primary', 'more']) assert(ui[slot], `the ${slot} slot`);
     for (const hook of ['tool', 'tool-modes', 'tool-hero', 'tool-status', 'tool-readout', 'tool-label', 'tool-stat', 'tool-panel', 'tool-bar', 'tool-primary', 'tool-more', 'tool-sheet']) assert(el.querySelector(`[data-ui=${hook}]`), `the ${hook} hook`);
     ui.setStatus({ tone: 'good', text: 'In tune', hint: 'Hold it there' });
@@ -23,18 +22,18 @@ test('tool layout: every slot is there, the status pill says the state, the prim
     ui.primary.click();
     assert(pressed === 1 && ui.primary.textContent === 'Stop listening' && ui.primary.getAttribute('aria-pressed') === 'true' && ui.primary.className.includes('btn-secondary'), 'active primary');
     ui.more.click();
-    assert(el.querySelector('[data-ui=tool-sheet]').open && ui.more.getAttribute('aria-expanded') === 'true', 'More opens the sheet');
+    assert(el.querySelector('[data-ui=tool-sheet]').open && ui.more.getAttribute('aria-expanded') === 'true', 'Settings opens the sheet');
     el.querySelector('[data-sheet-done]').click();
     assert(!el.querySelector('[data-ui=tool-sheet]').open, 'Done closes it');
     el.remove();
 });
 
-test('tool layout: the key control goes in the page\'s slot, the modes press the picked one', () => {
-    const slot = document.createElement('div');
+test('tool layout: the key control and the modes share the setup row, the modes press the picked one', () => {
     const el = document.createElement('div');
-    document.body.append(slot, el);
-    const ui = toolLayout(el, { keySlot: slot });
-    assert(ui.key === slot, 'the page slot');
+    document.body.append(el);
+    const ui = toolLayout(el);
+    const slot = ui.key;
+    assert(ui.setup.contains(slot) && ui.setup.contains(ui.modes), 'the setup row holds both');
     const steps = [];
     const key = stepper(ui.key, { label: 'A4 Hz', step: (by) => steps.push(by) });
     key.set(440, { atHigh: true });
@@ -50,6 +49,5 @@ test('tool layout: the key control goes in the page\'s slot, the modes press the
     const brief = segmented(ui.modes, [{ key: 'all', label: 'With the others', short: 'All' }], { current: 'all' });
     const both = brief.element.querySelector('[data-segment=all]');
     assert(both.getAttribute('aria-label') === 'With the others' && both.children.length === 2 && both.children[1].textContent === 'All', 'a short word for a narrow phone, the full one spoken');
-    slot.remove();
     el.remove();
 });

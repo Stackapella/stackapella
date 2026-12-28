@@ -27,6 +27,7 @@ const TURN = 0.7; // and so far along it is another turn. Only where all of it i
 const FINE = 0.0145; // half its band
 const HOOPS = 7; // so many hoops of lines that are over and no more: the older ones lie in one place at the end, as one cuff
 const LOOSE = [3, 8]; // of a long run in the line being sung so many hang loose, by the room there is: the older ones join its hoop already, or they'd all be one yellow tube
+const [HEAP, PARTED] = [0.075, 0.12]; // two of those this near one another as they're seen are one gold cone: as the tail swings at the eye every other one is out of sight, then three of four, and at last all but the newest, till there's this much between them again
 const FLASH = 0.45; // seconds, and that hoop shines a moment for each
 const GROWS = 0.05; // which is broader with every line that joins it, ever more slowly: so much to either side at the most
 const FULLER = [1.6, 1.0]; // a band, in FINEs: of paint, so broader than a wire, and a line's own hoop that much more the more it's made of
@@ -150,7 +151,7 @@ void main() {
         },
         has: (key) => worn.some((one) => one.key === key),
         wear(key, line, { at = null, radius = 1, quick = false } = {}) {
-            worn.push({ key, line, at: at && !still ? at.clone() : null, quick, radius: quick ? ROUND * SMALL * size : radius, since: at && !still ? 0 : 9, s: null, here: new THREE.Vector3(), r: ROUND * size, seed: (made++ * 0.618) % 1 });
+            worn.push({ key, line, at: at && !still ? at.clone() : null, quick, radius: quick ? ROUND * SMALL * size : radius, since: at && !still ? 0 : 9, s: null, here: new THREE.Vector3(), r: ROUND * size, n: made, seed: (made++ * 0.618) % 1 });
         },
         shine(line, clap = false, all = false) {
             if (over.has(line)) return;
@@ -219,6 +220,10 @@ void main() {
             const furthest = Math.max(FIRST, ...worn.map((one) => one.s ?? 0));
             const fits = clamp((run[POINTS] * 0.97 - FIRST) / Math.max(furthest - FIRST, 1e-5));
             const shared = (far) => (far > FIRST ? FIRST + (far - FIRST) * fits : far);
+            // How clear of one another they are with every nth of them seen: the loose ones, and the hoops of whole lines, which are broader.
+            const parted = (n) => ease((n * APART * tight * fits - HEAP) / (PARTED - HEAP));
+            const clear = (n) => ease((n * BETWEEN * tight * fits - HEAP * 1.4) / (PARTED - HEAP));
+            const [odd, second, fourth, oddLine, evenLine] = [parted(1), parted(2), parted(4), clear(1), clear(2)];
             worn.forEach((one, i) => {
                 one.since += dt;
                 const k = clamp(one.since / SLIPS);
@@ -255,7 +260,10 @@ void main() {
                 const ours = lines[i + 1] === one.line && shutAt(i + 1);
                 const under = ours || (joined.has(one.line) && joined.has(lines[i + 1])); // they lie on each other: the newest is the hoop, and the rest would only thicken its edges
                 one.under = one.under === undefined || still ? Number(under) : one.under + (under - one.under) * Math.min(1, dt * 6);
-                const drawn = ours ? 1 - ease(Math.min(one.joined, worn[i + 1].joined ?? 0) * 4 - 3) : 1 - ease(one.under * 4 - 3);
+                const loosely = one.n % 2 ? odd : one.n % 4 ? second : fourth;
+                const asHoop = joined.has(one.line) || one.line === lines[0] ? 1 : one.line % 2 ? oddLine : evenLine;
+                const heaped = i === worn.length - 1 ? 1 : loosely + (asHoop - loosely) * one.joined;
+                const drawn = heaped * (ours ? 1 - ease(Math.min(one.joined, worn[i + 1].joined ?? 0) * 4 - 3) : 1 - ease(one.under * 4 - 3));
                 const wide = joined.has(one.line) ? cuff : 0;
                 one.cuff = one.cuff === undefined || still ? wide : one.cuff + (wide - one.cuff) * Math.min(1, dt * 4);
                 const bare = 0.2 + 0.25 * one.joined;

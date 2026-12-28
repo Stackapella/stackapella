@@ -90,7 +90,7 @@ def funnel(failures):
     try:
         f.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": SPY})
         f.go(PAGE, "document.querySelector('[data-ui=tool-primary]') && document.querySelector('[data-try-line]')")
-        f.run("document.querySelector('[data-ui=tool-primary]').click(); document.querySelector('[data-manual]').click()")
+        f.run("document.querySelector('[data-manual]').click()")
         f.wait("document.querySelector('[data-key=\"48\"]')", what="the keyboard")
         f.run("document.querySelector('[data-key=\"48\"]').click(); document.querySelector('[data-key=\"69\"]').click()")
         f.wait("document.querySelector('[data-ui=tool-next] a')", what="the lesson line")
@@ -123,7 +123,7 @@ def main():
         try:
             f.go(PAGE, "document.querySelector('[data-ui=tool-primary]') && document.querySelector('[data-try-line]')")
             before = f.js("document.querySelector('[data-try-line]').textContent")
-            f.run("document.querySelector('[data-ui=tool-primary]').click(); document.querySelector('[data-manual]').click()")
+            f.run("document.querySelector('[data-manual]').click()")
             f.wait("document.querySelector('[data-key=\"48\"]')", what="the keyboard")
             f.run("document.querySelector('[data-key=\"48\"]').click(); document.querySelector('[data-key=\"69\"]').click()")
             f.wait(f"document.querySelector('[data-try-line]').textContent !== {before!r}", timeout=5, what="the band's result line")

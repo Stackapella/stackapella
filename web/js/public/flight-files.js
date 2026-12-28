@@ -91,6 +91,7 @@ export const FILES = [
     '/js/flight-world/books/6.js',
     '/js/flight-world/books/7.js',
     '/js/flight-world/books/8.js',
+    '/js/flight-world/books/9.js',
     '/js/flight-world/wonders/herds.js',
     '/js/flight-world/wonders/made.js',
     '/js/flight-one-paper.js',

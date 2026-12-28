@@ -16,18 +16,26 @@
     <script type="module" src="/tests/tool-frame.js"></script>
     <script type="module">
         import { mountChordTransposer } from '/js/public/tools/chord-transposer.js';
-        const words = {
-            share: 'Share the change', shareText: 'From :from to :to in one tap. Transpose yours:', cardTitle: 'In a new key', cardWas: 'Was', cardNow: 'Now', cardChallenge: 'Transpose your own', cardTagline: 'Harmony, made by you.', cardSite: 'stackapella.com', cardSaved: 'Card saved, and the line copied',
-            transpose: 'Transpose', lower: 'Down a semitone', higher: 'Up a semitone', modes: 'Show', yourChart: 'Your chart', transposed: 'Transposed',
-            idleHint: 'Paste a chord chart, lyrics and all', chordsFound: ':n chords found', notChords: 'No chords found yet', chart: 'The chart',
-            placeholder: 'Paste chords and lyrics here',
-            asWritten: 'As written', shiftUp: ':n semitones up', shiftDown: ':n semitones down',
-            guitar: 'Guitar: capo :n, play :shape shapes', guitarOpen: 'Guitar: no capo, :key is open chords', copy: 'Copy the chart', copied: 'Copied',
-            settings: 'More', settingsTitle: 'Settings', reset: 'Reset', done: 'Done', toKey: 'Straight to a key', spelling: 'Spell the new key with', auto: 'As the key is written', sharps: 'Sharps', flats: 'Flats',
-            sample: 'Try a sample', sampleText: '[Verse 1]\nG          C        G\nAmazing grace, how sweet the sound\nG              D7\nThat saved a wretch like me\nG        G7      C       G\nI once was lost, but now am found\nG    Em    D7     G\nWas blind but now I see',
-            clear: 'Clear', kept: 'Your chart stays on this device; nothing is sent.',
+        const words = { // the page's own (server/lang/en/site.php)
+            steps: {"down": "Less", "up": "More"},
+            a4: {"label": "Tuning of A4", "hz": ":hz Hz", "lower": "Lower A4", "higher": "Raise A4", "own": "Your own pitch", "names": {"415": "Baroque pitch", "430": "Classical-era pitch", "432": "Alternative pitch", "440": "Standard concert pitch", "442": "Orchestra pitch", "443": "Orchestra pitch, a touch higher", "466": "High baroque pitch"}},
+            transpose: "Transpose", lower: "Down a semitone", higher: "Up a semitone", modes: "Show", yourChart: "Your chart",
+            transposed: "Transposed", pasteTitle: "Paste a chord chart", movedTitle: "Transposed chart",
+            idleHint: "Lyrics and all. Only the chords change.", chordsFound: ":n chords found", chordFound: "1 chord found",
+            notChords: "No chords found yet", placeholder: "Paste chords and lyrics here", key: "Key", keyLater: "We'll find it from your chords",
+            yourKey: "Your key", newKey: "New key", asWritten: "As written", shiftUp: ":n semitones up", shiftUpOne: "1 semitone up",
+            shiftDown: ":n semitones down", shiftDownOne: "1 semitone down", guitar: "Guitar: capo :n, play :shape shapes",
+            guitarOpen: "Guitar: no capo, :key is open chords", copy: "Copy the chart", copied: "Copied",
+            copyLater: "Copy turns on once there's a chart to copy.", settings: "Settings", settingsTitle: "Transposer settings", reset: "Reset",
+            done: "Done", toKey: "Go straight to a key", noChart: "No chart yet", chartFirst: "Add a chart first, then pick any key",
+            spelling: "Spell the new key with", auto: "As the key is written", sharps: "Sharps", flats: "Flats", sample: "Try a sample",
+            sampleText: "[Verse 1]\nG          C        G\nAmazing grace, how sweet the sound\nG              D7\nThat saved a wretch like me\nG        G7      C       G\nI once was lost, but now am found\nG    Em    D7     G\nWas blind but now I see",
+            clear: "Clear", clearChart: "Clear the chart", kept: "Your chart stays on this device. Nothing is sent.", share: "Share the change",
+            shareText: "From :from to :to in one tap. Transpose yours:", cardTitle: "In a new key", cardWas: "Was", cardNow: "Now",
+            cardChallenge: "Transpose your own", cardTagline: "Harmony, made by you.", cardSite: "stackapella.com",
+            cardSaved: "Card saved, and the line copied",
         };
-        window.__transposer = mountChordTransposer(document.querySelector('#transposer'), { words, keySlot: document.querySelector('[data-tool-key]'), onShared: (tool, done) => (window.__shared = [...(window.__shared ?? []), [tool, done]]) });
+        window.__transposer = mountChordTransposer(document.querySelector('#transposer'), { words, onShared: (tool, done) => (window.__shared = [...(window.__shared ?? []), [tool, done]]) });
     </script>
 </body>
 </html>

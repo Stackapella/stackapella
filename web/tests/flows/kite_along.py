@@ -77,16 +77,25 @@ def opened_by_a_friend(f, sent, notes):
 
 
 def saved_as_a_video(f, notes):
-    f.wait("document.querySelector('[data-flight-sides] [data-save-video]')", timeout=30, what="the video beside the link")
-    f.run("document.querySelector('[data-save-video]').click()")
+    # The short one first, which made itself: both voices in the song's last notes, and both planes.
+    f.wait("document.querySelector('[data-flight-sides] [data-short-video] a[download$=\".mp4\"]')", timeout=120, what="the short video beside the link")
+    last = [[beat - notes[-5][0], length, midi] for beat, length, midi, *_ in notes[-5:]]
+    both(f, "await (await fetch(document.querySelector('[data-short-video] a[download]').href)).blob()", last, None, "the short video")
+    seen_at(f, 2, "short-at-2")
+    seen_at(f, "v.duration - 0.2", "short-at-the-end")
+    f.run("document.querySelector('[data-save-whole]').click()")
     f.wait("document.querySelector('[data-flight-filming]')", what="the video begun")
     f.wait("document.querySelector('a[download$=\".mp4\"]')", timeout=150, what="the video")
     f.shot("video-ready")
     both(f, "await (await fetch(document.querySelector('a[download$=\".mp4\"]').href)).blob()", notes, None, "the video")
-    # A moment of it, to be looked at: both planes are in the picture.
+    seen_at(f, 12, "video-at-12")
+
+
+def seen_at(f, at, label):
+    """A moment of it, to be looked at: both planes are in the picture."""
     f.run("""const v = Object.assign(document.createElement('video'), { muted: true, src: document.querySelector('a[download$=".mp4"]').href, id: 'seen' }); v.style.cssText = 'position:fixed;inset:0;z-index:99999;height:100%;background:#000';
-        document.body.append(v); await new Promise((ok) => { v.onloadeddata = ok; }); v.currentTime = 12; await new Promise((ok) => { v.onseeked = ok; });""")
-    f.shot("video-at-12")
+        document.body.append(v); await new Promise((ok) => { v.onloadeddata = ok; }); v.currentTime = AT; await new Promise((ok) => { v.onseeked = ok; });""".replace("AT", str(at)))
+    f.shot(label)
     f.run("document.querySelector('#seen').remove()")
 
 

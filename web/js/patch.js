@@ -191,6 +191,8 @@ export function joinOn(sung, next, { sings }) {
     }
     const first = patchStart + half;
     const last = Math.min(frame(sings - COMES) - half, before.length - half, total - half); // faded over before the note, or its start would be there twice
+    // From the song's very start there's nothing before the note to fade over in, and both together there would be louder than either: the second is the take.
+    if (last <= first && patchStart <= half) return { samples: next.samples, sampleRate: rate, from: next.from, joined: next.from };
     let at = first;
     if (last > first) {
         const hop = Math.round(rate * FRAME_SECONDS);
