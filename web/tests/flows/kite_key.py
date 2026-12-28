@@ -14,13 +14,17 @@ from kite_watch import FIND  # noqa: E402
 NEAR = 7  # px: a word, its ring and the plane, one height
 # Everything is read from one drawn frame, however late that frame is: the page itself looks after each one it draws, and keeps what it saw of each note while it's held and the plane has come to
 # rest. The plane and the ring held are as drawn. The word is what's painted just right of the ring: the one being sung, or its line for holding. All are middles, px down the page.
+# In its last tenth of a second a word goes hair by hair (flight-words.js, `mask`), so it's in up to three strips with bare gaps of a few px between them: they're read as the one word they are.
+# Its top strip alone is 11 px over its middle, and passed for the word when most frames fell there (2026-12-28).
 LOOKS = """(() => { const looks = window.looks = {}; const mine = window.looking = {}; let held = null, since = 0, was = null;
     const middle = ({ top, bottom }) => ((top + bottom) / 2) * innerHeight;
     const word = ({ right }) => { const canvas = document.querySelector('[data-kite-words] canvas'), page = canvas.getBoundingClientRect(), k = canvas.width / page.width;
         const { data, width, height } = canvas.getContext('2d').getImageData(Math.round((right * innerWidth + 14) * k), 0, Math.round((innerWidth < 700 ? 40 : 90) * k), canvas.height);
-        let run = null, first = null; for (let y = 0; y <= height; y += 1) { let much = 0, from = width; if (y < height) for (let x = 0; x < width; x += 1) if (data[(y * width + x) * 4 + 3] > 110) { much += 1; from = Math.min(from, x); }
-            if (much >= 4 * k) run = { top: run?.top ?? y, foot: y, from: Math.min(run?.from ?? width, from) }; else { if (run && run.from < (first?.from ?? width)) first = run; run = null; } }
-        return first && (first.top + first.foot) / 2 / k + page.top; };
+        const runs = []; let run = null; for (let y = 0; y <= height; y += 1) { let much = 0, from = width; if (y < height) for (let x = 0; x < width; x += 1) if (data[(y * width + x) * 4 + 3] > 110) { much += 1; from = Math.min(from, x); }
+            if (much >= 4 * k) run = { top: run?.top ?? y, foot: y, from: Math.min(run?.from ?? width, from) }; else { if (run) runs.push(run); run = null; } }
+        const left = Math.min(...runs.map(({ from }) => from)); // the next word comes further right
+        const all = runs.filter(({ from }) => from - left < 2 * k).reduce((all, one) => (!all ? one : one.top - all.foot < 6 * k ? { ...all, foot: one.foot } : all), null);
+        return all && (all.top + all.foot) / 2 / k + page.top; };
     requestAnimationFrame(function look() { if (window.looking !== mine) return; requestAnimationFrame(look);
         const seen = game.sight(); if (!seen?.held) { held = null; return; }
         const plane = middle(seen.plane), { beat, midi, lit, seconds } = seen.held;
@@ -44,7 +48,7 @@ def fly(f, says, most=3):
     assert len(looks) >= most, f"{says}: only {len(looks)} notes were held long enough to look at"
     for beat, seen in sorted(looks.items()):
         midi = midis[beat]
-        # The middle of its frames: as a word dissolves, for one or two of them only its tall letters are left to read.
+        # The middle of its frames: the last of a word may be read a little off.
         word, ring, plane, held = (median(one[key] for one in seen) for key in ("word", "ring", "plane", "midi"))
         lit = max(one["lit"] for one in seen)
         print(f"  {f.size}, {says}: beat {beat:g}, note {midi}, {len(seen)} frames: word {word:.0f}, ring {ring:.0f}, plane {plane:.0f}, lit {lit:.2f}")

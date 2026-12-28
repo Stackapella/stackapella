@@ -4,6 +4,7 @@
 // They're the numbers of who's here: another account, or none, finds none and starts its own, and signing out takes them away (stores/account.js).
 
 import { starsFor } from './flight-star.js';
+import { BY_KEY } from './flight-key.js';
 import { RULES } from './kite-game.js';
 import { local } from './storage.js';
 
@@ -35,7 +36,8 @@ function keep(who, songs, song, way, shares) {
 /**
  * A flight (`done`, as kite-game.js's `result` has it) beside the best kept of its song (`had`: `{ stars, of, points, by, last, lastBy, lastOf }`, or nothing): `{ best, newBest, better }`: what to keep, whether it's
  * the new best, and whether it's better than the last one. `by` and `lastBy` are the rules a score was given by: one from before rings sung right on added to it (3) is met without
- * them, like with like, so nobody beats an old best by a count it never had, and it stands as it was until it's really beaten. `of` and `lastOf` are the rings there were: a round flown once
+ * them, like with like, so nobody beats an old best by a count it never had, and it stands as it was until it's really beaten. A flight whose key came to the singer (`done.moved`, flight-key.js) and one
+ * that kept its key are never told as better or worse than each other either: the one with more rings is kept, and nothing's said. `of` and `lastOf` are the rings there were: a round flown once
  * through and all of it (flight-round.js) are never told as better or worse than each other, and the newer length is the one kept, once it has as many stars, or two.
  */
 export function besideBest(done, had = null) {
@@ -43,11 +45,13 @@ export function besideBest(done, had = null) {
     const other = (rings) => rings !== undefined && rings !== done.rings; // one kept before this was counted is met as it always was
     const before = had?.points === undefined || had.stars > done.rings || other(had.of) ? null : had; // one from when the song had more rings can't be beaten
     const stands = other(had?.of) && starsFor(done) < Math.min(2, starsFor({ stars: had.stars, rings: had.of }));
-    const beaten = !stands && (!before || over(before.points, before.by));
+    const unlike = (by) => (by === BY_KEY) !== !!done.moved;
+    const beaten = !stands && (!before || (unlike(before.by) ? done.stars > before.stars : over(before.points, before.by)));
+    const by = done.moved ? BY_KEY : RULES;
     return {
-        best: { ...(beaten ? { stars: done.stars, of: done.rings, points: done.score, by: RULES } : had), last: done.score, lastBy: RULES, lastOf: done.rings },
-        newBest: !!before && beaten && done.stars > 0, // said of rings caught, never of none, and only over an earlier flight: a first one has nothing to beat
-        better: had?.last !== undefined && !other(had.lastOf) && done.stars > 0 && over(had.last, had.lastBy),
+        best: { ...(beaten ? { stars: done.stars, of: done.rings, points: done.score, by } : had), last: done.score, lastBy: by, lastOf: done.rings },
+        newBest: !!before && beaten && !unlike(before.by) && done.stars > 0, // said of rings caught, never of none, and only over an earlier flight: a first one has nothing to beat
+        better: had?.last !== undefined && !other(had.lastOf) && !unlike(had.lastBy) && done.stars > 0 && over(had.last, had.lastBy),
     };
 }
 

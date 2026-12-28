@@ -2,7 +2,8 @@
 // and flown again. No sound here and nothing of the app's, so a shared flight's page loads little: the sound is flight-replay.js's.
 
 import { NEAR_SLIP, octaveHold, STEP } from './flight-ears.js';
-import { everyNote, step } from './kite-game.js';
+import { BY_KEY } from './flight-key.js';
+import { everyNote, flight, step } from './kite-game.js';
 
 export const FINE = 20; // the line's own steps to a semitone: 5 cents, finer than the rules can tell
 /**
@@ -76,6 +77,14 @@ export function heardAgain(state, line, rules) {
     line.heard.forEach((reading, i) => rules(line.from + i * STEP, reading ? reading / FINE : null));
     state.events.length = 0;
     return state;
+}
+
+/** Where the song came to this singer's key (flight-key.js), `[{ from, to, by, since }]`: none in a flight by older rules. */
+export function movesIn(course, line, octave = 0) {
+    if (course.rules < BY_KEY || course.only) return [];
+    const state = flight({ ...course, free: false, moves: null }, { octave });
+    heardAgain(state, line, (at, midi) => step(state, course, { beat: at / course.secondsPerBeat, midi, dt: STEP }));
+    return state.moves;
 }
 
 const MOMENT = 0.043; // seconds of sound a loudness is measured over, as the mic's is (flight-ears.js)

@@ -49,6 +49,7 @@ class Flow:
         # Also as someone who has already interacted (js/automated.js holds counts until a real press; the flows press by
         # script, which isn't one).
         self.as_person()
+        self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": self.OUTSIDE})
         if os.environ.get("FLOW_PRODUCTION") == "1":
             self.as_production()
         # The device's light or dark (FLOW_SCHEME=light or dark), as a phone or laptop set to it: serious mode follows it
@@ -64,6 +65,19 @@ class Flow:
         self.expected_errors = ["404 (Not Found) " + self.base + "/api/templates", "404 (Not Found) " + self.base + "/api/account", "404 (Not Found) " + self.base + "/api/auth/config", "404 (Not Found) " + self.base + "/api/boards/daily", "404 (Not Found) " + self.base + "/api/live/beat",
                                 # The beginner course's recorded voices, asked for by every one of its lessons.
                                 "404 (Not Found) " + self.base + "/api/courses/stackapella-course/clips", "404 (Not Found) " + self.base + "/api/courses/vibrato/clips"]
+
+    # What can stop a song from outside the page, and when: the page hidden, the sound's own clock, the Mac's Pause. Said when a flow fails (2026-12-28: four flights
+    # had paused by themselves, and nothing said why).
+    OUTSIDE = """window.__outside = []; { const say = (what) => window.__outside.push(`${(performance.now() / 1000).toFixed(1)} s ${what}`);
+        document.addEventListener('visibilitychange', () => say(document.visibilityState), true);
+        const { info } = console; // what the page put down as no fault, such as a browser that makes no video
+        console.info = (...told) => { say(`said "${told.map((one) => (one?.message ? `${one.name}: ${one.message}` : String(one))).join(' ').slice(0, 160)}"`); return info(...told); };
+        const start = globalThis.MediaRecorder?.prototype.start;
+        if (start) MediaRecorder.prototype.start = function (...how) { let bytes = 0; this.addEventListener('dataavailable', ({ data }) => (bytes += data.size)); this.addEventListener('error', ({ error }) => say(`a recording failed, ${error?.name}`)); this.addEventListener('stop', () => say(`a recording of ${bytes} bytes`)); return start.apply(this, how); };
+        const known = new WeakSet(); const { resume } = AudioContext.prototype;
+        AudioContext.prototype.resume = function () { if (!known.has(this)) { known.add(this); this.addEventListener('statechange', () => say(`sound ${this.state}`)); } return resume.call(this); };
+        const set = globalThis.MediaSession?.prototype.setActionHandler;
+        if (set) MediaSession.prototype.setActionHandler = function (action, handler) { return set.call(this, action, handler && ((...told) => { say(`the Mac's ${action}`); return handler(...told); })); }; }"""
 
     PERSON = "Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true }); window.__stackapellaPerson = true;"
 
@@ -282,6 +296,8 @@ def run(name, journey, sizes=("phone", "desktop")):
                 try:
                     # Where the page was: a screen that stayed up looks the same whether its address moved on or not (kite_guest, 2026-12-25).
                     print(f"     the page: {flow.js('location.pathname + location.search')}", flush=True)
+                    kept = flow.js("localStorage.getItem('stackapella.flightFilm')")
+                    print(f"     from outside it: {flow.js('(window.__outside ?? []).slice(-14).join(`, `)') or 'nothing'}; now {flow.js('(performance.now() / 1000).toFixed(1)')} s; the video trial: {kept}", flush=True)
                     flow.shot("failed")
                     flow.chrome.close()
                 except Exception:

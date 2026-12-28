@@ -288,6 +288,44 @@ test('flight film: a browser that says it can and never finishes is asked once m
     }
 });
 
+test('flight film: a trial that comes out empty goes again, longer, and is never by itself a no for the day', async () => {
+    const KEY = 'stackapella.flightFilm';
+    const was = local.get(KEY);
+    const Recorder = window.MediaRecorder;
+    const gives = [];
+    let made = 0;
+    window.MediaRecorder = class {
+        static isTypeSupported = () => true;
+        state = 'inactive';
+        constructor() {
+            made += 1;
+        }
+        start() {
+            this.state = 'recording';
+        }
+        stop() {
+            this.state = 'inactive';
+            this.ondataavailable({ data: new Blob([new Uint8Array(gives.shift() ?? 0)]) });
+            this.onstop();
+        }
+    };
+    try {
+        local.remove(KEY);
+        gives.push(0, 900);
+        assert((await filmWorks()) === true && made === 2, `the second go had a picture in it, ${made} made`);
+        local.remove(KEY);
+        made = 0;
+        assert((await filmWorks()) === false && made === 2, `empty twice, ${made} made`);
+        if (!document.hidden) assert(JSON.parse(local.get(KEY)).late === true, 'a busy moment: asked again the next time');
+        gives.push(900);
+        assert((await filmWorks()) === true, 'and it can, once there is room');
+    } finally {
+        window.MediaRecorder = Recorder;
+        if (was === null) local.remove(KEY);
+        else local.set(KEY, was);
+    }
+});
+
 test('flight film: it opens on the flight\'s rare moment at its best, and is never lost for it', async () => {
     const song = await (await fetch('/templates/amazing-grace.json')).json();
     const course = courseFrom(song);

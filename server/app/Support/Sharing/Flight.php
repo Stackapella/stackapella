@@ -18,8 +18,8 @@ final class Flight
     /** The switch: who may share one. A flight's page follows its sharer's. */
     public const FLAG = 'flight_shares';
 
-    /** The rules' versions a page can play (web/js/kite-game.js, RULES). An app from before sends an earlier one still. */
-    public const VERSIONS = [1, 2, 3];
+    /** The rules' versions a page can play (web/js/kite-game.js, RULES; 4 is js/flight-key.js, flown while the fly_key switch is on). An app from before sends an earlier one still. */
+    public const VERSIONS = [1, 2, 3, 4];
 
     /** The most a country's number may be: which book of chances it's read by, and 32 bits of chance (web/js/flight-world/books.js). */
     public const MOST_LAND = 2 ** 48 - 1;

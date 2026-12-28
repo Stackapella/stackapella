@@ -467,6 +467,7 @@
     "/js/public/flight-waits.js",
     "/js/public/count.js",
     "/js/flight-ears.js",
+    "/js/flight-key.js",
     "/js/flight-again.js",
     "/js/flight-lyrics.js",
     "/js/flight-paper.js",

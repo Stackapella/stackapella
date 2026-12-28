@@ -32,6 +32,17 @@ export function flyWaitsOn() {
     return on;
 }
 
+const KEY = 'stackapella.flyKey'; // and for its key's coming to them
+
+/** Whether the song comes to a new singer on a speaker who has lost its key (the fly_key switch, auth.config `flyKey`; flight-key.js), or offline what it said last. */
+export function flyKeyOn() {
+    const kept = local.get(KEY) === '1';
+    if (!account.config) return kept;
+    const on = account.config.flyKey === true;
+    if (on !== kept) local.set(KEY, on ? '1' : '');
+    return on;
+}
+
 /**
  * Home's card (components/fly-card.js): there while the switch is on, and on a device's first visit until the server has said, so the
  * card is part of Home's first picture and never pushes the songs down as it arrives. Should the switch be off, it goes again.

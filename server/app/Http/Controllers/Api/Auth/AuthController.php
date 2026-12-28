@@ -176,6 +176,8 @@ final class AuthController extends Controller
             'flySong' => $flags->onFor(FlySong::FLAG, $request->user() instanceof User ? $request->user() : null),
             // Its song waits for a new singer on a speaker (the fly_waits switch, on from the start; docs/fly-easy-plan.md, 6).
             'flyWaits' => $flags->onFor('fly_waits', $request->user() instanceof User ? $request->user() : null),
+            // And comes to one who has lost its key (the fly_key switch; docs/kite-game-plan.md, "The key follows a singer who has lost it").
+            'flyKey' => $flags->onFor('fly_key', $request->user() instanceof User ? $request->user() : null),
             // Play along on guitar or ukulele (docs/play-along-plan.md): everyone once the switch is on, staff before.
             'playAlong' => $flags->on('play_along') || ($request->user() instanceof User && ($request->user()->is_admin || $request->user()->is_editor)),
             'schools' => $flags->on('schools'),

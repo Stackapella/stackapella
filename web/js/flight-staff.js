@@ -25,6 +25,7 @@ const MIDDLE_C = 60;
 
 /** The clef a line is read in where it's sung: its part's own, or an octave from where it's written the next one down or up; a tune written for men's voices, the treble with the small 8. */
 export function clefOf(course) {
+    if (course.clefIn) return clefOf(course.clefIn); // its key moved in the air (flight-key.js), and a clef never does
     const own = clefFor(course.line);
     const octave = course.octave ?? 0;
     const moved = Math.round(((course.shift ?? 0) - octave) / 12);

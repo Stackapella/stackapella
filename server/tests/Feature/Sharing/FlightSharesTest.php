@@ -207,15 +207,62 @@ final class FlightSharesTest extends TestCase
         $this->get('/h/nosuchharmony', ['Accept-Language' => 'es'])->assertNotFound()->assertSee('Esta armonía no está disponible');
     }
 
-    public function test_a_flight_by_the_rules_of_today_or_of_before_is_flown_by_its_own(): void
+    #[DataProvider('versions')]
+    public function test_a_flight_by_the_rules_of_today_or_of_before_is_flown_by_its_own(int $version): void
     {
         $this->flyer();
-        foreach (Flight::VERSIONS as $version) {
-            [$project] = $this->recordedProject();
-            $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['v' => $version])]);
+        [$project] = $this->recordedProject();
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['v' => $version])]);
 
-            $this->assertSame($version, $this->onThePage($harmony)['v'] ?? null);
-        }
+        $this->assertSame($version, $this->onThePage($harmony)['v'] ?? null);
+
+        // And by a friend's app that sings with it.
+        $given = $this->getJson('/api/harmonies/'.$harmony->public_id.'/flight');
+        $this->assertMatchesContract($given, 'harmonies.flight', 200);
+        $given->assertJsonPath('data.flights.0.v', $version);
+    }
+
+    /** @return array<string, array{int}> */
+    public static function versions(): array
+    {
+        return ['the first' => [1], 'golds' => [2], 'a richer gold' => [3], 'the key that follows' => [4]];
+    }
+
+    /** The switch says whether the game flies new ones so (web/js/flight-key.js), never whether one that was is taken. */
+    public function test_a_flight_whose_key_followed_is_taken_when_its_sent_after_the_switch_went_off(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        app(Flags::class)->set('fly_key', 'on', null, 'test');
+        app(Flags::class)->set('fly_key', 'off', null, 'test');
+        $this->app->forgetInstance(Flags::class);
+        $this->assertFalse(app(Flags::class)->on('fly_key'));
+
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['v' => 4])]);
+
+        $this->assertSame(4, $harmony->flight['v'] ?? null);
+    }
+
+    public function test_a_shared_flight_whose_key_followed_is_shown_the_same_with_the_switch_off(): void
+    {
+        $this->flyer();
+        [$project] = $this->recordedProject();
+        app(Flags::class)->set('fly_key', 'on', null, 'test');
+        $harmony = $this->shareHarmony($project, with: ['flight' => self::flight(['v' => 4])]);
+        $shown = function () use ($harmony): array {
+            $page = $this->onThePage($harmony);
+            $given = $this->getJson('/api/harmonies/'.$harmony->public_id.'/flight');
+            $this->assertMatchesContract($given, 'harmonies.flight', 200);
+            $this->get('/h/'.$harmony->public_id)->assertOk()->assertSee('1 of 2 rings');
+
+            return [$page, $given->json('data.flights')];
+        };
+        $on = $shown();
+        $this->assertSame([4, 4], [$on[0]['v'] ?? null, $on[1][0]['v'] ?? null]);
+
+        app(Flags::class)->set('fly_key', 'off', null, 'test');
+
+        $this->assertSame($on, $shown());
     }
 
     public function test_a_moment_the_game_doesnt_have_is_left_out_and_the_flight_still_shared(): void
@@ -434,7 +481,7 @@ final class FlightSharesTest extends TestCase
     {
         $this->flyer();
         [$project, [$alto, $tenor, $free], $takes] = $this->layered();
-        $with = [self::beside($tenor), self::beside($free, ['part' => null, 'rings' => null, 'line' => self::line(90)])];
+        $with = [self::beside($tenor, ['v' => 4]), self::beside($free, ['part' => null, 'rings' => null, 'line' => self::line(90)])];
 
         $harmony = $this->shareHarmony($project, with: ['partId' => $alto, 'flight' => self::flight(['with' => $with])]);
 
@@ -450,6 +497,7 @@ final class FlightSharesTest extends TestCase
         $given = $this->getJson('/api/harmonies/'.$harmony->public_id.'/flight');
         $this->assertMatchesContract($given, 'harmonies.flight', 200);
         $this->assertSame(['alto', 'tenor', null], array_column((array) $given->json('data.flights'), 'part'));
+        $this->assertSame([1, 4, 2], array_column((array) $given->json('data.flights'), 'v'), 'each by its own rules');
         $this->assertStringNotContainsString($free, (string) $given->getContent());
     }
 
@@ -546,7 +594,7 @@ final class FlightSharesTest extends TestCase
         $share = fn (array $with, ?string $partId = null): TestResponse => $this->startHarmony($project, Wav::stereo(2.0), ['partId' => $partId ?? $alto, 'flight' => self::flight(['with' => $with])]);
 
         foreach ([
-            'flight.with.0.v' => ['v' => 4],
+            'flight.with.0.v' => ['v' => 5],
             'flight.with.0.octave' => ['octave' => 6],
             'flight.with.0.open' => ['open' => 2.6],
             'flight.with.0.from' => ['from' => 31],
@@ -695,7 +743,7 @@ final class FlightSharesTest extends TestCase
     public static function malformed(): array
     {
         return [
-            'a version no page plays' => [['v' => 4], 'flight.v'],
+            'a version no page plays' => [['v' => 5], 'flight.v'],
             'a land past the last book of chances' => [['land' => 281_474_976_710_656], 'flight.land'],
             'half an octave' => [['octave' => 6], 'flight.octave'],
             'rings wider than the game has' => [['open' => 2.6], 'flight.open'],

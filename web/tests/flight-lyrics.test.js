@@ -40,6 +40,37 @@ test('flight words: syllables make their word, and a slide is held on the syllab
     assert(lost.syllables.length === 1 && lost.beat === 3 && lost.end === 7, 'to the end of its last note');
 });
 
+test('flight words: while the picture is hung again no word is painted anew, those there are do in every size on the way, and the new size is made once it is still', () => {
+    const course = song([[0, 8]], [...said('twinkle little star how I wonder what you')]);
+    const at = (zoom) => { const view = framed(course, [1280, 720]); return { ...view, heightOf: (midi) => 360 + (view.heightOf(midi) - 360) * zoom }; };
+    const kept = new Map();
+    const words = sung(course, { dpr: 1, kept });
+    const [was, now] = [at(0.6), at(0.4)];
+    assert(sizeFor(was) > sizeFor(now) * 1.2, `another size in the new key: ${sizeFor(was)}, ${sizeFor(now)}`);
+    words.ready(was);
+    const had = kept.size;
+    const g = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }).getContext('2d');
+    /** The top and foot of what `by` paints of the first word that's all there, right of where it's sung. */
+    const rowsOf = (by, view, beat) => {
+        g.clearRect(0, 0, 1280, 720);
+        const shown = by.look(beat, view, { counts: false });
+        by.paint(g, shown);
+        const one = written(shown).toReversed().find(({ x, patch, written: all = 1 }) => all === 1 && x > shown.edge && x + patch < 1270);
+        const { data } = g.getImageData(Math.round(one.x + one.patch / 2) - 2, 0, 4, 720);
+        const rows = Array.from({ length: 720 }, (_, y) => y).filter((y) => data[y * 16 + 3] > 200);
+        return [rows[0], rows.at(-1)];
+    };
+    for (let k = 1; k <= 20; k += 1) {
+        const [view, beat] = [at(0.6 - 0.01 * k), 2 + 0.05 * k];
+        words.ready(view, 2);
+        const [does, own] = [rowsOf(words, view, beat), rowsOf(sung(course, { dpr: 1 }), view, beat)];
+        assert(does.every((y, end) => Math.abs(y - own[end]) <= 2), `where it is and as tall as one made for that size: ${does}, ${own}`);
+    }
+    assert(kept.size === had, `nothing made for a size that's gone the next frame: ${kept.size - had}`);
+    for (let k = 0; k < 40 && !words.ready(at(0.4), 2); k += 1);
+    assert(kept.size > had && words.ready(at(0.4), 2), 'and made once it holds still');
+});
+
 test("flight words: a word's own hyphen, written with two, is kept once; a syllable's is dropped", () => {
     const course = song([[0, 8]], [[0, 1, 'a--', 60], [1, 1, 'lay-', 62], [2, 1, 'ing', 64], [3, 1, 'one--', 65], [4, 1, 'horse', 67], [5, 1, 'sleigh', 69]]);
     const said = 'a-laying one-horse sleigh';

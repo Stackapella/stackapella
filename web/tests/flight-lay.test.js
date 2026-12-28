@@ -42,6 +42,28 @@ test('flight lay: no ground comes near a ring, in any world, short song or long'
     }
 });
 
+test('flight lay: the river is drawn level to the lip of its last drop, the banks where they were, and the water stays under what floats', async () => {
+    const course = courseFrom(await grace());
+    let [leaned, leans] = [0, 0];
+    for (const world of Object.keys(WORLDS)) for (const id of ['a', 'b', 'c']) {
+        const lay = layFor(world, course, `${world}-${id}`);
+        for (let beat = course.beats - 9; beat < course.beats + 15; beat += 0.7) {
+            const river = [];
+            for (let x = -40; x <= 40; x += 2) {
+                const [height, { y, bank }] = [lay.height(x, beat), lay.drawn(x, beat)];
+                const shore = lay.shore(x, beat);
+                if (beat < course.beats - 6 || beat > course.beats + 12 || (shore >= 0 && lay.face(x, beat) < 0.02)) assert(y === height && bank === 0, `${world} ${id}: the land at ${x}, ${beat.toFixed(1)} is as it was`);
+                else if (shore < -3 && Math.abs(x - lay.path(beat)) < 12) river.push([height, y]);
+            }
+            if (river.length > 1) [leaned, leans] = [0, 1].map((k) => Math.max([leaned, leans][k], Math.max(...river.map((at) => at[k])) - Math.min(...river.map((at) => at[k]))));
+        }
+        const beat = course.beats + 0.5;
+        const x = lay.path(beat) + 1;
+        if (lay.shore(x, beat) < 0) assert(Math.abs(lay.waterAt(x, beat) - lay.height(x, beat)) < 1e-9 && lay.drawn(x, beat).y === lay.height(x, beat), `${world} ${id}: a boat there has its water under it`);
+    }
+    assert(leaned > 1.8 && leans < 1.5, `it leaned ${leaned.toFixed(2)} across, and leans ${leans.toFixed(2)}`);
+});
+
 test('flight lay: no bank comes between you and the plane or its next rings, all through the song', async () => {
     const course = courseFrom(await grace());
     for (const world of Object.keys(WORLDS)) for (const id of ['a', 'b', 'c']) {

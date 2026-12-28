@@ -9,7 +9,8 @@ import { planesFor } from './flight-beside.js';
 import { aviary } from './flight-birds.js';
 import { filmPaper, PLACE, SHEET_GOES } from './flight-film-paper.js';
 import { CLEAR_OF_BUTTONS } from './flight-frame.js';
-import { fly, LEAD, RUN_UP } from './flight-line.js';
+import { landedIn } from './flight-key.js';
+import { fly, LEAD, movesIn, RUN_UP } from './flight-line.js';
 import { fadesFrom, soundtrack } from './flight-replay.js';
 import { soundsOf } from './flight-moment-sounds.js';
 import { bellsFor, FILMED, LIGHT, lightOf, playVictory, victoryOf } from './flight-victory.js';
@@ -53,7 +54,7 @@ const SENT = { bytes: 14_300_000, over: 0.8 };
 export const bitsFor = (seconds) => ({ ...BITS, videoBitsPerSecond: Math.min(BITS.videoBitsPerSecond, Math.floor((8 * SENT.bytes) / (seconds + SENT.over)) - BITS.audioBitsPerSecond) });
 export const QUIET_SECONDS = 5; // a recorder that has given nothing for this long has stopped
 const READY_SECONDS = 30; // for the country to be painted and the sound to be there
-const TRIAL = { record: 0.6, answer: 3 }; // seconds
+const TRIAL = { record: [0.6, 1.6], answer: 4 }; // seconds: a second, longer go when the first came out empty, as it does now and then behind a heavy picture
 const TRIED = 'stackapella.flightFilm'; // what this browser's trial said, on this device only
 const DAY = 24 * 60 * 60 * 1000;
 const TYPES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4'];
@@ -152,7 +153,7 @@ export function filmWorks() {
     return trying;
 }
 
-/** True or false, or null when there was no answer in time. */
+/** True or false, or null when there was no answer in time, or an empty one twice. */
 async function tryOne() {
     const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT }); // the size it will be asked for
     const g = canvas.getContext('2d', { alpha: false });
@@ -167,13 +168,6 @@ async function tryOne() {
         hush.connect(out);
         hush.start();
         film = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
-        recorder = new MediaRecorder(film, { mimeType: filmType(), ...BITS });
-        let bytes = 0;
-        recorder.ondataavailable = ({ data }) => (bytes += data.size);
-        const stopped = new Promise((resolve, reject) => {
-            recorder.onstop = resolve;
-            recorder.onerror = ({ error }) => reject(error ?? new Error('The recording failed'));
-        });
         const paint = (time) => {
             if (over) return;
             g.fillStyle = `hsl(${time % 360} 40% 50%)`;
@@ -181,11 +175,26 @@ async function tryOne() {
             requestAnimationFrame(paint);
         };
         requestAnimationFrame(paint);
-        recorder.start(200);
-        await new Promise((resolve) => setTimeout(resolve, TRIAL.record * 1000));
-        recorder.stop();
+        for (const seconds of TRIAL.record) {
+            if (over) break;
+            if ((await recorded(seconds)) > 0) return true;
+        }
+        return null; // nothing in it, and no error: too busy to say
+    };
+    /** The bytes that came of so many seconds. */
+    const recorded = async (seconds) => {
+        const one = (recorder = new MediaRecorder(film, { mimeType: filmType(), ...BITS }));
+        let bytes = 0;
+        one.ondataavailable = ({ data }) => (bytes += data.size);
+        const stopped = new Promise((resolve, reject) => {
+            one.onstop = resolve;
+            one.onerror = ({ error }) => reject(error ?? new Error('The recording failed'));
+        });
+        one.start(200);
+        await Promise.race([stopped, new Promise((resolve) => setTimeout(resolve, seconds * 1000))]);
+        if (one.state !== 'inactive') one.stop();
         await stopped;
-        return bytes > 0;
+        return bytes;
     };
     const late = new Promise((resolve) => setTimeout(() => resolve(null), TRIAL.answer * 1000));
     try {
@@ -273,9 +282,10 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
         const all = new GainNode(ctx); // a short one comes up under its first picture, and goes out with its last
         all.connect(out);
         const sound = soundtrack(ctx, heard, { into: all, fades: fadesFrom(course) });
-        const { end: moment } = soundsOf(course, country);
+        const landed = landedIn(course, movesIn(course, line, octave)); // its bells are in the key it came to
+        const { end: moment } = soundsOf(landed, country);
         const end = cut?.end ?? endOf(course, country);
-        const bells = bellsFor(ctx, course, { quiet, moment, until: end });
+        const bells = bellsFor(ctx, landed, { quiet, moment, until: end });
         const air = new GainNode(ctx); // the birds', to go out with the picture
         air.connect(all);
         const nest = flock && aviary(ctx, flock.buffers, { into: air });
@@ -371,7 +381,7 @@ export function filmFlight({ course, octave, line, country, voices, title, game,
                     nest?.follow(flock.song, at);
                     scene.update(state, Math.min(beat, lastBeat(course, state)), dt, others?.seen());
                     if (state.done) {
-                        const score = victoryOf(course, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: cut ? cut.leaves - 0.5 : lightOf(course, country, { filmed: true }) });
+                        const score = victoryOf(landed, state, { placed: scene.finish(state), quiet, still: false, moment, until: end, light: cut ? cut.leaves - 0.5 : lightOf(course, country, { filmed: true }) });
                         hush = score.length ? playVictory(ctx, score, ctx.currentTime + 0.02, bells, { into: all, cents: tuned, rising: FILMED }) : () => {};
                         // The dawn's birds, those with time to be heard; whoever is still singing at the end fades with it.
                         const over = ctx.currentTime + end;

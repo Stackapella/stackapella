@@ -34,6 +34,8 @@ def journey(f):
     assert files == 1 and f.js("document.querySelector('[data-share-address]').value") in text, f"its link with it: {text}"
     f.press("Escape")
     f.wait(f"{END} && !document.querySelector('[data-share-film]')", timeout=20, what="the end card")
+    # Sending it spent the free one, and the account answers that it was this flight's: only after that is it said to be another's, or the answer would take it back.
+    f.wait(f"(async () => {{ {ACCOUNT} return !localStorage.getItem('stackapella.flightVideoGiven') && !!account.config.flightVideo.take; }})()", what="the free one, told of and answered")
     f.run(f"{ACCOUNT} account.config = {{ ...account.config, flightVideo: {{ take: '00000000-0000-4000-8000-000000000001', limit: 1 }} }}; window.steps = {{}};")
     f.run("document.querySelector('[data-kite-share]').click()")
     f.wait(VIDEO, timeout=30, what="Share again")

@@ -91,6 +91,7 @@
         "flightShares": false,
         "flySong": false,
         "flyWaits": false,
+        "flyKey": false,
         "playAlong": false,
         "songPieces": false,
         "choirGallery": {

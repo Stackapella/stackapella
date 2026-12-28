@@ -189,10 +189,11 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const north = lights || every || stage.moments.some(({ name }) => name === 'northern') ? northernLights(U, { course, bake, keep, still, phone, film: lights, every: every && !lights, aspect, seed }) : null;
     const lines = lineLights(scene, U, { course, bake, keep, still, phone, aspect, seed, north: !!north, quiet: farewellFor(song) === 'stars', snow });
     yield;
-    const land = ground(scene, U, { lay, course, BEAT, pigments, phone, keep, opening });
-    yield;
     const built = works.finish({ pixels });
     alive.settle(built);
+    yield;
+    // After the boats, the rocks in the river and the lily pads: the water is drawn to them (lay.js, `drawn`).
+    const land = ground(scene, U, { lay, course, BEAT, pigments, phone, keep, opening });
     yield;
     landMap(U, { lay, course, BEAT, before: BEFORE, after: MORNING, phone, keep, opening });
     yield;

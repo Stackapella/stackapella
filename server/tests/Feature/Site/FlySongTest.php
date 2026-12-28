@@ -114,6 +114,27 @@ final class FlySongTest extends TestCase
         $this->assertFalse($waits());
     }
 
+    public function test_the_song_comes_to_a_lost_singer_only_while_the_switch_is_on_for_them(): void
+    {
+        $comes = function (?User $user = null): bool {
+            $this->app->forgetInstance(Flags::class);
+
+            $this->app->make('auth')->forgetGuards();
+
+            return (bool) ($user === null ? $this : $this->actingAs($user))->getJson('/api/auth/config')->assertOk()->json('data.flyKey');
+        };
+        $this->assertFalse($comes(), 'off from the start');
+        app(Flags::class)->set('fly_key', 'on', null, 'test');
+        $this->assertTrue($comes(), 'guests too: a first flight is mostly a guest\'s');
+        app(Flags::class)->set('fly_key', 'off', null, 'test');
+        $this->assertFalse($comes(), 'and off again at once');
+
+        [$one, $other] = [User::factory()->create(), User::factory()->create()];
+        FlagUser::query()->forceCreate(['flag' => 'fly_key', 'user_id' => $one->id]);
+        $this->assertTrue($comes($one), 'for one account first');
+        $this->assertFalse($comes($other));
+    }
+
     public function test_a_songs_page_has_the_way_in_once_its_on_and_is_as_it_was_before(): void
     {
         app(SyncOfficialTemplates::class)->handle();

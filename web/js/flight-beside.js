@@ -6,7 +6,7 @@
 //   const beside = met.setOut(lifts)              their planes from the start: `until(seconds)`, `seen()` as they're drawn, `state` the first's
 
 import { asKept } from './public/flight-follow.js';
-import { fly, unpackLine } from './flight-line.js';
+import { fly, movesIn, unpackLine } from './flight-line.js';
 import { flyFree, freeFlight } from './flight-together.js';
 import { courseFlown, everyNote, flight, tuneOf } from './kite-game.js';
 
@@ -38,10 +38,12 @@ export function ensemble(song, shift, flights) {
     const lines = ringed.map((own) => own && everyNote([...own.notes, ...own.forks]));
     const lifts = lines.map((notes, i) => (i && notes ? liftFor(lines[0], notes) : 0));
     const line = unpackLine(first);
-    const all = { ...course(first, inPictureOf(lines.slice(1), lifts.slice(1))), free: true };
+    const moves = ringed[0] ? movesIn(ringed[0], line, first.octave) : [];
+    const all = { ...course(first, inPictureOf(lines.slice(1), lifts.slice(1))), free: true, ...(moves.length ? { moves } : {}) }; // sung freely over one whose key moved: it moves with it
     return {
         course: all,
         line,
+        moves,
         lines,
         lifts,
         sang: flights.filter((one, i) => !i || one.part).map((one) => one.part ?? tuneOf(song).key),

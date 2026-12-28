@@ -15,7 +15,7 @@
 //   abreast(view, sides, free); asideOfGroup(…)                   how far apart planes fly on an upright screen, and the lens moved so they have what's free of it
 //   heldIn(off, room)                                             a streamer's point kept in the picture
 
-import { LINES, staffOf } from './flight-staff.js';
+import { homesOf, LINES, staffOf } from './flight-staff.js';
 import { widestOf } from './flight-reach.js';
 import { inThePicture, pathX } from './kite-game.js';
 
@@ -95,6 +95,32 @@ export function acrossAt({ width, pixels, distance }, beat, { aside = 0, group =
 
 /** How far in from the right the staff's notes stand in an upright video, a share of its width: TikTok's and Reels' own buttons lie over its outer 180 px of 1080. */
 export const CLEAR_OF_BUTTONS = 0.172;
+
+/**
+ * The picture and its staff while the song comes to the singer's key (flight-key.js), and after: `was` and `now`, the course in the one key and the other (`inKey`), `u` from 0 to 1 of the way. The
+ * rings' own heights are the same in every key; what's hung again for the new one is all of it on the screen, as at lift-off, and here it goes there bit by bit. `course` is the one flown, whose
+ * notes the staff is asked for.
+ */
+export function between(course, was, now, u) {
+    const mix = (a, b) => a + (b - a) * u;
+    const [from, to] = [hungOf(was), hungOf(now)];
+    const own = u < 0.5 ? from : to; // the signature is one key's or the other's
+    const by = (u < 0.5 ? was : now).shift - course.shift;
+    const as = (note) => ({ ...note, midi: note.midi + by });
+    const staff = { ...own.staff, stepOf: (midi) => own.staff.stepOf(midi + by), signOf: (note) => own.staff.signOf(as(note)), ledgers: (midi) => own.staff.ledgers(midi + by), homes: homesOf(u < 0.5 ? was : now, own.staff), signed: Math.abs(2 * u - 1) }; // `signed`: the one signature goes before the other comes
+    return {
+        frame: { ...to.frame, ...Object.fromEntries(['low', 'high', 'foot', 'middle', 'reach'].map((name) => [name, mix(from.frame[name], to.frame[name])])), lines: from.frame.lines.map((line, i) => mix(line, to.frame.lines[i])) },
+        staff,
+        staffs: [from.staff, to.staff],
+        heightOf: (step) => mix(from.heightOf(step), to.heightOf(step)),
+        /** Both keys' views of the same screen, as one. */
+        view(screen) {
+            const [a, b] = [viewOf(from.frame, screen), viewOf(to.frame, screen)];
+            const pixels = mix(a.pixels, b.pixels);
+            return { ...b, pixels, ...Object.fromEntries(['center', 'size', 'sinks'].map((name) => [name, mix(a[name], b[name])])), distance: distanceOf({ height: screen.height, pixels }, screen.lens) };
+        },
+    };
+}
 
 /** The staff it's flown on (flight-staff.js). */
 export const staffIn = (course) => hungOf(course).staff;

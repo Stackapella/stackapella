@@ -80,7 +80,7 @@ export function soar(state, course, { seconds, midi, dt, theirs }) {
     const voiced = sky.mine.filter((x) => x !== null);
     const mine = midi !== null && voiced.length > CENTER / STEP / 2 ? median(voiced) : null;
     const other = theirs(seconds);
-    const kind = beat < 0 ? null : meeting(mine, other, chordAt(course, beat));
+    const kind = beat < 0 ? null : meeting(mine, other, chordAt(course, beat)?.map((tone) => tone - state.key));
     sky.agreed = Math.max(0, Math.min(ANSWERS + LAPSE, sky.agreed + (kind ? dt : -dt)));
     for (const name of ['close', 'braid', 'light']) {
         const on = kind === name && sky.agreed >= ANSWERS;
@@ -111,10 +111,10 @@ function draw(state, course, midi, dt) {
             sky.first = null;
         }
     } else {
-        const at = midi + sky.fold;
+        const at = midi + sky.fold + state.key;
         sky.outside = at < course.low || at > course.high ? sky.outside + dt : 0;
         if (sky.outside >= OUTSIDE) {
-            sky.fold = foldFor(course, midi);
+            sky.fold = foldFor(course, midi + state.key);
             sky.outside = 0;
         }
     }

@@ -2,6 +2,7 @@
 // fixtures/flights/flown.json are the shared page's own and made ones, each with the letters version 1 gave it before there was a 2; rules-<version>.json is what each version makes of them.
 import { fly, flightLine, ringLetters } from '/js/flight-line.js';
 import { BREATH, courseFlown, courseFrom, driesAt, DRIFT, flight, midiAt, RULES, step } from '/js/kite-game.js';
+import { BY_KEY } from '/js/flight-key.js';
 import { flownAgain } from './flight-rules.js';
 import { lengthBeats } from '/js/bars.js';
 import { assert, close, test } from './harness.js';
@@ -27,7 +28,7 @@ test('flight rules: a flight kept before versions mattered is version 1, and giv
 
 test('flight rules: a version this app does not know yet is flown by the newest it has', async () => {
     const { songs } = await read('flown');
-    assert(courseFlown(songs.star, { rules: RULES + 1 }, null).rules === RULES && courseFlown(songs.star, { rules: null }, null).rules === 1 && courseFlown(songs.star, {}, null).rules === 1, 'known, or the first');
+    assert(courseFlown(songs.star, { rules: BY_KEY + 1 }, null).rules === RULES && courseFlown(songs.star, { rules: BY_KEY }, null).rules === BY_KEY && courseFlown(songs.star, { rules: null }, null).rules === 1 && courseFlown(songs.star, {}, null).rules === 1, 'known, or the first');
     assert(courseFrom(songs.star).rules === RULES, 'and a new flight is flown by the newest');
 });
 

@@ -3,7 +3,7 @@
 // shadows of clouds cross it all. One sheet cut in pieces, fine where you pass close and coarse where you never will.
 
 import * as THREE from 'three';
-import { HAND, PAINT, pigment, SURFACE } from './paint.js';
+import { HAND, LEAVES, PAINT, pigment, SURFACE } from './paint.js';
 import { SKY } from './sky.js';
 import { BEFORE, REACH } from './lay.js';
 import { BROOK } from './life/landmap.js';
@@ -33,12 +33,12 @@ export function hedgeAt(x, z) {
     return Math.min(edge(f, 17), edge(g, 22)) < 0.7;
 }
 
-function material(U, pigments) {
+function material(U, pigments, lastDrop) {
     const color = (hex) => ({ value: pigment(hex) });
     const colors = (list, n = list.length) => ({ value: Array.from({ length: n }, (_, i) => pigment(list[i % list.length])) });
     return new THREE.ShaderMaterial({
         uniforms: {
-            ...U, uGrass: color(pigments.lit), uGrassShade: color(pigments.shade), uDry: color(pigments.dry), uSecond: { value: pigments.second ?? 0 }, uWash: { value: new THREE.Vector3(...(pigments.wash ?? [0.62, 0.76, 0.6])) }, uRock: color(pigments.crag ?? pigments.rock), uHeath: color(pigments.heath), uFlower: colors(pigments.flower), uCrop: colors(pigments.crop), uRow: colors(pigments.row), uDeep: color(pigments.deep),
+            ...U, uLastDrop: { value: lastDrop }, uGrass: color(pigments.lit), uGrassShade: color(pigments.shade), uDry: color(pigments.dry), uSecond: { value: pigments.second ?? 0 }, uWash: { value: new THREE.Vector3(...(pigments.wash ?? [0.62, 0.76, 0.6])) }, uRock: color(pigments.crag ?? pigments.rock), uHeath: color(pigments.heath), uFlower: colors(pigments.flower), uCrop: colors(pigments.crop), uRow: colors(pigments.row), uDeep: color(pigments.deep),
             uCanopy: colors(pigments.leaves.round, 4), uCanopyDark: colors(pigments.leaves.pine, 3), uSnow: { value: pigments.snow }, uPetal: color(pigments.leaves.blossom[1]),
         },
         vertexShader: /* glsl */ `
@@ -48,7 +48,7 @@ ${SUNK}
 void main() { vGrows = aGrows; vShore = aShore; vPour = max(-aWalls, 0.0); vec3 p = position; float un = smoothstep(0.5, 4.0, aWalls) * unrisen(p.z); vWalls = vec2(smoothstep(1.0, 6.0, aWalls), un); vShore.w *= 1.0 - un;
     p.y -= sunk(p.z) + max(aWalls, 0.0) * unrisen(p.z); surface(modelMatrix * vec4(p, 1.0), normalize(mix(normal, vec3(0.0, 1.0, 0.0), un))); }`,
         fragmentShader: /* glsl */ `
-uniform float uSecond; uniform vec3 uWash; uniform vec3 uGrass, uGrassShade, uDry, uRock, uHeath, uDeep, uRim, uPlane; uniform vec3 uFlower[3]; uniform vec3 uCrop[4]; uniform vec3 uRow[2]; uniform vec3 uCanopy[4]; uniform vec3 uCanopyDark[3];
+uniform float uSecond, uLastDrop; uniform vec3 uWash; uniform vec3 uGrass, uGrassShade, uDry, uRock, uHeath, uDeep, uRim, uPlane; uniform vec3 uFlower[3]; uniform vec3 uCrop[4]; uniform vec3 uRow[2]; uniform vec3 uCanopy[4]; uniform vec3 uCanopyDark[3];
 uniform float uSnow, uTerrace, uSides, uIce, uStarry, uSeaGlow, uRafts, uWing; uniform vec4 uWall, uSpan, uLupin, uGate; uniform vec3 uPetal; uniform vec4 uBurst[${BURSTS}]; uniform vec3 uBurstInk[${BURSTS}];
 varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying vec4 vGrows; varying vec4 vShore; varying vec2 vWalls; varying float vPour;
 ${PAINT}
@@ -214,13 +214,34 @@ vec3 waterAt(vec3 v, vec4 n, float shore, float shadow) {
         c = mix(c, r4 < 0.55 ? mix(c, vec3(1.0, 0.99, 0.95) * mix(uFill * 1.1, uLightColor, 0.6), 0.55) : c * vec3(0.72, 0.8, 0.86), dash * close2 * (i == 0 ? 0.6 : 0.4));
     }
     // Where the river goes over a fall it breaks white: torn foam before the lip and at the foot, and long threads between, going down.
-    float falls = max(smoothstep(0.05, 0.3, 1.0 - normalize(vNormal).y) * (1.0 - 0.6 * uNight), smoothstep(0.35, 0.9, vPour)) * (1.0 - uIce);
-    if (max(falls, vPour) > 0.01) {
+    float ends = smoothstep(0.0, 3.0, uLastDrop - p.y);
+    float falls = (1.0 - ends) * max(smoothstep(0.05, 0.3, 1.0 - normalize(vNormal).y) * (1.0 - 0.6 * uNight), smoothstep(0.35, 0.9, vPour)) * (1.0 - uIce);
+    if (ends < 1.0 && max(falls, vPour) > 0.01) {
         float thread = nz(vec2(p.x * 0.34, p.y * 0.03 + t * 0.16)).r * 0.55 + nz(vec2(p.x * 0.9, p.y * 0.07 + t * 0.3)).g * 0.45;
         float torn = nz(vec2(p.x * 0.17 + a + p.y * 0.06, p.y * 0.62 + t * 0.12)).g * 0.6 + nz(vec2(p.x * 0.5 - p.y * 0.2, p.y * 1.4 + t * 0.2)).r * 0.4; // in level flecks, as the brush leaves them
         vec3 foam = vec3(1.0, 0.99, 0.96) * mix(uFill * 1.1, uLightColor, 0.65) * (1.0 - 0.45 * uNight);
         c = mix(c, foam, falls * smoothstep(0.4, 0.6, thread) * mix(0.88, 0.3, smoothstep(0.0, 0.3, vPour) * (1.0 - smoothstep(0.3, 0.6, 1.0 - normalize(vNormal).y))));
-        c = mix(c, foam, smoothstep(0.7 - 0.18 * vPour, 0.78 - 0.18 * vPour, torn) * smoothstep(0.02, 0.4, vPour) * (1.0 - uIce) * 0.7);
+        c = mix(c, foam, smoothstep(0.7 - 0.18 * vPour, 0.78 - 0.18 * vPour, torn) * smoothstep(0.02, 0.4, vPour) * (1.0 - uIce) * (1.0 - ends) * 0.7);
+    }
+    // The last drop, into the lake, is seen from over its lip, and is no sheet laid over an edge: no ripple lies on the slope, the water runs down it in long broken threads, white the steeper it is,
+    // and before the lip and at the foot it's torn into foam, so neither is ever a line.
+    float goes = ends * smoothstep(0.0, 0.12, vPour) * (1.0 - uIce);
+    if (goes > 0.01) {
+        vec3 lies = normalize(vNormal);
+        float tilt = length(lies.xz) / max(lies.y, 0.2);
+        float runs = goes * smoothstep(0.10, 0.45, tilt);
+        // Drawn down the valley or across it, whichever way the slope goes there, and one laid into the other between: turned with every slope, the threads would swirl.
+        float over = smoothstep(0.25, 0.75, lies.x * lies.x / max(dot(lies.xz, lies.xz), 1e-4));
+        vec2 q4 = p + (n.rg - 0.5) * 2.4;
+        vec2 on = vec2(lies.x < 0.0 ? 1.0 : -1.0, lies.z < 0.0 ? 1.0 : -1.0) * t;
+        float thread = nz(vec2(q4.x * 0.34, p.y * 0.03 + on.y * 0.16)).r * 0.55 + nz(vec2(q4.x * 0.9, p.y * 0.07 + on.y * 0.3)).g * 0.45;
+        if (over > 0.01) thread = mix(thread, nz(vec2(q4.y * 0.34, p.x * 0.03 + on.x * 0.16)).r * 0.55 + nz(vec2(q4.y * 0.9, p.x * 0.07 + on.x * 0.3)).g * 0.45, over);
+        float torn = nz(vec2(p.x * 0.11 + a + p.y * 0.05, p.y * 0.62 + t * 0.12)).g * 0.6 + nz(vec2(p.x * 0.34 - p.y * 0.16, p.y * 1.4 + t * 0.2)).r * 0.4 // in long level flecks, as the brush leaves them,
+            + (nz(vec2(p.x * 0.045 + 0.3, p.y * 0.09 + t * 0.03)).b - 0.5) * 0.36; // here a drift of them and there open water
+        vec3 foam = mix(vec3(1.0, 0.99, 0.96) * mix(uFill * 1.1, uLightColor, 0.65), vec3(0.50, 0.63, 0.86), uNight); // by night the moon's, never a lamp's brown
+        vec3 chute = mix(own, c, 0.3) * (0.8 + 0.5 * thread);
+        c = mix(c, mix(chute, foam, 0.86 * smoothstep(0.6, 0.86, thread + 0.3 * min(tilt, 1.0))), runs);
+        c = mix(c, foam, smoothstep(0.74 - 0.21 * vPour * vPour, 0.86 - 0.19 * vPour * vPour, torn) * goes * smoothstep(0.02, 0.6, vPour) * (1.0 - 0.5 * runs) * mix(0.78, 0.6, uNight));
     }
     // The plane in the water: two soft ripples trailing from it when it skims, and its picture, that meets it as it comes down and slides away, smaller, as it climbs.
     float high = uPlane.y - vWorld.y;
@@ -254,6 +275,11 @@ void main() {
     // Water slopes only where it falls (vPour). Far out the sheet's cells are wide, and one with a corner in a lake and the next up its bank would be water, or sand, to the top.
     vec3 facet = cross(dFdx(vWorld), dFdy(vWorld));
     shore = mix(shore, max(shore, 4.5), step(24.0, abs(p.x)) * step(vPour, 0.001) * step(0.16 * abs(facet.y), length(facet.xz)));
+    // And near by, where a rock's foot comes up out of it between two corners of a cell, that's the rock's: the river lay up it in slanted stripes.
+    float heel = length(vNormal.xz) / max(vNormal.y, 0.2);
+    // So is what comes down sideways to the river at its last drop: a bank, never the water climbing it.
+    float bank = step(p.y, uLastDrop) * smoothstep(0.55, 0.8, abs(vNormal.x) / max(length(vNormal.xz), 0.001));
+    shore += 7.0 * smoothstep(0.3, 0.75, heel) * max(step(vPour, 0.001), bank) * step(-3.0, shore);
     vec3 v = normalize(vWorld - cameraPosition);
     float shadow = cloudsOver(p);
     // The plane's own shadow runs along the ground under it, sharper the nearer it is.
@@ -480,14 +506,14 @@ void main() {
     c = mix(c, airAt(p - cameraPosition.xz), 2.6 * vWalls.x * vWalls.y * (1.0 - vWalls.y)); // coming up, they're only haze to begin with
     // Where the sheet ends it's already air.
     c = mix(c, airAt(p - cameraPosition.xz), 0.5 * smoothstep(420.0, 590.0, vDist));
-    gl_FragColor = vec4(c, 1.0);
+    gl_FragColor = vec4(c, shore < 0.0 && vPour > 0.03 && p.y < uLastDrop ? ${LEAVES} : 1.0); // (paper.js: no line of ink along a lip)
 }`,
     });
 }
 
 /** The sheet, a piece for each stretch: `[{ mesh, from, to, seen }]` in beats, `seen` how many ahead it's drawn from. */
 export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep, opening = null }) {
-    const paint = keep(material(U, pigments));
+    const paint = keep(material(U, pigments, -(course.beats - 3) * BEAT));
     const first = -BEFORE * BEAT;
     const last = (course.beats + REACH) * BEAT;
     const ACROSS = phone ? 62 : 92;
@@ -511,12 +537,36 @@ export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep, ope
         const step = opening && beat < (opening.sea ? 2 : opening.until) && beat > -opening.eye.z / BEAT ? (opening.sea ? 0.8 : 0.6) : 1;
         rows.push(rows.at(-1) + step * (brink ? 1.3 : near ? 2.6 : 3.6 + Math.max(0, beat - course.beats - 40) * 0.05) * (phone ? 1.55 : 1));
     }
+    // The last drop, into the lake, is seen from over its lip: between its rows go more (two on a phone, one on a computer), or the lip is a few straight lines. The old rows stay where they were.
+    const coarse = rows.slice();
+    const lipped = (s) => !lay.sea && s > (course.beats - 4) * BEAT && s < (course.beats + 5) * BEAT;
+    const whole = []; // which old row a row is, or lies past, and how far
+    rows.length = 0;
+    coarse.forEach((s, r) => {
+        const parts = r + 1 < coarse.length && lipped(s) ? (phone ? 3 : 2) : 1;
+        for (let j = 0; j < parts; j++) {
+            rows.push(j ? s + ((coarse[r + 1] - s) * j) / parts : s);
+            whole.push(r + j / parts);
+        }
+    });
     const heights = new Float32Array(rows.length * columns);
     const xs = new Float32Array(rows.length * columns);
+    const banks = new Float32Array(rows.length * columns);
     rows.forEach((s, r) => {
         const k = fine(s / BEAT);
-        for (let i = 0; i < columns; i++) heights[r * columns + i] = lay.height((xs[r * columns + i] = across(i, k)), s / BEAT);
+        for (let i = 0; i < columns; i++) {
+            const at = lay.drawn((xs[r * columns + i] = across(i, k)), s / BEAT);
+            heights[r * columns + i] = at.y;
+            banks[r * columns + i] = at.bank; // over 0 where the river's edge is bank now (lay.js)
+        }
     });
+    // How near a fall's lip or foot the water at an old row is, by how steeply the rows about it fall.
+    const olds = whole.flatMap((at, r) => (Number.isInteger(at) ? [r] : []));
+    const pourAt = (o, i) => {
+        const drop = (j) => (o + j < 1 || o + j >= olds.length ? 0 : (heights[olds[o + j - 1] * columns + i] - heights[olds[o + j] * columns + i]) / (coarse[o + j] - coarse[o + j - 1]));
+        const steepest = Math.max(drop(0), drop(1), 0.7 * drop(2), 0.35 * drop(3), 0.6 * drop(-1), 0.3 * drop(-2));
+        return steepest > 0.12 ? Math.min(1, steepest * 2.2) : 0;
+    };
     const pieces = [];
     const long = 26;
     for (let start = 0; start < rows.length - 1; start += long) {
@@ -547,11 +597,13 @@ export function ground(scene, U, { lay, course, BEAT, pigments, phone, keep, ope
                 normal.set([-gx / size, 1 / size, -gz / size], k * 3);
                 walls[k] = lay.walls(x, beat);
                 grows.set([now.fields * wild, now.rows * wild, now.flowers, now.heath], k * 4);
-                const d = lay.shore(x, beat, now);
-                if (d < 0 && walls[k] === 0 && beat < course.beats - 3) { // how near a fall's lip or foot this water is
-                    const drop = (j) => (r + j < 1 || r + j >= rows.length ? 0 : (heights[(r + j - 1) * columns + i] - heights[(r + j) * columns + i]) / (rows[r + j] - rows[r + j - 1]));
-                    const steepest = Math.max(drop(0), drop(1), 0.7 * drop(2), 0.35 * drop(3), 0.6 * drop(-1), 0.3 * drop(-2));
-                    if (steepest > 0.12) walls[k] = -Math.min(1, steepest * 2.2);
+                const d = banks[r * columns + i] || lay.shore(x, beat, now);
+                const near = beat < course.beats - 3 ? 1 : beat < course.beats + 9 ? Math.min(1, Math.max(0, (23 - Math.abs(x)) / 6)) : 0; // the lake's far sides are cut too wide for it
+                if (d < 0 && walls[k] === 0 && near > 0) {
+                    const o = Math.floor(whole[r]);
+                    const t = whole[r] - o;
+                    const pour = near * (pourAt(o, i) * (1 - t) + (t ? pourAt(o + 1, i) * t : 0));
+                    if (pour > 0) walls[k] = -pour;
                 }
                 shore.set([Math.max(-30, Math.min(30, d)), Math.min(3, Math.abs(d)), d > 1 || Math.abs(x) > 24 ? lay.wood(x, beat, now) : 0, lay.face(x, beat)], k * 4);
                 if (r > start && i) index.push(k - columns - 1, k - columns, k - 1, k - 1, k - columns, k);

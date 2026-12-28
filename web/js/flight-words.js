@@ -184,15 +184,19 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
     const begins = list.find(({ n }) => !n)?.beat ?? 0; // the first word
     let laid = null;
     let left = null; // sheets still to make
+    let seen = -Infinity; // the beat last looked at
     const [masks, lines] = [new Map(), new Map()];
     const one = document.createElement('canvas'); // where a word is put together
     const whole = one.getContext('2d');
 
     const sheetOf = (text, size, pad) => {
         const key = `${size.toFixed(2)} ${pad.toFixed(3)} ${dpr} ${text}`;
-        if (!kept.has(key)) kept.set(key, painted(text, size, pad, { wide, dpr }));
+        if (!kept.has(key)) kept.set(key, { ...painted(text, size, pad, { wide, dpr }), text, size });
         return kept.get(key);
     };
+    /** That one, or while it isn't made yet the nearest there is in another size, to be laid on larger or smaller: while the picture is hung again (flight-key.js) every frame has a size of its own. */
+    const nearest = (text, size, pad) => kept.get(`${size.toFixed(2)} ${pad.toFixed(3)} ${dpr} ${text}`)
+        ?? [...kept.values()].filter((one) => one.text === text).reduce((best, one) => (best && Math.abs(best.size - size) <= Math.abs(one.size - size) ? best : one), null) ?? sheetOf(text, size, pad);
 
     /** Where the last of a word is gone, px across, right of the ring as it grows, and of any plane beside it; and where they're sung. */
     const goneAt = (view, beat) => Math.max(view.xOf(Math.max(startOf(course), beat)) + view.ring * CLEAR, view.row ?? 0) + GAP;
@@ -382,18 +386,19 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
      * picture once: laid on in pieces, the picture showed between them as a hairline (2026-12-24).
      */
     function word(g, { word: { text }, x, y, size, pad, to, patch, skip, alpha, written = 1 }, [there, gone]) {
-        const { sheet, h, room, high } = sheetOf(text, size, pad);
-        const px = 1 / dpr;
+        const { sheet, h, room, high, size: made } = nearest(text, size, pad);
+        const as = size / made; // 1 but for a moment, while the picture is hung again
+        const px = as / dpr;
         const across = sheet.width;
-        const start = x - room;
-        const { fade, far } = mask(size, high, there, gone);
-        const first = Math.round((gone - start) * dpr); // the sheet's px where the last of it is gone: that place holds still, and the word goes by it, all the way
+        const start = x - room * as;
+        const { fade, far } = mask(made, high, there / as, gone / as);
+        const first = Math.round((gone - start) / px); // the sheet's px where the last of it is gone: that place holds still, and the word goes by it, all the way
         if (first >= across) return; // gone, though its line for holding goes on
         if (one.width < across || one.height < high) Object.assign(one, { width: Math.max(one.width, across), height: Math.max(one.height, high) });
         whole.globalCompositeOperation = 'source-over';
         whole.clearRect(0, 0, one.width, one.height);
-        const sung = to >= patch ? across : to > 0 ? Math.round((room + to) * dpr) : 0;
-        const plain = skip ? Math.round((room + skip) * dpr) : 0;
+        const sung = to >= patch ? across : to > 0 ? Math.round((room + to / as) * dpr) : 0;
+        const plain = skip ? Math.round((room + skip / as) * dpr) : 0;
         const put = (a, b, row) => b > a && whole.drawImage(sheet, a, row, b - a, high, a, 0, b - a, high);
         put(0, plain, 0);
         put(plain, sung, high);
@@ -411,17 +416,19 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
             whole.restore();
         }
         g.globalAlpha = alpha * written;
-        g.drawImage(one, 0, 0, across, high, start, y - h / 2 - room, across * px, high * px);
+        g.drawImage(one, 0, 0, across, high, start, y - (h / 2 + room) * as, across * px, high * px);
     }
 
     return {
         list,
         layOut,
         ready(view, ms = Infinity, made = null) {
-            layOut(view);
+            const was = laid;
+            // On its way to another size, nothing is painted for one that's gone the next frame: that was a stop at every frame of it on a computer. Those there are do till it's still.
+            if (layOut(view) !== was && kept.size && ms !== Infinity) return false;
             const until = performance.now() + ms;
             while (left.length) {
-                const { word: { text }, size, pad } = left.shift();
+                const [{ word: { text }, size, pad }] = left.splice(Math.max(0, left.findIndex(({ word }) => word.end >= seen)), 1); // what's still to come first
                 const one = sheetOf(text, size, pad);
                 made?.(one);
                 if (performance.now() >= until) break;
@@ -430,6 +437,7 @@ export function flightWords(course, { wide, dpr = 2, still = false, line = null,
         },
         /** `counts`: whether the count is there: for who is singing, never over a flight watched again. `[{ word, x, y, patch, long, to, tall, size, alpha, written }]`, `written` 0 to 1 while a word's letters are still to come, the last to come first, with `ends`, where they're all there and gone, and `edge`, where they're sung. */
         look(beat, view, { counts = true } = {}) {
+            seen = beat;
             const { strokes, speed, size } = layOut(view);
             const aside = counts ? asideOf(view, size, beat) : 0;
             const edge = sungAt(view, size, beat) + aside;

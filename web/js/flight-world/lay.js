@@ -197,8 +197,12 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
         const s = smooth(t); // ledges in the rock
         return Math.min(1, Math.max(0, s + 0.05 * Math.sin(s * 15 + noise(x * 0.04, lip.seed) * 7) * Math.sin(s * Math.PI)));
     };
-    function floorAt(x, beat) {
-        let y = groundAt(beat > end - 6 && beat < end + 12 ? beat + 1.1 * noise(x * 0.12, 8.3) + 0.5 * noise(x * 0.33, 2.7) : beat); // the edge of the last drop is ragged
+    const afloat = []; // what floats about the last drop (`drawn`)
+    const dropping = (beat) => beat > end - 6 && beat < end + 12;
+    // The edge of the last drop is ragged. (Added up in this order: a shared flight's land is the same to the last bit.)
+    const torn = (x, beat) => beat + 1.1 * noise(x * 0.12, 8.3) + 0.5 * noise(x * 0.33, 2.7);
+    function floorAt(x, beat, at = dropping(beat) ? torn(x, beat) : beat) {
+        let y = groundAt(at);
         for (const lip of lips) {
             if (beat < lip.beat - 40) break;
             if (lip.head) y += HEAD * through(lip, x, beat);
@@ -401,6 +405,26 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
         const bank = Math.min(1, d / 7);
         return level + (Math.max(y, level + 0.25) - level) * bank * bank * (3 - 2 * bank) + 0.02;
     }
+    /**
+     * The ground as it's drawn (land.js), `{ y, bank }`: `height`, but the river lies level to the lip of its last drop, at the way's own `water`, where the ragged edge had it
+     * lean over to one side. Only how it looks: whatever stands, floats or lands asks the others, so no shared flight's land has changed; and round what
+     * asked for the water's level at its own place (`waterAt`: a boat, a rock, a lily pad) the water stays where it was, under it.
+     */
+    function drawn(x, beat) {
+        const at = { y: height(x, beat), bank: 0 };
+        if (!dropping(beat)) return at;
+        const m = now(beat);
+        const d = waterline(x, beat, m);
+        if (d >= 0) return at; // the banks are as they were, and come down to the water where it lies lower now
+        let floats = 1;
+        for (const [ax, near] of afloat) floats = Math.min(floats, smooth((Math.hypot(x - ax, (beat - near) * BEAT) - 2) / 5));
+        const way = wayAt(beat);
+        const little = (x0) => 0.2 * noise(x0 * 0.12, 8.3) + 0.3 * noise(x0 * 0.33, 2.7);
+        const higher = (at.y - floorAt(x, beat, torn(way, beat) + little(x) - little(way)) + 0.6) * floats;
+        at.y -= higher * smooth(-d / Math.min(1.2, 0.35 * m.river));
+        if (higher > 0.3 && d > -1.2) at.bank = 0.5 * (1 + d / 1.2); // what still stands over the river there is no water now
+        return at;
+    }
     /** How wooded a place is, 0 to 1: forests in masses, with glades and meadows left open, and the way itself always clear. */
     function wood(x, beat, m = now(beat)) {
         const s = beat * BEAT;
@@ -435,7 +459,7 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
     return {
         /** What goes by, beat by beat (passes.js, `corridor`): nothing solid comes into it. */
         needed,
-        passes, legs, all, dawn, lake: groundAt(dawn.start + 20), now, height, wood,
+        passes, legs, all, dawn, lake: groundAt(dawn.start + 20), now, height, drawn, wood,
         /** How much of the ground's height here is a gorge's walls: from far off they aren't there yet (land.js). */
         walls,
         /** Whether anything `r` to each side would stand on them. Nobody builds or grazes there: from far off it would hang in the sky. The trees come up with them (trees.js). */
@@ -450,7 +474,10 @@ export function layOfTheLand({ course, journey, seed, nature, morning = morningF
         shore: (x, beat, m) => (face(x, beat) > 0.02 ? Math.min(sea ? 0.2 : 2, waterline(x, beat, m)) : waterline(x, beat, m)),
         water: (beat) => now(beat).floor - 0.6,
         /** And its level at `x`: by a ragged brink it isn't the way's own. */
-        waterAt: (x, beat) => floorAt(x, beat) - 0.6,
+        waterAt: (x, beat) => {
+            if (dropping(beat)) afloat.push([x, beat]);
+            return floorAt(x, beat) - 0.6;
+        },
         riverAt: (beat) => {
             const mid = riverAt(beat, now(beat));
             return opening && !sea && beat < opening.until ? opening.brook(beat, mid, 1)[0] : mid;

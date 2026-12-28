@@ -398,7 +398,7 @@ void main() {
             const onFork = state.lane > 0.5;
             const early = beat < 0 ? 1 : still ? 0 : Math.max(0, 1 - (beat * course.secondsPerBeat) / 2);
             const line = written ? hangsAt(course, beat).map((one, place) => hung(one, place, still)) : [];
-            if (homes.staff !== staff) homes = { staff, at: homesOf(course, staff) };
+            if (homes.staff !== staff) homes = { staff, at: staff.homes ?? homesOf(course, staff) }; // `homes`, in a key it has moved to
             const isHome = (step) => homes.at.some((one) => one.step === step); // its line is gold, so no other is drawn there
             line.forEach((want, place) => {
                 let dab = dabs.get(want.index);
@@ -443,7 +443,7 @@ void main() {
                 staff.signature.forEach((it) => {
                     const y = signAt(it.step, levelOf, space);
                     const x = edge + (Math.abs(it.step - home) < 3 ? 37 : 31) * unit;
-                    sign(it.sign, beside(y) ? Math.max(x, back.right + 0.8 * space) : x, y, space, plain); // beside the button, never under it
+                    sign(it.sign, beside(y) ? Math.max(x, back.right + 0.8 * space) : x, y, space, plain * (staff.signed ?? 1)); // beside the button, never under it
                 });
             }
             if (written) write(line, { state, beat, staff, heightOf, levelOf, from: width - right - reach, to: width - right - SPARE * unit, unit, still, dt });

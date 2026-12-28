@@ -26,6 +26,7 @@
 
 import { octaveFit } from './dsp.js';
 import { nowNext } from './flight-next.js';
+import { BY_KEY, follower } from './flight-key.js';
 import { after, CLOSEST, outside, reachOf, worthOf } from './flight-reach.js';
 import { flightWave } from './flight-wave.js';
 import { transposeKey } from './staff-layout.js';
@@ -46,7 +47,8 @@ export const GRACE_BEATS = 0.25; // a note can still be caught this long after i
  * The rules' version, a flight's `v` (flight-share.js). 1, to 2026-12-23: only the plane caught a ring, and it sank from the first beat. 2: a quick note sung is
  * caught, and the plane waits a breath before the first. 3: a ring sung right on its note adds to the score; the rings and the plane's way are 2's, and a flight is over
  * no sooner than RESTS after its last note was let go; and it ends with the line that's flown, where a round's other voices sing on. A change to what `step` does with the
- * same voice is a new version, and the old ones stay as they were for ever (tests/flight-rules.test.js).
+ * same voice is a new version, and the old ones stay as they were for ever (tests/flight-rules.test.js). Beside them 4 (BY_KEY, flight-key.js): 3, and the key follows a singer who has lost it. Only a
+ * flight that asks for it is flown by that.
  */
 export const RULES = 3;
 const SAME = 0.05; // beats: two parts that end this near one another end together
@@ -332,7 +334,7 @@ export function courseFrom(template, { shift = 0, tolerance = WINDS.breezy, harm
  * `rules`: its version, 1 when it says none; one from a newer app is flown by the newest here.
  */
 export function courseFlown(template, { rules = null, ...options }, rings) {
-    const known = { ...options, rules: Math.min(RULES, rules ?? 1) };
+    const known = { ...options, rules: (rules ?? 1) > BY_KEY ? RULES : rules ?? 1 };
     const course = courseFrom(template, known);
     return !rings || rings.length === course.notes.length ? course : courseFrom(template, { ...known, each: true });
 }
@@ -393,6 +395,9 @@ export function flight(course, { octave = 0 } = {}) {
         ends: null, // and the one the flight is over at, once it's known (lastBeat)
         begun: false, // whether a note has been sung since the first was due
         octave,
+        key: 0, // semitones added to the voice since the song came to its key (flight-key.js), and when that was
+        moves: [],
+        follows: course.moves || (course.rules >= BY_KEY && !course.free && !course.only) ? follower(course, everyNote(course.notes.flatMap((ring) => ring.sung ?? [ring]))) : null,
         farFor: 0,
         readings: [], // the last three, for their median
         recent: [], // { t, midi } over SHAKE_SECONDS
@@ -544,6 +549,7 @@ function rightOn(state, course, ring, note, { fork = false, index }) {
 export function step(state, course, { beat, midi, dt }) {
     if (state.done) return state;
     state.elapsed += dt;
+    state.follows?.glides(state, beat);
     // A ring keeps the reach it comes into the picture with.
     const { shownFrom } = nowNext(course);
     for (; state.shown < course.notes.length && beat >= shownFrom[state.shown]; state.shown += 1) {
@@ -558,11 +564,11 @@ export function step(state, course, { beat, midi, dt }) {
     if (midi !== null && midi !== undefined) {
         // The median of the last three readings: one frame's octave jump never moves the plane.
         state.readings = [...state.readings.slice(-2), midi];
-        let heard = median3(state.readings) + state.octave;
+        let heard = median3(state.readings) + state.octave + state.key;
         state.farFor = Math.abs(heard - expected) > RELOCK_SEMITONES ? state.farFor + dt : 0;
         if (state.farFor >= RELOCK_SECONDS) {
-            state.octave = Math.round((expected - median3(state.readings)) / 12) * 12;
-            heard = median3(state.readings) + state.octave;
+            state.octave = Math.round((expected - state.key - median3(state.readings)) / 12) * 12;
+            heard = median3(state.readings) + state.octave + state.key;
             state.farFor = 0;
         }
         state.heard = heard;
@@ -584,6 +590,8 @@ export function step(state, course, { beat, midi, dt }) {
         state.shake = Math.min(1, sd / 0.6);
     } else state.shake = 0;
     if (beat < startOf(course)) return state; // the count-in: the plane answers, nothing is judged yet
+
+    state.follows?.hears(state, beat);
 
     // The lane: toward the harmony while its ring is the nearer, back to the tune where the lines meet.
     let lane = 0;

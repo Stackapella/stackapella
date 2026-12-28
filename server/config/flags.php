@@ -204,6 +204,9 @@ return [
     // fly_waits: in Fly the Song on a speaker, the song waits where a line begins until a new singer comes in (docs/fly-easy-plan.md,
     // section 6; web/js/flight-waits.js). On from the start (`default`); it exists so it can be turned off for everybody at once.
     'fly_waits' => ['kind' => 'feature', 'values' => ['off', 'on'], 'default' => 'on'],
+    // fly_key: in Fly the Song on a speaker, the song comes to a new singer who has lost its key, in a rest (docs/kite-game-plan.md, "The key
+    // follows a singer who has lost it"; web/js/flight-key.js). Hillel, 2026-12-28: on for everybody, set once this is live; off again, only new flights are without it.
+    'fly_key' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // news_emails: news by email offered (App\Support\Mail\NewsEmails): "Want to hear when there's something new?" once, by a card
     // on Home, and the switch in Settings. The privacy policy says so while this is on, and as long as anyone's yes is kept (its words are marked with
     // this name in resources/legal/en/privacy.md; Hillel approved them, 2026-12-24). Off, it's offered to nobody and no news goes, whoever said yes before.

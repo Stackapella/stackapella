@@ -63,6 +63,7 @@
                 "flightShares",
                 "flySong",
                 "flyWaits",
+                "flyKey",
                 "playAlong",
                 "classLicense"
             ],
@@ -557,6 +558,10 @@
                 "flyWaits": {
                     "type": "boolean",
                     "description": "Fly the Song's song waits for a new singer where a line begins, on a speaker (the fly_waits switch, on from the start); false, it never does."
+                },
+                "flyKey": {
+                    "type": "boolean",
+                    "description": "Fly the Song's song comes to a new singer on a speaker who has lost its key, in a rest (the fly_key switch, off from the start, read for this account); such a flight is by version 4 of the rules."
                 },
                 "nextPart": {
                     "type": "boolean",
