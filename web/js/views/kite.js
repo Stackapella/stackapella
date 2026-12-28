@@ -3619,12 +3619,12 @@ export const KiteView = {
         function keepNight() {
             if (!flown || !scene) return;
             const since = scene.since();
-            // Under the fireworks, and once more when the last of them has fallen, for a calmer one, where the northern lights have the sky then.
+            // Under the fireworks (on a slow device the first frame after that moment, as long as it's still night), and once more when the last of them has fallen, for a calmer one, where the northern lights have the sky then.
             const first = night.of !== flown;
-            const now = first ? since >= STILL_AT && since < STILL_AT + 1 : !night.calm && scene.waits && since >= CALM_AT && since < CALM_AT + 1;
+            const now = first ? since >= STILL_AT && since < CALM_AT + 1 && ui.drawn && !ui.lost : !night.calm && scene.waits && since >= CALM_AT && since < CALM_AT + 1;
             if (!now) return;
             try {
-                night = { of: flown, still: sharpStill(canvas.value), calm: !first };
+                night = { of: flown, still: sharpStill(canvas.value), calm: since >= CALM_AT };
             } catch (error) {
                 console.info('No still of the night', error?.message ?? error);
                 night = { ...night, of: flown, calm: true };

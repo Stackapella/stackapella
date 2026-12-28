@@ -21,7 +21,8 @@ def t(f, key, values=None):
 def journey(f):
     # The shelf: every song open to an account, with no Plus tag (Hillel, 2026-11-07: Plus is for singing with others).
     f.go("/?api=mock&as=member", "document.querySelector('#band-songs')")
-    f.wait_text("Silent Night")
+    # Whichever songs are first that day: the carols go from the shelf after Christmas.
+    f.wait("document.querySelector('section[aria-labelledby=band-songs] li button:not([data-make])')", what="the songs on the shelf")
     assert not f.js("[...document.querySelectorAll('#band-songs [data-ui=tag]')].some((t) => /plus/i.test(t.textContent))"), "no song says Plus"
 
     # The Plus page: while the plus_teams switch is off (the mock's auth.config), singing together is among what's free;

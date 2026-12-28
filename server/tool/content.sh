@@ -88,8 +88,9 @@ case "${1:-}" in
         root=${2:-$here}
         tmp=$(mktemp -d)
         trap 'rm -rf "$tmp"' EXIT
-        # A download that stops moving is given up after 30 s and begun again: without a limit, one that hung held a deploy's build for good (2026-12-28).
-        curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 --max-time 300 --retry 4 -o "$tmp/content.tar.gz" "https://codeload.github.com/$repo/tar.gz/$commit"
+        # A download that stops or crawls (under 200 KB a second for 30 s; the file is over 400 MB) is given up and begun again on a new
+        # connection: without a limit one that hung held a deploy's build for good, and at 65 KB a second five tries of five minutes each failed CI (2026-12-28).
+        curl -fsSL --connect-timeout 15 --speed-limit 204800 --speed-time 30 --max-time 900 --retry 8 -o "$tmp/content.tar.gz" "https://codeload.github.com/$repo/tar.gz/$commit"
         if command -v sha256sum > /dev/null; then got=$(sha256sum "$tmp/content.tar.gz" | cut -d' ' -f1); else got=$(shasum -a 256 "$tmp/content.tar.gz" | cut -d' ' -f1); fi
         [ "$got" = "$sum" ] || { echo "content $commit: sha256 $got, content.lock says $sum"; exit 1; }
         tar -xzf "$tmp/content.tar.gz" -C "$tmp"
