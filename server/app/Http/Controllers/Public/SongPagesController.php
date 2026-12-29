@@ -54,6 +54,12 @@ final class SongPagesController extends Controller
     private const EDGE = 'max-age=300, stale-while-revalidate=600';
 
     /**
+     * Said to our own nginx only, which takes it off again (.do/nginx.conf): this page differs by country and nothing else, so
+     * its half-minute copies, one for each country, may hold it, though no cache outside may.
+     */
+    public const KEPT_BY_COUNTRY = 'X-Page-Keep';
+
+    /**
      * @return array<string, string>
      */
     public static function headers(): array
@@ -71,7 +77,7 @@ final class SongPagesController extends Controller
     {
         // A song with versions (SongVersions) opens on the one the visitor's country sings: it differs by country too.
         return $template !== null && ($versions || app(RightsHere::class)->variesByCountry($template))
-            ? [...self::headers(), 'Cache-Control' => 'private, no-store']
+            ? [...self::headers(), 'Cache-Control' => 'private, no-store', self::KEPT_BY_COUNTRY => 'country']
             : self::edgeHeaders();
     }
 

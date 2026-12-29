@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Rights;
 
 use App\Enums\TemplateAccess;
+use App\Http\Controllers\Public\SongPagesController;
 use App\Models\Template;
 use App\Models\TemplateVersion;
 use App\Models\User;
@@ -150,6 +151,18 @@ final class GeoRightsTest extends TestCase
         $this->assertNotNull($us->viewData('line'));
         $this->assertNotSame([], $us->viewData('song')['words']);
         $this->assertStringContainsString('no-store', (string) $us->headers->get('Cache-Control'));
+        // Our own nginx may keep it for half a minute, told so by a header only it sees.
+        $this->assertSame('country', $us->headers->get(SongPagesController::KEPT_BY_COUNTRY));
+    }
+
+    /** nginx's half-minute copies (.do/nginx.conf) hold pages that differ by country: one for each, or a song shows where it may not. */
+    public function test_nginx_keeps_a_copy_for_each_country_and_language_and_never_passes_its_header_on(): void
+    {
+        $nginx = (string) file_get_contents(base_path('../.do/nginx.conf'));
+
+        $this->assertStringContainsString('fastcgi_cache_key "$host $request_uri $http_cf_ipcountry $http_accept_language";', $nginx);
+        $this->assertStringContainsString('fastcgi_hide_header '.SongPagesController::KEPT_BY_COUNTRY.';', $nginx);
+        $this->assertStringContainsString('$upstream_http_'.strtolower(strtr(SongPagesController::KEPT_BY_COUNTRY, '-', '_')), $nginx);
     }
 
     public function test_a_part_page_stays_without_its_player_where_the_song_is_withheld(): void
