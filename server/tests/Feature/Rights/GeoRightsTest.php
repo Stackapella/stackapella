@@ -189,7 +189,10 @@ final class GeoRightsTest extends TestCase
             $this->assertNull($page->headers->get('Cloudflare-CDN-Cache-Control'), $name);
             $this->assertSame('country', $page->headers->get(SongPagesController::KEPT_BY_COUNTRY), $name);
         }
-        // The song's page has no way to it where there is none.
+        // The song's page has no way to it where there is none, nor to playing it along in the app, which has no notes to give there.
+        app(Flags::class)->set('play_along', 'on', null, 'test');
+        $this->assertStringNotContainsString('data-play-on', (string) $this->withHeaders(self::visitor('MX'))->get('/songs/music-song')->assertOk()->getContent());
+        $this->assertStringContainsString('data-play-on', (string) $this->withHeaders(self::visitor('US'))->get('/songs/music-song')->assertOk()->getContent());
         $this->assertStringNotContainsString('data-chords-link', (string) $this->withHeaders(self::visitor('MX'))->get('/songs/music-song')->assertOk()->getContent());
         $this->assertStringContainsString('data-chords-link', (string) $this->withHeaders(self::visitor('US'))->get('/songs/music-song')->assertOk()->getContent());
     }

@@ -515,7 +515,18 @@ final class GrowthExport
      */
     private static function toolTags(): array
     {
-        return [...array_map(static fn (string $slug): string => 'tool-'.$slug, [...SitePages::listed(), ...SitePages::variants()]), 'tools', 'tools-embed'];
+        return [...array_map(static fn (string $slug): string => 'tool-'.$slug, [...SitePages::listed(), ...SitePages::variants()]), ...self::playTags(), 'tools', 'tools-embed'];
+    }
+
+    /**
+     * The guitar and ukulele tuners' own tags (SitePages::TOOL_VARIANTS): while Play along is on, their way into the app carries
+     * `guitar-tuner` or `uke-tuner`, and only the header's plain Open the app still carries `tool-<slug>`.
+     *
+     * @return list<string>
+     */
+    private static function playTags(): array
+    {
+        return array_values(array_filter(array_map(static fn (array $variant): ?string => $variant['play']['ref'] ?? null, SitePages::TOOL_VARIANTS)));
     }
 
     /**
@@ -610,7 +621,7 @@ final class GrowthExport
         return match (true) {
             $source === '(none)' => 'none',
             $source === 'outreach' => 'outreach',
-            str_starts_with($source, 'tool-') || in_array($source, ['tools', 'tools-embed'], true) => 'tool',
+            str_starts_with($source, 'tool-') || in_array($source, ['tools', 'tools-embed', ...self::playTags()], true) => 'tool',
             str_starts_with($source, 'embed-') => 'embed',
             str_starts_with($source, 'share-') => 'share',
             in_array($source, ['harmony', 'coach', 'profile', 'other'], true) => 'group',

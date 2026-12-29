@@ -524,9 +524,9 @@ return [
     'sources' => ['plus-welcome', 'choir-share', 'choir-song', 'choir-home', 'choir-about', 'choir-footer', 'your-choir', 'ai-harmony-singing', 'choir-jewish', 'for-learners', 'for-singers', 'hn', 'mudeo', 'songs', 'song-page', 'part-page', 'part-page-set', 'carols', 'lesson-page', 'course-page', 'courses-hub', 'features-course', 'lesson-try', 'warmups', 'intervals', 'chords', 'voice-types', 'voice-list', 'tools', 'tools-embed', 'share-range', 'share-pitch-matching', 'share-interval-ear-training', 'share-chord-ear-training', 'share-lesson', 'for-choir-directors', 'for-choirs-footer', 'for-choirs-songs', 'for-choirs-collection', 'for-choirs-carols', 'for-choirs-pricing', 'for-choirs-landing', 'for-choirs-course', 'for-choirs-help', 'for-choirs-set', 'features-choirs', 'social', 'reddit', 'producthunt', 'newsletter', 'press',
         // The improvement loop: the verify email's next lesson, the day's part (/today), and the thread back.
         'welcome', 'today', 'back-link', 'back-calendar', 'part-email',
-        // Play along's ways in (docs/play-along-plan.md): the ukulele and guitar tuners' Play along, the later chord pages, and
-        // guitar and ukulele players' page.
-        'uke-tuner', 'guitar-tuner', 'chords-page', 'for-players',
+        // Play along's ways in (docs/play-along-plan.md): the ukulele and guitar tuners' Play along, the chord pages, the
+        // guitar and ukulele players' page; song-play is a song page's "Play it on ukulele or guitar".
+        'uke-tuner', 'guitar-tuner', 'chords-page', 'for-players', 'song-play',
         // A part page's Welcome back line into the app, where the singer left off (ai-choir-page, 2026-12-01).
         'part-back',
         // The site's /singing-test page's "Take the test" into the app (ai-choir-page, for ai-voice, 2026-12-03).

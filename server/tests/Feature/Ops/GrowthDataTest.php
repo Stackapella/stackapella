@@ -137,6 +137,7 @@ final class GrowthDataTest extends TestCase
         $this->counted('2026-11-05', 'site_visit', 2, source: 'embed-example-org');
         $this->counted('2026-11-05', 'site_visit', 6, source: 'tool-metronome');
         $this->counted('2026-11-05', 'f_arrive', 1, source: 'tool-pitch-pipe');
+        $this->counted('2026-11-05', 'f_arrive', 1, source: 'uke-tuner');
         $this->counted('2026-11-05', 'f_course_lesson', 1, source: 'tool-pitch-pipe');
         $this->counted('2026-11-06', 'ask_account_shown', 3);
         $this->counted('2026-11-06', 'ask_acct_week_not', 2);
@@ -192,6 +193,9 @@ final class GrowthDataTest extends TestCase
         foreach ([...SitePages::listed(), ...SitePages::variants()] as $slug) {
             $this->assertTrue($sources->has('tool-'.$slug), "tool-{$slug} has its row");
         }
+        // The ukulele and guitar tuners' Play along carries a tag of its own: its row beside the page's, one arrival too.
+        $this->assertSame(['tool', 1], [$sources['uke-tuner']['type'], $sources['uke-tuner']['arrivals']]);
+        $this->assertSame(['tool', 0], [$sources['guitar-tuner']['type'], $sources['guitar-tuner']['arrivals']]);
         $this->assertSame([0, 0], [$sources['tools-embed']['visits'], $sources['tools-embed']['arrivals']]);
         // So does every share tag: a friend from a shared card or lesson, never folded.
         $this->assertSame(['share', 0, 0], [$sources['share-lesson']['type'], $sources['share-lesson']['visits'], $sources['share-lesson']['arrivals']]);

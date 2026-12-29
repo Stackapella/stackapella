@@ -87,9 +87,12 @@
                     @if ($chordPage['withheld'])
                         <p class="ch-withheld">{{ __('site.song_chords.withheld') }}</p>
                     @else
+                        {{-- A word stands in one piece but where a chord changes inside it: a name there with no room takes it from the
+                             word, which then has a hyphen (ch-in, the script). A word's last chord may stand over the next word, while
+                             that has none (ch-over). --}}
                         <div class="ch-lines">
                             @foreach ($chordPage['lines'] as $line)
-                                <p class="ch-line">@foreach ($line as $word)<span class="ch-word">@foreach ($word as $syllable)<span @class(['ch-syl', 'ch-rest' => $syllable['text'] === ''])><span class="ch-c" translate="no">@foreach ($syllable['chords'] as $c)<b data-root="{{ $c['root'] }}" data-quality="{{ $c['quality'] }}">{{ $c['name'] }}</b> @endforeach</span>@if ($syllable['text'] === '')<span class="ch-t" aria-hidden="true">·</span>@else<span class="ch-t">{{ $syllable['text'] }}</span>@endif</span>@endforeach</span> @endforeach</p>
+                                <p class="ch-line">@foreach ($line as $n => $word)@php($next = $line[$n + 1] ?? null)<span class="ch-word">@foreach ($word as $syllable)<span @class(['ch-syl', 'ch-rest' => $syllable['text'] === '', 'ch-in' => ! $loop->last, 'ch-over' => $loop->last && \App\Support\Pages\ChordPages::standsOver($syllable, $next)])><span class="ch-c" translate="no">@foreach ($syllable['chords'] as $c)<b data-root="{{ $c['root'] }}" data-quality="{{ $c['quality'] }}">{{ $c['name'] }}</b> @endforeach</span>@if ($syllable['text'] === '')<span class="ch-t" aria-hidden="true">·</span>@else<span class="ch-t">{{ $syllable['text'] }}</span>@endif</span>@endforeach</span> @endforeach</p>
                             @endforeach
                         </div>
                     @endif

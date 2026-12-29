@@ -73,8 +73,9 @@ final class ChordPagesTest extends TestCase
         $this->assertStringContainsString('css/paper-songs.css', $html);
         $this->assertSame(1, substr_count($html, 'sx-band-wrap'));
         $this->assertStringContainsString('data-correction', $html);
-        // The words, a chord over the syllable it starts on: G over the first "A-", the shapes drawn by the page's script.
-        $this->assertMatchesRegularExpression('#<b data-root="7" data-quality="maj">G</b> </span><span class="ch-t">A</span>#', $html);
+        // The words, a chord over the syllable it starts on, a word in one piece while no chord changes inside it; the shapes
+        // drawn by the page's script.
+        $this->assertMatchesRegularExpression('#<b data-root="7" data-quality="maj">G</b> </span><span class="ch-t">Amazing</span>#', $html);
         $this->assertStringContainsString('<span class="ch-t">grace,</span>', $html);
         $this->assertStringContainsString('data-chord-box="0"', $html);
         $this->assertStringContainsString('/js/public/song-chords.js', $html);
@@ -110,6 +111,9 @@ final class ChordPagesTest extends TestCase
         // A word's own hyphen stays: sung "Star--", "span-", "gled".
         $words = ChordPages::lines(['parts' => [['key' => 'soprano', 'melody' => true, 'guide' => ['notes' => [$note(0, 'Star--', true), $note(1, 'span-'), $note(2, 'gled')]]]]], [], static fn (array $c): string => 'G');
         $this->assertSame('Star-spangled', implode('', array_column($words[0][0], 'text')));
+        $this->assertCount(1, $words[0][0], 'one piece, no chord changing inside it');
+        $split = ChordPages::lines(['parts' => [['key' => 'soprano', 'melody' => true, 'guide' => ['notes' => [$note(0, 'Star--', true), $note(1, 'span-'), $note(2, 'gled')]]]]], [$easy[0], [...$easy[1], 'beat' => 1.0]], static fn (array $c): string => $c['root'] === 7 ? 'G' : 'C');
+        $this->assertSame(['Star-', 'spangled'], array_column($split[0][0], 'text'));
     }
 
     public function test_a_checked_song_names_its_own_chords_and_no_longer_says_they_are_to_be_played_through(): void
@@ -163,6 +167,43 @@ final class ChordPagesTest extends TestCase
         $data['chords'] = [];
         unset($data['playChords'], $data['playChecked']);
         DB::table('template_versions')->where('id', $template->current_version_id)->update(['data' => json_encode($data)]);
-        $this->get(self::PAGE)->assertNotFound();
+        $this->get(self::PAGE)->assertRedirect('/songs/amazing-grace');
+    }
+
+    public function test_a_song_with_too_many_chords_to_strum_has_no_page_no_link_and_its_address_goes_to_the_song(): void
+    {
+        $this->on();
+        $template = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
+        $data = (array) json_decode((string) DB::table('template_versions')->where('id', $template->current_version_id)->value('data'), true);
+        $chords = static fn (int $count): array => array_map(static fn (int $i): array => ['beat' => $i * 3, 'root' => $i % 12, 'quality' => $i < 12 ? 'maj' : 'min', 'bass' => null], range(0, $count - 1));
+
+        $data['playChords'] = $chords(ChordPages::MOST_CHORDS);
+        DB::table('template_versions')->where('id', $template->current_version_id)->update(['data' => json_encode($data)]);
+        $this->get(self::PAGE)->assertOk();
+
+        $data['playChords'] = $chords(ChordPages::MOST_CHORDS + 1);
+        DB::table('template_versions')->where('id', $template->current_version_id)->update(['data' => json_encode($data)]);
+        $this->get(self::PAGE.'?ref=a-friend')->assertStatus(301)->assertRedirect('/songs/amazing-grace?ref=a-friend');
+        $this->assertStringNotContainsString('/songs/amazing-grace/chords', (string) $this->get('/sitemap.xml')->getContent());
+        $this->on('play_along');
+        foreach (['/songs/amazing-grace', '/songs/amazing-grace/alto'] as $path) {
+            $html = (string) $this->get($path)->assertOk()->getContent();
+            $this->assertStringNotContainsString('data-chords-link', $html, $path);
+            $this->assertStringNotContainsString('data-play-on', $html, $path);
+        }
+    }
+
+    public function test_a_songs_page_leads_to_play_along_on_ukulele_or_guitar_in_both_languages_checked_or_not(): void
+    {
+        $this->assertStringNotContainsString('data-play-on', (string) $this->get('/songs/amazing-grace')->assertOk()->getContent());
+        $this->on('play_along');
+        $this->on('lang_es');
+        foreach (['/songs/amazing-grace' => ['Play it on <a ', '>ukulele</a> or <a ', '>guitar</a>, the chords over the words.'], '/es/songs/amazing-grace' => ['Tócala con el <a ', '>ukelele</a> o la <a ', '>guitarra</a>, con los acordes sobre la letra.']] as $path => $words) {
+            $html = (string) $this->get($path)->assertOk()->getContent();
+            foreach ([...$words, 'song=amazing-grace&amp;play=ukulele&amp;ref=song-play', 'song=amazing-grace&amp;play=guitar&amp;ref=song-play'] as $said) {
+                $this->assertStringContainsString($said, $html, $path);
+            }
+        }
+        $this->assertContains(ChordPages::SONG_SOURCE, (array) config('counts.sources'));
     }
 }

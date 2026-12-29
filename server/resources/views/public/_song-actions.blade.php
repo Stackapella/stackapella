@@ -11,6 +11,14 @@
     @include('site._share', ['surface' => 'page-song', 'url' => $meta['url'], 'title' => $song['title'], 'lg' => true])
 </div>
 <p class="sg-note">{{ __('pages.song.start_note') }} {{ __('pages.song.unsure') }} <a href="/tools/vocal-range-test" class="pp-lk sg-whole">{{ __('pages.song.check_range') }}</a></p>
+{{-- Play it on ukulele or guitar (App\Support\Pages\ChordPages::playLinks; Hillel, 2026-12-29): the song in the app with its chords over
+     the words, one link for each instrument, on every song that can be strummed and may be played where the visitor is. --}}
+@if (($playLinks ?? null) !== null)
+    <p class="sg-note" data-play-on>{!! strtr(e(__('pages.song.play_on')), [
+        ':ukulele' => '<a href="'.e($playLinks['ukulele']).'" class="pp-lk" data-play-link="ukulele">'.e(__('pages.song.play_ukulele')).'</a>',
+        ':guitar' => '<a href="'.e($playLinks['guitar']).'" class="pp-lk" data-play-link="guitar">'.e(__('pages.song.play_guitar')).'</a>',
+    ]) !!}</p>
+@endif
 {{-- Behind own_choir_teaser (docs/ai-voices-build-plan.md, phase 2, finding out cheaply): one quiet button, Coming soon
      beside it; a tap says what it will be, leading with the angle (this real arrangement, from 30 seconds of singing) and
      naming AI once, and counts choir_teaser once (js/public/choir-teaser.js). Nothing is recorded or kept. --}}

@@ -282,6 +282,7 @@ final class ArchitectureTest extends TestCase
             'public/_song-story.blade.php' => 6, // a song's story, HTML SongStories makes from the reviewed markdown (its prose, timeline, figures)
             'site/_story-figure.blade.php' => 1, // a story picture's caption, HTML SongStories makes from the reviewed markdown (its credit's links)
             'public/flight.blade.php' => 1, // the app's own import map, as it stands in web/index.html (AppShell::importMap): a file of ours, none of it from data
+            'public/_song-actions.blade.php' => 1, // "Play it on ukulele or guitar": its words escaped, then its two links (each escaped) put in
             'public/_song-words.blade.php' => 1, // the full words' note, HTML SongStories makes from the reviewed markdown, with its citations
         ];
 

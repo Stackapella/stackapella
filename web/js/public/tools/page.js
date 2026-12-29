@@ -82,15 +82,28 @@ function showResult({ type, low, high } = {}) {
     linkEl.href = url.href;
 }
 
+/** Whether the offer of a song has been made in this visit already (this tab, until it closes): made once, it's marked. */
+function offeredBefore() {
+    try {
+        if (sessionStorage.getItem('stackapella.tools.offered')) return true;
+        sessionStorage.setItem('stackapella.tools.offered', '1');
+    } catch (error) {
+        console.info('The offer of a song was not remembered', error?.message ?? error); // private mode: at most once a page
+    }
+    return false;
+}
+
 /**
  * The tool's free lesson (site/tool.blade.php, data-tool-lesson: its line, link and address): one quiet line in the tool's
  * bar (tool-layout.js, tool-next), so it's in view, once the tool says its moment has come (a sung note held in tune, a
- * round finished, a range found), never before.
+ * round finished, a range found), never before. A tool that keeps a place of its own for it (the guitar and ukulele tuners'
+ * tool-offer: a song to play, once every string is in tune) has it there, as a line and a button, once a visit.
  */
 function offerLesson() {
     const words = document.querySelector('[data-tool-lesson]');
-    const slot = stage?.querySelector('[data-ui=tool-next]');
-    if (!words || !slot || slot.childElementCount) return;
+    const own = stage?.querySelector('[data-ui=tool-offer]');
+    const slot = own ?? stage?.querySelector('[data-ui=tool-next]');
+    if (!words || !slot || slot.childElementCount || (own && offeredBefore())) return;
     try {
         const { line, link, to } = JSON.parse(words.textContent);
         const a = document.createElement('a');
@@ -98,7 +111,12 @@ function offerLesson() {
         a.className = 'font-bold text-cream underline underline-offset-2';
         a.dataset.toolLessonLink = '';
         a.textContent = link;
-        slot.replaceChildren(`${line} `, a);
+        if (own) {
+            a.className = 'btn-secondary';
+            const said = document.createElement('span');
+            said.textContent = line;
+            slot.replaceChildren(said, ' ', a);
+        } else slot.replaceChildren(`${line} `, a);
     } catch (error) {
         console.error('The lesson line could not be read', error);
     }

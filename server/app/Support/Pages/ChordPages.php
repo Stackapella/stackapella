@@ -39,6 +39,12 @@ final class ChordPages
     /** At most this many chords named in the page's title (ai-marketing, 2026-12-01). */
     private const TITLE_CHORDS = 3;
 
+    /**
+     * A song with more different Easy chords than this is no song to strum (the great choral pieces: the Hallelujah Chorus
+     * has 13, Ave verum corpus 21): no chord page, no link to one and no Play along on its page (the coordinator, 2026-12-29).
+     */
+    public const MOST_CHORDS = 12;
+
     private const EPS = 1e-6;
 
     public static function on(): bool
@@ -52,6 +58,25 @@ final class ChordPages
         return SongParts::switchedOn('play_along');
     }
 
+    /** Arrivals from a song page's "Play it on ukulele or guitar" (config counts.sources). */
+    public const SONG_SOURCE = 'song-play';
+
+    /**
+     * The ways into the app from a song's page with Play along on for an instrument, or null: only while the app offers Play along,
+     * for a song that can be strummed and may be played where the visitor is.
+     *
+     * @return array{ukulele: string, guitar: string}|null
+     */
+    public static function playLinks(Template $template, bool $playable = true): ?array
+    {
+        if (! $playable || ! self::playAlong() || ! self::strummed($template)) {
+            return null;
+        }
+        $to = static fn (string $instrument): string => Hosts::app('/?'.http_build_query(['song' => $template->slug, 'play' => $instrument, 'ref' => self::SONG_SOURCE]));
+
+        return ['ukulele' => $to('ukulele'), 'guitar' => $to('guitar')];
+    }
+
     /** Marketing's page for players, near the foot, while it's open (SitePages::forOpen: while play_along is on). */
     public const FOR_PAGE = 'guitarists-and-ukulele-players';
 
@@ -60,11 +85,27 @@ final class ChordPages
         return SitePages::forOpen(self::FOR_PAGE) ? '/for/'.self::FOR_PAGE : null;
     }
 
-    /** Whether a song has a chord page: the pages are on, it has part pages, it isn't another's version, it has chords. */
+    /** Whether a song has a chord page: the pages are on, it has part pages, it isn't another's version, it can be strummed. */
     public static function has(Template $template): bool
     {
-        return self::on() && SongParts::hasPages($template) && SongVersions::of($template) === null
-            && EasyChords::forPlayer((array) $template->currentVersion?->data) !== [];
+        return self::on() && SongParts::hasPages($template) && SongVersions::of($template) === null && self::strummed($template);
+    }
+
+    /** Whether a song is one to play on a guitar or a ukulele: it has Easy chords, and no more different ones than MOST_CHORDS. */
+    public static function strummed(Template $template): bool
+    {
+        $different = array_unique(array_map(
+            static fn (array $c): string => EasyChords::pc($c['root']).':'.$c['quality'],
+            EasyChords::forPlayer((array) $template->currentVersion?->data),
+        ));
+
+        return $different !== [] && count($different) <= self::MOST_CHORDS;
+    }
+
+    /** Whether an address that has no chord page belongs to a song that is on the site: its chords' old address goes to the song. */
+    public static function movedToSong(Template $template): bool
+    {
+        return self::on() && SongParts::hasPages($template) && SongVersions::of($template) === null;
     }
 
     /**
@@ -215,9 +256,26 @@ final class ChordPages
     }
 
     /**
+     * Whether the chord over a word's last piece may stand past the word's end: one name alone, with the line's end after it or
+     * a next word with no chord of its own, long enough to have the name over it.
+     *
+     * @param  array{text: string, chords: list<array<string, mixed>>}  $piece
+     * @param  list<array{text: string, chords: list<array<string, mixed>>}>|null  $next  the next word's pieces, null at a line's end
+     */
+    public static function standsOver(array $piece, ?array $next): bool
+    {
+        if (count($piece['chords']) !== 1) {
+            return false;
+        }
+
+        return $next === null || (array_merge(...array_column($next, 'chords')) === [] && mb_strlen($next[0]['text']) > 2);
+    }
+
+    /**
      * The words a line at a time (a line starts at a note marked `br`), each word as its syllables, each chord over the
      * syllable sung when it starts, or before the next syllable as a gap where it starts in a rest (the plan's item 2).
-     * A chord after the last syllable goes at the end of the last line. `name` names a chord as the guitar plays it.
+     * A chord after the last syllable goes at the end of the last line. `name` names a chord as the guitar plays it. A
+     * word's syllables with no chord of their own stand with the one before, so a word is in as few pieces as its chords ask.
      *
      * @param  array<string, mixed>  $data
      * @param  list<array{beat: float, root: int, quality: string, bass: int|null}>  $easy
@@ -301,7 +359,12 @@ final class ChordPages
                 $line[] = [['text' => '', 'chords' => $gap]];
             }
             $on = array_values(array_map(static fn (array $a): array => $a[1], array_filter($at, static fn (array $a): bool => $a[0] === [$i, false])));
-            $word[] = ['text' => $s['text'], 'chords' => $on];
+            $piece = array_pop($word);
+            if ($piece !== null && $on === []) {
+                $word[] = ['text' => $piece['text'].$s['text'], 'chords' => $piece['chords']];
+            } else {
+                $word = [...$word, ...($piece !== null ? [$piece] : []), ['text' => $s['text'], 'chords' => $on]];
+            }
             if (! $s['joins']) {
                 $line[] = $word;
                 $word = [];

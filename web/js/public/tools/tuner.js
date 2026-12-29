@@ -182,7 +182,12 @@ const EXTRA = `
     <label class="min-w-0" data-tuning-quick-field hidden><select class="s-tl-pick" data-tuning-quick data-ui="tuner-tuning-quick"></select></label>
   </div>
   <div class="grid gap-1.5" role="group" data-strings></div>
-  <p class="text-sm text-muted [@media(max-height:640px)]:hidden" aria-live="polite" data-string-hint></p>
+  <!-- On the guitar and ukulele tuners the page may offer a song once every string is in tune (page.js, tool-offer): in the
+       hint's own place, whose height is kept for it from the start, so nothing moves under a hand that is tuning. -->
+  <div class="s-tn-foot">
+    <p class="text-sm text-muted [@media(max-height:640px)]:hidden" aria-live="polite" data-string-hint></p>
+    <p class="s-tn-offer" aria-live="polite" data-ui="tool-offer"></p>
+  </div>
 </div>`;
 
 // The panel: the last 8 seconds, sharp at the top and flat at the bottom; before there's any, what will be there.
@@ -203,6 +208,8 @@ export function mountTuner(root, { words = {}, onError = null, onLesson = null, 
     const $ = (sel) => root.querySelector(sel);
     const card = ui.element;
     card.dataset.tool = 'tuner';
+    if (preset?.play) $('.s-tn-foot').dataset.play = '';
+    else $('[data-ui=tool-offer]').remove();
     // The settings, remembered on this device (tool-prefs.js); A4 from the link (?a4=) wins for the visit.
     const prefs = toolPrefs('tuner', { defaults: DEFAULTS, valid: VALID });
     if (a4 !== null) prefs.visit({ reference: Number(a4) });
@@ -520,13 +527,15 @@ export function mountTuner(root, { words = {}, onError = null, onLesson = null, 
             // The string being tuned: the one tapped, or else the one nearest the note heard; green once in tune.
             const nearest = target === null && shown && strings()?.reduce((best, x) => (Math.abs(x - view.midi) < Math.abs(best - view.midi) ? x : best));
             const current = s === target || s === nearest;
+            // In tune on the string's own note: a C string tuned to B is nearest C and in tune, but not done.
+            const done = Boolean(current && inTune && live && view.note === s);
             // A string once in tune keeps a tick until the instrument or tuning changes, so "4 of 6 done" shows.
-            if (current && inTune && live) tuned.add(s);
+            if (done) tuned.add(s);
             const label = `${named(s).name}${named(s).octave}${tuned.has(s) ? ' ✓' : ''}`;
             if (b.textContent !== label) b.textContent = label;
             b.setAttribute('aria-pressed', String(current));
-            b.classList.toggle('bg-good!', Boolean(current && inTune && live));
-            b.classList.toggle('text-ink!', Boolean(current && inTune && live));
+            b.classList.toggle('bg-good!', done);
+            b.classList.toggle('text-ink!', done);
         }
         // The guitar and ukulele tuners, with Play along on (the page's preset.play): every string ticked is the moment for
         // the page's line to play a song on it (page.js), once.

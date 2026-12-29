@@ -261,6 +261,8 @@ final class SongPagesController extends Controller
             'cards' => $partCards,
             // Its chords for guitar and ukulele (ChordPages), while chord_pages is on: English pages only.
             'chordsUrl' => ChordPages::link($template, $withheld === null),
+            // "Play it on ukulele or guitar" (ChordPages::playLinks): this version in the app with Play along on, in every language.
+            'playLinks' => ChordPages::playLinks($sung, $withheld === null),
             // Each part's guide voice: a real singer's (credited) or the app's own, one look-up for the song (SongParts::guides).
             'guides' => $songParts->guides($sung),
             // The ask to sing a part with no real voice yet, once the lend_voice flag is on (docs/open-guide-voices-plan.md);

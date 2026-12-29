@@ -29,6 +29,7 @@ import { createProject, deleteProject, loadProjects, projects, saveProject, show
 import { ideas, ideasOpen } from '../stores/ideas.js';
 import { learning, loadLearning } from '../stores/learning.js';
 import { account, loadAccount, loadAuthConfig } from '../stores/account.js';
+import { cameToPlay, PLAY_INTENT, playAlongOffered } from '../play-along-offered.js';
 import { canStart, lengthBeats, linkedTemplate, listTemplates, loadTemplate, onDraftsChange, partsFor, singerOptions, templatePartName } from '../templates.js';
 import { asVersion, entryFor, keepVersion, startingVersion, versionsOf } from '../song-versions.js';
 import { formatTime, keyLabel, PART_COLORS } from '../theme.js';
@@ -1089,6 +1090,10 @@ export const ProjectsView = {
             // part1 (docs/part1-test-plan.md): a song or part link's arrival is drawn here; arm b goes straight to Sing on
             // the part, and Home leads with the song from then on. Arm a, and everyone outside it, as before.
             const ref = query.get('ref');
+            if (cameToPlay(song.id)) {
+                this.playLinked(song, ref);
+                return;
+            }
             if (PART1_REFS.includes(ref)) {
                 drawPart1(ref).then(
                     (arm) => {
@@ -1103,6 +1108,29 @@ export const ProjectsView = {
                     },
                 );
                 return;
+            }
+            this.arrivalOpens(song, ref);
+        },
+        /**
+         * A link to play a song (?song= with ?play=ukulele: the tuners, the chord pages, a song's page): straight to the whole song in
+         * Words view, its chords over the words, with no sheet to read first. A song they can't start yet, or with no chords, opens as
+         * any linked song.
+         */
+        async playLinked(song, ref) {
+            try {
+                await Promise.all([loadAccount(), loadAuthConfig()]);
+                const whole = playAlongOffered() && canStart(song, !!account.me) ? await loadTemplate(song.id) : null;
+                if (whole?.chords?.length) {
+                    markUsable();
+                    singAhead();
+                    if (!projects.loaded) await loadProjects();
+                    const project = ownCopy(whole.id) ?? (await startFromTemplate(whole, { renderGuides: false }));
+                    tabStorage.set(PLAY_INTENT, whole.id);
+                    navigate(`/p/${encodeURIComponent(project.id)}/sing`);
+                    return;
+                }
+            } catch (error) {
+                console.info('The song to play did not open; its sheet instead', error?.message ?? error);
             }
             this.arrivalOpens(song, ref);
         },

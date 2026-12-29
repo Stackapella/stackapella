@@ -1148,11 +1148,17 @@ export const SingView = {
             const sung = session.parts.filter((p) => p.templatePartKey && p.id !== wanted.id && hasTake(p) && sessionStore.mine(p)).map((p) => p.templatePartKey);
             if (sung.length) this.nextIntro = { part: nextFor, name: this.nameOf(wanted), sung: sung.length, keep: [...sung, nextFor] };
         }
-        // The song sheet's Play along: the whole song, Words view, where the chords sit over the words.
+        // The song sheet's Play along, or a link to play it: the whole song, Words view, where the chords sit over the words. Nobody's part
+        // yet: the tune, which is what's sung over a guitar, so it opens on the chords and not on "How do you want to sing?".
         if (tabStorage.get(PLAY_INTENT) && tabStorage.get(PLAY_INTENT) === this.project?.template?.id) {
             tabStorage.remove(PLAY_INTENT);
             this.viewPicked = true;
             this.sing({ way: 'whole', view: 'words' });
+            const played = this.focusPart ? null : session.parts.find((p) => p.templatePartKey === tunePart(session.project.template));
+            if (played) {
+                sessionStore.practise(played);
+                if (this.practice?.mode === 'own' && !hasTake(played)) sessionStore.setMode('singAlong');
+            }
         }
         if (wanted && sungArrival) {
             this.choose({ way: 'whole', slotId: wanted.id });

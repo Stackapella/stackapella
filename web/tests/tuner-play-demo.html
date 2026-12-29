@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="warm-light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ukulele tuner</title>
+    <!-- The ukulele tuner as its page has it (server/resources/views/site/tool.blade.php): mounted by page.js itself, with the page's preset
+         and its line for once every string is in tune, whose link goes to the app on the mock. The mic is a sound made here:
+         window.__pluck(hz) plays a string, 0 is silence. Its words are the tuner demo's. -->
+    <link rel="stylesheet" href="/css/site.css">
+    <script src="/js/theme-boot.js"></script>
+</head>
+<body class="bg-ink text-cream" data-tool-name="Ukulele tuner">
+    <main class="px-4">
+        <div class="s-tool" id="stage" data-tool="ukulele-tuner" data-src="/js/public/tools/tuner.js" data-mount="mountTuner" data-denied="No mic" data-no-mic="No mic" data-unsupported="No mic"></div>
+        <p data-tool-say hidden></p>
+        <script type="application/json" data-tool-lesson>{"line": "In tune. Want to play a song on it?", "link": "Play along", "to": "/?api=mock&scenario=&as=signedOut&song=amazing-grace&play=ukulele&ref=uke-tuner"}</script>
+        <p id="below">The page goes on here.</p>
+    </main>
+    <script type="module">
+        const page = await fetch('/tests/tuner-demo.html').then((r) => r.text());
+        const from = page.indexOf('const words = {');
+        const words = Function(`return ${page.slice(from + 14, page.indexOf('};', from) + 1)}`)();
+        for (const [name, value] of [['data-tool-words', words], ['data-tool-data', { preset: { instrument: 'ukulele', play: true } }]]) {
+            const el = Object.assign(document.createElement('script'), { type: 'application/json', textContent: JSON.stringify(value) });
+            el.setAttribute(name, '');
+            document.querySelector('#stage').append(el);
+        }
+        navigator.mediaDevices.getUserMedia = async () => {
+            const ctx = new AudioContext({ sampleRate: 48000 });
+            const out = ctx.createMediaStreamDestination();
+            const string = ctx.createOscillator();
+            const level = ctx.createGain();
+            string.type = 'triangle';
+            level.gain.value = 0;
+            string.connect(level).connect(out);
+            string.start();
+            window.__pluck = (hz) => {
+                if (hz) string.frequency.setValueAtTime(hz, ctx.currentTime);
+                level.gain.setTargetAtTime(hz ? 0.3 : 0, ctx.currentTime, 0.01);
+            };
+            return out.stream;
+        };
+        await import('/tests/tool-frame.js');
+        await import('/js/public/tools/page.js');
+    </script>
+</body>
+</html>

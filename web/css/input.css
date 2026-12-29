@@ -4614,6 +4614,23 @@ a.s-vt-rung:hover { background: color-mix(in srgb, var(--color-cream) 5%, transp
 .s-tl-fact[data-changed="true"] { background: var(--tl-on); box-shadow: inset 0 0 0 2px var(--tl-ring); }
 .s-tl-pick { min-height: 48px; max-width: 100%; padding: 0 40px 0 18px; border: 0; border-radius: 99px; appearance: none; background: var(--tl-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a7565' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px; box-shadow: inset 0 0 0 1.5px var(--tl-edge); font-size: 16px; font-weight: 700; color: var(--color-cream); }
 [dir="rtl"] .s-tl-pick { padding: 0 18px 0 40px; background-position: left 14px center; }
+/* Under an instrument's strings: how they're found, and on the guitar and ukulele tuners, once every one is in tune, a song to play
+   on it (js/public/tools/page.js), in the same place, as tall from the start (data-play), so nothing moves under the hand. */
+.s-tn-foot { display: grid; align-items: center; }
+.s-tn-foot > * { grid-area: 1 / 1; min-width: 0; }
+.s-tn-foot[data-play] { min-height: 46px; }
+.s-tn-foot:has(> .s-tn-offer > *) > [data-string-hint] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.s-tn-offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--color-cream); }
+.s-tn-offer > a { flex: none; min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 16px; }
+@media (max-width: 374px) { .s-tn-foot[data-play] { min-height: 56px; } .s-tn-offer { gap: 8px; font-size: 14px; } .s-tn-offer > a { padding-inline: 14px; font-size: 15px; } }
+/* A phone with its browser's bars up shows some 660 px: as close as the shortest screens' (tuner.js, 640 px), so the song is in view when it's offered. */
+@media (max-width: 767px) and (min-height: 641px) and (max-height: 700px) {
+    .s-tl:has(.s-tn-foot[data-play]) {
+        gap: 12px; padding-top: 12px;
+        & [data-ui="tool-hero-block"] { gap: 8px; } & [data-reading-block] { padding-top: 0; } & [data-hear-note] { min-height: 4.4rem; } & [data-name] { font-size: 5.5rem; }
+        & [data-ui="tuner-meter"] { height: 2.75rem; } & [data-ui="tool-primary"] { min-height: 56px; }
+    }
+}
 /* The tuner's in-tune zone, as wide as the scale will draw it. */
 .s-tn-zone { position: relative; display: grid; height: 40px; margin-top: 10px; border-radius: 12px; background: linear-gradient(var(--tl-edge), var(--tl-edge)) center / 100% 2px no-repeat, color-mix(in srgb, var(--tl-bar) 55%, transparent); }
 .s-tn-zone::after { content: ""; grid-area: 1 / 1; justify-self: center; width: 0; border-inline-start: 2px dashed var(--color-good); }

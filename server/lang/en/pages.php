@@ -90,6 +90,10 @@ return [
         'tag' => ['melody' => 'Melody', 'lowest' => 'Lowest part', 'smallest' => 'Smallest range', 'widest' => 'Widest range', 'harmony' => 'Harmony', 'tune' => 'The tune'],
         'practise' => 'Practice the :part part',
         'unsure' => 'Not sure which part?',
+        // The way into Play along on this song (ChordPages::playLinks): a link on each instrument's name.
+        'play_on' => 'Play it on :ukulele or :guitar, the chords over the words.',
+        'play_ukulele' => 'ukulele',
+        'play_guitar' => 'guitar',
         'words_heading' => 'The words',
         'meaning_show' => 'Show the meaning',
         // A long song's words fold after three stanzas (public._song-words).

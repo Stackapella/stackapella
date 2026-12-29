@@ -10,13 +10,10 @@ import { api } from './api.js';
 import { mockWanted } from './api-mode.js';
 import { count } from './usage.js';
 import { simplifyChords } from './play-chords.js';
-import { playAlongOffered } from './play-along-offered.js';
+import { PLAY_INTENT, playAlongOffered } from './play-along-offered.js';
 
 export const INSTRUMENTS = ['guitar', 'ukulele', 'baritone'];
-// The song sheet's Play along (this tab only, a song id): Sing opens that song in the whole-song way, Words view.
-export const PLAY_INTENT = 'stackapella.playAlongFor';
-
-export { playAlongOffered };
+export { PLAY_INTENT, playAlongOffered };
 
 /** The singer's instrument while Play along is on and offered, else null. */
 export function playing() {

@@ -48,6 +48,24 @@ export function mountChordPage(root = document.querySelector('[data-chords-page]
             box.innerHTML = shape ? chordSvg(shape, { leftHanded, label: spokenShape(shape, shape.name, instrument, data.names[instrument], data.words), base: fill(data.words.base, { fret: shape.base }) }) : '';
         });
         for (const app of root.querySelectorAll('[data-chords-app]')) app.href = app.getAttribute(`data-app-${instrument}`);
+        hyphens();
+    }
+
+    // A word a chord changes inside stays whole ("Mary's") unless a name over it needs more room than the letters under it:
+    // then a hyphen stands in the space, as on a printed chord sheet.
+    function hyphens() {
+        const pieces = [...root.querySelectorAll('.ch-in')];
+        for (const piece of pieces) piece.classList.remove('ch-split');
+        const wide = pieces.filter((piece) => {
+            const [names, letters] = piece.children;
+            return names.getBoundingClientRect().width > letters.getBoundingClientRect().width + 0.5;
+        });
+        for (const piece of wide) piece.classList.add('ch-split');
+        // A line's last name stands past its word's end (ch-over) only while the line has the room for it.
+        const overs = [...root.querySelectorAll('.ch-over')];
+        for (const over of overs) over.classList.remove('ch-held');
+        const past = overs.filter((over) => over.querySelector('b').getBoundingClientRect().right > over.closest('.ch-line').getBoundingClientRect().right + 1);
+        for (const over of past) over.classList.add('ch-held');
     }
 
     for (const button of root.querySelectorAll('[data-instrument-pick]')) {
@@ -64,6 +82,9 @@ export function mountChordPage(root = document.querySelector('[data-chords-page]
     root.querySelector('[data-chords-print]')?.addEventListener('click', () => window.print());
     for (const el of root.querySelectorAll('[data-chords-tools], [data-chords-print]')) el.hidden = false;
     draw();
+    // The names' and the words' widths as the page's own letters have them, and as a wide screen's.
+    document.fonts?.ready.then(hyphens);
+    window.matchMedia('(min-width: 900px)').addEventListener('change', hyphens);
     return { pick: (name) => root.querySelector(`[data-instrument-pick="${name}"]`)?.click() };
 }
 
