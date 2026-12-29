@@ -68,6 +68,18 @@ final class SongPagesController extends Controller
     }
 
     /**
+     * A page that names a price reads differently by country (its currency) and by language. The cache in front of the app can't
+     * be trusted to go by Vary (seen 2026-12-29: one copy of /pricing for every language, so maybe one for every country's
+     * currency too): only the visitor's own browser may keep it, and our nginx, one for each country and language.
+     *
+     * @return array<string, string>
+     */
+    public static function headersByCountry(): array
+    {
+        return [...self::headers(), 'Cache-Control' => 'private, max-age=300', 'Vary' => 'CF-IPCountry, Accept-Language', self::KEPT_BY_COUNTRY => 'country'];
+    }
+
+    /**
      * A song's page (or part page) headers: a song protected anywhere reads differently by country (docs/geo-rights-plan.md),
      * so no shared cache may keep it.
      *

@@ -104,7 +104,7 @@ final class ForPagesController extends Controller
             }, (array) $also['items']),
             'songs' => $songs,
             'faq' => $faq,
-        ], 200, [...SongPagesController::headers(), 'Vary' => 'CF-IPCountry, Accept-Language']);
+        ], 200, SongPagesController::headersByCountry());
     }
 
     public function show(Request $request, string $who, Languages $languages): Response
@@ -165,7 +165,7 @@ final class ForPagesController extends Controller
             // The first action: lesson 1 (no account) for learners; for singers, the home's song in the app, to record a part.
             'first' => $who === 'learners' ? $links['start'] : Hosts::app('/t/'.Landing::HERO_SONG.'?'.http_build_query(['ref' => $ref])),
             'content' => PathPages::content($who, $price),
-        ], 200, [...SongPagesController::headers(), 'Vary' => 'CF-IPCountry, Accept-Language']);
+        ], 200, SongPagesController::headersByCountry());
     }
 
     /** @param  list<string>  $offered */

@@ -107,7 +107,7 @@ final class SitePagesController extends Controller
             // Only the choir is live (no AI guides yet): the page explains it alone (site.ai_voices.choir_only).
             'choirOnly' => $ownChoir && ! self::switchedOn($flags, 'ai_voices'),
             'remove' => self::email((string) __('site.ai_voices.remove.body')),
-        ], 200, [...SongPagesController::headers(), ...($on ? [] : ['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'no-store'])]);
+        ], 200, [...SongPagesController::headers(), ...($on ? [] : ['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'no-store', SongPagesController::KEPT_BY_COUNTRY => ''])]);
     }
 
     /**
@@ -215,7 +215,7 @@ final class SitePagesController extends Controller
             'together' => self::switchedOn($flags, 'own_choir_together'),
             // Plus's prices in the visitor's currency, for the questions that name them (the marketing review, 2026-11-22).
             'price' => Prices::of(Prices::currency($request)),
-        ], 200, [...SongPagesController::headers(), 'Vary' => 'CF-IPCountry, Accept-Language', ...($on ? [] : ['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'no-store'])]);
+        ], 200, [...SongPagesController::headersByCountry(), ...($on ? [] : ['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'no-store', SongPagesController::KEPT_BY_COUNTRY => ''])]);
     }
 
     /**
@@ -262,7 +262,7 @@ final class SitePagesController extends Controller
             'links' => [...Landing::links(self::AI_REF), 'api' => Hosts::split() ? Hosts::appUrl() : null],
             'items' => $items,
             'make' => '/'.YourChoirStage::SLUGS['en'],
-        ], 200, [...SongPagesController::headers(), 'Vary' => 'CF-IPCountry, Accept-Language', ...($indexed ? [] : ['X-Robots-Tag' => 'noindex'])]);
+        ], 200, [...SongPagesController::headersByCountry(), ...($indexed ? [] : ['X-Robots-Tag' => 'noindex'])]);
     }
 
     /**
@@ -350,7 +350,7 @@ final class SitePagesController extends Controller
                 ...(array) Lang::get('site.press.facts'),
                 ...(OpenSource::on() ? [(string) __('site.press.open_source_label') => (string) __('site.press.open_source_fact')] : []),
             ]),
-        ], 200, [...SongPagesController::headers(), 'Vary' => 'CF-IPCountry, Accept-Language']);
+        ], 200, SongPagesController::headersByCountry());
     }
 
     public function guides(Request $request, LegalText $text): Response

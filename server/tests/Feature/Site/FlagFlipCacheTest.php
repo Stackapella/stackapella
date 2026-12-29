@@ -11,14 +11,14 @@ use Tests\TestCase;
 /**
  * A flag that changes the site's words reaches every cached copy promptly (ai-voice, 2026-12-01: /pricing kept its
  * pre-switch words in a rare country and language's copy after choir_seats went on). The server answers with the new
- * words at once; each Vary copy may be kept fresh 5 minutes and shown stale 10 more, so none outlives a flip by more
- * than 15 minutes.
+ * words at once; since 2026-12-29 no cache outside keeps the page, only the visitor's browser, 5 minutes, and our nginx,
+ * half a minute and once more.
  */
 final class FlagFlipCacheTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_every_country_and_language_copy_of_pricing_changes_with_the_flag_and_expires_within_fifteen_minutes(): void
+    public function test_every_country_and_language_copy_of_pricing_changes_with_the_flag_and_expires_within_minutes(): void
     {
         $copies = [['CF-IPCountry' => 'US', 'Accept-Language' => 'en-US'], ['CF-IPCountry' => 'GB', 'Accept-Language' => 'en-GB'], ['CF-IPCountry' => 'IS', 'Accept-Language' => 'is']];
         $pointer = 'Running a choir? Choir plans from';
@@ -26,7 +26,7 @@ final class FlagFlipCacheTest extends TestCase
         foreach ($copies as $headers) {
             $page = $this->withHeaders($headers)->get('/pricing')->assertOk()->assertDontSee($pointer);
             $this->assertSame('CF-IPCountry, Accept-Language', $page->headers->get('Vary'));
-            $this->assertSame('max-age=300, public, stale-while-revalidate=600', $page->headers->get('Cache-Control'));
+            $this->assertSame('max-age=300, private', $page->headers->get('Cache-Control'));
         }
 
         app(Flags::class)->set('plus_teams', 'on', null, 'test');

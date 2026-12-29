@@ -119,7 +119,7 @@ final class ComparePagesController extends Controller
     private static function headers(): array
     {
         // The prices follow the visitor's country, so a cache keeps a copy per country.
-        $headers = [...SongPagesController::headers(), 'Vary' => 'CF-IPCountry, Accept-Language'];
+        $headers = SongPagesController::headersByCountry();
 
         // Not in search until the switch is on, whatever the view says.
         if (! app(Flags::class)->on('compare_pages')) {

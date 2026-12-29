@@ -357,6 +357,6 @@ final class InfoPagesController extends Controller
      */
     private function headers(bool $varies = false): array
     {
-        return [...SongPagesController::headers(), ...($varies ? ['Vary' => 'CF-IPCountry, Accept-Language'] : [])];
+        return $varies ? SongPagesController::headersByCountry() : SongPagesController::headers();
     }
 }
