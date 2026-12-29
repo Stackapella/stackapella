@@ -1,6 +1,7 @@
 // Whether a flight can be the recording an AI choir's voice is made from (js/flight-voice.js): the renderer's rules (voices/scripts/ref_prep.py),
 // each a little stricter, against Twinkle's own notes sung by a made-up singer.
-import { phrasesOf, voiceFrom } from '/js/flight-voice.js';
+import { phrasesOf } from '/js/choir-take-tune.js';
+import { voiceFrom } from '/js/flight-voice.js';
 import { assert, close, test } from './harness.js';
 
 const RATE = 16000;

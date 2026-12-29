@@ -4,6 +4,7 @@
 
 import { choirAskedFrom, choirKey } from './flight-choir.js';
 import { api } from './api.js';
+import { phrasesOf } from './choir-take-tune.js';
 import { clipSecondsFor, makeFromVoice, ownChoir, sendClip, termsNeeded, tunePart } from './own-choir.js';
 import { count } from './usage.js';
 
@@ -17,24 +18,9 @@ const QUIET = 30; // 28 dB between the singing and the room
 const LAGS = Array.from({ length: 11 }, (_, i) => -0.1 + i * 0.05); // a phrase sung a little late is still that phrase
 const LEAD = 0.2;
 const TAIL = 0.15;
-const BREATH = 0.25;
 
 const middle = (list) => (list.length ? [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] : 0);
 const db = (power) => 10 * Math.log10(power + 1e-12);
-
-/** The notes as whole phrases, `[[{ start, end, midi }]]`, in the take's own seconds: apart at a rest, or at a breath with a note before it long enough to take it from. */
-export function phrasesOf(notes, { beatSeconds, startSeconds, shift = 0, stopBeat = null }) {
-    const sung = notes.filter((note) => stopBeat === null || note.beat < stopBeat).map((note) => ({ start: note.beat * beatSeconds - startSeconds, end: (note.beat + note.length) * beatSeconds - startSeconds, midi: note.pitch + shift, breath: !!note.br }));
-    const phrases = [];
-    for (const [i, note] of sung.entries()) {
-        const before = sung[i - 1];
-        const long = before ? before.end - before.start : 0;
-        if (before && note.breath && note.start - before.end < 0.05 && long > 0.6) before.end = note.start - Math.min(BREATH, long * 0.3);
-        if (!before || note.start - before.end > 0.05) phrases.push([]);
-        phrases.at(-1).push(note);
-    }
-    return phrases;
-}
 
 /**
  * Whether a take of the tune would make a voice: `{ ok, octave, best }`. `track` is trackInWorker's, `octave` the one it was sung in against the tune in this

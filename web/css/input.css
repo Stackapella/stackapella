@@ -1129,7 +1129,8 @@ select:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
 }
-.seg.seg-stack.seg-stack-1 { grid-template-columns: minmax(0, 1fr); }
+/* One under another, the track's round ends would make an egg of it: soft corners that follow the options'. */
+.seg.seg-stack.seg-stack-1 { grid-template-columns: minmax(0, 1fr); border-radius: 1.75rem; }
 .seg.seg-stack > .seg-option { width: 100%; min-width: 0; white-space: normal; text-align: center; padding-block: 0.375rem; }
 
 /* Just the segmented control's track, for a group laid out its own way (a grid). */

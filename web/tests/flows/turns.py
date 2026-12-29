@@ -1,5 +1,5 @@
 """Listen, then your turn (Hillel's "Match a note", 8a, 2026-12-08; js/turns.js, components/exercise.js `turns`), on the mock:
-1. Off in unit 1 and in song courses (their switches), on from unit 2.
+1. On in every unit and, since 2026-12-29, in song courses: a line heard, then sung back.
 2. Nothing plays until they tap. Listen: the notes, with nothing recorded and no mic asked for; then it waits for them.
 3. Your turn: a tap, the turn alone, recorded. Each note ticks as it's matched; all of them, or how many, as the score says.
 4. A missed note simply isn't ticked: nothing in red, and they can still go on. The notes can be heard again at any time.
@@ -32,9 +32,9 @@ def stage(f, name, timeout=30):
     f.wait(f"{EX}?.dataset.turns === {json.dumps(name)}", timeout=timeout, what=f"the turn: {name}")
 
 
-def to_step(f, lesson, turns=""):
+def to_step(f, lesson):
     """`lesson`'s first step that's heard and then sung (a lesson opens where it was left)."""
-    f.go(f"/learn/{lesson}?api=mock&scenario=&as=member{LANG}{turns}", "document.querySelector('main h1, [data-step-line]')")
+    f.go(f"/learn/{lesson}?api=mock&scenario=&as=member{LANG}", "document.querySelector('main h1, [data-step-line]')")
     # The words once the page is in its own language.
     here = f"!!{EX} || [...document.querySelectorAll('[data-play-disc]')].some((e) => e.parentElement.innerText.trim().toLowerCase() === {json.dumps(t(f, 'course.tap.sing').lower())})"
     for _ in range(5):
@@ -67,7 +67,7 @@ def checked(f, screen, failures):
 
 def journey(f):
     failures = []
-    f.go("/settings?api=mock&scenario=&as=member&turns=0", "document.querySelector('h1')")
+    f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('h1')")
     f.run("sessionStorage.setItem('stackapella.headphones', '1');")
     f.mic_checked()
     progress(f, DONE, 200, extra=f", startedAt: Date.now() - 20 * 86400000, home: 57, range: {{ low: 50, high: 70 }}")
@@ -81,8 +81,8 @@ def journey(f):
     f.wait(EX, what="unit 2's step, in turns")
     f.shot("unit-2")
 
-    # 2. Unit 1's, previewed: the mockup's own step.
-    to_step(f, "1-match", turns="&turns=1")
+    # 2. Unit 1's: the mockup's own step.
+    to_step(f, "1-match")
     f.wait(EX, what="the step in turns")
     stage(f, "idle")
     f.js(f"{AUDIO}.unlock()")
@@ -172,7 +172,7 @@ def journey(f):
     assert ticks and all(word and tick for word, tick in ticks), f"a matched note with no tick or no word: {ticks}"
     f.run("scrollTo(0, 0)")
     f.shot("words")
-    to_step(f, "1-match", turns="&turns=1")
+    to_step(f, "1-match")
     stage(f, "idle")
     f.run(f"{GO}.click()")
     stage(f, "listen")
@@ -184,7 +184,6 @@ def journey(f):
     f.run(f"{GO}.click()")
     stage(f, "ready")
     f.js(f"{AUDIO}.engine.setLoopback(false)")
-    f.run("sessionStorage.removeItem('stackapella.turns')")
     assert not failures, failures
 
 

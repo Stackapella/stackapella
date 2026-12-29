@@ -57,9 +57,12 @@ def journey(f):
     press(f, chip)
     f.wait("document.querySelector('[data-flight-four]')", what="the songs, by their own button")
     assert not f.js(TOUCH), "under the songs the picture starts nothing"
+    # The tap is made in the page the moment the start is back: sent from here, a busy computer could bring it after the wait it's meant to fall in.
+    f.run("""(() => { const seen = new MutationObserver(() => { const start = %s; if (!start) return; seen.disconnect();
+        requestAnimationFrame(() => { const at = { bubbles: true, isPrimary: true, clientX: %s, clientY: %s }; start.dispatchEvent(new PointerEvent('pointerdown', at)); start.dispatchEvent(new MouseEvent('click', at)); window.tappedAtOnce = true; }); });
+        seen.observe(document.body, { childList: true, subtree: true }); })()""" % (TOUCH, x, y))
     f.press("Escape")
-    f.wait(TOUCH, what="the start again")
-    press(f, (x, y))
+    f.wait("window.tappedAtOnce", what="the start again, tapped at once")
     stays(f, "the tap right after a sheet closed started it")
 
     time.sleep(0.5)

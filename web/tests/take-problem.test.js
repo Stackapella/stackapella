@@ -1,6 +1,6 @@
 // The choir take's check before sending (the coordinator's failure spec): under 17 s of whole phrases is `short`; a whole
 // take passes, a loud breath before a line included (no edge check on the app: ai-modal is loosening the worker's rule).
-import { takeChecks, takeProblem } from '/js/own-choir.js';
+import { takeChecks, takeProblem } from '/js/choir-take-check.js';
 import { assert, test } from './harness.js';
 
 const RATE = 8000;
@@ -35,26 +35,30 @@ test('take problem: no phrases, no check', () => {
 });
 
 // The review's quick check (Hillel's 5a): a tick only for what's measured.
-const checks = (samples) => takeChecks(samples, RATE, { startSeconds: -1, beatSeconds: BEAT, phrases: PHRASES });
+const NOTES = PHRASES.map(([from, to]) => ({ beat: from, length: to - from - 0.4 / BEAT, pitch: 60 }));
+const checks = (samples) => takeChecks(samples, RATE, { startSeconds: -1, beatSeconds: BEAT, phrases: PHRASES, notes: NOTES });
 
-test('choir take: a good take ticks all three: clear, every line, a quiet room', () => {
-    const c = checks(take(25.5));
+test('choir take: a good take ticks all three: clear, every line, a quiet room', async () => {
+    const c = await checks(take(25.5));
     assert(c.clear && c.whole && c.quiet === true && c.problem === null, JSON.stringify(c));
 });
 
-test('choir take: noise under the singing takes the quiet-room tick, and is said only when nothing is quiet', () => {
-    assert(checks(take(25.5, 0.015)).quiet === null, 'some noise: no tick, and nothing said');
-    const loud = checks(take(25.5, 0.1));
-    assert(loud.quiet === false && loud.clear && loud.problem === null, `a fan beside them: ${JSON.stringify(loud)}`);
+test('choir take: a room the renderer would refuse is said before it\'s sent, never "you can make your choir from this"', async () => {
+    for (const gap of [0.015, 0.1]) {
+        const c = await checks(take(25.5, gap));
+        assert(!c.quiet && c.clear && c.problem === 'noisy', `${gap}: ${JSON.stringify(c)}`);
+    }
 });
 
-test('choir take: a line left out, or the end, is not every line; quiet, clipped and short say so', () => {
+test('choir take: a line left out, or the end, is not every line; quiet, clipped and short say so', async () => {
     const missing = take(25.5);
     missing.fill(0, Math.round((1 + 6) * RATE), Math.round((1 + 12) * RATE));
     for (let i = Math.round(7 * RATE); i < Math.round(13 * RATE); i++) missing[i] = 0.0005 * Math.sin(i / 3);
-    assert(!checks(missing).whole, 'the second line not sung');
-    assert(!checks(take(22)).whole && checks(take(22)).problem === null, 'stopped in the last line: enough to make it, not every line');
-    assert(checks(take(12)).problem === 'short', 'two lines');
-    assert(checks(take(25.5).map((v) => v * 0.02)).problem === 'quiet' && checks(take(25.5).map((v) => Math.max(-1, Math.min(1, v * 6)))).problem === 'clipped');
-    assert(checks(new Float32Array(RATE * 20)).problem === 'quiet', 'silence');
+    assert(!(await checks(missing)).whole, 'the second line not sung');
+    const stopped = await checks(take(22));
+    assert(!stopped.whole && stopped.problem === null, 'stopped in the last line: enough to make it, not every line');
+    assert((await checks(take(12))).problem === 'short', 'two lines');
+    assert((await checks(take(25.5).map((v) => v * 0.02))).problem === 'quiet', 'soft');
+    assert((await checks(take(25.5).map((v) => Math.max(-1, Math.min(1, v * 6))))).problem === 'clipped', 'clipped');
+    assert((await checks(new Float32Array(RATE * 20))).problem === 'quiet', 'silence');
 });

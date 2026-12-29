@@ -580,8 +580,8 @@ export function choirVoices(project, partKey) {
  * where beat 0 falls in it. `{ wav, frames, offsetFrames, seconds }`.
  */
 /**
- * How loud the singing is, as the worker measures it (ai-modal): the 90th percentile of 50 ms frame levels (dBFS, the
- * loudest stretches of singing), and whether it clipped. The worker takes singing between -35 and -6 dBFS.
+ * How loud a held note is (Find your note): the 90th percentile of its 50 ms levels (dBFS), and whether it clipped. A whole
+ * take is measured as the worker measures it instead (choir-take-check.js): this reads some 3 dB louder over a song.
  */
 export function takeLevel(samples, sampleRate) {
     const frame = Math.max(1, Math.round(sampleRate * 0.05));
@@ -601,67 +601,6 @@ export function takeLevel(samples, sampleRate) {
     return { db, clipped: over > samples.length * 0.0005 };
 }
 
-/**
- * A take the worker would refuse that a level can't show (the coordinator's failure spec, from ref_prep): `short`, under
- * 17 s of whole phrases sung (stopped early). `phrases`: [fromBeat, toBeat] pairs; the take's frame of the song's beat 0
- * is at `-startSeconds`. Null when the take passes. Pure. (No breath check before lines here: ai-modal is loosening the
- * worker's edge rule, and a client check on today's would only turn people away sooner; the coordinator, 2026-11-23.)
- */
-export const SHORT_PHRASE_SECONDS = 17;
-export function takeProblem(samples, sampleRate, { startSeconds = 0, beatSeconds, phrases = [] }) {
-    if (!phrases.length || !(beatSeconds > 0)) return null;
-    const songEnd = samples.length / sampleRate + startSeconds; // the song's time the take reached
-    const whole = phrases.filter(([, to]) => to * beatSeconds <= songEnd).reduce((sum, [from, to]) => sum + (to - from) * beatSeconds, 0);
-    return whole < SHORT_PHRASE_SECONDS ? 'short' : null;
-}
-
-// The renderer's own rule for a room (voices/scripts/ref_prep.py, NOISE_BELOW_DB): its noise at least this far under the singing.
-export const QUIET_ROOM_DB = 28;
-const NOISY_DB = 18; // well short of it, with nothing quieter anywhere: noise we can say is there
-
-/** A take's loudness in 20 ms frames, dB, in the order sung (digital silence left out: a recorder's padding isn't the room). */
-function frameLevels(samples, sampleRate) {
-    const frame = Math.max(1, Math.round(sampleRate * 0.02));
-    const levels = [];
-    for (let at = 0; at + frame <= samples.length; at += frame) {
-        let sum = 0;
-        for (let i = at; i < at + frame; i++) sum += samples[i] * samples[i];
-        levels.push(10 * Math.log10(sum / frame + 1e-12));
-    }
-    return levels;
-}
-
-const share = (sorted, part) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))];
-
-/**
- * The quick check a take's review shows (Hillel's 5a, 2026-12-08): only what's really measured here, each by the rule the
- * renderer goes by, so a tick is never one we can't stand behind. `clear`: a good level, not clipped (takeLevel). `whole`:
- * every line sung to its end, with singing heard in each. `quiet`: the quietest of it (a breath, a rest) is QUIET_ROOM_DB
- * under the singing; false only when not one moment of it is anywhere near (the half second after the song included); null
- * when it can't be told (a singer who never leaves a gap). `problem`: what to sing again for (clipped, quiet or short), or
- * null. Pure.
- */
-export function takeChecks(samples, sampleRate, { startSeconds = 0, beatSeconds = 0, phrases = [] } = {}) {
-    const level = takeLevel(samples, sampleRate);
-    const problem = level.clipped ? 'clipped' : level.db < -35 ? 'quiet' : takeProblem(samples, sampleRate, { startSeconds, beatSeconds, phrases });
-    const clear = !level.clipped && level.db >= -35;
-    const levels = frameLevels(samples, sampleRate);
-    const heard = levels.filter((db) => db > -100).sort((a, b) => a - b);
-    if (!heard.length) return { clear: false, whole: false, quiet: null, problem: problem ?? 'quiet' };
-    const singing = share(heard, 0.9);
-    const noise = singing - share(heard, 0.05);
-    const quietest = singing - share(heard, 0.01);
-    const end = samples.length / sampleRate + startSeconds;
-    // A line is sung when a quarter of it or more is near the singing's own level: a held breath, or a hum of the fridge, isn't.
-    const sung = ([from, to]) => {
-        const at = (beat) => Math.max(0, Math.floor((beat * beatSeconds - startSeconds) / 0.02));
-        const line = levels.slice(at(from), at(to)).sort((a, b) => a - b);
-        return line.length > 0 && share(line, 0.75) > singing - 15;
-    };
-    const whole = beatSeconds > 0 && phrases.length > 0 && clear && phrases.every(([, to]) => to * beatSeconds <= end + 0.25) && phrases.every(sung);
-    return { clear, whole, quiet: !clear ? null : noise >= QUIET_ROOM_DB ? true : quietest < NOISY_DB ? false : null, problem };
-}
-
 /** 'low', 'loud' or 'ok' for a level, with a little room inside the worker's -35 to -6 dBFS. */
 export function levelVerdict({ db, clipped }) {
     if (clipped || db > -8) return 'loud';
@@ -669,11 +608,15 @@ export function levelVerdict({ db, clipped }) {
     return 'ok';
 }
 
-export function clipFrom(samples, sampleRate, startSeconds, maxSeconds = MAX_SECONDS) {
+/** What of a take is sent (and checked: choir-take-check.js): from the song's beat 0 (or the take's start), `maxSeconds` at most. */
+export function clipOf(samples, sampleRate, startSeconds, maxSeconds) {
     const beat0 = Math.round(-startSeconds * sampleRate); // the take's frame at the song's beat 0
     const start = Math.max(0, beat0);
-    const end = Math.min(samples.length, start + Math.min(maxSeconds, MAX_SECONDS) * sampleRate);
-    const clip = samples.subarray(start, end);
+    return { beat0, start, samples: samples.subarray(start, Math.min(samples.length, start + Math.min(maxSeconds, MAX_SECONDS) * sampleRate)) };
+}
+
+export function clipFrom(samples, sampleRate, startSeconds, maxSeconds = MAX_SECONDS) {
+    const { beat0, start, samples: clip } = clipOf(samples, sampleRate, startSeconds, maxSeconds);
     return { wav: encodeWav([clip], sampleRate), frames: clip.length, offsetFrames: beat0 >= 0 ? beat0 - start : null, seconds: clip.length / sampleRate };
 }
 

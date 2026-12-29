@@ -12,6 +12,7 @@ from flow import run  # noqa: E402
 
 I18N = "(await import('/js/i18n.js'))"
 GROUP = "/groups/Gp4rQs?api=mock&as=member"
+ENGINE = "(await import('/js/audio.js')).engine"
 ACTIONS = ["play", "pause", "previoustrack", "nexttrack", "seekto", "seekbackward", "seekforward"]
 
 
@@ -61,8 +62,13 @@ def journey(f):
     assert all(handlers.get(a) for a in ACTIONS), handlers
     assert f.js("JSON.parse(localStorage.getItem('stackapella.setPart.Gp4rQs')).key") == "tenor", "the part kept for the group"
     # Play, then Next and Previous: seeks within the one file.
-    f.run(f"(await import('/js/audio.js')).unlock(); document.querySelector('[data-set-play]').click()")
+    # (An iPhone's audio session, which this browser hasn't: what the page sets on it.)
+    f.run("if (!('audioSession' in navigator)) Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });")
+    f.run(f"await (await import('/js/audio.js')).unlock(); window.sessionBefore = navigator.audioSession.type; document.querySelector('[data-set-play]').click()")
     f.wait(f"!{audio}.paused && {audio}.currentTime > 0", timeout=20, what="the set playing")
+    # The phone's sound is the set's alone: its session is 'playback', and the app's own audio clock rests.
+    assert f.js("window.sessionBefore === 'play-and-record' && navigator.audioSession.type === 'playback'"), "the set's session"
+    f.wait(f"{ENGINE}.ctx.state === 'suspended'", what="the app's clock resting while the set plays")
     f.run("document.querySelector('[data-set-next]').click()")
     f.wait("document.querySelector('[aria-current=\"true\"][data-set-song]') === document.querySelectorAll('[data-set-song]')[1]", what="the second song")
     assert f.js(f"{audio}.src") == src, "Next seeks: the same file"
@@ -95,6 +101,18 @@ def journey(f):
     f.run(f"window.beforeResume = {audio}.currentTime; document.querySelector('[data-set-play]').click()")
     f.wait(f"!{audio}.paused", what="playing again")
     f.run("document.querySelector('[data-set-play]').click()")
+    # Refused (a locked phone may): Play can be pressed again, and it plays.
+    f.wait(f"{audio}.paused", what="paused again")
+    f.run(f"const a = {audio}; const real = a.play.bind(a); a.play = () => {{ a.play = real; return Promise.reject(new DOMException('no', 'NotAllowedError')); }}; document.querySelector('[data-set-play]').click()")
+    f.wait(f"{audio}.paused && document.querySelector('[data-set-play] .sr-only').textContent === {json.dumps(t(f, 'practiceSet.play'))}", what="Play, after a refusal")
+    f.run("document.querySelector('[data-set-play]').click()")
+    f.wait(f"!{audio}.paused", what="playing after a refusal")
+    # Left: the session, the lock screen's Pause and the clock are the app's again, so a recording works as before.
+    f.run("(await import('/js/router.js')).navigate('/groups/Gp4rQs')")
+    f.wait("!document.querySelector('[data-set-audio]')", what="the set left")
+    assert f.js("navigator.audioSession.type") == "play-and-record", "recording's session isn't put back"
+    f.wait(f"{ENGINE}.ctx.state === 'running'", what="the app's clock going again")
+    assert f.js("window.lockScreen.pause === true && window.lockScreen.nexttrack === false && navigator.mediaSession.metadata?.title === 'Stackapella'"), "the app's own lock screen"
     # Spanish on a phone, the part remembered (no question this time).
     if f.size == "phone":
         open_set(f, "&lang=es")
@@ -144,4 +162,5 @@ def journey(f):
     f.run("sessionStorage.removeItem('stackapella.mockChoirMember')")
 
 
-run("practice_set", journey)
+if __name__ == "__main__":
+    run("practice_set", journey)

@@ -3,7 +3,8 @@
 // This file is when and which. The device decides, from what it already keeps (its first day, its last visit, the practice
 // days) and one note of its own, `stackapella.homeQuestion`: what was asked and how it went. Nothing is sent until Send,
 // but the anonymous daily count of times shown. The rules are pure (tests/home-question.test.js).
-//   - never on the first day; until FIRST_WEEK is on, nothing at all in the first week;
+//   - never on the first day; in the first week (FIRST_WEEK) only someone with an account who has sung: a guest's first week
+//     has the account to ask about, and one ask is enough;
 //   - it waits while another ask (js/asks.js) had the day, and for 14 days after a Not now to one;
 //   - left unanswered, it waits a week; after three tries, a Not now or an answer, 90 days, then only a question not answered.
 
@@ -19,8 +20,8 @@ import { learning } from './stores/learning.js';
 import { count } from './usage.js';
 import { KEPT_MS, forgetTyped, keepTyped, typedIn, typedWhen, whoNow } from './typed.js';
 
-/** The first week's question ("What brought you back today?"): off until the 2026-12-13 first-week read is done, so it stays clean. */
-export const FIRST_WEEK = false;
+/** The first week's question ("What brought you back today?"). On since 2026-12-29 (Hillel: "everything possible live now"). */
+export const FIRST_WEEK = true;
 
 const KEY = 'stackapella.homeQuestion';
 export const ASK = 'home_question'; // in the ask ledger: the day's one ask, once seen
@@ -59,7 +60,7 @@ export function questionsFor({ days = null, away = 0, startedAt = null, practice
     const sung = Object.entries(practice ?? {}).filter(([, seconds]) => seconds > 0).map(([day]) => day);
     return [
         away >= AWAY_DAYS && 'away',
-        newSinger && 'firstWeek',
+        newSinger && startedAt && 'firstWeek',
         !newSinger && sung.length >= REGULAR_DAYS && sung.includes(dayOf(now)) && 'regular',
     ].filter(Boolean);
 }
@@ -126,7 +127,7 @@ export function dueNow(now = Date.now()) {
     if (retiredDue()) return null; // Home has something to say first (components/new-here.js)
     // A guest without a date still isn't asked: it would take the day's one ask from keep1, which draws guests (session-wrap.js).
     const startedAt = account.me ? weekStart(learning.progress, now) : learning.progress.startedAt;
-    return questionDue(readNote(), { days: daysSinceArrival(now), away: daysAway(now), startedAt, practice: learning.progress.practice }, readLedger(), { now });
+    return questionDue(readNote(), { days: daysSinceArrival(now), away: daysAway(now), startedAt, practice: learning.progress.practice }, readLedger(), { now, firstWeek: FIRST_WEEK && (!!account.me || !account.loaded) }); // who's here not known yet: Home looks again before it asks (settleQuestion)
 }
 
 /** Home asks `key` from here on this visit. */

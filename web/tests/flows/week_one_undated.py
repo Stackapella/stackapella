@@ -64,6 +64,7 @@ def only(f, progress, songs=()):
 
 
 def journey(f):
+    f.path_offered()  # past week one, without the plan (js/one-path.js)
     f.go("/settings?api=mock&scenario=&as=signedOut", "document.querySelector('#app header')")
     f.run("localStorage.setItem('stackapella.weekSongAsked', '1')")
     f.mic_checked()

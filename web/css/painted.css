@@ -300,8 +300,8 @@
 }
 :root:root [data-pa-home]:not([data-pa-first]) > .app-wrap:not(.app-top) { padding-top: 64px; }
 @media (min-width: 900px) { :root:root [data-pa-home]:not([data-pa-first]) > .app-wrap:not(.app-top) { padding-top: 56px; } }
-:root:root [data-pa-home] > .app-wrap h2:is(.text-lg, [data-plan-title]) { font-size: 1.5rem; line-height: 1.1; }
-@media (min-width: 900px) { :root:root [data-pa-home] > .app-wrap h2:is(.text-lg, [data-plan-title]) { font-size: 1.75rem; } }
+:root:root [data-pa-home] > .app-wrap :is(h2.text-lg, :is(h1, h2)[data-plan-title]) { font-size: 1.5rem; line-height: 1.1; }
+@media (min-width: 900px) { :root:root [data-pa-home] > .app-wrap :is(h2.text-lg, :is(h1, h2)[data-plan-title]) { font-size: 1.75rem; } }
 :root:root [data-pa-home] .t-hint { font-size: 13.5px; }
 /* With no choir's sheet over it, the plan's heading stands on the painting itself: soft light behind each of its lines (the night's own dark), so it reads over a hill as over the sky. */
 :root:root [data-pa-home]:not(:has(.pa-choir, [data-your-choir-skel])) [data-plan-header] > div:first-child { position: relative; z-index: 0; }
@@ -469,6 +469,9 @@
 :root:root #app [data-plan-grid] > [data-plan-row='1'][data-plan-col] { grid-row: 2; }
 :root:root #app [data-plan-grid] > [data-plan-row='1']:not([data-plan-col], [data-plan-featured])::before { content: ''; position: absolute; inset: 0 20px auto; border-top: 2px dashed var(--pa-dash); }
 :root:root #app [data-plan-grid] > [data-week-rail] { grid-row: 4; margin-top: 20px; }
+/* One path's card (components/one-path.js): the whole width of the same sheet, its headline as a step's title. */
+:root:root #app [data-plan-grid] > [data-one-path-card][data-plan-row='1'][data-plan-col]:not([data-plan-featured]) { display: flex; flex-direction: column; align-items: stretch; grid-column: 1 / -1; }
+:root:root #app [data-one-path-headline] { font-family: var(--pa-title); font-size: 1.875rem; font-weight: 800; line-height: 1.08; letter-spacing: -.012em; text-wrap: balance; }
 :root:root #app [data-plan-grid] > :is([data-voice-pair], [data-voice-tile]) { grid-row: 5; margin-top: 20px; }
 :root:root #app [data-plan-grid] > [data-plan-featured] { grid-row: 6; margin-top: 20px; }
 :root:root #app [data-plan-grid] > [data-plan-quiet]:not([data-plan-row='1']), :root:root #app [data-voice-pair] > [data-plan-quiet] { padding: 22px 20px; }

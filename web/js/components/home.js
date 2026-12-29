@@ -325,7 +325,8 @@ export const HomeLead = {
     // and the lesson, and Continue as an outline button, no path of gems and no big button.
     // quiet: your first song leads Home (its Go on the page's one primary), so every button here steps back to outline.
     // songFirst: Your first song's card leads Home (components/home-song.js), so this is what comes after it: no wall, no primary.
-    props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean, songFirst: Boolean },
+    // waiting: One path may lead instead (js/one-path.js) and isn't in yet: the skeleton stays, so the plan is never drawn and then swapped.
+    props: { compact: { type: Boolean, default: false }, slim: Boolean, quiet: Boolean, songFirst: Boolean, waiting: Boolean },
     setup: () => ({ learning, account, homeQuestion, localized, navigate, backupKind }),
     // chordHere: a returning guest's chord again shown on this visit (kept once shown: its result ends "due"); chordDone: sung.
     data: () => ({ starting: false, wide: window.matchMedia(PLAN_WIDE).matches, chordHere: false, chordDone: false, waited: false, question: null, questionForm: null, planBefore: local.get(PLAN_SEEN) === '1', welcomed: welcomeBefore(), also: null, weekSongDone: false }),
@@ -346,7 +347,7 @@ export const HomeLead = {
                     <div class="min-w-0" data-voice-pair data-plan-row="2" style="order: 5"><span class="block min-w-0" data-plan-quiet data-voice-card><span data-voice-head><span data-skel="eyebrow" aria-hidden="true"></span></span><span data-voice-type><span data-skel="title" aria-hidden="true"></span></span><span data-voice-range><span data-skel="range" aria-hidden="true"></span></span></span></div>
                 </div>
             </div>
-            <div v-else-if="!learning.loaded && !welcomeFirst" class="space-y-3" aria-hidden="true"><div class="skeleton h-8 w-2/3"></div><div class="skeleton h-12 w-full"></div></div>
+            <div v-else-if="!ready && !welcomeFirst" class="space-y-3" aria-hidden="true"><div class="skeleton h-8 w-2/3"></div><div class="skeleton h-12 w-full"></div></div>
 
             <div v-else-if="learning.failed" class="space-y-3">
                 <h1 id="lead-title" class="t-title text-cream">{{ t('course.title') }}</h1>
@@ -581,11 +582,12 @@ export const HomeLead = {
         /** The week song's ask holds step 2's place until it's answered on this visit. */
         askingWeekSong: (vm) => vm.weekSongAsking && !vm.weekSongDone,
         /** Before the course loads, where this device's Home last showed the plan: its skeleton instead of two bars. */
-        planSkel: (vm) => !learning.loaded && vm.planBefore,
+        planSkel: (vm) => !vm.ready && vm.planBefore,
+        ready: (vm) => learning.loaded && !vm.waiting,
         /** ... and where the welcome will lead: the welcome itself, its Start waiting for the course. */
         welcomeFirst: (vm) => !learning.loaded && vm.welcomed && !vm.slim,
         /** What leads, for the next load (PLAN_SEEN); null until the course is in. */
-        leads: (vm) => (!learning.loaded || learning.failed ? null : vm.planShown ? '1' : !vm.started && !vm.slim ? 'first' : ''),
+        leads: (vm) => (!vm.ready || learning.failed ? null : vm.planShown ? '1' : !vm.started && !vm.slim ? 'first' : ''),
         /**
          * What decides step 2's kind and the featured band's is in (Hillel, 2026-12-04: Home "moves too much" as it loads):
          * the account and its switches, today's pick and its song, the songs (tomorrow's phrases, the next part) and the AI
@@ -607,7 +609,7 @@ export const HomeLead = {
         asking: (vm) => !!vm.question && homeQuestion.state !== 'gone' && (!choirReady().length || homeQuestion.text.trim() !== ''),
         questionPlace: (vm) => vm.planShown || vm.shortShown,
         /** The short Home's card is up (the "next" branch): no plan, so no band. */
-        shortShown: (vm) => learning.loaded && !learning.failed && !vm.slim && vm.started && !!vm.next && vm.short,
+        shortShown: (vm) => vm.ready && !learning.failed && !vm.slim && vm.started && !!vm.next && vm.short,
         /** Step 2's panel: its pick, or its skeleton while the pick isn't known yet. */
         pickShown: (vm) => (vm.settled ? vm.pickPanel : !vm.plan.carried),
         /** Today's pick as its own panel (not resume or stuck's line over the lesson). */
@@ -615,7 +617,7 @@ export const HomeLead = {
         /** A checked fact from the last lessons, for the featured panel when the AI choir has nothing to say. */
         hasFact: () => !!lastFact(),
         /** The plan for today is up (the "next && !short" branch): HomeLead is then no card, its step panels the cards. */
-        planShown: (vm) => learning.loaded && !learning.failed && !vm.slim && vm.started && !!vm.next && !vm.short,
+        planShown: (vm) => vm.ready && !learning.failed && !vm.slim && vm.started && !!vm.next && !vm.short,
         /** The lessons finished today (their results kept today); with one, Step 1 hands the primary on. */
         lessonsToday() {
             const today = new Date().toDateString();
@@ -778,7 +780,7 @@ export const HomeLead = {
             }
             this.settleQuestion();
         },
-        /** Asked once everything's in: still due (another ask may have had the day), and a guest only while their email is optional. */
+        /** Asked once everything's in: still due (another ask may have had the day), and a guest only while their email is optional, never in the first week. */
         settleQuestion() {
             if (!this.settled || !this.question) return;
             if (!this.questionForm) {
@@ -786,7 +788,7 @@ export const HomeLead = {
                 if (this.waited) this.question = null;
                 return;
             }
-            const can = homeQuestion.state || (dueNow() === this.question && !choirReady().length && (account.me || account.config?.feedback2));
+            const can = homeQuestion.state || (dueNow() === this.question && !choirReady().length && (account.me || (account.config?.feedback2 && this.question !== 'firstWeek')));
             if (can) ask(this.question);
             else this.question = null;
         },

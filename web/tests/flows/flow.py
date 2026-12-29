@@ -94,6 +94,17 @@ class Flow:
             self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": f"try {{ sessionStorage.setItem('stackapella.mockProduction', '1'); if (sessionStorage.getItem('stackapella.mockChoirState') === null) sessionStorage.setItem('stackapella.mockChoirState', '{choir}'); }} catch (e) {{}}"})
         return self
 
+    def path_offered(self, had=True):
+        """From the next page on, One path's offer has had its three days (js/one-path.js OFFER_DAYS): for a journey about Home as
+        it is past week one without the plan. Its own journey is one_path.py. `had` False: it's still to come (again)."""
+        if not had:
+            self.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": self.path_days})
+            return self.run("localStorage.removeItem('stackapella.onePathShownDays')")
+        self.path_days = self.chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": """try { const day = (n) => { const at = new Date(Date.now() - n * 86400000);
+            return new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+            localStorage.setItem('stackapella.onePathShownDays', JSON.stringify([day(5), day(4), day(3)])); } catch { /* a page with no storage has no Home either */ }"""})["identifier"]
+        return self
+
     def as_robot(self):
         """From the next page on, navigator.webdriver is true again: a crawler's visit, as js/automated.js sees it."""
         self.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": self.person})

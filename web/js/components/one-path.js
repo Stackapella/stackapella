@@ -16,13 +16,15 @@ import { Icon } from './icon.js';
 import { navigate } from '../router.js';
 import { dayOf, nextLesson } from '../course.js';
 import { lessonMinutes } from '../lesson-sums.js';
+import { account, loadAccount } from '../stores/account.js';
 import { learning, setGoal, setPath } from '../stores/learning.js';
 import { local } from '../storage.js';
 import { count } from '../usage.js';
 import { songLeft } from '../left-off.js';
 import { inFirstWeek } from './voice-care.js';
+import { askSeen, readLedger } from '../asks.js';
 import { PATH_WEEKS, dayComplete, dayOfWeek, doneToday, markDone, moveOn, offerSeen, pathNotNow, pathState, pathWeek, readDue, songLine, songNow, startPath } from '../one-path.js';
-import { onePathOn } from '../one-path-on.js';
+import { ONE_PATH_ASK as ASK, onePathOn } from '../one-path-on.js';
 import { AlsoStarted, startedCourse } from './also-started.js';
 
 export { AlsoStarted, startedCourse } from './also-started.js';
@@ -40,7 +42,17 @@ export const pathData = reactive({ read: false, songDone: false, song: null, son
 /** What Home shows (js/one-path.js pathState), or null: Home as it was. */
 export function onePathShows() {
     if (!onePathOn() || !learning.loaded || learning.failed) return null;
-    return pathState(learning.progress.path, { pastWeekOne: !inFirstWeek(), songDone: pathData.songDone, shownDays: shownDays() });
+    const state = pathState(learning.progress.path, { pastWeekOne: !inFirstWeek(), songDone: pathData.songDone, shownDays: shownDays() });
+    return state === 'offer' && (!offerTurn() || guest()) ? null : state;
+}
+
+/** A guest isn't offered it: past lesson 1 the next lesson asks for an account, and what they've sung is on this device alone, so the account is what Home asks for. */
+const guest = () => account.loaded && !account.me;
+
+/** One ask a day (js/ask-ledger.js): the offer waits for a day no other ask has had. */
+function offerTurn(now = Date.now()) {
+    const { day, today } = readLedger();
+    return day !== new Date(now).toDateString() || !today || today === ASK;
 }
 
 /** Reads the first song, and the day's song (its own copy, its lines and title), so the week and the song line are right. */
@@ -57,6 +69,13 @@ export async function readPathData() {
         console.warn("One path's song not read", error);
     }
     pathData.read = true;
+}
+
+const READ_MS = 2500; // Home's own longest wait for anything late
+
+/** Home draws the card once what it reads is in, so the week, the title and the day's song don't change under them; not for long. */
+export async function pathReady() {
+    if (onePathShows()) await Promise.race([Promise.all([pathData.read || readPathData(), loadAccount()]), new Promise((resolve) => setTimeout(resolve, READ_MS))]);
 }
 
 /**
@@ -121,6 +140,7 @@ function shownDays() {
 
 /** The offer shown today (Home, the first song's end): counted and kept once a day, toward its OFFER_DAYS. */
 export function offerShown() {
+    askSeen(ASK);
     const days = shownDays();
     if (days.includes(dayOf())) return;
     local.set(SHOWN, JSON.stringify(offerSeen(days)));
@@ -168,13 +188,14 @@ export const PathOffer = {
 };
 
 /** Whether the first song's end offers the plan: all four parts theirs, past week one, nothing started or declined. */
-export const pathOfferAtSongEnd = (sung) => onePathOn() && sung === 4 && pathState(learning.progress.path, { pastWeekOne: !inFirstWeek(), shownDays: shownDays() }) === 'offer';
+export const pathOfferAtSongEnd = (sung) => onePathOn() && sung === 4 && pathState(learning.progress.path, { pastWeekOne: !inFirstWeek(), shownDays: shownDays() }) === 'offer' && offerTurn() && !guest();
 
 /** The card, drawn from what it's given (ai-design's mock, in the app's words). */
 export const OnePath = {
     components: { AlsoStarted, Icon },
     props: {
         state: { type: String, default: 'day' }, // offer, day or end
+        lesson: Boolean, // the offer: they have a lesson to go on to
         plan: { type: Boolean, default: false }, // offered without a first song done (offerTitlePlan)
         week: { type: Number, default: 2 },
         weeks: { type: Number, default: PATH_WEEKS },
@@ -182,12 +203,12 @@ export const OnePath = {
         today: { type: Number, default: 1 }, // which of this week's days today is
         pieces: { type: Array, default: () => [] }, // [{ kind, title, line, minutes, done }]
         carry: { type: Object, default: null }, // a started extra course: { id, title, line }
-        then: { type: Object, default: null }, // week 6: { label, line }
+        then: { type: Object, default: null }, // week 6: { label, line }, or null: not kept on this device
         now: { type: Object, default: null },
         playing: { type: String, default: null },
-        quiet: Boolean, // a director's Your choir leads Home (its Open the one primary): every button here steps back to outline
+        quiet: Boolean, // their first song's card leads Home, its button the one primary: every button here steps back to outline
     },
-    emits: ['start', 'not-now', 'piece', 'play', 'carry'],
+    emits: ['start', 'not-now', 'lesson', 'piece', 'play', 'carry'],
     data: (vm) => ({ days: DAYS.includes(vm.goal) ? vm.goal : 3 }),
     setup: () => ({ DAYS }),
     template: `
@@ -195,17 +216,17 @@ export const OnePath = {
             <!-- One header row, as Home's plan (option B, 2026-12-20): the title and its length, the quick word's chip at its end. -->
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3" data-plan-header>
                 <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h2 class="text-lg font-semibold text-cream" data-plan-title>{{ state === 'offer' ? (plan ? t('onePath.offerTitlePlan') : t('onePath.offerTitle')) : t('onePath.weekOf', { week: state === 'end' ? weeks : week, weeks }) }}</h2>
+                <component :is="state === 'day' ? 'h1' : 'h2'" class="text-lg font-semibold text-cream" data-plan-title>{{ state === 'offer' ? (plan ? t('onePath.offerTitlePlan') : t('onePath.offerTitle')) : t('onePath.weekOf', { week: state === 'end' ? weeks : week, weeks }) }}</component>
                 <p v-if="state === 'day'" class="text-sm tabular-nums text-muted" data-plan-meta data-one-path-meta>{{ t('onePath.dayMeta', { today, goal, minutes }) }}</p>
                 </div>
                 <slot name="word" />
             </div>
             <div data-plan-grid>
-                <div class="min-w-0" style="grid-column: 1 / -1" data-plan-panel data-plan-step data-plan-primary data-one-path-card>
+                <div class="min-w-0" data-plan-panel data-plan-step data-plan-col data-plan-row="1" data-one-path-card>
                     <!-- The offer: one question, then Start. -->
                     <template v-if="state === 'offer'">
                         <p class="t-section">{{ t('onePath.offerEyebrow') }}</p>
-                        <p class="mt-3 text-2xl font-semibold leading-tight text-cream md:text-[2rem]">{{ t('onePath.offerHeadline') }}</p>
+                        <h1 class="mt-3 text-cream" data-one-path-headline>{{ t('onePath.offerHeadline') }}</h1>
                         <p class="mt-2 max-w-[44ch] text-muted md:text-lg">{{ t('onePath.offerBody') }}</p>
                         <div class="mt-5" data-one-path-days>
                             <p id="one-path-days" class="mb-2 text-sm font-semibold text-cream">{{ t('onePath.daysLabel') }}</p>
@@ -217,6 +238,8 @@ export const OnePath = {
                             <button type="button" :class="go" class="btn-lg max-sm:w-full" data-one-path-start @click="$emit('start', days)">{{ t('onePath.start') }}</button>
                             <button type="button" class="link-quiet min-h-11" data-one-path-not-now @click="$emit('not-now')">{{ t('common.notNow') }}</button>
                         </div>
+                        <!-- Who came to sing goes straight on, the offer left for another day. -->
+                        <p v-if="lesson" class="mt-4 border-t border-line pt-3"><button type="button" class="link-quiet min-h-11" data-one-path-lesson @click="$emit('lesson')">{{ t('onePath.offerLesson') }}</button></p>
                     </template>
                     <!-- A day: three pieces, ticked as they're done, under one Start. -->
                     <template v-else-if="state === 'day'">
@@ -247,8 +270,8 @@ export const OnePath = {
                     <!-- Week 6: then and now, side by side, then the next six weeks. -->
                     <template v-else>
                         <p class="t-section">{{ then ? t('onePath.endEyebrow') : t('onePath.weekOf', { week: weeks, weeks }) }}</p>
-                        <p class="mt-3 text-2xl font-semibold leading-tight text-cream md:text-[2rem]">{{ then ? t('onePath.endHeadline') : t('onePath.endHeadlineNow') }}</p>
-                        <ul class="mt-5 grid gap-2 min-[900px]:grid-cols-2 min-[900px]:gap-3" data-one-path-then-now>
+                        <h1 class="mt-3 text-cream" data-one-path-headline>{{ then ? t('onePath.endHeadline') : now ? t('onePath.endHeadlineNow') : t('onePath.endHeadlineNone') }}</h1>
+                        <ul v-if="sides.length" class="mt-5 grid gap-2 min-[900px]:grid-cols-2 min-[900px]:gap-3" data-one-path-then-now>
                             <li v-for="side in sides" :key="side.key" class="flex items-center gap-3 rounded-2xl bg-raised p-3 min-[900px]:p-4" :data-side="side.key">
                                 <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full bubble" :class="side.key === 'now' ? 'bubble-primary' : 'bubble-clear'" :aria-label="t('onePath.play', { label: side.label })" @click="$emit('play', side.key)"><Icon :name="playing === side.key ? 'stop' : 'play'" :size="18" /></button>
                                 <span class="min-w-0"><span class="block font-semibold text-cream">{{ side.label }}</span><span class="block text-sm text-muted">{{ side.line }}</span></span>
@@ -296,9 +319,9 @@ const lowerFirst = (words) => words.charAt(0).toLocaleLowerCase() + words.slice(
 export const OnePathHome = {
     components: { OnePath },
     props: { quiet: Boolean },
-    data: () => ({ carry: null, playing: null }),
+    data: () => ({ carry: null, playing: null, kept: { then: false, now: false } }), // kept: week 6's two takes, on this device
     setup: () => ({ learning, pathData }),
-    template: `<OnePath v-if="state" :state="state" :plan="!pathData.songDone" :week="week ?? 1" :goal="learning.progress.goal" :today="today" :pieces="pieces" :carry="carry" :then="then" :now="now" :playing="playing" :quiet="quiet" @start="start" @not-now="notNow" @piece="open" @play="play" @carry="openCarry"><slot /><template #word><slot name="word" /></template></OnePath>`,
+    template: `<OnePath v-if="state" :state="state" :plan="!pathData.songDone" :lesson="!!next" :week="week ?? 1" :goal="learning.progress.goal" :today="today" :pieces="pieces" :carry="carry" :then="then" :now="now" :playing="playing" :quiet="quiet" @start="start" @not-now="notNow" @lesson="open('lesson')" @piece="open" @play="play" @carry="openCarry"><slot /><template #word><slot name="word" /></template></OnePath>`,
     computed: {
         state: () => onePathShows(),
         path: () => learning.progress.path ?? null,
@@ -318,8 +341,8 @@ export const OnePathHome = {
             out.push({ kind: 'song', title: pathData.title ?? '', line: whole ? t('onePath.piece.songWhole', { verse: VERSE }) : t('onePath.piece.songLine', { verse: VERSE, line }), minutes: SONG_MINUTES, done: vm.done.song });
             return out;
         },
-        then: () => (pathData.songDone ? { label: t('onePath.then.label'), line: t('onePath.then.line') } : null),
-        now: (vm) => ({ label: t('onePath.now.label'), line: t('onePath.now.line', { verse: VERSE, line: Math.max(1, Math.min(vm.path?.phrase ?? 1, pathData.lines ?? 4)), part: lowerFirst(t('yourSong.part.tune')) }) }),
+        then: (vm) => (vm.kept.then ? { label: t('onePath.then.label'), line: t('onePath.then.line') } : null),
+        now: (vm) => (vm.kept.now ? { label: t('onePath.now.label'), line: t('onePath.now.line', { verse: VERSE, line: Math.max(1, Math.min(vm.path?.phrase ?? 1, pathData.lines ?? 4)), part: lowerFirst(t('yourSong.part.tune')) }) } : null),
     },
     watch: {
         state: { handler: 'arrived', immediate: true },
@@ -340,7 +363,13 @@ export const OnePathHome = {
         /** Each state's count once it shows, and Also started while it's a day. */
         async arrived(state) {
             if (state === 'offer') offerShown();
-            if (state === 'end') count('pp_week6');
+            if (state === 'end') {
+                count('pp_week6');
+                // Only what this device can play: a take sung on another one, or none sung, has no Play that does nothing.
+                if (!pathData.read) await readPathData();
+                const [then, now] = await Promise.all([pathData.songDone ? heldTake() : null, tuneTake()]);
+                this.kept = { then: !!then, now: !!now };
+            }
             this.carry = state === 'day' ? await startedCourse() : null;
         },
         /** Ticks what's been done today since the card was last here: a lesson sung, the song's line sung. */

@@ -104,7 +104,7 @@ export const OwnChoirView = {
     components: { PaintedBand, PartBadge, RedEnd, ChoirGuest, ChoirHead, ChoirPlayer, ChoirWaiting, Switch, PlusHighCard, AiOffNotice, ChoirGalleryRow, Agreement, AppScreen, ChoirSettings, ClipChoice, FirstNoteStep, HeadphonesPick, Icon, PlusMoment, TurnstileBox, GuidedNotes, RangeDialog },
     props: { id: { type: String, required: true } },
     data: () => ({ better: null, at: 0, failRun: null, retried: false, useEarlier: false, resing: false, listenTo: 'choir', heard: null, youFailed: false, settingsShown: false, emailStopped: false, clipSeconds: 0, plusSettings: false, shift: null, hearingClip: false, firstNote: null, leftNames: [], plusFriends: false, sentInvite: null, copied: false, plusFor: false, askState: null, choirFirst: false, emailSent: false, sending: false, checkToken: null, checkRound: 0, state: 'loading', offReason: 'unavailable', canStart: false, template: null, terms: null, busy: false, playing: false, loadingTrack: false, hum: null, own: false, captureWay: 'song', guiding: false, otherSongs: false, rangeOpen: false }),
-    setup: () => ({ voiceOf, recordingFits, clipPick, pickedClip, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
+    setup: () => ({ voiceOf, recordingFits, clipPick, pickedClip, YOU_CHOIR_SONG, rememberedHeadphones, isPlus, ownChoir, account, isOpen, templatePartName, savedVoice, formatNumber, navigate, aiOn, galleryConfig }),
     computed: {
         /** Back here from the Plus page, once Plus is on. */
         here: () => location.pathname,
@@ -561,7 +561,7 @@ export const OwnChoirView = {
                             </div>
                             <div class="min-h-5 flex-1 [@media(max-height:46rem)]:hidden min-[900px]:hidden"></div>
                             <div class="flex flex-col items-center gap-1.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [@media(max-height:46rem)]:pb-0 [@media(max-height:46rem)]:pt-4 min-[900px]:pb-0 min-[900px]:pt-0" data-choir-foot>
-                                <p v-if="view !== 'choir' && view !== 'withChoir'" class="text-center text-[13px] text-subtle" data-share-full>{{ view === 'recording' ? t('ownChoir.share.fullOnly') : t('ownChoir.share.full') }}</p>
+                                <p v-if="view !== 'choir' && !sharesLead()" class="text-center text-[13px] text-subtle" data-share-full>{{ view === 'recording' || view === 'withChoir' ? t('ownChoir.share.fullOnly') : t('ownChoir.share.full') }}</p>
                                 <!-- Share (the share page credits each part as AI made from their singing): the studio's share sheet. -->
                                 <button type="button" class="btn-secondary min-h-14 w-full text-lg font-bold" :disabled="busy" data-choir-share @click="share"><Icon name="share" :size="18" />{{ t('ownChoir.share.button') }}</button>
                                 <!-- Another song, only where there's one to make: with the free choir had, their own part in this one, which is free. -->
@@ -755,7 +755,7 @@ export const OwnChoirView = {
                                     <button v-if="captureWay === 'song'" type="button" class="link inline-flex min-h-11 items-center self-start text-[15px] font-medium" :aria-expanded="otherSongs ? 'true' : 'false'" data-capture-other @click="otherSongs = !otherSongs">{{ t('ownChoir.guided.other') }}</button>
                                 </div>
                                 <!-- The choices, only while singing is the way (a saved voice needs none). -->
-                                <ClipChoice v-if="singing && (!guidedOn || (captureWay === 'song' && otherSongs && !guiding))" :song-id="id" :no-whole="youChoir" />
+                                <ClipChoice v-if="singing && (!guidedOn || (captureWay === 'song' && otherSongs && !guiding))" :song-id="id" :no-whole="youChoir && pickedClip().templateId === YOU_CHOIR_SONG" />
                                 <HeadphonesPick v-if="singing && !guiding && !(guidedOn && captureWay === 'notes')" />
                                 <!-- You + choir (js/you-choir-on.js): with headphones, all of it, so the choir can be made around them. -->
                                 <Switch v-if="wholeOffered" :on="!clipPick.wholeOff" :label="t('ownChoir.intro.whole')" :hint="t('ownChoir.intro.wholeYou')" data-you-choir-whole @change="clipPick.wholeOff = !$event" />
@@ -1306,7 +1306,8 @@ export const OwnChoirView = {
                     project = null;
                 }
                 // Sung whole (this song's own tune, with headphones): the whole tune, which becomes the lead.
-                const whole = !silent && ((this.wholeWanted ?? false) || (clipPick.whole && chosen === this.id));
+                const own = this.youChoir && chosen === YOU_CHOIR_SONG; // its own switch says (wholeOffered), never another song's
+                const whole = !silent && ((this.wholeWanted ?? false) || (!own && clipPick.whole && chosen === this.id));
                 if (project && !!project.choir.whole !== whole) {
                     await deleteProject(project.id).catch((error) => console.warn('The earlier take was not removed', error));
                     project = null;

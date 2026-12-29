@@ -80,11 +80,7 @@ export const SetPlayer = {
     beforeUnmount() {
         this.$refs.audio?.pause();
         this.clearLockScreen();
-        try {
-            if ('audioSession' in navigator) navigator.audioSession.type = 'auto';
-        } catch (error) {
-            console.warn('audioSession.type could not be reset', error);
-        }
+        this.giveSoundBack();
     },
     methods: {
         t,
@@ -101,12 +97,8 @@ export const SetPlayer = {
         play() {
             const audio = this.$refs.audio;
             if (!audio || !this.url) return;
-            try {
-                if ('audioSession' in navigator) navigator.audioSession.type = 'playback';
-            } catch (error) {
-                console.warn('audioSession.type could not be set', error);
-            }
             if (engine.playing) engine.stop(); // the app's own player, if a song was playing elsewhere
+            this.takeSound();
             if (audio.ended) this.at = 0;
             if (this.paused) {
                 const at = this.at;
@@ -115,12 +107,45 @@ export const SetPlayer = {
                     if (Math.abs(audio.currentTime - at) > 0.5) audio.currentTime = at;
                 }, { once: true });
             } else if (audio.ended) audio.currentTime = 0;
-            audio.play().catch((error) => console.warn('The set did not start', error));
+            audio.play().catch((error) => {
+                console.warn('The set did not start', error);
+                // Refused (a locked phone may): Play is there to press again, and loads the file again.
+                this.playing = !audio.paused;
+                this.paused = audio.paused;
+                this.showPosition();
+            });
             if (!this.started) count(this.playCount);
             this.started = true;
         },
         pause() {
             this.$refs.audio?.pause();
+        },
+        /** The phone's sound for this one file while the set is open: its session is 'playback' (it goes on when locked), and
+         *  the app's own audio clock rests, so the two never share it. What was there is kept, for giveSoundBack. */
+        takeSound() {
+            try {
+                if ('audioSession' in navigator) {
+                    this.sessionBefore ??= navigator.audioSession.type;
+                    navigator.audioSession.type = 'playback';
+                }
+            } catch (error) {
+                console.warn('audioSession.type could not be set', error);
+            }
+            if (engine.ctx?.state === 'running') {
+                this.rested = true;
+                engine.ctx.suspend().catch((error) => console.warn('The audio clock did not rest', error));
+            }
+        },
+        /** Closed: the session as the app had it (recording needs its own, and the engine sets it only once), the engine's
+         *  lock screen words and Pause, and its clock going again. */
+        giveSoundBack() {
+            try {
+                if ('audioSession' in navigator) navigator.audioSession.type = this.sessionBefore ?? 'auto';
+            } catch (error) {
+                console.warn('audioSession.type could not be put back', error);
+            }
+            if (engine.listening) engine.setUpMediaSession();
+            if (this.rested) engine.ctx?.resume().catch((error) => console.warn('The audio clock did not start again', error));
         },
         seek(seconds) {
             const audio = this.$refs.audio;

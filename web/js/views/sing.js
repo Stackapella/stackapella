@@ -22,7 +22,7 @@ import { account, loadAuthConfig } from '../stores/account.js';
 import { claimInvitation, countVoice, later, needsVoice, saidLater, usableTake, voiceAskOpen } from '../be-the-voice.js';
 import { aiCredit, aiCtaOpen } from '../ai-voices.js';
 import { choirAskedFrom, choirKey } from '../flight-choir.js';
-import { checkKey, choirRefusal, CLIP_TEMPLATE, clipPick, clipSecondsFor, clipSongs, clipTemplate, joinFor, keepJoinClip, loadClipTitles, loadOwnChoir, ownChoir, ownChoirOn, partMinutes, sendClip, takeChecks, tunePart } from '../own-choir.js';
+import { checkKey, choirRefusal, CLIP_TEMPLATE, clipPick, clipSecondsFor, clipSongs, clipTemplate, joinFor, keepJoinClip, loadClipTitles, loadOwnChoir, ownChoir, ownChoirOn, partMinutes, sendClip, tunePart } from '../own-choir.js';
 import { isChoirTake, keptTake } from '../choir-take-state.js';
 import { stepShown } from '../choir-steps.js';
 import { choirColor } from '../components/choir-head.js';
@@ -135,7 +135,7 @@ export const SingView = {
     props: { id: { type: String, required: true } },
     setup: () => ({ ...toRefs(session), audio, formatTime, shownTitle, prefs, rewards, aiCtaOpen }),
     // playedNow: this take is played and sung (Play along's Playing while you sing?).
-    data: () => ({ takeNote: '', playedNow: false, arrivalSung: null, cameCountedFor: null, heartRun: null, heartCard: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, pendingGhost: null, viewPicked: false, readied: null, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirChecks: null, choirFor: null,  }),
+    data: () => ({ takeNote: '', playedNow: false, arrivalSung: null, cameCountedFor: null, heartRun: null, heartCard: null, h1: false, h1Heard: false, nextIntro: null, readyCountedFor: null, clipReady: false, tasteAsked: false, pendingGhost: null, viewPicked: false, readied: null, hintState: { hint: null }, voice: voiceFollower(), dialog: null, choosing: false, recorded: null, said: '', suggested: null, celebrated: null, lining: false, lined: null, resingPlanned: null, resung: null, takeNumbers: {}, fitSuggestion: null, ring: null, ringChord: '', lessonStep: null, lessonOpening: false, voiceAt: 0, voicePartId: null, choirSending: false, choirError: '', choirChecks: null, choirTuneOn: false, choirFor: null,  }),
     template: `
         <div class="flex h-dvh flex-col bg-ink" :data-paused="paused ? '' : null">
             <p class="sr-only" aria-live="polite">{{ said }}</p>
@@ -164,7 +164,7 @@ export const SingView = {
             <ChoirReady v-else-if="clipTake && !recording && !recorded && !resung" :song="choirSong" :lines="choirLines" :line-now="playing ? focusLines.indexOf(currentLine) : -1" :seconds="lengthSeconds" :position="position" :count="choirCount"
                 :tune="!project.choir.noHeadphones && hearing.recordGuide" :owner="choirOwner" :problem="takeNote || choirTip" :hearing="playing" :busy="busy" :loading="starting"
                 @back="leave" @record="recordPart" @hear="choirHear" @tune="choirTune" />
-            <ChoirReview v-else-if="choirTake && !resung" :take="choirTake" :song="choirSong" :playing="playing" :position="position" @back="leave" @hear="choirListen" @seek="choirSeek" @again="recordPart" @make="makeChoir($event)" @force="makeChoir($event, { force: true })" />
+            <ChoirReview v-else-if="choirTake && !resung" :take="choirTake" :song="choirSong" :playing="playing && !choirTuneOn" :hearing-tune="playing && choirTuneOn" :position="choirTuneOn ? 0 : position" @tune="choirTuneHear" @back="leave" @hear="choirListen" @seek="choirSeek" @again="recordPart" @make="makeChoir($event)" @force="makeChoir($event, { force: true })" />
             <!-- Recording strips everything else away (113.png): the lane, the words, Stop -->
             <RecordingStage v-else-if="recording" :title="shownTitle(project)" :named="!!project.title?.trim()" :part-name="clipTake ? '' : partName" :big-count="60 / (project.bpm || 90)" :color="paint(focusPart.color)" :take="takeNumbers[rerecordId] ?? 1" :hearing="hearLine"
                 :count-in="countIn" :tip="choirTip" :position="position" :length="lengthSeconds" :busy="busy" :on-pitch="clipTake ? null : onPitch" :line="hasWords ? currentLine : null" :next="hasWords ? nextLine : null" :line-chords="playAlong && playedNow ? chordPlaces?.get(currentLine) ?? null : null" @stop="recordOrStop" @again="startOver">
@@ -266,7 +266,7 @@ export const SingView = {
                                 :staff="view === 'staff' || !hasWords ? staffNow : null" :current="staffCurrent" :words="hasWords && !wordsHidden" :line-chords="stripShown ? chordPlaces?.get(currentLine) ?? null : null" :tuning="stageTuning" :hint="turn ? hintState.hint : null">
                                 <RingMeter v-if="shownRing" class="w-full max-w-md" :reading="shownRing" :chord="ringChord" :color="paint(focusPart.color)" />
                                 <!-- Option D: a slim strip of the same lane over the big words, on your turn. -->
-                                <div v-if="turn" class="h-32 w-full shrink-0"><Lane flat :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
+                                <div v-if="turn" class="h-32 w-full shrink-0 [@media(max-height:38rem)]:h-24"><Lane flat :notes="notes" :words="[]" :others="[]" :transpose="project.transpose || 0" :beat-seconds="beatSeconds" :position="position"
                                     :color="paint(focusPart.color)" :state="recording ? 'recording' : 'turn'" :note-name="laneName" :keyboard="false" :voice="voice.points" :lit="voice.lit" :hits="voice.hits" :hint="hintState.hint" /></div>
                             </Stage>
                         </div>
@@ -1376,21 +1376,29 @@ export const SingView = {
             this.recorded = { kind: 'slot', part, first: false, next: null, waiting: true };
         },
         /** A choir take's review opened: what's measured in the take, and what its choir will be. */
-        checkChoirTake({ part, waiting }) {
+        async checkChoirTake({ part, waiting }) {
             this.choirChecks = null;
+            this.choirTuneOn = false;
             this.choirError = '';
             const samples = part ? sessionStore.takeOf(part) : null;
             if (!samples) return;
-            const phrases = (this.project.template.sections ?? []).flatMap((section) => section.phrases ?? []);
-            this.choirChecks = takeChecks(samples, part.sampleRate, { startSeconds: part.offsetSeconds + (part.nudgeSeconds || 0), beatSeconds: this.fullBeatSeconds, phrases });
-            if (this.choirChecks.problem && !waiting) count(`choir_take_warned_${this.choirChecks.problem}`);
             stepShown('review');
             loadTemplate(this.project.choir.forTemplateId ?? this.project.template.id).then((template) => (this.choirFor = markRaw(template)), (error) => console.info("The choir's song was not read", error?.message ?? error));
             if (!account.config) loadAuthConfig().catch((error) => console.info('The settings were not loaded', error?.message ?? error));
             if (!ownChoir.data) loadOwnChoir().catch((error) => console.info('The choir was not loaded', error?.message ?? error));
+            const phrases = (this.project.template.sections ?? []).flatMap((section) => section.phrases ?? []);
+            const take = { startSeconds: part.offsetSeconds + (part.nudgeSeconds || 0), beatSeconds: this.fullBeatSeconds, phrases, notes: sessionStore.templatePart(part)?.guide.notes, transpose: this.project.transpose || 0, clipSeconds: this.wholeTake().clipSeconds };
+            const checks = await import('../choir-take-check.js').then((m) => m.takeChecks(samples, part.sampleRate, take)).catch((error) => {
+                console.warn('The take was not checked', error);
+                return { clear: false, whole: false, quiet: false, problem: null }; // the renderer still checks it
+            });
+            if (this.recorded?.part !== part || sessionStore.takeOf(part) !== samples) return; // another take by now
+            this.choirChecks = checks;
+            if (checks.problem && !waiting) count(`choir_take_warned_${checks.problem === 'noisyQuiet' ? 'noisy' : checks.problem}`);
         },
         /** The choir take's review: their singing alone, from where they are in it (or stopped). */
         async choirListen() {
+            await this.choirTuneStop(); // playing the tune: now their take
             if (this.playing) {
                 const at = this.position;
                 await sessionStore.stopPlayback();
@@ -1400,12 +1408,29 @@ export const SingView = {
             await this.choirSeek(this.position >= this.choirTake.seconds - 0.3 ? 0 : this.position, { play: true });
         },
         async choirSeek(seconds, { play = this.playing } = {}) {
+            await this.choirTuneStop();
             if (!play) {
                 sessionStore.seek(seconds);
                 return;
             }
             sessionStore.reviewListen({ only: this.recorded?.part.id ?? null });
             await sessionStore.playFrom(seconds, { to: this.choirTake.seconds });
+        },
+        /** The tune itself, from the review of a take it couldn't be heard in: as the take's screen plays it, and their take is quiet. */
+        async choirTuneHear() {
+            const on = this.playing && this.choirTuneOn;
+            await this.choirTuneStop();
+            if (on) return;
+            if (this.playing) await sessionStore.stopPlayback();
+            sessionStore.clearReview();
+            this.choirTuneOn = true;
+            await this.choirHear();
+        },
+        async choirTuneStop() {
+            if (!this.choirTuneOn) return;
+            if (this.playing) await sessionStore.stopPlayback();
+            sessionStore.seek(0);
+            this.choirTuneOn = false;
         },
         /** A whole-song take's clip end (the tune's stop) and its lead flag, for sendClip; nothing for a 30 seconds' take. */
         wholeTake() {
@@ -1432,7 +1457,7 @@ export const SingView = {
                 // The octave they sang in against the tune as played here (-12, 0 or +12; the server reckons their range and,
                 // for an own song, a low voice's arrangement from it), and the semitones the tune was moved to start on
                 // their note (the first-note step).
-                const clipTranspose = this.project.choir && !this.project.choir.requestId ? this.project.transpose || 0 : 0;
+                let clipTranspose = this.project.choir && !this.project.choir.requestId ? this.project.transpose || 0 : 0;
                 let octave = 0;
                 let late = 0; // You + choir: how late the take reads against the tune, where its delay was only estimated
                 try {
@@ -1446,10 +1471,14 @@ export const SingView = {
                 } catch (error) {
                     console.warn('The octave sung was not read; the written one stands', error);
                 }
+                // The tune was there, but lower, higher or later than the renderer looks for it (choir-take-tune.js): it's told where.
+                const moved = this.choirChecks?.moved;
+                if (moved?.key && Math.abs(clipTranspose + moved.key) <= 12) [clipTranspose, octave] = [clipTranspose + moved.key, 12 * Math.sign(moved.key)];
+                if (moved) late += moved.late;
                 if (join) {
                     // Tune first (the coordinator, 2026-11-22): the take stays on this device, and the yes comes next with
                     // exactly the parts a voice like theirs sings.
-                    keepJoinClip(join.token, { samples: samples.slice(), sampleRate: part.sampleRate, startSeconds: part.offsetSeconds + (part.nudgeSeconds || 0), partKey: part.templatePartKey, clipTemplateId: this.project.template.id, clipTranspose, guide: !this.project.choir?.noHeadphones, octave, projectId: this.project.id });
+                    keepJoinClip(join.token, { samples: samples.slice(), sampleRate: part.sampleRate, startSeconds: part.offsetSeconds + (part.nudgeSeconds || 0) - (moved?.late ?? 0), partKey: part.templatePartKey, clipTemplateId: this.project.template.id, clipTranspose, guide: !this.project.choir?.noHeadphones, octave, projectId: this.project.id });
                     navigate(`/choir/join/${encodeURIComponent(join.token)}?sung=1`);
                     return;
                 }

@@ -312,6 +312,7 @@ def journey(f):
 
     # Past the first week: Home's Today line (its one pick) on a singer back after days away.
     def today():
+        f.path_offered()  # without the plan (js/one-path.js)
         f.run("""const db = await import('/js/db.js'); const { emptyProgress } = await import('/js/course.js');
             await db.put('learning', { ...emptyProgress(), startedAt: Date.now() - 12 * 86400000, home: 57,
                 lessons: { '1-comfortable': { stars: 3, bestPercent: 95, at: Date.now() - 9 * 86400000 } } }, 'progress');

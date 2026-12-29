@@ -207,6 +207,7 @@ def back_after_days(f):
 
 
 def journeys(f):
+    f.path_offered()  # past week one, without the plan (js/one-path.js)
     journey(f)
     if f.size != "desktop":
         narrow(f)

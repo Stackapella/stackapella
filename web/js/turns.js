@@ -3,20 +3,11 @@
 // ticks each note as it's matched, and has one button that always says what it does (components/exercise.js `turns`).
 
 import { sing2On } from './sing2.js';
-import { session } from './storage.js';
 
 /** The beginner course's unit 1, on since the 2026-12-12 launch with the first song (js/your-song-on.js). */
 export const TURNS_UNIT_1 = true;
-/** Song courses, where a lesson would gain the most taps: off until Hillel has tried it in a lesson. */
-export const TURNS_SONGS = false;
-const PREVIEW = 'stackapella.turns'; // this tab previews them all: '1'
-
-/** Everywhere in this tab (?turns=1, and 0 to stop). */
-function previewed() {
-    const asked = new URLSearchParams(location.search).get('turns');
-    if (asked !== null) session.set(PREVIEW, asked === '1' ? '1' : '');
-    return session.get(PREVIEW) === '1';
-}
+/** Song courses: each line heard, then sung back. On since 2026-12-29 (Hillel: "everything possible live now"). */
+export const TURNS_SONGS = true;
 
 /** A step heard first and then sung, and so in turns. Pure. */
 export const inTurns = (step) => step?.kind === 'play' && step.exercise?.turn === true && step.exercise.score !== 'heard';
@@ -24,8 +15,8 @@ export const inTurns = (step) => step?.kind === 'play' && step.exercise?.turn ==
 /** Whether this step has it here: `course` an extra course's (none: the beginner one), `unit` its place in it, `song` a song course's step. */
 export function turnsOn(step, { course = null, unit = 0, song = false } = {}) {
     if (!inTurns(step)) return false;
-    if (song) return TURNS_SONGS || previewed();
-    if (!course && unit === 0) return TURNS_UNIT_1 || sing2On() || previewed(); // sing2's unit 1 steps are written for turns
+    if (song) return TURNS_SONGS;
+    if (!course && unit === 0) return TURNS_UNIT_1 || sing2On(); // sing2's unit 1 steps are written for turns
     return true;
 }
 

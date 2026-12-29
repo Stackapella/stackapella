@@ -141,8 +141,10 @@ export const Stage = {
     },
     setup: () => ({ joinSyllables, plainInk, CHIPS, DIRS }),
     template: `
-        <div class="relative flex min-h-0 flex-1 flex-col justify-center gap-5 px-5 py-6 md:px-12" data-ui="sing-stage">
-            <GetReady v-if="getReady" v-bind="getReady" :color="color" class="absolute inset-x-4 top-3 md:inset-x-12" />
+        <div class="relative flex min-h-0 flex-1 flex-col gap-5 px-5 py-6 md:px-12 [justify-content:safe_center] [@media(max-height:38rem)]:gap-2.5 [@media(max-height:38rem)]:py-2" data-ui="sing-stage">
+            <!-- Centered while it fits, else from the top, and on a short phone everything a little smaller: the lane, with your voice on it, is never cut. -->
+            <!-- The staff fills the stage from the top, your voice's lane first: there it stands at the foot, over the next line. -->
+            <GetReady v-if="getReady" v-bind="getReady" :color="color" class="absolute inset-x-4 z-10 md:inset-x-12" :class="staff ? 'bottom-3' : 'top-3 [@media(max-height:38rem)]:bottom-3 [@media(max-height:38rem)]:top-auto'" data-get-ready />
             <!-- Hillel's Staff design (2026-11-23): which line and where you start in one row; the staff as wide as the stage,
                  each word and its note's name under its note (no second line of words: the coordinator's call 11); then the
                  note now, next and after as chips, and the next line's words at the end. -->
@@ -189,7 +191,7 @@ export const Stage = {
             </template>
             <p v-else-if="comingUp" class="text-sm text-subtle">{{ comingUp }}</p>
             <slot />
-            <KaraokeLine v-if="words && line" :line="line" :position="position" :chords="staff ? null : lineChords" :color="color" :pill="turn" :glow="!!tuning?.lit" :class="staff ? 'text-2xl md:text-4xl' : 'text-5xl leading-[1.08] md:text-7xl'" class="font-bold tracking-tight" />
+            <KaraokeLine v-if="words && line" :line="line" :position="position" :chords="staff ? null : lineChords" :color="color" :pill="turn" :glow="!!tuning?.lit" :class="staff ? 'text-2xl md:text-4xl' : 'text-5xl leading-[1.08] md:text-7xl [@media(max-height:38rem)]:text-3xl'" class="font-bold tracking-tight" />
             <p v-else-if="!words && !staff" class="text-2xl text-muted">{{ t('sing.noWords') }}</p>
             <p v-if="!turn && sings" class="text-base font-bold md:text-lg" :style="{ color: paintInk(color) }" aria-live="off">{{ sings }}</p>
             <p v-else-if="nowText" class="text-base font-semibold text-cream md:text-lg" aria-live="off">{{ nowText }}</p>

@@ -57,6 +57,7 @@ CASES = {
     "new": {"as": "signedOut", "data": False, "ai": False, "slow": {}},
     "question": {"as": "member", "data": True, "ai": False, "question": True, "slow": {}},
     "courses": {"as": "admin", "data": True, "ai": False, "courses": True, "slow": {}},
+    "path": {"as": "member", "data": True, "ai": True, "path": True, "slow": {}},  # past week one, the day the six weeks are offered
     "late": {"as": "member", "data": True, "ai": True, "slow": {"singingTests.list": 2000, "ownChoir.show": 2000, "ownChoir.requests": 2000}},
 }
 
@@ -178,6 +179,8 @@ def film(f, case_name, case, out):
             assert len(rows) == 1 and rows[0].startswith("counterpoint ") and "breath" not in rows[0], f"the courses changed as Home loaded: {rows}"
         if case.get("question"):
             assert f.js("!!document.querySelector('[data-plan-featured] [data-home-question=ask]')"), "Home didn't ask its question"
+        if case.get("path"):
+            assert f.js("document.querySelector('[data-one-path]')?.dataset.onePathState") == "offer", "the six weeks weren't offered"
     finally:
         f.chrome.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": script["identifier"]})
         slow_line(f, False)
@@ -203,12 +206,19 @@ def write_film(out, name, frames, shifts, cls):
 
 
 def journey(f):
+    f.path_offered()  # past week one, without the plan (js/one-path.js)
     f.as_production(choir="")  # what Home holds a place for follows the switches (Fly the Song's card, on for everyone)
     out = os.environ.get("FILM")
     watch_line(f)
     for case_name, case in CASES.items():
         prepare(f, case)
+        if case.get("path"):
+            f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('#app header')")  # off Home, whose install card would take the day again
+            f.path_offered(False)
+            f.run("localStorage.removeItem('stackapella.asks')")
         cls, shifts = film(f, case_name, case, out)
+        if case.get("path"):
+            f.path_offered()
         print(f"CLS {case_name} {f.size}: {cls} ({len(shifts)} shifts)")
         if not os.environ.get("BEFORE"):
             assert cls <= LIMIT, f"Home moves as it loads ({case_name}): CLS {cls} over {LIMIT}: {[(s['at'], round(s['value'], 3), [m['el'] for m in s['moved'][:3]]) for s in shifts if s['value'] > 0.005]}"

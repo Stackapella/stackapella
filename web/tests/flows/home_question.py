@@ -172,7 +172,9 @@ def rules(f):
     shown = {"key": "regular", "tries": 1, "restAt": 0, "answered": []}
     for what, who, want in (
         ("a first day", {"first": 0, "sung": (0,)}, None),
-        ("the first week, held", {"first": 3, "sung": (0, 1, 2)}, None),
+        ("back in the first week", {"first": 3, "sung": (0, 1, 2)}, "firstWeek"),
+        ("back in the first week, another ask had today", {"first": 3, "sung": (0, 1, 2), "asks": {"day": {"ago": 0, "as": "date"}, "today": "remind"}}, None),
+        ("a guest back in the first week: the account is what's asked", {"as_": "signedOut", "first": 3, "sung": (0, 1, 2)}, None),
         ("back after 9 days, past week one", {"away": 9, "sung": (9,)}, "away"),
         ("two days of practice", {"sung": (0, 3)}, None),
         ("nothing sung today", {"sung": (1, 3, 9)}, None),
@@ -245,6 +247,7 @@ def with_courses(f):
 
 
 def journey(f):
+    f.path_offered()  # past week one, without the plan (js/one-path.js)
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
     states(f)
     if f.size == "phone":

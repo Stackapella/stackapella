@@ -23,15 +23,17 @@ test('home question: the first that fits, and nothing for anyone else', () => {
     assert(due(fresh(), { ...regular, practice: { ...days(0, 3), [dayOf(NOON - 9 * DAY)]: 0 } }) === null, 'a day with nothing sung is no practice day');
 });
 
-test('home question: nothing in the first week while its question is held, the away one too', () => {
-    assert(FIRST_WEEK === false, 'held until after the 2026-12-13 read');
-    assert(due(fresh(), newcomer) === null, 'a newcomer back');
-    assert(due(fresh(), { ...regular, days: 6 }) === null, 'day 6, whatever was sung');
-    assert(due(fresh(), { ...back, startedAt: NOON - 5 * DAY }) === null, 'the course begun five days ago');
-    assert(due(fresh(), { ...back, days: 7, startedAt: NOON - 7 * DAY }) === 'away', 'day 7: past it');
-    const on = { firstWeek: true };
-    assert(due(fresh(), newcomer, ledger(), on) === 'firstWeek', 'switched on');
-    assert(due(fresh(), { ...newcomer, days: 0 }, ledger(), on) === null, 'never on the first day');
+test("home question: in the first week its own question, and nothing at all for a guest (firstWeek false: dueNow's)", () => {
+    assert(FIRST_WEEK === true, 'on since 2026-12-29');
+    const guest = (note, facts) => due(note, facts, ledger(), { firstWeek: false });
+    assert(guest(fresh(), newcomer) === null, 'a newcomer back');
+    assert(guest(fresh(), { ...regular, days: 6 }) === null, 'day 6, whatever was sung');
+    assert(guest(fresh(), { ...back, startedAt: NOON - 5 * DAY }) === null, 'the course begun five days ago');
+    assert(guest(fresh(), { ...back, days: 7, startedAt: NOON - 7 * DAY }) === 'away', 'day 7: past it');
+    assert(due(fresh(), newcomer) === 'firstWeek', 'back in the first week');
+    assert(due(fresh(), { ...newcomer, startedAt: null }) === null, 'nothing sung yet: nothing to come back to');
+    assert(due(fresh(), { ...newcomer, days: 0 }) === null, 'never on the first day');
+    assert(due(fresh(), newcomer, withSeen('remind', ledger(), NOON - 3600000)) === null, 'another ask had today');
     assert(questionsFor({ ...regular, days: 0 }, { now: NOON, firstWeek: true }).length === 0, 'the first day on any account');
     assert(questionsFor({ startedAt: NOON, practice: days(0) }, { now: NOON, firstWeek: true }).length === 0, 'the first day known only by the course');
 });

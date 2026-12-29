@@ -7,9 +7,10 @@ import { assert, test } from './harness.js';
 
 const step = (exercise) => ({ kind: 'play', exercise: { turn: true, ...exercise } });
 
-test('turns: every listen-then-sing step past unit 1, with unit 1 and song courses behind their switches', () => {
+test('turns: every listen-then-sing step, song courses too, with unit 1 and song courses each by its switch', () => {
     assert(turnsOn(step(), { unit: 1 }) && turnsOn(step(), { course: { id: 'folk' }, unit: 0 }), "the beginner course's unit 2, and an extra course's first");
     assert(turnsOn(step(), { unit: 0 }) === (TURNS_UNIT_1 || SING2) && turnsOn(step(), { course: { id: 'x' }, song: true }) === TURNS_SONGS, 'unit 1 and song courses: their switches');
+    assert(TURNS_SONGS === true, 'song courses in turns, since 2026-12-29');
     assert(!turnsOn(step({ turn: false }), { unit: 2 }) && !turnsOn({ kind: 'try', exercise: { turn: true } }, { unit: 2 }) && !turnsOn(step({ score: 'heard' }), { unit: 2 }) && !turnsOn(null, {}), 'sung along, waited for, or only heard');
     assert(onTheBeat({ answer: [] }) && onTheBeat({ rhythm: 'swing' }) && !onTheBeat({ drone: {} }) && !onTheBeat(null), 'an answer or a rhythm comes in on the beat');
 });

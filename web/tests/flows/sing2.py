@@ -42,7 +42,7 @@ def open_lesson(f, lesson, on):
 
 def journey(f):
     failures = []
-    f.go("/settings?api=mock&scenario=&as=member&turns=0", "document.querySelector('h1')")
+    f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('h1')")
     f.run("sessionStorage.setItem('stackapella.headphones', '1');")
     f.mic_checked()
     progress(f, {**DONE, **UNIT_1}, 200, extra=", startedAt: Date.now() - 20 * 86400000, home: 57, range: { low: 50, high: 70 }")
@@ -100,7 +100,7 @@ def journey(f):
     if not os.environ.get("SHOTS"):
         check_theme(f, "sing2-unit2", failures)
 
-    f.run("sessionStorage.removeItem('stackapella.sing2'); sessionStorage.removeItem('stackapella.turns')")
+    f.run("sessionStorage.removeItem('stackapella.sing2');")
     assert not failures, failures
 
 

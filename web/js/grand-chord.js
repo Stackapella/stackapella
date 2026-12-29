@@ -3,22 +3,16 @@
 // "oo" guides, in place of one held chord. Below C3 their note is do instead, under the hymn's "Amen" (I IV I iv I). Their
 // two seconds of note are stretched to eight by playing them forward and back (ping-pong), every turn on a chord change.
 // Pure: notes and gains in, samples out, so the tests can check every voice; played on the audio clock by the chord
-// moment (components/chord-moment.js). Off until Hillel has heard it (?grandChord=1 previews it in a tab).
+// moment (components/chord-moment.js). On for everyone since 2026-12-29 (Hillel: "everything possible live now"), so the
+// same in both arms of part1.
 
-import { session } from './storage.js';
 import { renderPart } from './synth.js';
 
-export const GRAND_CHORD = false;
-const PREVIEW = 'stackapella.grandChord';
+/** The one switch: off, it's the one held chord of two seconds. */
+export const GRAND_CHORD = true;
 
-/** Whether this tab's chord moment is the grand one. */
-export function grandChordOn() {
-    if (GRAND_CHORD) return true;
-    if (typeof location === 'undefined') return false;
-    const asked = new URLSearchParams(location.search).get('grandChord');
-    if (asked !== null) session.set(PREVIEW, asked === '1' ? '1' : '');
-    return session.get(PREVIEW) === '1';
-}
+/** Whether the chord moment is the grand one. */
+export const grandChordOn = () => GRAND_CHORD;
 
 export const SECONDS = 8; // 75 bpm: you alone a beat, then I, IV, I, V, I
 export const CHANGES = [0.8, 2.0, 3.2, 4.0, 6.0]; // when each chord starts (seconds); the last ends at SECONDS

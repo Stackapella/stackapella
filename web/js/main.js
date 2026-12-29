@@ -8,7 +8,6 @@ import { allWords, chooseLanguage, firstWordsFor, wordsFor, formatDate, formatNu
 import { local, session } from './storage.js';
 import './unit1-voices.js'; // its preview address (?hello=1), read as the app starts
 import { loadWelcomeBack } from './welcome-back.js'; // and its preview address (?welcomeback=1), read as the app starts
-import './words-mic.js'; // its preview address (?wordsmic=1), read as the app starts
 import './note-names.js'; // every note name by the person's naming (C4, Do4, H3): dsp.js midiName asks it
 import { navigate, route } from './router.js';
 import { liveSession, mayReload, sessionBusy } from './stores/session-live.js';

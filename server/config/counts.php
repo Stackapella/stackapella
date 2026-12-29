@@ -343,7 +343,7 @@ return [
         'choir_failure_action_sing', 'choir_failure_action_retry', 'choir_failure_action_earlier', 'choir_failure_action_back',
         'choir_failure_repeat_quiet', 'choir_failure_repeat_noisy', 'choir_failure_repeat_notes', 'choir_failure_repeat_short',
         'choir_failure_repeat_edge', 'choir_failure_repeat_length', 'choir_failure_repeat_loud', 'choir_failure_repeat_other',
-        'choir_take_warned_edge', 'choir_take_warned_short',
+        'choir_take_warned_edge', 'choir_take_warned_short', 'choir_take_warned_noisy', 'choir_take_warned_tune',
         'choir_view_recording', 'choir_view_with_choir', 'choir_view_full', 'choir_settings_opened_plus', 'choir_settings_opened_locked',
         'choir_plus_sheet_choir_download', 'choir_plus_sheet_choir_settings', 'choir_plus_sheet_choir_friends',
         // Weekly use of what section 2 found under-used, once a device a week (read against app_week).
@@ -727,6 +727,15 @@ return [
         '2026-12-27' => [
             ['kinds' => ['boot_failed', 'boot_again'],
                 'note' => 'a failed start is asked for again by itself, and reloads once if it must, before "couldn\'t load" shows, so boot_failed reads lower; boot_again, a start that came on the second asking, begins; one that a reload mended isn\'t counted; 28 December is the first whole day'],
+        ],
+        // Everything built and held, switched on (Hillel, 2026-12-29).
+        '2026-12-29' => [
+            ['kinds' => ['f_chord'],
+                'note' => 'lesson 1\'s chord is the grand one, eight seconds where it was two, and f_chord counts at its end, so it may read a little lower; the same in both arms of part1; 30 December is the first whole day'],
+            ['kinds' => ['fb_home_shown:firstWeek'],
+                'note' => 'Home\'s one question may be asked in the first week, of someone with an account, and begins; 30 December is the first whole day'],
+            ['kinds' => ['pp_offer_shown', 'pp_start', 'pp_not_now'],
+                'note' => 'One path is on: past week one Home offers the six week plan on up to three days, and begins; 30 December is the first whole day'],
         ],
     ],
 

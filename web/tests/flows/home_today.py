@@ -42,6 +42,7 @@ def local_day(offset):
 
 
 def journey(f):
+    f.path_offered()  # past week one, without the plan (js/one-path.js)
     f.go(HOME, "document.querySelector('#app header')")
     # A singer in their first week: the first-week card speaks, never the Today line.
     f.run(SEED % 3)

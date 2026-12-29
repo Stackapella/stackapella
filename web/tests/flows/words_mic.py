@@ -1,4 +1,4 @@
-"""On your own in Sing's Words and Staff views opens the mic (js/words-mic.js; off, previewed with ?wordsmic=1), so the lane over
+"""On your own in Sing's Words and Staff views opens the mic (js/words-mic.js; on since 2026-12-29), so the lane over
 the words shows your voice. It opens before the song starts; someone who says no, or has no mic, sings on as before and isn't
 asked again; it never opens where no lane shows, nor in a lesson's song or an AI choir's take. Opened mid-song instead (the mode changed as it plays), the other parts
 keep their time and their loudness, and an iPhone whose audio has to be rebuilt plays on from where it was.
@@ -20,8 +20,8 @@ WATCH = f"""const {{ engine }} = {AUDIO}; window.order = []; const get = navigat
 MIC = f"!!{AUDIO}.engine.mic"
 
 
-def song(f, name, preview=True, view="words", mode="own"):
-    f.go(f"/p/{name}/sing{'?wordsmic=1' if preview else '?wordsmic=0'}", "document.querySelector('#app header')")
+def song(f, name, view="words", mode="own"):
+    f.go(f"/p/{name}/sing", "document.querySelector('#app header')")
     f.wait(f"{SESSION}.session.parts.length > 3", what="the parts")
     f.run("sessionStorage.removeItem('stackapella.wordsMicNo')")
     f.run(f"""const s = {SESSION}; s.session.practice.sing = {{ ...(s.session.practice.sing ?? {{}}), way: 'whole', view: '{view}', fitSaid: true, keyChosen: true }};
@@ -51,15 +51,7 @@ def journey(f):
     clear_projects(f)
     name = new_song(f)
 
-    # Off: the words' own turn plays with no mic, as it does today.
-    song(f, name, preview=False)
-    f.click_t("studio.play")
-    playing(f, "with it off")
-    f.js("new Promise((r) => setTimeout(r, 1200))")
-    assert f.js("window.order") == ["play"], f"off: {f.js('window.order')}"
-    stop(f)
-
-    # On, the mic allowed: it's open before the song, and the lane over the words has your dot; Staff too.
+    # The mic allowed: it's open before the song, and the lane over the words has your dot; Staff too.
     for view in ("words", "staff"):
         song(f, name, view=view)
         f.run(f"{AUDIO}.closeMic()")
@@ -68,6 +60,9 @@ def journey(f):
         assert f.js("window.order") == ["ask", "play with the mic"], f"{view}: {f.js('window.order')}"
         voice(f)
         f.wait("document.querySelector('[data-head=live]')", timeout=8, what=f"your dot over the {view}")
+        # A bar before you come in, Get ready never stands on the lane your voice is drawn in.
+        over = f.js("(() => { const card = document.querySelector('[data-get-ready]')?.getBoundingClientRect(); const lane = document.querySelector('[data-ui=sing-stage] canvas')?.getBoundingClientRect(); return card && lane ? card.top < lane.bottom && card.bottom > lane.top : null; })()")
+        assert not over, f"{view}: Get ready over the lane"
         f.shot(f"{view}")
         stop(f)
         f.js(f"{AUDIO}.engine.setLoopback(false)")

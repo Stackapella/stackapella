@@ -103,6 +103,12 @@ if (preg_match($serverPaths, $path) === 1) {
 
         return true;
     }
+    if ($api === 'mock' && $path === '/api/counts') {
+        // A page's own beacon (js/boot-watch.js, the public pages' js/public/count.js), sent past the browser's mock: taken and dropped.
+        http_response_code(204);
+
+        return true;
+    }
     if ($api === 'mock') {
         // The app answers these from the mock (js/api-mock.js); a request here is a bug.
         header('Content-Type: application/json');

@@ -134,23 +134,25 @@ def journey(f):
 
 
 def wall_take(f):
-    """Their own note on the wall (Hillel's design, 2026-12-14): lesson 1's kept note (js/day-one-note.js) as "Your note ·
-    A3", its length, and bars that fill as it plays on the audio clock."""
+    """Their own note on the wall (Hillel's design, 2026-12-14): lesson 1's kept note (js/day-one-note.js) as "Your note in a chord ·
+    A3", what plays' length, and bars that fill as it plays on the audio clock."""
     f.run("""const db = await import('/js/db.js'); const sr = 48000; const samples = new Float32Array(sr * 2);
         for (let i = 0; i < samples.length; i++) samples[i] = 0.3 * Math.sin(2 * Math.PI * 220 * i / sr);
         await db.put('meta', { samples, sampleRate: sr, note: 57, at: Date.now() }, 'dayOneNote');""")
     f.go("/learn/1-match?api=mock&scenario=&as=signedOut", WALL)
     f.wait("document.querySelector('[data-wall-take]')", what="their note on the wall")
     said = f.js("document.querySelector('[data-wall-take]').innerText")
-    assert t(f, "courses.wall.takeChord", {"note": "A3"}) in said and "0:02" in said, said
+    assert t(f, "courses.wall.takeChord", {"note": "A3"}) in said and "0:08" in said, said  # the grand chord's eight seconds
     f.js("(await import('/js/audio.js')).unlock()")
-    # Played inside its chord (Hillel, 2026-12-14): the note held and two guide voices, the bars filling over the take's length.
+    # Played inside its chord (Hillel, 2026-12-14): their note and three guide voices, in js/grand-chord.js's short cadence, the bars filling over it.
     f.run("""const { engine } = await import('/js/audio.js'); window.wallBuffers = []; const make = engine.toBuffer.bind(engine);
         engine.toBuffer = (samples, rate) => { window.wallBuffers.push(samples); return make(samples, rate); };""")
     f.run("document.querySelector('[data-wall-take-play]').click()")
     f.wait("document.querySelectorAll('[data-wall-take-bars] [data-played]').length > 0", what="the bars filling as it plays")
-    # What plays is the chord mix, not the bare hum: as long as the take, and not the same samples.
-    assert f.js("(() => { const played = window.wallBuffers.at(-1); return !!played && played.length === 96000 && Math.abs(played[24000] - 0.3 * Math.sin(2 * Math.PI * 220 * 24000 / 48000)) > 1e-3; })()"), "the hum played bare, not in its chord"
+    # What plays is the chord, not the bare hum: the cadence's eight seconds, and the guides are heard in it from 0.8 s. The
+    # 220 Hz hum is at zero every 1200 samples, so between 1.25 s and 1.75 s anything there is the guides.
+    heard = f.js("(() => { const played = window.wallBuffers.at(-1); let most = 0; for (let i = 60000; played && i <= 84000; i += 1200) most = Math.max(most, Math.abs(played[i])); return [played?.length, most]; })()")
+    assert heard[0] == 384000 and heard[1] > 0.01, f"the hum played bare, not in its chord: {heard}"
     f.no_sideways("the wall's take")
     f.shot("wall-take")
     f.run("await (await import('/js/db.js')).remove('meta', 'dayOneNote')")

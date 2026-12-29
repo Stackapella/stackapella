@@ -18,7 +18,6 @@
         '/js/storage.js',
         '/js/unit1-voices.js',
         '/js/welcome-back.js',
-        '/js/words-mic.js',
         '/js/note-names.js',
         '/js/router.js',
         '/js/stores/session-live.js',

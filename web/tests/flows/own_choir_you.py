@@ -1,7 +1,7 @@
-"""You + choir (js/you-choir-on.js; Hillel, 2026-12-08), off until it's heard and previewed with ?youchoir=1: with headphones on
-Amazing Grace the whole song is offered, on; the take's screen says so and how long; and on the result the full choir is still
-first and the one that plays, with the singer in it one tap away, free. Without the preview, none of it. The whole take is sung to its end
-and Make my choir pressed: the clip and the whole take beside it both go.
+"""You + choir (js/you-choir-on.js; Hillel, 2026-12-08; on for everyone since 2026-12-29): with headphones on Amazing Grace the
+whole song is offered, on; the take's screen says so and how long; and on the result the full choir is still first and the one
+that plays, with the singer in it one tap away, free. Another song sung on its own page keeps its own switch, off until it's
+chosen. The whole take is sung to its end and Make my choir pressed: the clip and the whole take beside it both go.
 """
 import sys
 from pathlib import Path
@@ -15,11 +15,11 @@ WHOLE = "document.querySelector('[data-you-choir-whole]')"
 PLAYING = "(async () => { const a = await import('/js/audio.js'); const p = await import('/js/own-choir-player.js'); return a.engine.playing ? p.choirPlaying.heard.join() : ''; })()"
 
 
-def start(f, preview):
-    f.go("/settings?api=mock&scenario=&as=member&youchoir=0", "document.querySelector('h1')")
-    f.run(FLAGS + "localStorage.setItem('stackapella.clipHeadphones', 'yes'); sessionStorage.removeItem('stackapella.youChoir');")
+def start(f, song="amazing-grace"):
+    f.go("/settings?api=mock&scenario=&as=member", "document.querySelector('h1')")
+    f.run(FLAGS + "localStorage.setItem('stackapella.clipHeadphones', 'yes'); sessionStorage.removeItem('stackapella.clipSong');")
     clear_projects(f)
-    f.go(f"/t/amazing-grace/choir?api=mock&scenario=&as=member{'&youchoir=1' if preview else ''}", "document.querySelector('[data-choir-agree], [data-choir-start]')")
+    f.go(f"/t/{song}/choir?api=mock&scenario=&as=member", "document.querySelector('[data-choir-agree], [data-choir-start]')")
     f.run("document.querySelector('[data-choir-agree]')?.click()")
     f.wait("document.querySelector('[data-choir-start]')", what="Start singing")
 
@@ -33,10 +33,13 @@ def sing_it(f):
 
 
 def journey(f):
-    start(f, preview=False)
-    assert not f.js(f"!!{WHOLE}"), "offered while it's off"
-    start(f, preview=True)
-    f.wait(f"{WHOLE}", what="the whole song offered")
+    # Silent Night on its own page: its own switch, off until chosen, and never two.
+    start(f, "silent-night")
+    f.run("document.querySelector('[data-clip-song=silent-night]').click()")
+    f.wait(f"document.querySelector('[data-clip-whole]') && !{WHOLE}", what="another song's own switch")
+    assert f.js("(await import('/js/own-choir.js')).clipPick.whole") is False, "on without being chosen"
+    start(f)
+    f.wait(f"{WHOLE} && !document.querySelector('[data-clip-whole]')", what="the whole song offered, once")
     assert f.js(f"{WHOLE}.getAttribute('aria-checked') ?? {WHOLE}.querySelector('[role=switch]')?.getAttribute('aria-checked')") == "true", "not on"
     f.run(f"{WHOLE}.scrollIntoView({{ block: 'center' }})")
     f.shot("offer")
@@ -67,20 +70,20 @@ def journey(f):
     f.run("sessionStorage.removeItem('stackapella.mockChoirLead');")
 
     # Sung to its end (it stops by itself), and made into a choir: the 30 seconds' clip, with the whole take beside it, go out.
-    start(f, preview=True)
+    start(f)
     f.wait(f"{WHOLE}", what="the whole song offered once more")
     sing_it(f)
     f.mic_checked()
     loopback(f)
     f.run("document.querySelector('[data-choir-record]').click()")
     singing(f)
-    f.wait("document.querySelector('[data-choir-make], [data-choir-force]')", timeout=75, what="the review, once the song has ended")
+    f.wait("document.querySelector('[data-choir-make]:enabled, [data-choir-force]:enabled')", timeout=75, what="the review, once the song has ended")
     assert f.js("globalThis.mockChoirClip ?? null") is None, "sent before they said so"
-    f.run("document.querySelector('[data-choir-make], [data-choir-force]').click()")
+    f.run("document.querySelector('[data-choir-make]:enabled, [data-choir-force]:enabled').click()")
     f.wait("document.querySelector('[data-choir-wait]')", timeout=30, what="the choir being made from the whole take")
     clip, lead = f.js("[mockChoirClip, mockChoirLead]")
     assert clip["clipTemplateId"] == "amazing-grace" and lead and lead["frames"] > clip["frames"] > 0, (clip, lead)
-    f.run("sessionStorage.removeItem('stackapella.youChoir'); sessionStorage.removeItem('stackapella.mockChoirMaking'); sessionStorage.removeItem('stackapella.mockChoir');")
+    f.run("sessionStorage.removeItem('stackapella.mockChoirMaking'); sessionStorage.removeItem('stackapella.mockChoir');")
     clear_projects(f)
 
 

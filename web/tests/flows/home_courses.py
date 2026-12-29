@@ -194,6 +194,7 @@ def away_and_back(f):
 
 
 def journey(f):
+    f.path_offered()  # past week one, without the plan (js/one-path.js)
     # A new singer's first week: no Plus courses on Home yet (Hillel: "Yes, hide in week one").
     f.go("/?api=mock&scenario=&as=member", "document.querySelector('#app header')")
     f.wait("document.querySelector('[data-workout-step], [data-new-song], main')", what="Home")

@@ -35,7 +35,7 @@ const PROVIDERS = { google: tk('auth.google'), apple: tk('auth.apple') };
 /**
  * Their own note, as lesson 1 kept it on this device (js/day-one-note.js: the last seconds of the held note, never sent),
  * played inside its chord (Hillel, 2026-12-14: "should we play the chord instead?"): lesson 1's chord moment mix, their
- * note with the two guide voices around it (chord-moment.js chordMix), on the audio clock, its bars filling as it sounds.
+ * note with the guide voices around it (chord-moment.js momentMix), on the audio clock, its bars filling as it sounds.
  * Only where there's a take; nothing stands in for one.
  */
 const WallTake = {

@@ -93,7 +93,7 @@ export const IdeasView = {
                 </div>
                 <LoadingBlock v-if="failed" failed :line="failed" @retry="load" />
                 <p v-else-if="list === null" class="text-muted" role="status">{{ t('ideas.loading') }}</p>
-                <p v-else-if="!list.length" class="text-muted" data-ideas-empty>{{ tab === 'mine' ? t('ideas.emptyMine') : needs ? t('ideas.emptyNeeds', { part: t(NEEDS[needs]) }) : t('ideas.empty') }}</p>
+                <p v-else-if="!list.length" class="text-muted" data-ideas-empty>{{ tab === 'mine' ? t('ideas.emptyMine') : needs ? t('ideas.emptyNeeds', { part: t(NEEDS[needs]) }) : tab === 'complete' ? t('ideas.emptyComplete') : t('ideas.empty') + ' ' + t('ideas.emptyHint') }}</p>
                 <div v-else class="space-y-3 min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:items-start min-[900px]:gap-3 min-[900px]:space-y-0" data-ideas-list>
                     <IdeaCard v-for="idea in list" :key="idea.id" :idea="idea" />
                 </div>
@@ -229,7 +229,7 @@ export const IdeaView = {
                                 <p class="font-semibold text-cream">{{ part.name }}</p>
                                 <p class="text-sm text-muted">{{ t('ideas.range', { low: midiName(part.range.low), high: midiName(part.range.high) }) }} · {{ part.voices ? t('ideas.voices', { count: part.voices }) : t('ideas.needsVoice') }}</p>
                             </div>
-                            <button type="button" class="btn-primary btn-sm" :disabled="!song || starting !== null" @click="sing(part)">{{ t('ideas.sing') }}</button>
+                            <button type="button" class="btn-sm" :class="part.key === wanted ? 'btn-primary' : 'btn-secondary'" :disabled="!song || starting !== null" @click="sing(part)">{{ t('ideas.sing') }}</button>
                         </li>
                     </ul>
                 </section>
@@ -269,6 +269,10 @@ export const IdeaView = {
         },
         voices() {
             return this.idea?.voiceList ?? [];
+        },
+        /** The part that most needs a voice, its Sing this part the page's one primary: the first with none. */
+        wanted() {
+            return this.idea?.parts.find((p) => !p.voices)?.key ?? null;
         },
     },
     async created() {

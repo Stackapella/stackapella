@@ -46,12 +46,32 @@ def to_take(f, headphones=True, whole=False):
     f.go(f"{PAGE}?api=mock&scenario=&as=member{LANG}", "document.querySelector('[data-choir-agree], [data-choir-start]')")
     f.run("document.querySelector('[data-choir-agree]')?.click()")
     f.wait("document.querySelector('[data-choir-start]')", what="Start singing")
-    f.run(f"(await import('/js/own-choir.js')).clipPick.whole = {str(whole).lower()}")
+    f.run(f"(await import('/js/own-choir.js')).clipPick.wholeOff = {str(not whole).lower()}")  # You + choir's own switch
     f.run("document.querySelector('[data-choir-start]').click()")
     f.wait("document.querySelector('[data-first-note-usual]')", what="the first-note step")
     f.run("document.querySelector('[data-first-note-usual]').click()")
     f.wait(READY, what="the take's screen")
     f.wait(f"{SESSION}.session.guidesVersion > 0", timeout=30, what="the guides")
+
+
+# The tune sung alone (the mock's mic hears every part that plays, so no one tune) with a hiss 15 dB under it that comes and goes as talk does (a steady one is turned down), the whole at `gain`; asSung() puts
+# the take back. The review measures it afresh each time.
+NOISY = """const find = (v) => { const p = v?.component?.proxy; if (p?.checkChoirTake) return p; for (const c of [v?.component?.subTree, ...(Array.isArray(v?.children) ? v.children : [])]) { const hit = c && typeof c === 'object' && find(c); if (hit) return hit; } return null; };
+    const view = find(document.querySelector('#app')._vnode), store = await import('/js/stores/session.js'), take = store.takeOf(view.recorded.part), was = take.slice();
+    const part = view.recorded.part, rate = part.sampleRate, late = part.offsetSeconds + (part.nudgeSeconds || 0), level = 0.2 * GAIN, hiss = level * Math.sqrt(3 / 2) * 10 ** (-15 / 20);
+    for (let i = 0; i < take.length; i++) take[i] = hiss * (Math.floor(i / rate / 0.17) % 2 ? 1.3 : 0.55) * (2 * Math.random() - 1);
+    for (const note of store.templatePart(part).guide.notes) { const from = Math.round((note.beat * view.fullBeatSeconds - late) * rate), to = Math.round(((note.beat + note.length) * view.fullBeatSeconds - late) * rate), step = 2 * Math.PI * 440 * 2 ** ((note.pitch - 69) / 12) / rate;
+        for (let i = Math.max(0, from); i < Math.min(take.length, to); i++) take[i] += level * Math.sin(step * i); }
+    window.asSung = () => { take.set(was); view.checkChoirTake(view.recorded); }; view.checkChoirTake(view.recorded);"""
+
+
+# Two notes in turn in place of what was sung.
+OTHER = NOISY.split("const part = ")[0] + """const rate = view.recorded.part.sampleRate; for (let i = 0; i < take.length; i++) take[i] = 0.2 * Math.sin((2 * Math.PI * (Math.floor(i / rate / 0.7) % 2 ? 330 : 392) * i) / rate);
+    window.asSung = () => { take.set(was); view.checkChoirTake(view.recorded); }; view.checkChoirTake(view.recorded);"""
+
+
+# The tune an octave and a fourth down and three seconds late, in a quiet room.
+FAR = NOISY.replace("GAIN", "1").replace("* 10 ** (-15 / 20)", "* 10 ** (-45 / 20)").replace("note.pitch - 69", "note.pitch - 17 - 69").replace("- late) * rate", "- late + 3) * rate")
 
 
 def loopback(f):
@@ -66,8 +86,8 @@ def sent(f):
     singing(f)
     f.wait(f"{STORE}.session.position > 22", timeout=45, what="22 s sung")
     f.run("document.querySelector('[data-stop]').click()")
-    f.wait("document.querySelector('[data-choir-make], [data-choir-force]')", timeout=30, what="the review")
-    f.run("document.querySelector('[data-choir-make], [data-choir-force]').click()")
+    f.wait("document.querySelector('[data-choir-make]:enabled, [data-choir-force]:enabled')", timeout=30, what="the review")
+    f.run("document.querySelector('[data-choir-make]:enabled, [data-choir-force]:enabled').click()")
     f.wait("document.querySelector('[data-choir-wait]')", timeout=30, what="the choir being made")
 
 
@@ -196,6 +216,35 @@ def journey(f):
         # Nothing happens until they tap.
         f.pause(12) if hasattr(f, "pause") else f.run("await new Promise((r) => setTimeout(r, 12000))")
         assert not f.js("!!globalThis.mockChoirClip") and f.js("!!document.querySelector('[data-choir-review]')"), "the take was sent by itself"
+        # Talk behind it (in place of the take just sung, then put back): said before it's sent, with what to do, and Sing again first.
+        for problem, gain in (("noisy", 1), ("noisyQuiet", 0.25)):
+            f.run(NOISY.replace('GAIN', str(gain)))
+            f.wait(f"document.querySelector('[data-choir-check={problem}]')?.innerText.includes({json.dumps(t(f, 'ownChoir.check.' + problem))})", timeout=30, what=f"{problem}, said")
+            assert f.js("!!document.querySelector('.btn-primary[data-choir-again]') && !!document.querySelector('[data-choir-force]') && !document.querySelector('[data-choir-make]')"), "Sing again isn't the way on"
+            f.no_sideways(problem)
+            f.shot(problem)
+            checked(f, f"own_choir_take-{problem}", failures)
+            f.run("window.asSung()")
+        # Another tune in it (two notes, in turn): said before the room, with the tune to hear right there, which their take keeps out of.
+        f.run(OTHER)
+        f.wait(f"document.querySelector('[data-choir-check=tune]')?.innerText.includes({json.dumps(t(f, 'ownChoir.check.tune', {'song': 'Amazing Grace'}))})", timeout=30, what="no tune in it, said")
+        assert f.js("!!document.querySelector('.btn-primary[data-choir-again]') && !document.querySelector('[data-choir-make]')"), "Sing again isn't the way on"
+        f.no_sideways("tune")
+        f.shot("tune")
+        checked(f, "own_choir_take-tune", failures)
+        hear = "document.querySelector('[data-choir-hear-tune]')"
+        f.run(f"{hear}.click()")
+        f.wait(f"{STORE}.session.playing && {STORE}.session.position > 0.5 && {hear}.innerText.trim() === {json.dumps(t(f, 'ownChoir.take.stop'))}", timeout=30, what="the tune, from the review")
+        heard = f.js(f"""(async () => {{ const {{ engine }} = await import('/js/audio.js'), {{ guideId }} = await import('/js/practice.js'), {{ session }} = {STORE}; const id = session.practice.focus;
+            const loud = (x) => engine.parts.get(x)?.gain?.gain.value ?? null; return [session.reviewing, session.practice.mode, loud(guideId(id)), loud(id)]; }})()""")
+        assert heard[0] is False and heard[1] == "singAlong", f"the take plays over the tune: {heard}"
+        f.run("document.querySelector('[data-choir-listen-take]').click()")
+        f.wait(f"{STORE}.session.playing && {STORE}.session.reviewing && {hear}.innerText.trim() === {json.dumps(t(f, 'ownChoir.take.hearTune'))}", timeout=20, what="their take in its place")
+        f.run("document.querySelector('[data-choir-listen-take]').click()")
+        f.wait(f"!{STORE}.session.playing", what="stopped")
+        f.run("window.asSung()")
+        # As it was sung there's no one tune in it: the mock's mic hears every part that plays.
+        f.wait("document.querySelector('[data-choir-check=tune]') && document.querySelector('[data-choir-force]:enabled')", timeout=30, what="the take as it was sung")
         # Listen, and move about in it.
         f.run("const r = document.querySelector('[data-choir-seek]'); r.value = '10'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change'));")
         f.wait(f"Math.abs({STORE}.session.position - 10) < 0.2", what="moved to 10 s")
@@ -242,8 +291,14 @@ def journey(f):
         f.click(t(f, "ownChoir.waiting.dropNo"))
         f.run("document.querySelector('[data-choir-take-open]').click()")
         f.wait("document.querySelector('[data-choir-review]')", timeout=20, what="back at the review")
-        f.run("document.querySelector('[data-choir-make], [data-choir-force]').click()")
+        # The tune sung an octave and a fourth down, begun three seconds late: nothing said against it, and it's sent with the key and the start it has.
+        f.run(FAR)
+        f.wait("document.querySelector('[data-choir-make]:enabled') && !document.querySelector('[data-choir-check]')", timeout=30, what="the tune found, low and late")
+        f.shot("far")
+        f.run("document.querySelector('[data-choir-make]:enabled').click()")
         f.wait("document.querySelector('[data-choir-wait]')", timeout=30, what="the choir being made")
+        sent_as = f.js("(({ clipTranspose, octave, frames, sampleRate }) => [clipTranspose, octave, frames / sampleRate])(globalThis.mockChoirClip)")
+        assert sent_as[:2] == [-5, -12] and sent_as[2] < 25.5, f"sent as it was played, not as it was sung: {sent_as}"
         assert f.js("!!globalThis.mockChoirClip?.sha256 && !globalThis.mockChoirClip.auto"), "not sent by the tap"
         f.wait("document.querySelectorAll('[data-choir-wait] [data-choir-part]').length === 4", what="each part's state")
         f.no_sideways("the wait")

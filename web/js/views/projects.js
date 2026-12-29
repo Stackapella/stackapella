@@ -3,12 +3,12 @@
 // each card with Play and a More menu), then the song library (Preview and Info on each, a tap
 // starts it). On a wide screen, the week and level, and the install card, sit at the side.
 
-import { PlusHighCard, choirFirstOnHome } from '../components/plus-high.js';
+import { PlusHighCard, choirFirstDue, choirFirstOnHome } from '../components/plus-high.js';
 import { firstUsable, markUsable } from '../first-screen.js';
 import { arrivalPart, keepArrivalPart, keepArrivalSong, offered } from '../already-sing.js';
 import { drawPart1, PART1_REFS } from '../experiments/part1.js';
 import { aiOn } from '../ai-choice.js';
-import { offerRoom } from '../asks.js';
+import { askHold, askSeen, offerRoom } from '../asks.js';
 import { lineAddress, lineSung, offerAllowed, offerRecord, offerShown, tuneKept } from '../harmony-line.js';
 import { nextPart } from '../next-part.js';
 import { tomorrowFor } from '../two-phrases.js';
@@ -39,7 +39,7 @@ import { songLeads, songThread } from '../song-thread.js';
 import { yourSongOn } from '../your-song-on.js';
 import { HomeBand, HomeCourses, HomeLead, PLAN_WIDE, SongCover, VoiceStrip, WeekCard, WorkoutStrip, welcomeBefore } from '../components/home.js';
 import { HomeExplore } from '../components/home-explore.js';
-import { onePathOn } from '../one-path-on.js';
+import { ONE_PATH_ASK, onePathOn } from '../one-path-on.js';
 import { YourChoir, directed } from '../components/director-choir.js';
 
 
@@ -64,9 +64,8 @@ import { leftProject, loadShared } from '../stores/cloud.js';
 import { lazyView } from '../lazy.js';
 
 // One path's Home (components/one-path.js), loaded only while its switch is on: Home's first screen doesn't carry it (the
-// app prefetch budget, 2026-12-11).
-const onePath = () => import('../components/one-path.js');
-const OnePathHome = defineAsyncComponent(lazyView(() => onePath().then((m) => m.OnePathHome)));
+// app prefetch budget, 2026-12-11), its words with it: Home draws it once it's all here, with nothing empty in between.
+const onePath = () => Promise.all([import('../components/one-path.js'), allWords()]).then(([module]) => module);
 import { Icon, Logo } from '../components/icon.js';
 import { toast } from '../components/ui.js';
 import { earlierVersion, learnGroupSong, myGroupParts, ownCopy } from '../group-songs.js';
@@ -164,9 +163,9 @@ const RehearsalPlans = defineAsyncComponent(() => import('../components/rehearsa
 const NEXT_SHOWN = 'stackapella.nextPartShown'; // the day the next part's line was last counted as shown
 
 export const ProjectsView = {
-    components: { AlreadySingCard, ArcadeRetired, FlyCard, FlyNews, NewsAsk, PaintedBand, OnePathHome, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, LoadingBlock, RehearsalPlans },
+    components: { AlreadySingCard, ArcadeRetired, FlyCard, FlyNews, NewsAsk, PaintedBand, HomeSong, PlusHighCard, AiVoiceLabel, LibraryFilters, StorageMeter, CreditLine, CardMenu, HomeCourses, HomeExplore, VoiceStrip, YourChoir, ChoirPanel, ThemeSwitch, Icon, Logo, TemplateDialog, HomeLead, HomeBand, SongCover, InstallCard, WeekCard, WorkoutStrip, StatusChip, Modal, Notice, RemindAsk, FirstWeek, JoinedChoirs, LoadingBlock, RehearsalPlans },
     setup: () => ({ sheet, welcomeBackRow: welcomeBackRow(), saysKey, homeToday, welcomeBackOn, songLeads, yourSongOn, aiOn, sungYet, GROUP_WORDS, templatePartName, ideas, mine, canStart, projects, account, learning, shownTitle, songTitle, formatTime, timeAgo, PART_COLORS, lengthBeats, partsFor, keyLabel, DIFFICULTY, creditsFor, aiPartsOf, navigate, BAND_COLORS, betaStatus, siteHomeUrl, locale }),
-    data: () => ({ retired: retiredDue(), otherNews: !retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, welcomed: welcomeBefore(), storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null }),
+    data: () => ({ retired: retiredDue(), otherNews: !retiredDue(), choirFirst: false, h1Record: offerRecord(), offersRoom: offerRoom(), wide: WIDE.matches, welcomed: welcomeBefore(), storageUsage: null, locked: false, taste: false, clip: null, templates: [], openTemplate: null, singers: 4, previewing: false, preparingPreview: false, starting: false, groups: null, choirParts: [], startingChoir: null, betaParts: null, avatarFailed: false, making: false, importProblems: null, sheetScore: null, sheetSaving: false, sheetView: null, sessionStore: null, songsOpen: tabStorage.get('stackapella.songsOpen') === '1', libraryFilters: keptFilters(), lookedAt: lastLooked(), myVoice: false, choirPreview: false, newsCounted: null, yoursOpen: false, songColumns: songColumns(), directedBefore: local.get('stackapella.directsChoir') === '1', askedBefore: local.get('stackapella.askedToRecord') === '1', newing: false, showInfo: false, songLoad: null, songNotHere: null, previewOf: null, playingSong: null, renaming: null, newName: '', onePathModule: null, pathKnown: !onePathOn(), choirKnown: !choirFirstDue({ maybe: true }) }),
     template: `
         <div class="relative min-h-dvh" data-pa-home :data-pa-first="welcomeLeads ? '' : null">
             <PaintedBand :scene="welcomeLeads ? 'morning' : learning.loaded ? 'golden' : ''" />
@@ -230,8 +229,8 @@ export const ProjectsView = {
                      place, with This week and Your voice in its grid as the plan has them. -->
                 <!-- "I already sing": its minute is on the welcome's own sheet, whatever leads otherwise. -->
                 <AlreadySingCard v-if="checking" />
-                <OnePathHome v-else-if="onPath"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template><template #word><component :is="welcomeBackRow" v-if="welcomeBackRow && learning.loaded && welcomeBackOn()" chip /></template></OnePathHome>
-                <HomeLead v-else :compact="order.compactCourse" :slim="!!cameFor" :quiet="songLeads()" :song-first="songLeads()">
+                <component :is="onePathModule.OnePathHome" v-else-if="onPath" :quiet="songLeads()"><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template><template #word><component :is="welcomeBackRow" v-if="welcomeBackRow && learning.loaded && welcomeBackOn()" chip /></template></component>
+                <HomeLead v-else :waiting="pathWaits" :compact="order.compactCourse" :slim="!!cameFor" :quiet="songLeads()" :song-first="songLeads()">
                     <template #word><component :is="welcomeBackRow" v-if="welcomeBackRow && learning.loaded && welcomeBackOn() && homeToday.planShown" chip /></template>
                     <!-- The week and Your voice as two of the side panel's blocks, so they spread to the plan's height. -->
                     <template #week><template v-if="learning.loaded && courseStarted"><WeekCard /><VoiceStrip /></template></template>
@@ -247,7 +246,7 @@ export const ProjectsView = {
                 <FlyNews v-if="flyCard && flyNews" />
                 <FlyCard v-else-if="flyCard && !newsInPlace" />
                 <!-- News by email, asked once (js/news-emails.js): where the announcement was for whoever had it, under the game's card for a new account. -->
-                <NewsAsk v-if="learning.loaded && otherNews && cameFor !== 'work' && !(flyCard && flyNews)" home-card="news" />
+                <NewsAsk v-if="learning.loaded && !pathWaits && otherNews && cameFor !== 'work' && !(flyCard && flyNews)" home-card="news" />
                 <!-- The AI choir under the plan where the side slot isn't shown (a phone): part of the plan, never the one card. -->
                 <ChoirPanel v-if="!choirInLead && !choirLate" />
                 <!-- Install: a guest's here; a member's below their own work (★1). -->
@@ -641,8 +640,15 @@ export const ProjectsView = {
         courseStarted: (vm) => !vm.checking && (Object.keys(learning.progress.lessons).length > 0 || !!learning.progress.startedAt),
         /** One path leads Home (js/one-path.js): its offer, a day of it, or week 6's end; never for someone who came for a song. */
         onPath() {
-            return !this.cameFor && onePathOn() && !!this.onePathModule?.onePathShows();
+            return !this.cameFor && !this.pathWaits && !!this.onePathModule?.onePathShows();
         },
+        /** One path may lead and that isn't settled yet (settlePath): Home's lead keeps its skeleton till it's known which it is. */
+        pathWaits() {
+            const { path } = learning.progress;
+            return !this.pathKnown && !this.cameFor && learning.loaded && !inFirstWeek() && !(path?.notNowAt && !path.startedAt);
+        },
+        /** ... and no other ask takes the day meanwhile: Plus's choir_first goes before it, and keeps the day itself till it's known. */
+        pathHolds: (vm) => vm.pathWaits && vm.choirKnown,
         firstVisit() {
             return !this.courseStarted && !this.used;
         },
@@ -859,10 +865,13 @@ export const ProjectsView = {
         },
     },
     created() {
-        if (onePathOn()) onePath().then((m) => (this.onePathModule = markRaw(m))).catch((error) => console.info('One path was not loaded', error?.message ?? error));
         // Plus's choir_first, decided once the account is known (a visit's offer, kept while Home is up); the day's ask is kept
         // for it from here, before Home's other parts are made (Hillel, 2026-12-07: first on a day it's due).
-        choirFirstOnHome(Promise.all([loadAccount(), loadAuthConfig()])).then((due) => (this.choirFirst = due));
+        const choirFirst = choirFirstOnHome(Promise.all([loadAccount(), loadAuthConfig()])).then((due) => {
+            this.choirFirst = due;
+            this.choirKnown = true;
+        });
+        if (onePathOn()) this.settlePath(choirFirst);
         // Today's challenge (docs/daily-challenge-plan.md): the pick, with its board's names; in the first week only once it may be offered.
         // Asked once the progress is known: on a cold start Home is made before it loads, and dailyOpen() read too early
         // said no (game_integration against a real server, 2026-11-24: no challenge on Home at all).
@@ -931,12 +940,18 @@ export const ProjectsView = {
         window.addEventListener('resize', this.onResize);
     },
     beforeUnmount() {
+        this.pathKnown = true; // Home left before it was settled: nothing is held, and no ask counts as seen
         this.stopSongs();
         closeMic();
         window.removeEventListener('resize', this.onResize);
         this.stopDrafts?.();
     },
     watch: {
+        pathHolds: {
+            immediate: true,
+            flush: 'sync', // before anything drawn by the same change (the progress coming in) can ask
+            handler: (on) => askHold(ONE_PATH_ASK, on),
+        },
         /** Remembered on the device: a director's Your choir card, so the next load holds its place from the first frame. */
         directs: {
             immediate: true, // the groups may be known before Home mounts (kept from earlier in the tab)
@@ -1022,6 +1037,19 @@ export const ProjectsView = {
         },
     },
     methods: {
+        /** Whether One path leads: its module, the progress and what it says of their songs are in. An offer has the day from here. */
+        async settlePath(choirFirst) {
+            try {
+                const [module] = await Promise.all([onePath(), loadLearning(), this.choirKnown || choirFirst]);
+                if (this.pathWaits) await module.pathReady();
+                this.onePathModule = markRaw(module);
+                if (this.pathWaits && module.onePathShows() === 'offer') askSeen(ONE_PATH_ASK);
+            } catch (error) {
+                console.info('One path was not loaded', error?.message ?? error);
+            } finally {
+                this.pathKnown = true;
+            }
+        },
         /** A choir group's initial for its arcade slot ("T" for Thursday Singers). */
         initialOf(name) {
             return [...(name ?? '').trim()][0]?.toLocaleUpperCase() ?? '';

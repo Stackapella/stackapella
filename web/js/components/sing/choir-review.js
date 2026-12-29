@@ -1,5 +1,5 @@
 // The AI choir's take, sung (Hillel's "Choir Onboarding", 2026-12-08, screen 5a): listen, then decide. Their take as one big
-// wave to listen to and move about in, a quick check that says only what's measured (js/own-choir.js takeChecks), what it
+// wave to listen to and move about in, a quick check that says only what's measured (js/choir-take-check.js takeChecks), what it
 // becomes next, and Make my choir. Nothing happens until they tap: the take waits on this device (js/choir-take-state.js).
 
 import { formatTime } from '../../theme.js';
@@ -12,7 +12,7 @@ import { Icon } from '../icon.js';
 
 const BARS = 48;
 // What to sing it again for, each with its fix; what the renderer would refuse, so Send it anyway is the other way on.
-const PROBLEMS = { quiet: tk('ownChoir.check.quiet'), clipped: tk('ownChoir.check.clipped'), short: tk('ownChoir.check.short') };
+const PROBLEMS = { quiet: tk('ownChoir.check.quiet'), clipped: tk('ownChoir.check.clipped'), short: tk('ownChoir.check.short'), tune: tk('ownChoir.check.tune'), noisy: tk('ownChoir.check.noisy'), noisyQuiet: tk('ownChoir.check.noisyQuiet') };
 
 /** A take's peaks as `count` bars' heights, 0 to 1, the loudest 1. Pure. */
 export function waveBars(peaks, count = BARS) {
@@ -32,9 +32,10 @@ export const ChoirReview = {
         take: { type: Object, required: true }, // views/sing.js choirTake
         song: { type: String, required: true }, // the tune they sang
         playing: Boolean,
+        hearingTune: Boolean, // the tune plays, not their take
         position: { type: Number, default: 0 },
     },
-    emits: ['back', 'hear', 'seek', 'again', 'make', 'force'],
+    emits: ['back', 'hear', 'tune', 'seek', 'again', 'make', 'force'],
     data: () => ({ token: null, checkRound: 0, dragging: null }),
     setup: () => ({ PROBLEMS, formatTime }),
     watch: {
@@ -50,7 +51,7 @@ export const ChoirReview = {
         played: (vm) => (vm.take.seconds > 0 ? vm.at / vm.take.seconds : 0),
         tooShort: (vm) => vm.take.seconds < MIN_SECONDS,
         problem: (vm) => (vm.tooShort ? 'tooShort' : vm.take.checks?.problem ?? null),
-        problemWords: (vm) => (vm.tooShort ? t('ownChoir.record.short') : vm.problem ? t(PROBLEMS[vm.problem] ?? PROBLEMS.quiet) : ''),
+        problemWords: (vm) => (vm.tooShort ? t('ownChoir.record.short') : vm.problem ? t(PROBLEMS[vm.problem] ?? PROBLEMS.quiet, { song: vm.song }) : ''),
         /** The quick check's ticks: each one measured, none shown that isn't so. */
         ticks() {
             const c = this.take.checks;
@@ -61,10 +62,9 @@ export const ChoirReview = {
             if (c.quiet) ticks.push({ key: 'quiet', label: t('ownChoir.review.tick.quiet') });
             return ticks;
         },
-        noisy: (vm) => !vm.problem && vm.take.checks?.quiet === false,
         eyebrow: (vm) => (vm.take.lines > 1 ? t('ownChoir.review.eyebrow', { song: vm.song, n: vm.take.lines }) : vm.song),
         next: (vm) => (vm.take.song ? t('ownChoir.review.nextOf', { song: vm.take.song, n: vm.take.parts.length }) : t('ownChoir.review.next', { n: vm.take.parts.length })),
-        blocked: (vm) => vm.take.busy || (!!vm.take.siteKey && !vm.token),
+        blocked: (vm) => vm.take.busy || !vm.take.checks || (!!vm.take.siteKey && !vm.token),
     },
     methods: {
         drag(event) {
@@ -103,8 +103,8 @@ export const ChoirReview = {
                             <div class="min-w-0 flex-1"><p class="text-base font-bold text-cream">{{ t('ownChoir.review.yourTake') }}</p><p class="text-sm text-subtle tabular-nums">{{ formatTime(at) }} / {{ formatTime(take.seconds) }}</p></div>
                         </div>
                         <ul v-if="ticks.length" class="flex flex-wrap gap-2 border-t border-line pt-3.5" :aria-label="t('ownChoir.review.ticks')" data-choir-ticks><li v-for="tick in ticks" :key="tick.key" class="flex h-7 items-center gap-1.5 rounded-full bg-good/15 px-3 text-[13px] font-bold text-good" :data-choir-tick="tick.key"><Icon name="check" :size="14" />{{ tick.label }}</li></ul>
-                        <p v-if="noisy" class="alert-inline" role="status" data-choir-noisy><span>{{ t('ownChoir.review.noisy') }}</span></p>
                         <p v-if="problem" class="alert-inline" role="alert" :data-choir-check="problem"><span>{{ problemWords }}</span></p>
+                        <button v-if="problem === 'tune'" type="button" class="btn-secondary min-h-11 gap-2 self-start px-4 text-[15px]" data-choir-hear-tune @click="$emit('tune')"><Icon :name="hearingTune ? 'stop' : 'play'" :size="14" />{{ hearingTune ? t('ownChoir.take.stop') : t('ownChoir.take.hearTune') }}</button>
                     </div>
                     <div class="flex flex-1 flex-col min-[900px]:flex-none">
                         <!-- What it becomes. -->
@@ -113,7 +113,7 @@ export const ChoirReview = {
                             <ul class="mt-3 grid gap-2" :style="{ gridTemplateColumns: 'repeat(' + Math.min(4, take.parts.length) + ', minmax(0, 1fr))' }"><li v-for="p in take.parts" :key="p.key" class="flex min-w-0 flex-col gap-1.5 text-[13px] text-muted"><span class="h-1.5 rounded-full" :style="{ background: p.color }" aria-hidden="true"></span><span class="truncate" translate="no">{{ p.name }}</span></li></ul>
                         </div>
                         <div class="flex-1 min-[900px]:hidden"></div>
-                        <div class="flex flex-col items-center gap-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 min-[900px]:pb-0 [@media(min-height:36rem)_and_(max-height:46rem)]:sticky [@media(min-height:36rem)_and_(max-height:46rem)]:bottom-0 [@media(min-height:36rem)_and_(max-height:46rem)]:bg-ink [@media(min-height:36rem)_and_(max-height:46rem)]:pt-3" data-choir-foot>
+                        <div class="flex flex-col items-center gap-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 min-[900px]:mt-4 min-[900px]:pb-0 [@media(min-height:36rem)_and_(max-height:46rem)]:sticky [@media(min-height:36rem)_and_(max-height:46rem)]:bottom-0 [@media(min-height:36rem)_and_(max-height:46rem)]:bg-ink [@media(min-height:36rem)_and_(max-height:46rem)]:pt-3" data-choir-foot>
                             <p v-if="take.error" class="alert-inline w-full" style="--alert-c: var(--color-bad)" role="alert"><span>{{ take.error }}</span></p>
                             <TurnstileBox v-if="take.siteKey && !tooShort" :key="checkRound" :site-key="take.siteKey" @token="token = $event" @failed="token = null" data-choir-robot />
                             <template v-if="problem">

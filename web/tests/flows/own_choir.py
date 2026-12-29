@@ -116,9 +116,9 @@ def journey(f):
     f.wait("!document.querySelector('[data-choir-quota]')?.textContent.includes('Happy Birthday')", what="this page's song, sung")
     # Its own tune, with headphones: Sing the whole song (the take becomes the lead); not without headphones.
     f.run("document.querySelector('[data-headphones-pick] [role=radio]:nth-child(1)').click()")
-    f.wait("document.querySelector('[data-clip-whole]')", what="Sing the whole song")
+    f.wait("document.querySelector('[data-you-choir-whole]')", what="Sing the whole song")
     f.run("document.querySelector('[data-headphones-pick] [role=radio]:nth-child(2)').click()")
-    f.wait("!document.querySelector('[data-clip-whole]')", what="no whole song without headphones")
+    f.wait("!document.querySelector('[data-you-choir-whole]')", what="no whole song without headphones")
     # Headphones beside the tune (Hillel: "You make two choices and click sing to start"): without, nothing plays.
     assert not f.js("document.body.innerText.includes('Headphones on, so only your voice is recorded')"), "the old headphones line is back"
     f.run("document.querySelector('[data-headphones-pick] [role=radio]:nth-child(2)').click()")
@@ -209,17 +209,24 @@ def journey(f):
     f.wait("document.querySelector('[data-listen-to]')", what="Listen to")
     assert not f.js("document.querySelector('[data-choir-low-voice]')"), "a low-voice line on a song as written"
     options = f.js("[...document.querySelectorAll('[data-listen]')].map((b) => b.textContent.trim())")
-    assert options == [t(f, "ownChoir.version.fullChoir"), t(f, "ownChoir.version.justYou")], options  # no whole-song take: no You + choir
+    # Their recording of this song fits it, so they're heard in their choir too, though it isn't a whole-song take (js/you-choir-on.js).
+    assert options == [t(f, "ownChoir.version.fullChoir"), t(f, "ownChoir.version.youChoir"), t(f, "ownChoir.version.justYou")], options
     f.shot("ready")
+    # In their choir by their 30 seconds: Share still sends the full choir, their recording private, and it says so.
+    f.run("await (await import('/js/audio.js')).unlock(); document.querySelector('[data-listen=withChoir]').click()")
+    f.wait(f"document.querySelector('[data-share-full]')?.textContent.trim() === {json.dumps(t(f, 'ownChoir.share.fullOnly'))}", what="what Share sends, said")
+    said = "document.querySelector('[data-choir-play]').textContent.trim() === " + json.dumps(t(f, "ownChoir.review.pause"))
+    f.wait(f"{said}", timeout=30, what="them in their choir, playing on that one tap")
+    f.run("document.querySelector('[data-choir-play]').click()")
+    f.wait(f"!({said})", what="stopped")
     f.run("document.querySelector('[data-listen=recording]').click()")  # Just you
     f.run("document.querySelector('[data-choir-play]').click()")
     f.wait("(document.querySelector('[data-choir-play]').textContent.trim() === " + json.dumps(t(f, "ownChoir.review.pause")) + ")", what="their recording playing")
     f.run("document.querySelector('[data-choir-play]').click()")
     # With a whole-song take (mockChoirLead): You + choir, their take as the lead.
     f.run("sessionStorage.setItem('stackapella.mockChoirLead', '1'); await (await import('/js/own-choir.js')).loadOwnChoir({ force: true })")
-    f.wait("document.querySelectorAll('[data-listen]').length === 3", what="You + choir offered")
-    f.run("document.querySelector('[data-listen=withChoir]').click()")
-    f.run("(await import('/js/audio.js')).unlock(); document.querySelector('[data-choir-play]').click()")
+    f.wait("(await import('/js/own-choir.js')).ownChoir.data && document.querySelectorAll('[data-listen]').length === 3", what="You + choir, now their whole take")
+    f.run("document.querySelector('[data-listen=withChoir]').click()")  # them in it: one tap plays
     # In the mix whether it plays as parts or rendered in its room (Small room by default since 2026-11-24).
     f.wait("(async () => { const a = await import('/js/audio.js'); const p = await import('/js/own-choir-player.js'); return a.engine.playing && p.choirPlaying.heard.includes('lead-take'); })()", timeout=30, what="their take as the lead")
     f.run("document.querySelector('[data-choir-play]').click()")
