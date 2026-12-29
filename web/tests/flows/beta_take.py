@@ -120,6 +120,14 @@ def journey(f):
     f.wait("(await (await import('/js/db.js')).all('betaTakes')).length === 0", timeout=20, what="the take sent and gone from the outbox")
     sent = f.js("window.sentFrames")
     assert sent and abs(sent[0] - good) < 0.5, f"the good take wasn't the one sent: {sent} vs {good}"
+    # Back in the song with the same recording: it says it was sent already, Sing again leads, and it can still go.
+    f.js("history.back()")
+    f.wait_text(t(f, "beta.studio.checkAndSend"))
+    f.click_t("beta.studio.checkAndSend")
+    verdict(f, "ready")
+    f.wait("document.querySelector('[data-sent-before]')", what="it was sent before")
+    assert t(f, "beta.report.sendSame") in dialog_text(f), "the same recording can't be sent again"
+    f.shot("report-sent-before")
 
 
 def dialog_text(f):

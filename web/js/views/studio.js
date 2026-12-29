@@ -32,7 +32,7 @@ import { NotesView } from '../components/notes.js';
 import { BetaBanner, BetaReport, SoundCheck } from '../components/beta.js';
 import { TellUs } from './beta.js';
 import { betaBar, loadBar } from '../beta.js';
-import { alignedTake, describeDevice, enqueue, sendAll } from '../beta-outbox.js';
+import { alignedTake, describeDevice, enqueue, sendAll, sentBefore } from '../beta-outbox.js';
 import { RecordSetup } from '../record-setup.js';
 import { keptKey } from '../kept-takes.js';
 import { rememberSettings, saveProject, shownTitle } from '../stores/projects.js';
@@ -116,6 +116,7 @@ export const StudioView = {
         exportStart: null, // the export's opening choice, from Take it with you
         box: { left: 0, width: 0 }, // where the timeline sits in the scrolling area, for the playhead
         hearingMix: false, // the beta take playing in the mix, as learners will hear it (`hearing` is the session's What you hear)
+        sentAt: null, // when this very take was sent before (beta-outbox.js sentBefore)
         previousTake: null, // a beta take's Undo: the take before it, to send that one instead
         sending: false,
         openRow: null, // the part whose row is open (its level, timing, trim and more)
@@ -401,7 +402,7 @@ export const StudioView = {
             <TimingDialog v-if="dialog === 'timing' || dialog === 'timing-record'" :before-recording="dialog === 'timing-record'" :required="!!project?.beta" @close="dialog = null" @done="timingDone" @skip="timingSkipped" />
             <SoundCheck v-if="dialog === 'soundcheck'" @close="dialog = null" @done="soundCheckDone" />
             <BetaReport v-if="dialog === 'betaReport' && betaPart" :samples="betaTake" :sample-rate="betaPart.sampleRate" :notes="betaNotes" :other-key="!!project.beta.transpose" :beat-seconds="beatSeconds"
-                :start-seconds="0" :phrases="phraseList.map((p) => [p.startBeat, p.endBeat])" :syllables="betaSyllables" :timing="betaPart.recordedWith?.estimated ?? audio.latencyEstimated ? 'estimated' : 'measured'" :hearing="hearingMix" :busy="sending" :can-use-previous="!!previousTake" :bar="betaBar" :assignment-id="project.beta.assignmentId" @previous="usePreviousTake" @tell="dialog = 'tell'" @course="navigate('/learn')"
+                :start-seconds="0" :phrases="phraseList.map((p) => [p.startBeat, p.endBeat])" :syllables="betaSyllables" :timing="betaPart.recordedWith?.estimated ?? audio.latencyEstimated ? 'estimated' : 'measured'" :hearing="hearingMix" :busy="sending" :can-use-previous="!!previousTake" :bar="betaBar" :assignment-id="project.beta.assignmentId" :sent-at="sentAt" @previous="usePreviousTake" @tell="dialog = 'tell'" @course="navigate('/learn')"
                 @close="closeReport" @again="recordAgain" @loop="loopFromReport" @hear="hearAsLearners" @send="sendTake" />
             <TellUs v-if="dialog === 'tell'" :context="tellContext" @close="dialog = null" />
             <MicDialog v-if="dialog === 'mic'" @close="dialog = null" @timing="openAudioDialog('timing')" />
@@ -1450,7 +1451,10 @@ export const StudioView = {
 
         openReport() {
             if (!this.betaTake) return;
+            this.sentAt = null;
             this.dialog = 'betaReport';
+            const [take, id] = [this.betaTake, this.project.beta.assignmentId];
+            sentBefore(id, take).then((at) => { if (this.betaTake === take) this.sentAt = at; }).catch((error) => console.warn("Whether it was sent before isn't known", error));
         },
         async closeReport() {
             this.dialog = null;

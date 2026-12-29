@@ -4,7 +4,7 @@
 // against the bar Hillel sets for a guide, kind and honest, with the phrases to work on.
 
 import { audio, engine, openMic, unlock } from '../audio.js';
-import { formatList, t, tk } from '../i18n.js';
+import { formatDate, formatList, t, tk } from '../i18n.js';
 import { trackInWorker } from '../pitchtrack.js';
 import { checkTake, DEFAULT_BAR, levelChecks, phrasesToFix, TRIES_BEFORE_SUGGESTING, verdict } from '../quality.js';
 import { betaTries, countTry } from '../beta.js';
@@ -191,10 +191,11 @@ export const BetaReport = {
         busy: Boolean,
         canUsePrevious: Boolean, // the take before this one can come back
         otherKey: Boolean, // asked for in another key than the song's: learners never hear it
+        sentAt: { type: Number, default: null }, // this very recording was sent before, then (ms)
     },
     emits: ['close', 'send', 'again', 'loop', 'hear', 'previous', 'tell', 'course'],
     data: () => ({ result: null, note: '', tries: null }),
-    setup: () => ({ CHECKS, REASON, VERDICT }),
+    setup: () => ({ CHECKS, REASON, VERDICT, formatDate }),
     template: `
         <Modal :title="t('beta.report.title')" wide :dismissable="!busy" @close="$emit('close')">
             <p class="text-muted" :class="result && 'sr-only'" role="status">{{ result ? t('beta.report.checked') : t('beta.report.checking') }}</p>
@@ -245,10 +246,11 @@ export const BetaReport = {
                 <Field v-if="ready" :label="t('beta.report.note')" :help="t('beta.report.noteHelp')" v-slot="f">
                     <textarea :id="f.id" v-model="note" rows="2" maxlength="1000" class="input" :aria-describedby="f.describedby"></textarea>
                 </Field>
+                <Notice v-if="ready && sentAt" tone="info" data-sent-before>{{ t('beta.report.sentBefore', { date: formatDate(sentAt) }) }}</Notice>
                 <div class="flex flex-wrap justify-end gap-3">
                     <button v-if="canUsePrevious" type="button" class="btn-ghost" :disabled="busy" @click="$emit('previous')">{{ t('beta.report.previous') }}</button>
-                    <button type="button" :class="ready ? 'btn-secondary' : 'btn-primary'" :disabled="busy" @click="$emit('again')">{{ t('beta.report.again') }}</button>
-                    <button v-if="ready" type="button" class="btn-primary" :disabled="busy" @click="$emit('send', { note: note.trim(), scores: sentScores })">{{ busy ? t('beta.report.sending') : t('beta.report.send') }}</button>
+                    <button type="button" :class="ready && !sentAt ? 'btn-secondary' : 'btn-primary'" :disabled="busy" @click="$emit('again')">{{ t('beta.report.again') }}</button>
+                    <button v-if="ready" type="button" :class="sentAt ? 'btn-secondary' : 'btn-primary'" :disabled="busy" @click="$emit('send', { note: note.trim(), scores: sentScores })">{{ busy ? t('beta.report.sending') : sentAt ? t('beta.report.sendSame') : t('beta.report.send') }}</button>
                 </div>
             </div>
         </Modal>`,

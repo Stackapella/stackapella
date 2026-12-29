@@ -72,6 +72,7 @@ export async function enqueue(take) {
         latencyFrames: take.latencyFrames,
         bytes: wav.byteLength,
         sha256: await sha256(wav),
+        print: await printOf(take.samples), // the sound alone: the WAV of one take differs each time it's made
         device: take.device,
         mic: take.mic,
         scores: JSON.parse(JSON.stringify(take.scores ?? null)), // a plain copy: the report's is reactive
@@ -208,6 +209,7 @@ async function confirmSent(take, ask) {
  * singer chose to sing the part again, and the older one, sent later, would count as the newest.
  */
 async function sent(take) {
+    if (take.print) await db.put('meta', { print: take.print, at: Date.now() }, sentKey(take.account, take.assignmentId)).catch((error) => console.warn("What was sent wasn't noted", error));
     const older = (await waiting()).filter((x) => x.assignmentId === take.assignmentId && x.createdAt < take.createdAt);
     for (const { id } of [take, ...older]) {
         await db.remove('betaTakes', id);
@@ -215,6 +217,22 @@ async function sent(take) {
     }
     const { dropDraftsOf } = await import('./beta-drafts.js'); // Home, which loads this, doesn't need it
     await dropDraftsOf(take.assignmentId, take.createdAt);
+}
+
+const sentKey = (who, assignmentId) => `betaSent:${who}:${assignmentId}`;
+
+const printOf = (samples) => sha256(db.toInt16(samples).buffer);
+
+/**
+ * When this very recording of `assignmentId` was sent from this device (or put in line to go), in ms; null if it wasn't. For the
+ * report: a singer who came back to a part sent its old take again, thinking it was the new one (2026-12-28).
+ */
+export async function sentBefore(assignmentId, samples) {
+    if (!samples) return null;
+    const print = await printOf(samples);
+    const waits = (await waiting()).find((take) => take.assignmentId === assignmentId && take.state !== 'refused' && take.print === print);
+    const last = waits ? null : await db.get('meta', sentKey(account.me?.id ?? null, assignmentId));
+    return waits?.createdAt ?? (last?.print === print ? last.at : null);
 }
 
 async function save(take, fields) {

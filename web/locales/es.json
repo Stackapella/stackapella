@@ -1405,6 +1405,8 @@
             "sending": "Guardándola para enviarla",
             "checked": "Comprobaciones terminadas.",
             "previous": "Usar mi toma anterior",
+            "sentBefore": "Ya enviaste esta grabación el {date}. Canta otra vez para enviar una nueva.",
+            "sendSame": "Enviarla otra vez",
             "pitch": "Afinación",
             "timing": "Sincronía",
             "percent": "{percent}%",

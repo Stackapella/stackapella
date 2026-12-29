@@ -5425,6 +5425,8 @@
             "sending": "Keeping it to send",
             "checked": "The checks are done.",
             "previous": "Use my previous take instead",
+            "sentBefore": "You already sent this recording on {date}. Sing again to send a new one.",
+            "sendSame": "Send it again",
             "pitch": "On pitch",
             "timing": "Timing",
             "percent": "{percent}%",
