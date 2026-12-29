@@ -9,6 +9,7 @@
 
 import { after, bookOf, numbered } from '../books.js';
 import { sceneryFor } from '../far-places.js';
+import { tubeOf } from '../tube-way.js';
 import { fartherOf, wanderFor } from '../wander.js';
 import { dice, hourAt, journeyFor, seedOf, worldFor, worldsOf } from '../worlds.js';
 import { MOMENTS as GUESTS } from './rare-guests.js';
@@ -78,6 +79,10 @@ export function happens(world, course, flight) {
     const place = (name, taken) => {
         const { hours: [first, last], calls: by, lead, lasts, stage, places = null, beside = [], open = false } = all[name];
         if (by[0] === 'dawn') return taken.some((one) => one.dawn) ? null : { beat: course.beats, from: course.beats, to: Infinity, dawn: true };
+        if (by[0] === 'tube') {
+            const way = tubeOf(course);
+            return way && { beat: way.from, from: way.from, to: way.gone };
+        }
         const roll = dice(seed ^ seedOf(name) ^ 0x3b)();
         const found = [];
         for (const call of by) {
@@ -117,6 +122,7 @@ export function happens(world, course, flight) {
         if (!pick(draw.tier, []) && draw.tier === 'legend') pick('rare', []);
         for (const one of moments) for (let i = kept.length - 1; i >= 0; i--) if (!all[one.name].beside?.includes(kept[i].name) && (meets(one, kept[i], gap) || (one.dawn && kept[i].dawn))) kept.splice(i, 1);
     }
+    if (moments.some(({ name }) => all[name].alone)) return { moments, own: [] }; // its night comes too early for the rest
     const small = (draw.often || (own.length && !kept.length && !moments.length) ? 1 : 0) + (draw.often && course.beats * spb > LONG ? 1 : 0);
     for (let i = 0; i < small; i++) if (!pick('often', [...kept, ...moments])) break;
     return { moments: moments.sort((a, b) => a.beat - b.beat), own: own.filter(({ name }) => kept.some((one) => one.name === name)) };
@@ -148,13 +154,18 @@ export function aheadOf(name, flight = null) {
     return ahead ?? (stage === 'sky' && tier !== 'often' ? 45 : 0);
 }
 
+const TUBE = 'lighttube';
+const PLANETS = 0.34; // of the Light Tube's flights have a ringed world in their sky, and no moon
+
 const SOLO = ['bison', 'balloons', 'butterflies', 'petals', 'ship', 'starlings']; // lights in the sky and the sea share the stage; what runs or flies has it to itself
 
 /** All that happens on a flight, for the land to keep out of the way of: `avoid` what passes.js keeps clear of, `busy` what life/cast.js does. */
 export function stageFor(world, course, flight, { filmed = false } = {}) {
     const { moments, own } = happens(world, course, flight);
     const during = moments.filter((one) => !one.dawn);
+    const tube = moments.some(({ name }) => name === TUBE) ? tubeOf(course) : null;
     return {
+        tube, planet: !!tube && dice(flight ^ 0x7475)() < PLANETS,
         moments, wonders: own, table: momentsOf(flight), lights: lightsOf(flight), dawn: moments.some((one) => one.dawn),
         avoid: none(flight) ? [] : [...own.map(({ beat }) => beat), ...during.map((one) => ({ ...one, to: one.to + aheadOf(one.name, flight) / BEAT }))],
         herds: own.filter(({ name }) => name === 'bison').map(({ beat }) => ({ from: beat - 6, to: beat + 36 })), // the land they run over (wonders/index.js)
@@ -164,7 +175,7 @@ export function stageFor(world, course, flight, { filmed = false } = {}) {
 }
 
 /** What's great in its sky (`stageFor`), and has the sky to itself: the song's own tall place isn't there then (scenery.js, `away`). */
-export const greatSkies = ({ moments, table }) => moments.filter(({ name }) => ['mistwhale', 'youngmoon', 'moonring'].includes(name) || (table[name].stage === 'sky' && table[name].tier !== 'often'));
+export const greatSkies = ({ moments, table }) => moments.filter(({ name }) => ['mistwhale', 'youngmoon', 'moonring'].includes(name) || (name !== TUBE && table[name].stage === 'sky' && table[name].tier !== 'often'));
 
 /** What's built on `leg` of the way, or nothing where the fox runs: it keeps away from yards and ricks, and behind a barn it's no fox at all. */
 export const openTo = ({ moments }, { build, start, stop }) => (['farm', 'hay', 'village', 'mill'].includes(build) && moments.some(({ name, beat }) => name === 'fox' && beat < stop && beat + 14 > start) ? null : build);

@@ -71,6 +71,12 @@ to just five notes, so it's an easy one to start with.
 in Bach's own four parts from the St Matthew Passion. We sing it in James Waddell Alexander's English, and the page has
 the German too.
 
+**[Behold the Lamb of God](/songs/behold-the-lamb-of-god)**, **[Surely He Hath Borne Our Griefs](/songs/surely-he-hath-borne-our-griefs)**
+and **[All We Like Sheep](/songs/all-we-like-sheep)** are three choruses from Part Two of Handel's Messiah. The first is on John the
+Baptist's words, slow and in dotted rhythm. The other two are on Isaiah 53, a lesson for Good Friday in the Book of Common Prayer of
+1662. Surely He Hath Borne Our Griefs is the shortest, a little over two minutes. All We Like Sheep is quick and bright until its end, which
+goes slow and dark, and its runs need the most practice. All three are in Handel's own four voice parts.
+
 ### The Easter Vigil
 
 **[Sicut cervus](/songs/sicut-cervus)** is Palestrina's motet on Psalm 42, "As the deer longs for the springs
@@ -85,6 +91,11 @@ crossing of the Red Sea.
 
 **[Christ the Lord Is Risen Today](/songs/christ-the-lord-is-risen-today)** is Charles Wesley's hymn for Easter Day, printed in 1739, with an
 Alleluia after every line. Every verse has the same notes, so once the first verse is learned, the rest is words.
+
+**[Since by Man Came Death](/songs/since-by-man-came-death)** is the Easter chorus from Part Three of Handel's Messiah. Its two
+verses from 1 Corinthians are among the Easter Anthems of the Book of Common Prayer. Twice the voices sing slowly and softly, almost
+without instruments, and twice they burst into a fast, loud answer. It lasts about two minutes and has few notes, but the slow parts
+test a choir's tuning.
 
 **[The Hallelujah Chorus](/songs/hallelujah-chorus)** closes Part Two of Handel's Messiah, which tells of the
 Passion, the Resurrection and the Ascension. Charles Jennens, who chose its words, meant Messiah for the week
@@ -149,10 +160,14 @@ Each link opens one part to hear on its own, or with the others, and to sing alo
 - **Ave verum corpus:** [soprano](/songs/ave-verum-corpus/soprano), [alto](/songs/ave-verum-corpus/alto), [tenor](/songs/ave-verum-corpus/tenor), [bass](/songs/ave-verum-corpus/bass)
 - **Panis angelicus:** [soprano](/songs/panis-angelicus/soprano), [alto](/songs/panis-angelicus/alto), [tenor](/songs/panis-angelicus/tenor), [bass](/songs/panis-angelicus/bass)
 - **Go Down, Moses:** [soprano](/songs/go-down-moses/soprano), [alto](/songs/go-down-moses/alto), [tenor](/songs/go-down-moses/tenor), [bass](/songs/go-down-moses/bass)
+- **Behold the Lamb of God:** [soprano](/songs/behold-the-lamb-of-god/soprano), [alto](/songs/behold-the-lamb-of-god/alto), [tenor](/songs/behold-the-lamb-of-god/tenor), [bass](/songs/behold-the-lamb-of-god/bass)
+- **Surely He Hath Borne Our Griefs:** [soprano](/songs/surely-he-hath-borne-our-griefs/soprano), [alto](/songs/surely-he-hath-borne-our-griefs/alto), [tenor](/songs/surely-he-hath-borne-our-griefs/tenor), [bass](/songs/surely-he-hath-borne-our-griefs/bass)
+- **All We Like Sheep:** [soprano](/songs/all-we-like-sheep/soprano), [alto](/songs/all-we-like-sheep/alto), [tenor](/songs/all-we-like-sheep/tenor), [bass](/songs/all-we-like-sheep/bass)
 - **Sicut cervus:** [soprano](/songs/sicut-cervus/soprano), [alto](/songs/sicut-cervus/alto), [tenor](/songs/sicut-cervus/tenor), [bass](/songs/sicut-cervus/bass)
 - **Christ the Lord Is Risen Today:** [soprano](/songs/christ-the-lord-is-risen-today/soprano), [alto](/songs/christ-the-lord-is-risen-today/alto), [tenor](/songs/christ-the-lord-is-risen-today/tenor), [bass](/songs/christ-the-lord-is-risen-today/bass)
 - **The Strife Is O'er:** [soprano](/songs/the-strife-is-oer/soprano), [alto](/songs/the-strife-is-oer/alto), [tenor](/songs/the-strife-is-oer/tenor), [bass](/songs/the-strife-is-oer/bass)
 - **Thine Be the Glory:** [soprano](/songs/thine-be-the-glory/soprano), [alto](/songs/thine-be-the-glory/alto), [tenor](/songs/thine-be-the-glory/tenor), [bass](/songs/thine-be-the-glory/bass)
+- **Since by Man Came Death:** [soprano](/songs/since-by-man-came-death/soprano), [alto](/songs/since-by-man-came-death/alto), [tenor](/songs/since-by-man-came-death/tenor), [bass](/songs/since-by-man-came-death/bass)
 - **The Hallelujah Chorus:** [soprano](/songs/hallelujah-chorus/soprano), [alto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bass](/songs/hallelujah-chorus/bass)
 - **Worthy Is the Lamb:** [soprano](/songs/worthy-is-the-lamb/soprano), [alto](/songs/worthy-is-the-lamb/alto), [tenor](/songs/worthy-is-the-lamb/tenor), [bass](/songs/worthy-is-the-lamb/bass)
 - **Crown Him with Many Crowns:** [soprano](/songs/crown-him-with-many-crowns/soprano), [alto](/songs/crown-him-with-many-crowns/alto), [tenor](/songs/crown-him-with-many-crowns/tenor), [bass](/songs/crown-him-with-many-crowns/bass)

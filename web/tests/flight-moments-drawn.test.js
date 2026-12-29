@@ -22,6 +22,12 @@ import { assert, test } from './harness.js';
 const BEAT = 3.5;
 const template = fetch('/templates/amazing-grace.json').then((r) => r.json());
 
+/** A song and a long one to find a moment in; the last is no hymn, for the Light Tube is in none (js/flight-world/tube-way.js). */
+const songsOf = (song) => {
+    const slow = { ...song, tempo: (song.tempo ?? 80) / 3 };
+    return [courseFrom(song), courseFrom(slow), courseFrom({ ...slow, id: 'a-tune-of-its-own', genre: ['folk'] })];
+};
+
 /** A world's uniforms, a real land and a darkroom with no light in it: enough to play a moment with no picture. */
 function studio(course, world, seed, name) {
     const U = {};
@@ -31,6 +37,8 @@ function studio(course, world, seed, name) {
     lightUniforms(U);
     wonderUniforms(U);
     northernUniforms(U);
+    for (const one of ['uSeen', 'uBeside']) U[one] = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) };
+    U.uPlain = { value: 0 };
     Object.assign(U, { uNoise: { value: null }, uLand: { value: null }, uLandAt: { value: new THREE.Vector4() }, uBrook: { value: null }, uBrookAt: { value: new THREE.Vector4() } });
     const morning = morningFor(world, seed, true);
     const stage = stageFor(world, course, seed);
@@ -45,7 +53,7 @@ function studio(course, world, seed, name) {
         kit: {
             scene: new THREE.Scene(), U, keep: (thing) => thing, phone: true, still: false, pixels: { value: 1000 }, roll: dice(seed ^ 0x5e1), lay, course, beat: moment?.beat, BEAT, UNIT, spb, whole: !!bookOf(seed).whole, pace: BEAT / spb, high: (course.high - course.low) * UNIT,
             sunSide: morning.dusk < 0 ? -1 : 1, sunset: morning.dusk, sunrise: morning.az, moon: U.uMoon.value, world, pigments: { ...LANDS[WORLDS[world].land], ...NATURE[world].pigments },
-            taken() {}, clear: () => false, air: { throw() {} }, range: { moon: () => new THREE.Vector3(0, 0.3, -1), brink: () => 0.08 }, lead, lasts,
+            taken() {}, clear: () => false, air: { throw() {} }, range: { moon: () => new THREE.Vector3(0, 0.3, -1), brink: () => 0.08 }, lead, lasts, aspect: 0.46, far: null, tube: stage.tube, planet: stage.planet,
             bake: { sheet: (width, height) => new THREE.WebGLRenderTarget(width, height), wash() {}, draw() {}, read: (sheet) => new Uint8Array(sheet.width * sheet.height * 4) },
         },
     };
@@ -53,7 +61,7 @@ function studio(course, world, seed, name) {
 
 test('flight moments, drawn: each by its flight\'s number alone, and the world as it was when it has gone', async () => {
     const song = await template;
-    const songs = [courseFrom(song), courseFrom({ ...song, tempo: (song.tempo ?? 80) / 3 })];
+    const songs = songsOf(song);
     const chance = Math.random;
     const told = (value) => (value?.isTexture ? 'a picture' : JSON.stringify(value));
     const kept = (U) => Object.fromEntries(Object.entries(U).map(([key, { value }]) => [key, told(value)]));
@@ -210,7 +218,7 @@ test('a storm of stars has the whole of a phone\'s sky: its sheet goes on past b
 
 test('flight moments, drawn: from the eighth book on a moon that\'s hidden leaves no dark place in the northern lights, and everything borrowed is given back', async () => {
     const song = await template;
-    const songs = [courseFrom(song), courseFrom({ ...song, tempo: (song.tempo ?? 80) / 3 })];
+    const songs = songsOf(song);
     const hid = [];
     for (const [name, { house, draw: fetched, worlds, not = [], built, lead, lasts }] of Object.entries(MOMENTS)) {
         if (house) continue;
@@ -243,7 +251,7 @@ test('flight moments, drawn: from the eighth book on a moon that\'s hidden leave
 
 test('flight moments, drawn: from the eighth book on there is never a second sun nor a moon with the great sun, nor a moon through the far storm', async () => {
     const song = await template;
-    const songs = [courseFrom(song), courseFrom({ ...song, tempo: (song.tempo ?? 80) / 3 })];
+    const songs = songsOf(song);
     for (const name of ['greatsun', 'stormtower']) {
         const { draw: fetched, worlds, not = [], lead, lasts } = MOMENTS[name];
         const draw = await fetched();

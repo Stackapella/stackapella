@@ -96,8 +96,9 @@ export function chooseLand(course, record = NEW, { first = false, roll = () => c
         if (drawOf(flight).tier !== kind) continue;
         const look = lookOf(world, course, flight);
         if (early && look.through === 'red canyon') continue; // a surprise, for a singer who knows the rings by now
-        found += 1;
         const what = happens(world, course, flight);
+        if (early && what.moments.some(({ name }) => name === 'lighttube')) continue; // nor lights that close round the way
+        found += 1;
         const like = likeness(look, what, before) + metBefore(what.moments, record.seen) + (what.moments.some(({ name, tier }) => tier === 'often' && small.includes(seedOf(name))) ? AGAIN : 0) + (early ? plainness(look, what) : 0);
         if (!best || like < best.like) best = { flight, like };
     }

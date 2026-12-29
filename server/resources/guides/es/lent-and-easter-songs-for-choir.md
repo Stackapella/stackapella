@@ -4,7 +4,7 @@ description: Música para coro de Cuaresma, Semana Santa y Pascua de 2027 a cuat
 song: were-you-there
 version: 1
 reviewed: false
-translatedFrom: 3e2ea715f20e
+translatedFrom: 74d6f454b0eb
 ---
 
 # Música de Cuaresma y Pascua para coro, a cuatro voces
@@ -75,6 +75,13 @@ de 1859. Su melodía se queda en solo cinco notas, así que es fácil para empez
 a las cuatro voces del propio Bach de la Pasión según san Mateo. Lo cantamos en la versión inglesa de James Waddell
 Alexander, y la página tiene también el alemán.
 
+**[Behold the Lamb of God](/songs/behold-the-lamb-of-god)**, **[Surely He Hath Borne Our Griefs](/songs/surely-he-hath-borne-our-griefs)**
+y **[All We Like Sheep](/songs/all-we-like-sheep)** son tres coros de la segunda parte de El Mesías de Handel. El primero, lento y en
+ritmo con puntillo, pone música a las palabras de Juan el Bautista. El texto de los otros dos es de Isaías 53, una de las lecturas del Viernes Santo en
+el Libro de Oración Común de 1662. Surely He Hath Borne Our Griefs es el más corto, de poco más de dos minutos. All We Like Sheep es rápido
+y alegre hasta su final, lento y oscuro, y sus melismas son lo que más práctica pide. Cantamos los tres con las cuatro voces
+del propio Handel.
+
 ### Vigilia Pascual
 
 **[Sicut cervus](/songs/sicut-cervus)** es el motete de Palestrina sobre el Salmo 42, "como busca la cierva
@@ -90,6 +97,11 @@ de Israel por el mar Rojo.
 **[Christ the Lord Is Risen Today](/songs/christ-the-lord-is-risen-today)** es el himno de Charles Wesley para el Domingo de Resurrección, impreso
 en 1739, con un aleluya después de cada verso. Todas las estrofas tienen las mismas notas, así que, aprendida la primera,
 el resto es letra.
+
+**[Since by Man Came Death](/songs/since-by-man-came-death)** es el coro de Pascua de la tercera parte de El Mesías de Handel. Sus dos
+versículos de la primera carta a los Corintios están entre las antífonas de Pascua (Easter Anthems) del Libro de Oración Común. Dos veces
+las voces cantan despacio y con suavidad, casi sin instrumentos, y dos veces estallan en una respuesta rápida y fuerte. Dura unos dos
+minutos y tiene pocas notas, pero las partes lentas ponen a prueba la afinación del coro.
 
 **[El coro del Aleluya](/songs/hallelujah-chorus)** cierra la segunda parte de El Mesías de Handel, que narra la
 Pasión, la Resurrección y la Ascensión. Charles Jennens, que eligió su texto, pensó El Mesías para la semana
@@ -156,10 +168,14 @@ Cada enlace abre una voz para oírla sola o con las demás, y cantar a la vez mi
 - **Ave verum corpus:** [soprano](/songs/ave-verum-corpus/soprano), [contralto](/songs/ave-verum-corpus/alto), [tenor](/songs/ave-verum-corpus/tenor), [bajo](/songs/ave-verum-corpus/bass)
 - **Panis angelicus:** [soprano](/songs/panis-angelicus/soprano), [contralto](/songs/panis-angelicus/alto), [tenor](/songs/panis-angelicus/tenor), [bajo](/songs/panis-angelicus/bass)
 - **Go Down, Moses:** [soprano](/songs/go-down-moses/soprano), [contralto](/songs/go-down-moses/alto), [tenor](/songs/go-down-moses/tenor), [bajo](/songs/go-down-moses/bass)
+- **Behold the Lamb of God:** [soprano](/songs/behold-the-lamb-of-god/soprano), [contralto](/songs/behold-the-lamb-of-god/alto), [tenor](/songs/behold-the-lamb-of-god/tenor), [bajo](/songs/behold-the-lamb-of-god/bass)
+- **Surely He Hath Borne Our Griefs:** [soprano](/songs/surely-he-hath-borne-our-griefs/soprano), [contralto](/songs/surely-he-hath-borne-our-griefs/alto), [tenor](/songs/surely-he-hath-borne-our-griefs/tenor), [bajo](/songs/surely-he-hath-borne-our-griefs/bass)
+- **All We Like Sheep:** [soprano](/songs/all-we-like-sheep/soprano), [contralto](/songs/all-we-like-sheep/alto), [tenor](/songs/all-we-like-sheep/tenor), [bajo](/songs/all-we-like-sheep/bass)
 - **Sicut cervus:** [soprano](/songs/sicut-cervus/soprano), [contralto](/songs/sicut-cervus/alto), [tenor](/songs/sicut-cervus/tenor), [bajo](/songs/sicut-cervus/bass)
 - **Christ the Lord Is Risen Today:** [soprano](/songs/christ-the-lord-is-risen-today/soprano), [contralto](/songs/christ-the-lord-is-risen-today/alto), [tenor](/songs/christ-the-lord-is-risen-today/tenor), [bajo](/songs/christ-the-lord-is-risen-today/bass)
 - **The Strife Is O'er:** [soprano](/songs/the-strife-is-oer/soprano), [contralto](/songs/the-strife-is-oer/alto), [tenor](/songs/the-strife-is-oer/tenor), [bajo](/songs/the-strife-is-oer/bass)
 - **Thine Be the Glory:** [soprano](/songs/thine-be-the-glory/soprano), [contralto](/songs/thine-be-the-glory/alto), [tenor](/songs/thine-be-the-glory/tenor), [bajo](/songs/thine-be-the-glory/bass)
+- **Since by Man Came Death:** [soprano](/songs/since-by-man-came-death/soprano), [contralto](/songs/since-by-man-came-death/alto), [tenor](/songs/since-by-man-came-death/tenor), [bajo](/songs/since-by-man-came-death/bass)
 - **El coro del Aleluya:** [soprano](/songs/hallelujah-chorus/soprano), [contralto](/songs/hallelujah-chorus/alto), [tenor](/songs/hallelujah-chorus/tenor), [bajo](/songs/hallelujah-chorus/bass)
 - **Worthy Is the Lamb:** [soprano](/songs/worthy-is-the-lamb/soprano), [contralto](/songs/worthy-is-the-lamb/alto), [tenor](/songs/worthy-is-the-lamb/tenor), [bajo](/songs/worthy-is-the-lamb/bass)
 - **Crown Him with Many Crowns:** [soprano](/songs/crown-him-with-many-crowns/soprano), [contralto](/songs/crown-him-with-many-crowns/alto), [tenor](/songs/crown-him-with-many-crowns/tenor), [bajo](/songs/crown-him-with-many-crowns/bass)

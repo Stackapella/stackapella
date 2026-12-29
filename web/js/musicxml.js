@@ -145,13 +145,17 @@ function partMeasures(part, template, bars, { first, melody }) {
         const sig = keySignature(key);
         return sig.type === 'flat' ? -sig.count : sig.count;
     })();
-    // The printed numbers (numberBars), so a download matches the singer's score; a pickup is the bar before the first.
+    // The printed numbers (numberBars), so a download matches the singer's score; a pickup is the bar before the first. A bar
+    // with the number of the one before it (a slow printed bar written here as several) is `implicit`, as the pickup is:
+    // MusicXML's word for a bar with no number of its own.
     const pickups = bars[0]?.pickup ? 1 : 0;
     const printed = wholeBarNumbers(template, bars.length - pickups);
     const spelled = spelledPart(part, template);
     return measuresOf(part, template, bars, { melody }).map(({ items, chords, triplets }, b) => {
         const bar = bars[b];
-        let xml = `<measure number="${bar.pickup ? printed[0] - 1 : printed[b - pickups]}"${bar.pickup ? ' implicit="yes"' : ''}>`;
+        const number = bar.pickup ? printed[0] - 1 : printed[b - pickups];
+        const uncounted = bar.pickup || number === printed[b - pickups - 1];
+        let xml = `<measure number="${number}"${uncounted ? ' implicit="yes"' : ''}>`;
         if (b === 0) {
             xml += `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>${fifths}</fifths><mode>${/m$/.test(key) ? 'minor' : 'major'}</mode></key>`
                 + `<time><beats>${metre.beats}</beats><beat-type>${metre.beatType}</beat-type></time>${clefOf(part)}</attributes>`;

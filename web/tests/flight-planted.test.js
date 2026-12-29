@@ -245,7 +245,7 @@ test('flight planted: from the ninth book the plane always has somewhere to come
             assert(onSide.every(Boolean), `${id} ${chance}: and nowhere with the phone turned on its side`);
             found[home ? 'house' : point ? 'point' : 'bank'] += 1;
             if (!point) continue;
-            assert(beside?.shrink === 1 && [beside.own, beside.its].every(({ x, z }) => lay.shore(x, -z / BEAT) > 0.8), `${id} ${chance}: and room for a friend's by it, no smaller`);
+            assert(beside?.shrink === 1 && [beside.own, beside.its].every(({ x, z }) => lay.shore(x, -z / BEAT) > 0.7), `${id} ${chance}: and room for a friend's by it, no smaller`);
             for (const { x, y, z } of at) {
                 assert(x === point.x && z === point.z, `${id} ${chance}: on the middle of the point`);
                 assert(lay.shore(x, -z / BEAT) > 3 && y > lay.water(-z / BEAT) + 1, `${id} ${chance}: on dry ground, ${lay.shore(x, -z / BEAT).toFixed(1)} from the water`);

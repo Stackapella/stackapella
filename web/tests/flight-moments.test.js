@@ -1,6 +1,7 @@
 // What happens on a flight (js/flight-world/wonders/moments.js; docs/fly-worlds-plan.md, "Moments"): over thousands of flights, a small surprise
 // on most, a rare moment on about one in eight, a legend on about one in a hundred; each where and when it may be, one at a time, called by the
 // music; and always the same for the same flight.
+import { tubeOf } from '/js/flight-world/tube-way.js';
 import { castFor, TRAIN_AHEAD } from '/js/flight-world/life/cast.js';
 import { BOOKS, numbered, picked } from '/js/flight-world/books.js';
 import { layOfTheLand } from '/js/flight-world/lay.js';
@@ -23,7 +24,7 @@ const songs = async () => {
 };
 
 test('flight moments: every one says when, where, how long and what paints it, and keeps the rules of respect', () => {
-    const calls = ['peak', 'held', 'breath', 'last', 'dawn'];
+    const calls = ['peak', 'held', 'breath', 'last', 'dawn', 'tube'];
     for (const [name, one] of Object.entries(MOMENTS)) {
         assert(one.tier in ODDS, `${name}: ${one.tier}`);
         assert(['sky', 'land'].includes(one.stage), `${name} is in the sky or on the land`);
@@ -62,7 +63,7 @@ test('flight moments: each only where and when it may be, one at a time, clear o
             assert(one.from * spb >= 5 && one.to <= course.beats + 3 / spb, `${where}: not in the first picture nor in the fireworks`);
             for (const other of [...moments.slice(i + 1), ...own.filter(({ name }) => !about.beside?.includes(name)).map((its) => spanOf(its, course))]) assert(other.dawn && other.from >= course.beats ? true : one.from >= other.to || one.to <= other.from, `${where}: two at once`);
             const called = [course.calls.peak, course.calls.last, ...course.calls.held, ...course.phrases.map(([start]) => start)];
-            assert(called.includes(one.beat), `${where}: the music calls it`);
+            assert(called.includes(one.beat) || (one.name === 'lighttube' && tubeOf(course).from === one.beat), `${where}: the music calls it`);
         });
         assert(moments.filter(({ tier }) => tier !== 'often').length <= 1, `${where}: one rare one at most`);
     }
@@ -181,7 +182,8 @@ test('flight moments: one asked for is found on a real flight, wherever it may b
     const [short, long] = await songs();
     for (const [name, { worlds, not = [], built }] of Object.entries(MOMENTS)) {
         const world = (worlds ?? Object.keys(WORLDS)).find((one) => !not.includes(one) && !(built && WORLDS[one].wild));
-        const found = [short, long].map((course) => [course, flightWith(name, course, { world, most: 20000 })]).find(([, flight]) => flight !== null);
+        const asked = name === 'lighttube' ? [short, long].map((course) => ({ ...course, song: { id: 'a-tune-of-its-own', genre: ['folk'] } })) : [short, long]; // never in a hymn
+        const found = asked.map((course) => [course, flightWith(name, course, { world, most: 20000 })]).find(([, flight]) => flight !== null);
         assert(found, `${name} can be seen in the ${world}`);
         assert(momentsFor(world, found[0], found[1]).some((one) => one.name === name), `${name} at ${found[1]}`);
     }

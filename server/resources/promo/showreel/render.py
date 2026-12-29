@@ -48,6 +48,7 @@ OUT = ROOT / 'server/public/videos/showreel'
 NAME = 'stackapella-showreel'
 CHROME = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 sys.path.insert(0, str(ROOT / 'web' / 'tool'))
+import chrome_folder  # noqa: E402
 from chrome_quiet import QUIET  # noqa: E402
 FFMPEG = os.environ.get('FFMPEG', shutil.which('ffmpeg') or 'ffmpeg')
 # the poster: the end card, its words up ("Harmony, made by you."), between its glints
@@ -207,6 +208,7 @@ class Browser:
     def close(self):
         self.proc.kill()
         self.proc.wait()
+        chrome_folder.remove(self.dir, self.proc.pid)
         shutil.rmtree(self.dir, ignore_errors=True)
 
 

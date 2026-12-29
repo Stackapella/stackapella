@@ -80,7 +80,7 @@ export const lifting = (U, still) => ({
     },
 });
 
-export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, clear: open, air, stage, seed, range, bake, way = null }) {
+export function wonders(scene, U, { world, course, lay, morning, phone, still, pixels, roll, keep, BEAT, UNIT, pigments, taken, clear: open, air, stage, seed, range, bake, way = null, far = null, aspect = 1 }) {
     const clear = (x, beat, r) => open(x, beat, r) || lay.rises(x, beat, r);
     const spb = course.secondsPerBeat;
     const whole = !!bookOf(seed).whole;
@@ -402,7 +402,7 @@ export function wonders(scene, U, { world, course, lay, morning, phone, still, p
         const draw = drawingOf(name);
         if (house || !draw || (still && at === null)) continue;
         const made = draw({
-            scene, U, keep, later: (steps) => unpainted.push(steps), phone, still, pixels, roll: dice(seed ^ seedOf(name) ^ 0x5e1), lay, course, beat, BEAT, UNIT, spb, pace, high, sunSide, sunset: morning.dusk, sunrise: morning.az, moon: U.uMoon.value, whole, world, pigments, taken, clear, air, range, bake, way, lead, lasts,
+            scene, U, keep, later: (steps) => unpainted.push(steps), phone, still, pixels, roll: dice(seed ^ seedOf(name) ^ 0x5e1), lay, course, beat, BEAT, UNIT, spb, pace, high, sunSide, sunset: morning.dusk, sunrise: morning.az, moon: U.uMoon.value, whole, world, pigments, taken, clear, air, range, bake, way, lead, lasts, far, aspect, tube: stage.tube, planet: stage.planet,
         });
         made.things.forEach((thing) => (thing.visible = false));
         acts.push({ ...moment, ...made, lead, lasts, at, t: null, on: 0, shown: false });

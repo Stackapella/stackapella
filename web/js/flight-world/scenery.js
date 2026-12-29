@@ -87,7 +87,9 @@ void main() {
         uniforms.uSize.value.set((tall * its.size[0]) / its.size[1], tall, az);
     }
     placed(0);
+    const near = placedAt(its, aspect, 1);
     return {
+        nearest: { ...near, wide: ((near.high / its.horizon) * its.size[0]) / its.size[1] }, // as large as it gets, in slopes
         update(beat, dt) {
             const wanted = thereAt(beat, beats, away);
             there = still ? Math.round(wanted) : there + Math.min(dt / COMES, Math.max(-dt / COMES, wanted - there));

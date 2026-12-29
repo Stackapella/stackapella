@@ -47,7 +47,7 @@ final class FlightPainting
         'dawnfire', 'greenflash', 'doublebow', 'moonbow', 'silk', 'starshower', 'starstorm', 'starsnow',
         'starwheel', 'starwhale', 'ringedworld', 'watermoon', 'greatsun', 'pearlsky', 'stormtower', 'icelights',
         'skyful', 'stag', 'paperboats', 'companion', 'fox', 'swans', 'owl', 'balloon',
-        'kite', 'swanlake', 'hillside', 'mistwhale', 'dawnballoons', 'northern',
+        'kite', 'swanlake', 'hillside', 'mistwhale', 'dawnballoons', 'northern', 'lighttube',
     ];
 
     /** Whose country a moment is painted in: snow for the carols, land and light alone where nothing is built (and at sea, unless it's only seen there), and the valley for all the rest. */

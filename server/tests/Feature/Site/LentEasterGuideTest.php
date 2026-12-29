@@ -17,7 +17,7 @@ final class LentEasterGuideTest extends TestCase
     use BetaFixtures;
     use RefreshDatabase;
 
-    private const SONGS = ['were-you-there', 'ave-verum-corpus', 'panis-angelicus', 'go-down-moses', 'sicut-cervus', 'hallelujah-chorus', 'worthy-is-the-lamb', 'crown-him-with-many-crowns', 'abide-with-me', 'if-ye-love-me', 'balm-in-gilead', 'when-i-survey-the-wondrous-cross', 'all-glory-laud-and-honour', 'christ-the-lord-is-risen-today', 'the-strife-is-oer', 'thine-be-the-glory', 'o-sacred-head-now-wounded', 'god-so-loved-the-world-stainer'];
+    private const SONGS = ['were-you-there', 'ave-verum-corpus', 'panis-angelicus', 'go-down-moses', 'sicut-cervus', 'hallelujah-chorus', 'worthy-is-the-lamb', 'behold-the-lamb-of-god', 'surely-he-hath-borne-our-griefs', 'all-we-like-sheep', 'since-by-man-came-death', 'crown-him-with-many-crowns', 'abide-with-me', 'if-ye-love-me', 'balm-in-gilead', 'when-i-survey-the-wondrous-cross', 'all-glory-laud-and-honour', 'christ-the-lord-is-risen-today', 'the-strife-is-oer', 'thine-be-the-glory', 'o-sacred-head-now-wounded', 'god-so-loved-the-world-stainer'];
 
     public function test_the_guide_links_every_part_of_each_piece_it_names(): void
     {

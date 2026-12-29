@@ -111,7 +111,8 @@ export function bars(song, toBeat, fromBeat = 0) {
  * The printed numbers of the bars starting at `starts` (whole bars, in order, from the first): counting on from 1, and
  * from a song's `barNumbers` (`[{ beat, bar }]`: the bar starting at `beat` is printed bar `bar`) where it starts partway
  * through the composer's score or sings a left-out interlude as one bar's rest, so its bars match a singer's printed
- * copy (For Unto Us's bar 1 is Prout's 7). A mark off a bar line counts for nothing (the song check refuses it).
+ * copy (For Unto Us's bar 1 is Prout's 7). Bars in a row may have the same number: a slow printed bar written here as
+ * two or more (Handel's in Since by Man Came Death). A mark off a bar line counts for nothing (the song check refuses it).
  */
 export function numberBars(song, starts) {
     const marks = (Array.isArray(song?.barNumbers) ? song.barNumbers : [])
@@ -142,4 +143,9 @@ export function barLines(song, toBeat) {
     const list = bars(song, toBeat, song?.pickupBeats ?? 0);
     const numbers = numberBars(song, list.map((bar) => bar.start));
     return list.map((bar, i) => ({ beat: bar.start, number: numbers[i] }));
+}
+
+/** The bar lines up to `toBeat` where a printed bar starts: barLines, a printed bar written here as several being its first one's line only. */
+export function printedBarLines(song, toBeat) {
+    return barLines(song, toBeat).filter((bar, i, all) => bar.number !== all[i - 1]?.number);
 }

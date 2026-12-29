@@ -48,13 +48,13 @@ CUTS = {  # `[left, top]`, where the picture is cut from the larger sheet, chose
     "starstorm-valley": [0, 60], "starstorm-winter": [0, 60], "starwhale-winter": [0, 60], "swanlake-river": [30, 230], "swanlake-valley": [0, 110],
     "swans-valley": [60, 268], "watermoon-river": [0, 260],
 }
-LEFT_OUT = ["meteors-valley", "stormtower-valley", "stormtower-river", "swans-winter"]  # they say little standing still: the link shows the world's own painting
+LEFT_OUT = ["lighttube-winter", "meteors-valley", "stormtower-valley", "stormtower-river", "swans-winter"]  # they say little standing still, or none of its songs goes there: the link shows the world's own painting
 MOMENTS = "import('/js/flight-world/wonders/moments.js').then((m) => Object.entries(m.MOMENTS).filter(([, { tier }]) => tier !== 'often').map(([name]) => name))"
 # A song three times as long as Amazing Grace, so every one has room; the first flight that has it, flown to its best and, for one at the sunrise, past the fireworks.
 MOMENT = r"""(async ({ name, world, width, height, most, from, cut }) => {
     const [{ watercolorSceneSoon, putAway }, { courseFrom, flight, midiAt, noteAt, step }, { bestOf, flightWith, MOMENTS }, { lightOf }, { frameOf }] = await Promise.all([import('/js/kite-watercolor.js'), import('/js/kite-game.js'), import('/js/flight-world/wonders/moments.js'), import('/js/flight-victory.js'), import('/js/flight-frame.js')]);
     const template = await (await fetch('/templates/amazing-grace.json')).json();
-    const course = courseFrom({ ...template, tempo: (template.tempo ?? 80) / 2 }, {});
+    const course = courseFrom({ ...template, tempo: (template.tempo ?? 80) / 2, ...(name === 'lighttube' ? { id: 'a-tune-of-its-own', genre: ['folk'] } : {}) }, {}); // that one is never in a hymn
     const land = flightWith(name, course, { world, ...(from === null ? {} : { from }), most: 20000 });
     if (land === null) return null;
     const best = bestOf(world, course, land);

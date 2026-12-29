@@ -6,15 +6,18 @@ namespace App\Support\Pages;
 
 /**
  * Play along's Easy chords and capo for the chord pages (docs/play-along-plan.md, section 6: /songs/<song>/chords), the
- * same rules as the app's, ported line for line so a page and Sing show the same chords: simplifyChords and strongBeats
+ * same rules as the app's, ported line for line so a page and Sing show the same chords: simplifyChords and strongPlaces
  * (web/js/play-chords.js), bars and barAt (web/js/theory.js), shapeCost and suggestCapo (web/js/play-along.js), and the
  * chord names (web/js/chord-shapes.js chordName). Both sides check themselves against one file of answers,
- * web/tests/fixtures/easy-chords.json (tests/Unit/Pages/EasyChordsTest.php and web/tests/easy-chords.test.js): a rule
+ * web/tests/vectors/easy-chords.json (tests/Unit/Pages/EasyChordsTest.php and web/tests/easy-chords.test.js): a rule
  * changed on one side and not the other fails both. Pure: the same song in, the same chords out.
  */
 final class EasyChords
 {
     private const EPS = 1e-6;
+
+    /** Beats a minute past which a change waits for the strong beat (play-chords.js QUICK). */
+    private const QUICK = 92;
 
     /** The highest capo suggested (ai-voice, 2026-12-01): up to fret 5. */
     private const CAPO_SUGGEST_MAX = 5;
@@ -162,18 +165,19 @@ final class EasyChords
     }
 
     /**
-     * The beats a player changes chord on: each bar's first beat, and a 4/4 bar's third (play-chords.js strongBeats).
+     * The strong beats: each bar's first beat, and the third of a bar of four, each with half a full bar's length, which is how
+     * long a chord between them must last to be played (play-chords.js strongPlaces).
      *
      * @param  array<string, mixed>  $song
-     * @return list<float>
+     * @return list<array{beat: float, half: float}>
      */
-    public static function strongBeats(array $song, float $end): array
+    private static function strongPlaces(array $song, float $end): array
     {
         $out = [];
         foreach (self::bars($song, $end) as $bar) {
-            $out[] = $bar['start'];
-            if ($bar['timeSignature'] === '4/4' && abs($bar['beats'] - 4) < self::EPS) {
-                $out[] = $bar['start'] + 2;
+            $out[] = ['beat' => $bar['start'], 'half' => self::beatsPerBar($bar['timeSignature']) / 2];
+            if (abs($bar['beats'] - 4) < self::EPS) {
+                $out[] = ['beat' => $bar['start'] + 2, 'half' => 2.0];
             }
         }
 
@@ -196,8 +200,10 @@ final class EasyChords
     }
 
     /**
-     * A song's Easy chords, made from its `chords` (play-chords.js simplifyChords): strong beats only, slash basses and
-     * colours dropped (V7 kept), repeats merged. [] when it has none.
+     * A song's Easy chords, made from its `chords` (play-chords.js simplifyChords, which says why): the chord on each
+     * strong beat, and a change after one on its own whole beat when its chord is still there at the next strong beat or
+     * lasts half a bar, but in a quick song only the last chord; slash basses and colours dropped (V7 kept), repeats
+     * merged. [] when it has none.
      *
      * @param  array<string, mixed>  $song  a template version's data
      * @return list<array{beat: float, root: int, quality: string, bass: null}>
@@ -210,24 +216,53 @@ final class EasyChords
         }
         $tonic = self::parseKey($song['key'] ?? null)['tonic'];
         $last = $list[count($list) - 1]['beat'] + 4;
+        $easy = [];
+        foreach ($list as $c) {
+            self::play($easy, self::easyChord($c, $tonic), $c['beat']);
+        }
+        $quick = is_numeric($song['tempo'] ?? null) && $song['tempo'] > self::QUICK;
+        $strong = self::strongPlaces($song, $last);
+        $count = count($easy);
         $out = [];
         $i = -1;
-        foreach (self::strongBeats($song, $last) as $beat) {
-            while ($i + 1 < count($list) && $list[$i + 1]['beat'] <= $beat + self::EPS) {
+        foreach ($strong as $k => ['beat' => $beat, 'half' => $half]) {
+            while ($i + 1 < $count && $easy[$i + 1]['beat'] <= $beat + self::EPS) {
                 $i++;
             }
-            if ($i < 0) {
-                continue;
+            if ($i >= 0) {
+                self::play($out, $easy[$i], $beat); // before the first chord nothing sounds yet
             }
-            $chord = self::easyChord([...$list[$i], 'beat' => $beat], $tonic);
-            $prev = $out === [] ? null : $out[count($out) - 1];
-            if ($prev !== null && $prev['root'] === $chord['root'] && $prev['quality'] === $chord['quality']) {
-                continue;
+            $next = $strong[$k + 1]['beat'] ?? $last;
+            for ($j = $i + 1; $j < $count && $easy[$j]['beat'] < $next - self::EPS; $j++) {
+                $until = $easy[$j + 1]['beat'] ?? INF;
+                $on = $beat + ceil($easy[$j]['beat'] - $beat - self::EPS); // the whole beat a hand changes on
+                if ($on > $next - 1 + self::EPS) {
+                    continue; // none left before the strong beat
+                }
+                if ($quick && $until < INF) {
+                    continue;
+                }
+                if ($until > $next + self::EPS || min($until, $next) - $on >= $half - self::EPS) {
+                    self::play($out, $easy[$j], $on);
+                }
             }
-            $out[] = $chord;
         }
 
         return $out;
+    }
+
+    /**
+     * Adds a chord at a beat, unless it's the one already sounding.
+     *
+     * @param  list<array{beat: float, root: int, quality: string, bass: null}>  $out
+     * @param  array{beat: float, root: int, quality: string, bass: null}  $chord
+     */
+    private static function play(array &$out, array $chord, float $beat): void
+    {
+        $prev = $out === [] ? null : $out[count($out) - 1];
+        if ($prev === null || $prev['root'] !== $chord['root'] || $prev['quality'] !== $chord['quality']) {
+            $out[] = [...$chord, 'beat' => $beat];
+        }
     }
 
     /**

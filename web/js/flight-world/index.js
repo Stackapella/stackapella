@@ -111,6 +111,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         uThinAt: { value: new THREE.Vector3() }, // and where along the way it stands, and the one beyond it, and how much of the paint is the nearer's
         uBand: { value: new THREE.Vector4() }, // where the words are, for what flies to keep out of (paint.js, `OUT_OF_WORDS`)
         uSeen: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // what no rib may hide: the plane, and the rings to come (build.js, `barely`)
+        uBeside: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // and in the Light Tube the friends' planes, and a harmony's rings to come
         uLand: { value: null }, uLandAt: { value: new THREE.Vector4() }, uBrook: { value: null }, uBrookAt: { value: new THREE.Vector4() }, // life/landmap.js draws it, once all that reads it is made
         uTerrace: { value: nature.terrace ?? 0 }, uStrata: { value: nature.strata ?? 0 }, uSides: { value: kind.land === 'isle' ? 0 : nature.wall ?? 19 },
     });
@@ -119,6 +120,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const morning = morningFor(world, seed, today.own);
     const opening = openingFor({ seed: pictureSeed(world, seed), course, aspect, flip: morning.flip, name: named, among: kind.openings, sea: kind.land === 'isle', BEAT });
     const stage = stageFor(world, course, flight, { filmed }); // what happens on this flight, and when
+    const { tube } = stage; // where the way goes through the Light Tube (tube-way.js), or null
     const garden = gardenAt(world, flight, ending) && !stage.dawn;
     if (garden) {
         Object.assign(morning, GARDEN);
@@ -131,7 +133,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const shelf = Array.from({ length: SHOWN }, () => ({ index: -1, sung: 0, on: 0 }));
     const listen = listening(U, { course, BEAT, before: BEFORE, after: MORNING, still, keep });
     const mood = kind.moods[Math.floor(roll() * kind.moods.length)];
-    const hour = lightRig(U, { sky: kind.sky, from: kind.from ?? 0, hours: kind.hours, mood: today.mood ?? mood, morning, air: today.air, deep: !!stage.lights });
+    const hour = lightRig(U, { sky: kind.sky, from: kind.from ?? 0, hours: tube?.hours ?? kind.hours, mood: today.mood ?? mood, morning, air: today.air, deep: !!stage.lights });
     roll(); // kept, so a song's world stays as it was
     if (kind.stars) {
         // A night with no moon in it: the Milky Way leans over the valley from the side away from the sun, and the first star stands clear of it.
@@ -181,7 +183,7 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     const words = picture && bookOf(seed).whole ? wordsWay(course, picture, BEAT) : null;
     const alive = life(scene, U, { lay: seen, journey, opening, course, world, phone, still, afar, pixels, seed, BEAT, UNIT, keep, taken, clear, listen, snow, cross: home || stage.dawn ? null : morning.cross, homely: !!home, faces: morning.az * 0.47, today, busy: stage.busy, way: words }); // one thing comes home at a time
     yield;
-    const wonder = wonders(scene, U, { world, course, lay: seen, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, clear, air: alive.air, stage, seed, range, bake, way: words });
+    const wonder = wonders(scene, U, { world, course, lay: seen, morning, phone, still, pixels, roll: dice(seed ^ 0x77e1), keep, BEAT, UNIT, pigments, taken, clear, air: alive.air, stage, seed, range, bake, way: words, far, aspect });
     yield;
     yield* wonder.paints();
     const every = !!stage.lights && !stage.wonders.some(({ name }) => name === 'aurora'); // the winter has its own on most flights
@@ -307,14 +309,15 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
     }
     const walls = lay.lips.filter((lip) => lip.up);
 
-    function update({ beat, sung = beat, time, camera, plane = null, state = null, dt = 0, left = 1, sails = 0, seen: shown = [], hold = null, brushed = 0, round = null, band = null, ring = 1 }) {
+    function update({ beat, sung = beat, time, camera, plane = null, state = null, dt = 0, left = 1, sails = 0, seen: shown = [], friends = [], hold = null, brushed = 0, round = null, band = null, ring = 1 }) {
         eye = camera.position.z;
         words?.at(beat, dt);
         if (band) {
             camera.updateMatrixWorld();
             U.uBand.value.set(...band);
         } else U.uBand.value.w = 0;
-        if (ribs.length) U.uSeen.value.forEach((one, i) => (shown[i] ? one.set(...shown[i]) : one.set(0, 0, 0, 0)));
+        if (ribs.length || tube) U.uSeen.value.forEach((one, i) => (shown[i] ? one.set(...shown[i]) : one.set(0, 0, 0, 0)));
+        if (tube) U.uBeside.value.forEach((one, i) => (friends[i] ? one.set(...friends[i]) : one.set(0, 0, 0, 0)));
         if (shelves) shelves.update({ beat, dt, hold }, shelf).forEach((one, i) => U.uLedges.value[i].set(one.index, -one.sung * BEAT, one.on));
         edge.update(left, plane);
         U.uShade.value.set(opening.eye.x, opening.eye.z, opening.away * (opening.frame.tall ? 0.72 : 0.8), 0.86 * (1 - ease(left * 1.6)));
@@ -528,7 +531,8 @@ export function* flightWorldSteps(scene, U, { renderer, course, song = course.so
         scatter: today.scatter,
         /** What the land takes you through (passes.js), and whether a place is in one. */
         passes: lay.passes,
-        ribbed: (beat) => ribs.some((rib) => beat > rib.beat - 26 && beat < rib.beat + 7),
+        ribbed: (beat) => (tube && beat > tube.from && beat < tube.gone) || ribs.some((rib) => beat > rib.beat - 26 && beat < rib.beat + 7),
+        level: (beat) => tube?.steady(beat) ?? 0, // the picture doesn't lean in the Light Tube: walls all round that tip are what turns a stomach
         keel: lay.keel,
         carried: (beat) => (ribs.length ? carriedOver(ribs, beat, lay.water(beat)) : -Infinity), // over the Red Canyon's low rock
         /** What happens on this flight: `{ wonders, moments }` (wonders/moments.js). */

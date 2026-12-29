@@ -337,7 +337,8 @@ final class TemplateRules
 
     /**
      * The printed bar numbers (`barNumbers`, the app's theory.js numberBars): each mark on a whole bar's line, after the
-     * one before it, its bar a whole number from 1 and higher than the one before.
+     * one before it, its bar a whole number from 1 and the same as the one before or higher (a slow bar written as two of
+     * ours shows its number on both).
      *
      * @param  array<string, mixed>  $t
      * @return list<string>
@@ -374,8 +375,8 @@ final class TemplateRules
             if ($bar === null || $bar < 1) {
                 $problems[] = "{$name}: bar must be a whole number from 1";
             }
-            if ($previous !== null && ($beat === null || $bar === null || $beat <= $previous[0] + $eps || $bar <= $previous[1])) {
-                $problems[] = "{$name}: must come after the one before it, with a higher bar";
+            if ($previous !== null && ($beat === null || $bar === null || $beat <= $previous[0] + $eps || $bar < $previous[1])) {
+                $problems[] = "{$name}: must come after the one before it, with the same bar or a higher one";
             }
             if ($beat !== null && $bar !== null) {
                 $previous = [$beat, $bar];

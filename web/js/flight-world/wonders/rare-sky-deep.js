@@ -246,12 +246,10 @@ vec4 paint(vec2 p) {
     });
 }
 
-/** Another world comes up over the edge of this one, close enough to see its weather, its rings laid out across half the sky. */
-export function ringed(kit) {
-    const { U, range, sunSide } = kit;
-    const page = sheet(kit, {
-        wide: 1152, high: 832, half: [0.33, 0.24],
-        glsl: /* glsl */ `
+/** Its painting. Small, it's the one by the Light Tube too (rare-sky-tube.js). */
+export const ringedPage = (kit, wide = 1152, high = 832) => sheet(kit, {
+    wide, high, half: [0.33, 0.24],
+    glsl: /* glsl */ `
 vec4 paint(vec2 p) {
     float R = 0.112; vec2 w = bleed(p, 0.0105) + (nz(p * 15.0).rg - 0.5) * 0.0030, q = rot(0.34) * w / R;
     float r = length(q);
@@ -290,7 +288,12 @@ vec4 paint(vec2 p) {
     float air = 0.17 * exp(-max(r - 1.0, 0.0) * 2.1) * (1.0 - disc); c += vec3(0.86, 0.66, 0.82) * air * (1.0 - a);
     return vec4(c, max(a, air * 0.4));
 }`,
-    });
+});
+
+/** Another world comes up over the edge of this one, close enough to see its weather, its rings laid out across half the sky. */
+export function ringed(kit) {
+    const { U, range, sunSide } = kit;
+    const page = ringedPage(kit);
     moonless(U);
     const az = -sunSide * 0.02;
     const top = range.brink(az);

@@ -21,7 +21,7 @@ import * as sessionStore from '../stores/session.js';
 import { FRAMES_PER_PEAK, GUIDE_PEAKS_RATE, session } from '../stores/session.js';
 import { lengthBeats, lyricLines, partsFor, slotName, templatePartName } from '../templates.js';
 import { beatsPerBar, defaultPartName, formatTime, keyLabel, PART_COLORS, transposeKey } from '../theme.js';
-import { barAt, barLines } from '../bars.js';
+import { barAt, printedBarLines } from '../bars.js';
 import { writtenNotes } from '../spelling.js';
 import { encodeWav } from '../wav.js';
 import { HeadphonesDialog } from '../components/headphones.js';
@@ -648,8 +648,8 @@ export const StudioView = {
                 const bars = this.length / this.barSeconds;
                 const room = this.box.width || 800;
                 const step = [1, 2, 4, 8].find((n) => (room / bars) * n >= 30) ?? 8;
-                // Bar 1 starts after the pickup beats.
-                for (const { beat, number } of barLines(this.barsSong, this.length / this.beatSeconds)) {
+                // Bar 1 starts after the pickup beats. A printed bar written as several is labeled once, where it starts.
+                for (const { beat, number } of printedBarLines(this.barsSong, this.length / this.beatSeconds)) {
                     if ((number - 1) % step === 0) marks.push({ at: beat * this.beatSeconds, label: number });
                 }
             } else {
@@ -663,7 +663,8 @@ export const StudioView = {
             if (!this.project.bpm || this.position < 0) return null;
             const beat = 60 / this.project.bpm;
             const at = Math.floor(this.position / beat + 1e-6);
-            const bar = barLines(this.barsSong, at + 1).filter((b) => b.beat <= at + 1e-6).at(-1);
+            // Counted from where the printed bar starts, so one written as several never says its beat 1 twice.
+            const bar = printedBarLines(this.barsSong, at + 1).filter((b) => b.beat <= at + 1e-6).at(-1);
             if (!bar) return t('studio.pickup');
             return t('studio.barBeat', { bar: bar.number, beat: Math.floor(at - bar.beat + 1e-6) + 1 });
         },

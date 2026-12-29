@@ -888,7 +888,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
 
-    /** What a rib of the Red Canyon may never hide (flight-world/canyon.js, `leftOf`): the plane, and the rings to come, `[x, y, z, r]` each. */
+    /** What a rib of the Red Canyon (flight-world/canyon.js, `leftOf`) and the Light Tube's walls (flight-world/wonders/rare-sky-tube.js) may never hide: the plane, and the rings to come, `[x, y, z, r]` each. */
     const inTheWay = () => {
         const of = ({ position: { x, y, z } }, r) => [x, y, z, r];
         const goes = ({ litAt, dryAt }) => { const at = litAt ?? dryAt; return at === null ? 1 : 1 - smooth((sway - at) / 0.45); }; // one that's over lets go of the rock by degrees, never at once
@@ -898,6 +898,11 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         const shown = last && goes(last) < 1 ? [...some.slice(0, -1).slice(0, 2), last] : some;
         return [of(plane, 1.35 * size), ...shown.map((ring) => of(ring.mesh, ((ring.radius + BRUSH) * size + 0.35) * smooth(ring.grown) * goes(ring)))];
     };
+    /** And beside it: the friends' planes, and a harmony's next ring. */
+    const besideIt = () => [
+        ...beside.filter(({ made }) => made.mesh.visible).map(({ made: { mesh: { position: { x, y, z } } } }) => [x, y, z, 1.35 * size]),
+        ...forks.filter(({ mesh }) => mesh.visible).sort((a, b) => a.over - b.over).slice(0, 1).map(({ mesh: { position: { x, y, z } }, radius }) => [x, y, z, (radius + BRUSH) * size + 0.35]),
+    ];
     /** The hour, and the world as it is at `beat`, once the camera is placed. */
     /** The ring round the plane while a note is held, for what goes out from it (flight-world/lets-go.js). */
     const roundNow = () => {
@@ -916,7 +921,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
     }
     function lighting(p, beat, dt = 0, { morning = 0, state = null, sung = beat } = {}) {
         world.light(p, morning);
-        world.update({ beat, sung, time, dt, camera, plane: plane.position, state, seen: state && world.ribbed(beat) ? inTheWay() : [], hold, brushed: state ? rise.brushed : 0, round: roundNow(), ring: circle * size, band: state ? bandAt(sung) : null, sails: ending && world.waits && !still ? sailing(ending.seconds, ENDING.light) : 0, left: takeoff.beat === null ? 1 : takeoff.start === null ? 0 : takeoff.k });
+        world.update({ beat, sung, time, dt, camera, plane: plane.position, state, seen: state && world.ribbed(beat) ? inTheWay() : [], friends: state && world.ribbed(beat) ? besideIt() : [], hold, brushed: state ? rise.brushed : 0, round: roundNow(), ring: circle * size, band: state ? bandAt(sung) : null, sails: ending && world.waits && !still ? sailing(ending.seconds, ENDING.light) : 0, left: takeoff.beat === null ? 1 : takeoff.start === null ? 0 : takeoff.k });
     }
 
     /**
@@ -1284,7 +1289,7 @@ function* sceneSteps(canvas, course, { world: worldName = undefined, flight = un
         if (off > -6) at.y += 0.14 * (off > 30 ? off : Math.log1p(Math.exp(off)));
         feel.step({
             height: (own.height?.x ?? at.y) - framing.middle, speed: own.height?.v ?? 0,
-            held: state.glow, turn: pathX(beat + 0.6) - 2 * pathX(beat) + pathX(beat - 0.6), dt,
+            held: state.glow, turn: (pathX(beat + 0.6) - 2 * pathX(beat) + pathX(beat - 0.6)) * (1 - world.level(beat)), dt,
         });
         own.side = onGrass.over * (1 - takeoff.k);
         placePlane(at, beat, dt, state);

@@ -1,26 +1,44 @@
-// Easy chords for Play along (js/play-chords.js): strong beats only, no slash basses, triads with V7 kept, repeats merged.
+// Easy chords for Play along (js/play-chords.js): strong beats, a change that stays where it comes, no slash basses, triads with V7 kept,
+// repeats merged.
 import { easyChord, simplifyChords, strongBeats } from '/js/play-chords.js';
 import { assert, test } from './harness.js';
 
 const c = (beat, root, quality = 'maj', bass = null) => ({ beat, root, quality, bass });
 const names = (list) => list.map((x) => `${x.beat}:${x.root}${x.quality === 'maj' ? '' : x.quality}${x.bass === null ? '' : '/' + x.bass}`).join(' ');
 
-test('play chords: a 4/4 bar changes on beats 1 and 3, 3/4 and 6/8 bars on their first, after a pickup', () => {
+test('play chords: a 4/4 bar\'s strong beats are 1 and 3, 3/4 and 6/8 bars on their first, after a pickup', () => {
     assert(strongBeats({ timeSignature: '4/4' }, 8).join() === '0,2,4,6', strongBeats({ timeSignature: '4/4' }, 8).join());
     assert(strongBeats({ timeSignature: '3/4' }, 9).join() === '0,3,6', strongBeats({ timeSignature: '3/4' }, 9).join());
-    assert(strongBeats({ timeSignature: '6/8' }, 6).join() === '0,2,4', 'six-eight counts dotted quarters, one change a bar');
+    assert(strongBeats({ timeSignature: '6/8' }, 6).join() === '0,2,4', 'six-eight counts dotted quarters, one strong beat a bar');
+    assert(strongBeats({ timeSignature: '12/8' }, 8).join() === '0,2,4,6', 'twelve-eight is a bar of four');
     assert(strongBeats({ timeSignature: '3/4', pickupBeats: 1 }, 7).join() === '0,1,4', 'the pickup is its own short bar');
 });
 
-test('play chords: passing chords go, a weak-beat change moves to the next strong beat, repeats merge', () => {
+test('play chords: passing chords go, repeats merge, a change that stays is played where it comes', () => {
     const song = { key: 'G', timeSignature: '4/4' };
     // G, a passing D on beat 2, C on beat 3 and Am on beat 4 (passing), then G again.
     const easy = simplifyChords(song, { chords: [c(0, 7), c(1, 2), c(2, 0), c(3, 9, 'min'), c(4, 7), c(6, 7)] });
     assert(names(easy) === '0:7 2:0 4:7', names(easy));
-    // A change on beat 2 of the bar is heard from beat 3.
-    const late = simplifyChords(song, { chords: [c(0, 7), c(1, 0)] });
-    assert(names(late) === '0:7 2:0', names(late));
+    // A change on beat 2 that's still there on beat 3 is played on beat 2: held back, the old chord would sit under a tune that moved.
+    const stays = simplifyChords(song, { chords: [c(0, 7), c(1, 0)] });
+    assert(names(stays) === '0:7 1:0', names(stays));
+    // Between two beats, it's played on the next whole one.
+    assert(names(simplifyChords(song, { chords: [c(0, 7), c(0.5, 0), c(4, 7)] })) === '0:7 1:0 4:7', 'a hand changes on the beat');
+    assert(names(simplifyChords(song, { chords: [c(0, 7), c(1.5, 0), c(4, 7)] })) === '0:7 2:0 4:7', 'or on the strong beat, when that comes first');
+    // In a quick song a one-beat chord goes by too fast, so the change waits for the strong beat.
+    assert(names(simplifyChords({ ...song, tempo: 92 }, { chords: [c(0, 7), c(1, 0)] })) === '0:7 1:0', 'at 92');
+    assert(names(simplifyChords({ ...song, tempo: 96 }, { chords: [c(0, 7), c(1, 0), c(4, 7)] })) === '0:7 2:0 4:7', 'at 96');
+    // But not for the last chord: the song would end on the one before it.
+    assert(names(simplifyChords({ ...song, tempo: 96 }, { chords: [c(0, 7), c(2, 2, 'dom7'), c(3, 7)] })) === '0:7 2:2dom7 3:7', 'home, on beat 4');
     assert(simplifyChords(song, { chords: [] }).length === 0 && simplifyChords({ key: 'G' }).length === 0, 'no chords, no Easy chords');
+});
+
+test('play chords: a chord that lasts half a bar or more is played, though the next strong beat has another', () => {
+    const waltz = { key: 'G', timeSignature: '3/4' };
+    assert(names(simplifyChords(waltz, { chords: [c(0, 2), c(1, 7), c(3, 2)] })) === '0:2 1:7 3:2', 'two beats of three');
+    assert(names(simplifyChords(waltz, { chords: [c(0, 2), c(2, 7), c(3, 2)] })) === '0:2', 'one beat of three goes by');
+    assert(names(simplifyChords({ key: 'G', timeSignature: '6/8' }, { chords: [c(0, 7), c(1, 2), c(2, 7)] })) === '0:7 1:2 2:7', 'half of six-eight');
+    assert(names(simplifyChords({ ...waltz, tempo: 120 }, { chords: [c(0, 2), c(1, 7), c(3, 2)] })) === '0:2', 'not in a quick waltz');
 });
 
 test('play chords: slash basses drop, colours become triads, and a dominant seventh stays only on the key\'s fifth', () => {

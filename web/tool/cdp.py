@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cdn_cache  # noqa: E402
+import chrome_folder  # noqa: E402
 from chrome_quiet import QUIET  # noqa: E402
 
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
@@ -129,7 +130,8 @@ class Chrome:
     def __init__(self, profile=None, width=1440, height=900, mobile=False):
         self.given_profile = profile
         self.closed = True
-        atexit.register(self.close)  # closed when Python ends normally or by SIGTERM
+        # Closed, and its folders taken away, however Python ends: normally, by a failure, Ctrl-C or SIGTERM.
+        atexit.register(self.close)
         for attempt in range(1, START_TRIES + 1):
             port_file = self._launch()
             try:
@@ -146,17 +148,18 @@ class Chrome:
 
     def _launch(self):
         """Starts Chrome on a fresh profile (unless one was given), its stderr kept to show if it fails. Returns its port file."""
+        self.process = self.watchdog = self.stderr = self.downloads = None
         self.own_profile = self.given_profile is None  # a profile made here goes when Chrome closes
         self.profile = self.given_profile or tempfile.mkdtemp(prefix="stk-chrome-")
-        if self.own_profile:
-            # And when the run ends any other way (a failure, Ctrl-C), so profiles never pile up.
-            atexit.register(shutil.rmtree, self.profile, True)
+        self.closed = False  # from here there's something to take away
         Path(self.profile).mkdir(parents=True, exist_ok=True)
         port_file = Path(self.profile) / "DevToolsActivePort"
         port_file.unlink(missing_ok=True)
         # Chrome's stderr, outside the profile (which goes when Chrome closes), read only when a launch fails.
         self.stderr = tempfile.NamedTemporaryFile(prefix="stk-chrome-stderr-", suffix=".log", delete=False)
-        atexit.register(lambda path=self.stderr.name: Path(path).unlink(missing_ok=True))
+        # Downloads (a share card's desktop fallback, an export) go to a folder of this run's own, removed with it,
+        # never the Mac's ~/Downloads (2026-11-08: flows left 22 share cards there). Nothing reads them back.
+        self.downloads = tempfile.mkdtemp(prefix="stk-downloads-")
         # Its own process group, so closing takes its helpers too (renderer, GPU, audio), and never
         # leaves a headless Chrome holding the audio for the next run (2026-10-30: test.sh hung on them).
         self.process = subprocess.Popen(
@@ -171,11 +174,13 @@ class Chrome:
              *AUDIO_FLAGS, "about:blank"],
             stdout=subprocess.DEVNULL, stderr=self.stderr, start_new_session=True,
         )
-        self.closed = False
-        # A watchdog for when Python is killed outright (SIGKILL runs nothing): it waits for this
-        # process, then ends the group.
+        # A watchdog for when Python is killed outright (SIGKILL runs nothing): it waits for this process, ends the
+        # group, and once it's gone takes away what this run made.
+        own = [self.stderr.name, self.downloads, *([self.profile] if self.own_profile else [])]
         self.watchdog = subprocess.Popen(
-            ["/bin/sh", "-c", f"while kill -0 {os.getpid()} 2>/dev/null; do sleep 2; done; kill -9 -{self.process.pid} 2>/dev/null"],
+            ["/bin/sh", "-c", 'while kill -0 "$1" 2>/dev/null; do sleep 2; done; kill -9 -"$2" 2>/dev/null; '
+             'n=0; while kill -0 -"$2" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.1; n=$((n + 1)); done; shift 2; exec "$0" -I "$@"',
+             sys.executable, str(os.getpid()), str(self.process.pid), chrome_folder.__file__, str(self.process.pid), self.profile, *own],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
         )
         return port_file
@@ -217,10 +222,6 @@ class Chrome:
         self.cdn = cdn_cache.pinned() if cdn_cache.ON else {}
         if self.cdn:
             self.send("Fetch.enable", {"patterns": [{"urlPattern": pattern, "requestStage": "Request"} for pattern in ("https://cdn.jsdelivr.net/*", cdn_cache.MOCK_PICTURE)]})
-        # Downloads (a share card's desktop fallback, an export) go to a folder of this run's own, removed with it,
-        # never the Mac's ~/Downloads (2026-11-08: flows left 22 share cards there). Nothing reads them back.
-        self.downloads = tempfile.mkdtemp(prefix="stk-downloads-")
-        atexit.register(shutil.rmtree, self.downloads, True)
         try:
             self.send("Browser.setDownloadBehavior", {"behavior": "allow", "downloadPath": self.downloads})
         except Exception:  # a page target that won't take the browser's command: the page's own (deprecated) one
@@ -341,11 +342,12 @@ class Chrome:
         Path(path).write_bytes(base64.b64decode(data))
 
     def close(self):
-        """Ends Chrome and its helpers: politely, then by force after CLOSE_SECONDS. Safe to call twice."""
+        """Ends Chrome and its helpers, politely, then by force after CLOSE_SECONDS, and takes away the folders of this
+        run: its profile, its downloads and the one Chrome made for itself (chrome_folder.py). Safe to call twice."""
         if getattr(self, "closed", True):
             return
         self.closed = True
-        for sig, wait in ((signal.SIGTERM, CLOSE_SECONDS), (signal.SIGKILL, CLOSE_SECONDS)):
+        for sig, wait in ((signal.SIGTERM, CLOSE_SECONDS), (signal.SIGKILL, CLOSE_SECONDS)) if self.process else ():
             try:
                 os.killpg(self.process.pid, sig)
             except ProcessLookupError:
@@ -364,15 +366,18 @@ class Chrome:
                 os.killpg(self.process.pid, 0)  # helpers still there after the browser went?
             except (ProcessLookupError, PermissionError):
                 break  # gone, or not ours to check
-        if getattr(self, "watchdog", None) and self.watchdog.poll() is None:
-            self.watchdog.kill()
-        if getattr(self, "stderr", None):
+        if self.process:
+            chrome_folder.remove(self.profile, self.process.pid)  # the profile says which: before it goes
+        if self.stderr:
             self.stderr.close()
             Path(self.stderr.name).unlink(missing_ok=True)
         if self.own_profile:
             shutil.rmtree(self.profile, ignore_errors=True)
-        if getattr(self, "downloads", None):
+        if self.downloads:
             shutil.rmtree(self.downloads, ignore_errors=True)
+        # Last: were this Python killed while closing, the watchdog would still take the folders away.
+        if self.watchdog and self.watchdog.poll() is None:
+            self.watchdog.kill()
 
 
 def main():

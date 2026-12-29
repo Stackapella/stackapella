@@ -424,7 +424,7 @@ final class SongCollectionsTest extends TestCase
         ];
         $songs = app(SongCollections::class)->songs('easter-songs');
         $this->assertEqualsCanonicalizing($expected, array_column($songs, 'slug'));
-        $this->assertCount(20, $songs);
+        $this->assertCount(26, $songs);
 
         foreach (['en', 'es'] as $language) {
             $intro = implode(' ', (array) __('site.collections.easter-songs.intro', [], $language));

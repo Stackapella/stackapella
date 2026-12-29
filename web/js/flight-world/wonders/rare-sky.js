@@ -58,6 +58,8 @@ export const MOMENTS = {
     pearlsky: { still: 2, draw: () => high().then((m) => m.pearl) },
     // A storm far off, lit from inside.
     stormtower: { still: 1.6, draw: () => high().then((m) => m.tower) },
+    // The northern lights come down and close round the way (../tube-way.js).
+    lighttube: { still: 6, best: 6, draw: () => import('./rare-sky-tube.js').then((m) => m.tube) },
     // Columns of colored light stand on the snow.
     icelights: { still: 2, best: 3, draw: () => high().then((m) => m.columns) },
 };

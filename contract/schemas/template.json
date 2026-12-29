@@ -122,7 +122,7 @@
         },
         "barNumbers": {
             "type": "array",
-            "description": "Optional. The printed score's bar numbers, where they differ from counting 1, 2, 3 from the first whole bar: the song starts partway through the composer's score (For Unto Us leaves out the orchestra's introduction, so its bar 1 is Prout's 7), or sings a left-out interlude as one bar's rest. Each entry: the bar starting at `beat` is printed bar `bar`, and the count goes on by one from there. Beats on whole bars' lines and rising, bars rising. Every bar number the app and the site show follows it. Not part of the music: adding or changing it needs no new version.",
+            "description": "Optional. The printed score's bar numbers, where they differ from counting 1, 2, 3 from the first whole bar: the song starts partway through the composer's score (For Unto Us leaves out the orchestra's introduction, so its bar 1 is Prout's 7), or sings a left-out interlude as one bar's rest. Each entry: the bar starting at `beat` is printed bar `bar`, and the count goes on by one from there. Beats on whole bars' lines and rising. A bar may be the same as the entry's before it, for as many entries in a row as needed, never lower: a slow printed bar written here as two or more shows its number on each (Handel's Since by Man Came Death), and a player's bar and beat counts on through them. Every bar number the app and the site show follows it. Not part of the music: adding or changing it needs no new version.",
             "items": {
                 "type": "object",
                 "additionalProperties": false,

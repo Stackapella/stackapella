@@ -46,7 +46,7 @@ test('play along: Easy key picks the easiest allowed move with no capo, the near
 });
 
 test('play along: As written, a checked playChords, else Easy chords made', () => {
-    const template = { key: 'G', timeSignature: '3/4', chords: [c(0, 7), c(1, 2), c(3, 0)] };
+    const template = { key: 'G', timeSignature: '3/4', chords: [c(0, 7), c(2, 2), c(3, 0)] };
     assert(playerChords(template, false) === template.chords, 'As written');
     assert(playerChords(template).map((x) => x.root).join() === '7,0', 'made: the passing D goes');
     const checked = [c(0, 7), c(3, 2)];

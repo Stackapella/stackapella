@@ -368,7 +368,7 @@ export function validateTemplate(t) {
         }
     }
     // The printed bar numbers (theory.js numberBars): each mark on a whole bar's line, after the one before it, its bar a
-    // whole number from 1 and higher than the one before.
+    // whole number from 1 and the same as the one before or higher (a slow bar written as two of ours shows its number on both).
     if (t?.barNumbers !== undefined) {
         need(Array.isArray(t.barNumbers) && t.barNumbers.length > 0 && t.barNumbers.length <= 200, 'barNumbers must be a list of at most 200, or left out');
         let previous = null;
@@ -376,7 +376,7 @@ export function validateTemplate(t) {
             const name = `barNumbers[${i}]`;
             need(Number.isFinite(m?.beat) && m.beat >= (t.pickupBeats ?? 0) - 1e-6 && barAt(t, m.beat).downbeat, `${name}: beat must be on a bar line, from the first whole bar`);
             need(Number.isInteger(m?.bar) && m.bar >= 1, `${name}: bar must be a whole number from 1`);
-            need(!previous || (m?.beat > previous.beat && m?.bar > previous.bar), `${name}: must come after the one before it, with a higher bar`);
+            need(!previous || (m?.beat > previous.beat && m?.bar >= previous.bar), `${name}: must come after the one before it, with the same bar or a higher one`);
             if (Number.isFinite(m?.beat)) previous = m;
         }
     }
