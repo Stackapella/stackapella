@@ -165,6 +165,35 @@ final class GeoRightsTest extends TestCase
         $this->assertStringContainsString('$upstream_http_'.strtolower(strtr(SongPagesController::KEPT_BY_COUNTRY, '-', '_')), $nginx);
     }
 
+    /**
+     * A chord page (App\Support\Pages\ChordPages): without its words where only they are protected, not found where the music is, and in
+     * neither case kept by a cache outside, the "not found" least of all: it would take the page from every other country.
+     */
+    public function test_a_chord_page_goes_by_country_and_no_shared_cache_keeps_any_answer(): void
+    {
+        $this->wordsSong();
+        $this->song('music-song', [['name' => 'A Composer', 'role' => 'music', 'died' => 1960]]);
+        $this->on();
+        app(Flags::class)->set('chord_pages', 'on', null, 'test');
+
+        $words = $this->withHeaders(self::visitor('MX'))->get('/songs/words-song/chords')->assertOk();
+        $this->assertStringContainsString('only its chords are shown here', (string) $words->getContent());
+        $this->assertStringNotContainsString('class="ch-line"', (string) $words->getContent());
+        $gone = $this->withHeaders(self::visitor('MX'))->get('/songs/music-song/chords')->assertNotFound();
+        $this->assertSame('noindex', $gone->headers->get('X-Robots-Tag'));
+        $us = $this->withHeaders(self::visitor('US'))->get('/songs/music-song/chords')->assertOk();
+        $this->assertStringContainsString('class="ch-line"', (string) $us->getContent());
+        foreach (['words' => $words, 'gone' => $gone, 'us' => $us] as $name => $page) {
+            $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'), $name);
+            $this->assertStringContainsString('private', (string) $page->headers->get('Cache-Control'), $name);
+            $this->assertNull($page->headers->get('Cloudflare-CDN-Cache-Control'), $name);
+            $this->assertSame('country', $page->headers->get(SongPagesController::KEPT_BY_COUNTRY), $name);
+        }
+        // The song's page has no way to it where there is none.
+        $this->assertStringNotContainsString('data-chords-link', (string) $this->withHeaders(self::visitor('MX'))->get('/songs/music-song')->assertOk()->getContent());
+        $this->assertStringContainsString('data-chords-link', (string) $this->withHeaders(self::visitor('US'))->get('/songs/music-song')->assertOk()->getContent());
+    }
+
     public function test_a_part_page_stays_without_its_player_where_the_song_is_withheld(): void
     {
         $this->wordsSong();

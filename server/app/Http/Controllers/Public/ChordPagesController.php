@@ -10,6 +10,7 @@ use App\Support\Pages\ChordPages;
 use App\Support\Pages\PageGone;
 use App\Support\Rights\RightsHere;
 use App\Support\Sharing\SongCards;
+use App\Support\Site\Correction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -27,11 +28,22 @@ final class ChordPagesController extends Controller
 
         // Where its music is withheld here (docs/geo-rights-plan.md), no chords either; where only its words are, no words.
         $country = RightsHere::country($request);
-        if ($template === null || $page === null || $rights->withheld($template, $country, ChordPages::MUSIC) !== null) {
+        if ($template === null || $page === null) {
             return PageGone::response('/songs/'.$slug);
+        }
+        if ($rights->withheld($template, $country, ChordPages::MUSIC) !== null) {
+            // Not found here, and a page in the next country: no cache outside may keep this answer either.
+            $gone = PageGone::response('/songs/'.$slug);
+            foreach (SongPagesController::headersFor($template) as $name => $value) {
+                $gone->headers->set($name, $value);
+            }
+            $gone->headers->set('X-Robots-Tag', 'noindex');
+
+            return $gone;
         }
 
         $page['withheld'] = $rights->wordsWithheld($template, $country);
+        Correction::share('song', $page['heading']);
 
         return response()->view(ChordPages::VIEW, ['chordPage' => $page, 'image' => $cards->url($template, 'learn')], 200, SongPagesController::headersFor($template));
     }

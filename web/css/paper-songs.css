@@ -301,3 +301,31 @@
 }
 /* What to listen to stands apart from the list of sources above it. */
 :root.pp ol + h4.pp-eb { margin-top: 28px; }
+
+/* ---------- a song's chord page ---------- */
+/* site/song-chords.blade.php, js/public/song-chords.js (docs/play-along-plan.md, section 6). The heading in the golden hour, then the sheets over
+   the painting's foot: what you play with Play along and Print, the shapes, and the words with each chord over the syllable it starts on (a word is
+   never split across lines; a chord in a rest stands over a small dot). A wide screen has the words at left and the rest beside them, in view while
+   they scroll. The shapes are js/chord-diagram.js's, in ink with the fingers in red. */
+:root.pp .ch-top { display: grid; grid-template: auto 170px / max(16px, calc((100% - 1200px) / 2)) minmax(0, 1fr) max(16px, calc((100% - 1200px) / 2)); padding-bottom: 0; } :root.pp .ch-top > * { grid-column: 2; min-width: 0; } :root.pp .ch-top > .pp-sky { grid-area: auto / auto / 3 / auto; }
+:root.pp .ch-words { padding: 28px 0 26px; } :root.pp .ch-top h1 { font-size: clamp(42px, 5.7vw, 82px); overflow-wrap: break-word; } :root.pp .ch-top h1.sg-long { font-size: clamp(36px, 4.4vw, 62px); }
+:root.pp .ch-facts { margin: 14px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: lining-nums; } :root.pp .ch-made { margin: 6px 0 0; max-width: 34em; font-size: 16px; color: color-mix(in srgb, var(--mute) 60%, var(--ink)); }
+:root.pp .ch-body { display: grid; grid-row: 2 / span 2; gap: 18px; } :root.pp .ch-side { display: grid; gap: 18px; align-content: start; min-width: 0; } :root.pp .ch-body .pp-sheet { box-sizing: border-box; min-width: 0; padding: 20px 17px 22px; } :root.pp .ch-body h2 { margin: 0; font-size: 28px; }
+:root.pp .ch-pick .pp-switch { margin-top: 10px; } :root.pp .ch-pick .pp-switch > button { flex: 1 1 auto; padding: 0 8px; font-size: 15.5px; }
+:root.pp .ch-left { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; font-size: 16px; font-weight: 600; cursor: pointer; } :root.pp .ch-left input { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+:root.pp .ch-capo { margin: 4px 0 0; font-size: 16px; line-height: 1.45; } :root.pp .ch-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } :root.pp body.s-arcade .ch-go > * { min-height: 52px; padding-inline: 18px; } :root.pp .ch-go .btn-primary { flex: 1 1 auto; justify-content: center; } :root.pp .ch-app-line { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--mute); }
+:root.pp .ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 12px; margin: 14px 0 0; padding: 0; list-style: none; --chord-dot: var(--red); --chord-finger: var(--ground); } :root.pp .ch-grid li { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+:root.pp .ch-name { box-sizing: border-box; padding-inline-start: 20%; font-size: 19px; font-weight: 700; } :root.pp .ch-page:not([data-instrument='guitar']) .ch-name { padding-inline-start: 27%; } /* over its strings: the drawing keeps room at left for "5fr" */ :root.pp .ch-box, :root.pp .ch-box .chord-box { display: block; width: 100%; } :root.pp .ch-box .chord-box { max-width: 124px; height: auto; margin: 0 auto; overflow: visible; }
+:root.pp .ch-lines { display: grid; gap: 14px; margin-top: 16px; } :root.pp .ch-line { display: flex; flex-wrap: wrap; align-items: end; gap: 6px .3em; margin: 0; font-size: 17px; line-height: 1.35; }
+:root.pp .ch-word { display: inline-flex; align-items: end; white-space: nowrap; } :root.pp .ch-syl { display: inline-flex; flex-direction: column; } :root.pp .ch-c { min-height: 1.35em; padding-inline-end: .15em; font-size: 16px; white-space: nowrap; font-variant-numeric: lining-nums; } :root.pp .ch-c b { font-weight: 700; color: var(--red); } :root.pp .ch-c b + b { margin-inline-start: .4em; } :root.pp .ch-rest .ch-t { color: var(--mute); }
+:root.pp .ch-withheld { margin: 14px 0 0; font-size: 16px; line-height: 1.5; } :root.pp .ch-credits { margin: 22px 0 0; padding-top: 14px; border-top: 2px dashed var(--dash); font-size: 15px; line-height: 1.5; color: var(--mute); } :root.pp .ch-for { margin: 10px 0 0; font-size: 16px; }
+@media (min-width: 900px) {
+    :root.pp .ch-top { grid-template: auto 170px / max(24px, calc((100% - 1200px) / 2)) minmax(0, 1fr) max(24px, calc((100% - 1200px) / 2)); }
+    :root.pp .ch-body { grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); gap: 24px; align-items: start; } :root.pp .ch-side { grid-area: 1 / 2; position: sticky; top: 20px; } :root.pp .ch-song { grid-area: 1 / 1; } :root.pp .ch-body .pp-sheet { padding: 26px 30px 28px; } :root.pp .ch-side > .pp-sheet { padding: 22px 24px 24px; }
+    :root.pp .ch-line { column-gap: .4em; font-size: 20px; } :root.pp .ch-c { font-size: 18px; } :root.pp .ch-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}
+@media print {
+    :root.pp body:has(.ch-page) { background: #fff !important; color: #000 !important; } :root.pp body:has(.ch-page) :is(header, footer, .s-crumb, .ch-pick, .ch-made, .ch-for, .s-fix-wrap, .pp-end) { display: none !important; }
+    :root.pp body:has(.ch-page) { min-height: 0; padding: 0; } :root.pp .ch-page { margin: 0; padding: 0; --ink: #000; --red: #000; --mute: #000; --ground: #fff; } :root.pp .ch-top, :root.pp .ch-body, :root.pp .ch-side { display: block; } :root.pp .ch-words { padding: 0; } :root.pp .ch-top h1 { font-size: 22pt; } :root.pp .ch-page * { text-shadow: none !important; } :root.pp .ch-page em { color: #000 !important; } :root.pp .ch-facts { margin-top: 2mm; font-size: 12pt; }
+    :root.pp .ch-body .pp-sheet { padding: 0; margin-top: 6mm; border: 0; background: none; } :root.pp .ch-body h2 { font-size: 13pt; } :root.pp .ch-grid { grid-template-columns: repeat(7, 1fr); gap: 3mm; } :root.pp .ch-grid li, :root.pp .ch-line { break-inside: avoid; } :root.pp .ch-line { font-size: 12pt; } :root.pp .ch-c { font-size: 11pt; }
+}

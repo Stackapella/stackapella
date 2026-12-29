@@ -6,7 +6,9 @@ namespace Tests\Feature\Site;
 
 use App\Http\Controllers\Public\SongPagesController;
 use App\Support\Admin\StaffDevice;
+use App\Support\Flags;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BetaFixtures;
 use Tests\TestCase;
 
 /**
@@ -15,6 +17,7 @@ use Tests\TestCase;
  */
 final class EdgeCacheTest extends TestCase
 {
+    use BetaFixtures;
     use RefreshDatabase;
 
     public function test_a_language_preview_of_an_edge_page_is_never_kept_at_the_edge(): void
@@ -30,6 +33,21 @@ final class EdgeCacheTest extends TestCase
         $this->assertSame('no-store', $preview->headers->get('Cloudflare-CDN-Cache-Control'), "one admin's preview never kept for everyone");
         // And a page that already tells the edge no-store keeps saying so (the app's shell).
         $this->assertSame('no-store', $this->get('/sing')->headers->get('Cloudflare-CDN-Cache-Control'));
+    }
+
+    /** A chord page reads the same for everyone where its song is free everywhere, and our nginx keeps it as it keeps the song's (.do/nginx.conf, $page_copy). */
+    public function test_a_chord_page_is_kept_as_its_songs_page_is(): void
+    {
+        $this->catalogue();
+        app(Flags::class)->set('chord_pages', 'on', null, 'test');
+        foreach (['/songs/amazing-grace', '/songs/amazing-grace/chords'] as $path) {
+            $this->assertNotNull($this->get($path)->assertOk()->headers->get('Cloudflare-CDN-Cache-Control'), $path);
+        }
+
+        // Its address is in the family the songs' pages are in: any depth under it, not the song's own page alone.
+        $nginx = (string) file_get_contents(base_path('../.do/nginx.conf'));
+        $this->assertSame(1, preg_match('#^\s*"~(\^0 GET stackapella\\\.com /\(es/\)\?\(songs\|.+)" pages;$#m', $nginx, $family));
+        $this->assertMatchesRegularExpression('#'.$family[1].'#', '0 GET stackapella.com /songs/amazing-grace/chords');
     }
 
     /** The cache in front of the app doesn't go by Vary (one copy for every language, 2026-12-29): a page that names a price may not be in it. */

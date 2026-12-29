@@ -195,6 +195,40 @@ final class SearchConsoleTest extends TestCase
         rmdir($dir);
     }
 
+    public function test_the_local_pull_can_read_one_page_alone(): void
+    {
+        $this->connect();
+        $url = 'https://stackapella.com/songs/example';
+        $row = fn (array $keys, int $clicks, int $impressions): array => ['keys' => $keys, 'clicks' => $clicks, 'impressions' => $impressions, 'ctr' => 0.0, 'position' => 9.0];
+        $this->fakeGoogle([
+            '' => [$row([], 2, 500)],
+            'query' => [$row(['example alto'], 0, 40), $row(['example song'], 2, 300)],
+            'country' => [$row(['usa'], 2, 500)],
+            'device' => [$row(['MOBILE'], 2, 500)],
+            'searchAppearance' => [$row(['VIDEO'], 0, 12)],
+            'date' => [$row(['2026-10-29'], 1, 480), $row(['2026-10-02'], 1, 20)],
+        ]);
+        $dir = storage_path('framework/testing/search-console-'.uniqid());
+
+        $this->artisan('app:pull-search-console', ['--dir' => $dir, '--page' => ['/songs/example', $url]])
+            ->expectsOutputToContain('/songs/example: 2 clicks, 500 impressions, position 9.0. Searches Google names: 340 of those impressions.')
+            ->assertSuccessful();
+
+        // Every read is of that page only, asked once each, and the whole site's latest.json is left alone.
+        $asked = Http::recorded(fn (Request $r): bool => str_ends_with($r->url(), '/searchAnalytics/query'))->map(fn (array $pair): array => $pair[0]->data());
+        $this->assertSame([[], ['query'], ['country'], ['device'], ['searchAppearance'], ['date']], $asked->pluck('dimensions')->all());
+        $this->assertSame([[['filters' => [['dimension' => 'page', 'operator' => 'equals', 'expression' => $url]]]]], $asked->pluck('dimensionFilterGroups')->unique()->values()->all());
+        $files = glob($dir.'/*.json') ?: [];
+        $this->assertCount(1, $files);
+        $this->assertStringStartsWith('pages-', basename($files[0]));
+        $read = json_decode((string) file_get_contents($files[0]), true)['pages'][$url];
+        $this->assertSame(['clicks' => 2, 'impressions' => 500, 'ctr' => 0, 'position' => 9], $read['totals']);
+        $this->assertSame(['totals', 'queries', 'countries', 'devices', 'appearances', 'days'], array_keys($read));
+
+        array_map('unlink', $files);
+        rmdir($dir);
+    }
+
     public function test_only_an_admin_reads_it(): void
     {
         $this->actingAs(User::factory()->create());

@@ -11,12 +11,13 @@ use App\Support\Site\SitePages;
 use App\Support\Templates\Catalogue;
 use App\Support\Templates\SongVersions;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\HtmlString;
 
 /**
  * Play along's chord pages (docs/play-along-plan.md, section 6, "Yes, both"): /songs/<song>/chords for every song with
- * part pages (Catalogue::isOpen: ours, live, reviewed, public domain) that has chords, behind the chord_pages switch, off
- * until the lawyer's look at chord display synced to playback (Hillel, 2026-12-01). A song a musician has checked
- * (`playChecked`) is indexed and in the sitemap; the rest are noindex, their chords made by the app's rules (EasyChords).
+ * part pages (Catalogue::isOpen: ours, live, reviewed, public domain) that has chords, behind the chord_pages switch. Every
+ * one is indexed and in the sitemap (Hillel, 2026-12-29: "enable chords and easy pages"); one whose chords are the app's own
+ * (EasyChords), that no musician has played through yet (`playChecked`), says so on the page.
  * English only until phase 3. The page (site.song-chords) shows the words with the chords over them, the key, the
  * capo each instrument suits, and the shapes (js/public/song-chords.js draws them with js/chord-shapes.js).
  */
@@ -75,12 +76,29 @@ final class ChordPages
         return $playable && app()->getLocale() === 'en' && self::has($template) ? self::path($template) : null;
     }
 
-    /** A musician has played its Easy chords through (`playChecked`, with `playChords`): the page is indexed. */
+    /** A musician has played its Easy chords through (`playChecked`, with `playChords`): the page needn't say it's still to be. */
     public static function checked(Template $template): bool
     {
         $data = (array) $template->currentVersion?->data;
 
         return ($data['playChecked'] ?? false) === true && EasyChords::chordList($data['playChords'] ?? []) !== [];
+    }
+
+    /**
+     * What the page ends with (site._ending): Play along in the app while it's offered, each instrument's own address on it for
+     * the script to choose from, else the song's page.
+     *
+     * @param  array<string, mixed>  $page
+     * @return array{end: string, button: list<string|HtmlString>}
+     */
+    public static function ending(array $page): array
+    {
+        if (! $page['playAlong']) {
+            return ['end' => 'chords', 'button' => [(string) __('site.song_part.song_page', ['song' => $page['song']['title']]), $page['song']['pageUrl']]];
+        }
+        $apps = array_map(static fn (string $i): string => 'data-app-'.$i.'="'.e($page['apps'][$i]).'"', EasyChords::INSTRUMENTS);
+
+        return ['end' => 'chords', 'button' => [(string) __('site.song_chords.app'), $page['apps']['guitar'], new HtmlString('data-chords-app '.implode(' ', $apps))]];
     }
 
     public static function path(Template $template): string
@@ -89,7 +107,7 @@ final class ChordPages
     }
 
     /**
-     * The indexed chord pages' paths, for the sitemap: checked songs only.
+     * The chord pages' paths, for the sitemap: every open song's that has one.
      *
      * @return list<string>
      */
@@ -100,7 +118,7 @@ final class ChordPages
         }
 
         return array_values(app(Catalogue::class)->open()
-            ->filter(static fn (Template $t): bool => self::has($t) && self::checked($t))
+            ->filter(static fn (Template $t): bool => self::has($t))
             ->map(static fn (Template $t): string => self::path($t))->all());
     }
 

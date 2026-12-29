@@ -41,16 +41,18 @@ final class SearchConsoleClient
     }
 
     /**
-     * Search Analytics by any dimensions (none gives one row of totals).
+     * Search Analytics by any dimensions (none gives one row of totals), of the whole property or of one page.
      *
      * @param  list<string>  $dimensions
+     * @param  string|null  $page  a full URL: only what Google showed that page for
      * @return list<array{keys: list<string>, clicks: int, impressions: int, ctr: float, position: float}>
      */
-    public function query(array $dimensions, string $from, string $to, int $limit = 1000): array
+    public function query(array $dimensions, string $from, string $to, int $limit = 1000, ?string $page = null): array
     {
         $rows = Http::withToken($this->token())->timeout(60)
             ->post(self::API.rawurlencode($this->property()).'/searchAnalytics/query', [
                 'startDate' => $from, 'endDate' => $to, 'dimensions' => $dimensions, 'rowLimit' => $limit,
+                ...($page === null ? [] : ['dimensionFilterGroups' => [['filters' => [['dimension' => 'page', 'operator' => 'equals', 'expression' => $page]]]]]),
             ])->throw()->json('rows') ?? [];
 
         return array_values(array_map(static fn (array $row): array => [

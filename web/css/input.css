@@ -14976,61 +14976,8 @@ a.cp-ll-block:focus-visible { outline: 3px solid var(--color-cream); outline-off
     .s-st-means-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
-/* A song's chord page (site/song-chords.blade.php, js/public/song-chords.js; docs/play-along-plan.md, section 6): the key
-   and capo line, I play as a segmented control with Left-handed beside it, Play along in the app and Print; then the
-   shapes as cards, and the words with each chord over the syllable it starts on (a word never splits across lines; a
-   chord in a rest sits over a small dot). The shapes are js/chord-diagram.js's SVG, currentColor with the dots in the
-   accent. On paper: the heading, the shapes and the words alone, black on white. */
-.s-chords-facts { margin-top: 10px; font-size: 17px; font-weight: 700; }
-.s-chords-made { margin-top: 8px; max-width: 60ch; font-size: 14.5px; color: var(--color-muted); }
-.s-chords-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-top: 22px; }
-.s-chords-pick { display: grid; gap: 8px; min-width: 0; }
-.s-chords-pick .s-chords-seg { grid-template-columns: repeat(3, minmax(0, auto)); }
-.s-chords-seg button { padding-inline: 14px; }
-.s-chords-left { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; }
-.s-chords-left input { width: 20px; height: 20px; accent-color: var(--color-cream); }
-.s-chords-capo { margin-top: 14px; font-size: 15px; color: var(--color-muted); }
-.s-chords-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; }
-.s-chords-app-line { flex-basis: 100%; font-size: 14px; color: var(--color-muted); }
-.s-chords-body { display: grid; gap: 40px; padding-top: 36px; }
-.s-chords-body h2 { font-size: 20px; font-weight: 800; }
-.s-chords-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 148px)); gap: 10px; margin-top: 14px; }
-.s-chords-card { display: grid; justify-items: center; gap: 4px; padding: 10px 6px 8px; border-radius: 14px; background: var(--color-panel); border: 1px solid var(--color-edge); --chord-dot: var(--color-accent); --chord-finger: var(--color-ink); }
-.s-chords-name { font-size: 18px; font-weight: 800; }
-.s-chords-box { display: block; width: 100%; }
-.s-chords-box .chord-box { display: block; width: 100%; max-width: 132px; height: auto; margin: 0 auto; overflow: visible; }
-.s-chords-sheet { margin-top: 14px; display: grid; gap: 14px; }
-.s-chords-line { display: flex; flex-wrap: wrap; align-items: end; column-gap: .42em; row-gap: 6px; font-size: 18px; line-height: 1.35; }
-.s-chords-word { display: inline-flex; align-items: end; white-space: nowrap; }
-.s-chords-syl { display: inline-flex; flex-direction: column; }
-.s-chords-c { min-height: 1.3em; padding-inline-end: .15em; font-size: 16px; font-weight: 800; color: var(--color-accent); white-space: nowrap; }
-.s-chords-c b + b { margin-inline-start: .4em; }
-.s-chords-rest .s-chords-t { color: var(--color-muted); }
-.s-chords-credits { margin-top: 18px; font-size: 14px; color: var(--color-muted); }
+/* The way to a song's chord page, on its page and its parts' (its own look is css/paper-songs.css, ch-). */
 .s-chords-link { margin-top: 12px; font-size: 15px; }
-@media (min-width: 900px) {
-    /* The words at left, the shapes beside them, kept in view while the words scroll. */
-    .s-chords-body { grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); align-items: start; column-gap: 56px; }
-    .s-chords-shapes { grid-column: 2; grid-row: 1; position: sticky; top: 24px; }
-    .s-chords-words { grid-column: 1; grid-row: 1; }
-    .s-chords-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
-    .s-chords-line { font-size: 20px; }
-}
-@media print {
-    body:has(.s-chords) { background: #fff !important; color: #000 !important; }
-    body:has(.s-chords) :is(.s-header, header, footer, .s-crumb, .s-chords-tools, .s-chords-go, .s-chords-capo, .s-chords-made) { display: none !important; }
-    .s-chords .s-wrap { max-width: none; padding-inline: 0; }
-    .s-chords h1 { color: #000; font-size: 22pt; }
-    .s-chords h2 { color: #000; font-size: 13pt; }
-    .s-chords-body { display: grid; grid-template-columns: 1fr; gap: 6mm; padding-top: 6mm; }
-    .s-chords-shapes { position: static; grid-column: 1; grid-row: auto; }
-    .s-chords-words { grid-column: 1; grid-row: auto; }
-    .s-chords-grid { grid-template-columns: repeat(6, 1fr); gap: 3mm; }
-    .s-chords-card { background: #fff; border: 1px solid #000; border-radius: 0; break-inside: avoid; --chord-dot: #000; --chord-finger: #fff; color: #000; }
-    .s-chords-box .chord-box { max-width: 30mm; }
-    .s-chords-line { font-size: 12pt; break-inside: avoid; }
-    .s-chords-c, .s-chords-credits, .s-chords-rest .s-chords-t { color: #000; }
-}
 
 /* Printable parts (js/views/print.js): only the score prints, black on white, a system never split
    across pages. */

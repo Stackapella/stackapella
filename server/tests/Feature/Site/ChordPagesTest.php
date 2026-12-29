@@ -16,9 +16,9 @@ use Tests\TestCase;
 
 /**
  * Play along's chord pages (docs/play-along-plan.md, section 6; App\Support\Pages\ChordPages): /songs/<song>/chords is
- * not found while chord_pages is off (the lawyer's look comes first); with it on, a song's Easy chords sit over its
- * words with the key and capo, a title that names the shapes, noindex until a musician has checked the chords, and the
- * song and part pages link to it, in English only.
+ * not found while chord_pages is off; with it on, a song's Easy chords sit over its words with the key and capo and a
+ * title that names the shapes, every one indexed and in the sitemap (Hillel, 2026-12-29), one no musician has played
+ * through saying so; and the song and part pages link to it, in English only.
  */
 final class ChordPagesTest extends TestCase
 {
@@ -63,15 +63,19 @@ final class ChordPagesTest extends TestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertStringContainsString('<title>Amazing Grace Chords for Guitar and Ukulele (Easy: G, C, D)', $html);
-        $this->assertStringContainsString('<h1 id="page-h">Amazing Grace chords</h1>', $html);
+        $this->assertStringContainsString('<h1 id="page-h" class="">Amazing Grace <em>chords</em></h1>', $html);
         $this->assertStringContainsString('Key of G · No capo', $html);
-        // Made by the app's rules, not yet played through by a musician: kept out of search.
-        $this->assertStringContainsString('<meta name="robots" content="noindex">', $html);
+        // Made by the app's rules, not yet played through by a musician: in search as any song's page is, and the page says so.
+        $this->assertStringNotContainsString('noindex', $html);
         $this->assertStringContainsString('not yet played through by a musician', $html);
-        $this->assertStringNotContainsString('/songs/amazing-grace/chords', (string) $this->get('/sitemap.xml')->getContent());
+        $this->assertStringContainsString('/songs/amazing-grace/chords</loc>', (string) $this->get('/sitemap.xml')->getContent());
+        // In the site's look: its own paper sheet, the night it ends in, and the way to say a chord is wrong above it.
+        $this->assertStringContainsString('css/paper-songs.css', $html);
+        $this->assertSame(1, substr_count($html, 'sx-band-wrap'));
+        $this->assertStringContainsString('data-correction', $html);
         // The words, a chord over the syllable it starts on: G over the first "A-", the shapes drawn by the page's script.
-        $this->assertMatchesRegularExpression('#<b data-root="7" data-quality="maj">G</b> </span><span class="s-chords-t">A</span>#', $html);
-        $this->assertStringContainsString('<span class="s-chords-t">grace,</span>', $html);
+        $this->assertMatchesRegularExpression('#<b data-root="7" data-quality="maj">G</b> </span><span class="ch-t">A</span>#', $html);
+        $this->assertStringContainsString('<span class="ch-t">grace,</span>', $html);
         $this->assertStringContainsString('data-chord-box="0"', $html);
         $this->assertStringContainsString('/js/public/song-chords.js', $html);
         $this->assertStringContainsString('"@type":"MusicComposition"', $html);
@@ -81,9 +85,10 @@ final class ChordPagesTest extends TestCase
         $this->on('play_along');
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertStringContainsString('song=amazing-grace&amp;play=guitar&amp;ref=chords-page', $html);
-        $this->assertStringContainsString('data-app-ukulele="', $html);
+        // Both ways in follow the instrument picked: the button by the picker, and the page's last one.
+        $this->assertSame(2, substr_count($html, 'data-app-ukulele="'));
         // And, with play_along on, the players' page (ai-marketing's /for/guitarists-and-ukulele-players) near the foot.
-        $this->assertStringContainsString('href="/for/guitarists-and-ukulele-players" class="s-lk"', $html);
+        $this->assertStringContainsString('href="/for/guitarists-and-ukulele-players" class="pp-lk"', $html);
     }
 
     public function test_a_line_starts_with_the_chord_still_sounding_but_not_over_a_pickup(): void
@@ -107,7 +112,7 @@ final class ChordPagesTest extends TestCase
         $this->assertSame('Star-spangled', implode('', array_column($words[0][0], 'text')));
     }
 
-    public function test_a_checked_song_is_indexed_and_in_the_sitemap_its_own_chords_named(): void
+    public function test_a_checked_song_names_its_own_chords_and_no_longer_says_they_are_to_be_played_through(): void
     {
         $this->on();
         $this->checked();

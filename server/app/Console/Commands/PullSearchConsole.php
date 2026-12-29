@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\File;
  * storage/app/growth/search-console/ (gitignored, never committed: the repository is public), and it
  * prints the last --days days against the same number before, by page and by query, with the
  * sitemaps. --inspect asks Google's URL Inspection about pages: indexed or not, the last crawl, and
- * the canonical Google chose. The window ends 3 days ago (Search Analytics lags).
+ * the canonical Google chose. --page asks about single pages instead: the searches that showed each one, the countries,
+ * the devices, the special results (a video, a translated page) and the days, saved in a file of its own. The window ends 3 days ago (Search Analytics lags).
  *
  * Never scheduled: production has app:search-console:sync and Admin > Growth > Search.
  *
@@ -25,12 +26,14 @@ use Illuminate\Support\Facades\File;
  * @phpstan-type Totals array{clicks: int, impressions: int, ctr: float, position: float}
  * @phpstan-type Inspection array{verdict: string|null, coverage: string|null, indexing: string|null, fetch: string|null, lastCrawl: string|null, googleCanonical: string|null, userCanonical: string|null}
  * @phpstan-type Pull array{property: string, pulledAt: string, window: list<string>, previousWindow: list<string>, totals: Totals, previousTotals: Totals, pages: list<Row>, previousPages: list<Row>, queries: list<Row>, previousQueries: list<Row>, sitemaps: list<array{path: string, errors: int, warnings: int, lastDownloaded: string|null}>, inspections: array<string, Inspection>}
+ * @phpstan-type PageRead array{totals: Totals, queries: list<Row>, countries: list<Row>, devices: list<Row>, appearances: list<Row>, days: list<Row>}
  */
 final class PullSearchConsole extends Command
 {
     protected $signature = 'app:pull-search-console
                             {--days=28 : The window, compared with the same number of days before it}
                             {--inspect=* : A page to look up in Google\'s index (a full URL or a path), repeatable}
+                            {--page=* : Only this page (a full URL or a path), repeatable: its searches, countries, devices, special results and days}
                             {--top=15 : How many rows each table shows}
                             {--dir= : Where pulls are kept (default storage/app/growth/search-console)}';
 
@@ -52,6 +55,12 @@ final class PullSearchConsole extends Command
         $prevTo = $from->subDay();
         $prevFrom = $prevTo->subDays($days - 1);
         [$f, $t, $pf, $pt] = [$from->toDateString(), $to->toDateString(), $prevFrom->toDateString(), $prevTo->toDateString()];
+
+        $only = array_values(array_unique(array_map(fn (mixed $url): string => $this->absolute((string) $url), (array) $this->option('page'))));
+
+        if ($only !== []) {
+            return $this->readPages($console, $only, $f, $t, $top);
+        }
 
         $this->line("Search Console {$console->property()}: {$f} to {$t}, against the {$days} days before.");
 
@@ -76,27 +85,95 @@ final class PullSearchConsole extends Command
                 $pull['inspections'][$url] = $console->inspect($url);
             }
         } catch (RequestException $e) {
-            $message = $e->response->json('error.message');
-            $this->error('Google answered '.$e->response->status().': '.(is_string($message) ? $message : 'no message'));
-
-            if ($e->response->status() === 403) {
-                $this->line('The service account is probably not a user on '.$console->property().' yet (Search Console: Settings, Users and permissions).');
-            }
-
-            return self::FAILURE;
+            return $this->refused($e, $console);
         }
 
-        $dir = rtrim((string) ($this->option('dir') ?: storage_path('app/growth/search-console')), '/');
-        File::ensureDirectoryExists($dir);
-        $json = (string) json_encode($pull, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $file = $dir.'/sc-'.now()->utc()->format('Y-m-d-His').'.json';
-        File::put($file, $json);
-        File::put($dir.'/latest.json', $json);
-        $this->line("Saved {$file}");
-
+        $this->save($pull, 'sc', latest: true);
         $this->summary($pull, $top);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Each page alone. Google leaves rare searches out of its list, and out of the countries and devices with them; only
+     * the total and the days count everything. So the share it names is said beside them.
+     *
+     * @param  list<string>  $urls
+     */
+    private function readPages(SearchConsoleClient $console, array $urls, string $from, string $to, int $top): int
+    {
+        $this->line("Search Console {$console->property()}: {$from} to {$to}, by page.");
+        /** @var array<string, PageRead> $reads */
+        $reads = [];
+
+        try {
+            foreach ($urls as $url) {
+                $reads[$url] = [
+                    'totals' => self::totals($console->query([], $from, $to, 1, $url)),
+                    'queries' => $console->query(['query'], $from, $to, 1000, $url),
+                    'countries' => $console->query(['country'], $from, $to, 250, $url),
+                    'devices' => $console->query(['device'], $from, $to, 10, $url),
+                    'appearances' => $console->query(['searchAppearance'], $from, $to, 50, $url),
+                    'days' => $console->query(['date'], $from, $to, 250, $url),
+                ];
+            }
+        } catch (RequestException $e) {
+            return $this->refused($e, $console);
+        }
+
+        // Never latest.json: that is the whole site's.
+        $this->save(['property' => $console->property(), 'pulledAt' => now()->utc()->toIso8601ZuluString(), 'window' => [$from, $to], 'pages' => $reads], 'pages');
+
+        foreach ($reads as $url => $read) {
+            $total = $read['totals'];
+            $named = array_sum(array_column($read['queries'], 'impressions'));
+            $this->line(sprintf('%s: %d clicks, %d impressions, position %.1f. Searches Google names: %d of those impressions.', $this->path($url), $total['clicks'], $total['impressions'], $total['position'], $named));
+
+            foreach (['queries' => 'Search', 'countries' => 'Country', 'devices' => 'Device', 'appearances' => 'Shown as', 'days' => 'Day'] as $kind => $label) {
+                $rows = $read[$kind];
+
+                if ($kind === 'days') {
+                    usort($rows, static fn (array $a, array $b): int => ($a['keys'][0] ?? '') <=> ($b['keys'][0] ?? ''));
+                } else {
+                    usort($rows, static fn (array $a, array $b): int => [$b['impressions'], $b['clicks']] <=> [$a['impressions'], $a['clicks']]);
+                    $rows = array_slice($rows, 0, $top);
+                }
+
+                $this->table([$label, 'Clicks', 'Impressions', 'Position'], array_map(static fn (array $r): array => [$r['keys'][0] ?? '', $r['clicks'], $r['impressions'], sprintf('%.1f', $r['position'])], $rows));
+            }
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function refused(RequestException $e, SearchConsoleClient $console): int
+    {
+        $message = $e->response->json('error.message');
+        $this->error('Google answered '.$e->response->status().': '.(is_string($message) ? $message : 'no message'));
+
+        if ($e->response->status() === 403) {
+            $this->line('The service account is probably not a user on '.$console->property().' yet (Search Console: Settings, Users and permissions).');
+        }
+
+        return self::FAILURE;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function save(array $data, string $name, bool $latest = false): void
+    {
+        $dir = rtrim((string) ($this->option('dir') ?: storage_path('app/growth/search-console')), '/');
+        File::ensureDirectoryExists($dir);
+        $json = (string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $file = $dir.'/'.$name.'-'.now()->utc()->format('Y-m-d-His').'.json';
+        File::put($file, $json);
+
+        if ($latest) {
+            File::put($dir.'/latest.json', $json);
+        }
+
+        $this->line("Saved {$file}");
     }
 
     /**

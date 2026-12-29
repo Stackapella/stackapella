@@ -157,11 +157,11 @@ return [
     // The next part of your song (ai-design's brief, Hillel's OK): after a part is sung, the song's next part offered.
     // Off until it lands after the first week (11-28); staff see it before.
     'next_part' => ['kind' => 'feature', 'values' => ['off', 'on']],
-    // play_along: Play along on guitar or ukulele (docs/play-along-plan.md, Hillel's yes of 2026-12-01). Off until the
-    // first release is green and the lawyer's look at chord display synced to playback is done; staff see it before.
+    // play_along: Play along on guitar or ukulele (docs/play-along-plan.md, Hillel's yes of 2026-12-01). On since
+    // 2026-12-07.
     'play_along' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // chord_pages: Play along's chord pages, /songs/<song>/chords (docs/play-along-plan.md, section 6; Hillel's "Yes, both").
-    // Off until the lawyer's quick look at chord display synced to playback, and Hillel says (App\Support\Pages\ChordPages).
+    // Hillel, 2026-12-29: "enable chords and easy pages", every song's, in search too (App\Support\Pages\ChordPages).
     'chord_pages' => ['kind' => 'feature', 'values' => ['off', 'on']],
     // part_welcome_back: a part page opened again on a later day says "Welcome back: carry on with <song>, <part>." once,
     // into the app at that part (ai-voice, 2026-12-01, for Hillel's morning). Off until he says.

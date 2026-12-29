@@ -9,7 +9,8 @@ import { chordName, shapeFor } from '../chord-shapes.js';
 import { chordSvg } from '../chord-diagram.js';
 
 const INSTRUMENTS = ['guitar', 'ukulele', 'baritone'];
-const fill = (text, values) => String(text ?? '').replace(/:(\w+)/g, (all, name) => (name in values ? values[name] : all));
+// By name, not by what looks like a word, so ":fretfr" is "5fr".
+export const fill = (text, values) => Object.entries(values).reduce((out, [name, value]) => out.replaceAll(`:${name}`, value), String(text ?? ''));
 
 /**
  * A diagram's spoken name, from the instrument's first string whichever way it's drawn: "G on Guitar, from the low E
@@ -37,7 +38,7 @@ export function mountChordPage(root = document.querySelector('[data-chords-page]
         for (const button of root.querySelectorAll('[data-instrument-pick]')) button.setAttribute('aria-pressed', String(button.dataset.instrumentPick === instrument));
         for (const el of root.querySelectorAll('[data-guitar]')) el.textContent = el.dataset[instrument];
         // Over the words: each chord as it's played on this instrument, at its capo.
-        for (const b of root.querySelectorAll('.s-chords-c b[data-root]')) {
+        for (const b of root.querySelectorAll('.ch-c b[data-root]')) {
             b.textContent = chordName({ root: Number(b.dataset.root) - capo, quality: b.dataset.quality, bass: null }, shapeKey(capo));
         }
         data.chords.forEach((chord, i) => {
@@ -46,8 +47,7 @@ export function mountChordPage(root = document.querySelector('[data-chords-page]
             if (!box) return;
             box.innerHTML = shape ? chordSvg(shape, { leftHanded, label: spokenShape(shape, shape.name, instrument, data.names[instrument], data.words), base: fill(data.words.base, { fret: shape.base }) }) : '';
         });
-        const app = root.querySelector('[data-chords-app]');
-        if (app) app.href = app.getAttribute(`data-app-${instrument}`);
+        for (const app of root.querySelectorAll('[data-chords-app]')) app.href = app.getAttribute(`data-app-${instrument}`);
     }
 
     for (const button of root.querySelectorAll('[data-instrument-pick]')) {

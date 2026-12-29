@@ -7482,10 +7482,10 @@ return [
                     'summary' => 'The lower women\'s voice, rich and warm, singing the harmony below the tune.',
                     'range' => 'F3 to D5',
                     'eyebrow' => 'Usual range F3 to D5 · sings Alto',
-                    'title' => 'Alto Voice: Vocal Range, Sound and Choir Part',
-                    'description' => 'An alto voice sings the lower women\'s part in a choir, just below the tune, with a vocal range of about F3 to D5. Hear its notes and tell it from a mezzo.',
+                    'title' => 'What Is an Alto Voice? Range and Choir Part',
+                    'description' => 'Alto is the second-highest of a choir\'s four parts, just below soprano, usually from F3 to D5. Hear the lowest and highest notes, and tell it from a mezzo.',
                     'headline' => 'What is an alto voice?',
-                    'lead' => 'An alto voice is the lowest of the usual women\'s voices, with a usual vocal range from F3 to D5. In a choir it sings the Alto part, the harmony just below the tune, and it sounds rich and warm low down.',
+                    'lead' => 'An alto voice is the lowest of the usual women\'s voices, with a usual vocal range from F3 to D5. In a choir it sings the Alto part, the second highest of the four and the harmony just below the tune, and it sounds rich and warm low down.',
                     'guide' => [
                         [
                             'heading' => 'The alto range',
@@ -7522,8 +7522,8 @@ return [
                     'summary' => 'The middle women\'s voice, warm and full, between alto and soprano.',
                     'range' => 'A3 to F5',
                     'eyebrow' => 'Usual range A3 to F5 · sings Soprano 2 or Alto 1',
-                    'title' => 'Mezzo-Soprano Voice: Vocal Range, Choir Part',
-                    'description' => 'A mezzo-soprano voice is the middle women\'s voice, between alto and soprano, with a vocal range of about A3 to F5. Hear its notes and find your part.',
+                    'title' => 'What Is a Mezzo-Soprano? Mezzo Vocal Range',
+                    'description' => 'A mezzo, or mezzo-soprano, is the middle women\'s voice, with a usual vocal range of A3 to F5. Hear the lowest and highest notes, and find your choir part.',
                     'headline' => 'What is a mezzo-soprano voice?',
                     'lead' => 'A mezzo-soprano voice, or mezzo, is the middle women\'s voice, between alto and soprano, with a usual vocal range from A3 to F5. It sounds warm and full through the middle, and in a choir it sings Soprano 2 or Alto 1.',
                     'guide' => [
@@ -14254,6 +14254,7 @@ return [
         'sea-shanties-and-work-songs' => 'Lead the call. / Stack a crew.',
         'whistling' => 'One clear note, / then a tune.',
         'your-choir' => 'Sing it once. / Hear it in four parts.',
+        'chords' => 'You play the chords. / We sing the tune.',
     ],
     'ends_line' => 'Free, in your browser. No account needed to start.',
     'lessons' => [

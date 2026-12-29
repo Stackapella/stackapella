@@ -9,7 +9,7 @@ import { suggestCapo } from '/js/play-along.js';
 import { chordName, shapeFor } from '/js/chord-shapes.js';
 import { chordSvg, layout } from '/js/chord-diagram.js';
 import { parseKey } from '/js/notes.js';
-import { spokenShape } from '/js/public/song-chords.js';
+import { fill, spokenShape } from '/js/public/song-chords.js';
 import { assert, test } from './harness.js';
 
 const pc = (n) => ((n % 12) + 12) % 12;
@@ -53,5 +53,6 @@ test('chord diagram: the page draws the shape the app lays out, mirrored left-ha
     assert(chordSvg(up, { base: '4fr' }).includes('>4fr</text>'), "a shape up the neck says its first fret's number");
     const words = { diagram: ':chord on :instrument, from the :string string: :frets', open: 'open', muted: 'muted', fret: 'fret :fret', strings: { guitar: 'low E', ukulele: 'G' } };
     assert(spokenShape(shapeFor('guitar', { root: 2, quality: 'maj', bass: null }), 'D', 'guitar', 'Guitar', words) === 'D on Guitar, from the low E string: muted, muted, open, fret 2, fret 3, fret 2', 'said string by string');
+    assert(fill(':fretfr', { fret: 5 }) === '5fr', 'a shape up the neck says its first fret');
     assert(spokenShape(shapeFor('ukulele', { root: 0, quality: 'maj', bass: null }), 'C', 'ukulele', 'Ukulele', words) === 'C on Ukulele, from the G string: open, open, open, fret 3', "a ukulele's from its G");
 });
