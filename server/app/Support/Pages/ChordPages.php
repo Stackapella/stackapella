@@ -7,6 +7,7 @@ namespace App\Support\Pages;
 use App\Models\Template;
 use App\Support\Http\Hosts;
 use App\Support\Languages\SongWords;
+use App\Support\Rights\RightsHere;
 use App\Support\Site\SitePages;
 use App\Support\Templates\Catalogue;
 use App\Support\Templates\SongVersions;
@@ -32,6 +33,9 @@ final class ChordPages
 
     /** The makers whose rights the chords come from (SongRights roles): withheld for any, no page where it is. */
     public const MUSIC = ['music', 'arrangement', 'edition'];
+
+    /** Where Google reads the site from, whoever it reads it for. */
+    private const CRAWLED_FROM = 'US';
 
     /** Arrivals from a chord page's Play along in the app (config counts.sources). */
     public const SOURCE = 'chords-page';
@@ -148,7 +152,8 @@ final class ChordPages
     }
 
     /**
-     * The chord pages' paths, for the sitemap: every open song's that has one.
+     * The chord pages' paths, for the sitemap: every open song's that has one, but for a song whose music is still protected
+     * where search engines read us from: there the page isn't found, and an address that isn't can't be listed.
      *
      * @return list<string>
      */
@@ -157,9 +162,10 @@ final class ChordPages
         if (! self::on()) {
             return [];
         }
+        $rights = app(RightsHere::class);
 
         return array_values(app(Catalogue::class)->open()
-            ->filter(static fn (Template $t): bool => self::has($t))
+            ->filter(static fn (Template $t): bool => self::has($t) && $rights->withheld($t, self::CRAWLED_FROM, self::MUSIC) === null)
             ->map(static fn (Template $t): string => self::path($t))->all());
     }
 

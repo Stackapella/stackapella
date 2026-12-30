@@ -8,6 +8,7 @@ use App\Http\Controllers\Public\InfoPagesController;
 use App\Http\Controllers\Public\LanguageNotFoundController;
 use App\Http\Middleware\SiteLanguage;
 use App\Support\Http\Hosts;
+use App\Support\Pages\ChordPages;
 use App\Support\Pages\YourChoirStage;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -97,6 +98,8 @@ final class SiteLanguages
             'guides.page' => is_string($match['slug'] ?? null) && is_file(config('content.guides').'/'.$language.'/'.$match['slug'].'.md'),
             // With one host for the site and the app, /fly-the-song is the game, which picks its own language.
             'games.fly.site' => Hosts::split(),
+            // A song's chord page has a part page's shape of address, and is English only (ChordPages).
+            'songs.part' => ($match['part'] ?? '') !== ChordPages::SLUG,
             default => true,
         };
     }

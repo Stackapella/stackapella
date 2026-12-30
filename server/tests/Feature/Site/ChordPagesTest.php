@@ -145,6 +145,27 @@ final class ChordPagesTest extends TestCase
         $this->get('/es'.self::PAGE)->assertNotFound();
     }
 
+    public function test_the_sitemap_lists_only_chord_pages_a_search_engine_finds(): void
+    {
+        $this->on();
+        $this->on('lang_es');
+        $this->on('geo_rights');
+        $listed = fn (): string => (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        // English only: the Spanish site has the song and its parts, and no chord page.
+        $this->assertStringContainsString('/songs/amazing-grace/chords</loc>', $listed());
+        $this->assertStringContainsString('/es/songs/amazing-grace/alto</loc>', $listed());
+        $this->assertDoesNotMatchRegularExpression('#/es/[^<]*/chords</loc>#', $listed());
+
+        // Its tune first printed in the United States in 1940, and renewed: not found there until 2036, so not listed.
+        $template = Template::query()->where('slug', 'amazing-grace')->firstOrFail();
+        $data = [...(array) $template->currentVersion?->data, 'makers' => [], 'firstPublished' => ['year' => 1940, 'country' => 'US', 'notice' => true, 'renewed' => true]];
+        DB::table('template_versions')->where('id', $template->current_version_id)->update(['data' => json_encode($data)]);
+        cache()->flush();
+        $this->assertStringNotContainsString('/songs/amazing-grace/chords</loc>', $listed());
+        $this->assertStringContainsString('/songs/amazing-grace</loc>', $listed());
+    }
+
     public function test_no_library_part_can_have_the_chord_pages_address(): void
     {
         // A library song's parts are the official keys (TemplateRules), so none is ever keyed chords; a part that were
