@@ -43,7 +43,16 @@ final class SongCollections
         // hymns for church choir", "lent choir anthems"): the Easter hymns by their genre, and the Passion chorales and the
         // choral pieces for the season by name (MEMBERS). The festivals calendar's Easter leads to it.
         'easter-songs' => ['easter'],
+        // Songs in Spanish, sacred, folk and children's, each still on its own kind's page (the coordinator, 2026-12-31: the
+        // Spanish songs first for Spanish visitors). By name (MEMBERS); the villancicos keep their own page.
+        'spanish-songs' => [],
     ];
+
+    /** The page of songs in a site language's own words, which leads /songs in that language (SongsHub), its songs first where OWN_LANGUAGE_FIRST says. */
+    public const LEADS = ['es' => 'spanish-songs'];
+
+    /** The pages that list the songs in the page's own language first (LEADS), then the rest by title. */
+    public const OWN_LANGUAGE_FIRST = ['hymns', 'folk-songs'];
 
     /** Each collection's own song to try beside its heading, and the part that's "you" there (a different part on each page). */
     public const TRY = [
@@ -60,6 +69,7 @@ final class SongCollections
         'shaker-songs' => ['simple-gifts', 'soprano'],
         'choral-classics' => ['ave-verum-corpus', 'soprano'],
         'easter-songs' => ['christ-the-lord-is-risen-today', 'tenor'],
+        'spanish-songs' => ['las-mananitas', 'alto'],
     ];
 
     /**
@@ -67,6 +77,8 @@ final class SongCollections
      * folk and hymn in its file.
      */
     public const MEMBERS = [
+        // In the order they lead the hymns and the folk songs on the Spanish site (ownFirst).
+        'spanish-songs' => ['santo-santo-santo', 'oh-que-amigo-nos-es-cristo', 'cerca-de-ti-senor', 'las-mananitas', 'la-paloma', 'arroz-con-leche', 'la-golondrina', 'los-pollitos-dicen'],
         'shaker-songs' => ['simple-gifts'],
         'choral-classics' => ['ave-verum-corpus', 'brahms-lullaby', 'now-is-the-month-of-maying', 'with-cat-like-tread', 'the-lord-bless-you'],
         // Each sung in Lent, Holy Week or at Easter, as its own story says: Were You There (Holy Week and Good Friday in the
@@ -116,6 +128,8 @@ final class SongCollections
         'folk-songs' => ['folk', 'traditional', 'celebration'],
         'classical' => ['classical', 'latin', 'choral'],
         'barbershop-songs' => ['barbershop', 'parlor song', 'early popular song', 'musical theater'],
+        // Last: each of its songs has its own kind's page as its home and trail (home), a hymn the hymns, a folk song the folk songs.
+        'spanish-songs' => [],
     ];
 
     /**
@@ -162,7 +176,8 @@ final class SongCollections
         'choral-classics' => ['easter-songs'],
         'spirituals' => ['hymns'],
         'christmas-carols' => ['villancicos'],
-        'villancicos' => ['christmas-carols'],
+        'villancicos' => ['christmas-carols', 'spanish-songs'],
+        'spanish-songs' => ['villancicos', 'folk-songs', 'hymns'],
         'sea-shanties' => ['folk-songs'],
         'rounds' => ['folk-songs'],
     ];
@@ -215,7 +230,21 @@ final class SongCollections
      */
     public function songs(string $slug): array
     {
-        return $this->cards($this->ordered($slug));
+        return $this->cards(self::ownFirst($slug, $this->ordered($slug)));
+    }
+
+    /**
+     * A page's songs with those in the site's own language first (LEADS), on the pages that say so (OWN_LANGUAGE_FIRST): on
+     * the Spanish site the hymns open with Santo, santo, santo. In English, and on every other page, as given.
+     *
+     * @param  list<string>  $slugs
+     * @return list<string>
+     */
+    public static function ownFirst(string $slug, array $slugs): array
+    {
+        $lead = in_array($slug, self::OWN_LANGUAGE_FIRST, true) ? (self::LEADS[app()->getLocale()] ?? null) : null;
+
+        return $lead === null ? $slugs : array_values(array_unique([...array_intersect(self::MEMBERS[$lead], $slugs), ...$slugs]));
     }
 
     /**

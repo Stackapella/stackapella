@@ -204,6 +204,64 @@ final class NewCollectionsPageTest extends TestCase
         }
     }
 
+    /** The songs in Spanish that are open now, in the page's list by name. */
+    private const SPANISH = ['santo-santo-santo', 'oh-que-amigo-nos-es-cristo', 'cerca-de-ti-senor', 'las-mananitas', 'la-paloma', 'arroz-con-leche', 'la-golondrina', 'los-pollitos-dicen'];
+
+    public function test_the_songs_in_spanish_page_lists_only_open_songs_names_each_and_leaves_them_their_homes(): void
+    {
+        $collections = app(SongCollections::class);
+        $songs = $collections->songs('spanish-songs');
+        $this->assertEqualsCanonicalizing(self::SPANISH, array_column($songs, 'slug'));
+
+        foreach (['en', 'es'] as $language) {
+            $intro = implode(' ', (array) __('site.collections.spanish-songs.intro', [], $language));
+            foreach ($songs as $song) {
+                $this->assertStringContainsString($song['title'], $intro, $language.': a song joining the page is named in its intro');
+            }
+        }
+
+        $page = (string) $this->get('/songs/spanish-songs')->assertOk()->getContent();
+        $this->assertStringContainsString('<title>'.e(SitePages::title('Spanish Songs for Choir: Parts, Lyrics and Meaning')).'</title>', $page);
+        $this->assertStringContainsString('class="pp-top sb-top', $page);
+        $this->assertStringContainsString('href="/songs/villancicos"', $page);
+        $this->assertStringContainsString('href="/songs/spanish-songs"', (string) $this->get('/songs/villancicos')->assertOk()->getContent());
+        $this->assertStringContainsString('/songs/spanish-songs<', (string) $this->get('/sitemap.xml')->getContent());
+
+        // Each keeps the page and the trail of its own kind.
+        $this->assertSame('hymns', $collections->home('santo-santo-santo')['key'] ?? null);
+        $this->assertSame('folk-songs', $collections->home('la-paloma')['key'] ?? null);
+        $this->assertContains('santo-santo-santo', $collections->members('hymns'));
+        $this->assertContains('arroz-con-leche', $collections->members('folk-songs'));
+    }
+
+    public function test_on_the_spanish_site_the_songs_in_spanish_lead_outside_the_carol_season(): void
+    {
+        $panels = function (string $at, string $language): array {
+            $this->travelTo($at);
+            $this->app->forgetScopedInstances();
+            app()->setLocale($language);
+
+            return collect(app(SongsHub::class)->bands())->where('season', false)->values()->all();
+        };
+
+        // Burns Night is near: English leads with it, Spanish with its own songs, marked so the page's script keeps it.
+        $this->assertSame('scottish-songs', $panels('2027-01-20 12:00:00', 'en')[0]['key']);
+        $this->assertNotContains(true, array_column($panels('2027-01-20 12:00:00', 'en'), 'lead'));
+        $spanish = $panels('2027-01-20 12:00:00', 'es');
+        $this->assertSame(['spanish-songs', true], [$spanish[0]['key'], $spanish[0]['lead']]);
+        $this->assertCount(1, array_filter(array_column($spanish, 'lead')));
+        $this->assertSame('villancicos', $panels('2026-12-01 12:00:00', 'es')[0]['key'], 'the carol season stays theirs');
+
+        // The Spanish songs first in the hymns and the folk songs, on /songs and on their own pages; English is unchanged.
+        $samples = static fn (array $bands, string $key): array => array_column(collect($bands)->firstWhere('key', $key)['samples'], 'slug');
+        $this->assertSame(['santo-santo-santo', 'oh-que-amigo-nos-es-cristo', 'cerca-de-ti-senor', 'amazing-grace'], $samples($spanish, 'hymns'));
+        $this->assertSame(['las-mananitas', 'la-paloma', 'arroz-con-leche', 'la-golondrina'], $samples($spanish, 'folk-songs'));
+        $this->assertSame(['santo-santo-santo', 'oh-que-amigo-nos-es-cristo', 'cerca-de-ti-senor'], array_slice(array_column(app(SongCollections::class)->songs('hymns'), 'slug'), 0, 3));
+        $english = $panels('2027-01-20 12:00:00', 'en');
+        $this->assertSame('amazing-grace', $samples($english, 'hymns')[0]);
+        $this->assertSame(app(SongCollections::class)->ordered('hymns'), array_column(app(SongCollections::class)->songs('hymns'), 'slug'));
+    }
+
     public function test_a_link_cards_motif_is_drawn_only_for_a_collection_that_has_one(): void
     {
         $this->assertSame('', (string) Motif::svg('hymns', 'x'));

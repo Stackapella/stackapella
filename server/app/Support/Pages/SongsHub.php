@@ -39,6 +39,8 @@ final class SongsHub
         'choral-classics' => ['ave-verum-corpus', 'now-is-the-month-of-maying', 'the-lord-bless-you', 'brahms-lullaby'],
         // The best known Easter hymn, the Good Friday spiritual, the Hallelujah chorus and the easiest hymn of Lent.
         'easter-songs' => ['christ-the-lord-is-risen-today', 'were-you-there', 'hallelujah-chorus', 'when-i-survey-the-wondrous-cross'],
+        // A folk song, a hymn and a children's song, then La Paloma until La golondrina is open.
+        'spanish-songs' => ['las-mananitas', 'santo-santo-santo', 'arroz-con-leche', 'la-golondrina', 'la-paloma'],
     ];
 
     /**
@@ -62,6 +64,7 @@ final class SongsHub
         'choral-classics' => 'ave-verum-corpus',
         // Its photograph of the Church of the Holy Sepulchre in Jerusalem.
         'easter-songs' => 'christ-the-lord-is-risen-today',
+        'spanish-songs' => 'las-mananitas',
     ];
 
     /** How many songs a band samples (a phone shows the first three). */
@@ -81,7 +84,7 @@ final class SongsHub
      * popularity: the next Wednesday review's Search Console pull can set it; until then, size). Each with its samples (the
      * collection page's own cards, so each plays its first line) and how many songs the page has.
      *
-     * @return list<array{key: string, path: string, count: int, season: bool, samples: list<array<string, mixed>>, picture?: array{title: string, url: string, slug: string, picture: array<string, mixed>|null, line: array{words: mixed}}|null, order?: int}>
+     * @return list<array{key: string, path: string, count: int, season: bool, samples: list<array<string, mixed>>, picture?: array{title: string, url: string, slug: string, picture: array<string, mixed>|null, line: array{words: mixed}}|null, order?: int, lead?: bool}>
      */
     public function bands(): array
     {
@@ -109,7 +112,8 @@ final class SongsHub
             // A collection's Christmas songs (a carol that's also a hymn) are the carols band's in season, not its sample;
             // the villancicos are all Christmas songs, so theirs stay.
             $ordered = array_values(array_filter($this->collections->ordered($slug), static fn (string $song): bool => $slug === 'villancicos' || ! ($season && Carols::has($song))));
-            $chosen[$slug] = self::choose($ordered, self::SAMPLES[$slug] ?? []);
+            // On the Spanish site the hymns' and the folk songs' samples begin with the Spanish ones (SongCollections::ownFirst).
+            $chosen[$slug] = self::choose($ordered, SongCollections::ownFirst($slug, array_values(array_intersect([...self::SAMPLES[$slug] ?? [], ...$ordered], $ordered))));
         }
         // Each panel's picture's song (PICTURES), read with the samples.
         $pictured = [];
@@ -137,14 +141,20 @@ final class SongsHub
         }
         // The biggest first (each keeps that place as its `order`, for the page's script); then the collection whose
         // festival is coming up (Festivals: Hanukkah and Passover's Jewish songs, a Burns Night, a St Patrick's Day) first
-        // of all, right after the carols' band in December. On the Spanish site in the carol season, the villancicos lead
-        // instead (Hillel's new collections: they lead on /es).
+        // of all, right after the carols' band in December. The Spanish site has its own lead, before a festival's: the
+        // villancicos in the carol season (Hillel's new collections: they lead on /es), the songs in Spanish the rest of the
+        // year (the coordinator, 2026-12-31), marked for the page's script (js/public/coming-up.js), which keeps it first.
         usort($panels, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
         foreach ($panels as $i => $panel) {
             $panels[$i]['order'] = $i;
         }
         $coming = Festivals::open($this->live())[0] ?? null;
-        $first = $season && app()->getLocale() === 'es' ? 'villancicos' : ($coming !== null ? self::band($coming['collection']) : null);
+        $lead = $season && app()->getLocale() === 'es' ? 'villancicos' : (SongCollections::LEADS[app()->getLocale()] ?? null);
+        $lead = in_array($lead, array_column($panels, 'key'), true) ? $lead : null;
+        foreach ($panels as $i => $panel) {
+            $panels[$i]['lead'] = $panel['key'] === $lead;
+        }
+        $first = $lead ?? ($coming !== null ? self::band($coming['collection']) : null);
         usort($panels, static fn (array $a, array $b): int => [$b['key'] === $first, $b['order'] * -1] <=> [$a['key'] === $first, $a['order'] * -1]);
         $bands = [...$bands, ...$panels];
 

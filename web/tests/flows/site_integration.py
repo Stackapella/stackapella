@@ -47,7 +47,7 @@ LAST_HOME = "/?ref=mudeo"  # the last page of PAGES that is the home
 # with the song's sheet and don't now (288 KB), and a limit left at 333 would let all of that back in unseen. Over it: take out what the
 # app's first screen doesn't draw (docs/performance.md, "What a page fetches ahead"), and only then move it.
 PREFETCH_SENT_KB = 300
-HUB_SENT_KB = 298  # a song hub, its stylesheets aside: 229 to 288, the carols' the heaviest (2026-12-26; 328 before, with our comments)
+HUB_SENT_KB = 306  # a song hub, its stylesheets aside: 229 to 299, the hymns' the heaviest, about 1 KB more a song (2026-12-31; 298 before twelve new hymns)
 SPEED = """(async () => {
   const bad = [];
   const res = performance.getEntriesByType('resource');

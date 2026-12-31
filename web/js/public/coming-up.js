@@ -2,7 +2,8 @@
 // page automatically highlight which section is coming up next"). The page is cached, so the festival is picked again
 // here from the visitor's own date, by the server's rules: a festival's window opens `ahead` days before its first day
 // and closes after its last; of those open, one on now comes first, then the nearest. The first is shown as its card,
-// the second as a smaller line, and the first's collection panel moves to the front, the rest in their usual order.
+// the second as a smaller line, and the first's collection panel moves to the front, the rest in their usual order; a panel
+// that leads the page in its own language (data-lead: the songs in Spanish on /es) stays before it.
 // Nothing about the visitor is asked for, kept or sent. Without the script, the server's pick for its own day stands.
 
 const day = (ymd) => {
@@ -45,6 +46,10 @@ export function leafOf(date, lang) {
     const part = (options) => new Intl.DateTimeFormat(lang || 'en', options).format(date);
     return { month: part({ month: 'long' }), day: String(date.getDate()), weekday: part({ weekday: 'long' }) };
 }
+
+/** The panels' order: the page's own lead first (/es's songs in Spanish), then the festival's (`first`), then their usual places. `p` is { band, order, lead }. */
+export const arrange = (panels, first) =>
+    [...panels].sort((a, b) => Number(b.lead) - Number(a.lead) || Number(b.band === first) - Number(a.band === first) || a.order - b.order);
 
 const box = document.querySelector('[data-coming-up]');
 
@@ -92,8 +97,7 @@ if (box) {
     const grid = document.querySelector('[data-bands]');
     const first = order.length ? cards[order[0]].dataset.band : null;
     if (grid) {
-        const panels = [...grid.querySelectorAll(':scope > [data-band]')];
-        panels.sort((a, b) => Number(b.dataset.band === first) - Number(a.dataset.band === first) || Number(a.dataset.order) - Number(b.dataset.order));
-        grid.append(...panels);
+        const panels = [...grid.querySelectorAll(':scope > [data-band]')].map((el) => ({ el, band: el.dataset.band, order: Number(el.dataset.order), lead: el.hasAttribute('data-lead') }));
+        grid.append(...arrange(panels, first).map(({ el }) => el));
     }
 }

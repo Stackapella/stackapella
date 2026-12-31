@@ -353,7 +353,7 @@ final class SongCollectionsTest extends TestCase
             }
         }
         // The songs that moved to their own pages: folk sends a singer to them, and they back to folk.
-        foreach (['/songs/folk-songs' => ['scottish-songs', 'shaker-songs'], '/songs/hymns' => ['thanksgiving-hymns'], '/songs/scottish-songs' => ['folk-songs'], '/songs/christmas-carols' => ['villancicos']] as $page => $expected) {
+        foreach (['/songs/folk-songs' => ['scottish-songs', 'shaker-songs'], '/songs/hymns' => ['thanksgiving-hymns'], '/songs/scottish-songs' => ['folk-songs'], '/songs/christmas-carols' => ['villancicos'], '/songs/villancicos' => ['spanish-songs'], '/songs/spanish-songs' => ['villancicos']] as $page => $expected) {
             $html = (string) $this->get($page)->assertOk()->getContent();
             foreach ($expected as $other) {
                 if ($collections->members($other) === []) {
@@ -379,7 +379,7 @@ final class SongCollectionsTest extends TestCase
 
     public function test_the_folk_and_barbershop_intros_name_exactly_the_songs_their_pages_list(): void
     {
-        foreach (['folk-songs' => 9, 'barbershop-songs' => 5] as $slug => $count) {
+        foreach (['folk-songs' => 13, 'barbershop-songs' => 5] as $slug => $count) {
             $songs = app(SongCollections::class)->songs($slug);
             $this->assertCount($count, $songs, $slug);
             $intro = implode(' ', (array) __('site.collections.'.$slug.'.intro'));

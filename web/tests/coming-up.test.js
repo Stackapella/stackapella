@@ -2,7 +2,7 @@
 // on the visitor's own date: a window opens `ahead` days before a festival and closes after its last day; the one on
 // now leads, then the nearest; a festival from sundown says "Tonight" on its first day.
 import { assert, test } from './harness.js';
-import { leafOf, midnight, pick, state, when } from '/js/public/coming-up.js';
+import { arrange, leafOf, midnight, pick, state, when } from '/js/public/coming-up.js';
 
 const HANUKKAH = { from: '2026-12-04', until: '2026-12-12', ahead: 21, evening: true };
 const CHRISTMAS = { from: '2026-12-25', until: '2026-12-25', ahead: 35, evening: false };
@@ -34,4 +34,13 @@ test('coming up: the one on now first, then the nearest; none when nothing is ne
     assert(JSON.stringify(pick(on(2026, 12, 10), [CHRISTMAS, HANUKKAH])) === '[1,0]', 'Hanukkah on leads Christmas');
     assert(JSON.stringify(pick(on(2026, 12, 28), all)) === '[2]', '28 Dec: New Year');
     assert(JSON.stringify(pick(on(2027, 7, 15), all)) === '[]', 'July: nothing');
+});
+
+test('coming up: the festival\'s panel first, but after the one that leads the page in its own language', () => {
+    const panels = [{ band: 'hymns', order: 0, lead: false }, { band: 'spanish-songs', order: 4, lead: true }, { band: 'scottish-songs', order: 3, lead: false }, { band: 'folk-songs', order: 1, lead: false }];
+    const names = (list) => list.map((p) => p.band).join(' ');
+    assert(names(arrange(panels, 'scottish-songs')) === 'spanish-songs scottish-songs hymns folk-songs', names(arrange(panels, 'scottish-songs')));
+    assert(names(arrange(panels, null)) === 'spanish-songs hymns folk-songs scottish-songs', names(arrange(panels, null)));
+    const plain = panels.map((p) => ({ ...p, lead: false }));
+    assert(names(arrange(plain, 'scottish-songs')) === 'scottish-songs hymns folk-songs spanish-songs', names(arrange(plain, 'scottish-songs')));
 });

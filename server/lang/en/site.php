@@ -2415,7 +2415,7 @@ return [
             'headline_em' => 'part by part',
             'lead' => 'Learn your part of a folk song before rehearsal. Free, in your browser. Hear every song without an account.',
             'intro' => [
-                'Some of these tunes have no known author, and others have one. Greensleeves is an English tune of the 1500s, the tune of the Welsh lullaby All Through the Night has its earliest known printing in 1784, and Cecil Sharp heard The Water Is Wide in Somerset. Danny Boy sets words of 1913 to the Londonderry Air, an Irish tune printed in 1855, Home on the Range comes from Kansas, Sakura Sakura from Japan, and La Paloma is the habanera Sebastián Iradier wrote after he heard habaneras in Cuba. Las Mañanitas is the Mexican song of birthday mornings. Los pollitos dicen sets a poem a Chilean schoolteacher printed in 1907 to a traditional tune.',
+                'Some of these tunes have no known author, and others have one. Greensleeves is an English tune of the 1500s, the tune of the Welsh lullaby All Through the Night has its earliest known printing in 1784, and Cecil Sharp heard The Water Is Wide in Somerset. Danny Boy sets words of 1913 to the Londonderry Air, an Irish tune printed in 1855, Home on the Range comes from Kansas, Sakura Sakura from Japan, and La Paloma is the habanera Sebastián Iradier wrote after he heard habaneras in Cuba. Las Mañanitas is the Mexican song of birthday mornings. Los pollitos dicen sets a poem a Chilean schoolteacher printed in 1907 to a traditional tune. Arroz con leche is a ring game Spanish-speaking children sing; its rhyme was already a joke in Barcelona in 1868. La golondrina is Narciso Serradell\'s song of farewell from Mexico, in print by 1883, and Der Mond ist aufgegangen is Matthias Claudius\'s evening poem to the tune Johann Abraham Peter Schulz published in Berlin in 1790. Die Gedanken sind frei, thoughts are free, was in print in a book of Silesian folk songs in 1842.',
                 'Every song here is public domain and set in 2 to 4 parts, and each card says its key and how hard it is. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up. Each song\'s page tells where it comes from.',
             ],
             'pick' => 'Pick a folk song',
@@ -2521,6 +2521,37 @@ return [
             'try_link' => 'Learn a villancico, free',
             'songs_link' => 'Villancicos, part by part',
             'more' => 'More villancicos, part by part',
+        ],
+        // Google's suggestions, 2026-12-31: "spanish songs for choir", "spanish choir songs", "spanish songs with lyrics and
+        // english translation", "hymns in spanish"; in Spanish "canciones para coro en español", "canciones para cantar en coro
+        // en español", "partituras para coro", "himnos en español". The intro names every song the page lists (NewCollectionsPageTest),
+        // so a song that opens adds its words first. It doesn't say public domain: Oh, qué amigo isn't yet in Mexico.
+        'spanish-songs' => [
+            'title' => 'Spanish Songs for Choir: Parts, Lyrics and Meaning',
+            'description' => 'Spanish songs for choir in four parts, free: folk songs, children\'s songs and hymns in Spanish, with lyrics and what they mean in English.',
+            'crumb' => 'Songs in Spanish',
+            'from' => 'Where these songs',
+            'from_em' => 'come from',
+            'band' => 'Songs in Spanish',
+            'band_em' => 'for choir',
+            'band_line' => 'Folk songs, children\'s songs and hymns in Spanish.',
+            'all' => 'All :count songs in Spanish',
+            'headline' => 'Songs in Spanish for choir,',
+            'headline_em' => 'part by part',
+            'lead' => 'Learn your part of a Spanish song for choir before rehearsal. Free, in your browser. Hear every song without an account.',
+            'intro' => [
+                'Las Mañanitas is the Mexican song of birthday mornings, La golondrina is Narciso Serradell\'s song of farewell, in print by 1883, and La Paloma is the habanera Sebastián Iradier wrote after he heard habaneras in Cuba. Two are children\'s songs: Arroz con leche, a ring game whose rhyme was already a joke in Barcelona in 1868, and Los pollitos dicen, a poem a Chilean schoolteacher printed in 1907, set to a traditional tune.',
+                'The hymns are known in English too. Santo, santo, santo is Holy, Holy, Holy in the Spanish of Juan Bautista Cabrera, printed in Madrid in 1878, Oh, qué amigo nos es Cristo is What a Friend We Have in Jesus, in print in Mexico City by 1881, and Cerca de ti, Señor is Nearer, My God, to Thee in the Spanish of Thomas M. Westrup, in print by 1893.',
+                'Each song is set in 2 to 4 parts, and its card says its key and how hard it is. Play a song\'s first line to hear every part together, then open your part to hear it alone or with the others under it, and sing along as each note lights up. Each song\'s page tells where it comes from and what its words mean.',
+            ],
+            'pick' => 'Pick a song',
+            'songbook' => 'The songs in Spanish',
+            'songbook_sub' => 'Pick your part, or press play to hear a song\'s first line in every part.',
+            'songbook_part' => 'Showing your :part part in every song. Press play to hear it with the others.',
+            'list' => 'Songs in Spanish to learn in harmony',
+            'try_link' => 'Learn a Spanish song, free',
+            'songs_link' => 'Songs in Spanish, part by part',
+            'more' => 'More songs in Spanish, part by part',
         ],
         // The demand check, 2026-11-12: a page only as Thanksgiving AND harvest hymns, so it earns in the autumn harvest
         // season too. Whose four parts each keeps is from each song's own credits (NewCollectionsPageTest checks it).

@@ -129,7 +129,7 @@
                              (Hillel, 2026-11-18: "pick one song/image from the category page for the main songs page"; his drawings,
                              2026-12-24; SongsHub::PICTURES). --}}
                         @php($shown = ($band['picture']['picture'] ?? null) !== null ? $band['picture'] : null)
-                        <section id="band-{{ $band['key'] }}" @class(['pp-sheet pp-sheet-white sh-set', 'sh-pictured' => $shown !== null, 'sh-wide' => $band['key'] === 'hymns']) aria-labelledby="band-{{ $band['key'] }}-h" data-band="{{ $band['key'] }}" data-order="{{ $band['order'] ?? $loop->index }}">
+                        <section id="band-{{ $band['key'] }}" @class(['pp-sheet pp-sheet-white sh-set', 'sh-pictured' => $shown !== null, 'sh-wide' => $band['key'] === 'hymns']) aria-labelledby="band-{{ $band['key'] }}-h" data-band="{{ $band['key'] }}" data-order="{{ $band['order'] ?? $loop->index }}" @if ($band['lead'] ?? false) data-lead @endif>
                             @if ($shown !== null)
                                 @include('site._song-picture', ['picture' => $shown['picture'], 'song' => $shown, 'background' => true, 'credited' => false, 'class' => 'pp-sheet pp-sheet-white sh-photo', 'sizes' => $band['key'] === 'hymns' ? '(min-width: 900px) 250px, 148px' : '148px'])
                             @endif

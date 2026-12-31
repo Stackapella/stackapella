@@ -1034,4 +1034,58 @@ return [
         'tenor' => 'Sings more than half its notes on one B-flat, just below middle C. Goes up to a high E-flat on "ages" in the first verse and ends each verse on a low F. Gives all four answers in the chorus on B-flat, so the rhythm does the work.',
         'bass' => 'Sings mostly B-flat, E-flat and F, and covers one octave. Stays on its low B-flat for the whole first line of each verse. Sings "God" on its top B-flat in the chorus and drops an octave to "my Saviour".',
     ],
+    'santo-santo-santo' => [
+        'soprano' => 'Carries Dykes\'s tune, over one octave from E to E, most often on B. Starts by climbing the notes of the home chord, two for each "Santo". Reaches the high E on "mío" and "Dios en" in the first verse, and ends on the low one.',
+        'alto' => 'Sings most often on G-sharp. Starts above the tune on the first "Santo" and soon passes below it. Reaches its top A in the second half of the first line, and its lowest note, an A-sharp, near the end of the second.',
+        'tenor' => 'Sings most often on B, just below middle C. Goes up to its high E near the end of the first line, and comes down from it note by note on "Dios en tres personas", through a D natural that is outside the key.',
+        'bass' => 'Sings Dykes\'s own bass, most often on E. Goes up to A on "Señor omnipotente", and comes down from C-sharp to its lowest note, G-sharp, on "Dios en tres personas".',
+    ],
+    'oh-que-amigo-nos-es-cristo' => [
+        'soprano' => 'Carries Converse\'s tune, from middle C up to D, most often on F. Starts high, touches its top D on "amigo", and starts the second line down on middle C.',
+        'alto' => 'Sings mostly F and C. Stays on F for most of the first line. Its lowest note is an A, just after "Él" in the second line.',
+        'tenor' => 'Has only five notes, from F up to middle C, and sings A most often. A calm part in the middle of the chords, dropping to its low F at the end of "Cristo".',
+        'bass' => 'Stays mostly on F, with C for the other chord. Goes down to a low B-flat on "Cristo", and up to the B-flat an octave higher on "de paz".',
+    ],
+    'arroz-con-leche' => [
+        'soprano' => 'Carries the tune, only five notes from E up to D, most often on A. Jumps from the low E to A at the start of the first and third lines, and sings the widow\'s answer in the second verse.',
+        'alto' => 'Sings mostly C-sharp and G-sharp, four notes in all. Hums "oo" under the widow in the second verse, then joins her at "Contigo sí".',
+        'tenor' => 'Stays mostly on A and moves to B when the chord changes. Goes down through G-sharp to a low E at the end of each verse.',
+        'bass' => 'Has only three notes, A, C-sharp and E, and sings A most often. Marks the first beat of the bar and keeps the ring turning.',
+    ],
+    'la-golondrina' => [
+        'soprano' => 'Carries the tune, from a low G to a high E, most often on G. Starts the first three lines of each verse down on the low G, and reaches the high E on "nido" and "peregrina".',
+        'alto' => 'Sings the words with the soprano, close to the tune and nearly always below it, most often on E. Goes down to a low G on "lecho" and "querida".',
+        'tenor' => 'Holds a soft "oo", mostly on G, and moves when the chord changes. Sings the words in the last line of each verse.',
+        'bass' => 'Has only four notes and holds C or G most of the time, on "oo". Sings the words with the tenor in the last line of each verse.',
+    ],
+    'der-mond-ist-aufgegangen' => [
+        'soprano' => 'Carries the tune, only six notes from F up to D, most often on A. Reaches the high D on "Sternlein" and "Wiesen".',
+        'alto' => 'Moves quietly below the tune, mostly on F and E. Goes down to a low A on the last note of each verse.',
+        'tenor' => 'Moves mostly between A and C, with many Fs below. Goes down to a low C at the end of each verse, on "wunderbar" in the first.',
+        'bass' => 'Stays mostly on F and C and sings the words with everyone. Keeps the low F for the last note of each verse.',
+    ],
+    'grosser-gott-wir-loben-dich' => [
+        'soprano' => 'Carries the tune, from E up to D, most often on A. Sings two notes on many syllables, and reaches the high D twice in a row on "so bleibst" in the first verse.',
+        'alto' => 'Starts on a low A and stays low for much of the verse. Climbs to the A an octave higher on "Zeit" in the first verse.',
+        'tenor' => 'Sings mostly F and C, one plain note for each syllable. Touches its high D once in the fifth line and ends each verse on a low C.',
+        'bass' => 'Sings C most often, and the low F to begin and end. Goes up to G once in each verse, on "warst" in the first.',
+    ],
+    'die-gedanken-sind-frei' => [
+        'soprano' => 'Carries the tune, from a low C to the E ten notes above, most often on C. The low C comes twice in each verse, on "erraten" and "Schatten" in the first.',
+        'alto' => 'Follows the tune underneath, mostly a third or a sixth away, from B up to G. Sings E most often.',
+        'tenor' => 'Only five different notes, from E up to D, and most often C. Moves little, so the rhythm carries it.',
+        'bass' => 'Three notes for the whole song: C most often, then G, and an F near the end of each verse, on "bleibet da-" in the first.',
+    ],
+    'so-nimm-denn-meine-haende' => [
+        'soprano' => 'Carries the tune, from D up to the next D, most often on A, and moves mostly by small steps. Reaches the high D on "nicht" and "du" in the first verse, and ends on the low D.',
+        'alto' => 'Walks just under the tune, mostly a third below, between C sharp and G. On the last note it stays above the tune, on F sharp.',
+        'tenor' => 'Stays mostly on A. Goes up to D on "nimm denn" and down to a low E in the middle of each verse, on "allein" in the first.',
+        'bass' => 'Sings mostly D and A, soft and even. Touches the low G on the second note of each verse, on "nimm" in the first.',
+    ],
+    'cerca-de-ti-senor' => [
+        'soprano' => 'Carries the tune, from D up to E, most often on G. Starts on B and comes down, and reaches the high E on "Llena" and "limpia" in the first verse.',
+        'alto' => 'Sings mostly D, under the tune. Repeats G, its top note, through the middle of each verse, and goes down to B on "quiero" in the first.',
+        'tenor' => 'Has only five notes, from F sharp to C, and sings G most often. Reaches the C in the middle of each verse, on "Llena" and "limpia" in the first.',
+        'bass' => 'Sings mostly G and D. Stays on the upper G through the middle of each verse, and ends on the low G, an octave below.',
+    ],
 ];
