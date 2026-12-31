@@ -24,7 +24,7 @@ final class SongsHub
      */
     public const SAMPLES = [
         'christmas' => ['silent-night', 'jingle-bells', 'hark-the-herald', 'shchedryk'],
-        'hymns' => ['amazing-grace', 'it-is-well', 'abide-with-me', 'ode-to-joy'],
+        'hymns' => ['amazing-grace', 'it-is-well', 'abide-with-me', 'joyful-joyful-we-adore-thee'],
         'spirituals' => ['swing-low', 'michael-row', 'wade-in-the-water', 'deep-river'],
         'sea-shanties' => ['drunken-sailor', 'shenandoah', 'spanish-ladies', 'leave-her-johnny'],
         'rounds' => ['are-you-sleeping', 'row-row-row', 'three-blind-mice', 'londons-burning'],

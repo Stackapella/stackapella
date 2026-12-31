@@ -992,4 +992,46 @@ return [
         'tenor' => 'Comes in with the sopranos at the end of bar 19, and has the tune at the end of bar 29, in D major. Sings most often on D, then E. Goes up to its top G four times, in bars 31, 35, 50 and 53, and down to its low D only twice, on the "To" of "To all the nations" in bars 19 and 54.',
         'bass' => 'Answers the altos with the tune, an octave lower, from the end of bar 10. Sings most often on D, then G. Goes up to its top D three times, on "nations" in bars 21 and 56 and "their" in bar 27, and down to its low G four times, the last on the last note. Holds one D for more than two bars on "preach", from bar 69.',
     ],
+    'joyful-joyful-we-adore-thee' => [
+        'soprano' => 'Carries Beethoven\'s tune, almost all by step, most often on B, then A. Goes up to its top D on "joyful, we" and at the same place in two more lines of every verse. Goes down to its low D once in each verse, first on "away", and jumps from there up to B.',
+        'alto' => 'Sings the words close under the tune, mostly a third below, most often on G, then F-sharp. On "Opening to the sun above" and "Fill us with the light of day" it drops to its low B and moves a sixth below. Bends down to D-sharp on "of" in "dark of doubt", then sings F-sharp above the soprano\'s low D on "away".',
+        'tenor' => 'Sings the words in the middle of the chord, with more than half its notes on the D above middle C. Goes up to its top E three times in each verse, first on "adore", and ends every verse on its low D, an octave below where it began.',
+        'bass' => 'Sings the words on the bass line, most often on D, then G, within one octave. Stays on D through "Opening to the sun" and "Fill us with the light", steps E, C-sharp, D on "doubt away", and ends every verse on its low G.',
+    ],
+    'tis-so-sweet-to-trust-in-jesus' => [
+        'soprano' => 'Carries Kirkpatrick\'s tune, most often on A-flat, over one octave from E-flat to E-flat. Reaches its top E-flat on "take" in the first verse and four times in every refrain. Leaps up a seventh, from its low E-flat to D-flat, on "Precious" in each refrain.',
+        'alto' => 'Sings the words under the tune, most often on E-flat, with no big leaps. Starts every refrain on its top A-flat and holds it through "Jesus, Jesus". Has a D natural, a half step below its E-flat, on "His" in "at His Word" and on "and" in "o\'er and o\'er".',
+        'tenor' => 'Sings the words most often on A-flat, repeating it through "trust in Jesus", and next most often on the E-flats at the two ends of its range. Starts every refrain on its top E-flat.',
+        'bass' => 'Sings the words on the bass line, with more than half its notes on A-flat, low or high. Ends each verse on the low A-flat and jumps an octave to the high one to start the refrain. Steps down G, F, E-flat on "at His Word" and "o\'er and o\'er".',
+    ],
+    'leaning-on-the-everlasting-arms' => [
+        'soprano' => 'Carries Showalter\'s tune, which covers only a sixth, from E up to C-sharp, and is most often on A. Holds "Leaning, leaning" in long notes in the refrain while the tenor and bass answer.',
+        'alto' => 'Sings the words close under the tune, nearly always on C-sharp, D and E. Holds "Leaning, leaning" with the soprano in the refrain, and goes up to its top F-sharp only there, on the second "Lean-" each time.',
+        'tenor' => 'Sings the words on only four notes, with more than two thirds of them on its top note, A. In the refrain it answers the soprano and alto with "Leaning on Jesus", all on that A, starting on the same note as the bass.',
+        'bass' => 'Sings the words on the bass line, almost all on A, D and E. In the refrain it jumps an octave to its top A for "Leaning on Jesus", in unison with the tenor, then sings it again on D.',
+    ],
+    'in-the-garden' => [
+        'soprano' => 'Carries Miles\'s tune, most often on A-flat, over a little more than an octave. Dips to its lowest note, middle C, in the first line of each verse. Leaps up a seventh in the chorus, from E-flat to its top D-flat, on "he tells me".',
+        'alto' => 'Sings Miles\'s own alto, close under the tune, most often on C and D-flat. Jumps from D natural up to its top A-flat on "Son of God" and at the same place in the other verses. Has an E natural on "share as we" and a G-flat on "tarry" in the chorus.',
+        'tenor' => 'Sings our own part in the verses and Miles\'s in the chorus, most often on A-flat, within one octave. Climbs A-flat, B-flat, E-flat on "Son of God", its top note. Starts the chorus low, all on E-flat for "walks with me".',
+        'bass' => 'Sings our own part in the verses and Miles\'s in the chorus, mostly on A-flat and E-flat. Stays on a low A-flat for the first line of each verse. Goes up to its top F once in each chorus and walks down F, E-flat, D-flat on "tarry there".',
+    ],
+    'doxology' => [
+        'soprano' => 'Carries the tune of 1551, most often on A, over one octave from E to E. Sings its high E only once, on the "Praise" that starts the last line, just after "host".',
+        'alto' => 'Sings the words under the tune, with more than half its notes on E, and covers only a fourth. Moves down inside a word twice in the last line, on "-ther" of "Father" and "-ly" of "Holy", while the others hold.',
+        'tenor' => 'Sings the words in the middle of the chord, most often on A, then G-sharp. Starts three of the four lines on its top C-sharp. Goes down to its low E on "host" and to end the Amen.',
+        'bass' => 'Sings the words on the bass line, most often on A, high or low, over one octave. Leaps up a seventh between the third line and the fourth, from its low A on "host" to G-sharp on "Praise". Ends the Amen on its low A.',
+    ],
+    'o-for-a-thousand-tongues' => [
+        'soprano' => 'Carries the tune Azmon, most often on A, over one octave from E to E. Starts each verse on its low E. Goes up to its high E in one place in each verse, for the first two notes of the third line.',
+        'alto' => 'Sings the words under the tune, most often on E. Goes up to G-sharp and then A, its top note, at the start of the third line of each verse. Slides down from F-sharp to D on one syllable at the start of the last line, with the soprano.',
+        'tenor' => 'Sings the words in the middle of the chord, more than half its notes on A, within a sixth. Starts each verse on its low E and jumps up to A on the third note. Reaches its top note, C-sharp, once in each verse, in the third line.',
+        'bass' => 'Sings the words on the bass line, most often on E, over one octave from A to A. Starts each verse E, C-sharp, low A and jumps back up to E. Ends each verse on its low A.',
+    ],
+    'standing-on-the-promises' => [
+        'soprano' => 'Carries the tune, most often on B-flat, a little over an octave from its low D. Holds "Standing, standing" in long notes in the chorus. Reaches its top E-flat once in each chorus, on the last "-ing" before "I\'m".',
+        'alto' => 'Sings close under the tune in the verses, most often on D. Answers in the chorus with the tenor and bass, "Standing on the promise", under the sopranos\' long notes. Reaches its top G in the second line of every verse and on the last "promise" of each chorus.',
+        'tenor' => 'Sings more than half its notes on one B-flat, just below middle C. Goes up to a high E-flat on "ages" in the first verse and ends each verse on a low F. Gives all four answers in the chorus on B-flat, so the rhythm does the work.',
+        'bass' => 'Sings mostly B-flat, E-flat and F, and covers one octave. Stays on its low B-flat for the whole first line of each verse. Sings "God" on its top B-flat in the chorus and drops an octave to "my Saviour".',
+    ],
 ];
