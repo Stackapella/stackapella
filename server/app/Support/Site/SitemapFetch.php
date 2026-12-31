@@ -21,8 +21,8 @@ final class SitemapFetch
     /** Who we are to the server we ask: no person, no address. */
     public const USER_AGENT = 'StackapellaSitemapCheck/1.0';
 
-    /** Milliseconds between requests. */
-    public const DELAY = 300;
+    /** Milliseconds between requests: under the 120 pages a minute one visitor may ask for (.do/nginx.conf). */
+    public const DELAY = 800;
 
     /** How many requests it has made. */
     public int $asked = 0;

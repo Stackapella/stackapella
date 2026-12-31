@@ -40,7 +40,7 @@ final class CheckSitemapSlice implements ShouldBeUnique, ShouldQueue
     /** The walk part way, its token, when a slice last kept it and how often it was taken up after dying. */
     public const KEY = 'ops.sitemap_check.walk';
 
-    /** Pages a slice asks at most: about one a second in production (the 300 ms pause and the page), so four minutes. */
+    /** Pages a slice asks at most: about one a second in production (the 800 ms pause and the page), so four minutes. */
     public const PAGES = 240;
 
     /** And a slice stops after the page that passes this many seconds, however many it asked. */
